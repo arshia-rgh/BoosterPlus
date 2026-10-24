@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Anchor } from "../portal-router";
 import { Action, Check, ErrorNotice } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
+import { PriceLines } from "../ui/price";
 import { APIError, post } from "../identity/api";
 import { focusValidationTarget } from "../ui/form-validation";
 import type { Detail } from "../orders/model";
@@ -308,11 +309,26 @@ export default function Checkout({
           policy && (
             <fieldset disabled={busy || resource.loading} key={policy.id}>
               <legend>Review payment</legend>
-              {detail.contract?.data && (
-                <p className="payment-total">
-                  Agreed price: {detail.contract.data.currency}{" "}
-                  {minorDisplay(detail.contract.data.amount_minor)}
-                </p>
+              {detail.contract?.data.price_adjustment ? (
+                <div className="payment-breakdown">
+                  <PriceLines
+                    currency={detail.contract.data.currency}
+                    lines={detail.contract.data.lines}
+                    totalLabel="Agreed price"
+                    total={detail.contract.data.amount_minor}
+                    struck={
+                      detail.contract.data.price_adjustment.original_minor
+                    }
+                    percent={detail.contract.data.price_adjustment.percent_off}
+                  />
+                </div>
+              ) : (
+                detail.contract?.data && (
+                  <p className="payment-total">
+                    Agreed price: {detail.contract.data.currency}{" "}
+                    {minorDisplay(detail.contract.data.amount_minor)}
+                  </p>
+                )
               )}
               <p>Choose your coin and network on the secure payment page.</p>
               {detail.contract?.data.currency !== "USD" && (

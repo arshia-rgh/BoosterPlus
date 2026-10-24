@@ -1,5 +1,6 @@
 import ChoiceInput from "./choice-input";
 import PriceEstimate from "./price-estimate";
+import { percentLabel, type PriceView } from "../ui/price";
 import { selectionSurchargeHint } from "./surcharge-hint";
 import { useLiveEstimate } from "./live-estimate";
 export { minorDisplay } from "./price-estimate";
@@ -343,6 +344,20 @@ export function Input({
     </div>
   );
 }
+/** Best-of copy: codes never combine with automatic discounts. */
+export function couponOutcome(
+  estimate: Estimate,
+  code: string,
+  salePercent: number | undefined,
+): string {
+  if (estimate.coupon_outcome === "discount_better") {
+    const actual = estimate.sale?.percent_off ?? salePercent;
+    return `Your ${actual === undefined ? "" : `${percentLabel(actual)} `}discount is a better price, so ${code} wasn’t used. You can keep the code for another order.`;
+  }
+  return salePercent !== undefined
+    ? `${code} gives a better price than the ${percentLabel(salePercent)} discount, so we used the code.`
+    : `${code} is applied.`;
+}
 function ConfigurationForm({
   config,
   service,
@@ -360,6 +375,8 @@ function ConfigurationForm({
   onCommit,
   journey,
   intakeScope,
+  variantPrice,
+  salePercent,
 }: {
   config: Configuration;
   service: Service;
@@ -377,6 +394,10 @@ function ConfigurationForm({
   onCommit?: (answers: Answers, coupon: string) => Promise<void>;
   intakeScope?: string;
   journey?: { review: () => void; invalidate: () => void; edit: () => void };
+  /** Server price of the selected package variant, with any discount. */
+  variantPrice?: PriceView | undefined;
+  /** Percent of a running discount, so coupon copy can explain best-of. */
+  salePercent?: number | undefined;
 }) {
   // Server-rendered controls must not accept input before React can retain it.
   const hydrated = useSyncExternalStore(
@@ -884,7 +905,16 @@ function ConfigurationForm({
                         setError(null);
                       }}
                     />
-                    <p className="quiet">One code per order.</p>
+                    <p className="quiet">
+                      {salePercent !== undefined
+                        ? "Codes don’t combine with discounts. We use whichever gives the lower price."
+                        : "One code per order."}
+                    </p>
+                    {estimate?.coupon_outcome && coupon.trim() !== "" && (
+                      <p role="status" className="coupon-outcome">
+                        {couponOutcome(estimate, coupon.trim(), salePercent)}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1073,6 +1103,7 @@ function ConfigurationForm({
               answers={values}
               coupon={coupon}
               estimate={estimate}
+              variantPrice={variantPrice}
               setBusy={setBusy}
             />
           ))}

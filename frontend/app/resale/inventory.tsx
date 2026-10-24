@@ -1,4 +1,11 @@
 import {
+  DiscountBadges,
+  DiscountRow,
+  RowDiscountBadge,
+  RowRequestBadge,
+  SellerRequestBanner,
+} from "../discounts/discount-row";
+import {
   ListingReadiness,
   useSellingProgress,
   type ReadinessResource,
@@ -448,6 +455,15 @@ function Editor({
                       setPreview(false);
                     }}
                   />
+                  {playoraOwned ? (
+                    <DiscountRow
+                      kind="account_listing"
+                      itemRef={row.id}
+                      label="the listing"
+                    />
+                  ) : (
+                    <SellerRequestBanner listingId={row.id} />
+                  )}
                 </div>
                 {textFields.map(([key, label]) => (
                   <div
@@ -1063,41 +1079,52 @@ export function AccountInventory() {
         <Action onClick={resource.reload}>Retry inventory</Action>
       )}
       {!!resource.data?.items.length && (
-        <ul className="account-inventory-list">
-          {resource.data.items.map((row) => (
-            <li key={row.id} className="account-inventory-row">
-              <div className="account-inventory-row-heading">
-                <Link
-                  to={`/admin/accounts/${row.id}?section=details`}
-                  state={{ inventorySearch: search }}
-                >
-                  {row.draft.title || "Untitled reviewed account"}
-                </Link>
-                <StatusBadge tone={statusTone(row.state)}>
-                  {statusLabel(row.state)}
-                </StatusBadge>
-              </div>
-              <p className="account-inventory-meta">
-                <span>{row.game}</span>
-                <OwnershipChip row={row} />
-                <span>{sourceLabel(row.origin)}</span>
-              </p>
-              <p className="account-inventory-outcome">
-                On sale:{" "}
-                {saleOutcome(row.origin).charAt(0).toLowerCase() +
-                  saleOutcome(row.origin).slice(1)}
-                {row.origin === "buy_first" &&
-                  row.seller_payout_confirmed === false &&
-                  " Seller payout not confirmed yet."}
-              </p>
-              <p className="account-inventory-price">
-                {/^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor)
-                  ? `Buyer pays ${row.draft.currency} ${minorDisplay(row.draft.amount_minor)}`
-                  : "Price not set"}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <DiscountBadges category="accounts" requests>
+          <ul className="account-inventory-list">
+            {resource.data.items.map((row) => (
+              <li key={row.id} className="account-inventory-row">
+                <div className="account-inventory-row-heading">
+                  <Link
+                    to={`/admin/accounts/${row.id}?section=details`}
+                    state={{ inventorySearch: search }}
+                  >
+                    {row.draft.title || "Untitled reviewed account"}
+                  </Link>
+                  <StatusBadge tone={statusTone(row.state)}>
+                    {statusLabel(row.state)}
+                  </StatusBadge>
+                  {row.ownership === "playora" ? (
+                    <RowDiscountBadge
+                      kind="account_listing"
+                      itemRef={row.id}
+                      enabled={row.state === "published"}
+                    />
+                  ) : (
+                    <RowRequestBadge listingId={row.id} />
+                  )}
+                </div>
+                <p className="account-inventory-meta">
+                  <span>{row.game}</span>
+                  <OwnershipChip row={row} />
+                  <span>{sourceLabel(row.origin)}</span>
+                </p>
+                <p className="account-inventory-outcome">
+                  On sale:{" "}
+                  {saleOutcome(row.origin).charAt(0).toLowerCase() +
+                    saleOutcome(row.origin).slice(1)}
+                  {row.origin === "buy_first" &&
+                    row.seller_payout_confirmed === false &&
+                    " Seller payout not confirmed yet."}
+                </p>
+                <p className="account-inventory-price">
+                  {/^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor)
+                    ? `Buyer pays ${row.draft.currency} ${minorDisplay(row.draft.amount_minor)}`
+                    : "Price not set"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </DiscountBadges>
       )}
       {resource.data?.items.length === 0 && !after && (
         <div className="account-inventory-empty">

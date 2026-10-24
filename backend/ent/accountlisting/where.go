@@ -134,6 +134,11 @@ func PublicAmountMinor(v int64) predicate.AccountListing {
 	return predicate.AccountListing(sql.FieldEQ(FieldPublicAmountMinor, v))
 }
 
+// BrowseAmountMinor applies equality check predicate on the "browse_amount_minor" field. It's identical to BrowseAmountMinorEQ.
+func BrowseAmountMinor(v int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldEQ(FieldBrowseAmountMinor, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.AccountListing {
 	return predicate.AccountListing(sql.FieldEQ(FieldCreatedAt, v))
@@ -1052,6 +1057,56 @@ func PublicAmountMinorLT(v int64) predicate.AccountListing {
 // PublicAmountMinorLTE applies the LTE predicate on the "public_amount_minor" field.
 func PublicAmountMinorLTE(v int64) predicate.AccountListing {
 	return predicate.AccountListing(sql.FieldLTE(FieldPublicAmountMinor, v))
+}
+
+// BrowseAmountMinorEQ applies the EQ predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorEQ(v int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldEQ(FieldBrowseAmountMinor, v))
+}
+
+// BrowseAmountMinorNEQ applies the NEQ predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorNEQ(v int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldNEQ(FieldBrowseAmountMinor, v))
+}
+
+// BrowseAmountMinorIn applies the In predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorIn(vs ...int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldIn(FieldBrowseAmountMinor, vs...))
+}
+
+// BrowseAmountMinorNotIn applies the NotIn predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorNotIn(vs ...int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldNotIn(FieldBrowseAmountMinor, vs...))
+}
+
+// BrowseAmountMinorGT applies the GT predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorGT(v int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldGT(FieldBrowseAmountMinor, v))
+}
+
+// BrowseAmountMinorGTE applies the GTE predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorGTE(v int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldGTE(FieldBrowseAmountMinor, v))
+}
+
+// BrowseAmountMinorLT applies the LT predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorLT(v int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldLT(FieldBrowseAmountMinor, v))
+}
+
+// BrowseAmountMinorLTE applies the LTE predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorLTE(v int64) predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldLTE(FieldBrowseAmountMinor, v))
+}
+
+// BrowseAmountMinorIsNil applies the IsNil predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorIsNil() predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldIsNull(FieldBrowseAmountMinor))
+}
+
+// BrowseAmountMinorNotNil applies the NotNil predicate on the "browse_amount_minor" field.
+func BrowseAmountMinorNotNil() predicate.AccountListing {
+	return predicate.AccountListing(sql.FieldNotNull(FieldBrowseAmountMinor))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

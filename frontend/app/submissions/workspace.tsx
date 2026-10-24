@@ -1,4 +1,5 @@
 import { SaleProgress, useSellingProgress } from "./selling-progress";
+import SellerDiscount from "./seller-discount";
 import { Loading } from "../ui/loading";
 import { RecordDraftBoundary } from "../ui/record-drafts";
 import { selectedLabel } from "../experience/selection-summary";
@@ -121,6 +122,9 @@ function Workspace({
                   owner={identity?.session.user?.role === "owner"}
                   resource={progress}
                 />
+                {!admin && progress.data?.listing_state && (
+                  <SellerDiscount id={row.id} />
+                )}
                 {row.state === "needs_information" && value.note && (
                   <section className="catalog-section">
                     <h3>Requested changes</h3>

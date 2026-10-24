@@ -101,6 +101,9 @@ func (_u *SupplierQuoteUpdate) sqlSave(ctx context.Context) (_node int, err erro
 			}
 		}
 	}
+	if _u.mutation.DiscountCleared() {
+		_spec.ClearField(supplierquote.FieldDiscount, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.OrderID(); ok {
 		_spec.SetField(supplierquote.FieldOrderID, field.TypeString, value)
 	}
@@ -230,6 +233,9 @@ func (_u *SupplierQuoteUpdateOne) sqlSave(ctx context.Context) (_node *SupplierQ
 				ps[i](selector)
 			}
 		}
+	}
+	if _u.mutation.DiscountCleared() {
+		_spec.ClearField(supplierquote.FieldDiscount, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.OrderID(); ok {
 		_spec.SetField(supplierquote.FieldOrderID, field.TypeString, value)

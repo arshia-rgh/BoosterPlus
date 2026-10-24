@@ -1,0 +1,153 @@
+.seller-discount {
+  display: grid;
+  gap: var(--space-3);
+}
+.seller-discount-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.seller-discount-facts dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.seller-discount-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.seller-money {
+  white-space: nowrap;
+}
+.seller-was {
+  color: var(--price-was);
+  font-weight: 400;
+}
+.seller-coin {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.seller-discount-card,
+.seller-discount-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: var(--space-4) 0 0;
+  background: transparent;
+}
+.seller-discount-card h4,
+.seller-discount-panel h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.seller-discount-card .ui-button {
+  justify-self: start;
+}
+.seller-discount-card > p,
+.seller-discount-panel p {
+  margin: 0;
+}
+.seller-discount-group {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.seller-discount-group legend {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+.seller-discount-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.seller-discount .seller-discount-chip {
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised, #18291f);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seller-discount .seller-discount-chip[aria-pressed="true"] {
+  background: var(--offer-fill);
+  border-color: #fff1cf;
+  color: var(--offer-ink);
+}
+.seller-discount .seller-discount-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.seller-discount-percent {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 14rem;
+}
+.seller-discount-percent > span {
+  font-weight: 700;
+}
+.seller-discount-preview {
+  display: grid;
+  gap: var(--space-2);
+}
+.seller-discount-preview h5 {
+  margin: 0;
+  font-size: 1rem;
+}
+.seller-discount-preview .ui-price-lines > div {
+  flex-wrap: wrap;
+}
+.seller-discount-preview .ui-price-lines dd {
+  margin-inline-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 0.4rem;
+}
+.seller-discount-preview .ui-price-lines dd s {
+  display: inline;
+}
+@media (max-width: 599px) {
+  .seller-discount-preview .ui-price-lines dd {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}
+.seller-discount-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.seller-discount-confirm > p {
+  flex-basis: 100%;
+}
+.seller-discount-panel :is(input[type="radio"], input[type="checkbox"]) {
+  accent-color: var(--accent);
+}
+.seller-discount-group .catalog-check {
+  min-height: 44px;
+  align-items: center;
+}
+.seller-discount-group > p:empty,
+.seller-discount-panel > p:empty {
+  display: none;
+}

@@ -76,7 +76,7 @@ func paidShop(ctx context.Context, tx *ent.Tx, row *ent.Order, purchase Purchase
 	if err != nil {
 		return err
 	}
-	if evidence.OrderID != row.ID || evidence.UserID != row.UserID || evidence.State != "confirmed" || allocation.AmountMinor != purchase.AmountMinor || allocation.Currency != purchase.Variant.Currency {
+	if evidence.OrderID != row.ID || evidence.UserID != row.UserID || evidence.State != "confirmed" || allocation.AmountMinor != purchase.Payable() || allocation.Currency != purchase.Variant.Currency {
 		return ErrConflict
 	}
 	reserved, err := tx.ShopReservation.Query().Where(shopreservation.OrderIDEQ(row.ID), shopreservation.UserIDEQ(row.UserID), shopreservation.StateEQ("paid")).Only(ctx)

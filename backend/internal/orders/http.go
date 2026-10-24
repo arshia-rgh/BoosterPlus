@@ -115,7 +115,7 @@ func (s *Store) create(w http.ResponseWriter, r *http.Request, p *identity.Princ
 	if err != nil {
 		return err
 	}
-	return write(w, result)
+	return write(w, result.Customer())
 }
 func (s *Store) quote(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 	var input QuoteInput
@@ -138,6 +138,9 @@ func (s *Store) transition(admin bool) func(http.ResponseWriter, *http.Request, 
 		if err != nil {
 			return err
 		}
+		if !admin {
+			result = result.Customer()
+		}
 		return write(w, result)
 	}
 }
@@ -150,7 +153,7 @@ func (s *Store) revise(w http.ResponseWriter, r *http.Request, p *identity.Princ
 	if err != nil {
 		return err
 	}
-	return write(w, result)
+	return write(w, result.Customer())
 }
 func (s *Store) events(admin bool) func(http.ResponseWriter, *http.Request, *identity.Principal) error {
 	return func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
@@ -174,6 +177,11 @@ func (s *Store) quotes(admin bool) func(http.ResponseWriter, *http.Request, *ide
 		result, err := s.Quotes(r.Context(), p, r.PathValue("id"), admin, before)
 		if err != nil {
 			return err
+		}
+		if !admin {
+			for i := range result {
+				result[i].Data = result[i].Data.Customer()
+			}
 		}
 		return write(w, map[string]any{"quotes": result})
 	}

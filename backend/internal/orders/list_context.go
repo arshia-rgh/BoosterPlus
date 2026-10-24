@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"strconv"
 
 	"entgo.io/ent/dialect/sql"
 
@@ -104,9 +105,43 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 			if item.Staff != nil {
 				item.Staff.PaymentState = string(contract.PaymentState)
 			}
-			item.AcceptedPrice = &ListPrice{Currency: price.Currency, AmountMinor: price.AmountMinor}
+			item.AcceptedPrice = acceptedListPrice(price)
 		}
 		result.Orders = append(result.Orders, item)
 	}
 	return nil
+}
+
+// acceptedListPrice uses only the captured contract. A later rule/coupon change
+// cannot change the original price, and sub-one-percent cent savings stay visible.
+func acceptedListPrice(price Commercial) *ListPrice {
+	view := &ListPrice{Currency: price.Currency, AmountMinor: price.AmountMinor}
+	original, saving := "", ""
+	switch {
+	case price.PriceAdjustment != nil && price.Discount == nil:
+		original, saving = price.PriceAdjustment.OriginalMinor, price.PriceAdjustment.AmountOffMinor
+	case price.Discount != nil && price.PriceAdjustment == nil:
+		original, saving = price.SubtotalMinor, price.Discount.AmountMinor
+	}
+	if original != price.SubtotalMinor || !moneyPattern.MatchString(original) || !moneyPattern.MatchString(price.AmountMinor) || !moneyPattern.MatchString(saving) {
+		return view
+	}
+	before, err := strconv.ParseInt(original, 10, 64)
+	if err != nil {
+		return view
+	}
+	after, err := strconv.ParseInt(price.AmountMinor, 10, 64)
+	if err != nil {
+		return view
+	}
+	saved, err := strconv.ParseInt(saving, 10, 64)
+	if err != nil {
+		return view
+	}
+	if after >= before || before-after != saved {
+		return view
+	}
+	percent := int(saved * 100 / before)
+	view.OriginalMinor, view.DiscountPercentOff = original, &percent
+	return view
 }

@@ -80,6 +80,10 @@ type Tx struct {
 	CouponClaim *CouponClaimClient
 	// CouponRevision is the client for interacting with the CouponRevision builders.
 	CouponRevision *CouponRevisionClient
+	// Discount is the client for interacting with the Discount builders.
+	Discount *DiscountClient
+	// DiscountRevision is the client for interacting with the DiscountRevision builders.
+	DiscountRevision *DiscountRevisionClient
 	// Favorite is the client for interacting with the Favorite builders.
 	Favorite *FavoriteClient
 	// Fulfillment is the client for interacting with the Fulfillment builders.
@@ -126,6 +130,8 @@ type Tx struct {
 	ReviewRevision *ReviewRevisionClient
 	// SecretBundle is the client for interacting with the SecretBundle builders.
 	SecretBundle *SecretBundleClient
+	// SellerDiscount is the client for interacting with the SellerDiscount builders.
+	SellerDiscount *SellerDiscountClient
 	// SellerOffer is the client for interacting with the SellerOffer builders.
 	SellerOffer *SellerOfferClient
 	// SellerOfferEvent is the client for interacting with the SellerOfferEvent builders.
@@ -350,6 +356,8 @@ func (tx *Tx) init() {
 	tx.Coupon = NewCouponClient(tx.config)
 	tx.CouponClaim = NewCouponClaimClient(tx.config)
 	tx.CouponRevision = NewCouponRevisionClient(tx.config)
+	tx.Discount = NewDiscountClient(tx.config)
+	tx.DiscountRevision = NewDiscountRevisionClient(tx.config)
 	tx.Favorite = NewFavoriteClient(tx.config)
 	tx.Fulfillment = NewFulfillmentClient(tx.config)
 	tx.Game = NewGameClient(tx.config)
@@ -373,6 +381,7 @@ func (tx *Tx) init() {
 	tx.Review = NewReviewClient(tx.config)
 	tx.ReviewRevision = NewReviewRevisionClient(tx.config)
 	tx.SecretBundle = NewSecretBundleClient(tx.config)
+	tx.SellerDiscount = NewSellerDiscountClient(tx.config)
 	tx.SellerOffer = NewSellerOfferClient(tx.config)
 	tx.SellerOfferEvent = NewSellerOfferEventClient(tx.config)
 	tx.ServiceCase = NewServiceCaseClient(tx.config)

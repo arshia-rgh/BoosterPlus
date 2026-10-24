@@ -38,6 +38,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/coupon"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponclaim"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponrevision"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/discount"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/discountrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/favorite"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/fulfillment"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
@@ -62,6 +64,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/reviewrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/schema"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerdiscount"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
@@ -229,11 +232,11 @@ func init() {
 	// accountlisting.DefaultPublicAmountMinor holds the default value on creation for the public_amount_minor field.
 	accountlisting.DefaultPublicAmountMinor = accountlistingDescPublicAmountMinor.Default.(int64)
 	// accountlistingDescCreatedAt is the schema descriptor for created_at field.
-	accountlistingDescCreatedAt := accountlistingFields[17].Descriptor()
+	accountlistingDescCreatedAt := accountlistingFields[18].Descriptor()
 	// accountlisting.DefaultCreatedAt holds the default value on creation for the created_at field.
 	accountlisting.DefaultCreatedAt = accountlistingDescCreatedAt.Default.(func() time.Time)
 	// accountlistingDescUpdatedAt is the schema descriptor for updated_at field.
-	accountlistingDescUpdatedAt := accountlistingFields[18].Descriptor()
+	accountlistingDescUpdatedAt := accountlistingFields[19].Descriptor()
 	// accountlisting.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	accountlisting.DefaultUpdatedAt = accountlistingDescUpdatedAt.Default.(func() time.Time)
 	// accountlistingDescID is the schema descriptor for id field.
@@ -1466,6 +1469,88 @@ func init() {
 	couponrevision.DefaultID = couponrevisionDescID.Default.(func() string)
 	// couponrevision.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	couponrevision.IDValidator = couponrevisionDescID.Validators[0].(func(string) error)
+	discountFields := schema.Discount{}.Fields()
+	_ = discountFields
+	// discountDescVersion is the schema descriptor for version field.
+	discountDescVersion := discountFields[1].Descriptor()
+	// discount.DefaultVersion holds the default value on creation for the version field.
+	discount.DefaultVersion = discountDescVersion.Default.(int)
+	// discount.VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	discount.VersionValidator = discountDescVersion.Validators[0].(func(int) error)
+	// discountDescStatus is the schema descriptor for status field.
+	discountDescStatus := discountFields[2].Descriptor()
+	// discount.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	discount.StatusValidator = discountDescStatus.Validators[0].(func(string) error)
+	// discountDescScope is the schema descriptor for scope field.
+	discountDescScope := discountFields[3].Descriptor()
+	// discount.ScopeValidator is a validator for the "scope" field. It is called by the builders before save.
+	discount.ScopeValidator = discountDescScope.Validators[0].(func(string) error)
+	// discountDescPercent is the schema descriptor for percent field.
+	discountDescPercent := discountFields[4].Descriptor()
+	// discount.PercentValidator is a validator for the "percent" field. It is called by the builders before save.
+	discount.PercentValidator = discountDescPercent.Validators[0].(func(int) error)
+	// discountDescRequestKey is the schema descriptor for request_key field.
+	discountDescRequestKey := discountFields[8].Descriptor()
+	// discount.RequestKeyValidator is a validator for the "request_key" field. It is called by the builders before save.
+	discount.RequestKeyValidator = discountDescRequestKey.Validators[0].(func(string) error)
+	// discountDescRequestHash is the schema descriptor for request_hash field.
+	discountDescRequestHash := discountFields[9].Descriptor()
+	// discount.RequestHashValidator is a validator for the "request_hash" field. It is called by the builders before save.
+	discount.RequestHashValidator = discountDescRequestHash.Validators[0].(func(string) error)
+	// discountDescCreatedBy is the schema descriptor for created_by field.
+	discountDescCreatedBy := discountFields[10].Descriptor()
+	// discount.CreatedByValidator is a validator for the "created_by" field. It is called by the builders before save.
+	discount.CreatedByValidator = discountDescCreatedBy.Validators[0].(func(string) error)
+	// discountDescUpdatedBy is the schema descriptor for updated_by field.
+	discountDescUpdatedBy := discountFields[11].Descriptor()
+	// discount.UpdatedByValidator is a validator for the "updated_by" field. It is called by the builders before save.
+	discount.UpdatedByValidator = discountDescUpdatedBy.Validators[0].(func(string) error)
+	// discountDescCreatedAt is the schema descriptor for created_at field.
+	discountDescCreatedAt := discountFields[12].Descriptor()
+	// discount.DefaultCreatedAt holds the default value on creation for the created_at field.
+	discount.DefaultCreatedAt = discountDescCreatedAt.Default.(func() time.Time)
+	// discountDescUpdatedAt is the schema descriptor for updated_at field.
+	discountDescUpdatedAt := discountFields[13].Descriptor()
+	// discount.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	discount.DefaultUpdatedAt = discountDescUpdatedAt.Default.(func() time.Time)
+	// discountDescID is the schema descriptor for id field.
+	discountDescID := discountFields[0].Descriptor()
+	// discount.DefaultID holds the default value on creation for the id field.
+	discount.DefaultID = discountDescID.Default.(func() string)
+	// discount.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	discount.IDValidator = discountDescID.Validators[0].(func(string) error)
+	discountrevisionFields := schema.DiscountRevision{}.Fields()
+	_ = discountrevisionFields
+	// discountrevisionDescDiscountID is the schema descriptor for discount_id field.
+	discountrevisionDescDiscountID := discountrevisionFields[1].Descriptor()
+	// discountrevision.DiscountIDValidator is a validator for the "discount_id" field. It is called by the builders before save.
+	discountrevision.DiscountIDValidator = discountrevisionDescDiscountID.Validators[0].(func(string) error)
+	// discountrevisionDescVersion is the schema descriptor for version field.
+	discountrevisionDescVersion := discountrevisionFields[2].Descriptor()
+	// discountrevision.VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	discountrevision.VersionValidator = discountrevisionDescVersion.Validators[0].(func(int) error)
+	// discountrevisionDescStatus is the schema descriptor for status field.
+	discountrevisionDescStatus := discountrevisionFields[3].Descriptor()
+	// discountrevision.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	discountrevision.StatusValidator = discountrevisionDescStatus.Validators[0].(func(string) error)
+	// discountrevisionDescAction is the schema descriptor for action field.
+	discountrevisionDescAction := discountrevisionFields[4].Descriptor()
+	// discountrevision.ActionValidator is a validator for the "action" field. It is called by the builders before save.
+	discountrevision.ActionValidator = discountrevisionDescAction.Validators[0].(func(string) error)
+	// discountrevisionDescActorID is the schema descriptor for actor_id field.
+	discountrevisionDescActorID := discountrevisionFields[6].Descriptor()
+	// discountrevision.ActorIDValidator is a validator for the "actor_id" field. It is called by the builders before save.
+	discountrevision.ActorIDValidator = discountrevisionDescActorID.Validators[0].(func(string) error)
+	// discountrevisionDescCreatedAt is the schema descriptor for created_at field.
+	discountrevisionDescCreatedAt := discountrevisionFields[7].Descriptor()
+	// discountrevision.DefaultCreatedAt holds the default value on creation for the created_at field.
+	discountrevision.DefaultCreatedAt = discountrevisionDescCreatedAt.Default.(func() time.Time)
+	// discountrevisionDescID is the schema descriptor for id field.
+	discountrevisionDescID := discountrevisionFields[0].Descriptor()
+	// discountrevision.DefaultID holds the default value on creation for the id field.
+	discountrevision.DefaultID = discountrevisionDescID.Default.(func() string)
+	// discountrevision.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	discountrevision.IDValidator = discountrevisionDescID.Validators[0].(func(string) error)
 	favoriteFields := schema.Favorite{}.Fields()
 	_ = favoriteFields
 	// favoriteDescUserID is the schema descriptor for user_id field.
@@ -2488,6 +2573,80 @@ func init() {
 	secretbundle.DefaultID = secretbundleDescID.Default.(func() string)
 	// secretbundle.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	secretbundle.IDValidator = secretbundleDescID.Validators[0].(func(string) error)
+	sellerdiscountFields := schema.SellerDiscount{}.Fields()
+	_ = sellerdiscountFields
+	// sellerdiscountDescListingID is the schema descriptor for listing_id field.
+	sellerdiscountDescListingID := sellerdiscountFields[1].Descriptor()
+	// sellerdiscount.ListingIDValidator is a validator for the "listing_id" field. It is called by the builders before save.
+	sellerdiscount.ListingIDValidator = sellerdiscountDescListingID.Validators[0].(func(string) error)
+	// sellerdiscountDescOfferID is the schema descriptor for offer_id field.
+	sellerdiscountDescOfferID := sellerdiscountFields[2].Descriptor()
+	// sellerdiscount.OfferIDValidator is a validator for the "offer_id" field. It is called by the builders before save.
+	sellerdiscount.OfferIDValidator = sellerdiscountDescOfferID.Validators[0].(func(string) error)
+	// sellerdiscountDescReleaseID is the schema descriptor for release_id field.
+	sellerdiscountDescReleaseID := sellerdiscountFields[4].Descriptor()
+	// sellerdiscount.ReleaseIDValidator is a validator for the "release_id" field. It is called by the builders before save.
+	sellerdiscount.ReleaseIDValidator = sellerdiscountDescReleaseID.Validators[0].(func(string) error)
+	// sellerdiscountDescSellerID is the schema descriptor for seller_id field.
+	sellerdiscountDescSellerID := sellerdiscountFields[5].Descriptor()
+	// sellerdiscount.SellerIDValidator is a validator for the "seller_id" field. It is called by the builders before save.
+	sellerdiscount.SellerIDValidator = sellerdiscountDescSellerID.Validators[0].(func(string) error)
+	// sellerdiscountDescPercent is the schema descriptor for percent field.
+	sellerdiscountDescPercent := sellerdiscountFields[6].Descriptor()
+	// sellerdiscount.PercentValidator is a validator for the "percent" field. It is called by the builders before save.
+	sellerdiscount.PercentValidator = sellerdiscountDescPercent.Validators[0].(func(int) error)
+	// sellerdiscountDescState is the schema descriptor for state field.
+	sellerdiscountDescState := sellerdiscountFields[8].Descriptor()
+	// sellerdiscount.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	sellerdiscount.StateValidator = sellerdiscountDescState.Validators[0].(func(string) error)
+	// sellerdiscountDescPendingListingID is the schema descriptor for pending_listing_id field.
+	sellerdiscountDescPendingListingID := sellerdiscountFields[9].Descriptor()
+	// sellerdiscount.PendingListingIDValidator is a validator for the "pending_listing_id" field. It is called by the builders before save.
+	sellerdiscount.PendingListingIDValidator = sellerdiscountDescPendingListingID.Validators[0].(func(string) error)
+	// sellerdiscountDescLiveListingID is the schema descriptor for live_listing_id field.
+	sellerdiscountDescLiveListingID := sellerdiscountFields[10].Descriptor()
+	// sellerdiscount.LiveListingIDValidator is a validator for the "live_listing_id" field. It is called by the builders before save.
+	sellerdiscount.LiveListingIDValidator = sellerdiscountDescLiveListingID.Validators[0].(func(string) error)
+	// sellerdiscountDescRequestKey is the schema descriptor for request_key field.
+	sellerdiscountDescRequestKey := sellerdiscountFields[12].Descriptor()
+	// sellerdiscount.RequestKeyValidator is a validator for the "request_key" field. It is called by the builders before save.
+	sellerdiscount.RequestKeyValidator = sellerdiscountDescRequestKey.Validators[0].(func(string) error)
+	// sellerdiscountDescRequestHash is the schema descriptor for request_hash field.
+	sellerdiscountDescRequestHash := sellerdiscountFields[13].Descriptor()
+	// sellerdiscount.RequestHashValidator is a validator for the "request_hash" field. It is called by the builders before save.
+	sellerdiscount.RequestHashValidator = sellerdiscountDescRequestHash.Validators[0].(func(string) error)
+	// sellerdiscountDescDecidedBy is the schema descriptor for decided_by field.
+	sellerdiscountDescDecidedBy := sellerdiscountFields[15].Descriptor()
+	// sellerdiscount.DefaultDecidedBy holds the default value on creation for the decided_by field.
+	sellerdiscount.DefaultDecidedBy = sellerdiscountDescDecidedBy.Default.(string)
+	// sellerdiscount.DecidedByValidator is a validator for the "decided_by" field. It is called by the builders before save.
+	sellerdiscount.DecidedByValidator = sellerdiscountDescDecidedBy.Validators[0].(func(string) error)
+	// sellerdiscountDescDecisionNote is the schema descriptor for decision_note field.
+	sellerdiscountDescDecisionNote := sellerdiscountFields[17].Descriptor()
+	// sellerdiscount.DefaultDecisionNote holds the default value on creation for the decision_note field.
+	sellerdiscount.DefaultDecisionNote = sellerdiscountDescDecisionNote.Default.(string)
+	// sellerdiscount.DecisionNoteValidator is a validator for the "decision_note" field. It is called by the builders before save.
+	sellerdiscount.DecisionNoteValidator = sellerdiscountDescDecisionNote.Validators[0].(func(string) error)
+	// sellerdiscountDescVersion is the schema descriptor for version field.
+	sellerdiscountDescVersion := sellerdiscountFields[19].Descriptor()
+	// sellerdiscount.DefaultVersion holds the default value on creation for the version field.
+	sellerdiscount.DefaultVersion = sellerdiscountDescVersion.Default.(int)
+	// sellerdiscount.VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	sellerdiscount.VersionValidator = sellerdiscountDescVersion.Validators[0].(func(int) error)
+	// sellerdiscountDescCreatedAt is the schema descriptor for created_at field.
+	sellerdiscountDescCreatedAt := sellerdiscountFields[20].Descriptor()
+	// sellerdiscount.DefaultCreatedAt holds the default value on creation for the created_at field.
+	sellerdiscount.DefaultCreatedAt = sellerdiscountDescCreatedAt.Default.(func() time.Time)
+	// sellerdiscountDescUpdatedAt is the schema descriptor for updated_at field.
+	sellerdiscountDescUpdatedAt := sellerdiscountFields[21].Descriptor()
+	// sellerdiscount.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	sellerdiscount.DefaultUpdatedAt = sellerdiscountDescUpdatedAt.Default.(func() time.Time)
+	// sellerdiscountDescID is the schema descriptor for id field.
+	sellerdiscountDescID := sellerdiscountFields[0].Descriptor()
+	// sellerdiscount.DefaultID holds the default value on creation for the id field.
+	sellerdiscount.DefaultID = sellerdiscountDescID.Default.(func() string)
+	// sellerdiscount.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	sellerdiscount.IDValidator = sellerdiscountDescID.Validators[0].(func(string) error)
 	sellerofferFields := schema.SellerOffer{}.Fields()
 	_ = sellerofferFields
 	// sellerofferDescSubmissionID is the schema descriptor for submission_id field.
@@ -3559,11 +3718,11 @@ func init() {
 	// supplierquote.AmountMinorValidator is a validator for the "amount_minor" field. It is called by the builders before save.
 	supplierquote.AmountMinorValidator = supplierquoteDescAmountMinor.Validators[0].(func(string) error)
 	// supplierquoteDescOrderID is the schema descriptor for order_id field.
-	supplierquoteDescOrderID := supplierquoteFields[6].Descriptor()
+	supplierquoteDescOrderID := supplierquoteFields[7].Descriptor()
 	// supplierquote.OrderIDValidator is a validator for the "order_id" field. It is called by the builders before save.
 	supplierquote.OrderIDValidator = supplierquoteDescOrderID.Validators[0].(func(string) error)
 	// supplierquoteDescCreatedAt is the schema descriptor for created_at field.
-	supplierquoteDescCreatedAt := supplierquoteFields[8].Descriptor()
+	supplierquoteDescCreatedAt := supplierquoteFields[9].Descriptor()
 	// supplierquote.DefaultCreatedAt holds the default value on creation for the created_at field.
 	supplierquote.DefaultCreatedAt = supplierquoteDescCreatedAt.Default.(func() time.Time)
 	// supplierquoteDescID is the schema descriptor for id field.

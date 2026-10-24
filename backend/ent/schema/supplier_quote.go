@@ -23,6 +23,8 @@ func (SupplierQuote) Fields() []ent.Field {
 		field.String("release_id").MaxLen(36).Immutable(),
 		field.JSON("data", &suppliers.Quote{}).Immutable().Sensitive(),
 		field.String("amount_minor").MaxLen(12).Immutable(),
+		// Staff discount captured with the quote; nil when the list price applies.
+		field.JSON("discount", map[string]any{}).Optional().Immutable(),
 		field.String("order_id").MaxLen(36).Optional().Nillable(),
 		field.Time("expires_at").Immutable(),
 		field.Time("created_at").Default(time.Now).Immutable(),

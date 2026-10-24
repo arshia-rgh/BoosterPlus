@@ -1,4 +1,6 @@
 import { useState } from "react";
+import "../ui/price.css";
+import type { PublicListing } from "./model";
 import { Text } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
 import {
@@ -8,8 +10,17 @@ import {
   type SellerCommission,
 } from "./commissions";
 import { maximumDisplay, maximumMinor } from "./market-price";
+import { percentLabel } from "../ui/price";
 
-export function BuyerBreakdown({ price }: { price: BuyerCommission }) {
+export function BuyerBreakdown({
+  price,
+  listing,
+}: {
+  price: BuyerCommission;
+  /** The public listing; its server breakdown adds any discount line. */
+  listing?: PublicListing | undefined;
+}) {
+  const sale = listing?.price?.discount ? listing.price_breakdown : undefined;
   return (
     <dl
       className="account-price-breakdown"
@@ -23,10 +34,32 @@ export function BuyerBreakdown({ price }: { price: BuyerCommission }) {
         <dt>Buyer commission (5%)</dt>
         <dd>USD {minorDisplay(price.fee_minor)}</dd>
       </div>
+      {sale?.saving_minor && listing?.price?.discount && (
+        <div className="account-discount-line">
+          <dt>Discount ({percentLabel(listing.price.discount.percent_off)})</dt>
+          <dd>
+            <span className="account-money">
+              −USD {minorDisplay(sale.saving_minor)}
+            </span>
+          </dd>
+        </div>
+      )}
       <div>
         <dt>Total to pay</dt>
         <dd>
-          <strong>USD {minorDisplay(price.total_minor)}</strong>
+          {sale?.original_total_minor && (
+            <>
+              <s className="ui-price-was">
+                <span className="ui-visually-hidden">Original total </span>
+                <span className="account-money">
+                  USD {minorDisplay(sale.original_total_minor)}
+                </span>
+              </s>{" "}
+            </>
+          )}
+          <strong className="account-money">
+            USD {minorDisplay(sale?.total_minor ?? price.total_minor)}
+          </strong>
         </dd>
       </div>
     </dl>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Discounts — admin list</title>
+<link rel="stylesheet" href="mock.css"></head>
+<body class="admin-app">
+<div class="admin-workspace">
+  <aside class="admin-sidebar" aria-label="Staff modules">
+    <span class="brand">PLAY<span>ORA</span></span>
+    <nav class="admin-nav" aria-label="Staff navigation">
+      <p>Workspace</p>
+      <a href="#"><span>◈</span>Overview</a>
+      <a href="#"><span>▤</span>Order queue</a>
+      <p>Manage</p>
+      <a href="#"><span>◇</span>Catalog editor</a>
+      <a href="#"><span>▣</span>Account inventory</a>
+      <a href="#"><span>◇</span>Shop products</a>
+      <a href="#" class="active" aria-current="page"><span>↓</span>Discounts<span class="count">2<span class="vh"> seller requests</span></span></a>
+      <a href="#"><span>%</span>Coupons</a>
+      <a href="#"><span>☆</span>Review moderation</a>
+    </nav>
+  </aside>
+  <div class="admin-body">
+    <div class="admin-topbar"><button class="ui-button menu" data-variant="secondary">Menu</button><nav class="crumbs">Admin · Manage · <span aria-current="page">Discounts</span></nav><span>Owner</span></div>
+    <main class="admin-page">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">Manage</p>
+          <h1>Discounts</h1>
+          <p>Lower prices for one item, a category or everything. Orders already placed keep their price.</p>
+        </div>
+        <a class="ui-button" href="#">New discount</a>
+      </div>
+
+      <nav class="tabs" aria-label="Discount status">
+        <a href="#" aria-current="page">Active <span class="n">2</span></a>
+        <a href="#">Scheduled <span class="n">1</span></a>
+        <a href="#">Paused <span class="n">1</span></a>
+        <a href="#">Ended</a>
+        <a href="#">Drafts <span class="n">1</span></a>
+        <a href="#">Seller requests <span class="n attn">2</span></a>
+      </nav>
+
+      <div class="table-region desktop-table" role="region" aria-label="Active discounts" tabindex="0">
+        <table>
+          <thead><tr><th>Discount</th><th>Applies to</th><th>Off</th><th>Runs</th><th>Items</th><th>Status</th><th><span class="vh">Actions</span></th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Autumn boost sale</strong><small>Edited by Sara · 22 Oct</small></td>
+              <td>Boost services<br><small>All games · packages and custom estimates</small></td>
+              <td><span class="pct">15%</span></td>
+              <td>20 Oct – 31 Oct<br><small>Ends in 8 days</small></td>
+              <td>38<br><small>3 get a better discount elsewhere</small></td>
+              <td><span class="ui-status-badge" data-tone="positive">Active</span></td>
+              <td><a href="#">Open<span class="vh"> Autumn boost sale</span></a></td>
+            </tr>
+            <tr>
+              <td><strong>Mythic Placement promo</strong><small>Created by Owner · 21 Oct</small></td>
+              <td>One item<br><small>Package · Mythic Placement (MLBB)</small></td>
+              <td><span class="pct">10%</span></td>
+              <td>21 Oct – No end date<br><small>Edited 22 Oct (revision 3)</small></td>
+              <td>1<br><small>2 variants</small></td>
+              <td><span class="ui-status-badge" data-tone="positive">Active</span></td>
+              <td><a href="#">Open<span class="vh"> Mythic Placement promo</span></a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-cards">
+        <article class="disc-card">
+          <div class="row"><strong>Autumn boost sale</strong><span class="ui-status-badge" data-tone="positive">Active</span></div>
+          <div class="row"><span>Boost services · All games</span><span class="pct">15%</span></div>
+          <small class="quiet">20 Oct – 31 Oct · 38 items · 3 get a better discount elsewhere</small>
+          <a href="#">Open Autumn boost sale</a>
+        </article>
+        <article class="disc-card">
+          <div class="row"><strong>Mythic Placement promo</strong><span class="ui-status-badge" data-tone="positive">Active</span></div>
+          <div class="row"><span>One item · Mythic Placement</span><span class="pct">10%</span></div>
+          <small class="quiet">21 Oct – No end date · 2 variants</small>
+          <a href="#">Open Mythic Placement promo</a>
+        </article>
+      </div>
+
+      <span class="mock-label">Empty / error / loading states (same slot)</span>
+      <div class="section">
+        <h2>No active discounts</h2>
+        <p class="quiet">Create one to lower prices for one item, a category or everything.</p>
+        <a class="ui-button" data-variant="secondary" href="#">New discount</a>
+      </div>
+      <div class="callout" data-tone="danger" role="alert"><strong>Discounts didn’t load.</strong>Your filters are kept. <a href="#">Try again</a></div>
+
+      <span class="mock-label">Inside existing product editors (catalog package, shop product, PLAYORA-owned account)</span>
+      <div class="section">
+        <h2>Variants and prices</h2>
+        <div class="editor-discount-row">
+          <span class="ui-status-badge" data-tone="offer">15% off</span>
+          <span>Autumn boost sale · Boost services · until 31 Oct. Customers pay USD 38.25 instead of USD 45.00.</span>
+          <a href="#">Manage discount</a>
+        </div>
+        <p class="quiet" style="margin-top:.75rem">Editing the base price here updates the discounted price automatically.</p>
+        <div class="editor-discount-row" style="margin-top:1rem;background:#0f1c17;border-color:#3b5147">
+          <span>No discount on this item.</span>
+          <a href="#" style="color:var(--accent)">Add a discount</a>
+        </div>
+        <div class="editor-discount-row" style="margin-top:1rem">
+          <span class="ui-status-badge" data-tone="offer">6% off</span>
+          <span>Shop week (15%) · limited to 6% by supplier cost. Customers pay USD 1.88 instead of USD 2.00.</span>
+          <a href="#">Manage discount</a>
+        </div>
+        <p class="quiet" style="margin-top:.5rem">Supplier items never sell below cost; the discount shrinks automatically when the cost rises.</p>
+      </div>
+    </main>
+  </div>
+</div>
+</body></html>

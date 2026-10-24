@@ -15,6 +15,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
@@ -28,6 +29,12 @@ type PublicProduct struct {
 	Definition        Definition     `json:"definition"`
 	Available         map[string]int `json:"available"`
 	SupplierAvailable bool           `json:"supplier_available"`
+	// Prices holds each enabled variant's server price at its minimum quantity.
+	Prices map[string]discounts.PriceView `json:"prices,omitempty"`
+	// From is the cheapest of Prices.
+	From *discounts.PriceView `json:"from,omitempty"`
+	// MaxPercentOff is the largest variant discount, for "Up to N% off".
+	MaxPercentOff int `json:"max_percent_off,omitempty"`
 }
 
 // MarshalJSON hides staff artwork provenance only at the HTTP boundary. The
@@ -126,7 +133,15 @@ func (s *Store) Published(ctx context.Context, slug, id string) (PublicProduct, 
 		return result, err
 	}
 	result.SupplierAvailable = result.SupplierAvailable && s.supplierBuying(ctx, row)
-	return result, nil
+	set, err := discounts.Load(ctx, s.client, s.now())
+	if err != nil {
+		return result, err
+	}
+	floor, err := productFloor(ctx, s.client, set, result.ReleaseID)
+	if err != nil {
+		return result, err
+	}
+	return withPrices(set, floor, result), nil
 }
 
 // Browse uses the immutable current release rather than mutable draft titles.
@@ -164,11 +179,25 @@ func (s *Store) Browse(ctx context.Context, input BrowseInput) (PublicPage, erro
 			))
 		}
 	})
-	rows, next, err := s.orderedShopRows(ctx, q, input)
+	// One rule set orders the page and prices its cards, so price sorting
+	// follows exactly the amounts customers see.
+	set, err := discounts.Load(ctx, s.client, s.now())
+	if err != nil {
+		return out, err
+	}
+	rows, next, err := s.orderedShopRows(ctx, q, input, set)
 	if err != nil {
 		return out, err
 	}
 	out.Next = next
+	releases := make([]string, len(rows))
+	for i, row := range rows {
+		releases[i] = row.CurrentRelease
+	}
+	floors, err := pageFloors(ctx, s.client, set, releases)
+	if err != nil {
+		return out, err
+	}
 	for _, row := range rows {
 		allowed, e := s.visibleSupplier(ctx, row)
 		if e != nil {
@@ -182,7 +211,7 @@ func (s *Store) Browse(ctx context.Context, input BrowseInput) (PublicPage, erro
 			return PublicPage{}, e
 		}
 		product.SupplierAvailable = product.SupplierAvailable && s.supplierBuying(ctx, row)
-		out.Items = append(out.Items, product)
+		out.Items = append(out.Items, withPrices(set, floors[product.ReleaseID], product))
 	}
 	return out, nil
 }

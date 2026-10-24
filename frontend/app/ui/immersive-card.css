@@ -7,6 +7,7 @@ html .immersive-card {
   align-items: stretch;
   justify-content: flex-end;
   min-width: 0;
+  width: 100%;
   min-height: 25rem;
   aspect-ratio: 1;
   padding: 0;
@@ -119,6 +120,23 @@ html .immersive-card > .immersive-copy {
   min-width: 0;
   flex: 1;
   background: none;
+}
+/* Missing artwork and private previews need intrinsic height, including in WebKit. */
+html .immersive-card:has(.account-image-placeholder),
+html .immersive-card:has(.account-preview-label) {
+  aspect-ratio: auto;
+}
+html .immersive-card:has(.account-image-placeholder) > .immersive-media {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+  height: auto;
+  aspect-ratio: auto;
+  z-index: 0;
+}
+html .immersive-card:has(.account-image-placeholder) > .immersive-copy {
+  padding-top: 1.5rem;
+  flex: 1 0 auto;
 }
 html .immersive-card .immersive-title {
   font-size: clamp(1.25rem, 1.6vw, 1.5rem);
@@ -237,8 +255,15 @@ html .immersive-card .account-key-facts {
 }
 html .immersive-card .account-key-facts > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  max-width: 100%;
   gap: 0.35rem;
+}
+html .immersive-card .account-key-facts dt {
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 html .immersive-card .account-key-facts :is(dt, dd) {
   font-size: 0.75rem;
@@ -253,7 +278,7 @@ html .immersive-card .account-key-facts dd {
 html .immersive-card .account-total {
   gap: 0.2rem;
 }
-html .immersive-card .account-total > span {
+html .immersive-card .account-total > .account-price-label {
   display: none;
 }
 html .immersive-card .account-preview-label {

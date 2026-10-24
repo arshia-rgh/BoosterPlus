@@ -45,6 +45,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/coupon"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponclaim"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponrevision"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/discount"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/discountrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/favorite"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/fulfillment"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
@@ -68,6 +70,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/review"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/reviewrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerdiscount"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
@@ -191,6 +194,8 @@ func checkColumn(t, c string) error {
 			coupon.Table:                   coupon.ValidColumn,
 			couponclaim.Table:              couponclaim.ValidColumn,
 			couponrevision.Table:           couponrevision.ValidColumn,
+			discount.Table:                 discount.ValidColumn,
+			discountrevision.Table:         discountrevision.ValidColumn,
 			favorite.Table:                 favorite.ValidColumn,
 			fulfillment.Table:              fulfillment.ValidColumn,
 			game.Table:                     game.ValidColumn,
@@ -214,6 +219,7 @@ func checkColumn(t, c string) error {
 			review.Table:                   review.ValidColumn,
 			reviewrevision.Table:           reviewrevision.ValidColumn,
 			secretbundle.Table:             secretbundle.ValidColumn,
+			sellerdiscount.Table:           sellerdiscount.ValidColumn,
 			selleroffer.Table:              selleroffer.ValidColumn,
 			sellerofferevent.Table:         sellerofferevent.ValidColumn,
 			servicecase.Table:              servicecase.ValidColumn,

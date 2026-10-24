@@ -13,6 +13,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/accountpricing"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 // ErrConflict requires a fresh order/quote instead of silently overwriting state.
@@ -66,6 +67,8 @@ type CreateInput struct {
 	TermsVersion          string          `json:"terms_version"`
 	ExpectedAmount        string          `json:"expected_amount"`
 	ExpectedCouponVersion int             `json:"expected_coupon_version"`
+	// ExpectedDiscount echoes the discount token the customer reviewed ("" for none).
+	ExpectedDiscount string `json:"expected_discount"`
 }
 
 // QuoteInput is an administrator's proposed agreement, never automatic charging.
@@ -84,27 +87,34 @@ type QuoteInput struct {
 
 // Commercial is immutable once issued; acceptance copies it into a contract.
 type Commercial struct {
-	AccountPrice     *accountpricing.Buyer `json:"account_price,omitempty"`
-	QuoteID          string                `json:"quote_id"`
-	Revision         int                   `json:"revision"`
-	Currency         string                `json:"currency"`
-	SubtotalMinor    string                `json:"subtotal_minor"`
-	AmountMinor      string                `json:"amount_minor"`
-	Discount         *catalog.Discount     `json:"discount,omitempty"`
-	Lines            []catalog.PriceLine   `json:"lines"`
-	Scope            string                `json:"scope"`
-	Reason           string                `json:"reason"`
-	DeliveryMinHours int                   `json:"delivery_min_hours"`
-	DeliveryMaxHours int                   `json:"delivery_max_hours"`
-	DeliveryBasis    string                `json:"delivery_basis,omitempty"`
-	ExpiresAt        time.Time             `json:"expires_at"`
-	TermsVersion     string                `json:"terms_version"`
+	AccountPrice  *accountpricing.Buyer `json:"account_price,omitempty"`
+	QuoteID       string                `json:"quote_id"`
+	Revision      int                   `json:"revision"`
+	Currency      string                `json:"currency"`
+	SubtotalMinor string                `json:"subtotal_minor"`
+	AmountMinor   string                `json:"amount_minor"`
+	Discount      *catalog.Discount     `json:"discount,omitempty"`
+	// PriceAdjustment is the automatic or seller discount captured at commitment.
+	PriceAdjustment *discounts.Adjustment `json:"price_adjustment,omitempty"`
+	// AccountDiscounted is the discounted account buyer snapshot (AccountPrice stays the original).
+	AccountDiscounted *accountpricing.Buyer `json:"account_discounted,omitempty"`
+	Lines             []catalog.PriceLine   `json:"lines"`
+	Scope             string                `json:"scope"`
+	Reason            string                `json:"reason"`
+	DeliveryMinHours  int                   `json:"delivery_min_hours"`
+	DeliveryMaxHours  int                   `json:"delivery_max_hours"`
+	DeliveryBasis     string                `json:"delivery_basis,omitempty"`
+	ExpiresAt         time.Time             `json:"expires_at"`
+	TermsVersion      string                `json:"terms_version"`
 }
 
 // ListPrice contains only the immutable accepted amount, never an estimate or provider data.
 type ListPrice struct {
-	Currency    string `json:"currency"`
-	AmountMinor string `json:"amount_minor"`
+	Currency      string `json:"currency"`
+	AmountMinor   string `json:"amount_minor"`
+	OriginalMinor string `json:"original_minor,omitempty"`
+	// DiscountPercentOff tags lists when the accepted contract carries a discount.
+	DiscountPercentOff *int `json:"discount_percent_off,omitempty"`
 }
 
 // Summary omits form snapshots and personal selections from bounded lists.
@@ -229,4 +239,25 @@ func validateQuote(input QuoteInput, now time.Time) error {
 		}
 	}
 	return nil
+}
+
+// Customer removes staff-only discount attribution from a commercial snapshot.
+func (c Commercial) Customer() Commercial {
+	c.PriceAdjustment = c.PriceAdjustment.Customer()
+	return c
+}
+
+// Customer removes staff-only discount attribution from an order detail.
+func (d Detail) Customer() Detail {
+	if d.Quote != nil {
+		quote := *d.Quote
+		quote.Data = quote.Data.Customer()
+		d.Quote = &quote
+	}
+	if d.Contract != nil {
+		contract := *d.Contract
+		contract.Data = contract.Data.Customer()
+		d.Contract = &contract
+	}
+	return d
 }

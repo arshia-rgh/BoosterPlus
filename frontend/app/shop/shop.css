@@ -468,6 +468,14 @@
 .shop-card > div > .button {
   margin-top: 0.5rem;
 }
+.shop-total {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+.shop-summary .ui-price-lines {
+  width: 100%;
+}
 
 /* Published prices remain visible before sign-in or purchase availability. */
 .shop-published-price {
@@ -547,4 +555,8 @@
     top: 1rem;
     left: 1rem;
   }
+}
+/* The whole stale breakdown dims while a new quantity is priced. */
+.shop-total[data-updating="true"] > :not([role="status"]) {
+  opacity: 0.55;
 }

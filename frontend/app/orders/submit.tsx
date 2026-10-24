@@ -1,3 +1,4 @@
+import { DiscountedPrice, type PriceView } from "../ui/price";
 import { Loading } from "../ui/loading";
 import { useContext, useEffect, useRef, useState } from "react";
 import { clearConfigurationDraft } from "../catalog/configuration-draft";
@@ -16,7 +17,6 @@ import {
   type Session,
 } from "../identity/api";
 import { Check, ErrorNotice, Action } from "../catalog/controls";
-import { minorDisplay } from "../catalog/dynamic-form";
 import type { Answers, Estimate, Variant, Issue } from "../catalog/model";
 import { detailSchema } from "./model";
 import {
@@ -38,6 +38,7 @@ export default function SubmitOrder({
   onSignIn,
   intakeKey,
   onIssues,
+  variantPrice,
 }: {
   slug: string;
   service: string;
@@ -51,6 +52,7 @@ export default function SubmitOrder({
   onSignIn?: () => void;
   intakeKey?: string;
   onIssues?: (issues: Issue[]) => void;
+  variantPrice?: PriceView | undefined;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -109,9 +111,31 @@ export default function SubmitOrder({
       window.removeEventListener("boosterplus:session-changed", changed);
     };
   }, []);
+  // The server prices packages and their discount; a coupon check returns the
+  // better of the code and the discount. The browser never computes either.
   const amount = variant
-    ? (estimate?.amount_minor ?? variant.amount_minor)
+    ? (estimate?.amount_minor ??
+      variantPrice?.amount_minor ??
+      variant.amount_minor)
     : "";
+  const discountToken = variant
+    ? estimate
+      ? (estimate.sale?.token ?? "")
+      : (variantPrice?.discount?.token ?? "")
+    : "";
+  const shownPrice: PriceView | undefined = variant
+    ? estimate
+      ? {
+          currency: estimate.currency,
+          amount_minor: amount,
+          original_minor: estimate.sale ? estimate.original_minor : undefined,
+          discount: estimate.sale,
+        }
+      : (variantPrice ?? {
+          currency: variant.currency,
+          amount_minor: variant.amount_minor,
+        })
+    : undefined;
   async function create() {
     if (lock.current || !accepted || !session?.user || session.mfa_required)
       return;
@@ -153,6 +177,7 @@ export default function SubmitOrder({
           expected_coupon_version: variant
             ? (estimate?.discount?.version ?? 0)
             : 0,
+          expected_discount: discountToken,
         },
         detailSchema,
       );
@@ -178,11 +203,17 @@ export default function SubmitOrder({
       <h2 ref={reviewHeading} tabIndex={-1}>
         {variant ? "Review fixed package" : "Request an administrator’s quote"}
       </h2>
-      {variant && (
-        <p>
-          Agreed price: {variant.currency} {minorDisplay(amount)}. Availability
-          and coupon eligibility are checked when you submit.
-        </p>
+      {variant && shownPrice && (
+        <>
+          <DiscountedPrice
+            price={shownPrice}
+            size="summary"
+            prefix={<span className="quiet">Agreed price </span>}
+          />
+          <p>
+            Availability and coupon eligibility are checked when you submit.
+          </p>
+        </>
       )}
       {!variant && (
         <p>

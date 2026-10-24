@@ -3,12 +3,14 @@ package shop
 import (
 	"context"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierquote"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
@@ -23,6 +25,9 @@ type SupplierQuoteView struct {
 	Currency    string    `json:"currency"`
 	ExpiresAt   time.Time `json:"expires_at"`
 	Testing     bool      `json:"testing"`
+	// OriginalMinor and Discount are present when a discount lowers the quote.
+	OriginalMinor string            `json:"original_minor,omitempty"`
+	Discount      *discounts.Public `json:"discount,omitempty"`
 }
 
 func supplierCustomer(p *identity.Principal) error {
@@ -103,6 +108,12 @@ func (s *Store) QuoteSupplier(ctx context.Context, p *identity.Principal, slug, 
 	if err != nil {
 		return out, ErrConflict
 	}
+	// A published override can become lower than the fresh supplier cost.
+	// Refuse a new charging promise rather than increase the reviewed price.
+	costFloor, ok := discounts.CostCents(quote.TotalCost)
+	if !ok {
+		return out, ErrConflict
+	}
 	err = s.auth.AuthorizedTransaction(ctx, p, "account", false, func(tx *ent.Tx, current *identity.Principal) error {
 		if e := supplierCustomer(current); e != nil {
 			return e
@@ -114,19 +125,49 @@ func (s *Store) QuoteSupplier(ctx context.Context, p *identity.Principal, slug, 
 		if count >= 20 {
 			return identity.ErrLimited
 		}
-		if _, _, e = s.checkoutBinding(ctx, tx, slug, id, releaseID); e != nil {
+		product, _, e := s.checkoutBinding(ctx, tx, slug, id, releaseID)
+		if e != nil {
 			return e
 		}
 		if quote.Connection != binding.Connection || quote.MerchantID != binding.MerchantID || quote.Product.ID != binding.Product.ID || quote.Offer.ID != binding.OfferID || string(quote.Quantity) != quantity {
 			return ErrConflict
 		}
 		now := s.now()
-		row, e := tx.SupplierQuote.Create().SetUserID(current.User.ID).SetShopProductID(id).SetReleaseID(releaseID).SetData(&quote).SetAmountMinor(amount).SetExpiresAt(now.Add(2 * time.Minute)).SetCreatedAt(now).Save(ctx)
+		set, e := discounts.Load(ctx, tx.Client(), now)
 		if e != nil {
 			return e
 		}
-		out = SupplierQuoteView{row.ID, id, releaseID, quantity, amount, "USD", row.ExpiresAt, quote.Connection.Testing()}
+		best, e := supplierSale(set, product, amount, quote.TotalCost)
+		if e != nil {
+			return e
+		}
+		create := tx.SupplierQuote.Create().SetUserID(current.User.ID).SetShopProductID(id).SetReleaseID(releaseID).SetData(&quote).SetExpiresAt(now.Add(2 * time.Minute)).SetCreatedAt(now)
+		price := discounts.View("USD", mustMinor(amount), best)
+		payable, valid := discounts.ParseMinor(price.AmountMinor)
+		if !valid || payable < costFloor {
+			return ErrConflict
+		}
+		if adjustment := discounts.Capture(best); adjustment != nil {
+			captured, docErr := snapshot(adjustment)
+			if docErr != nil {
+				return docErr
+			}
+			create.SetDiscount(captured)
+		}
+		row, e := create.SetAmountMinor(price.AmountMinor).Save(ctx)
+		if e != nil {
+			return e
+		}
+		out = SupplierQuoteView{row.ID, id, releaseID, quantity, price.AmountMinor, "USD", row.ExpiresAt, quote.Connection.Testing(), price.OriginalMinor, price.Discount}
 		return nil
 	})
 	return out, err
+}
+
+func mustMinor(value string) int64 {
+	amount, err := strconv.ParseInt(value, 10, 64)
+	if err != nil {
+		return 0
+	}
+	return amount
 }

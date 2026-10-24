@@ -207,6 +207,51 @@ func (s *Store) Register(mux *http.ServeMux) {
 		})
 	}
 	register("POST /api/v1/admin/submissions/{id}/offers", "admin", inputJSON[OfferInput, OfferView](s.ProposeOffer))
+	register("GET /api/v1/submissions/{id}/discount", "account", func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+		value, err := s.SellerDiscounts(r.Context(), p, r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		return write(w, value)
+	})
+	register("POST /api/v1/submissions/{id}/discount/preview", "account", inputJSON(s.PreviewSellerDiscount))
+	register("POST /api/v1/submissions/{id}/discount", "account", inputJSON(s.RequestSellerDiscount))
+	register("POST /api/v1/seller-discounts/{id}/{action}", "account", func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+		var input SellerDiscountChange
+		if err := read(r, &input); err != nil {
+			return err
+		}
+		value, err := s.ChangeSellerDiscount(r.Context(), p, r.PathValue("id"), r.PathValue("action"), input)
+		if err != nil {
+			return err
+		}
+		return write(w, value)
+	})
+	register("GET /api/v1/admin/seller-discounts", "admin", func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+		value, err := s.SellerDiscountQueue(r.Context(), p, r.URL.Query().Get("state"), r.URL.Query().Get("after"))
+		if err != nil {
+			return err
+		}
+		return write(w, value)
+	})
+	register("GET /api/v1/admin/seller-discounts/{id}", "admin", func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+		value, err := s.SellerDiscountDetail(r.Context(), p, r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		return write(w, value)
+	})
+	register("POST /api/v1/admin/seller-discounts/{id}/{action}", "admin", func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+		var input SellerDiscountChange
+		if err := read(r, &input); err != nil {
+			return err
+		}
+		value, err := s.DecideSellerDiscount(r.Context(), p, r.PathValue("id"), r.PathValue("action"), input)
+		if err != nil {
+			return err
+		}
+		return write(w, value)
+	})
 	register("GET /api/v1/seller-offers/{id}/secret", "account", func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 		value, err := s.SellerSecretStatus(r.Context(), p, r.PathValue("id"))
 		if err != nil {

@@ -324,7 +324,9 @@ function Purchase({
         {
           request_key: reference,
           release_id: listing.release_id,
-          expected_amount: listing.product.amount_minor,
+          expected_amount:
+            listing.price?.amount_minor ?? listing.product.amount_minor,
+          expected_discount: listing.price?.discount?.token ?? "",
           currency: listing.product.currency,
           accept_terms: accept,
           terms_version: session.data.terms_version,
@@ -366,7 +368,10 @@ function Purchase({
         {listing.product.commission && (
           <details className="account-price-details">
             <summary>Price breakdown</summary>
-            <BuyerBreakdown price={listing.product.commission} />
+            <BuyerBreakdown
+              price={listing.product.commission}
+              listing={listing}
+            />
           </details>
         )}
         <p className="account-delivery-note">
@@ -405,7 +410,7 @@ function Purchase({
       <AccountTitle listing={listing} />
       <AccountFacts listing={listing} />
       {listing.product.commission ? (
-        <BuyerBreakdown price={listing.product.commission} />
+        <BuyerBreakdown price={listing.product.commission} listing={listing} />
       ) : (
         <AccountPrice listing={listing} />
       )}

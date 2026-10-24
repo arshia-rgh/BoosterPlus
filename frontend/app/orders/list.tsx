@@ -1,3 +1,4 @@
+import { money, offLabel } from "../ui/price";
 import { orderDestination } from "./presentation";
 import { activePortal, sessionEventMatches } from "../identity/portal";
 import {
@@ -10,7 +11,6 @@ import {
 import { Link, useSearchParams } from "../portal-router";
 import { ErrorNotice, Select, Text, Action } from "../catalog/controls";
 import { listingSchema, states, stateLabel, stateOption } from "./model";
-import { minorDisplay } from "../catalog/dynamic-form";
 import { nextAction, orderKind } from "./presentation";
 import "./order-workspace.css";
 import "./admin-workspace.css";
@@ -346,8 +346,36 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
                       </span>
                       {order.accepted_price && (
                         <span className="order-list-price">
-                          Accepted total · {order.accepted_price.currency}{" "}
-                          {minorDisplay(order.accepted_price.amount_minor)}
+                          Accepted total
+                          <span className="ui-price" data-size="inline">
+                            <strong className="ui-price-now">
+                              {money(
+                                order.accepted_price.currency,
+                                order.accepted_price.amount_minor,
+                              )}
+                            </strong>
+                            {order.accepted_price.original_minor &&
+                              BigInt(order.accepted_price.original_minor) >
+                                BigInt(order.accepted_price.amount_minor) && (
+                                <s className="ui-price-was">
+                                  <span className="ui-visually-hidden">
+                                    Original price{" "}
+                                  </span>
+                                  {money(
+                                    order.accepted_price.currency,
+                                    order.accepted_price.original_minor,
+                                  )}
+                                </s>
+                              )}
+                            {order.accepted_price.discount_percent_off !==
+                              undefined && (
+                              <span className="ui-price-off">
+                                {offLabel(
+                                  order.accepted_price.discount_percent_off,
+                                )}
+                              </span>
+                            )}
+                          </span>
                         </span>
                       )}
                       {order.unread && (

@@ -359,6 +359,16 @@ func AmountMinorContainsFold(v string) predicate.SupplierQuote {
 	return predicate.SupplierQuote(sql.FieldContainsFold(FieldAmountMinor, v))
 }
 
+// DiscountIsNil applies the IsNil predicate on the "discount" field.
+func DiscountIsNil() predicate.SupplierQuote {
+	return predicate.SupplierQuote(sql.FieldIsNull(FieldDiscount))
+}
+
+// DiscountNotNil applies the NotNil predicate on the "discount" field.
+func DiscountNotNil() predicate.SupplierQuote {
+	return predicate.SupplierQuote(sql.FieldNotNull(FieldDiscount))
+}
+
 // OrderIDEQ applies the EQ predicate on the "order_id" field.
 func OrderIDEQ(v string) predicate.SupplierQuote {
 	return predicate.SupplierQuote(sql.FieldEQ(FieldOrderID, v))

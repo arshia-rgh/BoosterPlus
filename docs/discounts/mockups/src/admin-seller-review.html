@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seller discount request — admin review</title>
+<link rel="stylesheet" href="mock.css"></head>
+<body class="admin-app">
+<div class="admin-workspace">
+  <aside class="admin-sidebar" aria-label="Staff modules">
+    <span class="brand">PLAY<span>ORA</span></span>
+    <nav class="admin-nav" aria-label="Staff navigation">
+      <p>Manage</p>
+      <a href="#"><span>◇</span>Catalog editor</a>
+      <a href="#"><span>▣</span>Account inventory</a>
+      <a href="#"><span>◇</span>Shop products</a>
+      <a href="#" class="active" aria-current="page"><span>↓</span>Discounts<span class="count">2<span class="vh"> seller requests</span></span></a>
+      <a href="#"><span>%</span>Coupons</a>
+    </nav>
+  </aside>
+  <div class="admin-body">
+    <div class="admin-topbar"><button class="ui-button menu" data-variant="secondary">Menu</button><nav class="crumbs">Admin · Discounts · Seller requests · <span aria-current="page">Review</span></nav><span>Owner</span></div>
+    <main class="admin-page">
+      <a href="#" style="color:var(--champagne-detail);text-decoration:none;font-size:.875rem">← Seller requests</a>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">Seller discount request</p>
+          <h1>Mythical Glory · 132 heroes</h1>
+          <div class="record-meta" style="margin-top:.6rem">
+            <span class="ui-status-badge" data-tone="warning">Waiting for review</span>
+            <span class="ui-status-badge">Seller consignment</span>
+            <span class="quiet">MLBB · Listing 4c1e…a90 · Sent 23 Oct, 14:05 · Expires 26 Oct, 14:05</span>
+          </div>
+        </div>
+        <a class="ui-button" data-variant="secondary" href="#">Open listing record</a>
+      </div>
+
+      <div class="two-col wide-left">
+        <section class="section" aria-labelledby="cmp">
+          <h2 id="cmp">What changes</h2>
+          <p class="quiet">The seller asked for <strong style="color:var(--offer-soft-text)">10% off</strong> their original price, until it sells. Customers see “10% off” for up to 30 days.</p>
+          <div class="table-region" role="region" aria-label="Price comparison" tabindex="0">
+            <table class="compare">
+              <thead><tr><th>Amount</th><th>Now</th><th>If approved</th><th>Change</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Buyer pays</strong><small>Listing price + 5% buyer commission</small></td><td>USD 210.00</td><td><strong>USD 189.00</strong></td><td class="delta">−USD 21.00</td></tr>
+                <tr><td>Listing price</td><td>USD 200.00</td><td>USD 180.00</td><td class="delta">−USD 20.00</td></tr>
+                <tr><td><strong>Seller payout</strong><small>After 10% seller commission</small></td><td>USD 180.00</td><td><strong>USD 162.00</strong></td><td class="delta">−USD 18.00</td></tr>
+                <tr><td>Payout amount<small>USDT · BNB Smart Chain · agreement rate</small></td><td>180.000000</td><td>162.000000</td><td class="delta">−18.000000</td></tr>
+                <tr><td>PLAYORA commission<small>10% seller + 5% buyer</small></td><td>USD 30.00</td><td>USD 27.00</td><td class="delta">−USD 3.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="quiet" style="margin-top:.75rem">Seller agreed to these exact amounts on 23 Oct, 14:05. Approving amends their sale agreement; the original agreement stays on record.</p>
+        </section>
+        <section class="section" aria-labelledby="cust">
+          <h2 id="cust">Customers will see</h2>
+          <div class="account-card" style="background:#112b22ed">
+            <h3>Mythical Glory · 132 heroes</h3>
+            <div class="account-total">
+              <span>Total price</span>
+              <p class="price" data-size="card" data-tone="champagne">
+                <span class="price-now"><span class="vh">Discounted price </span>USD 189.00</span>
+                <s class="price-was"><span class="vh">Original price </span>USD 210.00</s>
+                <span class="price-off">10% off</span>
+              </p>
+              <small>Includes 5% buyer commission</small>
+            </div>
+          </div>
+          <dl class="price-lines" style="margin-top:1rem">
+            <div><dt>Listing status</dt><dd>Published · not reserved</dd></div>
+            <div><dt>Other discounts</dt><dd>None</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <section class="section" aria-labelledby="dec">
+        <h2 id="dec">Decision</h2>
+        <div class="form-actions" style="margin-top:0">
+          <button class="ui-button">Approve discount</button>
+          <button class="ui-button" data-variant="secondary" aria-expanded="true" aria-controls="reject">Reject</button>
+        </div>
+        <div id="reject" style="margin-top:1.25rem;max-width:40rem">
+          <div class="ui-field">
+            <label for="why">Reason for the seller</label>
+            <textarea id="why" rows="3" aria-invalid="true" aria-describedby="why-e"></textarea>
+            <p class="field-error" id="why-e">Add a reason for the seller.</p>
+            <p class="hint">Shown to the seller. 10–300 characters.</p>
+          </div>
+          <button class="ui-button" data-variant="destructive">Reject request</button>
+        </div>
+        <p class="quiet" style="margin-top:1rem">Approving or rejecting asks you to verify it’s you. Approval updates the public price and the seller payout immediately.</p>
+        <p class="callout" data-tone="warning" style="margin-top:.75rem"><strong>When the listing is reserved</strong>“Approve discount” is disabled: “A buyer reserved this account. Decide after the reservation ends.” Reject stays available.</p>
+      </section>
+
+      <span class="mock-label">Seller requests tab (queue)</span>
+      <div class="table-region desktop-table" role="region" aria-label="Seller discount requests" tabindex="0">
+        <table>
+          <thead><tr><th>Listing</th><th>Asked</th><th>Buyer pays</th><th>Seller payout</th><th>Sent</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><strong>Mythical Glory · 132 heroes</strong><small>MLBB · Seller consignment</small></td><td><span class="pct">10%</span></td><td>USD 210.00 <span class="arrow" aria-hidden="true">→</span><span class="vh"> to </span>189.00</td><td>USD 180.00 <span class="arrow" aria-hidden="true">→</span><span class="vh"> to </span>162.00</td><td>23 Oct<br><small>Expires in 51 h</small></td><td><a href="#">Review<span class="vh"> Mythical Glory</span></a></td></tr>
+            <tr><td><strong>Legend V · 64 heroes</strong><small>MLBB · Seller consignment</small></td><td><span class="pct">20%</span></td><td>USD 84.00 <span class="arrow" aria-hidden="true">→</span><span class="vh"> to </span>67.20</td><td>USD 72.00 <span class="arrow" aria-hidden="true">→</span><span class="vh"> to </span>57.60</td><td>22 Oct<br><span class="ui-status-badge" data-tone="info">Reserved — on hold</span></td><td><a href="#">Review<span class="vh"> Legend V</span></a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-cards">
+        <article class="disc-card"><div class="row"><strong>Mythical Glory · 132 heroes</strong><span class="pct">10%</span></div><small class="quiet">Buyer pays USD 210.00 → 189.00 · Payout USD 180.00 → 162.00 · 23 Oct</small><a href="#">Review Mythical Glory</a></article>
+        <article class="disc-card"><div class="row"><strong>Legend V · 64 heroes</strong><span class="pct">20%</span></div><span class="ui-status-badge" data-tone="info" style="justify-self:start">Reserved — on hold</span><small class="quiet">Buyer pays USD 84.00 → 67.20 · 22 Oct</small><a href="#">Review Legend V</a></article>
+      </div>
+    </main>
+  </div>
+</div>
+</body></html>

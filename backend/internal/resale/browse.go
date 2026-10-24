@@ -10,8 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
+
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlisting"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/predicate"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 // BrowseFilters selects published account metadata, with an explicit currency for price comparisons.
@@ -81,7 +85,7 @@ func (f BrowseFilters) next(row *ent.AccountListing) (string, error) {
 	if f.Sort == "" {
 		return row.ID, nil
 	}
-	raw, err := json.Marshal(listingCursor{Version: 1, Filters: f.fingerprint(), ID: row.ID, CreatedAt: row.CreatedAt, Amount: row.PublicAmountMinor})
+	raw, err := json.Marshal(listingCursor{Version: 1, Filters: f.fingerprint(), ID: row.ID, CreatedAt: row.CreatedAt, Amount: browseAmount(row)})
 	if err != nil {
 		return "", err
 	}
@@ -108,7 +112,7 @@ func (f BrowseFilters) constrain(q *ent.AccountListingQuery, c listingCursor) er
 		if err != nil {
 			return ErrInvalid
 		}
-		q.Where(accountlisting.PublicAmountMinorLTE(amount))
+		q.Where(effective("<=", amount))
 	}
 	switch f.Sort {
 	case "newest":
@@ -117,16 +121,17 @@ func (f BrowseFilters) constrain(q *ent.AccountListingQuery, c listingCursor) er
 			q.Where(accountlisting.Or(accountlisting.CreatedAtLT(c.CreatedAt), accountlisting.And(accountlisting.CreatedAtEQ(c.CreatedAt), accountlisting.IDGT(c.ID))))
 		}
 	case "price_asc", "price_desc":
-		if f.Sort == "price_asc" {
-			q.Order(ent.Asc(accountlisting.FieldPublicAmountMinor), ent.Asc(accountlisting.FieldID))
-			if c.ID != "" {
-				q.Where(accountlisting.Or(accountlisting.PublicAmountMinorGT(c.Amount), accountlisting.And(accountlisting.PublicAmountMinorEQ(c.Amount), accountlisting.IDGT(c.ID))))
-			}
-		} else {
-			q.Order(ent.Desc(accountlisting.FieldPublicAmountMinor), ent.Asc(accountlisting.FieldID))
-			if c.ID != "" {
-				q.Where(accountlisting.Or(accountlisting.PublicAmountMinorLT(c.Amount), accountlisting.And(accountlisting.PublicAmountMinorEQ(c.Amount), accountlisting.IDGT(c.ID))))
-			}
+		// The browse key is the discounted total kept by the discount job; NULL
+		// means the published amount. It orders and filters, it never prices.
+		direction, beyond := "ASC", ">"
+		if f.Sort == "price_desc" {
+			direction, beyond = "DESC", "<"
+		}
+		q.Order(func(s *sql.Selector) {
+			s.OrderExpr(sql.Expr("COALESCE(" + s.C(accountlisting.FieldBrowseAmountMinor) + "," + s.C(accountlisting.FieldPublicAmountMinor) + ") " + direction))
+		}, ent.Asc(accountlisting.FieldID))
+		if c.ID != "" {
+			q.Where(accountlisting.Or(effective(beyond, c.Amount), accountlisting.And(effective("=", c.Amount), accountlisting.IDGT(c.ID))))
 		}
 	default:
 		q.Order(ent.Asc(accountlisting.FieldID))
@@ -164,8 +169,16 @@ func (s *Store) BrowseFiltered(ctx context.Context, f BrowseFilters) ([]PublicLi
 		}
 		rows = rows[:24]
 	}
+	set, err := discounts.Load(ctx, s.client, s.instant())
+	if err != nil {
+		return result, "", err
+	}
 	for _, row := range rows {
 		value, e := publicListing(ctx, s.client, row)
+		if e != nil {
+			return result, next, e
+		}
+		value, _, e = pricedListing(ctx, s.client, set, row, value)
 		if e != nil {
 			return result, next, e
 		}
@@ -174,4 +187,19 @@ func (s *Store) BrowseFiltered(ctx context.Context, f BrowseFilters) ([]PublicLi
 		}
 	}
 	return result, next, nil
+}
+
+// browseAmount is the effective public total used for ordering.
+func browseAmount(row *ent.AccountListing) int64 {
+	if row.BrowseAmountMinor != nil {
+		return *row.BrowseAmountMinor
+	}
+	return row.PublicAmountMinor
+}
+
+// effective compares the effective browse total; op is one of <=, <, >, =.
+func effective(op string, amount int64) predicate.AccountListing {
+	return func(s *sql.Selector) {
+		s.Where(sql.ExprP("COALESCE("+s.C(accountlisting.FieldBrowseAmountMinor)+","+s.C(accountlisting.FieldPublicAmountMinor)+") "+op+" ?", amount))
+	}
 }

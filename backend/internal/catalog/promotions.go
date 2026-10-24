@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 var articleSlugPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,99}$`)
@@ -39,29 +41,31 @@ type Promotion struct {
 // PromotionView is indicative anonymous discovery. Customer eligibility and
 // capacity are checked again in the existing purchase transaction.
 type PromotionView struct {
-	Key           string    `json:"key"`
-	Title         string    `json:"title"`
-	Description   string    `json:"description"`
-	Service       string    `json:"service"`
-	Target        string    `json:"target"`
-	Package       string    `json:"package,omitempty"`
-	Variant       string    `json:"variant,omitempty"`
-	ListingID     string    `json:"listing_id,omitempty"`
-	ArticleID     string    `json:"article_id,omitempty"`
-	ArticleSlug   string    `json:"article_slug,omitempty"`
-	ProductID     string    `json:"product_id,omitempty"`
-	Quantity      int       `json:"quantity,omitempty"`
-	ReleaseID     string    `json:"release_id"`
-	Currency      string    `json:"currency"`
-	AmountMinor   string    `json:"amount_minor"`
-	OriginalMinor string    `json:"original_minor,omitempty"`
-	CouponCode    string    `json:"coupon_code,omitempty"`
-	CouponVersion int       `json:"coupon_version,omitempty"`
-	StartsAt      time.Time `json:"starts_at"`
-	EndsAt        time.Time `json:"ends_at"`
-	Priority      int       `json:"priority"`
-	Remaining     *int      `json:"remaining,omitempty"`
-	Indicative    bool      `json:"indicative"`
+	Key           string `json:"key"`
+	Title         string `json:"title"`
+	Description   string `json:"description"`
+	Service       string `json:"service"`
+	Target        string `json:"target"`
+	Package       string `json:"package,omitempty"`
+	Variant       string `json:"variant,omitempty"`
+	ListingID     string `json:"listing_id,omitempty"`
+	ArticleID     string `json:"article_id,omitempty"`
+	ArticleSlug   string `json:"article_slug,omitempty"`
+	ProductID     string `json:"product_id,omitempty"`
+	Quantity      int    `json:"quantity,omitempty"`
+	ReleaseID     string `json:"release_id"`
+	Currency      string `json:"currency"`
+	AmountMinor   string `json:"amount_minor"`
+	OriginalMinor string `json:"original_minor,omitempty"`
+	// Discount is the automatic discount behind OriginalMinor, when one applies.
+	Discount      *discounts.Public `json:"discount,omitempty"`
+	CouponCode    string            `json:"coupon_code,omitempty"`
+	CouponVersion int               `json:"coupon_version,omitempty"`
+	StartsAt      time.Time         `json:"starts_at"`
+	EndsAt        time.Time         `json:"ends_at"`
+	Priority      int               `json:"priority"`
+	Remaining     *int              `json:"remaining,omitempty"`
+	Indicative    bool              `json:"indicative"`
 }
 
 func validPublicID(value string) bool {

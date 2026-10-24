@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { priceViewSchema } from "../discounts/price-model";
 import { buyerCommissionSchema, sellerCommissionSchema } from "./commissions";
 import { cosmeticsSchema } from "../catalog/model";
 
@@ -57,6 +58,20 @@ export const publicListingSchema = z.object({
   slug: z.string(),
   state: z.string(),
   product: productSchema,
+  /** Server customer price; product.amount_minor stays the release fact. */
+  price: priceViewSchema.optional(),
+  price_breakdown: z
+    .object({
+      base_minor: z.string(),
+      fee_minor: z.string(),
+      total_minor: z.string(),
+      discount_minor: z.string().optional(),
+      discounted_base_minor: z.string().optional(),
+      discounted_fee_minor: z.string().optional(),
+      original_total_minor: z.string().optional(),
+      saving_minor: z.string().optional(),
+    })
+    .optional(),
   images: z.array(
     z
       .string()

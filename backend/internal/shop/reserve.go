@@ -3,6 +3,7 @@ package shop
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -12,21 +13,24 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
 )
 
 // ReserveInput explicitly accepts one published variant and its delivery destination.
 type ReserveInput struct {
-	RequestKey     string            `json:"request_key"`
-	ReleaseID      string            `json:"release_id"`
-	Variant        string            `json:"variant"`
-	Quantity       int               `json:"quantity"`
-	ExpectedAmount string            `json:"expected_amount"`
-	Currency       string            `json:"currency"`
-	Recipient      map[string]string `json:"recipient"`
-	AcceptTerms    bool              `json:"accept_terms"`
-	TermsVersion   string            `json:"terms_version"`
+	RequestKey     string `json:"request_key"`
+	ReleaseID      string `json:"release_id"`
+	Variant        string `json:"variant"`
+	Quantity       int    `json:"quantity"`
+	ExpectedAmount string `json:"expected_amount"`
+	// ExpectedDiscount echoes the discount token the customer reviewed ("" for none).
+	ExpectedDiscount string            `json:"expected_discount"`
+	Currency         string            `json:"currency"`
+	Recipient        map[string]string `json:"recipient"`
+	AcceptTerms      bool              `json:"accept_terms"`
+	TermsVersion     string            `json:"terms_version"`
 }
 
 // Reserve creates an unpaid contract, private recipient and capacity reservation atomically.
@@ -93,7 +97,24 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, slug, id str
 		if e != nil {
 			return e
 		}
-		if amount != input.ExpectedAmount || variant.Currency != input.Currency {
+		set, e := discounts.Load(ctx, tx.Client(), s.now())
+		if e != nil {
+			return e
+		}
+		floor, e := productFloor(ctx, tx.Client(), set, product.ReleaseID)
+		if e != nil {
+			return e
+		}
+		listed, best, e := variantPrice(set, product.ID, product.GameID, floor, variant, input.Quantity)
+		if e != nil {
+			return e
+		}
+		adjustment := discounts.Capture(best)
+		payable := amount
+		if adjustment != nil {
+			payable = strconv.FormatInt(best.Outcome.FinalMinor, 10)
+		}
+		if payable != input.ExpectedAmount || variant.Currency != input.Currency || input.ExpectedDiscount != discounts.TokenOf(best) {
 			return ErrConflict
 		}
 		if e = ValidateRecipient(product.Definition.Recipient, input.Recipient); e != nil {
@@ -116,6 +137,9 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, slug, id str
 		now := s.now().UTC().Truncate(time.Microsecond)
 		expires := now.Add(time.Duration(product.Definition.Policy.ReservationMinutes) * time.Minute)
 		purchase := Purchase{ProductID: id, ReleaseID: product.ReleaseID, Product: product.Definition, Variant: variant, Quantity: input.Quantity, AmountMinor: amount}
+		if adjustment != nil {
+			purchase.PayableMinor = payable
+		}
 		data, e := snapshot(purchase)
 		if e != nil {
 			return e
@@ -136,7 +160,7 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, slug, id str
 		if e != nil {
 			return e
 		}
-		estimate, e := snapshot(catalog.Estimate{ReleaseID: product.ReleaseID, Version: product.Version, Evaluator: "fixed_shop_price", ExpiresAt: expires, Outcome: "estimated", Currency: variant.Currency, AmountMinor: amount, Answers: catalog.Answers{}, Lines: []catalog.PriceLine{}, Issues: []catalog.Issue{}})
+		estimate, e := snapshot(catalog.Estimate{ReleaseID: product.ReleaseID, Version: product.Version, Evaluator: "fixed_shop_price", ExpiresAt: expires, Outcome: "estimated", Currency: variant.Currency, AmountMinor: payable, Answers: catalog.Answers{}, Lines: []catalog.PriceLine{}, Issues: []catalog.Issue{}})
 		if e != nil {
 			return e
 		}
@@ -144,7 +168,7 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, slug, id str
 		if e != nil {
 			return e
 		}
-		commercial, e := snapshot(orders.Commercial{Revision: product.Version, Currency: variant.Currency, SubtotalMinor: amount, AmountMinor: amount, Lines: []catalog.PriceLine{}, Scope: product.Definition.Title + " — " + variant.Label, Reason: product.Definition.Policy.DeliveryTerms, DeliveryMinHours: product.Definition.Policy.DeliveryMinHours, DeliveryMaxHours: product.Definition.Policy.DeliveryMaxHours, ExpiresAt: expires, TermsVersion: terms})
+		commercial, e := snapshot(orders.Commercial{Revision: product.Version, Currency: variant.Currency, SubtotalMinor: amount, AmountMinor: payable, PriceAdjustment: adjustment, Lines: shopLines(variant, input.Quantity, listed, adjustment), Scope: product.Definition.Title + " — " + variant.Label, Reason: product.Definition.Policy.DeliveryTerms, DeliveryMinHours: product.Definition.Policy.DeliveryMinHours, DeliveryMaxHours: product.Definition.Policy.DeliveryMaxHours, ExpiresAt: expires, TermsVersion: terms})
 		if e != nil {
 			return e
 		}

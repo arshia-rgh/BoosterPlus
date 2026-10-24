@@ -204,6 +204,20 @@ func (_c *AccountListingCreate) SetNillablePublicAmountMinor(v *int64) *AccountL
 	return _c
 }
 
+// SetBrowseAmountMinor sets the "browse_amount_minor" field.
+func (_c *AccountListingCreate) SetBrowseAmountMinor(v int64) *AccountListingCreate {
+	_c.mutation.SetBrowseAmountMinor(v)
+	return _c
+}
+
+// SetNillableBrowseAmountMinor sets the "browse_amount_minor" field if the given value is not nil.
+func (_c *AccountListingCreate) SetNillableBrowseAmountMinor(v *int64) *AccountListingCreate {
+	if v != nil {
+		_c.SetBrowseAmountMinor(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *AccountListingCreate) SetCreatedAt(v time.Time) *AccountListingCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -542,6 +556,10 @@ func (_c *AccountListingCreate) createSpec() (*AccountListing, *sqlgraph.CreateS
 	if value, ok := _c.mutation.PublicAmountMinor(); ok {
 		_spec.SetField(accountlisting.FieldPublicAmountMinor, field.TypeInt64, value)
 		_node.PublicAmountMinor = value
+	}
+	if value, ok := _c.mutation.BrowseAmountMinor(); ok {
+		_spec.SetField(accountlisting.FieldBrowseAmountMinor, field.TypeInt64, value)
+		_node.BrowseAmountMinor = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(accountlisting.FieldCreatedAt, field.TypeTime, value)

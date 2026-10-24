@@ -1,3 +1,4 @@
+import { DiscountedPrice, PriceLines } from "../ui/price";
 import type { Estimate } from "./model";
 
 export function minorDisplay(value: string): string {
@@ -29,7 +30,23 @@ export default function PriceEstimate({
         aria-live="polite"
         aria-atomic="true"
       >
-        {estimate?.outcome === "estimated" ? (
+        {estimate?.outcome === "estimated" && estimate.sale ? (
+          <div className="configuration-price-amount">
+            <h3>
+              <span>Estimated price:</span>
+            </h3>
+            <DiscountedPrice
+              size="summary"
+              updating={state === "checking"}
+              price={{
+                currency: estimate.currency,
+                amount_minor: estimate.amount_minor,
+                original_minor: estimate.original_minor,
+                discount: estimate.sale,
+              }}
+            />
+          </div>
+        ) : estimate?.outcome === "estimated" ? (
           <h3 className="configuration-price-amount">
             <span>Estimated price:</span> {estimate.currency}{" "}
             {minorDisplay(estimate.amount_minor)}
@@ -59,6 +76,9 @@ export default function PriceEstimate({
         {fixed
           ? "Package discount is provisional until checkout."
           : "Provisional price. Our team confirms the final quote before you pay."}
+        {!fixed &&
+          estimate?.sale &&
+          " Request your quote while this discount runs and we keep it on any quote we send within 30 days."}
       </p>
       {!compact && retry && ["error", "expired"].includes(state ?? "") && (
         <button
@@ -72,14 +92,32 @@ export default function PriceEstimate({
       {!compact && estimate?.outcome === "estimated" && (
         <details className="configuration-price-details">
           <summary>Price breakdown</summary>
-          <ul>
-            {estimate.lines.map((line) => (
-              <li key={line.key}>
-                {line.label}: {estimate.currency}{" "}
-                {minorDisplay(line.amount_minor)}
-              </li>
-            ))}
-          </ul>
+          {estimate.sale && estimate.original_minor ? (
+            <PriceLines
+              currency={estimate.currency}
+              lines={[
+                ...estimate.lines.filter((line) => line.key !== "discount"),
+                {
+                  key: "subtotal",
+                  label: "Subtotal",
+                  amount_minor: estimate.original_minor,
+                },
+                ...estimate.lines.filter((line) => line.key === "discount"),
+              ]}
+              totalLabel="Estimated price"
+              total={estimate.amount_minor}
+              percent={estimate.sale.percent_off}
+            />
+          ) : (
+            <ul>
+              {estimate.lines.map((line) => (
+                <li key={line.key}>
+                  {line.label}: {estimate.currency}{" "}
+                  {minorDisplay(line.amount_minor)}
+                </li>
+              ))}
+            </ul>
+          )}
           <p>
             This estimate expires{" "}
             {new Date(estimate.expires_at).toLocaleTimeString()}.

@@ -647,6 +647,7 @@ function Editor({
                 aria-label="Fixed packages editor"
               >
                 <PackagesEditor
+                  gameID={draft.id}
                   config={draft.configuration}
                   change={(packages) => {
                     update({ packages });

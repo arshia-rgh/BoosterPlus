@@ -1,4 +1,5 @@
 import { Loading } from "../ui/loading";
+import { DiscountRow } from "../discounts/discount-row";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -417,6 +418,13 @@ function Editor({
                     change={change}
                   />
                 </FieldValidation.Provider>
+                {section === "variants" && (
+                  <DiscountRow
+                    kind="shop_product"
+                    itemRef={row.id}
+                    label="the product"
+                  />
+                )}
                 {section === "publication" && (
                   <>
                     <h3>Review and publish</h3>

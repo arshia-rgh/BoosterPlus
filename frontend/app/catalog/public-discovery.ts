@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { publicDiscountSchema } from "../discounts/price-model";
 import { capabilitySchema } from "./discovery-model";
 import type { Release } from "./model";
 
@@ -52,6 +53,8 @@ export const promotionViewSchema = z.object({
   currency: z.string(),
   amount_minor: z.string(),
   original_minor: z.string().optional(),
+  /** Automatic discount behind original_minor; absent for coupon offers. */
+  discount: publicDiscountSchema.optional(),
   coupon_code: z.string().optional(),
   coupon_version: z.number().int().optional(),
   starts_at: z.string(),

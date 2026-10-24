@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -60,9 +62,22 @@ func (s *Store) quotePreviewDigest(row *ent.Order, data Commercial) (string, err
 }
 
 func (s *Store) quoteCommercial(ctx context.Context, tx *ent.Tx, row *ent.Order, input QuoteInput, now time.Time) (Commercial, error) {
-	discount, total, err := catalog.ContractDiscount(ctx, tx, row.UserID, row.CouponCode, catalog.CouponOffer{Slug: row.Slug, Service: row.Service, Currency: input.Currency, SubtotalMinor: input.AmountMinor}, now)
+	sale, err := quoteSale(ctx, tx, row, input, now)
 	if err != nil {
 		return Commercial{}, err
+	}
+	discount, total, err := catalog.ContractDiscount(ctx, tx, row.UserID, row.CouponCode, catalog.CouponOffer{Slug: row.Slug, Service: row.Service, Currency: input.Currency, SubtotalMinor: input.AmountMinor}, now)
+	if err != nil {
+		// Only a checked, unavailable coupon may fall back to the automatic
+		// discount. A failed read cannot prove which price is better.
+		if !automaticReplacesUnavailableCoupon(sale, err) {
+			return Commercial{}, err
+		}
+		discount, total = nil, input.AmountMinor
+	}
+	adjustment, saleTotal := saleBeatsCoupon(sale, discount, total)
+	if adjustment != nil {
+		discount, total = nil, saleTotal
 	}
 	lines := slices.Clone(input.Lines)
 	if len(lines) == 0 {
@@ -71,9 +86,30 @@ func (s *Store) quoteCommercial(ctx context.Context, tx *ent.Tx, row *ent.Order,
 	if discount != nil {
 		lines = append(lines, catalog.PriceLine{Key: "coupon", Label: "Coupon " + discount.Code, AmountMinor: "-" + discount.AmountMinor})
 	}
+	if adjustment != nil {
+		lines = append(lines, adjustmentLine(adjustment))
+	}
 	terms, err := s.auth.TermsVersion(ctx, tx.Client())
 	if err != nil {
 		return Commercial{}, err
 	}
-	return Commercial{Revision: row.QuoteCount + 1, Currency: input.Currency, SubtotalMinor: input.AmountMinor, AmountMinor: total, Discount: discount, Lines: lines, Scope: input.Scope, Reason: input.Reason, DeliveryMinHours: input.DeliveryMinHours, DeliveryMaxHours: input.DeliveryMaxHours, DeliveryBasis: catalog.DeliveryBasis, ExpiresAt: input.ExpiresAt.UTC().Truncate(time.Microsecond), TermsVersion: terms}, nil
+	return Commercial{Revision: row.QuoteCount + 1, Currency: input.Currency, SubtotalMinor: input.AmountMinor, AmountMinor: total, Discount: discount, PriceAdjustment: adjustment, Lines: lines, Scope: input.Scope, Reason: input.Reason, DeliveryMinHours: input.DeliveryMinHours, DeliveryMaxHours: input.DeliveryMaxHours, DeliveryBasis: catalog.DeliveryBasis, ExpiresAt: input.ExpiresAt.UTC().Truncate(time.Microsecond), TermsVersion: terms}, nil
+}
+
+// quoteSale applies the better of the discount kept with the request (for 30
+// days) and the best discount live now. Staff cannot drop it from a quote.
+func quoteSale(ctx context.Context, tx *ent.Tx, row *ent.Order, input QuoteInput, now time.Time) (*discounts.Result, error) {
+	original, err := strconv.ParseInt(input.AmountMinor, 10, 64)
+	if err != nil {
+		return nil, invalid("amount_minor", "Use a whole-minor-unit amount.")
+	}
+	estimate, err := decode[catalog.Estimate](row.Estimate)
+	if err != nil {
+		return nil, err
+	}
+	set, err := discounts.Load(ctx, tx.Client(), now)
+	if err != nil {
+		return nil, err
+	}
+	return catalog.SaleOutcome(set, row.GameID, row.Service, original, requestSaleLock(row, estimate.DiscountLock, now)), nil
 }

@@ -59,6 +59,7 @@ var (
 		{Name: "public_rank", Type: field.TypeString, Size: 80, Default: ""},
 		{Name: "public_currency", Type: field.TypeString, Size: 3, Default: ""},
 		{Name: "public_amount_minor", Type: field.TypeInt64, Default: 0},
+		{Name: "browse_amount_minor", Type: field.TypeInt64, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}
@@ -81,7 +82,7 @@ var (
 			{
 				Name:    "account_public_browse",
 				Unique:  false,
-				Columns: []*schema.Column{AccountListingsColumns[9], AccountListingsColumns[5], AccountListingsColumns[17], AccountListingsColumns[0]},
+				Columns: []*schema.Column{AccountListingsColumns[9], AccountListingsColumns[5], AccountListingsColumns[18], AccountListingsColumns[0]},
 			},
 			{
 				Name:    "account_inventory_origin",
@@ -91,12 +92,12 @@ var (
 			{
 				Name:    "account_market_newest",
 				Unique:  false,
-				Columns: []*schema.Column{AccountListingsColumns[9], AccountListingsColumns[17], AccountListingsColumns[0]},
+				Columns: []*schema.Column{AccountListingsColumns[9], AccountListingsColumns[18], AccountListingsColumns[0]},
 			},
 			{
 				Name:    "account_game_newest",
 				Unique:  false,
-				Columns: []*schema.Column{AccountListingsColumns[9], AccountListingsColumns[7], AccountListingsColumns[17], AccountListingsColumns[0]},
+				Columns: []*schema.Column{AccountListingsColumns[9], AccountListingsColumns[7], AccountListingsColumns[18], AccountListingsColumns[0]},
 			},
 			{
 				Name:    "account_market_price",
@@ -107,6 +108,11 @@ var (
 				Name:    "account_game_price",
 				Unique:  false,
 				Columns: []*schema.Column{AccountListingsColumns[9], AccountListingsColumns[7], AccountListingsColumns[15], AccountListingsColumns[16], AccountListingsColumns[0]},
+			},
+			{
+				Name:    "account_browse_price",
+				Unique:  false,
+				Columns: []*schema.Column{AccountListingsColumns[9], AccountListingsColumns[5], AccountListingsColumns[17], AccountListingsColumns[0]},
 			},
 		},
 	}
@@ -1045,6 +1051,70 @@ var (
 			},
 		},
 	}
+	// DiscountsColumns holds the columns for the "discounts" table.
+	DiscountsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "status", Type: field.TypeString, Size: 16},
+		{Name: "scope", Type: field.TypeString, Size: 16},
+		{Name: "percent", Type: field.TypeInt},
+		{Name: "starts_at", Type: field.TypeTime},
+		{Name: "ends_at", Type: field.TypeTime, Nullable: true},
+		{Name: "definition", Type: field.TypeJSON},
+		{Name: "request_key", Type: field.TypeString, Size: 36},
+		{Name: "request_hash", Type: field.TypeString, Size: 64},
+		{Name: "created_by", Type: field.TypeString, Size: 36},
+		{Name: "updated_by", Type: field.TypeString, Size: 36},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// DiscountsTable holds the schema information for the "discounts" table.
+	DiscountsTable = &schema.Table{
+		Name:       "discounts",
+		Columns:    DiscountsColumns,
+		PrimaryKey: []*schema.Column{DiscountsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "discount_request",
+				Unique:  true,
+				Columns: []*schema.Column{DiscountsColumns[10], DiscountsColumns[8]},
+			},
+			{
+				Name:    "discount_live",
+				Unique:  false,
+				Columns: []*schema.Column{DiscountsColumns[2], DiscountsColumns[5], DiscountsColumns[6], DiscountsColumns[0]},
+			},
+			{
+				Name:    "discount_admin",
+				Unique:  false,
+				Columns: []*schema.Column{DiscountsColumns[2], DiscountsColumns[13], DiscountsColumns[0]},
+			},
+		},
+	}
+	// DiscountRevisionsColumns holds the columns for the "discount_revisions" table.
+	DiscountRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "discount_id", Type: field.TypeString, Size: 36},
+		{Name: "version", Type: field.TypeInt},
+		{Name: "status", Type: field.TypeString, Size: 16},
+		{Name: "action", Type: field.TypeString, Size: 24},
+		{Name: "definition", Type: field.TypeJSON},
+		{Name: "actor_id", Type: field.TypeString, Size: 36},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// DiscountRevisionsTable holds the schema information for the "discount_revisions" table.
+	DiscountRevisionsTable = &schema.Table{
+		Name:       "discount_revisions",
+		Columns:    DiscountRevisionsColumns,
+		PrimaryKey: []*schema.Column{DiscountRevisionsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "discount_revision",
+				Unique:  true,
+				Columns: []*schema.Column{DiscountRevisionsColumns[1], DiscountRevisionsColumns[2]},
+			},
+		},
+	}
 	// FavoritesColumns holds the columns for the "favorites" table.
 	FavoritesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 36},
@@ -1867,6 +1937,64 @@ var (
 			},
 		},
 	}
+	// SellerDiscountsColumns holds the columns for the "seller_discounts" table.
+	SellerDiscountsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "listing_id", Type: field.TypeString, Size: 36},
+		{Name: "offer_id", Type: field.TypeString, Size: 36},
+		{Name: "offer_version", Type: field.TypeInt},
+		{Name: "release_id", Type: field.TypeString, Size: 36},
+		{Name: "seller_id", Type: field.TypeString, Size: 36},
+		{Name: "percent", Type: field.TypeInt},
+		{Name: "ends_at", Type: field.TypeTime, Nullable: true},
+		{Name: "state", Type: field.TypeString, Size: 16},
+		{Name: "pending_listing_id", Type: field.TypeString, Nullable: true, Size: 36},
+		{Name: "live_listing_id", Type: field.TypeString, Nullable: true, Size: 36},
+		{Name: "data", Type: field.TypeJSON},
+		{Name: "request_key", Type: field.TypeString, Size: 36},
+		{Name: "request_hash", Type: field.TypeString, Size: 64},
+		{Name: "consented_at", Type: field.TypeTime},
+		{Name: "decided_by", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true},
+		{Name: "decision_note", Type: field.TypeString, Size: 300, Default: ""},
+		{Name: "removed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SellerDiscountsTable holds the schema information for the "seller_discounts" table.
+	SellerDiscountsTable = &schema.Table{
+		Name:       "seller_discounts",
+		Columns:    SellerDiscountsColumns,
+		PrimaryKey: []*schema.Column{SellerDiscountsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "seller_discount_request",
+				Unique:  true,
+				Columns: []*schema.Column{SellerDiscountsColumns[5], SellerDiscountsColumns[12]},
+			},
+			{
+				Name:    "seller_discount_pending",
+				Unique:  true,
+				Columns: []*schema.Column{SellerDiscountsColumns[9]},
+			},
+			{
+				Name:    "seller_discount_live",
+				Unique:  true,
+				Columns: []*schema.Column{SellerDiscountsColumns[10]},
+			},
+			{
+				Name:    "seller_discount_queue",
+				Unique:  false,
+				Columns: []*schema.Column{SellerDiscountsColumns[8], SellerDiscountsColumns[20], SellerDiscountsColumns[0]},
+			},
+			{
+				Name:    "seller_discount_listing",
+				Unique:  false,
+				Columns: []*schema.Column{SellerDiscountsColumns[1], SellerDiscountsColumns[8], SellerDiscountsColumns[0]},
+			},
+		},
+	}
 	// SellerOffersColumns holds the columns for the "seller_offers" table.
 	SellerOffersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 36},
@@ -2561,6 +2689,7 @@ var (
 		{Name: "release_id", Type: field.TypeString, Size: 36},
 		{Name: "data", Type: field.TypeJSON},
 		{Name: "amount_minor", Type: field.TypeString, Size: 12},
+		{Name: "discount", Type: field.TypeJSON, Nullable: true},
 		{Name: "order_id", Type: field.TypeString, Nullable: true, Size: 36},
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "created_at", Type: field.TypeTime},
@@ -2574,12 +2703,12 @@ var (
 			{
 				Name:    "supplier_quote_order",
 				Unique:  true,
-				Columns: []*schema.Column{SupplierQuotesColumns[6]},
+				Columns: []*schema.Column{SupplierQuotesColumns[7]},
 			},
 			{
 				Name:    "supplier_quote_customer",
 				Unique:  false,
-				Columns: []*schema.Column{SupplierQuotesColumns[1], SupplierQuotesColumns[7]},
+				Columns: []*schema.Column{SupplierQuotesColumns[1], SupplierQuotesColumns[8]},
 			},
 		},
 	}
@@ -2837,6 +2966,8 @@ var (
 		CouponsTable,
 		CouponClaimsTable,
 		CouponRevisionsTable,
+		DiscountsTable,
+		DiscountRevisionsTable,
 		FavoritesTable,
 		FulfillmentsTable,
 		GamesTable,
@@ -2860,6 +2991,7 @@ var (
 		ReviewsTable,
 		ReviewRevisionsTable,
 		SecretBundlesTable,
+		SellerDiscountsTable,
 		SellerOffersTable,
 		SellerOfferEventsTable,
 		ServiceCasesTable,

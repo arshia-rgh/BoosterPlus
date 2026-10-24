@@ -29,6 +29,8 @@ type SupplierQuote struct {
 	Data *suppliers.Quote `json:"-"`
 	// AmountMinor holds the value of the "amount_minor" field.
 	AmountMinor string `json:"amount_minor,omitempty"`
+	// Discount holds the value of the "discount" field.
+	Discount map[string]interface{} `json:"discount,omitempty"`
 	// OrderID holds the value of the "order_id" field.
 	OrderID *string `json:"order_id,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
@@ -43,7 +45,7 @@ func (*SupplierQuote) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case supplierquote.FieldData:
+		case supplierquote.FieldData, supplierquote.FieldDiscount:
 			values[i] = new([]byte)
 		case supplierquote.FieldID, supplierquote.FieldUserID, supplierquote.FieldShopProductID, supplierquote.FieldReleaseID, supplierquote.FieldAmountMinor, supplierquote.FieldOrderID:
 			values[i] = new(sql.NullString)
@@ -101,6 +103,14 @@ func (_m *SupplierQuote) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field amount_minor", values[i])
 			} else if value.Valid {
 				_m.AmountMinor = value.String
+			}
+		case supplierquote.FieldDiscount:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field discount", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Discount); err != nil {
+					return fmt.Errorf("unmarshal field discount: %w", err)
+				}
 			}
 		case supplierquote.FieldOrderID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -170,6 +180,9 @@ func (_m *SupplierQuote) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("amount_minor=")
 	builder.WriteString(_m.AmountMinor)
+	builder.WriteString(", ")
+	builder.WriteString("discount=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Discount))
 	builder.WriteString(", ")
 	if v := _m.OrderID; v != nil {
 		builder.WriteString("order_id=")

@@ -1,4 +1,5 @@
-import { minorDisplay } from "../catalog/dynamic-form";
+import { PriceRange } from "../ui/price-range";
+import type { PriceView } from "../ui/price";
 import type { PublicProduct } from "./model";
 
 /** Published offer totals; the accepted quote remains the checkout authority. */
@@ -11,11 +12,18 @@ export function PublishedPrice({
 }) {
   const variants = product.definition.variants.filter((v) => v.enabled);
   const supplier = product.definition.supplier;
+  const shown: PriceView[] = [];
   const prices = new Map<string, { low: bigint; high: bigint }>();
   for (const v of variants) {
     // Supplier publication already prices its minimum quantity, including fractions.
     const amount =
       BigInt(v.unit_amount_minor) * (supplier ? 1n : BigInt(v.min_quantity));
+    shown.push(
+      product.prices?.[v.key] ?? {
+        currency: v.currency,
+        amount_minor: amount.toString(),
+      },
+    );
     const prior = prices.get(v.currency);
     prices.set(v.currency, {
       low: prior && prior.low < amount ? prior.low : amount,
@@ -37,12 +45,7 @@ export function PublishedPrice({
             : "";
   return (
     <div className="shop-published-price" data-detail={detail}>
-      {[...prices].map(([currency, { low, high }]) => (
-        <strong key={currency}>
-          {currency} {minorDisplay(low.toString())}
-          {low !== high && <> – {minorDisplay(high.toString())}</>}
-        </strong>
-      ))}
+      <PriceRange prices={shown} detail={detail} />
       {note && <small>{note}</small>}
     </div>
   );

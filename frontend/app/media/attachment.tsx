@@ -1,5 +1,5 @@
 import { activePortal, portalHeaders } from "../identity/portal";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import { APIError, command, get, post, sessionSchema } from "../identity/api";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -80,7 +80,8 @@ export function UploadImage({
           (!item || ["pending", "uploaded", "queued"].includes(item.state))),
     );
   }, [busy, started, item, removalPending, operationPending]);
-  useEffect(() => {
+  // Settle this commit's focus before a new action can replace the request.
+  useLayoutEffect(() => {
     if (busy || !focusTarget.current) return;
     const target =
       focusTarget.current === "input"

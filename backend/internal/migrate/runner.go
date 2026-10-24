@@ -146,6 +146,20 @@ func (r *Runner) Down(ctx context.Context, steps int) error {
 		if int64(steps) > current {
 			return errors.New("rollback exceeds applied migrations")
 		}
+		if current >= 51 && current-int64(steps) < 51 {
+			var approved bool
+			// Older code would compare allocations with list amounts and the original
+			// seller terms, holding discounted deliveries and payouts. Custom
+			// requests and issued quotes also contain promises older code cannot
+			// honour, even before acceptance. Coupon-only issued quotes are
+			// conservative evidence because old code rechecks the older cent floor.
+			if err := r.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM seller_discounts WHERE state IN ('approved','removed')) OR EXISTS(SELECT 1 FROM supplier_quotes WHERE discount IS NOT NULL) OR EXISTS(SELECT 1 FROM order_contracts WHERE JSON_CONTAINS_PATH(data,'one','$.price_adjustment')) OR EXISTS(SELECT 1 FROM order_quotes WHERE JSON_CONTAINS_PATH(data,'one','$.price_adjustment') OR (state='issued' AND JSON_CONTAINS_PATH(data,'one','$.discount'))) OR EXISTS(SELECT 1 FROM orders WHERE JSON_CONTAINS_PATH(estimate,'one','$.discount_lock','$.sale'))").Scan(&approved); err != nil {
+				return fmt.Errorf("read discount evidence: %w", err)
+			}
+			if approved {
+				return errors.New("discounted contracts and approved seller discounts are forward-only; rollback across schema 51 requires a separately verified pre-migration restore")
+			}
+		}
 		if current >= 50 && current-int64(steps) < 50 {
 			var owned bool
 			if err := r.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM account_listings WHERE origin='playora')").Scan(&owned); err != nil {

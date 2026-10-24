@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useCallback, useLayoutEffect, useReducer } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import DynamicForm from "../catalog/dynamic-form";
@@ -198,6 +199,59 @@ it("removes rejected drafts without making them ready or submitting their refere
     expect(pending).toHaveBeenLastCalledWith(false);
     expect(screen.getByLabelText("Choose rank screenshot")).toHaveFocus();
   });
+});
+it("restores the chooser when removal starts before upload passive effects", async () => {
+  vi.mocked(get).mockResolvedValue(session);
+  vi.mocked(post).mockImplementation((path) =>
+    Promise.resolve({
+      ...fileRecord,
+      state: path.endsWith("/finalize") ? "rejected" : "pending",
+    }),
+  );
+  vi.mocked(command).mockResolvedValue(undefined);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(null, { status: 204 })),
+  );
+  const change = vi.fn(),
+    pending = vi.fn();
+  function Harness() {
+    const [revision, bump] = useReducer((n: number) => n + 1, 0);
+    const changed = useCallback((busy: boolean) => {
+      pending(busy);
+      bump();
+    }, []);
+    useLayoutEffect(() => {
+      // Exercise an action after the DOM commit but before passive effects,
+      // when an older upload effect must not consume the new removal request.
+      if (screen.queryByText(/This image could not be accepted/))
+        screen.getByRole("button", { name: "Remove attachment" }).click();
+    }, [revision]);
+    return (
+      <IntakeImage
+        scope={scope}
+        label="Rank screenshot"
+        value={undefined}
+        change={change}
+        pending={changed}
+      />
+    );
+  }
+  render(
+    <MemoryRouter>
+      <Harness />
+    </MemoryRouter>,
+  );
+  fireEvent.change(await screen.findByLabelText("Choose rank screenshot"), {
+    target: { files: [image()] },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Upload image" }));
+  await waitFor(() => {
+    expect(command).toHaveBeenCalledWith(`/media/${id}/remove`);
+    expect(pending).toHaveBeenLastCalledWith(false);
+    expect(screen.getByLabelText("Choose rank screenshot")).toHaveFocus();
+  });
+  expect(change).not.toHaveBeenCalledWith(id);
 });
 it("retries access failures without posting private data", async () => {
   vi.mocked(get)

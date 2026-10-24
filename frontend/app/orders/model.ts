@@ -1,5 +1,6 @@
 import { buyerCommissionSchema } from "../resale/commissions";
 import { z } from "../validation";
+import { priceAdjustmentSchema } from "../discounts/price-model";
 import {
   releaseSchema,
   estimateSchema,
@@ -30,7 +31,12 @@ export const summarySchema = z.object({
     })
     .optional(),
   accepted_price: z
-    .object({ currency: z.string(), amount_minor: z.string() })
+    .object({
+      currency: z.string(),
+      amount_minor: z.string(),
+      original_minor: z.string().optional(),
+      discount_percent_off: z.number().int().optional(),
+    })
     .optional(),
   unread: z.boolean().optional(),
   id: z.string(),
@@ -53,6 +59,9 @@ export const commercialSchema = z.object({
   subtotal_minor: z.string(),
   amount_minor: z.string(),
   discount: estimateSchema.shape.discount,
+  /** Discount captured when the agreement was made; never re-read live. */
+  price_adjustment: priceAdjustmentSchema.optional(),
+  account_discounted: buyerCommissionSchema.optional(),
   lines: z.array(
     z.object({ key: z.string(), label: z.string(), amount_minor: z.string() }),
   ),

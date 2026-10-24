@@ -37,6 +37,13 @@ export default [
   route("admin?/shop/:id", "../app/routes/shop-product-admin.tsx"),
   route("admin?/catalog", "../app/routes/catalog-admin.tsx"),
   route("admin?/coupons", "../app/routes/coupon-admin.tsx"),
+  route("admin?/discounts", "../app/routes/discounts-admin.tsx"),
+  route("admin?/discounts/new", "../app/routes/discounts-admin-new.tsx"),
+  route(
+    "admin?/discounts/requests/:id",
+    "../app/routes/discounts-admin-request.tsx",
+  ),
+  route("admin?/discounts/:id", "../app/routes/discounts-admin-record.tsx"),
   route("admin?/submissions", "../app/routes/submissions-admin.tsx"),
   route("admin?/submissions/:id", "../app/routes/submission-admin.tsx"),
   route("admin?/orders", "../app/routes/orders-admin.tsx"),

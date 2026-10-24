@@ -13,6 +13,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
 )
@@ -22,9 +23,11 @@ type ReserveInput struct {
 	RequestKey     string `json:"request_key"`
 	ReleaseID      string `json:"release_id"`
 	ExpectedAmount string `json:"expected_amount"`
-	Currency       string `json:"currency"`
-	AcceptTerms    bool   `json:"accept_terms"`
-	TermsVersion   string `json:"terms_version"`
+	// ExpectedDiscount echoes the discount token the buyer reviewed ("" for none).
+	ExpectedDiscount string `json:"expected_discount"`
+	Currency         string `json:"currency"`
+	AcceptTerms      bool   `json:"accept_terms"`
+	TermsVersion     string `json:"terms_version"`
 }
 
 // Reserve atomically creates a unique unpaid purchase before any provider invoice.
@@ -104,8 +107,28 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, id string, i
 		if row.Origin == accountlisting.OriginPlayora && product.Product.Commission == nil {
 			return ErrConflict
 		}
-		if product.Product.AmountMinor != input.ExpectedAmount || product.Product.Currency != input.Currency {
+		set, e := discounts.Load(ctx, tx.Client(), s.instant())
+		if e != nil {
+			return e
+		}
+		product, price, e := pricedListing(ctx, tx.Client(), set, row, product)
+		if e != nil {
+			return e
+		}
+		if price.View.AmountMinor != input.ExpectedAmount || product.Product.Currency != input.Currency || price.Token != input.ExpectedDiscount {
 			return ErrConflict
+		}
+		if row.Origin == accountlisting.OriginBuyFirst {
+			// This applies to new agreements even without a campaign. Existing
+			// idempotent reservations returned above keep their captured price.
+			paid, costErr := discounts.PurchaseCost(ctx, tx.Client(), row.OfferID)
+			if costErr != nil {
+				return costErr
+			}
+			payable, valid := discounts.ParseMinor(price.View.AmountMinor)
+			if paid <= 0 || !valid || product.Product.Currency != "USD" || payable < paid {
+				return ErrConflict
+			}
 		}
 		pending, e := tx.AccountReservation.Query().Where(accountreservation.UserIDEQ(current.User.ID), accountreservation.StateIn("reserved", "payment_hold")).Count(ctx)
 		if e != nil {
@@ -143,7 +166,7 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, id string, i
 		if e != nil {
 			return e
 		}
-		estimated, e := document(catalog.Estimate{ReleaseID: input.ReleaseID, Version: row.Version, Evaluator: "fixed_account_price", ExpiresAt: expires, Outcome: "estimated", Currency: input.Currency, AmountMinor: input.ExpectedAmount, Answers: catalog.Answers{}, Lines: accountPriceLines(product.Product), Issues: []catalog.Issue{}})
+		estimated, e := document(catalog.Estimate{ReleaseID: input.ReleaseID, Version: row.Version, Evaluator: "fixed_account_price", ExpiresAt: expires, Outcome: "estimated", Currency: input.Currency, AmountMinor: input.ExpectedAmount, Answers: catalog.Answers{}, Lines: discountLines(product.Product, price.Adjustment), Issues: []catalog.Issue{}})
 		if e != nil {
 			return e
 		}
@@ -151,7 +174,7 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, id string, i
 		if e != nil {
 			return e
 		}
-		data, e := document(orders.Commercial{AccountPrice: product.Product.Commission, Revision: row.Version, Currency: input.Currency, SubtotalMinor: input.ExpectedAmount, AmountMinor: input.ExpectedAmount, Lines: accountPriceLines(product.Product), Scope: product.Product.Title, Reason: product.Product.SaleTerms, DeliveryMinHours: product.Product.DeliveryMinHours, DeliveryMaxHours: product.Product.DeliveryMaxHours, ExpiresAt: expires, TermsVersion: input.TermsVersion})
+		data, e := document(orders.Commercial{AccountPrice: product.Product.Commission, AccountDiscounted: price.Buyer, PriceAdjustment: price.Adjustment, Revision: row.Version, Currency: input.Currency, SubtotalMinor: product.Product.AmountMinor, AmountMinor: input.ExpectedAmount, Lines: discountLines(product.Product, price.Adjustment), Scope: product.Product.Title, Reason: product.Product.SaleTerms, DeliveryMinHours: product.Product.DeliveryMinHours, DeliveryMaxHours: product.Product.DeliveryMaxHours, ExpiresAt: expires, TermsVersion: input.TermsVersion})
 		if e != nil {
 			return e
 		}

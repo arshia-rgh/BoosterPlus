@@ -1411,7 +1411,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CatalogRelease"
+                  "$ref": "#/components/schemas/CatalogPublicGame"
                 }
               }
             }
@@ -26460,6 +26460,1024 @@
           }
         }
       }
+    },
+    "/api/v1/games/{slug}/shop/{id}/price": {
+      "get": {
+        "operationId": "getShopQuantityPrice",
+        "summary": "Exact server price of one manual shop variant and quantity, with any automatic discount; rate-limited",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 48
+            }
+          },
+          {
+            "name": "quantity",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server-computed price",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopQuantityPrice"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation or availability failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/discounts": {
+      "get": {
+        "operationId": "listDiscounts",
+        "summary": "Staff discount rules by tab (active, scheduled, paused, ended, draft, archived)",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "scheduled",
+                "paused",
+                "ended",
+                "draft",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["boost", "shop", "accounts"]
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDiscount",
+        "summary": "Create a draft or, with a fresh preview hash and recent verification, an active discount",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Discount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/discounts/preview": {
+      "post": {
+        "operationId": "previewDiscount",
+        "summary": "Server preview of affected prices, outcomes and overlaps; returns the hash a live save requires",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountPreview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountPreviewInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/discounts/effective": {
+      "get": {
+        "operationId": "effectiveDiscount",
+        "summary": "The live winning discount and customer price of one item",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "package",
+                "boost_service",
+                "shop_product",
+                "account_listing"
+              ]
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountEffective"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/discounts/targets": {
+      "get": {
+        "operationId": "discountTargets",
+        "summary": "Selectable items of one kind; seller-owned listings are disabled",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "package",
+                "boost_service",
+                "shop_product",
+                "account_listing"
+              ]
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountTargets"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/discounts/{id}": {
+      "get": {
+        "operationId": "getDiscount",
+        "summary": "One discount rule",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Discount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/discounts/{id}/history": {
+      "get": {
+        "operationId": "discountHistory",
+        "summary": "Bounded revision history, newest first",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/discounts/{id}/save": {
+      "post": {
+        "operationId": "saveDiscount",
+        "summary": "Versioned edit; an active rule requires the preview hash of exactly this definition and recent verification",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Discount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountSave"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/discounts/{id}/{action}": {
+      "post": {
+        "operationId": "changeDiscount",
+        "summary": "Activate (or start now), pause, resume, end or archive with recent verification; making a rule live requires a preview hash",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["activate", "pause", "resume", "end", "archive"]
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Discount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{id}/discount": {
+      "get": {
+        "operationId": "sellerDiscountState",
+        "summary": "The seller's discount state for their own consignment listing",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDiscountState"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "requestSellerDiscount",
+        "summary": "Seller consents to exact previewed figures with recent verification; applies only after staff approval",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDiscount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerDiscountRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{id}/discount/preview": {
+      "post": {
+        "operationId": "previewSellerDiscount",
+        "summary": "Exact buyer price and seller payout at the original agreement's conversion basis",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDiscountPreview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerDiscountInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller-discounts/{id}/{action}": {
+      "post": {
+        "operationId": "changeSellerDiscount",
+        "summary": "Withdraw a pending request, or remove a live discount with recent verification (restores the accepted price)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["withdraw", "remove"]
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDiscount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerDiscountChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/seller-discounts": {
+      "get": {
+        "operationId": "sellerDiscountQueue",
+        "summary": "Seller discount requests for staff review",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "withdrawn",
+                "removed",
+                "closed",
+                "expired"
+              ]
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDiscountQueue"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/seller-discounts/{id}": {
+      "get": {
+        "operationId": "sellerDiscountDetail",
+        "summary": "One seller discount request with now/if-approved figures",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDiscount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/seller-discounts/{id}/{action}": {
+      "post": {
+        "operationId": "decideSellerDiscount",
+        "summary": "Approve (refused while reserved) or reject with a reason, with recent verification",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["approve", "reject"]
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discount projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDiscount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, recent verification, validation or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerDiscountChange"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -28129,6 +29147,20 @@
           },
           "discount": {
             "$ref": "#/components/schemas/CouponDiscount"
+          },
+          "sale": {
+            "$ref": "#/components/schemas/PublicDiscount"
+          },
+          "original_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "coupon_outcome": {
+            "type": "string",
+            "enum": ["applied", "discount_better"]
+          },
+          "discount_lock": {
+            "$ref": "#/components/schemas/DiscountLock"
           }
         },
         "required": [
@@ -28503,6 +29535,10 @@
           "expected_coupon_version": {
             "type": "integer",
             "minimum": 0
+          },
+          "expected_discount": {
+            "type": "string",
+            "maxLength": 120
           }
         }
       },
@@ -28583,6 +29619,16 @@
               },
               "amount_minor": {
                 "type": "string"
+              },
+              "discount_percent_off": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              "original_minor": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Saved original total before the accepted discount; omitted when no positive saving was captured."
               }
             }
           },
@@ -28675,6 +29721,12 @@
             "type": "string"
           },
           "account_price": {
+            "$ref": "#/components/schemas/AccountBuyerCommission"
+          },
+          "price_adjustment": {
+            "$ref": "#/components/schemas/PriceAdjustment"
+          },
+          "account_discounted": {
             "$ref": "#/components/schemas/AccountBuyerCommission"
           }
         }
@@ -33093,6 +34145,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceView"
+          },
+          "price_breakdown": {
+            "$ref": "#/components/schemas/AccountPriceBreakdown"
           }
         },
         "required": [
@@ -33250,6 +34308,10 @@
           },
           "accept_terms": {
             "type": "boolean"
+          },
+          "expected_discount": {
+            "type": "string",
+            "maxLength": 120
           }
         },
         "required": [
@@ -34398,6 +35460,9 @@
               "article_slug": {
                 "type": "string",
                 "maxLength": 100
+              },
+              "discount": {
+                "$ref": "#/components/schemas/PublicDiscount"
               }
             },
             "required": [
@@ -34514,6 +35579,9 @@
               "article_slug": {
                 "type": "string",
                 "maxLength": 100
+              },
+              "discount": {
+                "$ref": "#/components/schemas/PublicDiscount"
               }
             },
             "required": [
@@ -35915,6 +36983,20 @@
           },
           "supplier_available": {
             "type": "boolean"
+          },
+          "prices": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PriceView"
+            }
+          },
+          "from": {
+            "$ref": "#/components/schemas/PriceView"
+          },
+          "max_percent_off": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
           }
         },
         "required": [
@@ -35976,6 +37058,10 @@
           "supplier_quantity": {
             "type": "string",
             "maxLength": 64
+          },
+          "payable_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
           }
         },
         "required": [
@@ -36119,6 +37205,10 @@
           "terms_version": {
             "type": "string",
             "maxLength": 80
+          },
+          "expected_discount": {
+            "type": "string",
+            "maxLength": 120
           }
         },
         "required": [
@@ -38812,6 +39902,13 @@
           },
           "testing": {
             "type": "boolean"
+          },
+          "original_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/PublicDiscount"
           }
         },
         "required": [
@@ -39285,6 +40382,1215 @@
           }
         },
         "required": ["request_key", "game_id", "title"]
+      },
+      "PublicDiscount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "percent_off": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "amount_off_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": ["percent_off", "amount_off_minor", "token"]
+      },
+      "PriceView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "EUR", "GBP"]
+          },
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "original_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/PublicDiscount"
+          }
+        },
+        "required": ["currency", "amount_minor"]
+      },
+      "PriceAdjustment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": ["staff", "seller"]
+          },
+          "discount_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "discount_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "percent_off": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "original_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "amount_off_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "floor_reason": {
+            "type": "string",
+            "enum": ["supplier_cost", "purchase_cost", "minimum_total"]
+          }
+        },
+        "required": ["percent_off", "original_minor", "amount_off_minor"]
+      },
+      "DiscountLock": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "discount_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "discount_id",
+          "version",
+          "percent",
+          "recorded_at",
+          "until"
+        ]
+      },
+      "AccountPriceBreakdown": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "base_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "fee_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "total_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "discount_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "discounted_base_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "discounted_fee_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "original_total_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          }
+        },
+        "required": ["base_minor", "fee_minor", "total_minor"]
+      },
+      "CatalogPublicGame": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "game_id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/CatalogConfiguration"
+          },
+          "prices": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PriceView"
+            }
+          },
+          "service_sales": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "percent_off": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 90
+                },
+                "ends_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": ["percent_off"]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "game_id",
+          "slug",
+          "version",
+          "paused",
+          "created_at",
+          "configuration",
+          "prices",
+          "service_sales"
+        ]
+      },
+      "ShopQuantityPrice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceView"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPriceLine"
+            }
+          }
+        },
+        "required": ["variant", "quantity", "price", "lines"]
+      },
+      "DiscountTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "package",
+              "boost_service",
+              "shop_product",
+              "account_listing"
+            ]
+          },
+          "game_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 36
+          }
+        },
+        "required": ["kind"]
+      },
+      "DiscountDefinition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "games": {
+            "type": ["array", "null"],
+            "maxItems": 41,
+            "items": {
+              "type": "string",
+              "maxLength": 36
+            }
+          },
+          "items": {
+            "type": ["array", "null"],
+            "maxItems": 51,
+            "items": {
+              "$ref": "#/components/schemas/DiscountTarget"
+            }
+          },
+          "exclusions": {
+            "type": ["array", "null"],
+            "maxItems": 101,
+            "items": {
+              "$ref": "#/components/schemas/DiscountTarget"
+            }
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "show_end_date": {
+            "type": "boolean"
+          }
+        },
+        "required": ["name", "percent", "scope", "starts_at"]
+      },
+      "Discount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "paused", "ended", "archived"]
+          },
+          "phase": {
+            "type": "string",
+            "enum": ["scheduled", "live", "expired"]
+          },
+          "definition": {
+            "$ref": "#/components/schemas/DiscountDefinition"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_by": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "updated_by_name": {
+            "type": "string",
+            "maxLength": 320
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "phase",
+          "definition",
+          "created_at",
+          "updated_at",
+          "updated_by",
+          "updated_by_name"
+        ]
+      },
+      "DiscountList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Discount"
+            }
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "seller_requests": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["items", "next", "seller_requests"]
+      },
+      "DiscountRevision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "paused", "ended", "archived"]
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 24
+          },
+          "definition": {
+            "$ref": "#/components/schemas/DiscountDefinition"
+          },
+          "actor_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "actor_name": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "action",
+          "definition",
+          "actor_id",
+          "actor_name",
+          "created_at"
+        ]
+      },
+      "DiscountHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountRevision"
+            }
+          }
+        },
+        "required": ["revisions"]
+      },
+      "DiscountCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "definition": {
+            "$ref": "#/components/schemas/DiscountDefinition"
+          },
+          "preview_hash": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "activate": {
+            "type": "boolean"
+          }
+        },
+        "required": ["request_key", "definition", "activate"]
+      },
+      "DiscountSave": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "definition": {
+            "$ref": "#/components/schemas/DiscountDefinition"
+          },
+          "preview_hash": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": ["version", "definition"]
+      },
+      "DiscountAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "preview_hash": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": ["version"]
+      },
+      "DiscountPreviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/DiscountDefinition"
+          },
+          "discount_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "after": {
+            "type": "string",
+            "maxLength": 16
+          }
+        },
+        "required": ["definition"]
+      },
+      "DiscountTargetView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/DiscountTarget"
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "game_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "game_name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3
+          },
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "target",
+          "ref",
+          "title",
+          "game_id",
+          "game_name",
+          "disabled"
+        ]
+      },
+      "DiscountPreviewItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/DiscountTarget"
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "game_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "game_name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3
+          },
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "with_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "percent_off": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["discounted", "better", "limited", "excluded"]
+          },
+          "floor_reason": {
+            "type": "string",
+            "enum": ["supplier_cost", "purchase_cost", "minimum_total"]
+          },
+          "floor_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "better_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "better_name": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "better_percent_off": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "target",
+          "ref",
+          "title",
+          "game_id",
+          "game_name",
+          "disabled",
+          "percent_off",
+          "outcome"
+        ]
+      },
+      "DiscountOverlap": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "discount_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "phase": {
+            "type": "string",
+            "enum": ["scheduled", "live", "expired"]
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["discount_id", "name", "percent", "phase", "items"]
+      },
+      "DiscountPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "preview_hash": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "boost": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "shop": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "accounts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "by_outcome": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "required": ["boost", "shop", "accounts", "by_outcome"]
+          },
+          "overlaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountOverlap"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountPreviewItem"
+            }
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "preview_hash",
+          "counts",
+          "overlaps",
+          "items",
+          "next",
+          "truncated"
+        ]
+      },
+      "DiscountEffective": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/DiscountTargetView"
+          },
+          "price": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PriceView"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "const": ""
+                  },
+                  "amount_minor": {
+                    "type": "string",
+                    "const": ""
+                  }
+                },
+                "required": ["currency", "amount_minor"]
+              }
+            ]
+          },
+          "discount": {
+            "$ref": "#/components/schemas/Discount"
+          },
+          "floor_reason": {
+            "type": "string",
+            "enum": ["supplier_cost", "purchase_cost", "minimum_total"]
+          },
+          "configured_percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          }
+        },
+        "required": ["target", "price"]
+      },
+      "DiscountTargets": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountTargetView"
+            }
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 16
+          }
+        },
+        "required": ["items", "next"]
+      },
+      "DiscountProblem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["path", "message"]
+            }
+          }
+        },
+        "required": ["code"]
+      },
+      "SellerDiscountFigures": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "buyer_total_minor": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "base_minor": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "buyer_fee_minor": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "seller_fee_minor": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "net_minor": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "net_amount": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "commission_minor": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "buyer_total_minor",
+          "base_minor",
+          "buyer_fee_minor",
+          "seller_fee_minor",
+          "net_minor",
+          "net_amount"
+        ]
+      },
+      "SellerDiscountInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["percent"]
+      },
+      "SellerDiscountRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "preview_hash": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "consent": {
+            "type": "boolean"
+          }
+        },
+        "required": ["request_key", "percent", "preview_hash", "consent"]
+      },
+      "SellerDiscountChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1200
+          }
+        },
+        "required": ["version"]
+      },
+      "SellerDiscountPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "percent_off": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "now": {
+            "$ref": "#/components/schemas/SellerDiscountFigures"
+          },
+          "if_approved": {
+            "$ref": "#/components/schemas/SellerDiscountFigures"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "network": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "consent_text": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "preview_hash": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "asset_label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "current": {
+            "$ref": "#/components/schemas/SellerDiscountFigures"
+          }
+        },
+        "required": [
+          "percent",
+          "percent_off",
+          "now",
+          "if_approved",
+          "currency",
+          "network",
+          "consent_text",
+          "preview_hash",
+          "asset_label"
+        ]
+      },
+      "SellerDiscount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "listing_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "submission_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "game": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn",
+              "removed",
+              "closed",
+              "expired"
+            ]
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "on_hold",
+              "approved",
+              "live",
+              "ended",
+              "rejected",
+              "withdrawn",
+              "removed",
+              "closed",
+              "expired"
+            ]
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reservation_state": {
+            "type": "string",
+            "enum": ["none", "reserved", "sold"]
+          },
+          "decision_note": {
+            "type": "string",
+            "maxLength": 1200
+          },
+          "consented_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/SellerDiscountPreview"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "listing_id",
+          "state",
+          "view",
+          "percent",
+          "reservation_state",
+          "consented_at",
+          "created_at",
+          "figures"
+        ]
+      },
+      "SellerDiscountState": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "eligible": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "not_listed",
+              "playora_owned",
+              "not_published",
+              "legacy_terms"
+            ]
+          },
+          "listing_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "listing_state": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "buyer_total_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "base_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "net_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "net_amount": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "network": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "live": {
+            "$ref": "#/components/schemas/SellerDiscount"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/SellerDiscount"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SellerDiscount"
+            }
+          },
+          "asset_label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "original_buyer_total_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "original_net_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,11}$"
+          },
+          "original_net_amount": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": ["eligible", "history"]
+      },
+      "SellerDiscountQueue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SellerDiscount"
+            }
+          },
+          "pending_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 36
+          }
+        },
+        "required": ["items", "pending_count", "next"]
       }
     },
     "securitySchemes": {

@@ -485,7 +485,9 @@ export default function ShopDeliveryPanel({
           <p>
             {data.purchase.variant.label} · Quantity {data.purchase.quantity} ·{" "}
             {data.purchase.variant.currency}{" "}
-            {minorDisplay(data.purchase.amount_minor)}
+            {minorDisplay(
+              data.purchase.payable_minor ?? data.purchase.amount_minor,
+            )}
           </p>
           <dl className="account-attributes">
             <div>

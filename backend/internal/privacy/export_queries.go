@@ -161,9 +161,26 @@ func exportOrderQuote(ctx context.Context, tx *ent.Tx, userID, after string) ([]
 		if readErr != nil {
 			return nil, readErr
 		}
+		customerContract(record)
 		out = append(out, record)
 	}
 	return out, nil
+}
+
+// customerContract removes staff-only discount attribution from a quote or
+// contract document: buyers never learn whether a seller or staff funded a discount.
+func customerContract(record map[string]any) {
+	data, ok := record["data"].(map[string]any)
+	if !ok {
+		return
+	}
+	adjustment, ok := data["price_adjustment"].(map[string]any)
+	if !ok {
+		return
+	}
+	for _, key := range []string{"source", "discount_id", "discount_version", "floor_reason"} {
+		delete(adjustment, key)
+	}
 }
 func exportOrderContract(ctx context.Context, tx *ent.Tx, userID, after string) ([]map[string]any, error) {
 	fields := []string{"id", "order_id", "data", "payment_state", "created_at"}
@@ -182,6 +199,7 @@ func exportOrderContract(ctx context.Context, tx *ent.Tx, userID, after string) 
 		if readErr != nil {
 			return nil, readErr
 		}
+		customerContract(record)
 		out = append(out, record)
 	}
 	return out, nil

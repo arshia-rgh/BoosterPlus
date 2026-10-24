@@ -166,7 +166,9 @@ function PrivateDelivery({ data, admin, refresh }: DeliveryProps) {
         </p>
         <p>
           Accepted total: {data.purchase.variant.currency}{" "}
-          {minorDisplay(data.purchase.amount_minor)}
+          {minorDisplay(
+            data.purchase.payable_minor ?? data.purchase.amount_minor,
+          )}
         </p>
         <p>
           {data.purchase.variant.region} · {data.purchase.variant.platform}

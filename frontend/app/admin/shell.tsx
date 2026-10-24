@@ -5,6 +5,8 @@ import "../ui/workspace.css";
 import { useId, useRef, useState } from "react";
 import { NavLink, useLocation, usePortalDestination } from "../portal-router";
 import type { FrameProps } from "../identity/frame";
+import { useSellerRequestCount } from "../discounts/request-count";
+import "../discounts/nav.css";
 
 const groups = [
   {
@@ -26,6 +28,7 @@ const groups = [
       ["/admin/shop", "Shop products", "◇"],
       ["/admin/news", "News & guides", "▤"],
       ["/admin/submissions", "Account submissions", "▣"],
+      ["/admin/discounts", "Discounts", "↓"],
       ["/admin/coupons", "Coupons", "%"],
       ["/admin/reviews", "Review moderation", "☆"],
     ],
@@ -43,7 +46,15 @@ const groups = [
     ],
   },
 ] as const;
-function Navigation({ close, owner }: { close?: () => void; owner: boolean }) {
+function Navigation({
+  close,
+  owner,
+  requests = 0,
+}: {
+  close?: () => void;
+  owner: boolean;
+  requests?: number;
+}) {
   const [search, setSearch] = useState("");
   const id = useId();
   const filtered = groups
@@ -98,9 +109,19 @@ function Navigation({ close, owner }: { close?: () => void; owner: boolean }) {
                 end={href === "/admin"}
                 to={href}
                 onClick={close}
+                aria-label={
+                  href === "/admin/discounts" && requests > 0
+                    ? `${label}, ${String(requests)} seller ${requests === 1 ? "request" : "requests"} waiting`
+                    : undefined
+                }
               >
                 <span aria-hidden="true">{icon}</span>
                 {label}
+                {href === "/admin/discounts" && requests > 0 && (
+                  <span className="admin-nav-count" aria-hidden="true">
+                    {requests}
+                  </span>
+                )}
               </NavLink>
             ))}
         </div>
@@ -142,6 +163,7 @@ export default function AdminShell({
     session.user.portal === "admin" &&
     !session.mfa_required &&
     session.capabilities.includes("admin");
+  const requests = useSellerRequestCount(authorized);
   return (
     <div className={authorized ? "admin-workspace" : "admin-entry"}>
       {authorized && (
@@ -154,7 +176,10 @@ export default function AdminShell({
             <BrandLogo />
           </Anchor>
           <span className="admin-edition">STAFF CONSOLE</span>
-          <Navigation owner={session.user?.role === "owner"} />
+          <Navigation
+            owner={session.user?.role === "owner"}
+            requests={requests}
+          />
           <div className="admin-session-action">{navigation}</div>
           <div className="admin-staff-card">
             <span className="admin-avatar" aria-hidden="true">
@@ -250,6 +275,7 @@ export default function AdminShell({
           </div>
           <Navigation
             owner={session.user?.role === "owner"}
+            requests={requests}
             close={() => drawer.current?.close()}
           />
           <div className="admin-session-action">{navigation}</div>

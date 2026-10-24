@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -159,7 +160,12 @@ func (s *Store) published(w http.ResponseWriter, r *http.Request, _ *identity.Pr
 	if err != nil {
 		return err
 	}
-	return write(w, http.StatusOK, result)
+	set, err := discounts.Load(r.Context(), s.client, time.Now())
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	return write(w, http.StatusOK, PublicView(set, result))
 }
 
 func (s *Store) discovery(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
@@ -285,7 +291,13 @@ func (s *Store) estimate(preview bool) func(http.ResponseWriter, *http.Request, 
 				return ErrConflict
 			}
 		}
-		return write(w, http.StatusOK, CalculateNew(release, input.Service, input.Answers, time.Now()))
+		result := CalculateNew(release, input.Service, input.Answers, time.Now())
+		if !preview {
+			if err := s.estimateSale(r.Context(), release, input.Service, &result); err != nil {
+				return err
+			}
+		}
+		return write(w, http.StatusOK, result)
 	}
 }
 

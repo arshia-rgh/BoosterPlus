@@ -1,3 +1,4 @@
+import { DiscountedPrice } from "../ui/price";
 import { isPlaceholderGame } from "./placeholder";
 import type { ReactNode } from "react";
 import { Link } from "../portal-router";
@@ -130,7 +131,21 @@ function AvailableGameDiscovery({
                       </span>
                       <h3>{offer.title}</h3>
                       <p>{offer.description}</p>
-                      {offer.target !== "news" && (
+                      {offer.target !== "news" && offer.discount && (
+                        <div className="featured-price">
+                          <DiscountedPrice
+                            size="card"
+                            showEnds
+                            price={{
+                              currency: offer.currency,
+                              amount_minor: offer.amount_minor,
+                              original_minor: offer.original_minor,
+                              discount: offer.discount,
+                            }}
+                          />
+                        </div>
+                      )}
+                      {offer.target !== "news" && !offer.discount && (
                         <p className="featured-price">
                           {offer.original_minor && (
                             <del>
@@ -148,7 +163,9 @@ function AvailableGameDiscovery({
                         </p>
                       )}
                       <p className="quiet">
-                        {offer.target === "news" ? "Featured until" : "Ends"}{" "}
+                        {offer.target === "news" || offer.discount?.ends_at
+                          ? "Featured until"
+                          : "Ends"}{" "}
                         {publicTime(offer.ends_at)}
                         {offer.remaining != null
                           ? ` · ${String(offer.remaining)} available at last check`

@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { publicDiscountSchema } from "../discounts/price-model";
 
 export const supplierFieldSchema = z.object({
   id: z.string(),
@@ -45,6 +46,9 @@ export const supplierQuoteSchema = z.object({
   currency: z.literal("USD"),
   expires_at: z.string(),
   testing: z.boolean(),
+  /** Present when an automatic discount lowered this quote (never below cost). */
+  original_minor: z.string().optional(),
+  discount: publicDiscountSchema.optional(),
 });
 export const supplierStatusSchema = z.object({
   state: z.string(),

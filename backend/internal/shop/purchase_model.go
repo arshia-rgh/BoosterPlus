@@ -3,6 +3,7 @@ package shop
 import (
 	"encoding/json"
 	"slices"
+	"strconv"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
@@ -17,6 +18,16 @@ type Purchase struct {
 	Quantity         int        `json:"quantity"`
 	AmountMinor      string     `json:"amount_minor"`
 	SupplierQuantity string     `json:"supplier_quantity,omitempty"`
+	// PayableMinor is the discounted manual total; AmountMinor stays the list total.
+	PayableMinor string `json:"payable_minor,omitempty"`
+}
+
+// Payable is the amount the customer agreed to pay for this purchase.
+func (p Purchase) Payable() string {
+	if p.PayableMinor != "" {
+		return p.PayableMinor
+	}
+	return p.AmountMinor
 }
 
 func purchaseSnapshot(row *ent.Order) (Purchase, error) {
@@ -30,6 +41,13 @@ func purchaseSnapshot(row *ent.Order) (Purchase, error) {
 	}
 	if !validID(out.ProductID) || !validID(out.ReleaseID) || out.ProductID != row.ShopProductID || out.Variant.Key != row.VariantKey || len(Validate(out.Product, true)) != 0 {
 		return Purchase{}, ErrConflict
+	}
+	if out.PayableMinor != "" {
+		payable, e1 := strconv.ParseInt(out.PayableMinor, 10, 64)
+		listed, e2 := strconv.ParseInt(out.AmountMinor, 10, 64)
+		if out.Product.Supplier != nil || !amountPattern.MatchString(out.PayableMinor) || e1 != nil || e2 != nil || payable >= listed {
+			return Purchase{}, ErrConflict
+		}
 	}
 	if out.Product.Supplier != nil {
 		base := out.Product.Variants[0]

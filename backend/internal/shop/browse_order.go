@@ -15,6 +15,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductrelease"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 const shopPageSize = 50
@@ -22,7 +23,12 @@ const shopPageSize = 50
 // A bounded published-data scan avoids schema changes or interpreting a pass's
 // duration as its diamond quantity. Only one batch and the best page are held.
 // All visibility/search filters apply before ordering and pagination.
-func (s *Store) orderedShopRows(ctx context.Context, query *ent.ShopProductQuery, input BrowseInput) ([]*ent.ShopProduct, string, error) {
+//
+// Price sorts use the effective card price under the given live rule set (see
+// newShopOrderKey). A rule starting or ending between two page requests can
+// move products across the cursor position; the cursor itself stays a
+// deterministic key position, as account browse keys do.
+func (s *Store) orderedShopRows(ctx context.Context, query *ent.ShopProductQuery, input BrowseInput, set *discounts.Set) ([]*ent.ShopProduct, string, error) {
 	anchor, err := input.orderCursor()
 	if err != nil {
 		return nil, "", err
@@ -33,7 +39,7 @@ func (s *Store) orderedShopRows(ctx context.Context, query *ent.ShopProductQuery
 		if e != nil {
 			return nil, "", ErrInvalid
 		}
-		keys, e := s.shopOrderKeys(ctx, []*ent.ShopProduct{row})
+		keys, e := s.shopOrderKeys(ctx, set, []*ent.ShopProduct{row})
 		if e != nil {
 			return nil, "", e
 		}
@@ -42,7 +48,7 @@ func (s *Store) orderedShopRows(ctx context.Context, query *ent.ShopProductQuery
 	page := []orderedShopRow{}
 	after := ""
 	for {
-		batch := query.Clone().Select(shopproduct.FieldID, shopproduct.FieldCurrentRelease).Limit(200)
+		batch := query.Clone().Select(shopproduct.FieldID, shopproduct.FieldGameID, shopproduct.FieldCurrentRelease).Limit(200)
 		if after != "" {
 			batch.Where(shopproduct.IDGT(after))
 		}
@@ -50,7 +56,7 @@ func (s *Store) orderedShopRows(ctx context.Context, query *ent.ShopProductQuery
 		if e != nil {
 			return nil, "", e
 		}
-		keys, e := s.shopOrderKeys(ctx, rows)
+		keys, e := s.shopOrderKeys(ctx, set, rows)
 		if e != nil {
 			return nil, "", e
 		}
@@ -81,7 +87,9 @@ func (s *Store) orderedShopRows(ctx context.Context, query *ent.ShopProductQuery
 	return rows, next, nil
 }
 
-func (s *Store) shopOrderKeys(ctx context.Context, rows []*ent.ShopProduct) (map[string]shopOrderKey, error) {
+// shopOrderKeys reads one batch's releases and, when a live rule can discount
+// shop products, their supplier floors, each with a single query.
+func (s *Store) shopOrderKeys(ctx context.Context, set *discounts.Set, rows []*ent.ShopProduct) (map[string]shopOrderKey, error) {
 	keys := make(map[string]shopOrderKey, len(rows))
 	if len(rows) == 0 {
 		return keys, nil
@@ -98,6 +106,10 @@ func (s *Store) shopOrderKeys(ctx context.Context, rows []*ent.ShopProduct) (map
 	for _, release := range releases {
 		byID[release.ID] = release
 	}
+	floors, err := pageFloors(ctx, s.client, set, ids)
+	if err != nil {
+		return nil, err
+	}
 	for _, row := range rows {
 		release := byID[row.CurrentRelease]
 		if release == nil || release.ProductID != row.ID {
@@ -107,7 +119,7 @@ func (s *Store) shopOrderKeys(ctx context.Context, rows []*ent.ShopProduct) (map
 		if e != nil {
 			return nil, e
 		}
-		key, e := newShopOrderKey(row.ID, value)
+		key, e := newShopOrderKey(row.ID, row.GameID, value, set, floors[row.CurrentRelease])
 		if e != nil {
 			return nil, e
 		}
@@ -168,7 +180,11 @@ func productDiamonds(value Definition) (int, int64) {
 	return 0, total
 }
 
-func newShopOrderKey(id string, value Definition) (shopOrderKey, error) {
+// newShopOrderKey builds a product's sort key. Amount is the card price
+// exactly as withPrices shows it: each enabled variant's effective price at
+// its minimum quantity after the best live discount (never below the supplier
+// cost or USD 1.00), choosing USD first and then the lowest amount.
+func newShopOrderKey(id, gameID string, value Definition, set *discounts.Set, floor discounts.Floor) (shopOrderKey, error) {
 	kind, diamonds := productDiamonds(value)
 	key := shopOrderKey{ID: id, Kind: kind, Diamonds: diamonds}
 	for _, variant := range value.Variants {
@@ -179,18 +195,13 @@ func newShopOrderKey(id string, value Definition) (shopOrderKey, error) {
 		if key.Region == "" || compareShopRegion(region, key.Region) < 0 {
 			key.Region = region
 		}
-		price, err := Total(variant, max(1, variant.MinQuantity))
+		amount, best, err := variantPrice(set, id, gameID, floor, variant, max(1, variant.MinQuantity))
 		if err != nil {
 			return key, ErrConflict
 		}
-		amount, err := strconv.ParseInt(price, 10, 64)
-		if err != nil || amount < 1 {
-			return key, ErrConflict
-		}
-		// Never compare nominal amounts across currencies as if converted. USD
-		// products lead; other currencies form deterministic separate groups.
-		if key.Currency == "" || compareShopCurrency(variant.Currency, key.Currency) < 0 || variant.Currency == key.Currency && amount < key.Amount {
-			key.Currency, key.Amount = variant.Currency, amount
+		final := effectiveAmount(amount, best)
+		if key.Currency == "" || LowerPrice(variant.Currency, final, key.Currency, key.Amount) {
+			key.Currency, key.Amount = variant.Currency, final
 		}
 	}
 	if key.Currency == "" {

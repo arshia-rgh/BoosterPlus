@@ -133,6 +133,9 @@ func (s *Store) allocate(ctx context.Context, tx *ent.Tx, attempt *ent.PaymentAt
 	if err = resaleevents.Allocate(ctx, tx, row, s.instant()); err != nil {
 		return "", err
 	}
+	if err = s.amendSellerPayout(ctx, tx, row); err != nil {
+		return "", err
+	}
 	if err = shopevents.Allocate(ctx, tx, row, s.instant()); err != nil {
 		if errors.Is(err, shopevents.ErrConflict) {
 			return "inventory_review", nil

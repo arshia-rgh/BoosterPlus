@@ -19,12 +19,12 @@ func TestCouponExactEligibilityAndRounding(t *testing.T) {
 		valid                                   bool
 		amount                                  string
 	}{
-		{"round after discount", func(_ *CouponDefinition) {}, "100.5", "USD", "game", "service", "", true, "50"},
-		{"fixed floor", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "1000" }, "100.5", "USD", "game", "service", "", true, "1"},
-		{"percent floor", func(c *CouponDefinition) { c.Value = "100" }, "100.5", "USD", "game", "service", "", true, "1"},
-		{"maximum discount", func(c *CouponDefinition) { c.MaximumDiscount = "10" }, "100.5", "USD", "game", "service", "", true, "91"},
+		{"round after discount", func(_ *CouponDefinition) {}, "1000.5", "USD", "game", "service", "", true, "500"},
+		{"fixed floor", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "1000" }, "100.5", "USD", "game", "service", "", true, "100"},
+		{"percent floor", func(c *CouponDefinition) { c.Value = "100" }, "100.5", "USD", "game", "service", "", true, "100"},
+		{"maximum discount", func(c *CouponDefinition) { c.MaximumDiscount = "10" }, "1000.5", "USD", "game", "service", "", true, "991"},
 		{"minimum subtotal", func(c *CouponDefinition) { c.MinimumSubtotal = "101" }, "100.5", "USD", "game", "service", "", false, ""},
-		{"starts inclusive", func(c *CouponDefinition) { c.StartsAt = now }, "100", "USD", "game", "service", "", true, "50"},
+		{"starts inclusive", func(c *CouponDefinition) { c.StartsAt = now }, "1000", "USD", "game", "service", "", true, "500"},
 		{"ends exclusive", func(c *CouponDefinition) { c.EndsAt = now }, "100", "USD", "game", "service", "", false, ""},
 		{"not started", func(c *CouponDefinition) { c.StartsAt = now.Add(time.Minute) }, "100", "USD", "game", "service", "", false, ""},
 		{"disabled", func(c *CouponDefinition) { c.Enabled = false }, "100", "USD", "game", "service", "", false, ""},
@@ -36,12 +36,15 @@ func TestCouponExactEligibilityAndRounding(t *testing.T) {
 			c.Games = []string{"game"}
 			c.Services = []string{"service"}
 			c.Packages = []string{"pack"}
-		}, "100", "USD", "game", "service", "pack", true, "50"},
+		}, "1000", "USD", "game", "service", "pack", true, "500"},
 		{"same keys cannot overwrite scope", func(c *CouponDefinition) {
 			c.Games = []string{"other"}
 			c.Services = []string{"same"}
 			c.Packages = []string{"same"}
 		}, "100", "USD", "same", "same", "same", false, ""},
+		{"at minimum", func(_ *CouponDefinition) {}, "100", "USD", "game", "service", "", false, ""},
+		{"below minimum", func(_ *CouponDefinition) {}, "99", "USD", "game", "service", "", false, ""},
+		{"oversized fixed stays at floor", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "999999" }, "1234", "USD", "game", "service", "", true, "100"},
 		{"one minor unit", func(_ *CouponDefinition) {}, "1", "USD", "game", "service", "", false, ""},
 		{"no effective discount", func(c *CouponDefinition) { c.Value = "0.000001" }, "100", "USD", "game", "service", "", false, ""},
 		{"resale excluded", func(c *CouponDefinition) { c.Categories = []string{"account_resale"} }, "100", "USD", "game", "service", "", false, ""},

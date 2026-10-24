@@ -86,3 +86,39 @@ it("uses staff no-match recovery for advanced filters", async () => {
     screen.getByRole("button", { name: "Clear order filters" }),
   ).toBeInTheDocument();
 });
+
+it.each([
+  ["6375", "7500", 15, "15% off"],
+  ["100", "101", 0, "<1% off"],
+] as const)(
+  "shows saved old and accepted total %s without recalculating from current offers",
+  async (amount, original, percent, badge) => {
+    vi.mocked(get).mockResolvedValue({
+      orders: [
+        {
+          ...order,
+          state: "awaiting_payment",
+          accepted_price: {
+            currency: "USD",
+            amount_minor: amount,
+            original_minor: original,
+            discount_percent_off: percent,
+          },
+        },
+      ],
+      next: "",
+    });
+    const { container } = render(
+      <MemoryRouter>
+        <OrderList />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(badge)).toBeVisible();
+    const price = container.querySelector(".order-list-price");
+    expect(price?.querySelector("s")).toHaveTextContent("Original price USD");
+    expect(price?.querySelector("strong")).toHaveTextContent(
+      amount === "100" ? "USD 1.00" : "USD 63.75",
+    );
+    expect(price?.querySelectorAll(".ui-price-off")).toHaveLength(1);
+  },
+);

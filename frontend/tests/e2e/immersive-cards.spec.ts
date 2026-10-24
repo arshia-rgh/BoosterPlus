@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { expectAccountTextFits } from "./discount-card-bounds";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
 let server: ViteDevServer, origin: string;
@@ -54,6 +55,7 @@ for (const width of [320, 390, 820, 1440])
         ),
       ).toBe(true);
       for (const card of await cards.all()) {
+        if (section === "accounts") await expectAccountTextFits(card);
         if (section === "boost") {
           expect(
             await card.evaluate((e) => getComputedStyle(e).paddingLeft),
@@ -69,11 +71,25 @@ for (const width of [320, 390, 820, 1440])
             return (
               inner.left >= outer.left &&
               inner.right <= outer.right + 1 &&
+              inner.top >= outer.top &&
               inner.bottom <= outer.bottom + 1
             );
           });
         });
         expect(bounds).toBe(true);
+        expect(
+          await card.evaluate((node) => {
+            const label = node.querySelector(
+              ".account-image-placeholder > span:not(.account-placeholder-icon)",
+            );
+            const copy = node.querySelector(".immersive-copy");
+            if (!label || !copy) return true;
+            const bottom = label.getBoundingClientRect().bottom;
+            return [...copy.children].every(
+              (child) => child.getBoundingClientRect().top >= bottom + 8,
+            );
+          }),
+        ).toBe(true);
         expect(
           await card.evaluate(
             (e) =>
@@ -227,3 +243,46 @@ for (const width of [320, 390, 820, 1440, 1920])
       });
     }
   });
+
+test("missing account artwork stays separate from long copy at 200 percent text", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await page.goto(`${origin}/games/mobile-legends/accounts`);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const card = page
+    .locator(".immersive-card")
+    .filter({ has: page.locator(".account-image-placeholder") })
+    .first();
+  await card.scrollIntoViewIfNeeded();
+  await expect(
+    card.getByText("No account screenshot", { exact: true }),
+  ).toBeVisible();
+  expect(
+    await card.evaluate((node) => {
+      const label = node.querySelector(
+        ".account-image-placeholder > span:not(.account-placeholder-icon)",
+      );
+      const copy = node.querySelector(".immersive-copy");
+      if (!label || !copy) return false;
+      const bottom = label.getBoundingClientRect().bottom;
+      return (
+        [...copy.children].every(
+          (child) => child.getBoundingClientRect().top >= bottom + 8,
+        ) && node.scrollHeight <= node.clientHeight + 2
+      );
+    }),
+  ).toBe(true);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await expectAccountTextFits(card);
+  await card.screenshot({
+    path: info.outputPath("account-fallback-text200-390.png"),
+    animations: "disabled",
+  });
+});

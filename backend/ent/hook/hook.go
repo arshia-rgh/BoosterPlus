@@ -405,6 +405,30 @@ func (f CouponRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CouponRevisionMutation", m)
 }
 
+// The DiscountFunc type is an adapter to allow the use of ordinary
+// function as Discount mutator.
+type DiscountFunc func(context.Context, *ent.DiscountMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DiscountFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DiscountMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DiscountMutation", m)
+}
+
+// The DiscountRevisionFunc type is an adapter to allow the use of ordinary
+// function as DiscountRevision mutator.
+type DiscountRevisionFunc func(context.Context, *ent.DiscountRevisionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DiscountRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DiscountRevisionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DiscountRevisionMutation", m)
+}
+
 // The FavoriteFunc type is an adapter to allow the use of ordinary
 // function as Favorite mutator.
 type FavoriteFunc func(context.Context, *ent.FavoriteMutation) (ent.Value, error)
@@ -679,6 +703,18 @@ func (f SecretBundleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SecretBundleMutation", m)
+}
+
+// The SellerDiscountFunc type is an adapter to allow the use of ordinary
+// function as SellerDiscount mutator.
+type SellerDiscountFunc func(context.Context, *ent.SellerDiscountMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SellerDiscountFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SellerDiscountMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SellerDiscountMutation", m)
 }
 
 // The SellerOfferFunc type is an adapter to allow the use of ordinary

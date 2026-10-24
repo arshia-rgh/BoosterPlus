@@ -11,6 +11,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/coupon"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponclaim"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 // Promotions resolves only the current published game and reviewed targets.
@@ -19,6 +20,10 @@ func promotionViews(ctx context.Context, client *ent.Client, release Release, no
 	result := []PromotionView{}
 	if release.Paused || release.Configuration.Discovery == nil {
 		return result, nil
+	}
+	set, err := discounts.Load(ctx, client, now)
+	if err != nil {
+		return result, err
 	}
 	for _, definition := range release.Configuration.Discovery.Promotions {
 		if !definition.Enabled || now.Before(definition.StartsAt) || !now.Before(definition.EndsAt) {
@@ -31,13 +36,26 @@ func promotionViews(ctx context.Context, client *ent.Client, release Release, no
 		if !ok {
 			continue
 		}
+		sale, readErr := promotionSale(ctx, client, set, release, definition, view)
+		if readErr != nil {
+			return result, readErr
+		}
 		if definition.CouponCode != "" {
 			ok, readErr = promotionDiscount(ctx, client, release, definition, &view, now)
 			if readErr != nil {
 				return result, readErr
 			}
-			if !ok {
+			// A coupon offer stays listed while the automatic discount beats it;
+			// the better price is shown and the code hint is dropped.
+			if !ok && sale == nil {
 				continue
+			}
+		}
+		if sale != nil && sale.Discount != nil && (view.OriginalMinor == "" || sale.AmountMinor == view.AmountMinor || lowerMinor(sale.AmountMinor, view.AmountMinor)) {
+			view.OriginalMinor, view.AmountMinor, view.Discount = sale.OriginalMinor, sale.AmountMinor, sale.Discount
+			view.CouponCode, view.CouponVersion = "", 0
+			if sale.Discount.EndsAt != nil && sale.Discount.EndsAt.Before(view.EndsAt) {
+				view.EndsAt = *sale.Discount.EndsAt
 			}
 		}
 		result = append(result, view)
@@ -156,4 +174,55 @@ func promotionDiscount(ctx context.Context, client *ent.Client, release Release,
 		view.EndsAt = policy.EndsAt
 	}
 	return true, nil
+}
+
+// promotionSale prices a featured target with its best automatic discount.
+func promotionSale(ctx context.Context, client *ent.Client, set *discounts.Set, release Release, p Promotion, view PromotionView) (*discounts.PriceView, error) {
+	amount, ok := discounts.ParseMinor(view.AmountMinor)
+	if !ok {
+		return nil, nil
+	}
+	var price discounts.PriceView
+	switch p.Target {
+	case "package":
+		price = discounts.View(view.Currency, amount, set.Best(discounts.Line{Target: PackageTarget(release.GameID, view.Package), Original: amount}, ""))
+	case "shop":
+		if !set.Reaches(discounts.CategoryShop) {
+			return nil, nil
+		}
+		floor, err := discounts.SupplierFloor(ctx, client, view.ReleaseID)
+		if err != nil {
+			return nil, err
+		}
+		// Both the featured price and supplier floor use the published minimum
+		// quantity, including suppliers whose minimum is greater than one.
+		line, bounded := floor.Bound(discounts.Line{Target: discounts.ShopTarget(view.ProductID), GameID: release.GameID, Original: amount})
+		if !bounded {
+			// An unreadable supplier cost never discounts below a guess.
+			return nil, nil
+		}
+		price = discounts.View(view.Currency, amount, set.Best(line, ""))
+	case "account":
+		row, readErr := client.AccountListing.Get(ctx, view.ListingID)
+		if readErr != nil {
+			return nil, readErr
+		}
+		account, readErr := accountPromotionPrice(ctx, client, set, row)
+		if readErr != nil {
+			return nil, readErr
+		}
+		price = account.View
+	default:
+		return nil, nil
+	}
+	if price.Discount == nil {
+		return nil, nil
+	}
+	return &price, nil
+}
+
+func lowerMinor(a, b string) bool {
+	x, e1 := strconv.ParseInt(a, 10, 64)
+	y, e2 := strconv.ParseInt(b, 10, 64)
+	return e1 == nil && e2 == nil && x < y
 }

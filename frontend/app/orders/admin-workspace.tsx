@@ -233,7 +233,11 @@ function Workspace({
                           ? "Accepted agreement"
                           : `Current quote · revision ${String(agreement.revision)}`}
                       </h4>
-                      <Agreement data={agreement} />
+                      <Agreement
+                        data={agreement}
+                        accepted={!!detail.contract}
+                        staff
+                      />
                     </section>
                   ) : (
                     <p>No final quote has been issued.</p>

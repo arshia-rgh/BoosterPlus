@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New discount — admin editor</title>
+<link rel="stylesheet" href="mock.css"></head>
+<body class="admin-app">
+<div class="admin-workspace">
+  <aside class="admin-sidebar" aria-label="Staff modules">
+    <span class="brand">PLAY<span>ORA</span></span>
+    <nav class="admin-nav" aria-label="Staff navigation">
+      <p>Manage</p>
+      <a href="#"><span>◇</span>Catalog editor</a>
+      <a href="#"><span>▣</span>Account inventory</a>
+      <a href="#"><span>◇</span>Shop products</a>
+      <a href="#" class="active" aria-current="page"><span>↓</span>Discounts<span class="count">2<span class="vh"> seller requests</span></span></a>
+      <a href="#"><span>%</span>Coupons</a>
+    </nav>
+  </aside>
+  <div class="admin-body">
+    <div class="admin-topbar"><button class="ui-button menu" data-variant="secondary">Menu</button><nav class="crumbs">Admin · Discounts · <span aria-current="page">New discount</span></nav><span>Owner</span></div>
+    <main class="admin-page">
+      <a class="quiet" href="#" style="color:var(--champagne-detail);text-decoration:none">← Discounts</a>
+      <div class="page-heading"><div><h1>New discount</h1></div></div>
+
+      <form class="section" aria-labelledby="f-basics">
+        <h2 id="f-basics" class="vh">Discount details</h2>
+        <div class="form-grid">
+          <div class="ui-field">
+            <label for="name">Name</label>
+            <input id="name" value="Account week">
+            <p class="hint">Staff only.</p>
+          </div>
+          <div class="ui-field">
+            <label for="label">Customer label <span class="quiet">(optional)</span></label>
+            <input id="label" value="" placeholder="Discount">
+            <p class="hint">Shown in price breakdowns, up to 40 characters.</p>
+          </div>
+          <div class="ui-field">
+            <label for="pct">Discount</label>
+            <div class="suffix-input"><input id="pct" inputmode="numeric" value="20" aria-describedby="pct-h"><span aria-hidden="true">%</span></div>
+            <p class="hint" id="pct-h">1–50%. Above 50% needs the owner.</p>
+          </div>
+          <div class="ui-field">
+            <span class="label">Validation example (administrator types 60)</span>
+            <div class="suffix-input"><input inputmode="numeric" value="60" aria-invalid="true" aria-describedby="pct-e"><span aria-hidden="true">%</span></div>
+            <p class="field-error" id="pct-e">Discounts above 50% need the owner. Enter 50 or less.</p>
+          </div>
+        </div>
+
+        <fieldset style="margin-top:1.5rem">
+          <legend>Applies to</legend>
+          <div class="scope-choices">
+            <label class="choice-card"><input type="radio" name="scope"><span><strong>Specific items</strong><small>Up to 50 packages, custom services, shop products or accounts</small></span></label>
+            <label class="choice-card" data-checked="true"><input type="radio" name="scope" checked><span><strong>A category</strong><small>Boost services, Shop or Accounts</small></span></label>
+            <label class="choice-card"><input type="radio" name="scope"><span><strong>Everything</strong><small>All three categories</small></span></label>
+          </div>
+        </fieldset>
+        <div class="form-grid">
+          <fieldset style="margin:0">
+            <legend class="ui-field" style="margin:0 0 .5rem;font-size:.925rem">Category</legend>
+            <div class="segmented">
+              <label><input type="radio" name="cat">Boost services</label>
+              <label><input type="radio" name="cat">Shop</label>
+              <label data-checked="true"><input type="radio" name="cat" checked>Accounts</label>
+            </div>
+            <p class="quiet" style="margin-top:.5rem">PLAYORA-owned accounts only. Seller accounts use their own discounts.</p>
+          </fieldset>
+          <div class="ui-field">
+            <label for="game">Game</label>
+            <select id="game"><option>All games</option></select>
+          </div>
+          <div class="ui-field form-wide" style="grid-column:1/-1">
+            <label for="excl">Exclude items <span class="quiet">(optional)</span></label>
+            <input id="excl" placeholder="Search accounts to exclude">
+            <p class="hint">Excluded: <span class="ui-status-badge">Legend V · 64 heroes ✕</span></p>
+          </div>
+        </div>
+
+        <fieldset style="margin-top:1.5rem">
+          <legend>Schedule</legend>
+          <div class="form-grid">
+            <div class="ui-field">
+              <span class="label">Starts</span>
+              <div class="segmented"><label data-checked="true"><input type="radio" name="s" checked>Now</label><label><input type="radio" name="s">Later</label></div>
+            </div>
+            <div class="ui-field">
+              <span class="label">Ends</span>
+              <div class="segmented"><label><input type="radio" name="e">No end date</label><label data-checked="true"><input type="radio" name="e" checked>On a date</label></div>
+            </div>
+            <div class="ui-field"></div>
+            <div class="ui-field">
+              <label for="end">End date and time</label>
+              <input id="end" type="text" value="31 Oct 2026, 23:59">
+              <p class="hint">Your time zone: Asia/Tehran (UTC+03:30).</p>
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" checked> Show the end date to customers</label>
+        </fieldset>
+      </form>
+
+      <section class="section" aria-labelledby="pv">
+        <h2 id="pv">Preview</h2>
+        <p class="quiet">What customers will pay while this runs. Updated as you edit.</p>
+        <dl class="preview-stats">
+          <div><dt>Discounted by this</dt><dd>9</dd></div>
+          <div><dt>Limited by a floor</dt><dd>2</dd></div>
+          <div><dt>Better discount elsewhere</dt><dd>1</dd></div>
+          <div><dt>Not included</dt><dd>2</dd></div>
+        </dl>
+        <div class="callout"><strong>Customers always get the lowest price.</strong>One discount per item; where another discount is better, that one applies instead. Exclude items above to keep them at full price.</div>
+        <div class="callout" data-tone="warning"><strong>Overlaps with 1 running discount.</strong>Weekend accounts (25%) also covers these dates. <a href="#">Show overlapping items</a></div>
+        <div class="table-region desktop-table" role="region" aria-label="Affected items" tabindex="0" style="margin-top:1rem">
+          <table>
+            <thead><tr><th>Item</th><th>Regular</th><th>Customers pay</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Mythical Glory · 132 heroes</strong><small>MLBB · PLAYORA-owned</small></td><td>USD 210.00</td><td><strong>USD 168.00</strong></td><td><span class="ui-status-badge" data-tone="offer">20% off</span></td></tr>
+              <tr><td><strong>Epic III · 48 heroes</strong><small>MLBB · Bought from seller</small></td><td>USD 105.00</td><td><strong>USD 90.00</strong></td><td><span class="ui-status-badge" data-tone="offer">14% off</span><small>Limited: purchase cost</small></td></tr>
+              <tr><td><strong>Legend I · 90 heroes</strong><small>MLBB · Bought from seller</small></td><td>USD 150.00</td><td><strong>USD 135.00</strong></td><td><span class="ui-status-badge" data-tone="offer">10% off</span><small>Limited: purchase cost</small></td></tr>
+              <tr><td><strong>Grandmaster · 30 heroes</strong><small>MLBB · PLAYORA-owned</small></td><td>USD 40.00</td><td><strong>USD 30.00</strong></td><td><span class="ui-status-badge">Better: Weekend 25%</span></td></tr>
+              <tr><td><strong>Mythic · 110 heroes</strong><small>MLBB · Seller account</small></td><td>USD 189.00</td><td>USD 189.00</td><td><span class="ui-status-badge">Not included</span><small>Seller account</small></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mobile-cards" style="margin-top:1rem">
+          <div class="disc-card"><div class="row"><strong>Mythical Glory · 132 heroes</strong><span class="ui-status-badge" data-tone="offer">20% off</span></div><small class="quiet">PLAYORA-owned</small><div>USD 210.00 <span aria-hidden="true">→</span><span class="vh"> to </span> <strong style="display:inline;color:var(--price-now)">USD 168.00</strong></div></div>
+          <div class="disc-card"><div class="row"><strong>Epic III · 48 heroes</strong><span class="ui-status-badge" data-tone="offer">14% off</span></div><small class="quiet">Bought from seller · Limited: purchase cost</small><div>USD 105.00 <span aria-hidden="true">→</span><span class="vh"> to </span> <strong style="display:inline;color:var(--price-now)">USD 90.00</strong></div></div>
+          <div class="disc-card"><div class="row"><strong>Grandmaster · 30 heroes</strong><span class="ui-status-badge">Better: Weekend 25%</span></div><small class="quiet">PLAYORA-owned · customers pay USD 30.00</small></div>
+        </div>
+        <p class="quiet" style="margin-top:.75rem">Showing 5 of 14 · <a href="#">Show more</a></p>
+      </section>
+    </main>
+    <div class="sticky-actions">
+      <button class="ui-button" data-variant="secondary">Cancel</button>
+      <button class="ui-button" data-variant="secondary">Save draft</button>
+      <button class="ui-button">Start discount</button>
+    </div>
+  </div>
+</div>
+</body></html>

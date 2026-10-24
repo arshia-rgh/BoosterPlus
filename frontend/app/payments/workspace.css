@@ -455,3 +455,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.payment-breakdown {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+.payment-saved {
+  margin: 0;
+  color: var(--offer-soft-text, #f0d9aa);
+  font-weight: 400;
+}

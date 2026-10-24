@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Discounted prices — customer surfaces</title>
+<link rel="stylesheet" href="mock.css"></head>
+<body>
+<header class="store-header"><span class="brand">PLAY<span>ORA</span></span><span class="quiet">Mobile Legends</span></header>
+<main class="store">
+
+<span class="mock-label">A · Game hub · Fixed packages (cards)</span>
+<div class="cards">
+  <article class="game-card">
+    <div class="art"></div>
+    <span class="status">Fixed scope · fixed price</span>
+    <h3>Mythic Placement</h3>
+    <div class="package-variant">
+      <p class="price" data-size="card">
+        <span class="price-now"><span class="vh">Discounted price </span>USD 40.50</span>
+        <s class="price-was"><span class="vh">Original price </span>USD 45.00</s>
+        <span class="price-off">10% off</span>
+      </p>
+      <span>Solo queue · 5 matches</span>
+      <small>24–48 hours after payment and access are ready</small>
+    </div>
+    <div class="package-variant">
+      <p class="price" data-size="card">
+        <span class="price-now"><span class="vh">Discounted price </span>USD 72.00</span>
+        <s class="price-was"><span class="vh">Original price </span>USD 80.00</s>
+        <span class="price-off">10% off</span>
+      </p>
+      <span>Play together · 5 matches</span>
+      <small>24–72 hours after payment and access are ready</small>
+    </div>
+    <a class="ui-button card-button" href="#">View Mythic Placement</a>
+  </article>
+  <article class="game-card">
+    <div class="art"></div>
+    <span class="status">Fixed scope · fixed price</span>
+    <h3>Star Pass Rush</h3>
+    <div class="package-variant">
+      <p class="price" data-size="card"><span class="price-now">USD 18.00</span></p>
+      <span>Standard</span>
+      <small>12–24 hours after payment and access are ready</small>
+    </div>
+    <p class="quiet">No discount: unchanged layout, no empty badge slot.</p>
+    <a class="ui-button card-button" href="#">View Star Pass Rush</a>
+  </article>
+  <article class="game-card">
+    <span class="status">Built around you</span>
+    <h3>Rank boost</h3>
+    <p>Pick your current and target rank, heroes and delivery speed.</p>
+    <p><span class="ui-status-badge" data-tone="offer">15% off estimates</span></p>
+    <p class="quiet">Final price follows administrator review.</p>
+    <a class="ui-button card-button" href="#">Configure Rank boost</a>
+  </article>
+</div>
+
+<span class="mock-label">B · Featured / limited offer (existing card, upgraded)</span>
+<div class="cards">
+  <article class="featured-offer">
+    <span class="status">Boosting · Limited offer</span>
+    <h3>Weekend Mythic push</h3>
+    <p class="price" data-size="card">
+      <span class="price-now"><span class="vh">Discounted price </span>USD 40.50</span>
+      <s class="price-was"><span class="vh">Original price </span>USD 45.00</s>
+      <span class="price-off">10% off</span>
+      <span class="price-ends">Discount ends 26 Oct, 23:59 UTC</span>
+    </p>
+    <a class="ui-button" href="#" style="justify-self:start">Review package</a>
+  </article>
+  <article class="shop-card">
+    <div class="art"></div>
+    <p class="eyebrow">Diamonds</p>
+    <h3>Weekly Diamond Pass</h3>
+    <p class="price" data-size="card">
+      <span class="price-now"><span class="vh">Discounted price </span>From USD 1.70</span>
+      <s class="price-was"><span class="vh">Original price </span>USD 2.00</s>
+      <span class="price-off">15% off</span>
+    </p>
+    <p class="quiet">Instant · ID top-up · Global</p>
+    <a class="ui-button card-button" href="#">View Weekly Diamond Pass</a>
+  </article>
+  <article class="account-card">
+    <div class="art"></div>
+    <h3>Mythical Glory · 132 heroes</h3>
+    <p class="quiet">Rank Mythical Glory · Region SEA</p>
+    <div class="account-total">
+      <span>Total price</span>
+      <p class="price" data-size="card" data-tone="champagne">
+        <span class="price-now"><span class="vh">Discounted price </span>USD 189.00</span>
+        <s class="price-was"><span class="vh">Original price </span>USD 210.00</s>
+        <span class="price-off">10% off</span>
+      </p>
+      <small>Includes 5% buyer commission</small>
+    </div>
+    <a class="ui-button card-button" href="#">View account</a>
+  </article>
+</div>
+
+<span class="mock-label">C · Package detail hero + variant select</span>
+<div class="two-col">
+  <section class="panel">
+    <span class="status">Solo queue · 5 matches</span>
+    <p class="price" data-size="hero" style="margin:.5rem 0 1rem">
+      <span class="price-now"><span class="vh">Discounted price </span>USD 40.50</span>
+      <s class="price-was"><span class="vh">Original price </span>USD 45.00</s>
+      <span class="price-off">10% off</span>
+      <span class="price-save">You save USD 4.50</span>
+      <span class="price-ends">Discount ends 26 Oct, 23:59 UTC. Price is confirmed at checkout.</span>
+    </p>
+    <p class="quiet" style="margin:0">Delivery 24–48 hours</p>
+  </section>
+  <div>
+    <div class="ui-field">
+      <label for="v">Package variant</label>
+      <div class="select-mock" id="v">Solo queue · USD 40.50 (10% off, was USD 45.00)</div>
+      <ul class="option-list" aria-label="Open select (illustration)">
+        <li aria-selected="true">Solo queue · USD 40.50 (10% off, was USD 45.00)</li>
+        <li>Play together · USD 72.00 (10% off, was USD 80.00)</li>
+      </ul>
+      <p class="hint">Native options can't strike through text, so the was-price is written out.</p>
+    </div>
+  </div>
+</div>
+
+<span class="mock-label">D · Custom boost estimate (“Build your next climb” summary)</span>
+<div class="two-col">
+  <section class="summary-panel" aria-label="Price estimate">
+    <h2 style="font-size:1.3rem">Your selection</h2>
+    <div style="border-block:1px solid #466751;padding:.6rem 0;margin:.75rem 0" aria-live="polite" aria-atomic="true">
+      <span class="quiet" style="display:block;color:#c5dccd">Estimated price</span>
+      <p class="price" data-size="summary">
+        <span class="price-now"><span class="vh">Discounted price </span>USD 63.75</span>
+        <s class="price-was"><span class="vh">Original price </span>USD 75.00</s>
+        <span class="price-off">15% off</span>
+      </p>
+    </div>
+    <p class="quiet">Provisional price. Our team confirms the final quote before you pay. Request your quote while this discount runs and we keep it on any quote we send within 30 days.</p>
+    <details open><summary>Price breakdown</summary>
+      <dl class="price-lines">
+        <div><dt>Epic → Legend (3 tiers)</dt><dd>USD 55.00</dd></div>
+        <div><dt>Hero count: 2</dt><dd>USD 10.00</dd></div>
+        <div><dt>Delivery in 48 hours</dt><dd>USD 10.00</dd></div>
+        <div><dt>Subtotal</dt><dd>USD 75.00</dd></div>
+        <div class="discount-line"><dt>Discount (15%)</dt><dd>−USD 11.25</dd></div>
+        <div class="total-line"><dt>Estimated price</dt><dd>USD 63.75</dd></div>
+      </dl>
+    </details>
+  </section>
+  <section class="summary-panel">
+    <h2 style="font-size:1.1rem">Updating state (options changed)</h2>
+    <p class="price" data-size="summary" aria-busy="true" style="opacity:.55">
+      <span class="price-now">USD 63.75</span><s class="price-was">USD 75.00</s><span class="price-off">15% off</span>
+    </p>
+    <p class="quiet">Updating your estimate…</p>
+    <p class="quiet">Previous value stays dimmed; no slide/flash animation. The badge never disappears and reappears between updates when the same discount still applies.</p>
+  </section>
+</div>
+
+<span class="mock-label">E · Shop purchase summary + account purchase review</span>
+<div class="two-col">
+  <section class="summary-panel" aria-label="Purchase total">
+    <span class="quiet">Total</span>
+    <p class="price" data-size="summary">
+      <span class="price-now"><span class="vh">Discounted price </span>USD 8.50</span>
+      <s class="price-was"><span class="vh">Original price </span>USD 10.00</s>
+      <span class="price-off">15% off</span>
+    </p>
+    <dl class="price-lines">
+      <div><dt>5 × USD 2.00</dt><dd>USD 10.00</dd></div>
+      <div class="discount-line"><dt>Discount (15%)</dt><dd>−USD 1.50</dd></div>
+    </dl>
+    <p class="quiet" style="margin-top:.6rem">Paid in crypto at checkout.</p>
+  </section>
+  <section class="summary-panel" aria-label="Account price breakdown">
+    <dl class="price-lines">
+      <div><dt>Account price</dt><dd>USD 200.00</dd></div>
+      <div><dt>Buyer commission (5%)</dt><dd>USD 10.00</dd></div>
+      <div class="discount-line"><dt>Discount (10%)</dt><dd>−USD 21.00</dd></div>
+      <div class="total-line"><dt>Total to pay</dt><dd><s><span class="vh">Original total </span>USD 210.00</s>USD 189.00</dd></div>
+    </dl>
+  </section>
+</div>
+</main>
+</body></html>

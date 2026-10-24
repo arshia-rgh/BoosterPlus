@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availability"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/config"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/database"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/fulfillment"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
@@ -132,6 +133,10 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	pricingDone := make(chan struct{})
 	go func() { defer close(pricingDone); pricing.RunPriceSchedule(maintenance, logger) }()
 	defer func() { stopMaintenance(); <-pricingDone }()
+	// Discount browse keys only order and filter listings; prices are computed on read.
+	discountDone := make(chan struct{})
+	go func() { defer close(discountDone); discounts.RunReprojection(maintenance, client, logger) }()
+	defer func() { stopMaintenance(); <-discountDone }()
 	supplierDone := make(chan struct{})
 	go func() { defer close(supplierDone); supplierPurchaser.RunMaintenance(maintenance, logger) }()
 	defer func() { stopMaintenance(); <-supplierDone }()

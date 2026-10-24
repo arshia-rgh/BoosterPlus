@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"slices"
 	"time"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 var couponCodePattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9_-]{2,39}$`)
@@ -98,6 +100,11 @@ func validateCoupon(c CouponDefinition) []Issue {
 }
 
 func couponAmount(c CouponDefinition, subtotal *big.Rat, currency, game, service, pack, category string, now time.Time) (*big.Rat, bool) {
+	return couponAmountWithFloor(c, subtotal, currency, game, service, pack, category, now, discounts.MinimumTotal)
+}
+
+// The smaller legacy floor is used only when accepting an already issued quote.
+func couponAmountWithFloor(c CouponDefinition, subtotal *big.Rat, currency, game, service, pack, category string, now time.Time, minimumTotal int64) (*big.Rat, bool) {
 	if len(validateCoupon(c)) > 0 || !c.Enabled || now.Before(c.StartsAt) || !now.Before(c.EndsAt) || currency != c.Currency || !slices.Contains(c.Categories, category) {
 		return nil, false
 	}
@@ -110,7 +117,8 @@ func couponAmount(c CouponDefinition, subtotal *big.Rat, currency, game, service
 		}
 	}
 	minimum, _ := decimal(c.MinimumSubtotal)
-	if subtotal == nil || subtotal.Cmp(minimum) < 0 || subtotal.Cmp(big.NewRat(1, 1)) <= 0 {
+	floor := big.NewRat(minimumTotal, 1)
+	if subtotal == nil || subtotal.Cmp(minimum) < 0 || subtotal.Cmp(floor) <= 0 {
 		return nil, false
 	}
 	discount, _ := decimal(c.Value)
@@ -124,7 +132,9 @@ func couponAmount(c CouponDefinition, subtotal *big.Rat, currency, game, service
 			discount.Set(maximum)
 		}
 	}
-	limit := new(big.Rat).Sub(subtotal, big.NewRat(1, 1))
+	// Coupons and automatic discounts compete only after applying the same
+	// minimum total; an unused coupon must not win by bypassing the floor.
+	limit := new(big.Rat).Sub(subtotal, floor)
 	if discount.Cmp(limit) > 0 {
 		discount.Set(limit)
 	}

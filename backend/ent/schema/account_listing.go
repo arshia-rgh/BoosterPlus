@@ -33,6 +33,8 @@ func (AccountListing) Fields() []ent.Field {
 		field.String("public_rank").MaxRuneLen(80).Default(""),
 		field.String("public_currency").MaxLen(3).Default(""),
 		field.Int64("public_amount_minor").Default(0),
+		// Effective customer total under a live discount; nil means the published amount.
+		field.Int64("browse_amount_minor").Optional().Nillable(),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now),
 	}
@@ -49,5 +51,6 @@ func (AccountListing) Indexes() []ent.Index {
 		index.Fields("state", "slug", "created_at", "id").StorageKey("account_game_newest"),
 		index.Fields("state", "public_currency", "public_amount_minor", "id").StorageKey("account_market_price"),
 		index.Fields("state", "slug", "public_currency", "public_amount_minor", "id").StorageKey("account_game_price"),
+		index.Fields("state", "game_id", "browse_amount_minor", "id").StorageKey("account_browse_price"),
 	}
 }

@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { priceViewSchema } from "../discounts/price-model";
 import {
   supplierProductSchema,
   supplierStatusSchema,
@@ -206,6 +207,19 @@ export const publicProductSchema = z.object({
   version: z.number().int(),
   definition: definitionSchema,
   available: z.record(z.string(), z.number().int().nonnegative()),
+  /** Server price per variant at its minimum quantity, with any discount. */
+  prices: z.record(z.string(), priceViewSchema).optional(),
+  from: priceViewSchema.optional(),
+  max_percent_off: z.number().int().optional(),
+});
+/** Exact server price of one variant and quantity. */
+export const quantityPriceSchema = z.object({
+  variant: z.string(),
+  quantity: z.number().int(),
+  price: priceViewSchema,
+  lines: z.array(
+    z.object({ key: z.string(), label: z.string(), amount_minor: z.string() }),
+  ),
 });
 export const publicPageSchema = z.object({
   items: z.array(publicProductSchema),
@@ -219,6 +233,8 @@ export const purchaseSchema = z.object({
   variant: variantSchema,
   quantity: z.number().int(),
   amount_minor: z.string(),
+  /** The discounted total actually agreed; amount_minor stays the list total. */
+  payable_minor: z.string().optional(),
 });
 export const deliverySchema = z.object({
   supplier: supplierStatusSchema.optional(),

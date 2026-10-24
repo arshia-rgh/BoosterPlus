@@ -1,20 +1,24 @@
 import type { Package } from "./model";
-import { minorDisplay } from "./dynamic-form";
+import { PriceRange } from "../ui/price-range";
+import type { PriceView } from "../ui/price";
 
 /** Summarize selectable published options without inventing one fixed price. */
-export function PackageTilePrice({ pack }: { pack: Package }) {
+export function PackageTilePrice({
+  pack,
+  prices,
+}: {
+  pack: Package;
+  prices?: Record<string, PriceView> | undefined;
+}) {
   const ready = pack.variants.filter(
     (v) => v.preset_answers !== undefined && v.capacity !== 0,
   );
-  const prices = new Map<string, { low: bigint; high: bigint }>();
+  const shown: PriceView[] = [];
   for (const v of ready.length ? ready : pack.variants) {
-    if (!/^[1-9][0-9]{0,11}$/.test(v.amount_minor)) continue;
-    const value = BigInt(v.amount_minor);
-    const prior = prices.get(v.currency);
-    prices.set(v.currency, {
-      low: prior && prior.low < value ? prior.low : value,
-      high: prior && prior.high > value ? prior.high : value,
-    });
+    const server = prices?.[`${pack.key}/${v.key}`];
+    if (server) shown.push(server);
+    else if (/^[1-9][0-9]{0,11}$/.test(v.amount_minor))
+      shown.push({ currency: v.currency, amount_minor: v.amount_minor });
   }
   const deliveries = new Set(
     ready.map(
@@ -25,13 +29,8 @@ export function PackageTilePrice({ pack }: { pack: Package }) {
   return (
     <>
       <div className="package-tile-prices">
-        {!prices.size && <strong>Price awaiting review</strong>}
-        {[...prices].map(([currency, { low, high }]) => (
-          <strong key={currency}>
-            {currency} {minorDisplay(low.toString())}
-            {low !== high && <> – {minorDisplay(high.toString())}</>}
-          </strong>
-        ))}
+        {!shown.length && <strong>Price awaiting review</strong>}
+        <PriceRange prices={shown} />
       </div>
       {ready.length > 0 && (
         <p className="immersive-meta">

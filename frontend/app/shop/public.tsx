@@ -26,8 +26,10 @@ import {
   deliverySchema,
   publicPageSchema,
   publicProductSchema,
+  quantityPriceSchema,
   type PublicProduct,
 } from "./model";
+import { DiscountedPrice, PriceLines, discountOptionLabel } from "../ui/price";
 import { sessionEventMatches } from "../identity/portal";
 import { z } from "../validation";
 import {
@@ -363,6 +365,7 @@ function ProductFlow({
     variant: string;
     quantity: number;
     expected_amount: string;
+    expected_discount: string;
     currency: string;
     recipient: Record<string, string>;
     accept_terms: boolean;
@@ -433,10 +436,37 @@ function ProductFlow({
     quantity >= variant.min_quantity &&
     quantity <= variant.max_quantity &&
     quantity <= stock;
-  const amount =
-    variant && Number.isSafeInteger(quantity) && quantity > 0
-      ? (BigInt(variant.unit_amount_minor) * BigInt(quantity)).toString()
-      : "0";
+  // The server prices each quantity, including any discount; the browser
+  // never multiplies or discounts amounts.
+  const priced = useResource(
+    `/games/${product.game_slug}/shop/${product.id}/price?${new URLSearchParams(
+      {
+        variant: variant?.key ?? variants[0]?.key ?? "",
+        quantity: String(
+          valid
+            ? quantity
+            : (variant?.min_quantity ?? variants[0]?.min_quantity ?? 1),
+        ),
+      },
+    ).toString()}`,
+    quantityPriceSchema,
+  );
+  const quoted =
+    valid &&
+    priced.data &&
+    priced.data.variant === variant.key &&
+    priced.data.quantity === quantity
+      ? priced.data
+      : null;
+  const [lastQuoted, setLastQuoted] = useState(quoted);
+  const quoteKey = (value: typeof quoted) =>
+    value
+      ? `${value.variant}|${String(value.quantity)}|${value.price.amount_minor}`
+      : "";
+  if (quoted && quoteKey(quoted) !== quoteKey(lastQuoted))
+    setLastQuoted(quoted);
+  const amount = quoted?.price.amount_minor ?? "0";
+  const priceState = quoted ? "ready" : priced.error ? "error" : "loading";
   const signedIn =
     !!session.data?.user &&
     session.data.user.role === "customer" &&
@@ -504,6 +534,7 @@ function ProductFlow({
       variant: variant?.key ?? "",
       quantity,
       expected_amount: amount,
+      expected_discount: quoted?.price.discount?.token ?? "",
       currency: variant?.currency ?? "",
       recipient,
       accept_terms: accepted,
@@ -662,12 +693,16 @@ function ProductFlow({
                     options(e.target.value, next?.min_quantity ?? 1);
                   }}
                 >
-                  {variants.map((v) => (
-                    <option key={v.key} value={v.key}>
-                      {v.label} · {v.currency}{" "}
-                      {minorDisplay(v.unit_amount_minor)}
-                    </option>
-                  ))}
+                  {variants.map((v) => {
+                    const shown = product.prices?.[v.key];
+                    return (
+                      <option key={v.key} value={v.key}>
+                        {shown
+                          ? discountOptionLabel(v.label, shown)
+                          : `${v.label} · ${v.currency} ${minorDisplay(v.unit_amount_minor)}`}
+                      </option>
+                    );
+                  })}
                 </select>
                 {variant ? (
                   <p className="quiet" id="shop-variant-meta">
@@ -816,11 +851,14 @@ function ProductFlow({
                 {product.definition.policy.reservation_minutes} minutes before
                 checkout; payment instructions show the final invoice deadline.
               </p>
-              <p className="shop-review-total">
-                <strong>
-                  Total: {variant?.currency} {minorDisplay(amount)}
-                </strong>
-              </p>
+              <div className="shop-review-total">
+                <ShopTotal
+                  quoted={quoted}
+                  last={lastQuoted}
+                  state={priceState}
+                  retry={priced.reload}
+                />
+              </div>
               <Check
                 label="I confirm the recipient, compatibility, price and delivery terms"
                 value={accepted}
@@ -834,7 +872,7 @@ function ProductFlow({
                 Edit recipient
               </Action>
               <Action
-                disabled={!valid || !accepted || !signedIn}
+                disabled={!valid || !accepted || !signedIn || !quoted}
                 onClick={() => void reserve()}
               >
                 {busy ? "Reserving…" : "Reserve and continue to payment"}
@@ -843,10 +881,12 @@ function ProductFlow({
           )}
         </fieldset>
         <aside className="shop-summary" aria-label="Purchase total">
-          <span>Total</span>
-          <strong>
-            {variant?.currency} {minorDisplay(amount)}
-          </strong>
+          <ShopTotal
+            quoted={quoted}
+            last={lastQuoted}
+            state={priceState}
+            retry={priced.reload}
+          />
           <p>Paid in crypto at checkout.</p>
         </aside>
       </div>
@@ -855,4 +895,66 @@ function ProductFlow({
 }
 function recipientValue(values: Record<string, string>, key: string) {
   return Object.entries(values).find(([name]) => name === key)?.[1] ?? "";
+}
+
+/** Server line total, with "Updating price…" while a new quantity is priced. */
+function ShopTotal({
+  quoted,
+  last,
+  state,
+  retry,
+}: {
+  quoted: z.infer<typeof quantityPriceSchema> | null;
+  last: z.infer<typeof quantityPriceSchema> | null;
+  state: string;
+  retry: () => void;
+}) {
+  const shown = quoted ?? last;
+  if (!shown)
+    return state === "error" ? (
+      <p role="status">
+        Price unavailable.{" "}
+        <button
+          type="button"
+          className="button secondary compact"
+          onClick={retry}
+        >
+          Try again
+        </button>
+      </p>
+    ) : (
+      <p role="status">Updating price…</p>
+    );
+  // While a new quantity is priced, the last server price stays visible but
+  // dimmed so the layout does not jump; reserving waits for the new price.
+  return (
+    <div className="shop-total" data-updating={quoted ? undefined : "true"}>
+      {shown.lines.length === 0 && <span className="quiet">Total</span>}
+      <DiscountedPrice price={shown.price} size="summary" />
+      {shown.lines.length > 0 && (
+        <PriceLines
+          currency={shown.price.currency}
+          lines={shown.lines}
+          totalLabel="Total"
+          total={shown.price.amount_minor}
+          percent={shown.price.discount?.percent_off}
+        />
+      )}
+      {!quoted &&
+        (state === "error" ? (
+          <p role="status">
+            Price unavailable.{" "}
+            <button
+              type="button"
+              className="button secondary compact"
+              onClick={retry}
+            >
+              Try again
+            </button>
+          </p>
+        ) : (
+          <p role="status">Updating price…</p>
+        ))}
+    </div>
+  );
 }

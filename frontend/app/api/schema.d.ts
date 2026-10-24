@@ -6092,6 +6092,263 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/games/{slug}/shop/{id}/price": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Exact server price of one manual shop variant and quantity, with any automatic discount; rate-limited */
+    get: operations["getShopQuantityPrice"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/discounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Staff discount rules by tab (active, scheduled, paused, ended, draft, archived) */
+    get: operations["listDiscounts"];
+    put?: never;
+    /** Create a draft or, with a fresh preview hash and recent verification, an active discount */
+    post: operations["createDiscount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/discounts/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Server preview of affected prices, outcomes and overlaps; returns the hash a live save requires */
+    post: operations["previewDiscount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/discounts/effective": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The live winning discount and customer price of one item */
+    get: operations["effectiveDiscount"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/discounts/targets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Selectable items of one kind; seller-owned listings are disabled */
+    get: operations["discountTargets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/discounts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One discount rule */
+    get: operations["getDiscount"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/discounts/{id}/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Bounded revision history, newest first */
+    get: operations["discountHistory"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/discounts/{id}/save": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Versioned edit; an active rule requires the preview hash of exactly this definition and recent verification */
+    post: operations["saveDiscount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/discounts/{id}/{action}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Activate (or start now), pause, resume, end or archive with recent verification; making a rule live requires a preview hash */
+    post: operations["changeDiscount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/submissions/{id}/discount": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's discount state for their own consignment listing */
+    get: operations["sellerDiscountState"];
+    put?: never;
+    /** Seller consents to exact previewed figures with recent verification; applies only after staff approval */
+    post: operations["requestSellerDiscount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/submissions/{id}/discount/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Exact buyer price and seller payout at the original agreement's conversion basis */
+    post: operations["previewSellerDiscount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller-discounts/{id}/{action}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Withdraw a pending request, or remove a live discount with recent verification (restores the accepted price) */
+    post: operations["changeSellerDiscount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/seller-discounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Seller discount requests for staff review */
+    get: operations["sellerDiscountQueue"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/seller-discounts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One seller discount request with now/if-approved figures */
+    get: operations["sellerDiscountDetail"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/seller-discounts/{id}/{action}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve (refused while reserved) or reject with a reason, with recent verification */
+    post: operations["decideSellerDiscount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6563,6 +6820,11 @@ export interface components {
       lines: components["schemas"]["CatalogPriceLine"][] | null;
       issues: components["schemas"]["CatalogIssue"][] | null;
       discount?: components["schemas"]["CouponDiscount"];
+      sale?: components["schemas"]["PublicDiscount"];
+      original_minor?: string;
+      /** @enum {string} */
+      coupon_outcome?: "applied" | "discount_better";
+      discount_lock?: components["schemas"]["DiscountLock"];
     };
     CatalogEstimateInput: {
       release_id: string;
@@ -6663,6 +6925,7 @@ export interface components {
       /** @description Package price comparison only. Server resolves authoritative price; empty for custom requests. */
       expected_amount: string;
       expected_coupon_version: number;
+      expected_discount?: string;
     };
     OrderSummary: {
       id: string;
@@ -6694,6 +6957,9 @@ export interface components {
       accepted_price?: {
         currency: string;
         amount_minor: string;
+        discount_percent_off?: number;
+        /** @description Saved original total before the accepted discount; omitted when no positive saving was captured. */
+        original_minor?: string;
       };
       unread?: boolean;
       /** @description Internal references included only in authorized administrative lists. */
@@ -6721,6 +6987,8 @@ export interface components {
       expires_at: string;
       delivery_basis?: string;
       account_price?: components["schemas"]["AccountBuyerCommission"];
+      price_adjustment?: components["schemas"]["PriceAdjustment"];
+      account_discounted?: components["schemas"]["AccountBuyerCommission"];
     };
     OrderQuote: {
       id: string;
@@ -7968,6 +8236,8 @@ export interface components {
       state: string;
       product: components["schemas"]["AccountProduct"];
       images: string[];
+      price?: components["schemas"]["PriceView"];
+      price_breakdown?: components["schemas"]["AccountPriceBreakdown"];
     };
     AccountListings: {
       items: components["schemas"]["AccountListing"][];
@@ -8010,6 +8280,7 @@ export interface components {
       currency: string;
       terms_version: string;
       accept_terms: boolean;
+      expected_discount?: string;
     };
     AccountSecretInput: {
       version: number;
@@ -8339,6 +8610,7 @@ export interface components {
           quantity?: number;
           article_id?: string;
           article_slug?: string;
+          discount?: components["schemas"]["PublicDiscount"];
         }
       | {
           key: string;
@@ -8371,6 +8643,7 @@ export interface components {
           quantity?: number;
           article_id: string;
           article_slug: string;
+          discount?: components["schemas"]["PublicDiscount"];
         };
     CatalogDiscoveryView: {
       game_id: string;
@@ -8736,6 +9009,11 @@ export interface components {
         [key: string]: number;
       };
       supplier_available: boolean;
+      prices?: {
+        [key: string]: components["schemas"]["PriceView"];
+      };
+      from?: components["schemas"]["PriceView"];
+      max_percent_off?: number;
     };
     ShopPublicPage: {
       items: components["schemas"]["ShopPublicProduct"][];
@@ -8749,6 +9027,7 @@ export interface components {
       quantity: number;
       amount_minor: string;
       supplier_quantity?: string;
+      payable_minor?: string;
     };
     ShopDelivery: {
       order_state: string;
@@ -8785,6 +9064,7 @@ export interface components {
       };
       accept_terms: boolean;
       terms_version: string;
+      expected_discount?: string;
     };
     ShopDeliveryChange: {
       version: number;
@@ -9459,6 +9739,8 @@ export interface components {
       /** Format: date-time */
       expires_at: string;
       testing: boolean;
+      original_minor?: string;
+      discount?: components["schemas"]["PublicDiscount"];
     };
     ShopSupplierQuoteInput: {
       release_id: string;
@@ -9572,6 +9854,344 @@ export interface components {
       /** Format: uuid */
       game_id: string;
       title: string;
+    };
+    PublicDiscount: {
+      percent_off: number;
+      amount_off_minor: string;
+      /** Format: date-time */
+      ends_at?: string;
+      token: string;
+    };
+    PriceView: {
+      /** @enum {string} */
+      currency: "USD" | "EUR" | "GBP";
+      amount_minor: string;
+      original_minor?: string;
+      discount?: components["schemas"]["PublicDiscount"];
+    };
+    PriceAdjustment: {
+      /** @enum {string} */
+      source?: "staff" | "seller";
+      discount_id?: string;
+      discount_version?: number;
+      percent_off: number;
+      original_minor: string;
+      amount_off_minor: string;
+      /** @enum {string} */
+      floor_reason?: "supplier_cost" | "purchase_cost" | "minimum_total";
+    };
+    DiscountLock: {
+      discount_id: string;
+      version: number;
+      percent: number;
+      /** Format: date-time */
+      recorded_at: string;
+      /** Format: date-time */
+      until: string;
+    };
+    AccountPriceBreakdown: {
+      base_minor: string;
+      fee_minor: string;
+      total_minor: string;
+      discount_minor?: string;
+      discounted_base_minor?: string;
+      discounted_fee_minor?: string;
+      original_total_minor?: string;
+    };
+    CatalogPublicGame: {
+      id: string;
+      game_id: string;
+      slug: string;
+      version: number;
+      paused: boolean;
+      /** Format: date-time */
+      created_at: string;
+      configuration: components["schemas"]["CatalogConfiguration"];
+      prices: {
+        [key: string]: components["schemas"]["PriceView"];
+      };
+      service_sales: {
+        [key: string]: {
+          percent_off: number;
+          /** Format: date-time */
+          ends_at?: string;
+        };
+      };
+    };
+    ShopQuantityPrice: {
+      variant: string;
+      quantity: number;
+      price: components["schemas"]["PriceView"];
+      lines: components["schemas"]["CatalogPriceLine"][];
+    };
+    DiscountTarget: {
+      /** @enum {string} */
+      kind: "package" | "boost_service" | "shop_product" | "account_listing";
+      game_id?: string;
+      key?: string;
+      id?: string;
+    };
+    DiscountDefinition: {
+      name: string;
+      percent: number;
+      scope: string;
+      category?: string;
+      games?: string[] | null;
+      items?: components["schemas"]["DiscountTarget"][] | null;
+      exclusions?: components["schemas"]["DiscountTarget"][] | null;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at?: string;
+      show_end_date?: boolean;
+    };
+    Discount: {
+      id: string;
+      version: number;
+      /** @enum {string} */
+      status: "draft" | "active" | "paused" | "ended" | "archived";
+      /** @enum {string} */
+      phase: "scheduled" | "live" | "expired";
+      definition: components["schemas"]["DiscountDefinition"];
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      updated_by: string;
+      updated_by_name: string;
+    };
+    DiscountList: {
+      items: components["schemas"]["Discount"][];
+      next: string;
+      seller_requests: number;
+    };
+    DiscountRevision: {
+      version: number;
+      /** @enum {string} */
+      status: "draft" | "active" | "paused" | "ended" | "archived";
+      action: string;
+      definition: components["schemas"]["DiscountDefinition"];
+      actor_id: string;
+      actor_name: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    DiscountHistory: {
+      revisions: components["schemas"]["DiscountRevision"][];
+    };
+    DiscountCreate: {
+      request_key: string;
+      definition: components["schemas"]["DiscountDefinition"];
+      preview_hash?: string;
+      activate: boolean;
+    };
+    DiscountSave: {
+      version: number;
+      definition: components["schemas"]["DiscountDefinition"];
+      preview_hash?: string;
+    };
+    DiscountAction: {
+      version: number;
+      preview_hash?: string;
+    };
+    DiscountPreviewInput: {
+      definition: components["schemas"]["DiscountDefinition"];
+      discount_id?: string;
+      version?: number;
+      after?: string;
+    };
+    DiscountTargetView: {
+      target: components["schemas"]["DiscountTarget"];
+      ref: string;
+      title: string;
+      game_id: string;
+      game_name: string;
+      currency?: string;
+      amount_minor?: string;
+      disabled: boolean;
+      reason?: string;
+    };
+    DiscountPreviewItem: {
+      target: components["schemas"]["DiscountTarget"];
+      ref: string;
+      title: string;
+      game_id: string;
+      game_name: string;
+      currency?: string;
+      amount_minor?: string;
+      disabled: boolean;
+      reason?: string;
+      with_minor?: string;
+      percent_off: number;
+      /** @enum {string} */
+      outcome: "discounted" | "better" | "limited" | "excluded";
+      /** @enum {string} */
+      floor_reason?: "supplier_cost" | "purchase_cost" | "minimum_total";
+      floor_minor?: string;
+      better_id?: string;
+      better_name?: string;
+      better_percent_off?: number;
+    };
+    DiscountOverlap: {
+      discount_id: string;
+      name: string;
+      percent: number;
+      /** @enum {string} */
+      phase: "scheduled" | "live" | "expired";
+      items: number;
+    };
+    DiscountPreview: {
+      preview_hash: string;
+      counts: {
+        boost: number;
+        shop: number;
+        accounts: number;
+        by_outcome: {
+          [key: string]: number;
+        };
+      };
+      overlaps: components["schemas"]["DiscountOverlap"][];
+      items: components["schemas"]["DiscountPreviewItem"][];
+      next: string;
+      truncated: boolean;
+    };
+    DiscountEffective: {
+      target: components["schemas"]["DiscountTargetView"];
+      price:
+        | components["schemas"]["PriceView"]
+        | {
+            /** @constant */
+            currency: "";
+            /** @constant */
+            amount_minor: "";
+          };
+      discount?: components["schemas"]["Discount"];
+      /** @enum {string} */
+      floor_reason?: "supplier_cost" | "purchase_cost" | "minimum_total";
+      configured_percent?: number;
+    };
+    DiscountTargets: {
+      items: components["schemas"]["DiscountTargetView"][];
+      next: string;
+    };
+    DiscountProblem: {
+      code: string;
+      issues?: {
+        path: string;
+        message: string;
+      }[];
+    };
+    SellerDiscountFigures: {
+      buyer_total_minor: string;
+      base_minor: string;
+      buyer_fee_minor: string;
+      seller_fee_minor: string;
+      net_minor: string;
+      net_amount: string;
+      commission_minor?: string;
+    };
+    SellerDiscountInput: {
+      percent: number;
+      /** Format: date-time */
+      ends_at?: string;
+    };
+    SellerDiscountRequest: {
+      request_key: string;
+      percent: number;
+      /** Format: date-time */
+      ends_at?: string;
+      preview_hash: string;
+      consent: boolean;
+    };
+    SellerDiscountChange: {
+      version: number;
+      note?: string;
+    };
+    SellerDiscountPreview: {
+      percent: number;
+      percent_off: number;
+      /** Format: date-time */
+      ends_at?: string;
+      now: components["schemas"]["SellerDiscountFigures"];
+      if_approved: components["schemas"]["SellerDiscountFigures"];
+      currency: string;
+      network: string;
+      consent_text: string;
+      preview_hash: string;
+      asset_label: string;
+      current?: components["schemas"]["SellerDiscountFigures"];
+    };
+    SellerDiscount: {
+      id: string;
+      version: number;
+      listing_id: string;
+      submission_id?: string;
+      title?: string;
+      game?: string;
+      /** @enum {string} */
+      state:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "withdrawn"
+        | "removed"
+        | "closed"
+        | "expired";
+      /** @enum {string} */
+      view:
+        | "pending"
+        | "on_hold"
+        | "approved"
+        | "live"
+        | "ended"
+        | "rejected"
+        | "withdrawn"
+        | "removed"
+        | "closed"
+        | "expired";
+      percent: number;
+      /** Format: date-time */
+      ends_at?: string;
+      /** Format: date-time */
+      expires_at?: string;
+      /** @enum {string} */
+      reservation_state: "none" | "reserved" | "sold";
+      decision_note?: string;
+      /** Format: date-time */
+      consented_at: string;
+      /** Format: date-time */
+      decided_at?: string;
+      /** Format: date-time */
+      removed_at?: string;
+      /** Format: date-time */
+      created_at: string;
+      figures: components["schemas"]["SellerDiscountPreview"];
+    };
+    SellerDiscountState: {
+      eligible: boolean;
+      /** @enum {string} */
+      reason?:
+        "not_listed" | "playora_owned" | "not_published" | "legacy_terms";
+      listing_id?: string;
+      listing_state?: string;
+      buyer_total_minor?: string;
+      base_minor?: string;
+      net_minor?: string;
+      net_amount?: string;
+      currency?: string;
+      network?: string;
+      live?: components["schemas"]["SellerDiscount"];
+      pending?: components["schemas"]["SellerDiscount"];
+      history: components["schemas"]["SellerDiscount"][];
+      asset_label?: string;
+      original_buyer_total_minor?: string;
+      original_net_minor?: string;
+      original_net_amount?: string;
+    };
+    SellerDiscountQueue: {
+      items: components["schemas"]["SellerDiscount"][];
+      pending_count: number;
+      next: string;
     };
   };
   responses: never;
@@ -10507,7 +11127,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CatalogRelease"];
+          "application/json": components["schemas"]["CatalogPublicGame"];
         };
       };
       /** @description Revision changed or availability conflicts; reload the current catalog. */
@@ -26841,6 +27461,601 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  getShopQuantityPrice: {
+    parameters: {
+      query: {
+        variant: string;
+        quantity: number;
+      };
+      header?: never;
+      path: {
+        slug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server-computed price */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopQuantityPrice"];
+        };
+      };
+      /** @description Validation or availability failure */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  listDiscounts: {
+    parameters: {
+      query?: {
+        tab?:
+          "active" | "scheduled" | "paused" | "ended" | "draft" | "archived";
+        category?: "boost" | "shop" | "accounts";
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountList"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  createDiscount: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscountCreate"];
+      };
+    };
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Discount"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  previewDiscount: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscountPreviewInput"];
+      };
+    };
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountPreview"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  effectiveDiscount: {
+    parameters: {
+      query: {
+        kind: "package" | "boost_service" | "shop_product" | "account_listing";
+        ref: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountEffective"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  discountTargets: {
+    parameters: {
+      query: {
+        kind: "package" | "boost_service" | "shop_product" | "account_listing";
+        game?: string;
+        search?: string;
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountTargets"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  getDiscount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Discount"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  discountHistory: {
+    parameters: {
+      query?: {
+        before?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountHistory"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  saveDiscount: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscountSave"];
+      };
+    };
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Discount"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  changeDiscount: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+        action: "activate" | "pause" | "resume" | "end" | "archive";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscountAction"];
+      };
+    };
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Discount"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscountProblem"];
+        };
+      };
+    };
+  };
+  sellerDiscountState: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDiscountState"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResaleProblem"];
+        };
+      };
+    };
+  };
+  requestSellerDiscount: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SellerDiscountRequest"];
+      };
+    };
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDiscount"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResaleProblem"];
+        };
+      };
+    };
+  };
+  previewSellerDiscount: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SellerDiscountInput"];
+      };
+    };
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDiscountPreview"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResaleProblem"];
+        };
+      };
+    };
+  };
+  changeSellerDiscount: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+        action: "withdraw" | "remove";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SellerDiscountChange"];
+      };
+    };
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDiscount"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResaleProblem"];
+        };
+      };
+    };
+  };
+  sellerDiscountQueue: {
+    parameters: {
+      query?: {
+        state?:
+          | "pending"
+          | "approved"
+          | "rejected"
+          | "withdrawn"
+          | "removed"
+          | "closed"
+          | "expired";
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDiscountQueue"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResaleProblem"];
+        };
+      };
+    };
+  };
+  sellerDiscountDetail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDiscount"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResaleProblem"];
+        };
+      };
+    };
+  };
+  decideSellerDiscount: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+        action: "approve" | "reject";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SellerDiscountChange"];
+      };
+    };
+    responses: {
+      /** @description Discount projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDiscount"];
+        };
+      };
+      /** @description Authorization, recent verification, validation or version conflict */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResaleProblem"];
         };
       };
     };

@@ -151,12 +151,16 @@ func (s *Store) accept(ctx context.Context, tx *ent.Tx, row *ent.Order, input Ac
 	if !input.AcceptTerms || input.TermsVersion != data.TermsVersion || data.TermsVersion != termsVersion {
 		return "", identity.ErrTerms
 	}
-	discount, total, err := catalog.ContractDiscount(ctx, tx, row.UserID, row.CouponCode, catalog.CouponOffer{Slug: row.Slug, Service: row.Service, Currency: data.Currency, SubtotalMinor: data.SubtotalMinor}, now)
-	if err != nil {
-		return "", err
-	}
-	if total != data.AmountMinor || !sameDiscount(discount, data.Discount) {
-		return "", invalid("coupon", "The discount changed. Request a revised quote and accept its updated terms.")
+	// An issued quote keeps its automatic discount until it expires; only a
+	// quote that used a coupon re-checks that coupon's limits here.
+	if data.PriceAdjustment == nil {
+		discount, total, discountErr := catalog.ContractDiscountForIssuedQuote(ctx, tx, row.UserID, row.CouponCode, catalog.CouponOffer{Slug: row.Slug, Service: row.Service, Currency: data.Currency, SubtotalMinor: data.SubtotalMinor}, now, data.AmountMinor)
+		if discountErr != nil {
+			return "", discountErr
+		}
+		if total != data.AmountMinor || !sameDiscount(discount, data.Discount) {
+			return "", invalid("coupon", "The discount changed. Request a revised quote and accept its updated terms.")
+		}
 	}
 	contractID, err := createContract(ctx, tx, row, data, nil, now)
 	if err != nil {
@@ -300,7 +304,15 @@ func (s *Store) Revise(ctx context.Context, p *identity.Principal, id string, in
 			return readErr
 		}
 		now := s.instant()
-		estimate, readErr := document(catalog.CalculateNew(release, row.Service, estimateSelections(release.Configuration, row.Service, validated.Answers), now))
+		previous, readErr := decode[catalog.Estimate](row.Estimate)
+		if readErr != nil {
+			return readErr
+		}
+		revised := catalog.CalculateNew(release, row.Service, estimateSelections(release.Configuration, row.Service, validated.Answers), now)
+		if readErr = reviseSale(ctx, tx, row, &revised, previous.DiscountLock, now); readErr != nil {
+			return readErr
+		}
+		estimate, readErr := document(revised)
 		if readErr != nil {
 			return readErr
 		}

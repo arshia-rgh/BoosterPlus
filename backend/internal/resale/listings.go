@@ -13,6 +13,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -352,6 +353,10 @@ type PublicListing struct {
 	State     string   `json:"state"`
 	Product   Product  `json:"product"`
 	Images    []string `json:"images"`
+	// Price is the server customer price; product.amount_minor stays the release fact.
+	Price *discounts.PriceView `json:"price,omitempty"`
+	// PriceBreakdown shows the base, buyer commission and any discount.
+	PriceBreakdown *PriceBreakdown `json:"price_breakdown,omitempty"`
 }
 
 func publicListing(ctx context.Context, client *ent.Client, row *ent.AccountListing) (PublicListing, error) {
@@ -388,7 +393,7 @@ func publicListing(ctx context.Context, client *ent.Client, row *ent.AccountList
 			state = "unavailable"
 		}
 	}
-	return PublicListing{row.ID, release.ID, row.GameName, row.Slug, state, data, images}, nil
+	return PublicListing{ID: row.ID, ReleaseID: release.ID, Game: row.GameName, Slug: row.Slug, State: state, Product: data, Images: images}, nil
 }
 
 // Published provides the same explicit public projection for available, reserved and sold items.
@@ -400,7 +405,16 @@ func (s *Store) Published(ctx context.Context, id string) (PublicListing, error)
 	if err != nil {
 		return PublicListing{}, err
 	}
-	return publicListing(ctx, s.client, row)
+	value, err := publicListing(ctx, s.client, row)
+	if err != nil {
+		return value, err
+	}
+	set, err := discounts.Load(ctx, s.client, s.instant())
+	if err != nil {
+		return value, err
+	}
+	priced, _, err := pricedListing(ctx, s.client, set, row, value)
+	return priced, err
 }
 
 // Browse preserves the original public ID-cursor interface for existing callers.

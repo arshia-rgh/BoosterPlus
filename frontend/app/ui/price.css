@@ -1,0 +1,190 @@
+/* Discounted price unit: new price, struck original, then a filled champagne
+   badge. The badge is filled so it never reads as an amber warning. */
+:root {
+  --price-was: #b2c7ba;
+  --offer-fill: #e7c78a;
+  --offer-ink: #1d1608;
+  --offer-soft-text: #f0d9aa;
+}
+.ui-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.55rem;
+  row-gap: 0.2rem;
+  margin: 0;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ui-price-now {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.ui-money-currency,
+.ui-money-number {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.ui-price-was {
+  white-space: nowrap;
+  color: var(--price-was);
+  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-thickness: 0.09em;
+  text-decoration-color: currentColor;
+}
+.ui-price-off {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--offer-fill);
+  color: var(--offer-ink);
+  font-weight: 750;
+  font-size: 0.78rem;
+  line-height: 1;
+  padding: 0.32rem 0.55rem;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+.ui-price-save {
+  flex-basis: 100%;
+  color: var(--offer-soft-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ui-price-ends {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.ui-price[data-size="card"] .ui-price-now {
+  font-size: 1.5rem;
+}
+.ui-price[data-size="card"] .ui-price-was {
+  font-size: 0.875rem;
+}
+.ui-price[data-size="hero"] .ui-price-now {
+  font-size: clamp(2rem, 4vw, 2.5rem);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.ui-price[data-size="hero"] .ui-price-was {
+  font-size: 1rem;
+}
+.ui-price[data-size="hero"] .ui-price-off {
+  font-size: 0.875rem;
+  padding: 0.4rem 0.7rem;
+}
+.ui-price[data-size="summary"] .ui-price-now {
+  font-size: clamp(1.125rem, 3vw, 1.25rem);
+  line-height: 1.25;
+}
+.ui-price[data-size="summary"] .ui-price-was {
+  font-size: 0.8125rem;
+}
+.ui-price[data-size="inline"] {
+  display: inline-flex;
+}
+.ui-price[data-size="inline"] .ui-price-now {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.ui-price[data-size="inline"] .ui-price-was {
+  font-size: 0.875rem;
+}
+.ui-price[data-size="inline"] .ui-price-off,
+.ui-offer-tag {
+  font-size: 0.72rem;
+  padding: 0.22rem 0.45rem;
+}
+.ui-offer-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--offer-fill);
+  color: var(--offer-ink);
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ui-price[data-tone="champagne"] .ui-price-now {
+  color: #ece0c8;
+}
+.ui-price-lines {
+  margin: 0;
+  display: grid;
+  gap: 0.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.ui-price-lines > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #2c463a;
+}
+.ui-price-lines :is(dt, dd) {
+  margin: 0;
+}
+.ui-price-lines dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.ui-price-lines dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ui-price-lines [data-kind="discount"] :is(dt, dd) {
+  color: var(--offer-soft-text);
+}
+.ui-price-lines [data-kind="total"] {
+  border-bottom: 0;
+  padding-top: 0.7rem;
+}
+.ui-price-lines [data-kind="total"] dt {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1rem;
+}
+.ui-price-lines [data-kind="total"] dd {
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+.ui-price-lines [data-kind="total"] .ui-price-off {
+  display: inline-flex;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+.ui-price-lines s {
+  display: block;
+  color: var(--price-was);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+/* Exact money is one wrapping unit, including inside narrow workspace facts. */
+.ui-money {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Account breakdown money and discount tone (shared by staff previews). */
+.account-money {
+  white-space: nowrap;
+}
+.account-price-breakdown .account-discount-line :is(dt, dd) {
+  color: var(--offer-soft-text, #f0d9aa);
+}
+.account-price-breakdown dd s {
+  display: block;
+  color: var(--price-was, #b2c7ba);
+  font-weight: 400;
+}

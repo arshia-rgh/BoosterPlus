@@ -18,6 +18,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderquote"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availabilityevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resaleevents"
@@ -106,7 +107,11 @@ func (s *Store) Get(ctx context.Context, p *identity.Principal, id string, admin
 	if err != nil {
 		return Detail{}, err
 	}
-	return view(ctx, s.client, row)
+	result, err := view(ctx, s.client, row)
+	if !admin {
+		result = result.Customer()
+	}
+	return result, err
 }
 
 // Recover returns only an owned record identifier for an interrupted creation.
@@ -309,7 +314,18 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 			return &Invalid{validated.Issues}
 		}
 		now := s.instant()
+		sales, readErr := discounts.Load(ctx, tx.Client(), now)
+		if readErr != nil {
+			return readErr
+		}
 		estimate := catalog.CalculateNew(release, input.Service, estimateSelections(release.Configuration, input.Service, validated.Answers), now)
+		if variant == nil {
+			if original, priced := estimate.SubtotalMinor(); priced {
+				estimate.ApplySale(catalog.SaleOutcome(sales, release.GameID, input.Service, original, nil))
+			}
+			// The discount live at submission is kept for quotes sent within 30 days.
+			estimate.DiscountLock = catalog.LockFor(sales, release.GameID, input.Service, now)
+		}
 		if variant != nil {
 			estimate = catalog.Estimate{ReleaseID: release.ID, Version: release.Version, Evaluator: "fixed-package-v1", ExpiresAt: now.Add(15 * time.Minute), Outcome: "estimated", Currency: variant.Currency, AmountMinor: variant.AmountMinor, Answers: validated.Answers, Issues: []catalog.Issue{}, Lines: []catalog.PriceLine{{Key: "package", Label: variant.Name, AmountMinor: variant.AmountMinor}}}
 		}
@@ -333,20 +349,31 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 			return readErr
 		}
 		if variant != nil {
+			_, sale := catalog.VariantSale(sales, release.GameID, row.PackageKey, *variant)
 			discount, total, priceErr := catalog.ContractDiscount(ctx, tx, current.User.ID, input.CouponCode, catalog.CouponOffer{Slug: row.Slug, Service: row.Service, Package: row.PackageKey, Currency: variant.Currency, SubtotalMinor: variant.AmountMinor}, now)
 			if priceErr != nil {
-				return priceErr
+				if !automaticReplacesUnavailableCoupon(sale, priceErr) {
+					return priceErr
+				}
+				discount, total = nil, variant.AmountMinor
+			}
+			adjustment, saleTotal := saleBeatsCoupon(sale, discount, total)
+			if adjustment != nil {
+				discount, total = nil, saleTotal
 			}
 			couponVersion := 0
 			if discount != nil {
 				couponVersion = discount.Version
 			}
-			if total != input.ExpectedAmount || couponVersion != input.ExpectedCouponVersion {
+			if total != input.ExpectedAmount || couponVersion != input.ExpectedCouponVersion || input.ExpectedDiscount != discounts.TokenOf(adjustedResult(sale, adjustment)) {
 				return ErrConflict
 			}
-			data := Commercial{Currency: variant.Currency, SubtotalMinor: variant.AmountMinor, AmountMinor: total, Discount: discount, Lines: []catalog.PriceLine{{Key: "package", Label: variant.Name, AmountMinor: variant.AmountMinor}}, Scope: release.Configuration.Name + " / " + variant.Name, Reason: "Published fixed package", DeliveryMinHours: variant.DeliveryMinHours, DeliveryMaxHours: variant.DeliveryMaxHours, DeliveryBasis: catalog.DeliveryBasis, ExpiresAt: now.Add(48 * time.Hour), TermsVersion: input.TermsVersion}
+			data := Commercial{Currency: variant.Currency, SubtotalMinor: variant.AmountMinor, AmountMinor: total, Discount: discount, PriceAdjustment: adjustment, Lines: []catalog.PriceLine{{Key: "package", Label: variant.Name, AmountMinor: variant.AmountMinor}}, Scope: release.Configuration.Name + " / " + variant.Name, Reason: "Published fixed package", DeliveryMinHours: variant.DeliveryMinHours, DeliveryMaxHours: variant.DeliveryMaxHours, DeliveryBasis: catalog.DeliveryBasis, ExpiresAt: now.Add(48 * time.Hour), TermsVersion: input.TermsVersion}
 			if discount != nil {
 				data.Lines = append(data.Lines, catalog.PriceLine{Key: "coupon", Label: "Coupon " + discount.Code, AmountMinor: "-" + discount.AmountMinor})
+			}
+			if adjustment != nil {
+				data.Lines = append(data.Lines, adjustmentLine(adjustment))
 			}
 			contractID, contractErr := createContract(ctx, tx, row, data, variant, now)
 			if contractErr != nil {

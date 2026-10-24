@@ -48,7 +48,9 @@ func (s *Store) SellerObligationHandler() jobs.Handler {
 			if offer.State != "accepted" || offer.AcceptedAt == nil {
 				return ErrConflict
 			}
-			terms, err := decode[resale.SellerTerms](offer.Data)
+			// A consignment sold under an approved seller discount pays the
+			// discounted, seller-consented amount.
+			terms, _, err := resale.EffectiveTerms(ctx, tx.Client(), offer)
 			if err != nil {
 				return err
 			}
@@ -138,7 +140,7 @@ func (s *Store) sellerEligible(ctx context.Context, tx *ent.Tx, row *ent.MoneyTr
 	if offer.State != "accepted" || offer.SellerID != row.UserID {
 		return time.Time{}, ErrConflict
 	}
-	terms, err := decode[resale.SellerTerms](offer.Data)
+	terms, _, err := resale.EffectiveTerms(ctx, tx.Client(), offer)
 	if err != nil {
 		return time.Time{}, err
 	}

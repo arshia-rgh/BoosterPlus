@@ -52,6 +52,10 @@ type SellerAgreement struct {
 	ID         string             `json:"id"`
 	AcceptedAt *time.Time         `json:"accepted_at"`
 	Terms      resale.SellerTerms `json:"terms"`
+	// OriginalTerms is present when an approved seller discount changed the payout.
+	OriginalTerms *resale.SellerTerms `json:"original_terms,omitempty"`
+	// SellerDiscountPercent is the approved seller discount the sale used.
+	SellerDiscountPercent int `json:"seller_discount_percent,omitempty"`
 }
 
 // TransferView is private to the beneficiary and authorized finance staff.

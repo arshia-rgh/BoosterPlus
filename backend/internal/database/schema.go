@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 50
+const SchemaVersion = 51
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -50,7 +50,10 @@ func Ready(ctx context.Context, db *sql.DB) error {
 
 func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
-		"account_listings.origin":          "varchar",
+		"account_listings.origin": "varchar",
+		"discounts.status":        "varchar", "discounts.percent": "int", "discounts.starts_at": "datetime", "discounts.ends_at": "datetime", "discounts.definition": "json", "discounts.version": "int", "discount_revisions.definition": "json",
+		"seller_discounts.state": "varchar", "seller_discounts.pending_listing_id": "varchar", "seller_discounts.live_listing_id": "varchar", "seller_discounts.data": "json", "seller_discounts.ends_at": "datetime", "seller_discounts.version": "int",
+		"account_listings.browse_amount_minor": "bigint", "supplier_quotes.discount": "json",
 		"supplier_price_runs.window_start": "datetime", "supplier_price_runs.lease_until": "datetime", "supplier_price_runs.cursor_id": "varchar", "supplier_price_runs.batch": "int", "supplier_price_runs.state": "varchar",
 		"supplier_price_reviews.status": "varchar", "supplier_price_reviews.attention": "varchar", "supplier_price_reviews.release_id": "varchar", "supplier_price_reviews.baseline_total": "varchar", "supplier_price_reviews.supplier_total": "varchar", "supplier_price_reviews.version": "int", "supplier_price_reviews.repriced_at": "datetime",
 		"wanted_accounts.game_id": "varchar", "wanted_accounts.title": "varchar", "wanted_accounts.description": "varchar", "wanted_accounts.position": "int", "wanted_accounts.visible": "tinyint", "wanted_accounts.version": "int", "wanted_accounts.request_hash": "varchar", "wanted_accounts.updated_at": "datetime",
@@ -124,6 +127,8 @@ func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 		"supplier_bindings.supplier_binding_release": "release_id", "supplier_quotes.supplier_quote_order": "order_id",
 		"supplier_purchases.supplier_purchase_order": "order_id", "supplier_purchases.supplier_purchase_contract": "contract_id", "supplier_purchases.supplier_purchase_provider": "connection_id,provider_id", "supplier_signals.supplier_signal_digest": "connection_id,digest",
 		"supplier_items.supplier_import_product": "import_id,product_id", "supplier_prices.supplier_offer_price": "connection_id,product_id,offer_id", "supplier_prices.supplier_bound_product": "shop_product_id",
+		"discounts.PRIMARY": "id", "discounts.discount_request": "created_by,request_key", "discount_revisions.discount_revision": "discount_id,version",
+		"seller_discounts.PRIMARY": "id", "seller_discounts.seller_discount_request": "seller_id,request_key", "seller_discounts.seller_discount_pending": "pending_listing_id", "seller_discounts.seller_discount_live": "live_listing_id",
 		"wanted_accounts.PRIMARY": "id", "wanted_accounts.wanted_account_request": "game_id,request_key",
 		"supplier_price_runs.PRIMARY": "id", "supplier_price_runs.supplier_price_run_window": "connection_id,window_start", "supplier_price_reviews.PRIMARY": "shop_product_id",
 		"conversation_forms.PRIMARY": "id", "conversation_forms.conversation_form_request": "conversation_id,created_by,request_key",
@@ -168,6 +173,9 @@ func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 func checkReportIndexes(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
 		"account_listings.account_inventory_origin":              "origin,state,id",
+		"account_listings.account_browse_price":                  "state,game_id,browse_amount_minor,id",
+		"discounts.discount_live":                                "status,starts_at,ends_at,id",
+		"seller_discounts.seller_discount_queue":                 "state,created_at,id",
 		"wanted_accounts.wanted_account_order":                   "game_id,position,id",
 		"supplier_price_runs.supplier_price_run_recent":          "connection_id,created_at,id",
 		"supplier_price_reviews.supplier_price_review_attention": "attention,detected_at,shop_product_id",
@@ -212,6 +220,13 @@ func checkNullable(ctx context.Context, db *sql.DB) error {
 	}
 	if count != 3 {
 		return errors.New("incompatible column nullability: account_listings provenance")
+	}
+	// A NOT NULL browse key would reject listings published before any discount.
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND ((table_name='account_listings' AND column_name='browse_amount_minor') OR (table_name='discounts' AND column_name='ends_at') OR (table_name='supplier_quotes' AND column_name='discount') OR (table_name='seller_discounts' AND column_name IN ('pending_listing_id','live_listing_id','ends_at','decided_at','removed_at'))) AND is_nullable='YES'").Scan(&count); err != nil {
+		return err
+	}
+	if count != 8 {
+		return errors.New("incompatible column nullability: discount keys")
 	}
 	return nil
 }

@@ -1,4 +1,5 @@
 import { ActionFields, requireText } from "../ui/action-fields";
+import { DiscountBadges, RowDiscountBadge } from "../discounts/discount-row";
 import { useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -140,30 +141,37 @@ export function ShopProducts() {
               : "No products yet. Create your first private draft above."}
           </p>
         )}
-        <ul className="shop-list">
-          {resource.data?.items.map((row) => (
-            <li key={row.id}>
-              <h3>{row.title || "Untitled product"}</h3>
-              <p>
-                {row.game} ·{" "}
-                {row.supplier ? "Supplier delivery" : "Manual delivery"} ·{" "}
-                {row.state} · Revision {row.version}
-              </p>
-              <PriceBadges
-                status={row.price_status}
-                attention={row.price_attention}
-                repricedAt={row.repriced_at}
-              />
-              <Link
-                className="button compact"
-                to={`/admin/shop/${row.id}`}
-                state={{ shopSearch: query.toString() }}
-              >
-                Edit {row.title || "untitled product"}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <DiscountBadges category="shop">
+          <ul className="shop-list">
+            {resource.data?.items.map((row) => (
+              <li key={row.id}>
+                <h3>{row.title || "Untitled product"}</h3>
+                <p>
+                  {row.game} ·{" "}
+                  {row.supplier ? "Supplier delivery" : "Manual delivery"} ·{" "}
+                  {row.state} · Revision {row.version}
+                </p>
+                <PriceBadges
+                  status={row.price_status}
+                  attention={row.price_attention}
+                  repricedAt={row.repriced_at}
+                />
+                <RowDiscountBadge
+                  kind="shop_product"
+                  itemRef={row.id}
+                  enabled={row.state === "published" || row.state === "paused"}
+                />
+                <Link
+                  className="button compact"
+                  to={`/admin/shop/${row.id}`}
+                  state={{ shopSearch: query.toString() }}
+                >
+                  Edit {row.title || "untitled product"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </DiscountBadges>
         {!!resource.data?.next && (
           <Action
             disabled={resource.loading}

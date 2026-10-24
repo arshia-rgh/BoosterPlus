@@ -272,6 +272,10 @@ export default function CustomerWorkspace({
                         ? `Original estimate: ${detail.estimate.currency} ${minorDisplay(detail.estimate.amount_minor)}. `
                         : ""}
                       Final pricing follows staff review.
+                      {detail.estimate.discount_lock &&
+                        new Date(detail.estimate.discount_lock.until) >
+                          new Date() &&
+                        ` Your ${String(detail.estimate.discount_lock.percent)}% discount is kept on any quote we send by ${new Date(detail.estimate.discount_lock.until).toLocaleDateString()}.`}
                     </p>
                   )}
                   {contract && (
@@ -313,7 +317,7 @@ export default function CustomerWorkspace({
                         <summary>Accepted agreement</summary>
                         <section aria-label="Accepted agreement">
                           <h2>Accepted agreement</h2>
-                          <Agreement data={contract.data} />
+                          <Agreement data={contract.data} accepted />
                         </section>
                       </details>
                     </section>

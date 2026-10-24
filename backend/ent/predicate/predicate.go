@@ -105,6 +105,12 @@ type CouponClaim func(*sql.Selector)
 // CouponRevision is the predicate function for couponrevision builders.
 type CouponRevision func(*sql.Selector)
 
+// Discount is the predicate function for discount builders.
+type Discount func(*sql.Selector)
+
+// DiscountRevision is the predicate function for discountrevision builders.
+type DiscountRevision func(*sql.Selector)
+
 // Favorite is the predicate function for favorite builders.
 type Favorite func(*sql.Selector)
 
@@ -173,6 +179,9 @@ type ReviewRevision func(*sql.Selector)
 
 // SecretBundle is the predicate function for secretbundle builders.
 type SecretBundle func(*sql.Selector)
+
+// SellerDiscount is the predicate function for sellerdiscount builders.
+type SellerDiscount func(*sql.Selector)
 
 // SellerOffer is the predicate function for selleroffer builders.
 type SellerOffer func(*sql.Selector)

@@ -46,6 +46,8 @@ const (
 	FieldPublicCurrency = "public_currency"
 	// FieldPublicAmountMinor holds the string denoting the public_amount_minor field in the database.
 	FieldPublicAmountMinor = "public_amount_minor"
+	// FieldBrowseAmountMinor holds the string denoting the browse_amount_minor field in the database.
+	FieldBrowseAmountMinor = "browse_amount_minor"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -73,6 +75,7 @@ var Columns = []string{
 	FieldPublicRank,
 	FieldPublicCurrency,
 	FieldPublicAmountMinor,
+	FieldBrowseAmountMinor,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -243,6 +246,11 @@ func ByPublicCurrency(opts ...sql.OrderTermOption) OrderOption {
 // ByPublicAmountMinor orders the results by the public_amount_minor field.
 func ByPublicAmountMinor(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPublicAmountMinor, opts...).ToFunc()
+}
+
+// ByBrowseAmountMinor orders the results by the browse_amount_minor field.
+func ByBrowseAmountMinor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrowseAmountMinor, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

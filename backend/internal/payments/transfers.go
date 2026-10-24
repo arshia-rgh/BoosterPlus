@@ -111,6 +111,11 @@ func transferView(ctx context.Context, client *ent.Client, row *ent.MoneyTransfe
 			return TransferView{}, e
 		}
 		agreement = &SellerAgreement{ID: offer.ID, AcceptedAt: offer.AcceptedAt, Terms: terms}
+		effective, applied, effectiveErr := resale.EffectiveTerms(ctx, client, offer)
+		if effectiveErr == nil && applied != nil {
+			original := terms
+			agreement.Terms, agreement.OriginalTerms, agreement.SellerDiscountPercent = effective, &original, applied.Percent
+		}
 	}
 	proof, err := readManualReceipt(ctx, client, row.ID)
 	if err != nil {

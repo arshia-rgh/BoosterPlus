@@ -160,6 +160,33 @@ func (_u *AccountListingUpdate) AddPublicAmountMinor(v int64) *AccountListingUpd
 	return _u
 }
 
+// SetBrowseAmountMinor sets the "browse_amount_minor" field.
+func (_u *AccountListingUpdate) SetBrowseAmountMinor(v int64) *AccountListingUpdate {
+	_u.mutation.ResetBrowseAmountMinor()
+	_u.mutation.SetBrowseAmountMinor(v)
+	return _u
+}
+
+// SetNillableBrowseAmountMinor sets the "browse_amount_minor" field if the given value is not nil.
+func (_u *AccountListingUpdate) SetNillableBrowseAmountMinor(v *int64) *AccountListingUpdate {
+	if v != nil {
+		_u.SetBrowseAmountMinor(*v)
+	}
+	return _u
+}
+
+// AddBrowseAmountMinor adds value to the "browse_amount_minor" field.
+func (_u *AccountListingUpdate) AddBrowseAmountMinor(v int64) *AccountListingUpdate {
+	_u.mutation.AddBrowseAmountMinor(v)
+	return _u
+}
+
+// ClearBrowseAmountMinor clears the value of the "browse_amount_minor" field.
+func (_u *AccountListingUpdate) ClearBrowseAmountMinor() *AccountListingUpdate {
+	_u.mutation.ClearBrowseAmountMinor()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AccountListingUpdate) SetUpdatedAt(v time.Time) *AccountListingUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -294,6 +321,15 @@ func (_u *AccountListingUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.AddedPublicAmountMinor(); ok {
 		_spec.AddField(accountlisting.FieldPublicAmountMinor, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.BrowseAmountMinor(); ok {
+		_spec.SetField(accountlisting.FieldBrowseAmountMinor, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedBrowseAmountMinor(); ok {
+		_spec.AddField(accountlisting.FieldBrowseAmountMinor, field.TypeInt64, value)
+	}
+	if _u.mutation.BrowseAmountMinorCleared() {
+		_spec.ClearField(accountlisting.FieldBrowseAmountMinor, field.TypeInt64)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(accountlisting.FieldUpdatedAt, field.TypeTime, value)
@@ -447,6 +483,33 @@ func (_u *AccountListingUpdateOne) SetNillablePublicAmountMinor(v *int64) *Accou
 // AddPublicAmountMinor adds value to the "public_amount_minor" field.
 func (_u *AccountListingUpdateOne) AddPublicAmountMinor(v int64) *AccountListingUpdateOne {
 	_u.mutation.AddPublicAmountMinor(v)
+	return _u
+}
+
+// SetBrowseAmountMinor sets the "browse_amount_minor" field.
+func (_u *AccountListingUpdateOne) SetBrowseAmountMinor(v int64) *AccountListingUpdateOne {
+	_u.mutation.ResetBrowseAmountMinor()
+	_u.mutation.SetBrowseAmountMinor(v)
+	return _u
+}
+
+// SetNillableBrowseAmountMinor sets the "browse_amount_minor" field if the given value is not nil.
+func (_u *AccountListingUpdateOne) SetNillableBrowseAmountMinor(v *int64) *AccountListingUpdateOne {
+	if v != nil {
+		_u.SetBrowseAmountMinor(*v)
+	}
+	return _u
+}
+
+// AddBrowseAmountMinor adds value to the "browse_amount_minor" field.
+func (_u *AccountListingUpdateOne) AddBrowseAmountMinor(v int64) *AccountListingUpdateOne {
+	_u.mutation.AddBrowseAmountMinor(v)
+	return _u
+}
+
+// ClearBrowseAmountMinor clears the value of the "browse_amount_minor" field.
+func (_u *AccountListingUpdateOne) ClearBrowseAmountMinor() *AccountListingUpdateOne {
+	_u.mutation.ClearBrowseAmountMinor()
 	return _u
 }
 
@@ -614,6 +677,15 @@ func (_u *AccountListingUpdateOne) sqlSave(ctx context.Context) (_node *AccountL
 	}
 	if value, ok := _u.mutation.AddedPublicAmountMinor(); ok {
 		_spec.AddField(accountlisting.FieldPublicAmountMinor, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.BrowseAmountMinor(); ok {
+		_spec.SetField(accountlisting.FieldBrowseAmountMinor, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedBrowseAmountMinor(); ok {
+		_spec.AddField(accountlisting.FieldBrowseAmountMinor, field.TypeInt64, value)
+	}
+	if _u.mutation.BrowseAmountMinorCleared() {
+		_spec.ClearField(accountlisting.FieldBrowseAmountMinor, field.TypeInt64)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(accountlisting.FieldUpdatedAt, field.TypeTime, value)

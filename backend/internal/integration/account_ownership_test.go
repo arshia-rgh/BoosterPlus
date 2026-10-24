@@ -100,7 +100,7 @@ func TestAccountOwnershipMigrationStartupReadiness(t *testing.T) {
 	}
 	owned := uuid.NewString()
 	executeSQL(t, db, "INSERT INTO account_listings(id,origin,game_id,game_name,slug,draft,created_at,updated_at) VALUES (?,'playora',?,'Synthetic','synthetic','{}',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))", owned, uuid.NewString())
-	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "forward-only") {
+	if err := r.Down(ctx, database.SchemaVersion-49); err == nil || !strings.Contains(err.Error(), "forward-only") {
 		t.Fatal("rollback must refuse PLAYORA-owned inventory:", err)
 	}
 	if err := database.Ready(ctx, db); err != nil {

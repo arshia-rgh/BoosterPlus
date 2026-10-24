@@ -27,7 +27,7 @@ const customerRoutes = new RegExp(
   `^/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|accounts(?:/${id})?|orders(?:/${id})?|games(?:/${id}(?:/(?:services|packages)/${id}|/reviews|/(?:boost|accounts|shop|news)(?:/${id})?)?)?|support(?:/${id})?|sell(?:/${id})?|privacy|favorites|availability|notifications|reviews(?:/${id})?)$`,
 );
 const adminRoutes = new RegExp(
-  `^/admin(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|customers(?:/${id})?|media|alerts|content|privacy|accounts(?:/${id})?|finance|reports|jobs|reviews(?:/${id})?|catalog(?:/${id})?|shop(?:/${id})?|news(?:/${id})?|coupons|submissions(?:/${id})?|orders(?:/${id})?|support(?:/${id})?|calendar))?$`,
+  `^/admin(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|customers(?:/${id})?|media|alerts|content|privacy|accounts(?:/${id})?|finance|reports|jobs|reviews(?:/${id})?|catalog(?:/${id})?|shop(?:/${id})?|news(?:/${id})?|coupons|discounts(?:/new|/requests/${id}|/${id})?|submissions(?:/${id})?|orders(?:/${id})?|support(?:/${id})?|calendar))?$`,
 );
 const boosterRoutes = new RegExp(
   `^/booster(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|orders(?:/${id})?|support/${id}|calendar))?$`,

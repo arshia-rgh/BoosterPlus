@@ -1,5 +1,11 @@
 import { discoverySchema, capabilitySchema } from "./discovery-model";
 import { z } from "../validation";
+import {
+  discountLockSchema,
+  priceViewSchema,
+  publicDiscountSchema,
+  serviceSaleSchema,
+} from "../discounts/price-model";
 
 const list = <T extends z.ZodType>(item: T) =>
   z
@@ -309,6 +315,10 @@ export const releaseSchema = z.object({
   paused: z.boolean(),
   created_at: z.string(),
   configuration: configurationSchema,
+  /** Server prices by "package/variant"; present on the public game read. */
+  prices: z.record(z.string(), priceViewSchema).optional(),
+  /** "N% off" facts for custom services. */
+  service_sales: z.record(z.string(), serviceSaleSchema).optional(),
 });
 export const summarySchema = z.object({
   hero_layout: heroLayoutSchema.optional(),
@@ -539,5 +549,10 @@ export const estimateSchema = z.object({
     z.object({ key: z.string(), label: z.string(), amount_minor: z.string() }),
   ),
   issues: list(issueSchema),
+  /** The automatic discount; never combined with a coupon `discount`. */
+  sale: publicDiscountSchema.optional(),
+  original_minor: z.string().optional(),
+  coupon_outcome: z.enum(["applied", "discount_better"]).optional(),
+  discount_lock: discountLockSchema.optional(),
 });
 export type Estimate = z.infer<typeof estimateSchema>;

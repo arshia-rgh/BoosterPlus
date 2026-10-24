@@ -23,6 +23,8 @@ const (
 	FieldData = "data"
 	// FieldAmountMinor holds the string denoting the amount_minor field in the database.
 	FieldAmountMinor = "amount_minor"
+	// FieldDiscount holds the string denoting the discount field in the database.
+	FieldDiscount = "discount"
 	// FieldOrderID holds the string denoting the order_id field in the database.
 	FieldOrderID = "order_id"
 	// FieldExpiresAt holds the string denoting the expires_at field in the database.
@@ -41,6 +43,7 @@ var Columns = []string{
 	FieldReleaseID,
 	FieldData,
 	FieldAmountMinor,
+	FieldDiscount,
 	FieldOrderID,
 	FieldExpiresAt,
 	FieldCreatedAt,

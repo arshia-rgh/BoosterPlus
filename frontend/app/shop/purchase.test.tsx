@@ -61,8 +61,9 @@ beforeEach(() => {
     },
   };
   vi.mocked(useResource).mockImplementation((path) => ({
-    data:
-      path === "/auth/session"
+    data: path.includes("/price?")
+      ? quantityPrice(path)
+      : path === "/auth/session"
         ? {
             user: signedIn ? { id: "customer", role: "customer" } : null,
             mfa_required: false,
@@ -71,12 +72,28 @@ beforeEach(() => {
         : failure
           ? null
           : product,
-    error: path === "/auth/session" ? null : failure,
+    error:
+      path === "/auth/session" || path.includes("/price?") ? null : failure,
     loading: false,
     reload,
   }));
 });
 afterEach(() => vi.resetAllMocks());
+/** The server's quantity price for the fixture: no discount, unit × quantity. */
+function quantityPrice(path: string) {
+  const query = new URLSearchParams(path.split("?")[1]);
+  const quantity = Number(query.get("quantity"));
+  const unit = BigInt(product.definition.variants[0]?.unit_amount_minor ?? "0");
+  return {
+    variant: query.get("variant") ?? "",
+    quantity,
+    price: {
+      currency: "USD",
+      amount_minor: (unit * BigInt(quantity)).toString(),
+    },
+    lines: [],
+  };
+}
 function mount() {
   const router = createMemoryRouter(
     [

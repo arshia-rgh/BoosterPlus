@@ -51,6 +51,12 @@ func (_c *SupplierQuoteCreate) SetAmountMinor(v string) *SupplierQuoteCreate {
 	return _c
 }
 
+// SetDiscount sets the "discount" field.
+func (_c *SupplierQuoteCreate) SetDiscount(v map[string]interface{}) *SupplierQuoteCreate {
+	_c.mutation.SetDiscount(v)
+	return _c
+}
+
 // SetOrderID sets the "order_id" field.
 func (_c *SupplierQuoteCreate) SetOrderID(v string) *SupplierQuoteCreate {
 	_c.mutation.SetOrderID(v)
@@ -251,6 +257,10 @@ func (_c *SupplierQuoteCreate) createSpec() (*SupplierQuote, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.AmountMinor(); ok {
 		_spec.SetField(supplierquote.FieldAmountMinor, field.TypeString, value)
 		_node.AmountMinor = value
+	}
+	if value, ok := _c.mutation.Discount(); ok {
+		_spec.SetField(supplierquote.FieldDiscount, field.TypeJSON, value)
+		_node.Discount = value
 	}
 	if value, ok := _c.mutation.OrderID(); ok {
 		_spec.SetField(supplierquote.FieldOrderID, field.TypeString, value)

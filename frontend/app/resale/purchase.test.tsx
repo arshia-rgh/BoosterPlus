@@ -147,7 +147,10 @@ it("keeps a historical purchase total without inventing a commission", () => {
   expect(
     within(review).queryByLabelText("Account price breakdown"),
   ).not.toBeInTheDocument();
-  expect(within(review).getAllByText("USD 50.00")[0]).toBeVisible();
+  expect(review.querySelector(".account-total > strong")).toHaveTextContent(
+    "USD 50.00",
+  );
+  expect(within(review).getByText("50.00")).toBeVisible();
 });
 it("recovers a saved purchase after a lost response instead of creating a second reservation", async () => {
   let saved = false;
@@ -226,7 +229,10 @@ it("shows the purchase action beside its total without requiring a read through 
   const purchase = screen.getByRole("region", {
     name: "Purchase this account",
   });
-  expect(within(purchase).getByText("USD 50.00")).toBeVisible();
+  expect(purchase.querySelector(".account-total > strong")).toHaveTextContent(
+    "USD 50.00",
+  );
+  expect(within(purchase).getByText("50.00")).toBeVisible();
   expect(
     within(purchase).getByText(/Delivery: 1–24 hours after verified payment/),
   ).toBeVisible();

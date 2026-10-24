@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 func TestShopDiamondQuantity(t *testing.T) {
@@ -131,12 +133,12 @@ func TestShopPriceUsesEnabledMinimumPurchase(t *testing.T) {
 		{Region: "Global", Currency: "USD", UnitAmountMinor: "1", MinQuantity: 1, MaxQuantity: 10, Enabled: false},
 		{Region: "Global", Currency: "EUR", UnitAmountMinor: "2", MinQuantity: 1, MaxQuantity: 10, Enabled: true},
 	}}
-	key, err := newShopOrderKey("example", value)
+	key, err := newShopOrderKey("example", "", value, nil, discounts.Floor{})
 	if err != nil || key.Amount != 350 || key.Region != "global" || key.Currency != "USD" {
 		t.Fatal(key, err)
 	}
 	value.Variants = nil
-	if _, err = newShopOrderKey("example", value); err == nil {
+	if _, err = newShopOrderKey("example", "", value, nil, discounts.Floor{}); err == nil {
 		t.Fatal("unpriceable product accepted")
 	}
 }

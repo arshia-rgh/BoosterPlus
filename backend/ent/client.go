@@ -47,6 +47,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/coupon"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponclaim"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponrevision"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/discount"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/discountrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/favorite"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/fulfillment"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
@@ -70,6 +72,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/review"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/reviewrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerdiscount"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
@@ -175,6 +178,10 @@ type Client struct {
 	CouponClaim *CouponClaimClient
 	// CouponRevision is the client for interacting with the CouponRevision builders.
 	CouponRevision *CouponRevisionClient
+	// Discount is the client for interacting with the Discount builders.
+	Discount *DiscountClient
+	// DiscountRevision is the client for interacting with the DiscountRevision builders.
+	DiscountRevision *DiscountRevisionClient
 	// Favorite is the client for interacting with the Favorite builders.
 	Favorite *FavoriteClient
 	// Fulfillment is the client for interacting with the Fulfillment builders.
@@ -221,6 +228,8 @@ type Client struct {
 	ReviewRevision *ReviewRevisionClient
 	// SecretBundle is the client for interacting with the SecretBundle builders.
 	SecretBundle *SecretBundleClient
+	// SellerDiscount is the client for interacting with the SellerDiscount builders.
+	SellerDiscount *SellerDiscountClient
 	// SellerOffer is the client for interacting with the SellerOffer builders.
 	SellerOffer *SellerOfferClient
 	// SellerOfferEvent is the client for interacting with the SellerOfferEvent builders.
@@ -325,6 +334,8 @@ func (c *Client) init() {
 	c.Coupon = NewCouponClient(c.config)
 	c.CouponClaim = NewCouponClaimClient(c.config)
 	c.CouponRevision = NewCouponRevisionClient(c.config)
+	c.Discount = NewDiscountClient(c.config)
+	c.DiscountRevision = NewDiscountRevisionClient(c.config)
 	c.Favorite = NewFavoriteClient(c.config)
 	c.Fulfillment = NewFulfillmentClient(c.config)
 	c.Game = NewGameClient(c.config)
@@ -348,6 +359,7 @@ func (c *Client) init() {
 	c.Review = NewReviewClient(c.config)
 	c.ReviewRevision = NewReviewRevisionClient(c.config)
 	c.SecretBundle = NewSecretBundleClient(c.config)
+	c.SellerDiscount = NewSellerDiscountClient(c.config)
 	c.SellerOffer = NewSellerOfferClient(c.config)
 	c.SellerOfferEvent = NewSellerOfferEventClient(c.config)
 	c.ServiceCase = NewServiceCaseClient(c.config)
@@ -503,6 +515,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Coupon:                   NewCouponClient(cfg),
 		CouponClaim:              NewCouponClaimClient(cfg),
 		CouponRevision:           NewCouponRevisionClient(cfg),
+		Discount:                 NewDiscountClient(cfg),
+		DiscountRevision:         NewDiscountRevisionClient(cfg),
 		Favorite:                 NewFavoriteClient(cfg),
 		Fulfillment:              NewFulfillmentClient(cfg),
 		Game:                     NewGameClient(cfg),
@@ -526,6 +540,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Review:                   NewReviewClient(cfg),
 		ReviewRevision:           NewReviewRevisionClient(cfg),
 		SecretBundle:             NewSecretBundleClient(cfg),
+		SellerDiscount:           NewSellerDiscountClient(cfg),
 		SellerOffer:              NewSellerOfferClient(cfg),
 		SellerOfferEvent:         NewSellerOfferEventClient(cfg),
 		ServiceCase:              NewServiceCaseClient(cfg),
@@ -608,6 +623,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Coupon:                   NewCouponClient(cfg),
 		CouponClaim:              NewCouponClaimClient(cfg),
 		CouponRevision:           NewCouponRevisionClient(cfg),
+		Discount:                 NewDiscountClient(cfg),
+		DiscountRevision:         NewDiscountRevisionClient(cfg),
 		Favorite:                 NewFavoriteClient(cfg),
 		Fulfillment:              NewFulfillmentClient(cfg),
 		Game:                     NewGameClient(cfg),
@@ -631,6 +648,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Review:                   NewReviewClient(cfg),
 		ReviewRevision:           NewReviewRevisionClient(cfg),
 		SecretBundle:             NewSecretBundleClient(cfg),
+		SellerDiscount:           NewSellerDiscountClient(cfg),
 		SellerOffer:              NewSellerOfferClient(cfg),
 		SellerOfferEvent:         NewSellerOfferEventClient(cfg),
 		ServiceCase:              NewServiceCaseClient(cfg),
@@ -698,15 +716,15 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AvailabilityTarget, c.AvailabilityWindow, c.Booking, c.BookingEvent,
 		c.CaseEvent, c.CatalogRelease, c.Conversation, c.ConversationForm,
 		c.ConversationMessage, c.ConversationRead, c.Coupon, c.CouponClaim,
-		c.CouponRevision, c.Favorite, c.Fulfillment, c.Game, c.ManualPayout,
-		c.MediaFile, c.MoneyTransfer, c.Notification, c.Order, c.OrderContract,
-		c.OrderEvent, c.OrderQuote, c.PaymentAllocation, c.PaymentAttempt,
-		c.PaymentObservation, c.PaymentPolicy, c.PaymentReceipt, c.PaymentRecord,
-		c.PaymentSettings, c.PaymentSignal, c.PrivacyRequest, c.Review,
-		c.ReviewRevision, c.SecretBundle, c.SellerOffer, c.SellerOfferEvent,
-		c.ServiceCase, c.ShopDelivery, c.ShopProduct, c.ShopProductEvent,
-		c.ShopProductRelease, c.ShopRecipient, c.ShopReservation, c.ShopStock,
-		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
+		c.CouponRevision, c.Discount, c.DiscountRevision, c.Favorite, c.Fulfillment,
+		c.Game, c.ManualPayout, c.MediaFile, c.MoneyTransfer, c.Notification, c.Order,
+		c.OrderContract, c.OrderEvent, c.OrderQuote, c.PaymentAllocation,
+		c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy, c.PaymentReceipt,
+		c.PaymentRecord, c.PaymentSettings, c.PaymentSignal, c.PrivacyRequest,
+		c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount, c.SellerOffer,
+		c.SellerOfferEvent, c.ServiceCase, c.ShopDelivery, c.ShopProduct,
+		c.ShopProductEvent, c.ShopProductRelease, c.ShopRecipient, c.ShopReservation,
+		c.ShopStock, c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
 		c.SupplierBinding, c.SupplierConnection, c.SupplierImport, c.SupplierItem,
 		c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun, c.SupplierPurchase,
 		c.SupplierQuote, c.SupplierSignal, c.TransferAttempt, c.TransferEvent,
@@ -728,15 +746,15 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AvailabilityTarget, c.AvailabilityWindow, c.Booking, c.BookingEvent,
 		c.CaseEvent, c.CatalogRelease, c.Conversation, c.ConversationForm,
 		c.ConversationMessage, c.ConversationRead, c.Coupon, c.CouponClaim,
-		c.CouponRevision, c.Favorite, c.Fulfillment, c.Game, c.ManualPayout,
-		c.MediaFile, c.MoneyTransfer, c.Notification, c.Order, c.OrderContract,
-		c.OrderEvent, c.OrderQuote, c.PaymentAllocation, c.PaymentAttempt,
-		c.PaymentObservation, c.PaymentPolicy, c.PaymentReceipt, c.PaymentRecord,
-		c.PaymentSettings, c.PaymentSignal, c.PrivacyRequest, c.Review,
-		c.ReviewRevision, c.SecretBundle, c.SellerOffer, c.SellerOfferEvent,
-		c.ServiceCase, c.ShopDelivery, c.ShopProduct, c.ShopProductEvent,
-		c.ShopProductRelease, c.ShopRecipient, c.ShopReservation, c.ShopStock,
-		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
+		c.CouponRevision, c.Discount, c.DiscountRevision, c.Favorite, c.Fulfillment,
+		c.Game, c.ManualPayout, c.MediaFile, c.MoneyTransfer, c.Notification, c.Order,
+		c.OrderContract, c.OrderEvent, c.OrderQuote, c.PaymentAllocation,
+		c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy, c.PaymentReceipt,
+		c.PaymentRecord, c.PaymentSettings, c.PaymentSignal, c.PrivacyRequest,
+		c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount, c.SellerOffer,
+		c.SellerOfferEvent, c.ServiceCase, c.ShopDelivery, c.ShopProduct,
+		c.ShopProductEvent, c.ShopProductRelease, c.ShopRecipient, c.ShopReservation,
+		c.ShopStock, c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
 		c.SupplierBinding, c.SupplierConnection, c.SupplierImport, c.SupplierItem,
 		c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun, c.SupplierPurchase,
 		c.SupplierQuote, c.SupplierSignal, c.TransferAttempt, c.TransferEvent,
@@ -815,6 +833,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CouponClaim.mutate(ctx, m)
 	case *CouponRevisionMutation:
 		return c.CouponRevision.mutate(ctx, m)
+	case *DiscountMutation:
+		return c.Discount.mutate(ctx, m)
+	case *DiscountRevisionMutation:
+		return c.DiscountRevision.mutate(ctx, m)
 	case *FavoriteMutation:
 		return c.Favorite.mutate(ctx, m)
 	case *FulfillmentMutation:
@@ -861,6 +883,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ReviewRevision.mutate(ctx, m)
 	case *SecretBundleMutation:
 		return c.SecretBundle.mutate(ctx, m)
+	case *SellerDiscountMutation:
+		return c.SellerDiscount.mutate(ctx, m)
 	case *SellerOfferMutation:
 		return c.SellerOffer.mutate(ctx, m)
 	case *SellerOfferEventMutation:
@@ -5315,6 +5339,272 @@ func (c *CouponRevisionClient) mutate(ctx context.Context, m *CouponRevisionMuta
 	}
 }
 
+// DiscountClient is a client for the Discount schema.
+type DiscountClient struct {
+	config
+}
+
+// NewDiscountClient returns a client for the Discount from the given config.
+func NewDiscountClient(c config) *DiscountClient {
+	return &DiscountClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `discount.Hooks(f(g(h())))`.
+func (c *DiscountClient) Use(hooks ...Hook) {
+	c.hooks.Discount = append(c.hooks.Discount, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `discount.Intercept(f(g(h())))`.
+func (c *DiscountClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Discount = append(c.inters.Discount, interceptors...)
+}
+
+// Create returns a builder for creating a Discount entity.
+func (c *DiscountClient) Create() *DiscountCreate {
+	mutation := newDiscountMutation(c.config, OpCreate)
+	return &DiscountCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Discount entities.
+func (c *DiscountClient) CreateBulk(builders ...*DiscountCreate) *DiscountCreateBulk {
+	return &DiscountCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DiscountClient) MapCreateBulk(slice any, setFunc func(*DiscountCreate, int)) *DiscountCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DiscountCreateBulk{err: fmt.Errorf("calling to DiscountClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DiscountCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DiscountCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Discount.
+func (c *DiscountClient) Update() *DiscountUpdate {
+	mutation := newDiscountMutation(c.config, OpUpdate)
+	return &DiscountUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DiscountClient) UpdateOne(_m *Discount) *DiscountUpdateOne {
+	mutation := newDiscountMutation(c.config, OpUpdateOne, withDiscount(_m))
+	return &DiscountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DiscountClient) UpdateOneID(id string) *DiscountUpdateOne {
+	mutation := newDiscountMutation(c.config, OpUpdateOne, withDiscountID(id))
+	return &DiscountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Discount.
+func (c *DiscountClient) Delete() *DiscountDelete {
+	mutation := newDiscountMutation(c.config, OpDelete)
+	return &DiscountDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DiscountClient) DeleteOne(_m *Discount) *DiscountDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DiscountClient) DeleteOneID(id string) *DiscountDeleteOne {
+	builder := c.Delete().Where(discount.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DiscountDeleteOne{builder}
+}
+
+// Query returns a query builder for Discount.
+func (c *DiscountClient) Query() *DiscountQuery {
+	return &DiscountQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDiscount},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Discount entity by its id.
+func (c *DiscountClient) Get(ctx context.Context, id string) (*Discount, error) {
+	return c.Query().Where(discount.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DiscountClient) GetX(ctx context.Context, id string) *Discount {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *DiscountClient) Hooks() []Hook {
+	return c.hooks.Discount
+}
+
+// Interceptors returns the client interceptors.
+func (c *DiscountClient) Interceptors() []Interceptor {
+	return c.inters.Discount
+}
+
+func (c *DiscountClient) mutate(ctx context.Context, m *DiscountMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DiscountCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DiscountUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DiscountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DiscountDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Discount mutation op: %q", m.Op())
+	}
+}
+
+// DiscountRevisionClient is a client for the DiscountRevision schema.
+type DiscountRevisionClient struct {
+	config
+}
+
+// NewDiscountRevisionClient returns a client for the DiscountRevision from the given config.
+func NewDiscountRevisionClient(c config) *DiscountRevisionClient {
+	return &DiscountRevisionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `discountrevision.Hooks(f(g(h())))`.
+func (c *DiscountRevisionClient) Use(hooks ...Hook) {
+	c.hooks.DiscountRevision = append(c.hooks.DiscountRevision, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `discountrevision.Intercept(f(g(h())))`.
+func (c *DiscountRevisionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DiscountRevision = append(c.inters.DiscountRevision, interceptors...)
+}
+
+// Create returns a builder for creating a DiscountRevision entity.
+func (c *DiscountRevisionClient) Create() *DiscountRevisionCreate {
+	mutation := newDiscountRevisionMutation(c.config, OpCreate)
+	return &DiscountRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DiscountRevision entities.
+func (c *DiscountRevisionClient) CreateBulk(builders ...*DiscountRevisionCreate) *DiscountRevisionCreateBulk {
+	return &DiscountRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DiscountRevisionClient) MapCreateBulk(slice any, setFunc func(*DiscountRevisionCreate, int)) *DiscountRevisionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DiscountRevisionCreateBulk{err: fmt.Errorf("calling to DiscountRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DiscountRevisionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DiscountRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DiscountRevision.
+func (c *DiscountRevisionClient) Update() *DiscountRevisionUpdate {
+	mutation := newDiscountRevisionMutation(c.config, OpUpdate)
+	return &DiscountRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DiscountRevisionClient) UpdateOne(_m *DiscountRevision) *DiscountRevisionUpdateOne {
+	mutation := newDiscountRevisionMutation(c.config, OpUpdateOne, withDiscountRevision(_m))
+	return &DiscountRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DiscountRevisionClient) UpdateOneID(id string) *DiscountRevisionUpdateOne {
+	mutation := newDiscountRevisionMutation(c.config, OpUpdateOne, withDiscountRevisionID(id))
+	return &DiscountRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DiscountRevision.
+func (c *DiscountRevisionClient) Delete() *DiscountRevisionDelete {
+	mutation := newDiscountRevisionMutation(c.config, OpDelete)
+	return &DiscountRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DiscountRevisionClient) DeleteOne(_m *DiscountRevision) *DiscountRevisionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DiscountRevisionClient) DeleteOneID(id string) *DiscountRevisionDeleteOne {
+	builder := c.Delete().Where(discountrevision.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DiscountRevisionDeleteOne{builder}
+}
+
+// Query returns a query builder for DiscountRevision.
+func (c *DiscountRevisionClient) Query() *DiscountRevisionQuery {
+	return &DiscountRevisionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDiscountRevision},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DiscountRevision entity by its id.
+func (c *DiscountRevisionClient) Get(ctx context.Context, id string) (*DiscountRevision, error) {
+	return c.Query().Where(discountrevision.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DiscountRevisionClient) GetX(ctx context.Context, id string) *DiscountRevision {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *DiscountRevisionClient) Hooks() []Hook {
+	return c.hooks.DiscountRevision
+}
+
+// Interceptors returns the client interceptors.
+func (c *DiscountRevisionClient) Interceptors() []Interceptor {
+	return c.inters.DiscountRevision
+}
+
+func (c *DiscountRevisionClient) mutate(ctx context.Context, m *DiscountRevisionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DiscountRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DiscountRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DiscountRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DiscountRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DiscountRevision mutation op: %q", m.Op())
+	}
+}
+
 // FavoriteClient is a client for the Favorite schema.
 type FavoriteClient struct {
 	config
@@ -8371,6 +8661,139 @@ func (c *SecretBundleClient) mutate(ctx context.Context, m *SecretBundleMutation
 		return (&SecretBundleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown SecretBundle mutation op: %q", m.Op())
+	}
+}
+
+// SellerDiscountClient is a client for the SellerDiscount schema.
+type SellerDiscountClient struct {
+	config
+}
+
+// NewSellerDiscountClient returns a client for the SellerDiscount from the given config.
+func NewSellerDiscountClient(c config) *SellerDiscountClient {
+	return &SellerDiscountClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `sellerdiscount.Hooks(f(g(h())))`.
+func (c *SellerDiscountClient) Use(hooks ...Hook) {
+	c.hooks.SellerDiscount = append(c.hooks.SellerDiscount, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `sellerdiscount.Intercept(f(g(h())))`.
+func (c *SellerDiscountClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SellerDiscount = append(c.inters.SellerDiscount, interceptors...)
+}
+
+// Create returns a builder for creating a SellerDiscount entity.
+func (c *SellerDiscountClient) Create() *SellerDiscountCreate {
+	mutation := newSellerDiscountMutation(c.config, OpCreate)
+	return &SellerDiscountCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SellerDiscount entities.
+func (c *SellerDiscountClient) CreateBulk(builders ...*SellerDiscountCreate) *SellerDiscountCreateBulk {
+	return &SellerDiscountCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SellerDiscountClient) MapCreateBulk(slice any, setFunc func(*SellerDiscountCreate, int)) *SellerDiscountCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SellerDiscountCreateBulk{err: fmt.Errorf("calling to SellerDiscountClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SellerDiscountCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SellerDiscountCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SellerDiscount.
+func (c *SellerDiscountClient) Update() *SellerDiscountUpdate {
+	mutation := newSellerDiscountMutation(c.config, OpUpdate)
+	return &SellerDiscountUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SellerDiscountClient) UpdateOne(_m *SellerDiscount) *SellerDiscountUpdateOne {
+	mutation := newSellerDiscountMutation(c.config, OpUpdateOne, withSellerDiscount(_m))
+	return &SellerDiscountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SellerDiscountClient) UpdateOneID(id string) *SellerDiscountUpdateOne {
+	mutation := newSellerDiscountMutation(c.config, OpUpdateOne, withSellerDiscountID(id))
+	return &SellerDiscountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SellerDiscount.
+func (c *SellerDiscountClient) Delete() *SellerDiscountDelete {
+	mutation := newSellerDiscountMutation(c.config, OpDelete)
+	return &SellerDiscountDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SellerDiscountClient) DeleteOne(_m *SellerDiscount) *SellerDiscountDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SellerDiscountClient) DeleteOneID(id string) *SellerDiscountDeleteOne {
+	builder := c.Delete().Where(sellerdiscount.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SellerDiscountDeleteOne{builder}
+}
+
+// Query returns a query builder for SellerDiscount.
+func (c *SellerDiscountClient) Query() *SellerDiscountQuery {
+	return &SellerDiscountQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSellerDiscount},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SellerDiscount entity by its id.
+func (c *SellerDiscountClient) Get(ctx context.Context, id string) (*SellerDiscount, error) {
+	return c.Query().Where(sellerdiscount.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SellerDiscountClient) GetX(ctx context.Context, id string) *SellerDiscount {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SellerDiscountClient) Hooks() []Hook {
+	return c.hooks.SellerDiscount
+}
+
+// Interceptors returns the client interceptors.
+func (c *SellerDiscountClient) Interceptors() []Interceptor {
+	return c.inters.SellerDiscount
+}
+
+func (c *SellerDiscountClient) mutate(ctx context.Context, m *SellerDiscountMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SellerDiscountCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SellerDiscountUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SellerDiscountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SellerDiscountDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SellerDiscount mutation op: %q", m.Op())
 	}
 }
 
@@ -12374,18 +12797,18 @@ type (
 		AvailabilitySubscription, AvailabilityTarget, AvailabilityWindow, Booking,
 		BookingEvent, CaseEvent, CatalogRelease, Conversation, ConversationForm,
 		ConversationMessage, ConversationRead, Coupon, CouponClaim, CouponRevision,
-		Favorite, Fulfillment, Game, ManualPayout, MediaFile, MoneyTransfer,
-		Notification, Order, OrderContract, OrderEvent, OrderQuote, PaymentAllocation,
-		PaymentAttempt, PaymentObservation, PaymentPolicy, PaymentReceipt,
-		PaymentRecord, PaymentSettings, PaymentSignal, PrivacyRequest, Review,
-		ReviewRevision, SecretBundle, SellerOffer, SellerOfferEvent, ServiceCase,
-		ShopDelivery, ShopProduct, ShopProductEvent, ShopProductRelease, ShopRecipient,
-		ShopReservation, ShopStock, SiteRelease, SiteSetting, StaffProfile,
-		SubmissionEvent, SupplierBinding, SupplierConnection, SupplierImport,
-		SupplierItem, SupplierPrice, SupplierPriceReview, SupplierPriceRun,
-		SupplierPurchase, SupplierQuote, SupplierSignal, TransferAttempt,
-		TransferEvent, TransferObservation, TransferRecord, User,
-		WantedAccount []ent.Hook
+		Discount, DiscountRevision, Favorite, Fulfillment, Game, ManualPayout,
+		MediaFile, MoneyTransfer, Notification, Order, OrderContract, OrderEvent,
+		OrderQuote, PaymentAllocation, PaymentAttempt, PaymentObservation,
+		PaymentPolicy, PaymentReceipt, PaymentRecord, PaymentSettings, PaymentSignal,
+		PrivacyRequest, Review, ReviewRevision, SecretBundle, SellerDiscount,
+		SellerOffer, SellerOfferEvent, ServiceCase, ShopDelivery, ShopProduct,
+		ShopProductEvent, ShopProductRelease, ShopRecipient, ShopReservation,
+		ShopStock, SiteRelease, SiteSetting, StaffProfile, SubmissionEvent,
+		SupplierBinding, SupplierConnection, SupplierImport, SupplierItem,
+		SupplierPrice, SupplierPriceReview, SupplierPriceRun, SupplierPurchase,
+		SupplierQuote, SupplierSignal, TransferAttempt, TransferEvent,
+		TransferObservation, TransferRecord, User, WantedAccount []ent.Hook
 	}
 	inters struct {
 		AccountDelivery, AccountListing, AccountListingRelease, AccountReservation,
@@ -12395,18 +12818,18 @@ type (
 		AvailabilitySubscription, AvailabilityTarget, AvailabilityWindow, Booking,
 		BookingEvent, CaseEvent, CatalogRelease, Conversation, ConversationForm,
 		ConversationMessage, ConversationRead, Coupon, CouponClaim, CouponRevision,
-		Favorite, Fulfillment, Game, ManualPayout, MediaFile, MoneyTransfer,
-		Notification, Order, OrderContract, OrderEvent, OrderQuote, PaymentAllocation,
-		PaymentAttempt, PaymentObservation, PaymentPolicy, PaymentReceipt,
-		PaymentRecord, PaymentSettings, PaymentSignal, PrivacyRequest, Review,
-		ReviewRevision, SecretBundle, SellerOffer, SellerOfferEvent, ServiceCase,
-		ShopDelivery, ShopProduct, ShopProductEvent, ShopProductRelease, ShopRecipient,
-		ShopReservation, ShopStock, SiteRelease, SiteSetting, StaffProfile,
-		SubmissionEvent, SupplierBinding, SupplierConnection, SupplierImport,
-		SupplierItem, SupplierPrice, SupplierPriceReview, SupplierPriceRun,
-		SupplierPurchase, SupplierQuote, SupplierSignal, TransferAttempt,
-		TransferEvent, TransferObservation, TransferRecord, User,
-		WantedAccount []ent.Interceptor
+		Discount, DiscountRevision, Favorite, Fulfillment, Game, ManualPayout,
+		MediaFile, MoneyTransfer, Notification, Order, OrderContract, OrderEvent,
+		OrderQuote, PaymentAllocation, PaymentAttempt, PaymentObservation,
+		PaymentPolicy, PaymentReceipt, PaymentRecord, PaymentSettings, PaymentSignal,
+		PrivacyRequest, Review, ReviewRevision, SecretBundle, SellerDiscount,
+		SellerOffer, SellerOfferEvent, ServiceCase, ShopDelivery, ShopProduct,
+		ShopProductEvent, ShopProductRelease, ShopRecipient, ShopReservation,
+		ShopStock, SiteRelease, SiteSetting, StaffProfile, SubmissionEvent,
+		SupplierBinding, SupplierConnection, SupplierImport, SupplierItem,
+		SupplierPrice, SupplierPriceReview, SupplierPriceRun, SupplierPurchase,
+		SupplierQuote, SupplierSignal, TransferAttempt, TransferEvent,
+		TransferObservation, TransferRecord, User, WantedAccount []ent.Interceptor
 	}
 )
 

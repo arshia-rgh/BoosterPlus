@@ -1,3 +1,4 @@
+import { DiscountedPrice, PriceLines } from "../ui/price";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { agreedDeliveryClock } from "../catalog/delivery-hours";
 import { supplierContractDelivery } from "../shop/delivery-method";
@@ -44,24 +45,71 @@ function selectionLabel(
       : undefined) ?? String(value)
   );
 }
-export function Agreement({ data }: { data: Commercial }) {
+export function Agreement({
+  data,
+  accepted = false,
+  staff = false,
+}: {
+  data: Commercial;
+  /** Contracts are accepted prices; quotes are only offered. */
+  accepted?: boolean;
+  staff?: boolean;
+}) {
   // Parsing here also protects shared displays when a future caller adds a source.
   const price = commercialSchema.parse(data);
   const supplierDelivery = supplierContractDelivery(price.delivery_basis);
   return (
     <div className="order-agreement">
-      <p className="package-price">
-        {price.currency} {minorDisplay(price.amount_minor)}
-      </p>
-      <p>{price.scope}</p>
-      <p>{price.reason}</p>
-      <ul>
-        {price.lines.map((line) => (
-          <li key={line.key}>
-            {line.label}: {price.currency} {minorDisplay(line.amount_minor)}
-          </li>
-        ))}
-      </ul>
+      {price.price_adjustment ? (
+        <>
+          <div className="package-price">
+            <DiscountedPrice
+              size="summary"
+              price={{
+                currency: price.currency,
+                amount_minor: price.amount_minor,
+                original_minor: price.price_adjustment.original_minor,
+                discount: {
+                  percent_off: price.price_adjustment.percent_off,
+                  amount_off_minor: price.price_adjustment.amount_off_minor,
+                  token: "",
+                },
+              }}
+            />
+          </div>
+          <p>{price.scope}</p>
+          <p>{price.reason}</p>
+          <PriceLines
+            currency={price.currency}
+            lines={price.lines}
+            totalLabel={accepted ? "Agreed price" : "Quoted price"}
+            total={price.amount_minor}
+            percent={price.price_adjustment.percent_off}
+          />
+          <p className="quiet">
+            {accepted
+              ? staff
+                ? "Accepted price. Later price or discount changes don’t affect it."
+                : "This is the price you accepted. Later price or discount changes don’t affect it."
+              : "Discount changes don’t affect this quote before it expires."}
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="package-price">
+            {price.currency} {minorDisplay(price.amount_minor)}
+          </p>
+          <p>{price.scope}</p>
+          <p>{price.reason}</p>
+          <ul>
+            {price.lines.map((line) => (
+              <li key={line.key}>
+                {line.label}: {price.currency} {minorDisplay(line.amount_minor)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <p>
         {supplierDelivery ? (
           <>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seller — set a discount</title>
+<link rel="stylesheet" href="mock.css"></head>
+<body>
+<header class="store-header"><span class="brand">PLAY<span>ORA</span></span><span class="quiet">My account</span></header>
+<main class="store" style="max-width:1040px">
+  <a href="#" style="color:var(--champagne-detail);text-decoration:none;font-size:.875rem">← Your account sales</a>
+  <div class="record-heading">
+    <p class="eyebrow" style="margin-top:.6rem">My account</p>
+    <h1>Account sale</h1>
+    <div class="record-meta"><strong>Mythical Glory · 132 heroes</strong><span class="quiet">MLBB</span><span class="ui-status-badge" data-tone="positive">Live for sale</span></div>
+  </div>
+  <nav class="record-sections" aria-label="Sale sections">
+    <a href="#" aria-current="page">Overview</a><a href="#">Account details</a><a href="#">Messages &amp; photos</a><a href="#">Sale agreement</a><a href="#">Payout</a><a href="#">Activity</a>
+  </nav>
+
+  <section class="catalog-section" aria-labelledby="price-h">
+    <h2 id="price-h" style="font-size:1.25rem">Price</h2>
+    <div class="account-total">
+      <span>Buyers pay</span>
+      <p class="price" data-size="card" data-tone="champagne"><span class="price-now">USD 210.00</span></p>
+      <small>Your payout after commission: USD 180.00</small>
+    </div>
+    <div class="form-actions"><button class="ui-button" data-variant="secondary" aria-expanded="true" aria-controls="disc">Set a discount</button></div>
+  </section>
+
+  <section class="catalog-section" id="disc" aria-labelledby="disc-h" style="border-color:#466751;background:#132a20">
+    <h2 id="disc-h" style="font-size:1.25rem">Set a discount</h2>
+    <p class="quiet">PLAYORA reviews it first. Your price doesn’t change until it’s approved.</p>
+    <fieldset>
+      <legend>Discount</legend>
+      <div class="chips" role="group" aria-label="Quick choices">
+        <button type="button" aria-pressed="false">5%</button>
+        <button type="button" aria-pressed="true">10%</button>
+        <button type="button" aria-pressed="false">15%</button>
+        <button type="button" aria-pressed="false">20%</button>
+      </div>
+      <div class="ui-field" style="max-width:14rem">
+        <label for="sp">Or enter a percentage</label>
+        <div class="suffix-input"><input id="sp" inputmode="numeric" value="10" aria-describedby="sp-h"><span aria-hidden="true">%</span></div>
+        <p class="hint" id="sp-h">1–50% off your original price of USD 200.00.</p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Ends</legend>
+      <div class="segmented"><label data-checked="true"><input type="radio" name="se" checked>Until it sells</label><label><input type="radio" name="se">On a date</label></div>
+      <p class="quiet" style="margin-top:.5rem">A date can be up to 30 days away. You can remove the discount any time.</p>
+    </fieldset>
+    <h3 style="font-size:1rem">If approved</h3>
+    <dl class="price-lines" aria-label="Price if approved">
+      <div><dt>Buyers pay</dt><dd><s><span class="vh">Now </span>USD 210.00</s><span class="vh">If approved </span>USD 189.00</dd></div>
+      <div><dt>Your listing price</dt><dd><s><span class="vh">Now </span>USD 200.00</s><span class="vh">If approved </span>USD 180.00</dd></div>
+      <div><dt>Seller commission (10%)</dt><dd>−USD 18.00</dd></div>
+      <div class="total-line"><dt>Your payout</dt><dd><s><span class="vh">Now </span>USD 180.00</s><span class="vh">If approved </span>USD 162.00</dd></div>
+    </dl>
+    <p class="quiet" style="margin-top:.6rem">You receive 162.000000 USDT on BNB Smart Chain, at your agreement’s exchange rate. Buyers see “10% off” for up to 30 days; after that the lower price stays without the discount label.</p>
+
+    <label class="check" style="margin-top:1rem"><input type="checkbox"> I agree to sell this account for USD 180.00 and receive USD 162.00 after commission if PLAYORA approves.</label>
+    <div class="form-actions">
+      <button class="ui-button">Send for approval</button>
+      <button class="ui-button" data-variant="secondary">Cancel</button>
+    </div>
+  </section>
+
+  <span class="mock-label">States of the Discount card (replaces “Set a discount” while a request exists)</span>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge" data-tone="warning">Waiting for review</span></header>
+    <p>10% off until it sells. Buyers would pay USD 189.00; your payout would be USD 162.00. Sent 23 Oct. Expires 26 Oct, 14:05 if not reviewed.</p>
+    <button class="ui-button" data-variant="secondary">Withdraw request</button>
+  </div>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge" data-tone="offer">10% off</span><span class="ui-status-badge" data-tone="positive">Live</span></header>
+    <p>Buyers pay USD 189.00 (was USD 210.00). Your payout: USD 162.00. Approved 23 Oct. Shown as a discount until 22 Nov.</p>
+    <button class="ui-button" data-variant="secondary" aria-expanded="true" aria-controls="rm">Remove discount</button>
+    <div id="rm" class="note-box" style="margin-top:.75rem">
+      <p style="margin:0 0 .6rem"><strong>Remove your discount now?</strong> Buyers will pay USD 210.00 again and your payout returns to USD 180.00. No approval needed.</p>
+      <div class="form-actions" style="margin-top:0"><button class="ui-button" data-variant="destructive">Remove discount</button><button class="ui-button" data-variant="secondary">Keep discount</button></div>
+    </div>
+  </div>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge" data-tone="danger">Not approved</span></header>
+    <p><strong>PLAYORA:</strong> “Similar accounts are selling at the current price. Try 5% or wait a week.”</p>
+    <p class="quiet">Your price stays USD 210.00.</p>
+    <button class="ui-button" data-variant="secondary">Set a new discount</button>
+  </div>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge" data-tone="info">On hold</span></header>
+    <p>A buyer reserved this account at USD 210.00. If the reservation ends, we’ll review your request. If it sells, your payout follows your agreement.</p>
+    <button class="ui-button" data-variant="secondary">Withdraw request</button>
+  </div>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge">Closed</span></header>
+    <p>Sold at USD 210.00 before review. Your payout stays USD 180.00.</p>
+  </div>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge">Ended</span></header>
+    <p>Your 10% discount ended on 30 Oct. Buyers pay USD 210.00; your payout is USD 180.00.</p>
+    <button class="ui-button" data-variant="secondary">Set a discount</button>
+  </div>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge">Expired</span></header>
+    <p>Your 10% request wasn’t reviewed within 72 hours. Your price stays USD 210.00.</p>
+    <button class="ui-button" data-variant="secondary">Set a discount</button>
+  </div>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge">Closed</span></header>
+    <p>The listing changed after you sent this request. Your price stays USD 210.00. Set a new discount if you still want one.</p>
+    <button class="ui-button" data-variant="secondary">Set a discount</button>
+  </div>
+  <div class="state-card">
+    <header><strong>Discount</strong><span class="ui-status-badge">Withdrawn</span></header>
+    <p>You withdrew your 10% request on 23 Oct. Your price stays USD 210.00.</p>
+    <button class="ui-button" data-variant="secondary">Set a discount</button>
+  </div>
+</main></body></html>

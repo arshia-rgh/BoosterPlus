@@ -37,7 +37,28 @@ import {
   type Release,
   type Package,
   type Service,
+  type Variant,
 } from "./model";
+import {
+  DiscountedPrice,
+  OfferTag,
+  discountOptionLabel,
+  offLabel,
+  type PriceView,
+} from "../ui/price";
+
+/** The server price of one variant, falling back to the release amount. */
+export function variantPrice(
+  release: Release,
+  pack: string,
+  variant: Pick<Variant, "key" | "amount_minor" | "currency">,
+): PriceView | undefined {
+  const server = release.prices?.[`${pack}/${variant.key}`];
+  if (server) return server;
+  return /^[1-9][0-9]{0,11}$/.test(variant.amount_minor)
+    ? { currency: variant.currency, amount_minor: variant.amount_minor }
+    : undefined;
+}
 
 export function offeringPath(params: URLSearchParams) {
   const value = params.get("path");
@@ -284,6 +305,24 @@ export function GamePage() {
     </section>
   );
 }
+/** "15% off estimates" (or quotes) while a custom-service discount runs. */
+function ServiceSale({
+  release,
+  service,
+}: {
+  release: Release;
+  service: Service;
+}) {
+  const sale = release.service_sales?.[service.key];
+  if (!sale) return null;
+  return (
+    <p>
+      <OfferTag>
+        {offLabel(sale.percent_off)} {service.pricing ? "estimates" : "quotes"}
+      </OfferTag>
+    </p>
+  );
+}
 export function Offerings({
   release,
   path = "all",
@@ -315,7 +354,7 @@ export function Offerings({
                 <div className="immersive-copy">
                   <p className="immersive-kicker">Fixed package</p>
                   <h3 className="immersive-title">{pack.name}</h3>
-                  <PackageTilePrice pack={pack} />
+                  <PackageTilePrice pack={pack} prices={release.prices} />
                   <Link
                     preventScrollReset
                     className="immersive-link"
@@ -344,6 +383,7 @@ export function Offerings({
               <article className="game-card" key={service.key}>
                 <span className="status">Built around you</span>
                 <h3>{service.name}</h3>
+                <ServiceSale release={release} service={service} />
                 <p>{service.description}</p>
                 <p className="quiet">
                   Final price follows administrator review.
@@ -456,6 +496,7 @@ function ServiceDetails({
           releaseID={release.id}
           stage={stage}
           initialCoupon={query.get("coupon")?.slice(0, 40) ?? ""}
+          salePercent={release.service_sales?.[service.key]?.percent_off}
           journey={{
             review: () => {
               setStage("order");
@@ -494,7 +535,8 @@ function PackageDetails({
   const variant = pack.variants.find((v) => v.key === key),
     service = release.configuration.services.find(
       (s) => s.key === pack.service,
-    );
+    ),
+    shown = variant ? variantPrice(release, pack.key, variant) : undefined;
   return (
     <>
       <p className="eyebrow">FIXED PACKAGE</p>
@@ -515,9 +557,15 @@ function PackageDetails({
         change={setKey}
         options={[
           ["", "Choose a package variant"],
-          ...pack.variants.map(
-            (v) => [v.key, `${v.name} · ${price(v)}`] as const,
-          ),
+          ...pack.variants.map((v) => {
+            const shown = variantPrice(release, pack.key, v);
+            return [
+              v.key,
+              shown
+                ? discountOptionLabel(v.name, shown)
+                : `${v.name} · ${price(v)}`,
+            ] as const;
+          }),
         ]}
       />
       {!variant && (
@@ -530,7 +578,21 @@ function PackageDetails({
         <section className="package-summary">
           <div className="package-overview">
             <span className="status">{variant.name}</span>
-            <p className="package-price">{price(variant)}</p>
+            {shown ? (
+              <div className="package-price">
+                <DiscountedPrice
+                  price={shown}
+                  size="hero"
+                  showSaving
+                  showEnds
+                />
+              </div>
+            ) : (
+              <p className="package-price">{price(variant)}</p>
+            )}
+            {shown?.discount && (
+              <p className="quiet">Price is confirmed at checkout.</p>
+            )}
             <dl className="package-delivery">
               <div>
                 <dt>Delivery</dt>
@@ -588,6 +650,8 @@ function PackageDetails({
               initialCoupon={params.get("coupon")?.slice(0, 40) ?? ""}
               pack={pack.key}
               variant={variant}
+              variantPrice={shown}
+              salePercent={shown?.discount?.percent_off}
               paused={!serviceAvailable(release, "boost")}
             />
           )}

@@ -1,0 +1,890 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expectAccountTextFits } from "./discount-card-bounds";
+import { createServer, type ViteDevServer } from "vite";
+import { fileURLToPath } from "node:url";
+
+let server: ViteDevServer;
+let origin: string;
+test.beforeAll(async () => {
+  server = await createServer({
+    configFile: false,
+    envDir: false,
+    root: fileURLToPath(
+      new URL("../fixtures/discount-customer", import.meta.url),
+    ),
+    publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
+    server: {
+      host: "127.0.0.1",
+      port: 0,
+      fs: { allow: [fileURLToPath(new URL("../../../", import.meta.url))] },
+    },
+    logLevel: "error",
+  });
+  await server.listen();
+  const address = server.httpServer?.address();
+  if (!address || typeof address === "string")
+    throw new Error("Missing isolated address");
+  origin = `http://127.0.0.1:${String(address.port)}`;
+});
+test.afterAll(async () => {
+  await server.close();
+});
+
+const product = {
+  id: "00000000-0000-4000-8000-0000000000cc",
+  game_id: "game",
+  game_slug: "mobile-legends",
+  release_id: "00000000-0000-4000-8000-0000000000cd",
+  version: 1,
+  supplier_available: false,
+  available: { pass: 20 },
+  definition: {
+    title: "Weekly Diamond Pass",
+    description: "Seven days of daily diamonds.",
+    category: "Diamonds",
+    asset: "/catalog-assets/game-mlbb-1536.jpg",
+    asset_alt: "Mobile Legends artwork",
+    asset_source: "",
+    reviewed: true,
+    variants: [
+      {
+        key: "pass",
+        label: "Global",
+        region: "Global",
+        platform: "Android and iOS",
+        server: "Any server",
+        currency: "USD",
+        unit_amount_minor: "200",
+        min_quantity: 1,
+        max_quantity: 10,
+        enabled: true,
+      },
+    ],
+    recipient: [
+      {
+        key: "player_id",
+        label: "Player ID",
+        help: "Your in-game ID",
+        required: true,
+        max_length: 32,
+      },
+    ],
+    policy: {
+      delivery_min_hours: 1,
+      delivery_max_hours: 24,
+      reservation_minutes: 30,
+      delivery_terms: "Delivered by staff after verified payment.",
+      cancellation_terms: "Cancel before delivery starts.",
+      refund_terms: "Refunds follow the published policy.",
+      fees: "Fees included.",
+      evidence_required: true,
+      review_enabled: false,
+      review_terms: "",
+    },
+  },
+  prices: {
+    pass: {
+      currency: "USD",
+      amount_minor: "170",
+      original_minor: "200",
+      discount: { percent_off: 15, amount_off_minor: "30", token: "d:t:1" },
+    },
+  },
+  from: {
+    currency: "USD",
+    amount_minor: "170",
+    original_minor: "200",
+    discount: { percent_off: 15, amount_off_minor: "30", token: "d:t:1" },
+  },
+  max_percent_off: 15,
+};
+const figures = (base: string, total: string, net: string, coin: string) => ({
+  buyer_total_minor: total,
+  base_minor: base,
+  buyer_fee_minor: String(Number(total) - Number(base)),
+  seller_fee_minor: String(Number(base) - Number(net)),
+  net_minor: net,
+  net_amount: coin,
+});
+const preview = {
+  percent: 10,
+  percent_off: 10,
+  now: figures("20000", "21000", "18000", "180.000000"),
+  if_approved: figures("18000", "18900", "16200", "162.000000"),
+  currency: "usdtbsc",
+  network: "bsc",
+  asset_label: "USDT on BNB Smart Chain (BEP20)",
+  consent_text:
+    "I agree to sell this account for USD 180.00 (buyers pay USD 189.00) and receive USD 162.00 (162.000000 USDT on BNB Smart Chain (BEP20)) after commission if PLAYORA approves.",
+  preview_hash: "hash",
+};
+const sellerRequest = (view: string) => ({
+  id: "00000000-0000-4000-8000-0000000000ee",
+  version: 1,
+  state: view === "live" ? "approved" : "pending",
+  view,
+  percent: 10,
+  reservation_state: "none",
+  consented_at: "2026-10-23T10:00:00Z",
+  created_at: "2026-10-23T10:00:00Z",
+  decided_at: "2026-10-23T12:00:00Z",
+  expires_at: "2026-10-26T10:00:00Z",
+  figures: { ...preview, preview_hash: "" },
+});
+
+async function isolate(page: Page, seller = "") {
+  const unexpected: string[] = [];
+  let removed = false;
+  let previewAttempts = 0;
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname;
+    if (path.endsWith("/session"))
+      return route.fulfill({
+        json: {
+          portal: "customer",
+          user: {
+            id: "fixture",
+            portal: "customer",
+            email: "fixture@example.invalid",
+            display_name: "Fixture",
+            role: "customer",
+            staff_alias: "",
+            suspended: false,
+            mfa_enabled: false,
+            notify_updates: false,
+          },
+          csrf_token: "x".repeat(64),
+          google_enabled: false,
+          google_linked: false,
+          mfa_required: false,
+          capabilities: ["account"],
+          terms_version: "fixture",
+          terms_url: "/terms",
+        },
+      });
+    if (path === `/api/v1/games/mobile-legends/shop/${product.id}`)
+      return route.fulfill({ json: product });
+    if (path === "/api/v1/games/mobile-legends/shop")
+      return route.fulfill({
+        json: {
+          items: [
+            product,
+            {
+              ...product,
+              id: "mixed-shop",
+              definition: {
+                ...product.definition,
+                title: "Mixed region pass options",
+                variants: [
+                  {
+                    ...product.definition.variants[0],
+                    key: "first",
+                    unit_amount_minor: "1000",
+                  },
+                  {
+                    ...product.definition.variants[0],
+                    key: "second",
+                    unit_amount_minor: "2000",
+                  },
+                ],
+              },
+              available: { first: 20, second: 20 },
+              prices: {
+                first: {
+                  currency: "USD",
+                  amount_minor: "900",
+                  original_minor: "1000",
+                  discount: {
+                    percent_off: 10,
+                    amount_off_minor: "100",
+                    token: "first",
+                  },
+                },
+                second: {
+                  currency: "USD",
+                  amount_minor: "800",
+                  original_minor: "2000",
+                  discount: {
+                    percent_off: 60,
+                    amount_off_minor: "1200",
+                    token: "second",
+                  },
+                },
+              },
+            },
+          ],
+          next: "",
+        },
+      });
+    if (path === "/api/v1/games/mobile-legends/shop/filters")
+      return route.fulfill({
+        json: { regions: ["Global"], categories: ["Diamonds"] },
+      });
+    if (path === "/api/v1/orders")
+      return route.fulfill({
+        json: {
+          orders: [
+            {
+              id: "saved-order",
+              version: 1,
+              kind: "custom",
+              state: "awaiting_payment",
+              slug: "mobile-legends",
+              service: "rank_boost",
+              package: "",
+              variant: "",
+              game_name: "Mobile Legends",
+              created_at: "2026-10-23T10:00:00Z",
+              updated_at: "2026-10-23T10:00:00Z",
+              accepted_price: {
+                currency: "USD",
+                amount_minor: "6375",
+                original_minor: "7500",
+                discount_percent_off: 15,
+              },
+            },
+          ],
+          next: "",
+        },
+      });
+    if (path === `/api/v1/games/mobile-legends/shop/${product.id}/price`) {
+      const quantity = Number(url.searchParams.get("quantity"));
+      if (quantity === 7) await new Promise((done) => setTimeout(done, 4000));
+      const original = 200 * quantity;
+      const off = Math.ceil((original * 15) / 100);
+      return route.fulfill({
+        json: {
+          variant: "pass",
+          quantity,
+          price: {
+            currency: "USD",
+            amount_minor: String(original - off),
+            original_minor: String(original),
+            discount: {
+              percent_off: 15,
+              amount_off_minor: String(off),
+              token: "d:t:1",
+            },
+          },
+          lines: [
+            {
+              key: "item",
+              label: `${String(quantity)} × USD 2.00`,
+              amount_minor: String(original),
+            },
+            {
+              key: "discount",
+              label: "Discount (15%)",
+              amount_minor: `-${String(off)}`,
+            },
+          ],
+        },
+      });
+    }
+    if (path === "/api/v1/submissions/submission/discount/preview") {
+      if (seller === "preview-error" && previewAttempts++ === 0)
+        return route.fulfill({
+          status: 503,
+          json: { code: "temporarily_unavailable" },
+        });
+      return route.fulfill({ json: preview });
+    }
+    if (
+      path.endsWith(
+        "/seller-discounts/00000000-0000-4000-8000-0000000000ee/remove",
+      )
+    ) {
+      removed = true;
+      return route.fulfill({
+        json: { ...sellerRequest("removed"), state: "removed" },
+      });
+    }
+    if (path === "/api/v1/submissions/submission/discount")
+      return route.fulfill({
+        json: {
+          eligible: true,
+          listing_id: "listing",
+          listing_state: seller === "reserved" ? "reserved" : "published",
+          buyer_total_minor: "21000",
+          base_minor: "20000",
+          net_minor: "18000",
+          net_amount: "180.000000",
+          currency: "usdtbsc",
+          network: "bsc",
+          asset_label: "USDT on BNB Smart Chain (BEP20)",
+          ...(["live", "live-pending", "reserved"].includes(seller) && !removed
+            ? {
+                live: sellerRequest("live"),
+                buyer_total_minor: "18900",
+                base_minor: "18000",
+                net_minor: "16200",
+                net_amount: "162.000000",
+                original_buyer_total_minor: "21000",
+                original_net_minor: "18000",
+                original_net_amount: "180.000000",
+              }
+            : {}),
+          ...(["pending", "live-pending", "reserved", "on-hold"].includes(
+            seller,
+          )
+            ? {
+                pending: {
+                  ...sellerRequest(
+                    ["reserved", "on-hold"].includes(seller)
+                      ? "on_hold"
+                      : "pending",
+                  ),
+                  id: "replacement",
+                },
+              }
+            : {}),
+          history: ["expired", "closed", "rejected"].includes(seller)
+            ? [
+                {
+                  ...sellerRequest(seller),
+                  decision_note:
+                    "The current price already matches this account’s value.",
+                },
+              ]
+            : [],
+        },
+      });
+    if (path.endsWith("/payments"))
+      return route.fulfill({
+        json: {
+          server_time: new Date().toISOString(),
+          enabled: true,
+          policy: {
+            id: "policy",
+            data: {
+              routes: [],
+              currencies: ["USD"],
+              remedies: null,
+              label: "Payment agreement",
+              text: "Pay the agreed USD price on the secure payment page.",
+              fee_mode: "merchant",
+              rate_mode: "fixed",
+              window_minutes: 30,
+            },
+          },
+          attempts: [],
+          receipts: [],
+        },
+      });
+    unexpected.push(req.method() + " " + path);
+    return route.fulfill({ status: 404, json: { code: "unexpected" } });
+  });
+  return unexpected;
+}
+
+async function review(page: Page, name: string) {
+  for (const width of [1440, 820, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      await page.locator(".immersive-card").evaluateAll((cards) =>
+        cards.flatMap((card, index) => {
+          const box = card.getBoundingClientRect();
+          const parent = card.parentElement?.getBoundingClientRect();
+          const issues: string[] = [];
+          const fallback = card.querySelector(
+            ".account-image-placeholder > span:not(.account-placeholder-icon)",
+          );
+          const copy = card.querySelector(".immersive-copy");
+          if (fallback && copy) {
+            const bottom = fallback.getBoundingClientRect().bottom;
+            if (
+              [...copy.children].some(
+                (child) => child.getBoundingClientRect().top < bottom + 8,
+              )
+            )
+              issues.push(`Card ${String(index)} fallback overlaps its copy`);
+          }
+          if (
+            parent &&
+            (box.left < parent.left - 1 || box.right > parent.right + 1)
+          )
+            issues.push(`Card ${String(index)} exceeds its grid`);
+          for (const next of cards
+            .slice(index + 1)
+            .filter((next) => next.parentElement === card.parentElement)) {
+            const other = next.getBoundingClientRect();
+            if (
+              Math.abs(box.top - other.top) < 1 &&
+              other.left - box.right < 19
+            )
+              issues.push(`Card ${String(index)} lacks its gutter`);
+          }
+          return issues;
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      await page
+        .locator(".payment-breakdown .ui-money")
+        .evaluateAll((values) =>
+          values.every(
+            (value) =>
+              getComputedStyle(value).whiteSpace === "nowrap" &&
+              value.getClientRects().length === 1,
+          ),
+        ),
+    ).toBe(true);
+    for (const account of await page.locator(".account-card").all())
+      await expectAccountTextFits(account);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: `.cache/discounts/customer-${name}-${String(width)}.png`,
+      fullPage: true,
+    });
+  }
+}
+
+test("boost cards, service badge and estimate show server discounts", async ({
+  page,
+}) => {
+  const unexpected = await isolate(page);
+  await page.goto(origin + "/?view=boost");
+  const card = page
+    .getByRole("article")
+    .filter({ hasText: "Mythic Placement" });
+  await expect(card.locator(".ui-price-range")).toContainText(
+    "USD 40.50 – 72.00",
+  );
+  await expect(card.locator("s")).toContainText("USD 45.00 – 80.00");
+  await expect(card.getByText("10% off", { exact: true })).toHaveCount(1);
+  await expect(
+    page
+      .getByRole("article")
+      .filter({ hasText: "Star Pass Rush" })
+      .locator("s"),
+  ).toHaveCount(0);
+  await expect(page.getByText("15% off estimates")).toBeVisible();
+  const estimate = page.getByRole("region", { name: "Estimate summary" });
+  await expect(estimate).toContainText("USD 63.75");
+  await expect(estimate).toContainText(
+    "we keep it on any quote we send within 30 days",
+  );
+  await review(page, "boost");
+  expect(unexpected).toEqual([]);
+});
+
+test("package detail binds the reviewed discount and spells it out in options", async ({
+  page,
+}) => {
+  await isolate(page);
+  await page.goto(origin + "/games/mobile-legends/packages/mythic");
+  await expect(page.getByLabel("Package variant")).toContainText(
+    "Solo queue · 5 matches · USD 40.50 (10% off, was USD 45.00)",
+  );
+  await expect(page.getByText("You save USD 4.50")).toBeVisible();
+  await expect(page.getByText(/Discount ends/)).toBeVisible();
+  await review(page, "package");
+});
+
+test("shop prices each quantity on the server", async ({ page }) => {
+  await isolate(page);
+  await page.goto(origin + `/games/mobile-legends/shop/${product.id}`);
+  const summary = page.getByRole("complementary", { name: "Purchase total" });
+  await expect(summary).toContainText("USD 1.70");
+  await page.getByLabel("Quantity").fill("5");
+  await expect(summary).toContainText("USD 8.50");
+  await expect(summary).toContainText("Discount (15%)");
+  await review(page, "shop");
+  // A slow re-price keeps the last price visible, dimmed, with a status.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByLabel("Quantity").fill("7");
+  await expect(summary.getByRole("status")).toHaveText("Updating price…");
+  await expect(
+    summary.locator('.shop-total[data-updating="true"]'),
+  ).toContainText("USD 8.50");
+  await page.screenshot({
+    path: ".cache/discounts/customer-shop-updating-1280.png",
+    fullPage: true,
+  });
+  await expect(summary).toContainText("USD 11.90");
+});
+
+test("account price and breakdown add up with the buyer commission", async ({
+  page,
+}) => {
+  await isolate(page);
+  await page.goto(origin + "/?view=account");
+  await expect(
+    page.getByRole("region", { name: "Account card price" }),
+  ).toContainText(
+    "Discounted price, USD 189.00Original price USD 210.0010% off",
+  );
+  await expect(page.getByLabel("Account price breakdown")).toContainText(
+    "Discount (10%)−USD 21.00",
+  );
+  await review(page, "account");
+});
+
+test("agreement and checkout read only the saved contract", async ({
+  page,
+}) => {
+  await isolate(page);
+  await page.goto(origin + "/?view=agreement");
+  await expect(page.getByText("Agreed price").first()).toBeVisible();
+  await expect(
+    page.locator(".payment-breakdown [data-kind=total]"),
+  ).toContainText("15% off");
+  await expect(page.locator(".payment-breakdown .ui-price-off")).toHaveCount(1);
+  await review(page, "agreement");
+});
+
+test("coupon outcomes explain which reduction was used", async ({ page }) => {
+  await isolate(page);
+  await page.goto(origin + "/?view=coupon");
+  await expect(
+    page.getByText(
+      "CLIMB20 gives a better price than the 15% discount, so we used the code.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/CLIMB5 wasn’t used/)).toBeVisible();
+  await review(page, "coupon");
+});
+
+test("an unaccepted quote is never called an agreed price", async ({
+  page,
+}) => {
+  await isolate(page);
+  await page.goto(origin + "/?view=quote");
+  await expect(page.getByText("Quoted price")).toBeVisible();
+  await expect(page.getByText("Agreed price")).toHaveCount(0);
+  await expect(page.getByText(/price you accepted/)).toHaveCount(0);
+  await review(page, "quote");
+});
+
+for (const seller of [
+  "",
+  "pending",
+  "live",
+  "live-pending",
+  "on-hold",
+  "expired",
+  "closed",
+  "rejected",
+]) {
+  test(`seller discount panel ${seller || "form"}`, async ({ page }) => {
+    await isolate(page, seller);
+    await page.goto(origin + "/?view=seller");
+    if (!seller) {
+      await page.getByRole("button", { name: "Request a discount" }).click();
+      await page.getByRole("button", { name: "10%" }).click();
+      await expect(page.getByText(preview.consent_text)).toBeVisible();
+    } else {
+      const labels: Record<string, string> = {
+        live: "Live",
+        "live-pending": "Live",
+        pending: "Waiting for review",
+        "on-hold": "On hold",
+        expired: "Expired",
+        closed: "Closed",
+        rejected: "Not approved",
+      };
+      await expect(
+        page.getByText(labels[seller] ?? "Waiting for review", { exact: true }),
+      ).toBeVisible();
+      if (["live", "live-pending"].includes(seller))
+        await expect(page.locator(".seller-discount-facts")).toContainText(
+          "Discounted price, USD 189.00",
+        );
+    }
+    await review(page, `seller-${seller || "form"}`);
+  });
+}
+
+test("reserved removal preserves a separate pending request and restores focus", async ({
+  page,
+}) => {
+  const unexpected = await isolate(page, "reserved");
+  await page.goto(origin + "/?view=seller");
+  const remove = page.getByRole("button", {
+    name: "Remove discount",
+    exact: true,
+  });
+  await expect(remove).toBeEnabled();
+  await remove.click();
+  const dialog = page.getByRole("dialog", { name: "Remove discount?" });
+  await expect(dialog.getByRole("heading")).toBeFocused();
+  await expect(dialog).toContainText(
+    "The current reservation keeps its agreed price and payout.",
+  );
+  await review(page, "seller-reserved-remove");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await dialog
+    .getByRole("button", { name: "Remove discount", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Current discount" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Request awaiting review" }),
+  ).toBeVisible();
+  expect(unexpected).toEqual([]);
+});
+
+test("seller preview failure keeps inputs and retries with fresh consent", async ({
+  page,
+}) => {
+  await isolate(page, "preview-error");
+  await page.goto(origin + "/?view=seller");
+  await page.getByRole("button", { name: "Request a discount" }).click();
+  await page.getByRole("button", { name: "10%" }).click();
+  await expect(
+    page.getByRole("button", { name: "Retry price preview" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Send for approval" }),
+  ).toBeDisabled();
+  await review(page, "seller-preview-error");
+  await page.getByRole("button", { name: "Retry price preview" }).click();
+  await expect(
+    page.getByRole("checkbox", { name: preview.consent_text }),
+  ).not.toBeChecked();
+  await expect(page.getByLabel("Discount", { exact: true })).toHaveValue("10");
+});
+
+test("positive cent savings remain visible below one percent", async ({
+  page,
+}) => {
+  await isolate(page);
+  await page.goto(origin + "/?view=tiny");
+  const small = page.getByRole("region", { name: "Small savings" });
+  await expect(small.getByText("<1% off", { exact: true })).toHaveCount(3);
+  await expect(
+    small.getByText("Discount (<1%)", { exact: true }),
+  ).toBeVisible();
+  await expect(small).toContainText("You save USD 0.01");
+  await expect(small).not.toContainText("0% off");
+  await review(page, "tiny-saving");
+});
+
+test("current immersive package and account cards keep real artwork and matching range endpoints", async ({
+  page,
+}) => {
+  const unexpected = await isolate(page);
+  await page.goto(origin + "/?view=cards");
+  const mixed = page
+    .getByRole("article")
+    .filter({ hasText: "Mixed option discounts" });
+  await expect(mixed).toHaveClass(/immersive-card/);
+  await expect(mixed.getByText("Lowest option").locator("..")).toContainText(
+    "USD 8.00Original price USD 20.00",
+  );
+  await expect(mixed.getByText("Highest option").locator("..")).toContainText(
+    "USD 9.00Original price USD 10.00",
+  );
+  for (const image of await page.locator(".immersive-media img").all())
+    await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      page
+        .locator(".immersive-media img")
+        .evaluateAll(
+          (images) =>
+            images.length > 0 &&
+            images.every(
+              (image) =>
+                image instanceof HTMLImageElement &&
+                image.complete &&
+                image.naturalWidth > 0,
+            ),
+        ),
+    )
+    .toBe(true);
+  await expect(page.getByText("From", { exact: true })).toHaveCount(0);
+  const account = page
+    .getByRole("article")
+    .filter({ hasText: "Mythical Glory · 132 heroes" });
+  await expect(account.locator(".ui-price-now")).toBeVisible();
+  await expect(account.locator(".ui-price-now")).toContainText("USD 189.00");
+  await expect(account.locator("s")).toBeVisible();
+  await expect(account.locator("s")).toContainText("USD 210.00");
+  await expect(account.getByText("10% off", { exact: true })).toBeVisible();
+  await review(page, "immersive-cards");
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const fallback = page
+    .locator(".account-card")
+    .filter({ has: page.locator(".account-image-placeholder") })
+    .first();
+  await fallback.scrollIntoViewIfNeeded();
+  await expect(fallback.locator(".ui-price-now")).toBeVisible();
+  await expect(fallback.getByText("10% off", { exact: true })).toBeVisible();
+  expect(
+    await fallback.evaluate((node) => {
+      const label = node.querySelector(
+        ".account-image-placeholder > span:not(.account-placeholder-icon)",
+      );
+      const copy = node.querySelector(".immersive-copy");
+      if (!label || !copy) return false;
+      const bottom = label.getBoundingClientRect().bottom;
+      return (
+        [...copy.children].every(
+          (child) => child.getBoundingClientRect().top >= bottom + 8,
+        ) && node.scrollHeight <= node.clientHeight + 2
+      );
+    }),
+  ).toBe(true);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await expectAccountTextFits(fallback);
+  await fallback.screenshot({
+    path: ".cache/discounts/customer-account-fallback-text200-390.png",
+  });
+  expect(unexpected).toEqual([]);
+});
+
+test("shop cards keep real artwork and no-From mixed option ranges", async ({
+  page,
+}) => {
+  const unexpected = await isolate(page);
+  await page.goto(origin + "/games/mobile-legends/shop");
+  const mixed = page
+    .getByRole("article")
+    .filter({ hasText: "Mixed region pass options" });
+  await expect(mixed).toHaveClass(/immersive-card/);
+  await expect(mixed.getByText("Lowest option").locator("..")).toContainText(
+    "USD 8.00Original price USD 20.00",
+  );
+  for (const image of await page.locator(".immersive-media img").all())
+    await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      page
+        .locator(".immersive-media img")
+        .evaluateAll(
+          (images) =>
+            images.length > 0 &&
+            images.every(
+              (image) =>
+                image instanceof HTMLImageElement &&
+                image.complete &&
+                image.naturalWidth > 0,
+            ),
+        ),
+    )
+    .toBe(true);
+  await expect(page.getByText("From", { exact: true })).toHaveCount(0);
+  await review(page, "immersive-shop");
+  expect(unexpected).toEqual([]);
+});
+
+test("accepted order list shows the saved original and accepted price", async ({
+  page,
+}) => {
+  const unexpected = await isolate(page);
+  await page.goto(origin + "/?view=orders");
+  const price = page.locator(".order-list-price");
+  await expect(price).toContainText("USD 63.75");
+  await expect(price.locator("s")).toHaveText("Original price USD 75.00");
+  await expect(price.getByText("15% off", { exact: true })).toHaveCount(1);
+  await review(page, "accepted-list");
+  expect(unexpected).toEqual([]);
+});
+
+test("seller request reflows at 200 percent text on mobile", async ({
+  page,
+}) => {
+  const unexpected = await isolate(page);
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await page.goto(origin + "/?view=seller");
+  await page.getByRole("button", { name: "Request a discount" }).click();
+  await page.getByRole("button", { name: "10%" }).click();
+  await expect(
+    page.getByRole("checkbox", { name: preview.consent_text }),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const consent = page.getByRole("checkbox", { name: preview.consent_text });
+  await expect(consent).not.toBeChecked();
+  await consent.check();
+  await expect(
+    page.getByRole("button", { name: "Send for approval" }),
+  ).toBeEnabled();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: ".cache/discounts/customer-seller-text200-390.png",
+    fullPage: true,
+  });
+  expect(unexpected).toEqual([]);
+});
+
+test("discounted immersive artwork retains reduced-motion behavior", async ({
+  page,
+}) => {
+  const unexpected = await isolate(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(origin + "/?view=cards");
+  const card = page
+    .getByRole("article")
+    .filter({ hasText: "Mixed option discounts" });
+  const image = card.locator(".immersive-media img").first();
+  await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      image.evaluate(
+        (node) =>
+          node instanceof HTMLImageElement &&
+          node.complete &&
+          node.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  await card.scrollIntoViewIfNeeded();
+  const bounds = await image.boundingBox();
+  await card.hover();
+  expect(await image.evaluate((node) => getComputedStyle(node).transform)).toBe(
+    "none",
+  );
+  expect(await image.boundingBox()).toEqual(bounds);
+  expect(
+    await image.evaluate((node) =>
+      node.getAnimations().every((animation) => {
+        const effect = animation.effect;
+        return (
+          !(effect instanceof KeyframeEffect) ||
+          effect
+            .getKeyframes()
+            .every(
+              (frame) => !("transform" in frame) || frame.transform === "none",
+            )
+        );
+      }),
+    ),
+  ).toBe(true);
+  expect(
+    await card.evaluate((node) => getComputedStyle(node).transitionDuration),
+  ).toBe("0s");
+  await expect(card.getByText("60% off", { exact: true })).toBeVisible();
+  await page.screenshot({
+    path: ".cache/discounts/customer-immersive-reduced-motion-1440.png",
+    fullPage: true,
+  });
+  expect(unexpected).toEqual([]);
+});

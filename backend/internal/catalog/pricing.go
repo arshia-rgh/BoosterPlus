@@ -6,6 +6,8 @@ import (
 	"math/big"
 	"slices"
 	"time"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 // PricePlan is immutable with its form release. Amounts are exact minor-unit
@@ -60,7 +62,15 @@ type PriceLine struct {
 
 // Estimate never authorizes a payment. A later accepted administrator quote does.
 type Estimate struct {
-	Discount      *Discount `json:"discount,omitempty"`
+	Discount *Discount `json:"discount,omitempty"`
+	// Sale is the automatic discount; never combined with a coupon Discount.
+	Sale *discounts.Public `json:"sale,omitempty"`
+	// OriginalMinor is the pre-discount total when Sale is present.
+	OriginalMinor string `json:"original_minor,omitempty"`
+	// CouponOutcome is "applied" or "discount_better" after a coupon check.
+	CouponOutcome string `json:"coupon_outcome,omitempty"`
+	// DiscountLock is the discount kept for quotes on a custom request.
+	DiscountLock  *DiscountLock `json:"discount_lock,omitempty"`
 	exactSubtotal *big.Rat
 	ReleaseID     string      `json:"release_id"`
 	Version       int         `json:"version"`

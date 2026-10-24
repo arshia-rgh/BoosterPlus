@@ -3,12 +3,14 @@ package shop
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
@@ -125,7 +127,16 @@ func (s *Store) ReserveSupplier(ctx context.Context, p *identity.Principal, slug
 		if e != nil {
 			return e
 		}
-		commercial, e := snapshot(orders.Commercial{Revision: product.Version, Currency: "USD", SubtotalMinor: quote.AmountMinor, AmountMinor: quote.AmountMinor, Lines: []catalog.PriceLine{}, Scope: product.Definition.Title, Reason: product.Definition.Policy.DeliveryTerms, DeliveryMinHours: product.Definition.Policy.DeliveryMinHours, DeliveryMaxHours: product.Definition.Policy.DeliveryMaxHours, DeliveryBasis: supplierDeliveryBasis(product.Definition), ExpiresAt: expires, TermsVersion: terms})
+		adjustment, e := quoteAdjustment(quote)
+		if e != nil {
+			return e
+		}
+		subtotal, lines := quote.AmountMinor, []catalog.PriceLine{}
+		if adjustment != nil {
+			subtotal = adjustment.OriginalMinor
+			lines = []catalog.PriceLine{{Key: "item", Label: product.Definition.Title, AmountMinor: subtotal}, {Key: "discount", Label: discounts.LineLabel(adjustment.PercentOff), AmountMinor: "-" + adjustment.AmountOffMinor}}
+		}
+		commercial, e := snapshot(orders.Commercial{Revision: product.Version, Currency: "USD", SubtotalMinor: subtotal, AmountMinor: quote.AmountMinor, PriceAdjustment: adjustment, Lines: lines, Scope: product.Definition.Title, Reason: product.Definition.Policy.DeliveryTerms, DeliveryMinHours: product.Definition.Policy.DeliveryMinHours, DeliveryMaxHours: product.Definition.Policy.DeliveryMaxHours, DeliveryBasis: supplierDeliveryBasis(product.Definition), ExpiresAt: expires, TermsVersion: terms})
 		if e != nil {
 			return e
 		}
@@ -188,4 +199,27 @@ func supplierInputIssues(fields []suppliers.Field, values map[string]string) []I
 		issues = append(issues, Issue{"recipient", "Delivery details exceed the supported size. Shorten them and try again."})
 	}
 	return issues
+}
+
+// quoteAdjustment reads the discount captured with a supplier quote and
+// verifies it reconciles exactly with the quoted amount.
+func quoteAdjustment(quote *ent.SupplierQuote) (*discounts.Adjustment, error) {
+	if len(quote.Discount) == 0 {
+		return nil, nil
+	}
+	raw, err := json.Marshal(quote.Discount)
+	if err != nil {
+		return nil, err
+	}
+	var adjustment discounts.Adjustment
+	if err = json.Unmarshal(raw, &adjustment); err != nil {
+		return nil, ErrConflict
+	}
+	original, e1 := strconv.ParseInt(adjustment.OriginalMinor, 10, 64)
+	off, e2 := strconv.ParseInt(adjustment.AmountOffMinor, 10, 64)
+	final, e3 := strconv.ParseInt(quote.AmountMinor, 10, 64)
+	if e1 != nil || e2 != nil || e3 != nil || off < 1 || original-off != final {
+		return nil, ErrConflict
+	}
+	return &adjustment, nil
 }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout and history</title>
+<link rel="stylesheet" href="mock.css"></head>
+<body>
+<header class="store-header"><span class="brand">PLAY<span>ORA</span></span><span class="quiet">My account</span></header>
+<main class="store" style="max-width:980px">
+
+<span class="mock-label">F · Checkout (HOSTED177 baseline) — Review payment</span>
+<section class="catalog-section">
+  <h2 style="font-size:1.4rem">Payment</h2>
+  <fieldset>
+    <legend>Review payment</legend>
+    <dl class="price-lines" aria-label="Agreed price">
+      <div><dt>Price</dt><dd>USD 75.00</dd></div>
+      <div class="discount-line"><dt>Discount (15%)</dt><dd>−USD 11.25</dd></div>
+      <div class="total-line"><dt>Agreed price</dt><dd>USD 63.75</dd></div>
+    </dl>
+    <p class="quiet" style="margin-top:.75rem">You saved USD 11.25. Choose your coin and network on the secure payment page.</p>
+    <dl style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0">
+      <div><dt class="quiet">Processing fees</dt><dd style="margin:0">Paid by PLAYORA</dd></div>
+      <div><dt class="quiet">PLAYORA checkout window</dt><dd style="margin:0">60 minutes</dd></div>
+    </dl>
+    <label class="check"><input type="checkbox" checked> I accept the payment terms for this order.</label>
+    <div class="form-actions"><button class="ui-button">Go to payment</button></div>
+  </fieldset>
+</section>
+
+
+<span class="mock-label">F2 · Coupon field when a discount is running (codes don’t combine; lower total wins)</span>
+<div class="two-col">
+  <section class="summary-panel">
+    <h3 style="font-size:1rem">Discount is better</h3>
+    <div class="ui-field" style="margin-bottom:.5rem">
+      <label for="c1">Coupon code <span class="quiet">(optional)</span></label>
+      <input id="c1" value="CLIMB5" aria-describedby="c1-n">
+      <p class="hint" id="c1-n" role="status"><strong style="color:var(--offer-soft-text)">Your 15% discount is a better price, so CLIMB5 wasn’t used.</strong> You can keep the code for another order.</p>
+    </div>
+    <dl class="price-lines">
+      <div><dt>Subtotal</dt><dd>USD 75.00</dd></div>
+      <div class="discount-line"><dt>Discount (15%)</dt><dd>−USD 11.25</dd></div>
+      <div class="total-line"><dt>Estimated price</dt><dd>USD 63.75</dd></div>
+    </dl>
+  </section>
+  <section class="summary-panel">
+    <h3 style="font-size:1rem">Coupon is better</h3>
+    <div class="ui-field" style="margin-bottom:.5rem">
+      <label for="c2">Coupon code <span class="quiet">(optional)</span></label>
+      <input id="c2" value="CLIMB20" aria-describedby="c2-n">
+      <p class="hint" id="c2-n" role="status"><strong style="color:var(--offer-soft-text)">CLIMB20 gives a better price than the 15% discount, so we used the code.</strong></p>
+    </div>
+    <dl class="price-lines">
+      <div><dt>Subtotal</dt><dd>USD 75.00</dd></div>
+      <div class="discount-line"><dt>Coupon CLIMB20</dt><dd>−USD 15.00</dd></div>
+      <div class="total-line"><dt>Estimated price</dt><dd>USD 60.00</dd></div>
+    </dl>
+  </section>
+</div>
+<p class="quiet">Hint under the empty field while a discount runs: “Codes don’t combine with discounts. We use whichever gives the lower price.”</p>
+
+<span class="mock-label">G · Order list rows (customer history)</span>
+<section class="catalog-section">
+  <div class="table-region desktop-table">
+  <table>
+    <thead><tr><th>Order</th><th>Status</th><th>Accepted price</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><strong>Rank boost · Epic → Legend</strong><small>#2a05e2ff · 23 Oct</small></td><td><span class="ui-status-badge" data-tone="info">Awaiting payment</span></td>
+        <td><p class="price" data-size="inline"><span class="price-now">USD 63.75</span><span class="price-off">15% off</span></p></td><td><a href="#">Open order</a></td></tr>
+      <tr><td><strong>Weekly Diamond Pass × 5</strong><small>#9c1d0b44 · 20 Oct</small></td><td><span class="ui-status-badge" data-tone="positive">Delivered</span></td>
+        <td><p class="price" data-size="inline"><span class="price-now">USD 8.50</span><span class="price-off">15% off</span></p></td><td><a href="#">Open order</a></td></tr>
+      <tr><td><strong>Mythic Placement · Solo</strong><small>#71fe02aa · 2 Oct</small></td><td><span class="ui-status-badge" data-tone="positive">Completed</span></td>
+        <td><p class="price" data-size="inline"><span class="price-now">USD 45.00</span></p></td><td><a href="#">Open order</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="mobile-cards">
+    <div class="disc-card"><div class="row"><strong>Rank boost · Epic → Legend</strong><span class="ui-status-badge" data-tone="info">Awaiting payment</span></div>
+      <p class="price" data-size="inline"><span class="price-now">USD 63.75</span><span class="price-off">15% off</span></p><small class="quiet">#2a05e2ff · 23 Oct</small><a href="#">Open order</a></div>
+    <div class="disc-card"><div class="row"><strong>Weekly Diamond Pass × 5</strong><span class="ui-status-badge" data-tone="positive">Delivered</span></div>
+      <p class="price" data-size="inline"><span class="price-now">USD 8.50</span><span class="price-off">15% off</span></p><small class="quiet">#9c1d0b44 · 20 Oct</small><a href="#">Open order</a></div>
+  </div>
+  <p class="quiet">History shows the accepted total only, with a “% off” tag when the accepted agreement contained a discount. No struck price in lists — the full breakdown lives in the order.</p>
+</section>
+
+<span class="mock-label">H · Order agreement / receipt (accepted contract, read-only)</span>
+<section class="catalog-section">
+  <h3>Agreed price</h3>
+  <dl class="price-lines">
+    <div><dt>Epic → Legend (3 tiers)</dt><dd>USD 55.00</dd></div>
+    <div><dt>Hero count: 2</dt><dd>USD 10.00</dd></div>
+    <div><dt>Delivery in 48 hours</dt><dd>USD 10.00</dd></div>
+    <div><dt>Subtotal</dt><dd>USD 75.00</dd></div>
+    <div class="discount-line"><dt>Discount (15%)</dt><dd>−USD 11.25</dd></div>
+    <div class="total-line"><dt>Agreed price</dt><dd>USD 63.75</dd></div>
+  </dl>
+  <p class="quiet" style="margin-top:.75rem">This is the price you accepted on 23 Oct. Later price or discount changes don’t affect it.</p>
+</section>
+</main></body></html>

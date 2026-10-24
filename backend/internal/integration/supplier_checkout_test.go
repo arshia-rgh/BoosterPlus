@@ -56,6 +56,10 @@ func nexusCheckoutFixture(t *testing.T, codes bool) checkoutFixture {
 	return nexusCheckoutFixtureWithSetup(t, codes, nil)
 }
 func nexusCheckoutFixtureWithSetup(t *testing.T, codes bool, setup func(*paymentFixture)) checkoutFixture {
+	return nexusCheckoutFixtureWithProduct(t, codes, setup, nil)
+}
+
+func nexusCheckoutFixtureWithProduct(t *testing.T, codes bool, setup func(*paymentFixture), configure func(*suppliers.Product)) checkoutFixture {
 	t.Helper()
 	f, store, _, _ := shopPurchaseFixture(t)
 	if setup != nil {
@@ -72,6 +76,9 @@ func nexusCheckoutFixtureWithSetup(t *testing.T, codes bool, setup func(*payment
 		product.Kind = "cdkey"
 		method = "code"
 		product.Offers[0].Fields = []suppliers.Field{}
+	}
+	if configure != nil {
+		configure(product)
 	}
 	run, err := library.RequestImport(ctx, f.base.admin, suppliers.NexusSandbox, uuid.NewString())
 	if err != nil {

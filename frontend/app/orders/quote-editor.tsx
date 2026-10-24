@@ -288,6 +288,16 @@ export default function QuoteEditor({
             Optional line items must sum exactly to the pre-discount total.
             Coupon eligibility is calculated by the server.
           </p>
+          {detail.estimate.discount_lock && (
+            <p className="quiet">
+              Order discount: {detail.estimate.discount_lock.percent}% (kept
+              from the request until{" "}
+              {new Date(
+                detail.estimate.discount_lock.until,
+              ).toLocaleDateString()}
+              ). The server applies it, or a larger live discount, to the quote.
+            </p>
+          )}
           {lines.map((line, index) => (
             <fieldset key={line.key}>
               <legend>Line {index + 1}</legend>
@@ -364,10 +374,10 @@ export default function QuoteEditor({
                   Compare with current quote · revision{" "}
                   {detail.quote.data.revision}
                 </summary>
-                <Agreement data={detail.quote.data} />
+                <Agreement data={detail.quote.data} staff />
               </details>
             )}
-            <Agreement data={review.preview.data} />
+            <Agreement data={review.preview.data} staff />
             {stale && (
               <p role="alert">
                 This order changed. Preview again before issuing; your edited

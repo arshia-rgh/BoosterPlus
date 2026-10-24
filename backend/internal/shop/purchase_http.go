@@ -3,6 +3,7 @@ package shop
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
@@ -64,6 +65,17 @@ func (s *Store) registerPurchase(mux *http.ServeMux) {
 	})))
 	mux.HandleFunc("GET /api/v1/games/{slug}/shop/{id}", s.auth.Protect("", shopProblem(func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
 		out, err := s.Published(r.Context(), r.PathValue("slug"), r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		return write(w, http.StatusOK, out)
+	})))
+	mux.HandleFunc("GET /api/v1/games/{slug}/shop/{id}/price", s.auth.ProtectRate("", "shop-price", 120, time.Minute, shopProblem(func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
+		quantity, err := strconv.Atoi(r.URL.Query().Get("quantity"))
+		if err != nil || quantity < 1 || quantity > 100 || !keyPattern.MatchString(r.URL.Query().Get("variant")) {
+			return ErrInvalid
+		}
+		out, err := s.Price(r.Context(), r.PathValue("slug"), r.PathValue("id"), r.URL.Query().Get("variant"), quantity)
 		if err != nil {
 			return err
 		}

@@ -1,3 +1,4 @@
+import { DiscountedPrice } from "../ui/price";
 import { PublishedPrice } from "./published-price";
 import {
   useCallback,
@@ -8,7 +9,6 @@ import {
 } from "react";
 import { Link, useBlocker, useNavigate } from "../portal-router";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
-import { minorDisplay } from "../catalog/dynamic-form";
 import { APIError, post, sessionSchema } from "../identity/api";
 import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
@@ -462,9 +462,18 @@ export function SupplierPurchase({
                 {productDeliveryLabel(product.definition)} ·{" "}
                 {product.definition.variants[0]?.region}
               </p>
-              <p className="shop-review-total">
-                Total: <strong>USD {minorDisplay(quote.amount_minor)}</strong>
-              </p>
+              <div className="shop-review-total">
+                <span className="quiet">Total</span>
+                <DiscountedPrice
+                  size="summary"
+                  price={{
+                    currency: quote.currency,
+                    amount_minor: quote.amount_minor,
+                    original_minor: quote.original_minor,
+                    discount: quote.discount,
+                  }}
+                />
+              </div>
               {!pending && (
                 <p>
                   {expired

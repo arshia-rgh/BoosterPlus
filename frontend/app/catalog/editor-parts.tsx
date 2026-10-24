@@ -1,4 +1,5 @@
 import ArtworkUpload from "../artwork/upload";
+import { DiscountRow } from "../discounts/discount-row";
 import MoneyInput from "./money-input";
 import PackageScopeEditor from "./package-scope";
 import DeliveryRequestEditor from "./delivery-request-editor";
@@ -905,9 +906,12 @@ export function ServicesEditor({
 export function PackagesEditor({
   config,
   change,
+  gameID = "",
 }: {
   config: Configuration;
   change: (packages: Package[]) => void;
+  /** Saved game identity; package discounts bind to game and package key. */
+  gameID?: string;
 }) {
   const update = (index: number, patch: Partial<Package>) => {
     change(
@@ -993,6 +997,11 @@ export function PackagesEditor({
             change={(asset_source) => {
               update(i, { asset_source });
             }}
+          />
+          <DiscountRow
+            kind="package"
+            itemRef={gameID && pack.key ? `${gameID}/${pack.key}` : ""}
+            label="the catalog editor"
           />
           {pack.variants.map((variant, j) => {
             const fields =

@@ -41,6 +41,15 @@ export function actionLabel(path: string, body?: unknown) {
     typeof body === "object" && body !== null && "action" in body
       ? body.action
       : null;
+  if (path.startsWith("/admin/discounts")) return "Change discounted prices";
+  if (path.startsWith("/admin/seller-discounts/"))
+    return path.endsWith("/approve")
+      ? "Approve this seller discount"
+      : "Reject this seller discount";
+  if (/^\/submissions\/[^/]+\/discount$/.test(path))
+    return "Send your discount for review";
+  if (/^\/seller-discounts\/[^/]+\/remove$/.test(path))
+    return "Remove your discount";
   if (path.startsWith("/admin/finance/") && path.endsWith("/reconcile"))
     return "Check this payment with the provider";
   if (path.endsWith("/finance/policy"))

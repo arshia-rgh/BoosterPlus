@@ -2,12 +2,14 @@ package catalog
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/coupon"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponclaim"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 // CouponOffer contains server-resolved business facts, never a public request's
@@ -19,6 +21,22 @@ type CouponOffer struct{ Slug, Service, Package, Currency, SubtotalMinor string 
 // Reserve the returned version in the same transaction after comparing the exact
 // result to what the customer accepted. Checks alone do not create an entitlement.
 func ContractDiscount(ctx context.Context, tx *ent.Tx, userID, code string, offer CouponOffer, now time.Time) (*Discount, string, error) {
+	return contractDiscountWithFloor(ctx, tx, userID, code, offer, now, discounts.MinimumTotal)
+}
+
+// ContractDiscountForIssuedQuote honours the legacy floor only for a stored
+// issued quote below the new minimum. New quote creation never uses this path.
+// Eligibility, availability and claim limits are still checked, and callers
+// must compare both the saved total and the complete versioned coupon result.
+func ContractDiscountForIssuedQuote(ctx context.Context, tx *ent.Tx, userID, code string, offer CouponOffer, now time.Time, issuedAmount string) (*Discount, string, error) {
+	floor := int64(discounts.MinimumTotal)
+	if amount, err := strconv.ParseInt(issuedAmount, 10, 64); err == nil && amount > 0 && amount < floor {
+		floor = 1
+	}
+	return contractDiscountWithFloor(ctx, tx, userID, code, offer, now, floor)
+}
+
+func contractDiscountWithFloor(ctx context.Context, tx *ent.Tx, userID, code string, offer CouponOffer, now time.Time, floor int64) (*Discount, string, error) {
 	if code == "" {
 		return nil, offer.SubtotalMinor, nil
 	}
@@ -44,7 +62,7 @@ func ContractDiscount(ctx context.Context, tx *ent.Tx, userID, code string, offe
 	if !ok {
 		return invalid()
 	}
-	total, ok := couponAmount(c, subtotal, offer.Currency, offer.Slug, offer.Service, offer.Package, "boosting", now)
+	total, ok := couponAmountWithFloor(c, subtotal, offer.Currency, offer.Slug, offer.Service, offer.Package, "boosting", now, floor)
 	if !ok {
 		return invalid()
 	}

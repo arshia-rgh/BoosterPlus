@@ -1,6 +1,6 @@
+import { CurrencyAmount, DiscountedPrice } from "../ui/price";
 import { useId, type ReactNode } from "react";
 import { Link } from "../portal-router";
-import { minorDisplay } from "../catalog/dynamic-form";
 import { BuyerBreakdown } from "./commission-fields";
 import AccountGallery, {
   AccountImage,
@@ -36,13 +36,23 @@ export function AccountFacts({ listing }: { listing: PublicListing }) {
 
 export function AccountPrice({ listing }: { listing: PublicListing }) {
   const p = listing.product;
+  if (listing.price?.discount)
+    return (
+      <div className="account-total">
+        <span className="account-price-label">Total price</span>
+        <DiscountedPrice price={listing.price} size="card" tone="champagne" />
+        {p.commission && <small>Includes 5% buyer commission</small>}
+      </div>
+    );
   return (
     <div className="account-total">
-      <span>Total price</span>
+      <span className="account-price-label">Total price</span>
       <strong>
-        {/^[1-9][0-9]{0,11}$/.test(p.amount_minor)
-          ? `${p.currency} ${minorDisplay(p.amount_minor)}`
-          : "Price awaiting review"}
+        {/^[1-9][0-9]{0,11}$/.test(p.amount_minor) ? (
+          <CurrencyAmount currency={p.currency} amount={p.amount_minor} />
+        ) : (
+          "Price awaiting review"
+        )}
       </strong>
       {p.commission && <small>Includes 5% buyer commission</small>}
     </div>
@@ -240,7 +250,10 @@ export function ProductTerms({
           <AccountFacts listing={listing} />
           <AccountPrice listing={listing} />
           {listing.product.commission && (
-            <BuyerBreakdown price={listing.product.commission} />
+            <BuyerBreakdown
+              price={listing.product.commission}
+              listing={listing}
+            />
           )}
         </div>
         <div className="account-detail-media">

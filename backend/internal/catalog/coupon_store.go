@@ -11,6 +11,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/coupon"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponclaim"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponrevision"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -307,6 +308,23 @@ func (s *Store) CheckCoupon(ctx context.Context, p *identity.Principal, slug str
 	}
 	before := rounded(result.exactSubtotal)
 	after := rounded(total)
+	// Codes never combine with automatic discounts: the lower total wins and an
+	// unused code is not consumed.
+	set, err := discounts.Load(ctx, s.client, now)
+	if err != nil {
+		return Estimate{}, err
+	}
+	original, _ := result.SubtotalMinor()
+	sale := SaleOutcome(set, release.GameID, input.Service, original, nil)
+	if input.Package != "" {
+		sale = set.Best(discounts.Line{Target: PackageTarget(release.GameID, input.Package), Original: original}, "")
+	}
+	if sale != nil && after.IsInt64() && sale.Outcome.FinalMinor <= after.Int64() {
+		result.ApplySale(sale)
+		result.CouponOutcome = "discount_better"
+		return result, nil
+	}
+	result.CouponOutcome = "applied"
 	discount := before.Sub(before, after).String()
 	result.Discount = &Discount{row.ID, row.Version, policy.Code, discount, true}
 	result.AmountMinor = after.String()

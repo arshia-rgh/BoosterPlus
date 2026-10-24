@@ -50,6 +50,8 @@ type AccountListing struct {
 	PublicCurrency string `json:"public_currency,omitempty"`
 	// PublicAmountMinor holds the value of the "public_amount_minor" field.
 	PublicAmountMinor int64 `json:"public_amount_minor,omitempty"`
+	// BrowseAmountMinor holds the value of the "browse_amount_minor" field.
+	BrowseAmountMinor *int64 `json:"browse_amount_minor,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -64,7 +66,7 @@ func (*AccountListing) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case accountlisting.FieldDraft:
 			values[i] = new([]byte)
-		case accountlisting.FieldVersion, accountlisting.FieldPublicAmountMinor:
+		case accountlisting.FieldVersion, accountlisting.FieldPublicAmountMinor, accountlisting.FieldBrowseAmountMinor:
 			values[i] = new(sql.NullInt64)
 		case accountlisting.FieldID, accountlisting.FieldSubmissionID, accountlisting.FieldOfferID, accountlisting.FieldSellerID, accountlisting.FieldOrigin, accountlisting.FieldGameID, accountlisting.FieldGameName, accountlisting.FieldSlug, accountlisting.FieldState, accountlisting.FieldCurrentRelease, accountlisting.FieldPublicTitle, accountlisting.FieldPublicRegion, accountlisting.FieldPublicRank, accountlisting.FieldPublicCurrency:
 			values[i] = new(sql.NullString)
@@ -192,6 +194,13 @@ func (_m *AccountListing) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.PublicAmountMinor = value.Int64
 			}
+		case accountlisting.FieldBrowseAmountMinor:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field browse_amount_minor", values[i])
+			} else if value.Valid {
+				_m.BrowseAmountMinor = new(int64)
+				*_m.BrowseAmountMinor = value.Int64
+			}
 		case accountlisting.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -293,6 +302,11 @@ func (_m *AccountListing) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("public_amount_minor=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PublicAmountMinor))
+	builder.WriteString(", ")
+	if v := _m.BrowseAmountMinor; v != nil {
+		builder.WriteString("browse_amount_minor=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
