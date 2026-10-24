@@ -1,6 +1,6 @@
 # Managing PLAYORA discounts
 
-This guide describes the DISCOUNT190 implementation. It does not mean the release has been deployed or that any offer has been published.
+DISCOUNT190 is deployed as release `1316a4b` (24 October 2026). No offer was automatically published; staff choose when to start each discount.
 
 ## Staff offers
 
@@ -30,4 +30,4 @@ Requests expire after 72 hours of reviewable time. Time while the account is res
 
 ## Release and recovery
 
-Migration 51 adds discount records and price snapshots. The command-line rollback guard refuses a downgrade once captured discount evidence, approved seller discounts or protected quote/request promises exist. The prior application is not qualified to run against schema 51. Production activation needs the owner's exact release recovery approval after qualification and preflight; no off-host backup is currently qualified.
+Migration 51 adds discount records and price snapshots. The command-line rollback guard refuses a downgrade once captured discount evidence, approved seller discounts or protected quote/request promises exist. The prior application is not qualified to run against schema 51. The owner approved this exact release after qualification and preflight. No off-host backup is currently qualified; future releases still require their own recovery decision.
