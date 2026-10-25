@@ -198,19 +198,11 @@ func (s *Store) Browse(ctx context.Context, input BrowseInput) (PublicPage, erro
 	if err != nil {
 		return out, err
 	}
-	for _, row := range rows {
-		allowed, e := s.visibleSupplier(ctx, row)
-		if e != nil {
-			return PublicPage{}, e
-		}
-		if !allowed {
-			continue
-		}
-		product, e := publicProduct(ctx, s.client, row, g)
-		if e != nil {
-			return PublicPage{}, e
-		}
-		product.SupplierAvailable = product.SupplierAvailable && s.supplierBuying(ctx, row)
+	products, err := s.publicProducts(ctx, rows, g)
+	if err != nil {
+		return PublicPage{}, err
+	}
+	for _, product := range products {
 		out.Items = append(out.Items, withPrices(set, floors[product.ReleaseID], product))
 	}
 	return out, nil

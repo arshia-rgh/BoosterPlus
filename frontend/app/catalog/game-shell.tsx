@@ -144,6 +144,7 @@ export function GameShell({
             className="game-stage-art"
             source={source}
             placement="hero"
+            fetchPriority="high"
             alt={release.configuration.asset_alt}
             width="1440"
             height="720"

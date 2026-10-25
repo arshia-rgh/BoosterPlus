@@ -191,6 +191,12 @@ func (s *Store) Upload(ctx context.Context, p *identity.Principal, id, kind, pur
 
 // Content rechecks access after storage I/O; draft/private source bytes never leak.
 func (s *Store) Content(ctx context.Context, p *identity.Principal, id, name string, admin bool) ([]byte, Variant, error) {
+	return s.content(ctx, p, id, name, admin, "")
+}
+
+// content can reuse a browser's verified immutable bytes, but only after fresh
+// readiness and current publication or staff-access checks on every request.
+func (s *Store) content(ctx context.Context, p *identity.Principal, id, name string, admin bool, etag string) ([]byte, Variant, error) {
 	if parsed, e := uuid.Parse(id); e != nil || parsed.String() != id {
 		return nil, Variant{}, media.ErrInvalid
 	}
@@ -218,6 +224,9 @@ func (s *Store) Content(ctx context.Context, p *identity.Principal, id, name str
 	}
 	if e = access(); e != nil {
 		return nil, v, e
+	}
+	if etag == `"`+v.Checksum+`"` {
+		return nil, v, nil
 	}
 	data, e := s.objects.Get(ctx, "artwork/"+id+"/"+name)
 	if e != nil {

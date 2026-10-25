@@ -321,6 +321,13 @@ app.use(
     {
       index: false,
       dotfiles: "deny",
+      setHeaders(res, path) {
+        // Bundled public media has no user data. Revalidate its existing ETag
+        // instead of downloading it again; filenames may be reused by a release,
+        // so only the fingerprinted /assets namespace gets immutable caching.
+        if (/\.(?:avif|gif|ico|jpe?g|png|svg|webp|woff2)$/i.test(path))
+          res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+      },
     },
   ),
 );

@@ -5,9 +5,12 @@ import { instantDeliveryNames, productDeliveryLabel } from "./delivery-method";
 import { Loading } from "../ui/loading";
 import "../catalog/service-tiles.css";
 import ShopArtwork from "./artwork";
-import { useEffect, useState, useRef } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
+import type { ShopSeed } from "./loaders.server";
 import {
   Link,
+  Await,
+  useNavigation,
   useLoaderData,
   useLocation,
   useNavigate,
@@ -42,14 +45,16 @@ import "./shop.css";
 import "../ui/immersive-card.css";
 
 export function GameShop({ detail = false }: { detail?: boolean }) {
-  const release = useLoaderData<Release>();
+  const release = useLoaderData<
+    Release & { initialShop?: Promise<ShopSeed | null> }
+  >();
   return (
     <section className="game-panel">
       {serviceAvailable(release, "shop") ? (
         detail ? (
           <ShopProduct slug={release.slug} />
         ) : (
-          <ShopBrowse slug={release.slug} />
+          <ShopBrowse slug={release.slug} initialShop={release.initialShop} />
         )
       ) : (
         <>
@@ -65,20 +70,23 @@ const shopFiltersSchema = z.object({
   categories: z.array(z.string()),
 });
 
-function ShopBrowse({ slug }: { slug: string }) {
+function ShopBrowse({
+  slug,
+  initialShop,
+}: {
+  slug: string;
+  initialShop?: Promise<ShopSeed | null> | undefined;
+}) {
   const [params, setParams] = useSearchParams();
+  const navigation = useNavigation();
   const facets = useResource(`/games/${slug}/shop/filters`, shopFiltersSchema);
-  const resource = useResource(
-    `/games/${slug}/shop?${params.toString()}`,
-    publicPageSchema,
-  );
   const filterValues = Object.fromEntries(
     ["q", "region", "category", "method", "sort"].map((key) => [
       key,
       params.get(key) ?? (key === "sort" ? "diamonds_asc" : ""),
     ]),
   );
-  const { q: query, region, category, method } = filterValues;
+  const { region, category } = filterValues;
   return (
     <>
       <p className="eyebrow">Game shop</p>
@@ -153,6 +161,52 @@ function ShopBrowse({ slug }: { slug: string }) {
       {!!facets.error && (
         <Action onClick={facets.reload}>Retry filter options</Action>
       )}
+      {navigation.state !== "idle" &&
+        navigation.location.pathname === `/games/${slug}/shop` && (
+          <p role="status">Updating products…</p>
+        )}
+      {initialShop ? (
+        <Suspense
+          key={`${slug}?${params.toString()}`}
+          fallback={<p role="status">Loading available products…</p>}
+        >
+          <Await
+            resolve={initialShop}
+            errorElement={<ShopResults slug={slug} />}
+          >
+            {(initial: ShopSeed | null) => (
+              <ShopResults slug={slug} initial={initial} />
+            )}
+          </Await>
+        </Suspense>
+      ) : (
+        <ShopResults slug={slug} />
+      )}
+    </>
+  );
+}
+
+function ShopResults({
+  slug,
+  initial,
+}: {
+  slug: string;
+  initial?: ShopSeed | null;
+}) {
+  const [params] = useSearchParams();
+  const resource = useResource(
+    `/games/${slug}/shop?${params.toString()}`,
+    publicPageSchema,
+    initial,
+  );
+  const [query, region, category, method] = [
+    "q",
+    "region",
+    "category",
+    "method",
+  ].map((key) => params.get(key));
+  return (
+    <>
       <ErrorNotice error={resource.error} />
       {resource.error && <Action onClick={resource.reload}>Retry shop</Action>}
       {resource.loading ? (
@@ -175,7 +229,7 @@ function ShopBrowse({ slug }: { slug: string }) {
               </div>
             ) : (
               <div className="shop-grid service-tiles">
-                {resource.data.items.map((p) => (
+                {resource.data.items.map((p, index) => (
                   <article key={p.id} className="shop-card immersive-card">
                     <div className="immersive-media">
                       <ShopArtwork
@@ -185,7 +239,7 @@ function ShopBrowse({ slug }: { slug: string }) {
                           .filter((v) => v.enabled)
                           .map((v) => v.region)}
                         alt={p.definition.asset_alt}
-                        lazy
+                        lazy={index >= 3}
                       />
                     </div>
                     <div className="immersive-copy">

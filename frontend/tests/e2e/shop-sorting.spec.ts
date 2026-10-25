@@ -25,6 +25,62 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await server.close();
 });
+test("streamed products keep controls visible and avoid a second hydration request", async ({
+  page,
+}, info) => {
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto(origin + "/games/example/shop?stream=1&q=loading", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("heading", { name: "Choose your next upgrade." }),
+    ).toBeVisible();
+    await expect(page.getByText("Loading available products…")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
+    await expect(page.locator(".shop-card")).toHaveCount(3);
+    await expect(page.locator("body")).toHaveAttribute("data-shop-reads", "1");
+    await expect(
+      page.locator(".shop-card .shop-artwork img").first(),
+    ).toHaveAttribute("loading", "eager");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`stream-${String(width)}.png`),
+      fullPage: true,
+    });
+  }
+  await page.getByRole("link", { name: "Next products" }).click();
+  await expect(page).toHaveURL(/after=fixture-next/);
+  await expect(page.locator(".shop-card h3").first()).toHaveText(
+    "50 Diamonds · Indonesia",
+  );
+  await page.goBack();
+  await expect(page.locator(".shop-card h3").first()).toHaveText(
+    "55 Diamonds · Global",
+  );
+});
+test("streaming failure retains the explicit retry instead of an empty catalog", async ({
+  page,
+}) => {
+  await page.goto(origin + "/games/example/shop?stream=1&q=error");
+  await expect(page.getByRole("button", { name: "Retry shop" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /No (matching|products)/ }),
+  ).toHaveCount(0);
+  const before = Number(
+    await page.locator("body").getAttribute("data-shop-reads"),
+  );
+  await page.getByRole("button", { name: "Retry shop" }).click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-shop-reads",
+    String(before + 1),
+  );
+});
 test("default, filters, all sorts and product return keep context", async ({
   page,
 }, info) => {
@@ -223,7 +279,7 @@ test("modal drafts, keyboard focus, chips and image loading stay clear", async (
   );
   await expect(
     page.getByRole("link", { name: "View details for 55 Diamonds · Global" }),
-  ).toHaveText("View details");
+  ).toHaveText("View details →");
 });
 
 test("account filters retain currency guards and clear dependent chips", async ({

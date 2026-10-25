@@ -2,10 +2,13 @@ import { activePortal } from "../identity/portal";
 import { useCallback, useEffect, useState } from "react";
 import type { z } from "../validation";
 import { actionVerifiedEvent, get } from "../identity/api";
+/** Validated anonymous loader data, scoped to the exact public request URL. */
+export type ResourceSeed<T> = { path: string; data: T };
 // Private data is held in component memory and discarded on route/session unmount.
 export function useResource<T>(
   path: string,
   schema: z.ZodType<T>,
+  initial?: ResourceSeed<T> | null,
 ): {
   data: T | null;
   error: unknown;
@@ -26,8 +29,14 @@ export function useResource<T>(
       revision: number;
       cause: unknown;
     } | null>(null),
-    [revision, setRevision] = useState(0);
+    [revision, setRevision] = useState(0),
+    [ignoredSeed, setIgnoredSeed] = useState<ResourceSeed<T> | null>(null);
+  const seeded =
+    portal === "customer" && initial?.path === path && initial !== ignoredSeed
+      ? initial
+      : null;
   useEffect(() => {
+    if (seeded) return;
     let active = true;
     const requestedAt = performance.now();
     void get(path, schema, portal)
@@ -43,10 +52,19 @@ export function useResource<T>(
     return () => {
       active = false;
     };
-  }, [path, schema, revision, portal, scopedPath]);
+  }, [path, schema, revision, portal, scopedPath, seeded]);
   const reload = useCallback(() => {
+    // An explicit retry bypasses this generation only. A subsequent committed
+    // loader result for the same URL is authoritative again.
+    setIgnoredSeed(initial ?? null);
+    if (seeded) {
+      // The current loader result has already superseded earlier responses and
+      // failures. Do not revive those when explicitly refreshing this result.
+      setValue(null);
+      setFailure(null);
+    }
     setRevision((v) => v + 1);
-  }, []);
+  }, [initial, seeded]);
   useEffect(() => {
     const verified = (event: Event) => {
       const detail: unknown =
@@ -67,14 +85,17 @@ export function useResource<T>(
   const failed = failure?.path === scopedPath && failure.revision === revision;
   return {
     requestedAt: value?.path === scopedPath ? value.requestedAt : undefined,
-    data:
-      value?.path === scopedPath && failure?.path !== scopedPath
+    data: seeded
+      ? seeded.data
+      : value?.path === scopedPath && failure?.path !== scopedPath
         ? value.data
         : null,
     // A retry must not briefly expose cached private data after an access failure.
-    error: failure?.path === scopedPath ? failure.cause : null,
+    error: !seeded && failure?.path === scopedPath ? failure.cause : null,
     loading:
-      !(value?.path === scopedPath && value.revision === revision) && !failed,
+      !seeded &&
+      !(value?.path === scopedPath && value.revision === revision) &&
+      !failed,
     reload,
   };
 }

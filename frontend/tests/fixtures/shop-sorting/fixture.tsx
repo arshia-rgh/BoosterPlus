@@ -7,6 +7,7 @@ import account from "../readability/account.json";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { GameShop } from "../../../app/shop/public";
+import { publicPageSchema } from "../../../app/shop/model";
 import { supplierProduct, customerSession } from "../supplier-shop/data";
 import "../../../app/styles.css";
 import "../../../app/experience/experience.css";
@@ -101,6 +102,9 @@ window.fetch = async (input, init) => {
   if (url.pathname.endsWith("/auth/session"))
     return reply({ ...customerSession, user: null, capabilities: [] });
   if (url.pathname.endsWith("/shop")) {
+    document.body.dataset.shopReads = String(
+      Number(document.body.dataset.shopReads ?? "0") + 1,
+    );
     const q = url.searchParams;
     if (q.get("q") === "error")
       return reply({ code: "service_unavailable" }, 503);
@@ -221,7 +225,22 @@ createRoot(root).render(
         },
         {
           path: "/games/example/shop",
-          loader: () => release,
+          loader: ({ request }) => {
+            const query = new URL(request.url).searchParams;
+            if (!query.has("stream")) return release;
+            const path = `/games/example/shop?${query.toString()}`;
+            const initialShop = window
+              .fetch("/api/v1" + path)
+              .then(async (response) =>
+                response.ok
+                  ? {
+                      path,
+                      data: publicPageSchema.parse(await response.json()),
+                    }
+                  : null,
+              );
+            return { ...release, initialShop };
+          },
           element: <View />,
         },
         {

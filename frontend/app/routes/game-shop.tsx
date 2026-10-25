@@ -1,5 +1,16 @@
 import { GameShop } from "../shop/public";
-export { loader } from "./game";
+import { loader as loadGame } from "./game";
+import { loadShopPage } from "../shop/loaders.server";
+export async function loader({
+  request,
+  params,
+}: {
+  request: Request;
+  params: Record<string, string | undefined>;
+}) {
+  const initialShop = loadShopPage(request, params.slug);
+  return { ...(await loadGame({ params })), initialShop };
+}
 export { GameContentError as ErrorBoundary } from "../catalog/game-shell";
 export function meta() {
   return [{ title: "Game shop — PLAYORA" }];

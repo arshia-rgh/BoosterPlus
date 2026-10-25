@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
+import { createServer, get as httpGet } from "node:http";
 import { spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { isbot } from "isbot";
 
 async function listen(server) {
   server.listen(0, "127.0.0.1");
@@ -35,6 +37,143 @@ async function stop(child) {
   child.kill("SIGTERM");
   await closed;
 }
+
+test(
+  "shop streams its hero before slow products and emits the exact published card",
+  { timeout: 20000 },
+  async (t) => {
+    const fixture = JSON.parse(
+      await readFile(
+        new URL(
+          "./fixtures/mlbb-catalog/configuration167.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    fixture.configuration.discovery.capabilities.find(
+      (value) => value.service === "shop",
+    ).state = "active";
+    const release = {
+      id: "fixture-release",
+      game_id: "fixture-game",
+      slug: "example",
+      version: 1,
+      paused: false,
+      created_at: "2026-10-25T00:00:00Z",
+      configuration: fixture.configuration,
+    };
+    let finishProducts;
+    const productsReady = new Promise((resolve) => {
+      finishProducts = resolve;
+    });
+    let productReads = 0;
+    const product = {
+      id: "synthetic-product",
+      game_id: "fixture-game",
+      game_slug: "example",
+      release_id: "synthetic-release",
+      version: 1,
+      available: {},
+      definition: {
+        title: "Synthetic streamed product",
+        description: "Isolated fixture",
+        category: "Diamonds",
+        asset: "/catalog-assets/game-mlbb-640.jpg",
+        asset_alt: "Unchanged test artwork",
+        asset_source: "",
+        reviewed: true,
+        variants: [],
+        recipient: [],
+        policy: {
+          delivery_min_hours: 0,
+          delivery_max_hours: 0,
+          reservation_minutes: 30,
+          delivery_terms: "Fixture",
+          cancellation_terms: "Fixture",
+          refund_terms: "Fixture",
+          fees: "Fixture",
+          evidence_required: true,
+          review_enabled: false,
+          review_terms: "",
+        },
+      },
+    };
+    const backend = createServer(async (req, res) => {
+      res.setHeader("Content-Type", "application/json");
+      if (req.url === "/api/v1/auth/session")
+        return res.end(JSON.stringify({ terms_version: "approved-test-v1" }));
+      if (req.url === "/api/v1/catalog/games/example")
+        return res.end(JSON.stringify(release));
+      if (req.url === "/api/v1/games/example/shop?region=Global") {
+        productReads++;
+        await productsReady;
+        return res.end(JSON.stringify({ items: [product], next: "" }));
+      }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ code: "not_found" }));
+    });
+    const backendPort = await listen(backend);
+    t.after(() => new Promise((resolve) => backend.close(resolve)));
+    const frontendPort = await port();
+    const origin = "http://127.0.0.1:" + frontendPort;
+    const child = spawn(process.execPath, ["server.mjs"], {
+      env: {
+        ...process.env,
+        HOST: "127.0.0.1",
+        PORT: String(frontendPort),
+        FRONTEND_APP: "storefront",
+        APP_ENV: "production",
+        API_ORIGIN: "http://127.0.0.1:" + backendPort,
+        PROXY_SHARED_KEY: randomBytes(32).toString("hex"),
+        TERMS_VERSION: "approved-test-v1",
+        ACCOUNT_TERMS_TEXT: "Approved test terms",
+        ADMIN_PUBLIC_ORIGIN: "",
+        BOOSTER_PUBLIC_ORIGIN: "",
+        TRUST_PROXY_CIDRS: "",
+      },
+      stdio: "ignore",
+    });
+    t.after(() => stop(child));
+    t.after(() => finishProducts());
+    await started(child, origin + "/healthz");
+    const browserAgent =
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+    assert.equal(isbot(browserAgent), false);
+    const response = await fetch(origin + "/games/example/shop?region=Global", {
+      headers: { "User-Agent": browserAgent },
+      signal: AbortSignal.timeout(8000),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const reader = response.body.getReader(),
+      decoder = new TextDecoder();
+    let html = "";
+    while (!html.includes("Loading available products")) {
+      const chunk = await reader.read();
+      assert.equal(
+        chunk.done,
+        false,
+        "hero must stream before products resolve",
+      );
+      html += decoder.decode(chunk.value, { stream: true });
+      assert.ok(html.length < 500000);
+    }
+    assert.match(html, /game-stage/);
+    assert.match(html, /fetchPriority="high"|fetchpriority="high"/);
+    assert.doesNotMatch(html, /Synthetic streamed product/);
+    assert.equal(productReads, 1);
+    finishProducts();
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      html += decoder.decode(chunk.value, { stream: true });
+    }
+    assert.match(html, /Synthetic streamed product/);
+    assert.match(html, /\/catalog-assets\/game-mlbb-640\.jpg/);
+    assert.equal(productReads, 1);
+  },
+);
 
 test(
   "public server validates terms and proxies only trusted headers",
@@ -138,6 +277,48 @@ test(
     });
     t.after(() => stop(child));
     await started(child, url);
+    const artwork = await fetch(url + "/artwork/ascension-1536.jpg");
+    assert.equal(artwork.status, 200);
+    assert.equal(
+      artwork.headers.get("cache-control"),
+      "public, max-age=0, must-revalidate",
+    );
+    const imageTag = artwork.headers.get("etag");
+    assert.ok(imageTag);
+    // Node fetch adds Cache-Control: no-cache to conditional requests. Use
+    // the wire request a normal browser revalidation sends instead.
+    const reused = await new Promise((resolve, reject) => {
+      const request = httpGet(
+        url + "/artwork/ascension-1536.jpg",
+        {
+          headers: { "If-None-Match": imageTag },
+        },
+        (response) => {
+          let size = 0;
+          response.on("data", (chunk) => {
+            size += chunk.length;
+          });
+          response.on("error", reject);
+          response.on("end", () =>
+            resolve({
+              status: response.statusCode,
+              headers: response.headers,
+              size,
+            }),
+          );
+        },
+      );
+      request.on("error", reject);
+      request.setTimeout(5000, () =>
+        request.destroy(new Error("Image revalidation timed out")),
+      );
+    });
+    assert.equal(reused.status, 304);
+    assert.equal(reused.size, 0);
+    assert.equal(
+      reused.headers["cache-control"],
+      "public, max-age=0, must-revalidate",
+    );
     const first = await fetch(url + "/login");
     const second = await fetch(url + "/login");
     assert.notEqual(
