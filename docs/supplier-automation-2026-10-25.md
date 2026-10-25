@@ -46,9 +46,11 @@ server-only focused qualification and the normal focused hook, not the full gate
 
 Focused qualification passed:18 distinct persisted scenarios across13 isolated
 TiDB runs,27 scoped component cases and23 distinct browser cases. Independent
-designer final PASS follows three rendered rounds. The normal focused hook,
-exact CI, signed image release and server preflight are still pending; nothing
-is deployed. Earlier failed attempts remain preserved and source-bound.
+designer final PASS follows three rendered rounds. Signed `7a738e1` is now
+deployed and verified at schema53. The normal focused hook, exact CI, signed
+image release, server preflight and live read-only checks passed. Earlier
+pending checkpoints below are retained history; the delivered record at the
+end supersedes them. Original failures remain preserved and source-bound.
 
 ### Work in progress evidence
 
@@ -147,3 +149,20 @@ is deployed. Earlier failed attempts remain preserved and source-bound.
 - `front8` passed formatting, lint and both corrected filter-history cases.
   Final focused scope is27 component cases; application source and the18
   persisted/23 browser cases are unchanged by this fixture-only correction.
+
+
+## Delivered — 25 October 2026
+
+Signed `7a738e1fb0e5722790dd11404c9800adfefa516a` is deployed and verified at schema 53 after the owner's exact approval “Deploy 7a738e1 supplier automation with this recovery risk”. This one-release recovery exception is consumed. Preflight and the final SELECT-only check under the normal release lock each matched all eight saved draft/binding/version approvals. The release procedure applied migration53, verified all 53 migration checksums, passed dependency readiness and verified eight healthy services on the expected signed images. Ten live GET/HEAD-only browser cases passed: desktop/mobile shop browse/detail, three sign-in portals, protected shop/supplier routes and private supplier-check API access. No live financial, publication or message test was performed.
+
+**Admin → Shop products → Supplier checks** now separates automatic states from staff attention, with release/availability, last-success and retry times. Supplier catalog/editor views show the supplier's release status; missing metadata is explicitly unknown. The default cadence is 15 minutes without a runtime override; bounded 2/5/15-minute recovery checks remain catalog GETs, never automatic purchase retries. Immutable markup repricing preserves accepted prices and existing checkout snapshots. Temporary purchase holds are separate from staff lifecycle state; two successful checks separated in time recover them without clearing manual pauses. Delivery/region/purchase-condition changes retain a review hold.
+
+The existing eight Global drafts are armed at their exact approved revisions. They publish only after an explicit released result, fresh fillable quote, unchanged approved requirements, valid markup and current merchant/game/artwork/terms checks. Staff edits invalidate the captured approval. Missing release metadata cannot authorize publication. New supplier offers remain in the filterable private catalog without automatic drafts or publication. Fixed-price offers retain their manual handling.
+
+Qualification passed: 18 distinct persisted scenarios across 13 isolated TiDB runs, 27 scoped component cases and 23 distinct browser cases; independent senior designer PASS after three rendered rounds. The normal server focused hook passed backend static/security/race/build/migration checks and 239 frontend files / 1,179 cases. Exact CI 40213553558, image build/scans 40222604431, signature verification and server preflight passed. No full gate or local application tests ran. Existing PERFORMANCE193 product-read batching remains bounded at 10 Ent reads for 37 products, including the added batched hold lookup.
+
+Original failed attempts remain evidence. Normal hook attempt3 passed and created the release commit; its finalizer then stopped on the retained generated-code archive. That archive was moved to evidence without changing source or repeating passed tests. A later GitHub status-read interruption was reconciled against the successful exact CI before the image workflow was dispatched once. The final signed-image pull stopped before download at the unchanged storage reserve. Only verified inactive generated builds, downloaded tools and regenerable caches were removed; four downloaded images were retained, then only the final storefront pull and preflight resumed. Source, modified historical files, database data, browser/test evidence and signed images were preserved. The 20% storage floor was never relaxed.
+
+Manifest `/srv/playora/releases/7a738e1/deployment.env`; private evidence `.cache/autosupply194/` and `/srv/playora-qualification/autosupply194/`. Signed 99ddf08 remains retained but its schema 52 application must not restart against53. Migration53 refuses rollback because dropping automatic holds/approvals would be unsafe; recovery may require a forward fix and off-host recovery remains unavailable. Checkout and Nexus purchasing remain enabled; payouts/customer deletion are disabled and Vendoria is absent. Unrelated monitoring/security proposals, prototypes, cameo and load-test work are preserved.
+
+The documentation-only completion commit initially rejected an extra trailing blank line. Its correction changed no deployed application source; that failed documentation-hook receipt is also retained.
