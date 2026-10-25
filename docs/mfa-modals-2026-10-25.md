@@ -34,7 +34,7 @@ All application checks run in the isolated server checkout under
   existing MFA controls, recovery replacement, portal isolation and owner
   verification boundaries also pass.
 - 66 scoped component cases pass. The final dialog-label revision rechecks the
-  affected flow and staff-account cases; normal focused hooks remain required.
+  affected flow and staff-account cases; the normal focused hook also passed.
 - Fourteen Chromium scenarios pass: independent decoding of actual backend
   PNGs, all three portals, customer account at320/390/768/1440, manual disclosure,
   cancellation focus, Tab containment, failed-code field association, expiry,
@@ -54,15 +54,52 @@ checks. Passed unchanged backend/database scenarios were not repeated for
 presentation, formatting or test-only request-attribute corrections.
 
 The normal focused staged hook, exact CI, immutable image scans/signatures and
-server preflight are next. No full gate, local application tests, live MFA/account
+server preflight passed; deployment and live verification are recorded below. No full gate, local application tests, live MFA/account
 mutations, messages, invoices, purchases or funds tests occurred. Real-device
 camera and assistive-technology acceptance are not claimed.
 
-## Release and recovery
+## Delivered — 26 October 2026
 
-Current live release remains `7a738e1`, schema53. Normal signed release/preflight
-precedes fresh exact owner recovery approval. Off-host recovery remains absent;
-the prior supplier-automation approval is consumed and cannot authorize this
-release. Checkout and Nexus purchasing remain enabled; payouts/deletion remain
-off, Vendoria absent. Preserve unrelated infrastructure/proposal/prototype/cameo
-and load-test work.
+Signed `721772aec6b7d06acc8a8f0a7d952a4fd4e37379` is deployed and verified at unchanged schema 53 after the
+owner's exact approval “Deploy 721772a 2FA modals with this recovery risk”. This one-release recovery
+exception is consumed. The normal release lock, checksum verification,
+dependency readiness and HTTPS startup procedure completed successfully.
+All 53 migrations remain applied with no pending plan or schema change.
+
+The normal server focused staged-change hook passed: backend static/security,
+race and build checks, frontend contracts/types/lint/build, 239 component files
+with 1,184 cases, and repository checks. Seven distinct persisted scenarios in
+five TiDB test functions, 66 scoped component cases and 14 distinct fixture
+browser scenarios passed; final affected error/label/code-length corrections
+were checked without repeating unrelated passed scenarios. Senior designer
+round 3 passed with no remaining scoped findings. Exact CI 40230437295,
+image build/scans 40231447919, signatures and server preflight passed.
+
+Eight services are healthy on their expected images. Ten live GET/HEAD-only
+browser cases passed: desktop/mobile sign-in for all three portals, protected
+security-page redirects, no enrollment/recovery material on signed-out pages,
+and authentication required for the private session list. These checks do not
+enroll, regenerate or change MFA on a real account. Public policies, portal
+isolation, HTTPS security headers and private webmail also verified unchanged.
+No full gate, local application tests, live account/MFA mutation, purchase,
+invoice, funds or message test occurred. Real-device camera and assistive-
+technology acceptance are not claimed.
+
+The initial final-image download stopped at the unchanged storage reserve
+before activation. The original failed attempt is retained. After qualification,
+only this task's generated build outputs and compiler mount, reproducible Go
+dependency cache, and one verified unused official Go builder image were
+removed. The two cleanup operations reclaimed approximately 2.33 GB combined.
+All source, data, screenshots/test receipts and signed release images remain.
+Four successful image downloads were retained; only the final image download
+and the still-unexecuted preflight continued. No passed application test was
+repeated for cleanup. The 20% free-storage floor was never relaxed.
+
+Manifest `/srv/playora/releases/721772a/deployment.env`; private evidence
+`.cache/mfa195/` and `/srv/playora-qualification/mfa195/`. Signed `7a738e1` remains
+retained. Off-host recovery is absent, application rollback remains unqualified,
+and recovery may require a forward fix despite the unchanged schema. Checkout
+and Nexus purchasing remain enabled; payouts/deletion remain disabled and
+Vendoria is absent. Existing enrolled-account sign-in challenges are unchanged.
+Unrelated infrastructure, monitoring/security proposals, prototype, cameo and
+load-test work are preserved.

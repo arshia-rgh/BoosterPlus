@@ -1,19 +1,8 @@
 # Implementation progress
 
-## MFA195 — authenticator and recovery dialogs (25 October 2026)
+## MFA195 delivered — 26 October 2026
 
-Backend-generated private QR images, opt-in manual setup keys and one-time
-recovery dialogs are implemented across customer/admin/booster flows. Existing
-MFA/recent-verification/session/recovery protections and schema53 remain intact.
-Server-only focused qualification passes: identity Go/race/static checks,
-five isolated TiDB functions/seven distinct scenarios,66 scoped component cases
-and14 browser scenarios, with targeted final error/copy-length corrections.
-Independent senior designer rendered review passes after three rounds; the
-normal focused hook, exact CI/signed images and preflight follow. No full gate/local application
-tests/live MFA/account/financial/message tests. Fresh exact recovery approval
-is required before activation; off-host recovery remains unavailable. Preserve
-original failed evidence. See [scope and evidence](mfa-modals-2026-10-25.md)
-and [design review](redesign/reviews/MFA195_DESIGN.md).
+MFA195 delivered (26 October 2026): signed `721772aec6b7d06acc8a8f0a7d952a4fd4e37379` deployed and verified at unchanged schema 53 after exact owner approval “Deploy 721772a 2FA modals with this recovery risk”; this one-release recovery exception is consumed. Authenticator enrollment uses a backend-generated private PNG QR in a scan-first modal with optional manual-key disclosure/copy; successful enrollment and recovery replacement show one-time recovery codes in a separate modal. Temporary closing retains codes only in current-page memory; acknowledgement, page departure and identity changes clear private presentation. Existing portal binding, MFA/recent verification, expiry, session rotation and single-use recovery protections are preserved. Senior designer PASS after three rendered rounds; seven persisted scenarios, 66 scoped component cases, 14 scoped browser cases, normal server focused hook (239 files / 1,184 frontend cases), exact CI 40230437295, image 40231447919, signatures/preflight, eight healthy services and 10 live read-only browser cases passed. No full gate/local application tests/live MFA/account/financial/message tests. Preserve initial qualification failures and the final-image storage stop; no passing application checks were repeated for cache cleanup. Removed only task build outputs/compiler mount, downloaded Go dependencies and one verified unused official Go builder image; source/data/evidence/signed releases and the 20% storage floor remain preserved. Manifest `/srv/playora/releases/721772a/deployment.env`; receipts `.cache/mfa195/` and `/srv/playora-qualification/mfa195/`. Prior 7a738e1 retained; off-host recovery absent, application rollback unqualified and a forward fix may be required. Checkout/Nexus buying enabled; payouts/deletion off; Vendoria absent. See `docs/mfa-modals-2026-10-25.md`.
 
 
 ## AUTOSUPPLY194 — supplier catalog automation (25 October 2026)
