@@ -1,5 +1,7 @@
 # SUPPLIER168 — Nexus shop integration (Vendoria deferred)
 
+**Next integration design — 26 October 2026:** [Nexus and FazerCards implementation design](shop-multiple-suppliers-2026-10-26.md) records shared products, highest-cost-plus-markup retail pricing and cheapest eligible supplier selection after payment, with no cross-supplier fallback. This is a design checkpoint; current Nexus operation is unchanged and Vendoria remains deferred. The delivered implementation history below is retained.
+
 **Current scope —20October:** the owner selected **Nexus only for now** and paused Vendoria. Preserve the earlier Vendoria adapter/tests/private onboarding material, but keep its credentials out of application runtime and do not continue its features, activate its callbacks or publish its offers. The earlier two-provider plan below is retained history, not the active release scope. Nexus still uses its separate Sandbox/production environments, configurable15% markup, per-offer overrides and unchanged own/manual products.
 
 Owner-authorized on 19 October 2026. Start with Nexus Sandbox and Vendoria Test; retain PLAYORA's own manually fulfilled products. This supersedes the original manual-only shop scope for this integration. The wider UX165 audit remains paused.
