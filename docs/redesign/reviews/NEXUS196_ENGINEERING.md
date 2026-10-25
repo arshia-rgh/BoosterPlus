@@ -24,3 +24,11 @@ Final scoped source/test-evidence review: **PASS**. Backend3 race tests, integra
 ## Final publication-copy finding
 
 Round 4: all eight historical drafts retain the superseded pre-fulfillment cancellation promise. No current validation, projection or delivery snapshot replaces it. **Hold the eight publications** until normal owner editing applies the already-approved SHOP180 cancellation paragraph. Preserve original snapshots, allow edits to invalidate old approvals, and publish corrected revisions through normal staff verification. Source/metadata logic PASS remains; deployment safeguards must be updated and reviewed against the corrected draft state before activation.
+
+## Publication hold resolved and final delivery
+
+Subsequent scoped review passed the corrected-draft inspector and activation helpers. All eight normal owner edits applied the previously approved SHOP180 cancellation wording and revoked their old automatic approvals. The inspector verified exact corrected draft hashes/versions and no remaining automatic approvals both at preflight and under the activation lock. Original approval evidence was preserved.
+
+Signed3523988 deployed after the exact owner recovery decision. All eight corrected Global revisions were manually published through normal owner preview and confirmation. The additional owner request for 4830 Diamonds Indonesia used the same normal review/refresh/preview/publication flow, retaining artwork, 15% markup and approved terms. Its old hold's original field-level trigger cannot be reconstructed from retained state; current requirements match and the scheduled fresh check cleared the hold.
+
+Final evidence: exact CI40238641407, image40239479456, signatures/preflight, eight healthy services and 26 live read-only browser cases passed. All nine public products report available; the staff status reports no items needing attention. No full gate, local application tests or live financial/message tests. This closes the publication hold without suppressing real requirements or changing review authority.
