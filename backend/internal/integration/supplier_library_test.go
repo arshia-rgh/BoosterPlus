@@ -41,7 +41,11 @@ func (r *supplierReader) Catalog(context.Context) (suppliers.Catalog, error) {
 
 func supplierFixture(t *testing.T, f *orderFixture) (*supply.Store, *supplierReader) {
 	t.Helper()
-	reader := &supplierReader{merchant: "101", value: suppliers.Catalog{Connection: suppliers.NexusSandbox, Games: []suppliers.Game{{ID: "test", Name: "Test game"}}, Categories: []suppliers.Category{{ID: "test:coins", GameID: "test", Name: "Coins"}},
+	return supplierFixtureConnection(t, f, suppliers.NexusSandbox)
+}
+func supplierFixtureConnection(t *testing.T, f *orderFixture, connection suppliers.Connection) (*supply.Store, *supplierReader) {
+	t.Helper()
+	reader := &supplierReader{merchant: "101", value: suppliers.Catalog{Connection: connection, Games: []suppliers.Game{{ID: "test", Name: "Test game"}}, Categories: []suppliers.Category{{ID: "test:coins", GameID: "test", Name: "Coins"}},
 		Products: []suppliers.Product{{ID: "test:coins:p1", GameID: "test", CategoryID: "test:coins", Name: "Test coins", Offers: []suppliers.Offer{{ID: "default", Name: "ID delivery", Cost: "1.005", Available: true, SuggestedDelivery: "id", Quantity: suppliers.Quantity{Kind: "one", Min: "1", Max: "1", Step: "1"}}}},
 			{ID: "unavailable", Name: "Unpriced fixture", ReviewIssues: []string{"supplier_category_missing"}, Offers: []suppliers.Offer{}}}}}
 	store, err := supply.New(f.auth.client, f.auth.service, []supply.CatalogReader{reader}, func() time.Time { return time.Unix(f.auth.clock.Load(), 0) })

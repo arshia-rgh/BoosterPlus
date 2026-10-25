@@ -30,13 +30,16 @@ func (s *Store) purchasableProduct(product *sql.Selector) *sql.Predicate {
 	))
 	availability := sql.In(product.C(shopproduct.FieldID), inventory)
 	if s.supplier != nil {
-		merchant := s.supplier.ConfiguredMerchant(suppliers.NexusSandbox)
-		if s.supplier.CanPurchase(suppliers.NexusSandbox, merchant) {
+		for _, id := range []suppliers.Connection{suppliers.NexusSandbox, suppliers.NexusProduction} {
+			merchant := s.supplier.ConfiguredMerchant(id)
+			if !s.supplier.CanPurchase(id, merchant) {
+				continue
+			}
 			binding := sql.Table(supplierbinding.Table).As("available_binding")
 			connection := sql.Table(supplierconnection.Table).As("available_connection")
 			releases := sql.Select(binding.C(supplierbinding.FieldID)).From(binding).Where(sql.And(
-				sqljson.ValueEQ(binding.C(supplierbinding.FieldData), string(suppliers.NexusSandbox), sqljson.Path("connection")),
-				sql.Exists(sql.Select(connection.C(supplierconnection.FieldID)).From(connection).Where(sql.And(sql.EQ(connection.C(supplierconnection.FieldID), string(suppliers.NexusSandbox)), sql.EQ(connection.C(supplierconnection.FieldMerchantID), merchant), sql.EQ(connection.C(supplierconnection.FieldPurchasesEnabled), true)))),
+				sqljson.ValueEQ(binding.C(supplierbinding.FieldData), string(id), sqljson.Path("connection")),
+				sql.Exists(sql.Select(connection.C(supplierconnection.FieldID)).From(connection).Where(sql.And(sql.EQ(connection.C(supplierconnection.FieldID), string(id)), sql.EQ(connection.C(supplierconnection.FieldMerchantID), merchant), sql.EQ(connection.C(supplierconnection.FieldPurchasesEnabled), true)))),
 				sqljson.ValueEQ(binding.C(supplierbinding.FieldData), merchant, sqljson.Path("merchant_id")), sql.ColumnsEQ(binding.C(supplierbinding.FieldShopProductID), product.C(shopproduct.FieldID))))
 			availability = sql.Or(availability, sql.In(product.C(shopproduct.FieldCurrentRelease), releases))
 		}

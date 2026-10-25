@@ -53,11 +53,11 @@ func validReference(value string) bool {
 	return err == nil && id.String() == value
 }
 
-// CreateOrder performs exactly one test-environment POST, with no automatic
+// CreateOrder performs exactly one explicitly enabled POST, with no automatic
 // retries. Every unsuccessful/malformed response is uncertain; the caller must
 // retain its dispatch claim and reconcile, never call again blindly.
 func (c *Client) CreateOrder(ctx context.Context, input PurchaseRequest) (Order, error) {
-	if !c.testOrders || !c.connection.Testing() {
+	if (!c.testOrders || !c.connection.Testing()) && (!c.liveOrders || c.connection != NexusProduction) {
 		return Order{}, ErrReadOnly
 	}
 	if !validReference(input.Reference) || !sourceID(input.ProductID) || !input.Offer.Available || len(input.Offer.ReviewIssues) > 0 {
@@ -87,8 +87,10 @@ func (c *Client) CreateOrder(ctx context.Context, input PurchaseRequest) (Order,
 		body = map[string]any{"productId": json.Number(input.ProductID), "formId": json.Number(input.Offer.ID), "quantity": json.Number(input.Quantity), "deliveryData": values, "shopOrderId": input.Reference}
 		path = "/api/orders"
 	}
-	if err = c.VerifySandbox(ctx); err != nil {
-		return Order{}, err
+	if c.connection.Testing() {
+		if err = c.VerifySandbox(ctx); err != nil {
+			return Order{}, err
+		}
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {

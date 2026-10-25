@@ -25,6 +25,18 @@ document.body.dataset.portal = "admin";
 const params = new URLSearchParams(location.search),
   stage = params.get("stage") ?? "ready";
 const catalog = supplierLibrary();
+if (stage.startsWith("live-")) {
+  catalog.connection = {
+    ...supplierConnection("nexus-production"),
+    configured: stage !== "live-unconfigured",
+    purchases_enabled:
+      stage === "live-enabled" || stage === "live-pause-unconfigured",
+  };
+  if (stage === "live-pause-unconfigured") {
+    catalog.connection.configured = false;
+    catalog.connection.current_import = "";
+  }
+}
 if (stage === "listing-filter") {
   const linked = catalog.items[0]?.offers[0];
   if (linked)
@@ -59,6 +71,7 @@ window.fetch = async (input, init) => {
     return originalFetch(input, init);
   const path = url.pathname,
     body = (typeof init?.body === "string" ? JSON.parse(init.body) : {}) as {
+      enabled?: boolean;
       request_id?: string;
       version?: number;
       markup_bps?: number;
@@ -74,7 +87,16 @@ window.fetch = async (input, init) => {
     });
   if (path.endsWith("/session")) return send(session);
   if (path === "/api/v1/admin/shop/suppliers")
-    return send({ items: connections.map(([id]) => supplierConnection(id)) });
+    return send({
+      items: connections.map(([id]) =>
+        id === catalog.connection.id
+          ? catalog.connection
+          : {
+              ...supplierConnection(id),
+              ...(stage.startsWith("live-") ? { configured: false } : {}),
+            },
+      ),
+    });
   if (path.endsWith("/library")) {
     if (stage === "error") return send({ code: "supplier_unavailable" }, 503);
     return send({
@@ -177,6 +199,13 @@ window.fetch = async (input, init) => {
         pricing.preview_amount_minor = value ? (decimalCents(value) ?? "") : "";
       }
   };
+  if (path.endsWith("/purchasing")) {
+    if (body.version !== catalog.connection.version)
+      return send({ code: "supplier_conflict" }, 409);
+    catalog.connection.purchases_enabled = body.enabled === true;
+    catalog.connection.version++;
+    return send(catalog.connection);
+  }
   if (path.endsWith("/markup")) {
     catalog.connection.markup_bps = body.markup_bps ?? 1500;
     catalog.connection.version++;

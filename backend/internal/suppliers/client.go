@@ -55,12 +55,12 @@ func (c Connection) Testing() bool { return c == NexusSandbox || c == VendoriaTe
 func (c Connection) nexus() bool   { return c == NexusSandbox || c == NexusProduction }
 
 // Config is private runtime configuration. Dashboard passwords are not needed.
-// This adapter stage permits writes only to test environments; production
-// purchases remain unavailable until the dispatch/release controls are qualified.
+// Test and live opt-ins are separate; live writes are restricted to Nexus.
 type Config struct {
 	Connection        Connection
 	Token             string
 	TestOrdersEnabled bool
+	LiveOrdersEnabled bool
 }
 
 // Client has a fixed HTTPS origin, no redirects, bounded responses and no retries.
@@ -68,6 +68,7 @@ type Client struct {
 	connection    Connection
 	token, origin string
 	testOrders    bool
+	liveOrders    bool
 	http          *http.Client
 }
 
@@ -75,10 +76,10 @@ var tokenPattern = regexp.MustCompile(`^[0-9]{1,20}:[!-~]{8,1000}$`)
 
 // New validates credentials without network access or enabling a public route.
 func New(cfg Config) (*Client, error) {
-	if cfg.Connection.origin() == "" || !tokenPattern.MatchString(cfg.Token) || cfg.TestOrdersEnabled && !cfg.Connection.Testing() {
+	if cfg.Connection.origin() == "" || !tokenPattern.MatchString(cfg.Token) || cfg.TestOrdersEnabled && !cfg.Connection.Testing() || cfg.LiveOrdersEnabled && cfg.Connection != NexusProduction {
 		return nil, ErrInvalid
 	}
-	return &Client{connection: cfg.Connection, token: cfg.Token, origin: cfg.Connection.origin(), testOrders: cfg.TestOrdersEnabled,
+	return &Client{connection: cfg.Connection, token: cfg.Token, origin: cfg.Connection.origin(), testOrders: cfg.TestOrdersEnabled, liveOrders: cfg.LiveOrdersEnabled,
 		http: &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 

@@ -9,12 +9,12 @@ import (
 )
 
 // SetPurchases controls new purchases only. Existing provider obligations still
-// reconcile while paused. Test activation cannot enable a live connection.
+// reconcile while paused. Each connection requires its own runtime opt-in.
 func (s *Store) SetPurchases(ctx context.Context, p *identity.Principal, id suppliers.Connection, version int, enabled bool) (out ConnectionView, err error) {
 	if !validVersion(version) || (id != suppliers.NexusSandbox && id != suppliers.NexusProduction) {
 		return out, ErrInvalid
 	}
-	if enabled && (!s.testPurchases || id != suppliers.NexusSandbox) {
+	if enabled && !s.purchaseAllowed[id] {
 		return out, suppliers.ErrReadOnly
 	}
 	err = s.auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {

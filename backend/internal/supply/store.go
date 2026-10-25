@@ -31,11 +31,11 @@ type CatalogReader interface {
 
 // Store coordinates explicit SQL persistence with current staff authority.
 type Store struct {
-	client        *ent.Client
-	auth          *identity.Service
-	readers       map[suppliers.Connection]CatalogReader
-	now           func() time.Time
-	testPurchases bool
+	client          *ent.Client
+	auth            *identity.Service
+	readers         map[suppliers.Connection]CatalogReader
+	now             func() time.Time
+	purchaseAllowed map[suppliers.Connection]bool
 }
 
 // FromConfig constructs fixed-host readers; credentials stay inside the adapter.
@@ -52,10 +52,9 @@ func FromConfig(client *ent.Client, auth *identity.Service, configs []suppliers.
 	if err != nil {
 		return nil, err
 	}
+	store.purchaseAllowed = make(map[suppliers.Connection]bool)
 	for _, config := range configs {
-		if config.Connection == suppliers.NexusSandbox && config.TestOrdersEnabled {
-			store.testPurchases = true
-		}
+		store.purchaseAllowed[config.Connection] = config.TestOrdersEnabled || config.LiveOrdersEnabled
 	}
 	return store, nil
 }

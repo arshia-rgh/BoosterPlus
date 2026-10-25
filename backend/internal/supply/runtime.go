@@ -11,16 +11,15 @@ import (
 )
 
 // PurchaserFromConfig binds fixed-host adapters to the same vault as the API.
-// Only an explicit isolated Sandbox configuration may enable new purchases.
-// Production remains read-only during qualification.
+// Test and live purchasing require their separate, environment-bound opt-ins.
 func PurchaserFromConfig(client *ent.Client, keys *vault.Keyring, configs []suppliers.Config) (*Purchaser, error) {
 	providers := make([]PurchaseProvider, 0, len(configs))
 	enabled := false
 	for i, config := range configs {
-		if i > 0 && enabled != config.TestOrdersEnabled {
+		if i > 0 && enabled != (config.TestOrdersEnabled || config.LiveOrdersEnabled) {
 			return nil, ErrInvalid
 		}
-		enabled = config.TestOrdersEnabled
+		enabled = config.TestOrdersEnabled || config.LiveOrdersEnabled
 		provider, err := suppliers.New(config)
 		if err != nil {
 			return nil, err

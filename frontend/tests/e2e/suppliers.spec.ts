@@ -229,3 +229,49 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
   ).toBeVisible();
   await expect(page.getByText("Supplier unit cost")).toHaveCount(0);
 });
+
+test("live Nexus purchasing has clear owner controls and keeps pause available", async ({
+  page,
+}, info) => {
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto(
+      origin +
+        "/admin/shop/suppliers?stage=live-paused&connection=nexus-production",
+    );
+    await expect(page.getByText("New live purchases paused")).toBeVisible();
+    await expect(
+      page.getByText(/Live purchases spend your Nexus balance/),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Enable live purchases" }).click();
+    await expect(page.getByText("Live purchasing enabled")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Pause new live purchases" })
+      .click();
+    await expect(page.getByText("New live purchases paused")).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath(`live-purchasing-${String(width)}.png`),
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.goto(
+      origin +
+        "/admin/shop/suppliers?stage=live-pause-unconfigured&connection=nexus-production",
+    );
+    await page
+      .getByLabel("Supplier environment")
+      .selectOption("nexus-production");
+    await expect(
+      page.getByRole("button", { name: "Pause new live purchases" }),
+    ).toBeEnabled();
+    await page.screenshot({
+      path: info.outputPath(`live-pause-unconfigured-${String(width)}.png`),
+      fullPage: true,
+    });
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

@@ -22,23 +22,45 @@ export function PurchasingControl({
     };
   }, []);
   const owner = identity?.session.user?.role === "owner";
+  const environment = connection.testing ? "Sandbox" : "live";
+  const supported =
+    connection.id === "nexus-sandbox" || connection.id === "nexus-production";
   return (
     <div>
       <strong>
         {connection.purchases_enabled
-          ? "Sandbox purchasing enabled"
-          : "New purchases paused"}
+          ? connection.testing
+            ? "Sandbox purchasing enabled"
+            : "Live purchasing enabled"
+          : connection.testing
+            ? "New Sandbox purchases paused"
+            : "New live purchases paused"}
       </strong>
       <p className="quiet">
         {connection.testing
-          ? "Only the isolated Sandbox can be enabled during qualification. Existing deliveries continue to update while paused."
-          : "Live purchasing remains disabled during test qualification."}
+          ? "Sandbox purchases use test funds only."
+          : "Live purchases spend your Nexus balance. Fund Nexus before accepting customer orders."}
       </p>
+      <p className="quiet">
+        Existing deliveries continue to update while paused.
+      </p>
+      {owner &&
+        supported &&
+        !connection.purchases_enabled &&
+        (!connection.configured || !connection.current_import) && (
+          <p className="quiet">
+            {!connection.configured
+              ? "Nexus is not configured."
+              : "Import the catalog before enabling purchases."}
+          </p>
+        )}
       <ErrorNotice error={error} />
-      {owner && connection.testing && (
+      {owner && supported && (
         <Action
           disabled={
-            busy || !connection.configured || !connection.current_import
+            busy ||
+            (!connection.purchases_enabled &&
+              (!connection.configured || !connection.current_import))
           }
           onClick={() => {
             if (lock.current) return;
@@ -67,9 +89,13 @@ export function PurchasingControl({
               });
           }}
         >
-          {connection.purchases_enabled
-            ? "Pause new Sandbox purchases"
-            : "Enable Sandbox purchases"}
+          {busy
+            ? connection.purchases_enabled
+              ? "Pausing…"
+              : "Enabling…"
+            : connection.purchases_enabled
+              ? `Pause new ${environment} purchases`
+              : `Enable ${environment} purchases`}
         </Action>
       )}
     </div>

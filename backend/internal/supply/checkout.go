@@ -27,7 +27,7 @@ func (s *Purchaser) MerchantConfigured(connection suppliers.Connection, merchant
 
 // CanPurchase reflects the process kill switch, independently of staff settings.
 func (s *Purchaser) CanPurchase(connection suppliers.Connection, merchant string) bool {
-	return s.enabled && connection == suppliers.NexusSandbox && s.MerchantConfigured(connection, merchant)
+	return s.enabled && (connection == suppliers.NexusSandbox || connection == suppliers.NexusProduction) && s.MerchantConfigured(connection, merchant)
 }
 
 // ConfiguredMerchant exposes only the non-secret identity for scoped SQL reads.

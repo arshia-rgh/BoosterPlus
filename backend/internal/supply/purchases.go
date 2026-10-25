@@ -33,7 +33,7 @@ type PurchaseProvider interface {
 }
 
 // Purchaser owns one durable attempt per accepted order. It has no public
-// creation route and cannot enable production purchasing. Publication and the
+// creation route and cannot enable its own purchasing. Publication and the
 // authenticated checkout path must supply the accepted binding separately.
 type Purchaser struct {
 	client    *ent.Client
@@ -43,7 +43,8 @@ type Purchaser struct {
 	now       func() time.Time
 }
 
-// NewPurchaser permits an explicitly enabled isolated test worker only.
+// NewPurchaser permits test connections or explicitly enabled Nexus production.
+// Runtime construction separately validates the test/live credential opt-in.
 func NewPurchaser(client *ent.Client, keys *vault.Keyring, providers []PurchaseProvider, enabled bool, now func() time.Time) (*Purchaser, error) {
 	if client == nil || keys == nil {
 		return nil, ErrInvalid
@@ -53,7 +54,7 @@ func NewPurchaser(client *ent.Client, keys *vault.Keyring, providers []PurchaseP
 	}
 	out := &Purchaser{client: client, keys: keys, providers: map[suppliers.Connection]PurchaseProvider{}, enabled: enabled, now: now}
 	for _, provider := range providers {
-		if provider == nil || !validConnection(provider.Connection()) || !validMerchant(provider.MerchantID()) || out.providers[provider.Connection()] != nil || enabled && !provider.Connection().Testing() {
+		if provider == nil || !validConnection(provider.Connection()) || !validMerchant(provider.MerchantID()) || out.providers[provider.Connection()] != nil || enabled && !purchaseConnectionAllowed(provider.Connection()) {
 			return nil, ErrInvalid
 		}
 		out.providers[provider.Connection()] = provider
@@ -117,7 +118,7 @@ func (s *Purchaser) PrepareInTransaction(ctx context.Context, tx *ent.Tx, purcha
 		return nil, err
 	}
 	merchant := s.providers[quote.Connection].MerchantID()
-	if !s.enabled || !quote.Connection.Testing() || !conn.PurchasesEnabled || conn.MerchantID != merchant || quote.MerchantID != merchant {
+	if !s.enabled || !purchaseConnectionAllowed(quote.Connection) || !conn.PurchasesEnabled || conn.MerchantID != merchant || quote.MerchantID != merchant {
 		return nil, suppliers.ErrReadOnly
 	}
 	exists, err := tx.SupplierPurchase.Query().Where(supplierpurchase.OrderIDEQ(purchase.ID)).Exist(ctx)

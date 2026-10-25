@@ -34,8 +34,13 @@ func (s *Purchaser) purchaseConnection(ctx context.Context, tx *ent.Tx, row *ent
 	if conn.MerchantID != row.MerchantID {
 		return ErrConflict
 	}
-	if creating && (!s.enabled || !id.Testing() || !conn.PurchasesEnabled) {
+	if creating && (!s.enabled || !purchaseConnectionAllowed(id) || !conn.PurchasesEnabled) {
 		return suppliers.ErrReadOnly
 	}
 	return nil
+}
+
+// purchaseConnectionAllowed never permits the deferred Vendoria production path.
+func purchaseConnectionAllowed(id suppliers.Connection) bool {
+	return id.Testing() || id == suppliers.NexusProduction
 }

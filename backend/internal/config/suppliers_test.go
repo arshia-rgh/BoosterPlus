@@ -29,13 +29,13 @@ func TestSupplierConfigurationSeparatesTestAndLiveWithBuyingDisabledByDefault(t 
 	}{{"test", "test", suppliers.NexusSandbox}, {"staging", "test", suppliers.NexusSandbox}, {"production", "production", suppliers.NexusProduction}} {
 		values := map[string]string{"SUPPLIER_ENVIRONMENT": row.mode, "NEXUS_SHOP_TOKEN": "123:synthetic-test-token"}
 		config, err := SupplierCatalogs(func(k string) string { return values[k] }, row.app)
-		if err != nil || len(config) != 1 || config[0].Connection != row.want || config[0].TestOrdersEnabled {
+		if err != nil || len(config) != 1 || config[0].Connection != row.want || (config[0].TestOrdersEnabled || config[0].LiveOrdersEnabled) {
 			t.Fatal("wrong catalog environment", err)
 		}
 	}
 	for _, row := range []struct{ app, mode, enabled, token string }{
 		{"production", "test", "", "123:synthetic-test-token"}, {"test", "production", "", "123:synthetic-test-token"},
-		{"production", "", "", "123:synthetic-test-token"}, {"production", "production", "true", "123:synthetic-test-token"},
+		{"production", "", "", "123:synthetic-test-token"}, {"test", "production", "true", "123:synthetic-test-token"},
 		{"production", "disabled", "true", ""},
 		{"test", "unknown", "", "123:synthetic-test-token"}, {"test", "test", "", ""}, {"test", "test", "", "invalid"},
 	} {
@@ -54,5 +54,19 @@ func TestSupplierTestBuyingRequiresExplicitIsolatedSwitch(t *testing.T) {
 	configurations, err := SupplierCatalogs(func(k string) string { return values[k] }, "test")
 	if err != nil || len(configurations) != 1 || !configurations[0].TestOrdersEnabled || configurations[0].Connection != suppliers.NexusSandbox {
 		t.Fatal("isolated opt-in failed", err)
+	}
+}
+
+func TestSupplierLiveBuyingRequiresMatchingProductionOptIn(t *testing.T) {
+	values := map[string]string{"SUPPLIER_ENVIRONMENT": "production", "SUPPLIER_PURCHASES_ENABLED": "true", "NEXUS_SHOP_TOKEN": "123:synthetic-live-token"}
+	configs, err := SupplierCatalogs(func(k string) string { return values[k] }, "production")
+	if err != nil || len(configs) != 1 || !configs[0].LiveOrdersEnabled || configs[0].TestOrdersEnabled || configs[0].Connection != suppliers.NexusProduction {
+		t.Fatal("live opt-in failed", err)
+	}
+	for _, mode := range []string{"test", "disabled", ""} {
+		values["SUPPLIER_ENVIRONMENT"] = mode
+		if _, err = SupplierCatalogs(func(k string) string { return values[k] }, "production"); err == nil {
+			t.Fatal("cross-environment purchasing allowed")
+		}
 	}
 }

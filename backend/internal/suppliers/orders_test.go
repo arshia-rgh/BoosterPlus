@@ -3,6 +3,7 @@ package suppliers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync/atomic"
@@ -185,5 +186,67 @@ func TestReadsMatchIDsAndNeverRecreateFailedOrder(t *testing.T) {
 	}
 	if _, err = client.GetOrder(t.Context(), "43"); !errors.Is(err, ErrEvidence) {
 		t.Fatal("wrong order ID accepted")
+	}
+}
+
+func TestNexusProductionOptInSendsOneCappedRequestWithoutSandboxProbe(t *testing.T) {
+	for _, failure := range []bool{false, true} {
+		t.Run(fmt.Sprint(failure), func(t *testing.T) {
+			var calls atomic.Int32
+			client := fixtureClient(t, NexusProduction, func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				if r.Method != http.MethodPost || r.URL.Path != "/api/v1/orders" || r.Header.Get("Authorization") != "Shop "+testToken {
+					t.Error("wrong live request or sandbox probe")
+				}
+				var body struct {
+					Maximum   json.Number `json:"maxTotalPrice"`
+					Reference string      `json:"externalId"`
+					Split     bool        `json:"allowSplit"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Error(err)
+					return
+				}
+				if body.Maximum.String() != "0.515" || body.Reference != testReference || body.Split {
+					t.Error("price/reference protection missing")
+				}
+				if failure {
+					w.WriteHeader(http.StatusPaymentRequired)
+					return
+				}
+				reply(t, w, nexusOrder("pending"))
+			})
+			// Construct the live adapter through its real opt-in validation, then replace
+			// only transport with a local fixture. No production request is made.
+			live, err := New(Config{Connection: NexusProduction, Token: testToken, LiveOrdersEnabled: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			live.origin = client.origin
+			result, err := live.CreateOrder(t.Context(), testPurchase())
+			if calls.Load() != 1 {
+				t.Fatal("create retried or sandbox probed")
+			}
+			if failure {
+				if !errors.Is(err, ErrAmbiguous) {
+					t.Fatal("unfunded/uncertain response lost", err)
+				}
+				return
+			}
+			if err != nil || result.ID != "42" {
+				t.Fatal("live opt-in fixture", err)
+			}
+		})
+	}
+}
+
+func TestLivePurchaseFlagCannotEnableOtherConnections(t *testing.T) {
+	for _, id := range []Connection{NexusSandbox, VendoriaTest, VendoriaProduction} {
+		if _, err := New(Config{Connection: id, Token: testToken, LiveOrdersEnabled: true}); !errors.Is(err, ErrInvalid) {
+			t.Fatal("live flag enabled wrong provider/environment", id, err)
+		}
+	}
+	if _, err := New(Config{Connection: NexusProduction, Token: testToken, LiveOrdersEnabled: true, TestOrdersEnabled: true}); !errors.Is(err, ErrInvalid) {
+		t.Fatal("combined flags accepted", err)
 	}
 }

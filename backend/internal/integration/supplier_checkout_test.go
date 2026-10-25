@@ -61,12 +61,16 @@ func nexusCheckoutFixtureWithSetup(t *testing.T, codes bool, setup func(*payment
 
 func nexusCheckoutFixtureWithProduct(t *testing.T, codes bool, setup func(*paymentFixture), configure func(*suppliers.Product)) checkoutFixture {
 	t.Helper()
+	return nexusCheckoutFixtureConnection(t, codes, setup, configure, suppliers.NexusSandbox)
+}
+func nexusCheckoutFixtureConnection(t *testing.T, codes bool, setup func(*paymentFixture), configure func(*suppliers.Product), connection suppliers.Connection) checkoutFixture {
+	t.Helper()
 	f, store, _, _ := shopPurchaseFixture(t)
 	if setup != nil {
 		setup(f)
 	}
 	ctx := t.Context()
-	library, reader := supplierFixture(t, f.base)
+	library, reader := supplierFixtureConnection(t, f.base, connection)
 	product := &reader.value.Products[0]
 	method := "id"
 	product.Kind = "topup"
@@ -80,14 +84,14 @@ func nexusCheckoutFixtureWithProduct(t *testing.T, codes bool, setup func(*payme
 	if configure != nil {
 		configure(product)
 	}
-	run, err := library.RequestImport(ctx, f.base.admin, suppliers.NexusSandbox, uuid.NewString())
+	run, err := library.RequestImport(ctx, f.base.admin, connection, uuid.NewString())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err = library.ImportHandler()(ctx, supplierImportJob(t, run.ID)); err != nil {
 		t.Fatal(err)
 	}
-	pricing, err := library.SetPrice(ctx, f.base.admin, suppliers.NexusSandbox, product.ID, "default", supply.PriceInput{ImportID: run.ID, GameID: f.base.game.ID, Region: "Test region", DeliveryMethod: method, OverrideMinor: "1234"})
+	pricing, err := library.SetPrice(ctx, f.base.admin, connection, product.ID, "default", supply.PriceInput{ImportID: run.ID, GameID: f.base.game.ID, Region: "Test region", DeliveryMethod: method, OverrideMinor: "1234"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,17 +99,17 @@ func nexusCheckoutFixtureWithProduct(t *testing.T, codes bool, setup func(*payme
 	if err != nil {
 		t.Fatal(err)
 	}
-	provider := &checkoutProvider{purchaseProvider: purchaseProvider{connection: suppliers.NexusSandbox, merchant: "101", quote: suppliers.Quote{Connection: suppliers.NexusSandbox, MerchantID: "101", Product: *product, Offer: product.Offers[0], Quantity: "1", TotalCost: "1.005"}, result: suppliers.Order{ID: "901", ProductID: product.ID, Quantity: "1", Cost: "1.005", Status: "pending"}}}
+	provider := &checkoutProvider{purchaseProvider: purchaseProvider{connection: connection, merchant: "101", quote: suppliers.Quote{Connection: connection, MerchantID: "101", Product: *product, Offer: product.Offers[0], Quantity: "1", TotalCost: "1.005"}, result: suppliers.Order{ID: "901", ProductID: product.ID, Quantity: "1", Cost: "1.005", Status: "pending"}}}
 	worker, err := supply.NewPurchaser(f.base.auth.client, keys, []supply.PurchaseProvider{provider}, true, func() time.Time { return time.Unix(f.base.auth.clock.Load(), 0) })
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.WithSupplier(worker)
-	conn, err := f.base.auth.client.SupplierConnection.Get(ctx, string(suppliers.NexusSandbox))
+	conn, err := f.base.auth.client.SupplierConnection.Get(ctx, string(connection))
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := shop.SupplierPreparation{Connection: suppliers.NexusSandbox, ImportID: run.ID, ProductID: product.ID, OfferID: "default", PriceVersion: pricing.Version, ConnectionVersion: conn.Version}
+	input := shop.SupplierPreparation{Connection: connection, ImportID: run.ID, ProductID: product.ID, OfferID: "default", PriceVersion: pricing.Version, ConnectionVersion: conn.Version}
 	draft, err := store.PrepareSupplier(ctx, f.base.admin, input)
 	if err != nil {
 		t.Fatal("prepare", err)
@@ -156,7 +160,14 @@ func (f checkoutFixture) acceptance(q shop.SupplierQuoteView) shop.SupplierAccep
 	return shop.SupplierAcceptance{RequestKey: uuid.NewString(), QuoteID: q.ID, ExpectedAmount: q.AmountMinor, TermsVersion: f.payment.base.auth.cfg.TermsVersion, AcceptTerms: true, Recipient: values}
 }
 func TestNexusCheckoutPublicationQuoteAndPaidDelivery(t *testing.T) {
-	f := nexusCheckoutFixture(t, false)
+	assertNexusCheckoutPaidDelivery(t, suppliers.NexusSandbox)
+}
+func TestNexusProductionCheckoutPublicationQuoteAndPaidDelivery(t *testing.T) {
+	assertNexusCheckoutPaidDelivery(t, suppliers.NexusProduction)
+}
+func assertNexusCheckoutPaidDelivery(t *testing.T, connection suppliers.Connection) {
+	t.Helper()
+	f := nexusCheckoutFixtureConnection(t, false, nil, nil, connection)
 	ctx := t.Context()
 	base := f.payment.base
 	for method, want := range map[string]int{"id": 1, "manual": 1, "code": 0, "": 2} {
@@ -556,42 +567,53 @@ func TestNexusCheckoutVisibilityPrecedesPagination(t *testing.T) {
 }
 
 func TestNexusPurchasingControlsRequireOwnerFreshnessAndTestOptIn(t *testing.T) {
-	f := nexusCheckoutFixture(t, false)
+	assertNexusPurchasingControls(t, suppliers.NexusSandbox)
+}
+func TestNexusProductionPurchasingControlsRequireOwnerAndLiveOptIn(t *testing.T) {
+	assertNexusPurchasingControls(t, suppliers.NexusProduction)
+}
+func assertNexusPurchasingControls(t *testing.T, connection suppliers.Connection) {
+	t.Helper()
+	f := nexusCheckoutFixtureConnection(t, false, nil, nil, connection)
 	base, ctx := f.payment.base, t.Context()
-	controls, err := supply.FromConfig(base.auth.client, base.auth.service, []suppliers.Config{{Connection: suppliers.NexusSandbox, Token: "101:synthetic-token", TestOrdersEnabled: true}})
+	other := suppliers.NexusProduction
+	if connection == suppliers.NexusProduction {
+		other = suppliers.NexusSandbox
+	}
+	controls, err := supply.FromConfig(base.auth.client, base.auth.service, []suppliers.Config{{Connection: connection, Token: "101:synthetic-token", TestOrdersEnabled: connection.Testing(), LiveOrdersEnabled: connection == suppliers.NexusProduction}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn, err := base.auth.client.SupplierConnection.Get(ctx, string(suppliers.NexusSandbox))
+	conn, err := base.auth.client.SupplierConnection.Get(ctx, string(connection))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = controls.SetPurchases(ctx, base.buyer, suppliers.NexusSandbox, conn.Version, false); err == nil {
+	if _, err = controls.SetPurchases(ctx, base.buyer, connection, conn.Version, false); err == nil {
 		t.Fatal("customer controls supplier")
 	}
-	if _, err = controls.SetPurchases(ctx, base.admin, suppliers.NexusSandbox, conn.Version, false); !errors.Is(err, identity.ErrForbidden) {
+	if _, err = controls.SetPurchases(ctx, base.admin, connection, conn.Version, false); !errors.Is(err, identity.ErrForbidden) {
 		t.Fatal("administrator changed owner purchasing control", err)
 	}
 	if _, err = base.auth.client.User.UpdateOneID(base.admin.User.ID).SetRole(identity.RoleOwner).Save(ctx); err != nil {
 		t.Fatal(err)
 	}
 	base.admin = base.auth.principalFromSession(t, base.admin)
-	paused, err := controls.SetPurchases(ctx, base.admin, suppliers.NexusSandbox, conn.Version, false)
+	paused, err := controls.SetPurchases(ctx, base.admin, connection, conn.Version, false)
 	if err != nil || paused.PurchasesEnabled {
 		t.Fatal("owner pause", err)
 	}
-	if _, err = controls.SetPurchases(ctx, base.admin, suppliers.NexusSandbox, conn.Version, true); err == nil {
+	if _, err = controls.SetPurchases(ctx, base.admin, connection, conn.Version, true); err == nil {
 		t.Fatal("stale control accepted")
 	}
-	enabled, err := controls.SetPurchases(ctx, base.admin, suppliers.NexusSandbox, paused.Version, true)
+	enabled, err := controls.SetPurchases(ctx, base.admin, connection, paused.Version, true)
 	if err != nil || !enabled.PurchasesEnabled {
-		t.Fatal("explicit test enable", err)
+		t.Fatal("explicit environment enable", err)
 	}
-	if _, err = controls.SetPurchases(ctx, base.admin, suppliers.NexusProduction, 1, true); !errors.Is(err, suppliers.ErrReadOnly) {
-		t.Fatal("live enable allowed", err)
+	if _, err = controls.SetPurchases(ctx, base.admin, other, 1, true); !errors.Is(err, suppliers.ErrReadOnly) {
+		t.Fatal("cross-environment enable allowed", err)
 	}
 	base.auth.clock.Add(601)
-	if _, err = controls.SetPurchases(ctx, base.admin, suppliers.NexusSandbox, enabled.Version, false); !errors.Is(err, identity.ErrRecent) {
+	if _, err = controls.SetPurchases(ctx, base.admin, connection, enabled.Version, false); !errors.Is(err, identity.ErrRecent) {
 		t.Fatal("stale admin control", err)
 	}
 }
