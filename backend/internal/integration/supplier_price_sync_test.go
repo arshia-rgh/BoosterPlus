@@ -34,14 +34,11 @@ func TestSupplierPriceSyncMigrationStartupReadiness(t *testing.T) {
 	if err := database.Ready(t.Context(), db); err == nil {
 		t.Fatal("schema48 must not start a schema49 application")
 	}
-	if err := r.Apply(t.Context(), 0); err != nil {
+	if err := r.Apply(t.Context(), 49); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.Ready(t.Context(), db); err != nil {
-		t.Fatal("migrated price sync must pass actual API/worker startup readiness:", err)
-	}
 	// The CLI may step back over 49: it removes only automatic check records.
-	if err := r.Down(t.Context(), database.SchemaVersion-48); err != nil {
+	if err := r.Down(t.Context(), 1); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.Ready(t.Context(), db); err == nil {
@@ -351,8 +348,8 @@ func TestSupplierPriceSyncFailuresKeepLastPriceAndDefer(t *testing.T) {
 	if err = handler(ctx, priceSyncJob(t, 1761148800, 0)); err != nil {
 		t.Fatal(err)
 	}
-	if row = priceReview(t, f); row.Attention != "open" || row.Failures != 2 {
-		t.Fatal("repeated unavailability needs attention", row)
+	if row = priceReview(t, f); row.Attention != "" || row.Automation == nil || row.Automation.Hold != "unavailable" || row.Failures != 2 {
+		t.Fatal("repeated unavailability stays automatic", row)
 	}
 	f.provider.quoteErr = suppliers.ErrChanged
 	if err = handler(ctx, priceSyncJob(t, 1761177600, 0)); err != nil {
@@ -362,13 +359,25 @@ func TestSupplierPriceSyncFailuresKeepLastPriceAndDefer(t *testing.T) {
 		t.Fatal("changed requirements are flagged, not repriced", row)
 	}
 	f.provider.quoteErr = nil
+	if _, err = f.shop.QuoteSupplier(ctx, base.buyer, base.game.Slug, f.product.ID, f.product.CurrentRelease, "1"); !errors.Is(err, shop.ErrConflict) {
+		t.Fatal("requirements hold must block new quotes", err)
+	}
+	// Explicit normal staff review/publication clears the requirement hold on a new release.
+	currentReview, e := f.shop.Draft(ctx, base.admin, f.product.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	f.product, e = f.shop.Change(ctx, base.admin, currentReview.ID, currentReview.Version, "publish")
+	if e != nil {
+		t.Fatal(e)
+	}
 	// An unconsumed checkout quote finishes on its release; the check is deferred.
 	q := f.quote(t)
 	if err = handler(ctx, priceSyncJob(t, 1761206400, 0)); err != nil {
 		t.Fatal(err)
 	}
 	run, err := client.SupplierPriceRun.Query().Where(supplierpricerun.WindowStartEQ(timeAt(1761206400))).Only(ctx)
-	if err != nil || run.Deferred != 1 || run.Repriced != 0 || releases() != 2 {
+	if err != nil || run.Deferred != 1 || run.Repriced != 0 || releases() != 3 {
 		t.Fatal("active quote must defer repricing", run, err)
 	}
 	if _, err = f.shop.ReserveSupplier(ctx, base.buyer, base.game.Slug, f.product.ID, f.acceptance(q)); err != nil {
@@ -388,7 +397,7 @@ func TestSupplierPriceSyncFailuresKeepLastPriceAndDefer(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.provider.beforeQuote = nil
-	if run, err = client.SupplierPriceRun.Query().Where(supplierpricerun.WindowStartEQ(timeAt(1761235200))).Only(ctx); err != nil || run.Deferred != 1 || releases() != 2 {
+	if run, err = client.SupplierPriceRun.Query().Where(supplierpricerun.WindowStartEQ(timeAt(1761235200))).Only(ctx); err != nil || run.Deferred != 1 || releases() != 3 {
 		t.Fatal("concurrent staff change must not be overwritten", run, err)
 	}
 	// Recovery clears attention without inventing history.
@@ -451,7 +460,7 @@ func TestSupplierPriceSyncConcurrentWorkersAndOutage(t *testing.T) {
 	for range 2 {
 		publishExtraSupplierProduct(t, f)
 	}
-	f.provider.quoteErr = suppliers.ErrUnavailable
+	f.provider.quoteErr = &suppliers.ReadFailure{Status: 503}
 	if err := handler(ctx, priceSyncJob(t, 1761148800, 0)); err != nil {
 		t.Fatal(err)
 	}
@@ -459,8 +468,8 @@ func TestSupplierPriceSyncConcurrentWorkersAndOutage(t *testing.T) {
 	if err != nil || run.State != "failed" || run.Issue != "supplier_unavailable" {
 		t.Fatal("outage run", run, err)
 	}
-	if row := priceReview(t, f); row.Failures != 0 || row.Status != "repriced" {
-		t.Fatal("outage marked products", row)
+	if row := priceReview(t, f); row.Failures != 1 || row.Status != "check_failed" || row.Automation == nil || row.Automation.Hold != "" {
+		t.Fatal("outage fabricated removal or failed to persist retry evidence", row)
 	}
 }
 

@@ -58,6 +58,13 @@ const offerSchema = z.object({
   game_exit: z.boolean(),
 });
 const productSchema = z.object({
+  release_status: z
+    .enum(["unknown", "released", "unreleased"])
+    .default("unknown"),
+  availability: z
+    .enum(["unknown", "available", "unavailable"])
+    .default("unknown"),
+  checked_at: z.string().nullable().default(null),
   id: z.string(),
   game_id: z.string(),
   category_id: z.string(),

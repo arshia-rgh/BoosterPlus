@@ -19,6 +19,9 @@ export function supplierConnection(id = "nexus-sandbox"): Connection {
 }
 export function supplierProduct(): Product {
   return {
+    release_status: "released",
+    availability: "available",
+    checked_at: "2026-10-25T12:00:00Z",
     id: "mlbb:global:diamonds",
     name: "Mobile Legends · 86 Diamonds",
     game_id: "mlbb",

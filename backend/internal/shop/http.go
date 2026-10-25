@@ -17,6 +17,7 @@ func (s *Store) Register(mux *http.ServeMux) {
 	routes := map[string]func(http.ResponseWriter, *http.Request, *identity.Principal) error{
 		"GET /api/v1/admin/shop/products": s.listHTTP, "POST /api/v1/admin/shop/products": s.createHTTP,
 		"POST /api/v1/admin/shop/supplier-listings": s.supplierPrepareHTTP,
+		"POST /api/v1/admin/shop/price-sync":        s.startPriceSyncHTTP,
 		"GET /api/v1/admin/shop/price-sync":         s.priceSyncHTTP, "POST /api/v1/admin/shop/price-sync/{id}/acknowledge": s.acknowledgePriceHTTP,
 		"GET /api/v1/admin/shop/products/{id}": s.draftHTTP, "POST /api/v1/admin/shop/products/{id}/draft": s.saveHTTP,
 		"GET /api/v1/admin/shop/products/{id}/preview": s.previewHTTP, "GET /api/v1/admin/shop/products/{id}/releases": s.releasesHTTP,
@@ -57,6 +58,17 @@ func (s *Store) priceSyncHTTP(w http.ResponseWriter, r *http.Request, p *identit
 		return err
 	}
 	return write(w, http.StatusOK, out)
+}
+func (s *Store) startPriceSyncHTTP(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+	var input struct{}
+	r.Body = http.MaxBytesReader(w, r.Body, 1024)
+	if err := read(r, &input); err != nil {
+		return err
+	}
+	if err := s.StartPriceSync(r.Context(), p); err != nil {
+		return err
+	}
+	return write(w, http.StatusAccepted, map[string]bool{"queued": true})
 }
 func (s *Store) acknowledgePriceHTTP(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 	var input struct {

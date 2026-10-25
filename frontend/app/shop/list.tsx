@@ -59,7 +59,8 @@ export function ShopProducts() {
       <PriceChecks search={query.toString()} onChanged={resource.reload} />
       <p>
         Manage supplier deliveries and your own staff-delivered products. Drafts
-        stay private until reviewed and published.
+        stay private until approved for publication. Approved unreleased
+        supplier drafts publish automatically when released and available.
       </p>
       <CreateProduct search={query.toString()} />
       <section aria-label="Find shop products">
@@ -149,12 +150,14 @@ export function ShopProducts() {
                 <p>
                   {row.game} ·{" "}
                   {row.supplier ? "Supplier delivery" : "Manual delivery"} ·{" "}
-                  {row.state} · Revision {row.version}
+                  {row.state === "paused" ? "Paused by staff" : row.state} ·
+                  Revision {row.version}
                 </p>
                 <PriceBadges
                   status={row.price_status}
                   attention={row.price_attention}
                   repricedAt={row.repriced_at}
+                  supplierHold={row.supplier_hold}
                 />
                 <RowDiscountBadge
                   kind="shop_product"

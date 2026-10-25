@@ -21,15 +21,16 @@ type Filters struct{ After, Search, GameID, State, Availability string }
 
 // Summary identifies an editor without private actor metadata.
 type Summary struct {
-	Supplier  bool      `json:"supplier,omitempty"`
-	ID        string    `json:"id"`
-	GameID    string    `json:"game_id"`
-	Game      string    `json:"game"`
-	Slug      string    `json:"slug"`
-	Title     string    `json:"title"`
-	Version   int       `json:"version"`
-	State     string    `json:"state"`
-	UpdatedAt time.Time `json:"updated_at"`
+	SupplierHold string    `json:"supplier_hold,omitempty"`
+	Supplier     bool      `json:"supplier,omitempty"`
+	ID           string    `json:"id"`
+	GameID       string    `json:"game_id"`
+	Game         string    `json:"game"`
+	Slug         string    `json:"slug"`
+	Title        string    `json:"title"`
+	Version      int       `json:"version"`
+	State        string    `json:"state"`
+	UpdatedAt    time.Time `json:"updated_at"`
 	// Price fields summarize the latest automatic supplier price check.
 	PriceStatus    string     `json:"price_status,omitempty"`
 	PriceAttention string     `json:"price_attention,omitempty"`
@@ -92,6 +93,12 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, filter Filters)
 			item := Summary{Supplier: row.Draft["supplier"] != nil, ID: row.ID, GameID: row.GameID, Game: row.GameName, Slug: row.Slug, Title: row.Title, Version: row.Version, State: row.State, UpdatedAt: row.UpdatedAt}
 			if price := prices[row.ID]; price != nil {
 				item.PriceStatus, item.PriceAttention = price.Status, price.Attention
+				if row.State != "archived" && automationBlocked(price, row.CurrentRelease) {
+					item.SupplierHold = price.Automation.Hold
+					if item.SupplierHold == "unavailable" && price.Automation.Recoveries > 0 {
+						item.SupplierHold = "recovering"
+					}
+				}
 				if price.RepricedAt != nil && price.RepricedAt.After(s.now().Add(-recentReprices)) {
 					item.RepricedAt = price.RepricedAt
 				}

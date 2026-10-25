@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// DefaultSupplierPriceSync is the owner's eight-hour supplier price check cadence.
-const DefaultSupplierPriceSync = 8 * time.Hour
+// DefaultSupplierPriceSync is the owner's fifteen-minute supplier price check cadence.
+const DefaultSupplierPriceSync = 15 * time.Minute
 
 // SupplierPriceSync reads the optional cadence for automatic supplier price
 // checks. Bounds keep provider reads polite and stale prices short-lived.
@@ -16,8 +16,8 @@ func SupplierPriceSync(getenv func(string) string) (time.Duration, error) {
 		return DefaultSupplierPriceSync, nil
 	}
 	value, err := time.ParseDuration(raw)
-	if err != nil || value < time.Hour || value > 7*24*time.Hour || value%time.Minute != 0 {
-		return 0, errors.New("SUPPLIER_PRICE_SYNC_INTERVAL must be whole minutes between 1h and 168h")
+	if err != nil || value < 5*time.Minute || value > 7*24*time.Hour || value%time.Minute != 0 {
+		return 0, errors.New("SUPPLIER_PRICE_SYNC_INTERVAL must be whole minutes between 5m and 168h")
 	}
 	return value, nil
 }

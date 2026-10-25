@@ -60,7 +60,7 @@ for (const width of [320, 390, 768, 1440]) {
     await open(page, "mixed", width);
     const checks = section(page);
     await expect(
-      checks.getByRole("heading", { level: 2, name: "6 price alerts" }),
+      checks.getByRole("heading", { level: 2, name: "Supplier checks" }),
     ).toBeVisible();
     // D1: the section is the first child, before the intro and creation.
     expect(
@@ -77,7 +77,7 @@ for (const width of [320, 390, 768, 1440]) {
       "Starlight Membership · Philippines",
       "Weekly Diamond Pass · Indonesia",
     ]);
-    await expect(checks).toContainText("Checks every 8 hours. Last check:");
+    await expect(checks).toContainText("Checks every 8 hours.");
     expect(await noOverflow(page)).toBe(true);
     for (const box of await checks.locator(".price-actions > *").all()) {
       const size = await box.boundingBox();
@@ -198,7 +198,7 @@ test("keeping a price moves focus to the next alert and announces it", async ({
     "Kept your price for 86 Diamonds · Global.",
   );
   await expect(
-    checks.getByRole("heading", { level: 2, name: "5 price alerts" }),
+    checks.getByRole("heading", { level: 2, name: "Supplier checks" }),
   ).toBeVisible();
   // The last item moves focus back to the previous one.
   await checks
@@ -222,9 +222,9 @@ test("the only alert returns focus to the section heading", async ({
   const checks = section(page);
   await checks.getByRole("button", { name: /Keep my price/ }).click();
   await expect(
-    checks.getByRole("heading", { level: 2, name: "Supplier price checks" }),
+    checks.getByRole("heading", { level: 2, name: "Supplier checks" }),
   ).toBeFocused();
-  await expect(checks).toContainText("No alerts.");
+  await expect(checks).toContainText("No items need your attention.");
   await shot(page, "single-after");
 });
 
@@ -267,13 +267,15 @@ test("schedule, run and loading states stay quiet and truthful", async ({
 }) => {
   await open(page, "many");
   await shot(page, "state-many");
-  await expect(section(page)).toContainText("63 price alerts");
+  await expect(section(page)).toContainText("Needs attention (63)");
   await expect(section(page)).toContainText(
     "Showing the 50 oldest of 63 alerts.",
   );
   await open(page, "quiet");
   await expect(section(page)).not.toHaveAttribute("data-prominent", "true");
-  await expect(section(page)).toContainText("No alerts. Checks every 8 hours.");
+  await expect(section(page)).toContainText(
+    "No items need your attention. Checks every 8 hours.",
+  );
   const recent = section(page).locator("details");
   await expect(recent).not.toHaveAttribute("open");
   await recent.locator("summary").click();
@@ -284,37 +286,33 @@ test("schedule, run and loading states stay quiet and truthful", async ({
   await shot(page, "quiet-open");
   await open(page, "fresh");
   await shot(page, "state-fresh");
-  await expect(section(page)).toContainText(
-    "No alerts. No price check has run yet.",
-  );
+  await expect(section(page)).toContainText("No successful sync recorded yet.");
   await expect(section(page).locator("details")).toHaveCount(0);
   await open(page, "off");
   await shot(page, "state-off");
-  await expect(section(page)).toContainText("Automatic price checks are off.");
-  await expect(section(page)).toContainText("2 price alerts");
+  await expect(section(page)).toContainText(
+    "Automatic supplier checks are off.",
+  );
+  await expect(section(page)).toContainText("Needs attention (2)");
   await open(page, "running");
   await shot(page, "state-running");
-  await expect(section(page)).toContainText("Checking supplier prices now");
+  await expect(section(page)).toContainText("Syncing supplier offers");
   await open(page, "failed");
   await shot(page, "state-failed");
-  await expect(section(page)).toContainText(
-    "couldn't reach the supplier. Prices were not changed.",
-  );
+  await expect(section(page)).toContainText("Couldn’t check the supplier.");
   await open(page, "stopped");
   await shot(page, "state-stopped");
-  await expect(section(page)).toContainText(
-    "didn't finish. Prices were not changed.",
-  );
+  await expect(section(page)).toContainText("The last sync did not finish.");
   await page.goto(`${origin}/admin/shop?stage=loading`);
   await expect(
-    page.getByRole("status").filter({ hasText: "Loading price alerts…" }),
+    page.getByRole("status").filter({ hasText: "Loading supplier checks…" }),
   ).toBeVisible();
   await page.goto(`${origin}/admin/shop?stage=error`);
   await expect(
-    page.getByText("Price alerts couldn't be loaded."),
+    page.getByText("Supplier checks couldn't be loaded."),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Retry price alerts" }),
+    page.getByRole("button", { name: "Retry supplier checks" }),
   ).toBeVisible();
   await shot(page, "state-error");
   // The product list is never blocked by the alerts read.
@@ -395,4 +393,118 @@ test("the supplier catalog opens on the alert's product reference", async ({
       ),
     )
     .toBe(true);
+});
+
+for (const width of [320, 390, 768, 1440]) {
+  test(`automatic supplier states at ${String(width)}px`, async ({ page }) => {
+    await open(page, "automation", width);
+    const checks = section(page);
+    await expect(
+      checks.getByRole("heading", { name: "Needs attention (2)" }),
+    ).toBeVisible();
+    await checks.getByText("Automatic updates (5)", { exact: true }).click();
+    await expect(
+      checks.getByText("Publishes automatically when released and available."),
+    ).toBeVisible();
+    await expect(
+      checks.getByText(
+        "Paused by staff. Supplier checks will not resume sales.",
+      ),
+    ).toBeVisible();
+    await expect(
+      checks.getByText(/Waiting for a second successful check/),
+    ).toBeVisible();
+    await expect(checks.getByRole("button", { name: /Dismiss/ })).toHaveCount(
+      0,
+    );
+    await checks.getByText(/Recent automatic updates · last 7 days/).click();
+    await expect(
+      checks.getByText("Published automatically after release"),
+    ).toBeVisible();
+    await expect(
+      checks.getByText("Release status not provided", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      checks.getByRole("link", { name: /Review publication/ }),
+    ).toHaveAttribute("href", /section=publication/);
+    const rows = page.locator(".shop-list");
+    await expect(
+      rows.getByText("Supplier hold", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      rows.getByText("Confirming availability", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      rows.getByText("Waiting for release", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      checks.getByRole("button", { name: "Reload status" }),
+    ).toHaveAttribute("data-variant", "secondary");
+    expect(await noOverflow(page)).toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).include("section.price-checks").analyze())
+        .violations,
+    ).toEqual([]);
+    await shot(page, `automation-${String(width)}`);
+  });
+}
+test("manual supplier sync declares and queues automatic updates", async ({
+  page,
+}) => {
+  await open(page, "automation", 390);
+  const sync = section(page).getByRole("button", { name: "Sync now" });
+  await sync.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    section(page).getByText(
+      "Supplier sync queued. Reload status to see the results.",
+    ),
+  ).toBeVisible();
+  const writes = await page.evaluate(() =>
+    window.priceRequests.filter((r) => r.method === "POST"),
+  );
+  expect(writes).toEqual([
+    { path: "/api/v1/admin/shop/price-sync", method: "POST", body: {} },
+  ]);
+});
+test("editor and supplier catalog show release and availability separately", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(`${origin}/admin/shop/synthetic-product?status=automation`);
+  await expect(
+    page
+      .locator("section.price-editor")
+      .getByText("Unreleased", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Publishes automatically when released and available."),
+  ).toBeVisible();
+  await shot(page, "automation-editor");
+  await page.goto(`${origin}/admin/shop/suppliers`);
+  await expect(
+    page
+      .locator(".supplier-products")
+      .getByText("Released", { exact: true })
+      .first(),
+  ).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
+  await shot(page, "automation-catalog");
+});
+
+test("partial checks and archived automation remain explicit", async ({
+  page,
+}) => {
+  await open(page, "partial", 390);
+  await expect(
+    section(page).getByText(/Some supplier offers couldn’t be checked/),
+  ).toBeVisible();
+  await shot(page, "automation-partial");
+  await page.goto(`${origin}/admin/shop/synthetic-product?status=archived`);
+  await expect(
+    page.getByText("Archived. Automatic supplier updates are stopped."),
+  ).toBeVisible();
+  await expect(page.getByText(/Next retry:/)).toHaveCount(0);
+  await expect(page.getByText(/Last successful check:/)).toBeVisible();
+  await shot(page, "automation-archived");
 });

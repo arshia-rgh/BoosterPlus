@@ -90,6 +90,34 @@ func (_c *SupplierConnectionCreate) SetNillableActiveImport(v *string) *Supplier
 	return _c
 }
 
+// SetCheckLeaseOwner sets the "check_lease_owner" field.
+func (_c *SupplierConnectionCreate) SetCheckLeaseOwner(v string) *SupplierConnectionCreate {
+	_c.mutation.SetCheckLeaseOwner(v)
+	return _c
+}
+
+// SetNillableCheckLeaseOwner sets the "check_lease_owner" field if the given value is not nil.
+func (_c *SupplierConnectionCreate) SetNillableCheckLeaseOwner(v *string) *SupplierConnectionCreate {
+	if v != nil {
+		_c.SetCheckLeaseOwner(*v)
+	}
+	return _c
+}
+
+// SetCheckLeaseUntil sets the "check_lease_until" field.
+func (_c *SupplierConnectionCreate) SetCheckLeaseUntil(v time.Time) *SupplierConnectionCreate {
+	_c.mutation.SetCheckLeaseUntil(v)
+	return _c
+}
+
+// SetNillableCheckLeaseUntil sets the "check_lease_until" field if the given value is not nil.
+func (_c *SupplierConnectionCreate) SetNillableCheckLeaseUntil(v *time.Time) *SupplierConnectionCreate {
+	if v != nil {
+		_c.SetCheckLeaseUntil(*v)
+	}
+	return _c
+}
+
 // SetPurchasesEnabled sets the "purchases_enabled" field.
 func (_c *SupplierConnectionCreate) SetPurchasesEnabled(v bool) *SupplierConnectionCreate {
 	_c.mutation.SetPurchasesEnabled(v)
@@ -179,6 +207,10 @@ func (_c *SupplierConnectionCreate) defaults() {
 		v := supplierconnection.DefaultActiveImport
 		_c.mutation.SetActiveImport(v)
 	}
+	if _, ok := _c.mutation.CheckLeaseOwner(); !ok {
+		v := supplierconnection.DefaultCheckLeaseOwner
+		_c.mutation.SetCheckLeaseOwner(v)
+	}
 	if _, ok := _c.mutation.PurchasesEnabled(); !ok {
 		v := supplierconnection.DefaultPurchasesEnabled
 		_c.mutation.SetPurchasesEnabled(v)
@@ -219,6 +251,14 @@ func (_c *SupplierConnectionCreate) check() error {
 	if v, ok := _c.mutation.ActiveImport(); ok {
 		if err := supplierconnection.ActiveImportValidator(v); err != nil {
 			return &ValidationError{Name: "active_import", err: fmt.Errorf(`ent: validator failed for field "SupplierConnection.active_import": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CheckLeaseOwner(); !ok {
+		return &ValidationError{Name: "check_lease_owner", err: errors.New(`ent: missing required field "SupplierConnection.check_lease_owner"`)}
+	}
+	if v, ok := _c.mutation.CheckLeaseOwner(); ok {
+		if err := supplierconnection.CheckLeaseOwnerValidator(v); err != nil {
+			return &ValidationError{Name: "check_lease_owner", err: fmt.Errorf(`ent: validator failed for field "SupplierConnection.check_lease_owner": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.PurchasesEnabled(); !ok {
@@ -286,6 +326,14 @@ func (_c *SupplierConnectionCreate) createSpec() (*SupplierConnection, *sqlgraph
 	if value, ok := _c.mutation.ActiveImport(); ok {
 		_spec.SetField(supplierconnection.FieldActiveImport, field.TypeString, value)
 		_node.ActiveImport = value
+	}
+	if value, ok := _c.mutation.CheckLeaseOwner(); ok {
+		_spec.SetField(supplierconnection.FieldCheckLeaseOwner, field.TypeString, value)
+		_node.CheckLeaseOwner = value
+	}
+	if value, ok := _c.mutation.CheckLeaseUntil(); ok {
+		_spec.SetField(supplierconnection.FieldCheckLeaseUntil, field.TypeTime, value)
+		_node.CheckLeaseUntil = &value
 	}
 	if value, ok := _c.mutation.PurchasesEnabled(); ok {
 		_spec.SetField(supplierconnection.FieldPurchasesEnabled, field.TypeBool, value)

@@ -64,6 +64,11 @@ func IDContainsFold(id string) predicate.SupplierPriceReview {
 	return predicate.SupplierPriceReview(sql.FieldContainsFold(FieldID, id))
 }
 
+// NextCheckAt applies equality check predicate on the "next_check_at" field. It's identical to NextCheckAtEQ.
+func NextCheckAt(v time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldEQ(FieldNextCheckAt, v))
+}
+
 // ConnectionID applies equality check predicate on the "connection_id" field. It's identical to ConnectionIDEQ.
 func ConnectionID(v string) predicate.SupplierPriceReview {
 	return predicate.SupplierPriceReview(sql.FieldEQ(FieldConnectionID, v))
@@ -167,6 +172,66 @@ func RepricedToTotal(v string) predicate.SupplierPriceReview {
 // UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
 func UpdatedAt(v time.Time) predicate.SupplierPriceReview {
 	return predicate.SupplierPriceReview(sql.FieldEQ(FieldUpdatedAt, v))
+}
+
+// AutomationIsNil applies the IsNil predicate on the "automation" field.
+func AutomationIsNil() predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldIsNull(FieldAutomation))
+}
+
+// AutomationNotNil applies the NotNil predicate on the "automation" field.
+func AutomationNotNil() predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldNotNull(FieldAutomation))
+}
+
+// NextCheckAtEQ applies the EQ predicate on the "next_check_at" field.
+func NextCheckAtEQ(v time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldEQ(FieldNextCheckAt, v))
+}
+
+// NextCheckAtNEQ applies the NEQ predicate on the "next_check_at" field.
+func NextCheckAtNEQ(v time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldNEQ(FieldNextCheckAt, v))
+}
+
+// NextCheckAtIn applies the In predicate on the "next_check_at" field.
+func NextCheckAtIn(vs ...time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldIn(FieldNextCheckAt, vs...))
+}
+
+// NextCheckAtNotIn applies the NotIn predicate on the "next_check_at" field.
+func NextCheckAtNotIn(vs ...time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldNotIn(FieldNextCheckAt, vs...))
+}
+
+// NextCheckAtGT applies the GT predicate on the "next_check_at" field.
+func NextCheckAtGT(v time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldGT(FieldNextCheckAt, v))
+}
+
+// NextCheckAtGTE applies the GTE predicate on the "next_check_at" field.
+func NextCheckAtGTE(v time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldGTE(FieldNextCheckAt, v))
+}
+
+// NextCheckAtLT applies the LT predicate on the "next_check_at" field.
+func NextCheckAtLT(v time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldLT(FieldNextCheckAt, v))
+}
+
+// NextCheckAtLTE applies the LTE predicate on the "next_check_at" field.
+func NextCheckAtLTE(v time.Time) predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldLTE(FieldNextCheckAt, v))
+}
+
+// NextCheckAtIsNil applies the IsNil predicate on the "next_check_at" field.
+func NextCheckAtIsNil() predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldIsNull(FieldNextCheckAt))
+}
+
+// NextCheckAtNotNil applies the NotNil predicate on the "next_check_at" field.
+func NextCheckAtNotNil() predicate.SupplierPriceReview {
+	return predicate.SupplierPriceReview(sql.FieldNotNull(FieldNextCheckAt))
 }
 
 // ConnectionIDEQ applies the EQ predicate on the "connection_id" field.

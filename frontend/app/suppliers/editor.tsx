@@ -1,3 +1,4 @@
+import { SupplierStatus } from "./status";
 import { useEffect, useRef, useState } from "react";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
 import { listingSchema } from "../catalog/model";
@@ -379,6 +380,7 @@ export function OfferEditor({
                 {product.region.excluded_countries?.join(", ") || "None listed"}
               </dd>
             </dl>
+            <SupplierStatus product={product} />
             <h3>Required delivery information</h3>
             {offer.fields.length ? (
               <ul>
@@ -427,8 +429,8 @@ export function OfferEditor({
         </form>
       </ActionFields>
       <Feedback>
-        Private review only. This offer is not published or available for
-        purchase.
+        These settings stay private until applied to a draft. Existing
+        publications keep their saved pricing rule.
       </Feedback>
     </section>
   );

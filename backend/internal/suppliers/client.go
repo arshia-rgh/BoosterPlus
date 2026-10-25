@@ -21,6 +21,7 @@ var (
 	ErrAmbiguous   = errors.New("supplier purchase requires reconciliation")
 	ErrSignature   = errors.New("supplier callback verification failed")
 	ErrReadOnly    = errors.New("supplier purchases disabled")
+	ErrUnreleased  = errors.New("supplier product not released")
 	ErrChanged     = errors.New("supplier delivery requirements changed")
 )
 
@@ -113,17 +114,17 @@ func (c *Client) request(ctx context.Context, method, path string, body []byte, 
 	}
 	response, err := c.http.Do(req)
 	if err != nil {
-		return nil, ErrUnavailable
+		return nil, readFailure(method, 0)
 	}
 	defer func() {
 		if closeErr := response.Body.Close(); closeErr != nil {
 			result = nil
-			resultErr = ErrUnavailable
+			resultErr = readFailure(method, 0)
 		}
 	}()
 	raw, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	if err != nil || int64(len(raw)) > limit {
-		return nil, ErrUnavailable
+		return nil, readFailure(method, 0)
 	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
 		if c.connection.nexus() && method == http.MethodPost && path == "/api/v1/orders" {
@@ -135,7 +136,7 @@ func (c *Client) request(ctx context.Context, method, path string, body []byte, 
 			clear(raw)
 			return nil, failure
 		}
-		return nil, ErrUnavailable
+		return nil, readFailure(method, response.StatusCode)
 	}
 	mediaType, _, mediaErr := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	if mediaErr != nil || mediaType != "application/json" || !json.Valid(raw) {

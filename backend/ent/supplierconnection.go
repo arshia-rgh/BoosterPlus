@@ -27,6 +27,10 @@ type SupplierConnection struct {
 	CurrentImport string `json:"current_import,omitempty"`
 	// ActiveImport holds the value of the "active_import" field.
 	ActiveImport string `json:"active_import,omitempty"`
+	// CheckLeaseOwner holds the value of the "check_lease_owner" field.
+	CheckLeaseOwner string `json:"check_lease_owner,omitempty"`
+	// CheckLeaseUntil holds the value of the "check_lease_until" field.
+	CheckLeaseUntil *time.Time `json:"check_lease_until,omitempty"`
 	// PurchasesEnabled holds the value of the "purchases_enabled" field.
 	PurchasesEnabled bool `json:"purchases_enabled,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -43,9 +47,9 @@ func (*SupplierConnection) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case supplierconnection.FieldVersion, supplierconnection.FieldMarkupBps:
 			values[i] = new(sql.NullInt64)
-		case supplierconnection.FieldID, supplierconnection.FieldMerchantID, supplierconnection.FieldCurrentImport, supplierconnection.FieldActiveImport:
+		case supplierconnection.FieldID, supplierconnection.FieldMerchantID, supplierconnection.FieldCurrentImport, supplierconnection.FieldActiveImport, supplierconnection.FieldCheckLeaseOwner:
 			values[i] = new(sql.NullString)
-		case supplierconnection.FieldUpdatedAt:
+		case supplierconnection.FieldCheckLeaseUntil, supplierconnection.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -97,6 +101,19 @@ func (_m *SupplierConnection) assignValues(columns []string, values []any) error
 				return fmt.Errorf("unexpected type %T for field active_import", values[i])
 			} else if value.Valid {
 				_m.ActiveImport = value.String
+			}
+		case supplierconnection.FieldCheckLeaseOwner:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field check_lease_owner", values[i])
+			} else if value.Valid {
+				_m.CheckLeaseOwner = value.String
+			}
+		case supplierconnection.FieldCheckLeaseUntil:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field check_lease_until", values[i])
+			} else if value.Valid {
+				_m.CheckLeaseUntil = new(time.Time)
+				*_m.CheckLeaseUntil = value.Time
 			}
 		case supplierconnection.FieldPurchasesEnabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -160,6 +177,14 @@ func (_m *SupplierConnection) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("active_import=")
 	builder.WriteString(_m.ActiveImport)
+	builder.WriteString(", ")
+	builder.WriteString("check_lease_owner=")
+	builder.WriteString(_m.CheckLeaseOwner)
+	builder.WriteString(", ")
+	if v := _m.CheckLeaseUntil; v != nil {
+		builder.WriteString("check_lease_until=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("purchases_enabled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PurchasesEnabled))

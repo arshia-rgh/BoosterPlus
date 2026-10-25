@@ -66908,6 +66908,8 @@ type SupplierConnectionMutation struct {
 	addmarkup_bps     *int
 	current_import    *string
 	active_import     *string
+	check_lease_owner *string
+	check_lease_until *time.Time
 	purchases_enabled *bool
 	updated_at        *time.Time
 	clearedFields     map[string]struct{}
@@ -67240,6 +67242,91 @@ func (m *SupplierConnectionMutation) ResetActiveImport() {
 	m.active_import = nil
 }
 
+// SetCheckLeaseOwner sets the "check_lease_owner" field.
+func (m *SupplierConnectionMutation) SetCheckLeaseOwner(s string) {
+	m.check_lease_owner = &s
+}
+
+// CheckLeaseOwner returns the value of the "check_lease_owner" field in the mutation.
+func (m *SupplierConnectionMutation) CheckLeaseOwner() (r string, exists bool) {
+	v := m.check_lease_owner
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCheckLeaseOwner returns the old "check_lease_owner" field's value of the SupplierConnection entity.
+// If the SupplierConnection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierConnectionMutation) OldCheckLeaseOwner(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCheckLeaseOwner is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCheckLeaseOwner requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCheckLeaseOwner: %w", err)
+	}
+	return oldValue.CheckLeaseOwner, nil
+}
+
+// ResetCheckLeaseOwner resets all changes to the "check_lease_owner" field.
+func (m *SupplierConnectionMutation) ResetCheckLeaseOwner() {
+	m.check_lease_owner = nil
+}
+
+// SetCheckLeaseUntil sets the "check_lease_until" field.
+func (m *SupplierConnectionMutation) SetCheckLeaseUntil(t time.Time) {
+	m.check_lease_until = &t
+}
+
+// CheckLeaseUntil returns the value of the "check_lease_until" field in the mutation.
+func (m *SupplierConnectionMutation) CheckLeaseUntil() (r time.Time, exists bool) {
+	v := m.check_lease_until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCheckLeaseUntil returns the old "check_lease_until" field's value of the SupplierConnection entity.
+// If the SupplierConnection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierConnectionMutation) OldCheckLeaseUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCheckLeaseUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCheckLeaseUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCheckLeaseUntil: %w", err)
+	}
+	return oldValue.CheckLeaseUntil, nil
+}
+
+// ClearCheckLeaseUntil clears the value of the "check_lease_until" field.
+func (m *SupplierConnectionMutation) ClearCheckLeaseUntil() {
+	m.check_lease_until = nil
+	m.clearedFields[supplierconnection.FieldCheckLeaseUntil] = struct{}{}
+}
+
+// CheckLeaseUntilCleared returns if the "check_lease_until" field was cleared in this mutation.
+func (m *SupplierConnectionMutation) CheckLeaseUntilCleared() bool {
+	_, ok := m.clearedFields[supplierconnection.FieldCheckLeaseUntil]
+	return ok
+}
+
+// ResetCheckLeaseUntil resets all changes to the "check_lease_until" field.
+func (m *SupplierConnectionMutation) ResetCheckLeaseUntil() {
+	m.check_lease_until = nil
+	delete(m.clearedFields, supplierconnection.FieldCheckLeaseUntil)
+}
+
 // SetPurchasesEnabled sets the "purchases_enabled" field.
 func (m *SupplierConnectionMutation) SetPurchasesEnabled(b bool) {
 	m.purchases_enabled = &b
@@ -67346,7 +67433,7 @@ func (m *SupplierConnectionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SupplierConnectionMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.merchant_id != nil {
 		fields = append(fields, supplierconnection.FieldMerchantID)
 	}
@@ -67361,6 +67448,12 @@ func (m *SupplierConnectionMutation) Fields() []string {
 	}
 	if m.active_import != nil {
 		fields = append(fields, supplierconnection.FieldActiveImport)
+	}
+	if m.check_lease_owner != nil {
+		fields = append(fields, supplierconnection.FieldCheckLeaseOwner)
+	}
+	if m.check_lease_until != nil {
+		fields = append(fields, supplierconnection.FieldCheckLeaseUntil)
 	}
 	if m.purchases_enabled != nil {
 		fields = append(fields, supplierconnection.FieldPurchasesEnabled)
@@ -67386,6 +67479,10 @@ func (m *SupplierConnectionMutation) Field(name string) (ent.Value, bool) {
 		return m.CurrentImport()
 	case supplierconnection.FieldActiveImport:
 		return m.ActiveImport()
+	case supplierconnection.FieldCheckLeaseOwner:
+		return m.CheckLeaseOwner()
+	case supplierconnection.FieldCheckLeaseUntil:
+		return m.CheckLeaseUntil()
 	case supplierconnection.FieldPurchasesEnabled:
 		return m.PurchasesEnabled()
 	case supplierconnection.FieldUpdatedAt:
@@ -67409,6 +67506,10 @@ func (m *SupplierConnectionMutation) OldField(ctx context.Context, name string) 
 		return m.OldCurrentImport(ctx)
 	case supplierconnection.FieldActiveImport:
 		return m.OldActiveImport(ctx)
+	case supplierconnection.FieldCheckLeaseOwner:
+		return m.OldCheckLeaseOwner(ctx)
+	case supplierconnection.FieldCheckLeaseUntil:
+		return m.OldCheckLeaseUntil(ctx)
 	case supplierconnection.FieldPurchasesEnabled:
 		return m.OldPurchasesEnabled(ctx)
 	case supplierconnection.FieldUpdatedAt:
@@ -67456,6 +67557,20 @@ func (m *SupplierConnectionMutation) SetField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetActiveImport(v)
+		return nil
+	case supplierconnection.FieldCheckLeaseOwner:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCheckLeaseOwner(v)
+		return nil
+	case supplierconnection.FieldCheckLeaseUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCheckLeaseUntil(v)
 		return nil
 	case supplierconnection.FieldPurchasesEnabled:
 		v, ok := value.(bool)
@@ -67527,7 +67642,11 @@ func (m *SupplierConnectionMutation) AddField(name string, value ent.Value) erro
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *SupplierConnectionMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(supplierconnection.FieldCheckLeaseUntil) {
+		fields = append(fields, supplierconnection.FieldCheckLeaseUntil)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -67540,6 +67659,11 @@ func (m *SupplierConnectionMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *SupplierConnectionMutation) ClearField(name string) error {
+	switch name {
+	case supplierconnection.FieldCheckLeaseUntil:
+		m.ClearCheckLeaseUntil()
+		return nil
+	}
 	return fmt.Errorf("unknown SupplierConnection nullable field %s", name)
 }
 
@@ -67561,6 +67685,12 @@ func (m *SupplierConnectionMutation) ResetField(name string) error {
 		return nil
 	case supplierconnection.FieldActiveImport:
 		m.ResetActiveImport()
+		return nil
+	case supplierconnection.FieldCheckLeaseOwner:
+		m.ResetCheckLeaseOwner()
+		return nil
+	case supplierconnection.FieldCheckLeaseUntil:
+		m.ResetCheckLeaseUntil()
 		return nil
 	case supplierconnection.FieldPurchasesEnabled:
 		m.ResetPurchasesEnabled()
@@ -70496,6 +70626,8 @@ type SupplierPriceReviewMutation struct {
 	op                  Op
 	typ                 string
 	id                  *string
+	automation          **suppliers.AutomationState
+	next_check_at       *time.Time
 	connection_id       *string
 	version             *int
 	addversion          *int
@@ -70627,6 +70759,104 @@ func (m *SupplierPriceReviewMutation) IDs(ctx context.Context) ([]string, error)
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetAutomation sets the "automation" field.
+func (m *SupplierPriceReviewMutation) SetAutomation(ss *suppliers.AutomationState) {
+	m.automation = &ss
+}
+
+// Automation returns the value of the "automation" field in the mutation.
+func (m *SupplierPriceReviewMutation) Automation() (r *suppliers.AutomationState, exists bool) {
+	v := m.automation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutomation returns the old "automation" field's value of the SupplierPriceReview entity.
+// If the SupplierPriceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierPriceReviewMutation) OldAutomation(ctx context.Context) (v *suppliers.AutomationState, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutomation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutomation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutomation: %w", err)
+	}
+	return oldValue.Automation, nil
+}
+
+// ClearAutomation clears the value of the "automation" field.
+func (m *SupplierPriceReviewMutation) ClearAutomation() {
+	m.automation = nil
+	m.clearedFields[supplierpricereview.FieldAutomation] = struct{}{}
+}
+
+// AutomationCleared returns if the "automation" field was cleared in this mutation.
+func (m *SupplierPriceReviewMutation) AutomationCleared() bool {
+	_, ok := m.clearedFields[supplierpricereview.FieldAutomation]
+	return ok
+}
+
+// ResetAutomation resets all changes to the "automation" field.
+func (m *SupplierPriceReviewMutation) ResetAutomation() {
+	m.automation = nil
+	delete(m.clearedFields, supplierpricereview.FieldAutomation)
+}
+
+// SetNextCheckAt sets the "next_check_at" field.
+func (m *SupplierPriceReviewMutation) SetNextCheckAt(t time.Time) {
+	m.next_check_at = &t
+}
+
+// NextCheckAt returns the value of the "next_check_at" field in the mutation.
+func (m *SupplierPriceReviewMutation) NextCheckAt() (r time.Time, exists bool) {
+	v := m.next_check_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNextCheckAt returns the old "next_check_at" field's value of the SupplierPriceReview entity.
+// If the SupplierPriceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierPriceReviewMutation) OldNextCheckAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNextCheckAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNextCheckAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNextCheckAt: %w", err)
+	}
+	return oldValue.NextCheckAt, nil
+}
+
+// ClearNextCheckAt clears the value of the "next_check_at" field.
+func (m *SupplierPriceReviewMutation) ClearNextCheckAt() {
+	m.next_check_at = nil
+	m.clearedFields[supplierpricereview.FieldNextCheckAt] = struct{}{}
+}
+
+// NextCheckAtCleared returns if the "next_check_at" field was cleared in this mutation.
+func (m *SupplierPriceReviewMutation) NextCheckAtCleared() bool {
+	_, ok := m.clearedFields[supplierpricereview.FieldNextCheckAt]
+	return ok
+}
+
+// ResetNextCheckAt resets all changes to the "next_check_at" field.
+func (m *SupplierPriceReviewMutation) ResetNextCheckAt() {
+	m.next_check_at = nil
+	delete(m.clearedFields, supplierpricereview.FieldNextCheckAt)
 }
 
 // SetConnectionID sets the "connection_id" field.
@@ -71498,7 +71728,13 @@ func (m *SupplierPriceReviewMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SupplierPriceReviewMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 23)
+	if m.automation != nil {
+		fields = append(fields, supplierpricereview.FieldAutomation)
+	}
+	if m.next_check_at != nil {
+		fields = append(fields, supplierpricereview.FieldNextCheckAt)
+	}
 	if m.connection_id != nil {
 		fields = append(fields, supplierpricereview.FieldConnectionID)
 	}
@@ -71570,6 +71806,10 @@ func (m *SupplierPriceReviewMutation) Fields() []string {
 // schema.
 func (m *SupplierPriceReviewMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case supplierpricereview.FieldAutomation:
+		return m.Automation()
+	case supplierpricereview.FieldNextCheckAt:
+		return m.NextCheckAt()
 	case supplierpricereview.FieldConnectionID:
 		return m.ConnectionID()
 	case supplierpricereview.FieldVersion:
@@ -71621,6 +71861,10 @@ func (m *SupplierPriceReviewMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *SupplierPriceReviewMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case supplierpricereview.FieldAutomation:
+		return m.OldAutomation(ctx)
+	case supplierpricereview.FieldNextCheckAt:
+		return m.OldNextCheckAt(ctx)
 	case supplierpricereview.FieldConnectionID:
 		return m.OldConnectionID(ctx)
 	case supplierpricereview.FieldVersion:
@@ -71672,6 +71916,20 @@ func (m *SupplierPriceReviewMutation) OldField(ctx context.Context, name string)
 // type.
 func (m *SupplierPriceReviewMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case supplierpricereview.FieldAutomation:
+		v, ok := value.(*suppliers.AutomationState)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutomation(v)
+		return nil
+	case supplierpricereview.FieldNextCheckAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNextCheckAt(v)
+		return nil
 	case supplierpricereview.FieldConnectionID:
 		v, ok := value.(string)
 		if !ok {
@@ -71876,6 +72134,12 @@ func (m *SupplierPriceReviewMutation) AddField(name string, value ent.Value) err
 // mutation.
 func (m *SupplierPriceReviewMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(supplierpricereview.FieldAutomation) {
+		fields = append(fields, supplierpricereview.FieldAutomation)
+	}
+	if m.FieldCleared(supplierpricereview.FieldNextCheckAt) {
+		fields = append(fields, supplierpricereview.FieldNextCheckAt)
+	}
 	if m.FieldCleared(supplierpricereview.FieldDetectedAt) {
 		fields = append(fields, supplierpricereview.FieldDetectedAt)
 	}
@@ -71899,6 +72163,12 @@ func (m *SupplierPriceReviewMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *SupplierPriceReviewMutation) ClearField(name string) error {
 	switch name {
+	case supplierpricereview.FieldAutomation:
+		m.ClearAutomation()
+		return nil
+	case supplierpricereview.FieldNextCheckAt:
+		m.ClearNextCheckAt()
+		return nil
 	case supplierpricereview.FieldDetectedAt:
 		m.ClearDetectedAt()
 		return nil
@@ -71916,6 +72186,12 @@ func (m *SupplierPriceReviewMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *SupplierPriceReviewMutation) ResetField(name string) error {
 	switch name {
+	case supplierpricereview.FieldAutomation:
+		m.ResetAutomation()
+		return nil
+	case supplierpricereview.FieldNextCheckAt:
+		m.ResetNextCheckAt()
+		return nil
 	case supplierpricereview.FieldConnectionID:
 		m.ResetConnectionID()
 		return nil

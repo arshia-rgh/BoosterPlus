@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
 // SupplierPriceReviewCreate is the builder for creating a SupplierPriceReview entity.
@@ -18,6 +19,26 @@ type SupplierPriceReviewCreate struct {
 	config
 	mutation *SupplierPriceReviewMutation
 	hooks    []Hook
+}
+
+// SetAutomation sets the "automation" field.
+func (_c *SupplierPriceReviewCreate) SetAutomation(v *suppliers.AutomationState) *SupplierPriceReviewCreate {
+	_c.mutation.SetAutomation(v)
+	return _c
+}
+
+// SetNextCheckAt sets the "next_check_at" field.
+func (_c *SupplierPriceReviewCreate) SetNextCheckAt(v time.Time) *SupplierPriceReviewCreate {
+	_c.mutation.SetNextCheckAt(v)
+	return _c
+}
+
+// SetNillableNextCheckAt sets the "next_check_at" field if the given value is not nil.
+func (_c *SupplierPriceReviewCreate) SetNillableNextCheckAt(v *time.Time) *SupplierPriceReviewCreate {
+	if v != nil {
+		_c.SetNextCheckAt(*v)
+	}
+	return _c
 }
 
 // SetConnectionID sets the "connection_id" field.
@@ -534,6 +555,14 @@ func (_c *SupplierPriceReviewCreate) createSpec() (*SupplierPriceReview, *sqlgra
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = id
+	}
+	if value, ok := _c.mutation.Automation(); ok {
+		_spec.SetField(supplierpricereview.FieldAutomation, field.TypeJSON, value)
+		_node.Automation = value
+	}
+	if value, ok := _c.mutation.NextCheckAt(); ok {
+		_spec.SetField(supplierpricereview.FieldNextCheckAt, field.TypeTime, value)
+		_node.NextCheckAt = &value
 	}
 	if value, ok := _c.mutation.ConnectionID(); ok {
 		_spec.SetField(supplierpricereview.FieldConnectionID, field.TypeString, value)

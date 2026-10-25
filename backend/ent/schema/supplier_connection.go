@@ -19,6 +19,8 @@ func (SupplierConnection) Fields() []ent.Field {
 		field.Int("markup_bps").Default(1500),
 		field.String("current_import").MaxLen(36).Default(""),
 		field.String("active_import").MaxLen(36).Default(""),
+		field.String("check_lease_owner").MaxLen(36).Default(""),
+		field.Time("check_lease_until").Optional().Nillable(),
 		field.Bool("purchases_enabled").Default(false),
 		field.Time("updated_at").Default(time.Now),
 	}

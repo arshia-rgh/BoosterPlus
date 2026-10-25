@@ -13,6 +13,10 @@ const (
 	Label = "supplier_price_review"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "shop_product_id"
+	// FieldAutomation holds the string denoting the automation field in the database.
+	FieldAutomation = "automation"
+	// FieldNextCheckAt holds the string denoting the next_check_at field in the database.
+	FieldNextCheckAt = "next_check_at"
 	// FieldConnectionID holds the string denoting the connection_id field in the database.
 	FieldConnectionID = "connection_id"
 	// FieldVersion holds the string denoting the version field in the database.
@@ -62,6 +66,8 @@ const (
 // Columns holds all SQL columns for supplierpricereview fields.
 var Columns = []string{
 	FieldID,
+	FieldAutomation,
+	FieldNextCheckAt,
 	FieldConnectionID,
 	FieldVersion,
 	FieldStatus,
@@ -160,6 +166,11 @@ type OrderOption func(*sql.Selector)
 // ByID orders the results by the id field.
 func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
+}
+
+// ByNextCheckAt orders the results by the next_check_at field.
+func ByNextCheckAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNextCheckAt, opts...).ToFunc()
 }
 
 // ByConnectionID orders the results by the connection_id field.

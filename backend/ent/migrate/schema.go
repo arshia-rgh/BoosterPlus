@@ -2468,6 +2468,8 @@ var (
 		{Name: "markup_bps", Type: field.TypeInt, Default: 1500},
 		{Name: "current_import", Type: field.TypeString, Size: 36, Default: ""},
 		{Name: "active_import", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "check_lease_owner", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "check_lease_until", Type: field.TypeTime, Nullable: true},
 		{Name: "purchases_enabled", Type: field.TypeBool, Default: false},
 		{Name: "updated_at", Type: field.TypeTime},
 	}
@@ -2579,6 +2581,8 @@ var (
 	// SupplierPriceReviewsColumns holds the columns for the "supplier_price_reviews" table.
 	SupplierPriceReviewsColumns = []*schema.Column{
 		{Name: "shop_product_id", Type: field.TypeString, Size: 36},
+		{Name: "automation", Type: field.TypeJSON, Nullable: true},
+		{Name: "next_check_at", Type: field.TypeTime, Nullable: true},
 		{Name: "connection_id", Type: field.TypeString, Size: 32},
 		{Name: "version", Type: field.TypeInt, Default: 1},
 		{Name: "status", Type: field.TypeString, Size: 32},
@@ -2608,14 +2612,19 @@ var (
 		PrimaryKey: []*schema.Column{SupplierPriceReviewsColumns[0]},
 		Indexes: []*schema.Index{
 			{
+				Name:    "supplier_price_review_due",
+				Unique:  false,
+				Columns: []*schema.Column{SupplierPriceReviewsColumns[3], SupplierPriceReviewsColumns[2], SupplierPriceReviewsColumns[0]},
+			},
+			{
 				Name:    "supplier_price_review_attention",
 				Unique:  false,
-				Columns: []*schema.Column{SupplierPriceReviewsColumns[4], SupplierPriceReviewsColumns[13], SupplierPriceReviewsColumns[0]},
+				Columns: []*schema.Column{SupplierPriceReviewsColumns[6], SupplierPriceReviewsColumns[15], SupplierPriceReviewsColumns[0]},
 			},
 			{
 				Name:    "supplier_price_review_repriced",
 				Unique:  false,
-				Columns: []*schema.Column{SupplierPriceReviewsColumns[16], SupplierPriceReviewsColumns[0]},
+				Columns: []*schema.Column{SupplierPriceReviewsColumns[18], SupplierPriceReviewsColumns[0]},
 			},
 		},
 	}

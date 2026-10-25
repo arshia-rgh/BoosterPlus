@@ -10,6 +10,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
@@ -41,7 +42,9 @@ func (s *Store) purchasableProduct(product *sql.Selector) *sql.Predicate {
 				sqljson.ValueEQ(binding.C(supplierbinding.FieldData), string(id), sqljson.Path("connection")),
 				sql.Exists(sql.Select(connection.C(supplierconnection.FieldID)).From(connection).Where(sql.And(sql.EQ(connection.C(supplierconnection.FieldID), string(id)), sql.EQ(connection.C(supplierconnection.FieldMerchantID), merchant), sql.EQ(connection.C(supplierconnection.FieldPurchasesEnabled), true)))),
 				sqljson.ValueEQ(binding.C(supplierbinding.FieldData), merchant, sqljson.Path("merchant_id")), sql.ColumnsEQ(binding.C(supplierbinding.FieldShopProductID), product.C(shopproduct.FieldID))))
-			availability = sql.Or(availability, sql.In(product.C(shopproduct.FieldCurrentRelease), releases))
+			review := sql.Table(supplierpricereview.Table).As("availability_review")
+			held := sql.Select(review.C(supplierpricereview.FieldID)).From(review).Where(sql.And(sql.ColumnsEQ(review.C(supplierpricereview.FieldReleaseID), product.C(shopproduct.FieldCurrentRelease)), sqljson.ValueNEQ(review.C(supplierpricereview.FieldAutomation), "", sqljson.Path("hold"))))
+			availability = sql.Or(availability, sql.And(sql.In(product.C(shopproduct.FieldCurrentRelease), releases), sql.NotIn(product.C(shopproduct.FieldID), held)))
 		}
 	}
 	return sql.And(sql.EQ(product.C(shopproduct.FieldState), "published"), availability, sql.In(product.C(shopproduct.FieldGameID), enabled))

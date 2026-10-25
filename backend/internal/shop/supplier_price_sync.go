@@ -16,6 +16,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricerun"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierquote"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
@@ -41,7 +43,7 @@ func (s *Store) WithPriceSync(interval time.Duration) *Store {
 
 func (s *Store) interval() time.Duration {
 	if s.priceInterval <= 0 {
-		return 8 * time.Hour
+		return 15 * time.Minute
 	}
 	return s.priceInterval
 }
@@ -50,10 +52,14 @@ type priceJob struct {
 	Connection suppliers.Connection `json:"connection"`
 	Window     int64                `json:"window"`
 	Batch      int                  `json:"batch"`
+	Retry      bool                 `json:"retry,omitempty"`
 }
 
 func priceKey(input priceJob) string {
 	key := "supplier-price-sync:" + string(input.Connection) + ":" + strconv.FormatInt(input.Window, 10)
+	if input.Retry {
+		key += ":retry"
+	}
 	if input.Batch > 0 {
 		key += ":" + strconv.Itoa(input.Batch)
 	}
@@ -86,6 +92,15 @@ func (s *Store) ScheduleSupplierPrices(ctx context.Context) error {
 		}
 		if err = enqueuePrice(ctx, tx, priceJob{Connection: id, Window: window}); err != nil {
 			return errors.Join(err, tx.Rollback())
+		}
+		due, dueErr := tx.SupplierPriceReview.Query().Where(supplierpricereview.ConnectionIDEQ(string(id)), supplierpricereview.NextCheckAtLTE(s.now()), activeAutomaticReview(string(id), s.supplier.ConfiguredMerchant(id))).Exist(ctx)
+		if dueErr != nil {
+			return errors.Join(dueErr, tx.Rollback())
+		}
+		if due {
+			if err = enqueuePrice(ctx, tx, priceJob{Connection: id, Window: s.now().UTC().Truncate(time.Minute).Add(time.Second).Unix(), Retry: true}); err != nil {
+				return errors.Join(err, tx.Rollback())
+			}
 		}
 		if err = tx.Commit(); err != nil {
 			return err
@@ -147,11 +162,18 @@ func (s *Store) claimPriceRun(ctx context.Context, input priceJob) (out *ent.Sup
 		if e != nil {
 			return e
 		}
-		// Only one job exists per batch; a retry after a lost lease takes over and
-		// fences any late writes from the earlier attempt.
 		if row.State != "running" || row.Batch != input.Batch {
 			return nil
 		}
+		count, e := tx.SupplierConnection.Update().Where(supplierconnection.IDEQ(row.ConnectionID), supplierconnection.Or(supplierconnection.CheckLeaseUntilIsNil(), supplierconnection.CheckLeaseUntilLTE(s.now()), supplierconnection.CheckLeaseOwnerEQ(row.ID))).SetCheckLeaseOwner(row.ID).SetCheckLeaseUntil(s.now().Add(priceLease)).Save(ctx)
+		if e != nil {
+			return e
+		}
+		if count != 1 {
+			return ErrConflict
+		}
+		// Only one job exists per batch; a retry after a lost lease takes over and
+		// fences any late writes from the earlier attempt.
 		out, e = tx.SupplierPriceRun.UpdateOne(row).SetLeaseOwner(lease).SetLeaseUntil(s.now().Add(priceLease)).SetUpdatedAt(s.now()).Save(ctx)
 		return e
 	})
@@ -166,20 +188,31 @@ func (s *Store) fencedRun(ctx context.Context, tx *ent.Tx, id, lease string) (*e
 	if row.State != "running" || row.LeaseOwner != lease || row.LeaseUntil == nil || !row.LeaseUntil.After(s.now()) {
 		return nil, ErrConflict
 	}
+	conn, err := tx.SupplierConnection.Get(ctx, row.ConnectionID)
+	if err != nil {
+		return nil, err
+	}
+	if conn.CheckLeaseOwner != row.ID || conn.CheckLeaseUntil == nil || !conn.CheckLeaseUntil.After(s.now()) {
+		return nil, ErrConflict
+	}
 	return row, nil
 }
 
-// priceCandidates returns published or paused products whose current release is
-// bound to this connection, in stable keyset order.
-func (s *Store) priceCandidates(ctx context.Context, connection suppliers.Connection, after string) ([]*ent.ShopProduct, error) {
-	q := s.client.ShopProduct.Query().Where(shopproduct.StateIn("published", "paused"), shopproduct.CurrentReleaseNEQ("")).Order(ent.Asc(shopproduct.FieldID)).Limit(priceBatch)
+// priceCandidates visits existing bound listings only. New supplier offers are
+// never enrolled or turned into drafts.
+func (s *Store) priceCandidates(ctx context.Context, input priceJob, after string) ([]*ent.ShopProduct, error) {
+	q := s.client.ShopProduct.Query().Where(shopproduct.StateIn("published", "paused", "draft")).Order(ent.Asc(shopproduct.FieldID)).Limit(priceBatch)
 	if after != "" {
 		q.Where(shopproduct.IDGT(after))
 	}
 	q.Where(func(selector *sql.Selector) {
 		binding := sql.Table(supplierbinding.Table)
-		bound := sql.Select(binding.C(supplierbinding.FieldID)).From(binding).Where(sqljson.ValueEQ(binding.C(supplierbinding.FieldData), string(connection), sqljson.Path("connection")))
-		selector.Where(sql.In(selector.C(shopproduct.FieldCurrentRelease), bound))
+		bound := sql.Select(binding.C(supplierbinding.FieldID)).From(binding).Where(sqljson.ValueEQ(binding.C(supplierbinding.FieldData), string(input.Connection), sqljson.Path("connection")))
+		selector.Where(sql.Or(sql.In(selector.C(shopproduct.FieldCurrentRelease), bound), sql.And(sql.EQ(selector.C(shopproduct.FieldState), "draft"), sql.EQ(selector.C(shopproduct.FieldCurrentRelease), ""), sql.In(selector.C(shopproduct.FieldID), bound))))
+		if input.Retry {
+			review := sql.Table(supplierpricereview.Table)
+			selector.Where(sql.In(selector.C(shopproduct.FieldID), sql.Select(review.C(supplierpricereview.FieldID)).From(review).Where(sql.LTE(review.C(supplierpricereview.FieldNextCheckAt), s.now()))))
+		}
 	})
 	return q.All(ctx)
 }
@@ -191,6 +224,9 @@ type pricedProduct struct {
 }
 
 func (s *Store) observeProduct(ctx context.Context, row *ent.ShopProduct, merchant string) (priceObservation, bool, error) {
+	if row.State == "draft" && row.CurrentRelease == "" {
+		return s.observeDraft(ctx, row, merchant)
+	}
 	release, err := s.client.ShopProductRelease.Get(ctx, row.CurrentRelease)
 	if err != nil {
 		return priceObservation{}, false, err
@@ -211,12 +247,13 @@ func (s *Store) observeProduct(ctx context.Context, row *ent.ShopProduct, mercha
 		// Quantity stays empty: the caller records needs_refresh, never a price.
 		seen = priceObservation{ProductID: row.ID, ReleaseID: release.ID, Binding: *binding.Data}
 	}
+	seen.Version = row.Version
 	return seen, true, nil
 }
 
 func (s *Store) priceBatch(ctx context.Context, input priceJob, run *ent.SupplierPriceRun, lease string) error {
 	merchant := s.supplier.ConfiguredMerchant(input.Connection)
-	rows, err := s.priceCandidates(ctx, input.Connection, run.CursorID)
+	rows, err := s.priceCandidates(ctx, input, run.CursorID)
 	if err != nil {
 		return err
 	}
@@ -241,7 +278,7 @@ func (s *Store) priceBatch(ctx context.Context, input priceJob, run *ent.Supplie
 		if e != nil {
 			return e
 		}
-		if active {
+		if active && !seen.Draft {
 			results = append(results, pricedProduct{skip: true, seen: seen})
 			continue
 		}
@@ -259,7 +296,7 @@ func (s *Store) priceBatch(ctx context.Context, input priceJob, run *ent.Supplie
 			return ctx.Err()
 		}
 		outcome := evaluatePrice(seen, quote, quoteErr)
-		if outcome.Status == priceUnavailable || outcome.Status == priceCheckFailed {
+		if outcome.Status == priceCheckFailed {
 			misses++
 		} else {
 			healthy = true
@@ -268,9 +305,7 @@ func (s *Store) priceBatch(ctx context.Context, input priceJob, run *ent.Supplie
 	}
 	// Repeated failures before any successful read look like a provider outage:
 	// fail the window without marking every product unavailable.
-	if !healthy && misses >= priceOutage {
-		return s.finishPriceRun(ctx, run.ID, lease, "failed", "supplier_unavailable", nil)
-	}
+	outage := !healthy && misses >= priceOutage
 	counts := map[string]int{}
 	for _, result := range results {
 		if result.skip {
@@ -287,6 +322,9 @@ func (s *Store) priceBatch(ctx context.Context, input priceJob, run *ent.Supplie
 		}
 		counts[status]++
 	}
+	if outage {
+		return s.finishPriceRun(ctx, run.ID, lease, "failed", "supplier_unavailable", counts)
+	}
 	if len(rows) < priceBatch {
 		return s.finishPriceRun(ctx, run.ID, lease, "complete", "", counts)
 	}
@@ -299,7 +337,7 @@ func (s *Store) priceBatch(ctx context.Context, input priceJob, run *ent.Supplie
 		if _, e = addCounts(tx.SupplierPriceRun.UpdateOne(current), counts).SetCursorID(rows[len(rows)-1].ID).SetBatch(next).SetLeaseOwner("").ClearLeaseUntil().SetUpdatedAt(s.now()).Save(ctx); e != nil {
 			return e
 		}
-		return enqueuePrice(ctx, tx, priceJob{Connection: input.Connection, Window: input.Window, Batch: next})
+		return enqueuePrice(ctx, tx, priceJob{Connection: input.Connection, Window: input.Window, Batch: next, Retry: input.Retry})
 	})
 }
 
@@ -311,7 +349,7 @@ func addCounts(update *ent.SupplierPriceRunUpdateOne, counts map[string]int) *en
 		}
 	}
 	flagged := counts[priceOverride] + counts[priceRequirements] + counts[priceRefresh]
-	failed := counts[priceUnavailable] + counts[priceCheckFailed]
+	failed := counts[priceCheckFailed]
 	return update.AddChecked(checked).AddRepriced(counts[priceRepriced]).AddFlagged(flagged).AddFailed(failed).AddDeferred(counts["deferred"])
 }
 
@@ -322,7 +360,28 @@ func (s *Store) finishPriceRun(ctx context.Context, id, lease, state, issue stri
 			return err
 		}
 		now := s.now()
+		if _, err = tx.SupplierConnection.Update().Where(supplierconnection.IDEQ(current.ConnectionID), supplierconnection.CheckLeaseOwnerEQ(current.ID)).SetCheckLeaseOwner("").ClearCheckLeaseUntil().Save(ctx); err != nil {
+			return err
+		}
 		_, err = addCounts(tx.SupplierPriceRun.UpdateOne(current), counts).SetState(state).SetIssue(issue).SetLeaseOwner("").ClearLeaseUntil().SetFinishedAt(now).SetUpdatedAt(now).Save(ctx)
 		return err
 	})
+}
+
+// activeAutomaticReview excludes archived, replaced, fixed-price and obsolete
+// merchant bindings from due-retry discovery without discarding their history.
+func activeAutomaticReview(connection, merchant string) func(*sql.Selector) {
+	return func(review *sql.Selector) {
+		product := sql.Table(shopproduct.Table).As("automatic_product")
+		binding := sql.Table(supplierbinding.Table).As("automatic_binding")
+		live := sql.Select(product.C(shopproduct.FieldID)).From(product).Join(binding).On(binding.C(supplierbinding.FieldShopProductID), product.C(shopproduct.FieldID)).Where(sql.And(
+			sql.In(product.C(shopproduct.FieldState), "draft", "published", "paused"),
+			sql.ColumnsEQ(product.C(shopproduct.FieldCurrentRelease), review.C(supplierpricereview.FieldReleaseID)),
+			sql.Or(sql.ColumnsEQ(binding.C(supplierbinding.FieldID), product.C(shopproduct.FieldCurrentRelease)), sql.And(sql.EQ(product.C(shopproduct.FieldCurrentRelease), ""), sql.ColumnsEQ(binding.C(supplierbinding.FieldID), product.C(shopproduct.FieldID)))),
+			sqljson.ValueEQ(binding.C(supplierbinding.FieldData), connection, sqljson.Path("connection")),
+			sqljson.ValueEQ(binding.C(supplierbinding.FieldData), merchant, sqljson.Path("merchant_id")),
+			sqljson.ValueEQ(binding.C(supplierbinding.FieldData), "", sqljson.Path("override_minor")),
+		))
+		review.Where(sql.In(review.C(supplierpricereview.FieldID), live))
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -31,7 +32,7 @@ func (s *Store) applyPrice(ctx context.Context, runID, lease string, seen priceO
 		if e != nil {
 			return e
 		}
-		if row.CurrentRelease != seen.ReleaseID || row.State != "published" && row.State != "paused" {
+		if row.CurrentRelease != seen.ReleaseID || (seen.Draft && (row.State != "draft" || row.Version != seen.Version)) || (!seen.Draft && row.State != "published" && row.State != "paused") {
 			return errSkipped
 		}
 		previous, e := tx.SupplierPriceReview.Get(ctx, row.ID)
@@ -39,11 +40,44 @@ func (s *Store) applyPrice(ctx context.Context, runID, lease string, seen priceO
 			return e
 		}
 		releaseID := seen.ReleaseID
-		if outcome.Status == priceRepriced {
+		now := s.now()
+		var automation *suppliers.AutomationState
+		var due *time.Time
+		if seen.Binding.OverrideMinor == "" {
+			var old *suppliers.AutomationState
+			if previous != nil {
+				old = previous.Automation
+			}
+			next, at := advanceAutomation(old, outcome, previous != nil && previous.ReleaseID != seen.ReleaseID, now)
+			automation, due = &next, at
+			prepareReleaseApproval(automation, row, seen, outcome)
+		}
+		if seen.Draft && automation != nil {
+			var published string
+			var updated *ent.ShopProduct
+			updated, published, e = s.publishReleasedDraft(ctx, tx, row, seen, outcome, automation, runID)
+			if publicationProblem(e) {
+				publicationHold(automation, previous, now)
+				outcome.Status = priceRefresh
+				e = nil
+			}
+			if e != nil {
+				return e
+			}
+			if published != "" {
+				row = updated
+				releaseID = published
+				seen.SellingMinor = outcome.NewMinor
+				outcome.Status = priceCurrent
+				due = nil
+			}
+		} else if outcome.Status == priceRepriced {
 			releaseID, e = s.reprice(ctx, tx, row, seen, outcome, runID)
-			var invalid *Invalid
-			if errors.As(e, &invalid) || errors.Is(e, ErrConflict) {
-				outcome, releaseID, e = priceOutcome{Status: priceRefresh}, seen.ReleaseID, nil
+			if publicationProblem(e) {
+				outcome.Status, releaseID, e = priceRefresh, seen.ReleaseID, nil
+				if automation != nil {
+					publicationHold(automation, previous, now)
+				}
 			}
 			if e != nil {
 				return e
@@ -53,13 +87,36 @@ func (s *Store) applyPrice(ctx context.Context, runID, lease string, seen priceO
 		if previous != nil {
 			prior = &reviewState{Status: previous.Status, Attention: previous.Attention, ReleaseID: previous.ReleaseID, Quantity: previous.Quantity, Baseline: previous.BaselineTotal, Supplier: previous.SupplierTotal, Selling: previous.SellingMinor, Failures: previous.Failures, Version: previous.Version, DetectedAt: previous.DetectedAt, RepricedAt: previous.RepricedAt, FromMinor: previous.RepricedFromMinor, ToMinor: previous.RepricedToMinor, FromTotal: previous.RepricedFromTotal, ToTotal: previous.RepricedToTotal}
 		}
-		next := nextReview(prior, seen, outcome, releaseID, s.now())
+		next := nextReview(prior, seen, outcome, releaseID, now)
+		next.ReleaseID = releaseID
+		if automation != nil {
+			if outcome.Status == priceCheckFailed {
+				next.Attention, next.DetectedAt = "", nil
+			}
+			if automation.Hold == priceRequirements || automation.Hold == priceRefresh {
+				next.Status, next.Attention = automation.Hold, "open"
+				if next.DetectedAt == nil {
+					next.DetectedAt = &now
+				}
+			}
+			if (automation.Hold == "unavailable" || automation.Hold == "unreleased") && outcome.Status != priceCheckFailed {
+				next.Attention, next.DetectedAt = "", nil
+			}
+			if automation.LastActionAt != nil && automation.LastActionAt.Equal(now) && (previous == nil || previous.Automation == nil || previous.Automation.LastAction != automation.LastAction || previous.Automation.LastActionAt == nil || !previous.Automation.LastActionAt.Equal(*automation.LastActionAt)) {
+				if _, e = tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID("").SetActorReference("system:supplier-price-sync").SetAction("shop_product_supplier_" + automation.LastAction).SetTargetID(row.ID).SetMetadata(map[string]string{"run": runID, "hold": automation.Hold, "release": releaseID}).SetCreatedAt(now).Save(ctx); e != nil {
+					return e
+				}
+			}
+		}
 		status = next.Status
-		now := s.now()
 		if previous == nil {
-			_, e = tx.SupplierPriceReview.Create().SetID(row.ID).SetConnectionID(string(seen.Binding.Connection)).SetVersion(next.Version).SetStatus(next.Status).SetAttention(next.Attention).SetReleaseID(next.ReleaseID).
+			create := tx.SupplierPriceReview.Create().SetID(row.ID).SetConnectionID(string(seen.Binding.Connection)).SetVersion(next.Version).SetStatus(next.Status).SetAttention(next.Attention).SetReleaseID(next.ReleaseID).
 				SetQuantity(next.Quantity).SetBaselineTotal(next.Baseline).SetSupplierTotal(next.Supplier).SetSellingMinor(next.Selling).SetFailures(next.Failures).SetRunID(runID).SetCheckedAt(now).
-				SetNillableDetectedAt(next.DetectedAt).SetNillableRepricedAt(next.RepricedAt).SetRepricedFromMinor(next.FromMinor).SetRepricedToMinor(next.ToMinor).SetRepricedFromTotal(next.FromTotal).SetRepricedToTotal(next.ToTotal).SetUpdatedAt(now).Save(ctx)
+				SetNillableDetectedAt(next.DetectedAt).SetNillableRepricedAt(next.RepricedAt).SetRepricedFromMinor(next.FromMinor).SetRepricedToMinor(next.ToMinor).SetRepricedFromTotal(next.FromTotal).SetRepricedToTotal(next.ToTotal).SetUpdatedAt(now).SetNillableNextCheckAt(due)
+			if automation != nil {
+				create.SetAutomation(automation)
+			}
+			_, e = create.Save(ctx)
 			return e
 		}
 		update := tx.SupplierPriceReview.UpdateOne(previous).SetConnectionID(string(seen.Binding.Connection)).SetVersion(next.Version).SetStatus(next.Status).SetAttention(next.Attention).SetReleaseID(next.ReleaseID).
@@ -72,6 +129,16 @@ func (s *Store) applyPrice(ctx context.Context, runID, lease string, seen priceO
 		}
 		if next.Attention != "acknowledged" {
 			update.SetAcknowledgedBy("").ClearAcknowledgedAt()
+		}
+		if automation == nil {
+			update.ClearAutomation()
+		} else {
+			update.SetAutomation(automation)
+		}
+		if due == nil {
+			update.ClearNextCheckAt()
+		} else {
+			update.SetNextCheckAt(*due)
 		}
 		_, e = update.Save(ctx)
 		return e
@@ -157,9 +224,6 @@ func (s *Store) reprice(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct, s
 	}
 	note := "Automatic supplier price update " + seen.SellingMinor + " to " + outcome.NewMinor + " minor units."
 	if _, err = tx.ShopProductEvent.Create().SetProductID(row.ID).SetVersion(row.Version).SetAction("supplier_repriced").SetActorID("").SetNote(note).SetCreatedAt(now).Save(ctx); err != nil {
-		if ent.IsConstraintError(err) {
-			return "", ErrConflict
-		}
 		return "", err
 	}
 	_, err = tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID("").SetActorReference("system:supplier-price-sync").SetAction("shop_product_supplier_repriced").SetTargetID(row.ID).

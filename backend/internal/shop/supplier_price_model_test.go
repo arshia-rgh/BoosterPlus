@@ -231,12 +231,12 @@ func TestPriceJobKeysAndContract(t *testing.T) {
 	review := PriceReview{ProductID: id, Title: strings.Repeat("é", 120), Game: "Mobile Legends", State: "published", SupplierProductID: "mlbb:diamonds:86", Status: priceOverride, Attention: "open", Version: 2, Quantity: "1", BaselineTotal: "1", SupplierTotal: "1.2", SellingMinor: "1234", CheckedAt: now, DetectedAt: &now}
 	valid := map[string]any{
 		"ShopPriceReview":    review,
-		"ShopPriceSync":      PriceSync{IntervalMinutes: 480, Configured: true, LastRun: &PriceRun{State: "complete", StartedAt: now, FinishedAt: &now, Checked: 3}, NextCheckAt: &now, AttentionCount: 1, Attention: []PriceReview{review}, Repriced: []PriceReview{}},
+		"ShopPriceSync":      PriceSync{Automatic: []PriceReview{}, IntervalMinutes: 15, Configured: true, LastRun: &PriceRun{State: "complete", StartedAt: now, FinishedAt: &now, Checked: 3}, NextCheckAt: &now, AttentionCount: 1, Attention: []PriceReview{review}, Repriced: []PriceReview{}},
 		"ShopProductSummary": Summary{ID: id, GameID: id, Game: "Mobile Legends", Slug: id, Title: "x", Version: 1, State: "published", UpdatedAt: now, PriceStatus: priceRepriced, RepricedAt: &now},
 	}
 	invalid := map[string]any{
 		"ShopPriceReview": map[string]any{"product_id": id, "status": "invented"},
-		"ShopPriceSync":   PriceSync{IntervalMinutes: 5},
+		"ShopPriceSync":   PriceSync{IntervalMinutes: 4},
 	}
 	check := func(name string, value any) error {
 		schema, err := compiler.Compile("contract.json#/components/schemas/" + name)

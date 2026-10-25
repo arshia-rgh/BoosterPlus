@@ -3,6 +3,8 @@ package schema
 import (
 	"time"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
+
 	"entgo.io/ent"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -16,6 +18,8 @@ type SupplierPriceReview struct{ ent.Schema }
 func (SupplierPriceReview) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("id").StorageKey("shop_product_id").MaxLen(36).Immutable(),
+		field.JSON("automation", &suppliers.AutomationState{}).Optional().Sensitive(),
+		field.Time("next_check_at").Optional().Nillable(),
 		field.String("connection_id").MaxLen(32),
 		field.Int("version").Default(1),
 		field.String("status").MaxLen(32),
@@ -43,6 +47,7 @@ func (SupplierPriceReview) Fields() []ent.Field {
 // Indexes supports the attention banner and recent automatic updates.
 func (SupplierPriceReview) Indexes() []ent.Index {
 	return []ent.Index{
+		index.Fields("connection_id", "next_check_at", "id").StorageKey("supplier_price_review_due"),
 		index.Fields("attention", "detected_at", "id").StorageKey("supplier_price_review_attention"),
 		index.Fields("repriced_at", "id").StorageKey("supplier_price_review_repriced"),
 	}

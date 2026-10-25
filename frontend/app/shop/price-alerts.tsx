@@ -1,3 +1,4 @@
+import { AutomationStatus } from "./automation-status";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -8,11 +9,13 @@ import { StatusBadge } from "../ui/primitives";
 import {
   priceReviewSchema,
   priceSyncSchema,
+  queuedSyncSchema,
   type PriceReview,
   type PriceSync,
 } from "./model";
 import {
   alertBody,
+  automaticAction,
   belowCost,
   bySeverity,
   clockTime,
@@ -145,8 +148,19 @@ function Actions({
         : [button("keep", true), supplier("Change fixed price", false)];
       break;
     case "requirements_changed":
+      items = [supplier("Review requirements", true)];
+      break;
     case "needs_refresh":
-      items = [supplier("Refresh in supplier catalog", true)];
+      items = [
+        <Link
+          key="publication"
+          className="ui-button"
+          to={`/admin/shop/${review.product_id}?section=publication`}
+          state={{ shopSearch: search }}
+        >
+          Review publication{suffix}
+        </Link>,
+      ];
       break;
     case "unavailable":
       items = [
@@ -157,10 +171,15 @@ function Actions({
     default:
       items = [button("dismiss", true)];
   }
+  if (
+    review.automation?.hold &&
+    !["needs_refresh", "requirements_changed"].includes(review.automation.hold)
+  )
+    items = [supplier("Open in supplier catalog", false)];
   return (
     <div className="price-actions">
       {items}
-      {product && (
+      {product && review.status !== "needs_refresh" && (
         <Link
           className="ui-button"
           data-variant="secondary"
@@ -176,50 +195,49 @@ function Actions({
 }
 
 function statusLine(data: PriceSync, alerts: number): ReactNode {
-  const next = data.next_check_at ? (
-    <>
-      {" "}
-      Next: <When iso={data.next_check_at} />.
-    </>
-  ) : null;
-  const none = alerts === 0 ? "No alerts. " : "";
-  if (!data.configured)
-    return <p className="quiet">{none}Automatic price checks are off.</p>;
   const run = data.last_run;
-  if (!run)
-    return (
-      <p className="quiet">
-        {none}No price check has run yet.{next}
-      </p>
-    );
-  if (run.state === "running")
-    return (
-      <p className="quiet">
-        {none}Checking supplier prices now (started{" "}
-        <time dateTime={run.started_at}>{clockTime(run.started_at)}</time>).
-      </p>
-    );
-  if (run.state === "failed")
-    return (
-      <p className="quiet">
-        {none}
-        <span className="price-run-failed">
-          The last check (<When iso={run.started_at} />){" "}
-          {run.issue === "supplier_unavailable"
-            ? "couldn't reach the supplier"
-            : "didn't finish"}
-          . Prices were not changed.
-        </span>
-        {next}
-      </p>
-    );
   return (
-    <p className="quiet">
-      {none}Checks every {intervalLabel(data.interval_minutes)}. Last check:{" "}
-      <When iso={run.finished_at ?? run.started_at} /> (
-      {run.checked === 1 ? "1 product" : `${String(run.checked)} products`}).
-      {next}
-    </p>
+    <div className="quiet">
+      <p>
+        {alerts
+          ? `${String(alerts)} need attention.`
+          : "No items need your attention."}{" "}
+        {data.configured
+          ? `Checks every ${intervalLabel(data.interval_minutes)}.`
+          : "Automatic supplier checks are off."}
+      </p>
+      {run?.state === "running" && (
+        <p role="status">
+          Syncing supplier offers (started{" "}
+          <time dateTime={run.started_at}>{clockTime(run.started_at)}</time>).
+        </p>
+      )}
+      {(run?.state === "failed" || (run?.failed ?? 0) > 0) && (
+        <p className="price-run-failed">
+          {run?.state === "complete"
+            ? "Some supplier offers couldn’t be checked. They will be retried."
+            : run?.issue === "supplier_unavailable"
+              ? "Couldn’t check the supplier."
+              : "The last sync did not finish."}{" "}
+          Last confirmed prices and availability holds are kept.
+        </p>
+      )}
+      <p>
+        {data.last_success_at ? (
+          <>
+            Last successful sync: <When iso={data.last_success_at} />.
+          </>
+        ) : (
+          "No successful sync recorded yet."
+        )}
+        {data.next_check_at && (
+          <>
+            {" "}
+            Next check: <When iso={data.next_check_at} />.
+          </>
+        )}
+      </p>
+    </div>
   );
 }
 
@@ -252,7 +270,9 @@ export function PriceChecks({
       conflict: boolean;
     } | null>(null),
     [message, setMessage] = useState(""),
-    [reloading, setReloading] = useState(false);
+    [reloading, setReloading] = useState(false),
+    [syncing, setSyncing] = useState(false),
+    [syncError, setSyncError] = useState<unknown>(null);
   const data = resource.data;
   const shown = data
     ? bySeverity(
@@ -308,6 +328,22 @@ export function PriceChecks({
       setBusy("");
     }
   }
+  async function syncNow() {
+    if (syncing) return;
+    setSyncing(true);
+    setSyncError(null);
+    setMessage("");
+    try {
+      await post("/admin/shop/price-sync", {}, queuedSyncSchema);
+      setMessage("Supplier sync queued. Reload status to see the results.");
+      resource.reload();
+      onChanged?.();
+    } catch (error) {
+      setSyncError(error);
+    } finally {
+      setSyncing(false);
+    }
+  }
   const prominent = count > 0;
   const recent = data?.repriced ?? [];
   const hint = shown.some((item) =>
@@ -322,26 +358,59 @@ export function PriceChecks({
       aria-labelledby={headingId}
     >
       <h2 id={headingId} ref={heading} tabIndex={-1}>
-        {prominent
-          ? count === 1
-            ? "1 price alert"
-            : `${String(count)} price alerts`
-          : "Supplier price checks"}
+        Supplier checks
       </h2>
       {data && statusLine(data, count)}
+      {data?.configured && (
+        <>
+          <div className="price-actions">
+            <button
+              type="button"
+              className="ui-button"
+              disabled={syncing}
+              onClick={() => void syncNow()}
+            >
+              {syncing ? "Queueing…" : "Sync now"}
+            </button>
+            <button
+              type="button"
+              className="ui-button"
+              data-variant="secondary"
+              disabled={resource.loading}
+              onClick={() => {
+                resource.reload();
+                onChanged?.();
+              }}
+            >
+              Reload status
+            </button>
+          </div>
+          <p className="quiet">
+            Applies automatic updates to eligible markup listings. Fixed prices
+            stay unchanged.
+          </p>
+        </>
+      )}
+      {!!syncError && (
+        <ErrorNotice
+          error={syncError}
+          message="Supplier sync could not be started."
+        />
+      )}
+      {count > 0 && <h3>Needs attention ({String(count)})</h3>}
       {!data && resource.loading && (
         <p role="status" className="quiet">
-          Loading price alerts…
+          Loading supplier checks…
         </p>
       )}
       {!data && !!resource.error && (
         <>
           <ErrorNotice
             error={resource.error}
-            message="Price alerts couldn't be loaded."
+            message="Supplier checks couldn't be loaded."
           />
           <Action variant="secondary" onClick={resource.reload}>
-            Retry price alerts
+            Retry supplier checks
           </Action>
         </>
       )}
@@ -373,6 +442,7 @@ export function PriceChecks({
                   <When iso={review.detected_at ?? review.checked_at} />
                 </p>
                 <p>{alertBody(review)}</p>
+                <AutomationStatus review={review} body={false} />
                 <Amounts review={review} />
                 {own && (
                   <div
@@ -424,10 +494,38 @@ export function PriceChecks({
         </p>
       )}
       {hint && <p className="quiet price-hint">{refreshHint}</p>}
+      {!!data?.automatic.length && (
+        <details className="price-recent">
+          <summary>Automatic updates ({String(data.automatic_count)})</summary>
+          <ul>
+            {data.automatic.map((review) => (
+              <li key={review.product_id}>
+                <Link
+                  to={`/admin/shop/${review.product_id}`}
+                  state={{ shopSearch: search }}
+                >
+                  {review.title || "Untitled product"}
+                </Link>
+                <p className="quiet">
+                  {review.game} ·{" "}
+                  {review.state === "paused" ? "Paused by staff" : review.state}
+                </p>
+                <AutomationStatus review={review} />
+              </li>
+            ))}
+          </ul>
+          {data.automatic_count > data.automatic.length && (
+            <p className="quiet">
+              Showing {String(data.automatic.length)} of{" "}
+              {String(data.automatic_count)} offers.
+            </p>
+          )}
+        </details>
+      )}
       {recent.length > 0 && (
         <details className="price-recent">
           <summary>
-            Automatic price updates in the last 7 days ({String(recent.length)})
+            Recent automatic updates · last 7 days ({String(recent.length)})
           </summary>
           <ul>
             {recent.map((review) => (
@@ -440,24 +538,38 @@ export function PriceChecks({
                 </Link>
                 <p className="quiet">
                   {review.game}
-                  {review.repriced_at && (
+                  {(review.automation?.last_action_at ??
+                    review.repriced_at) && (
                     <>
                       {" · "}
-                      <When iso={review.repriced_at} />
+                      <When
+                        iso={
+                          review.automation?.last_action_at ??
+                          review.repriced_at ??
+                          review.checked_at
+                        }
+                      />
                     </>
                   )}
                 </p>
-                <p>
-                  Customer price {usdCents(review.repriced_from_minor)}
-                  <Arrow />
-                  {usdCents(review.repriced_to_minor)}
-                </p>
-                <p className="quiet">
-                  {costLabel(review.quantity)}{" "}
-                  {usdDecimal(review.repriced_from_total)}
-                  <Arrow />
-                  {usdDecimal(review.repriced_to_total)}
-                </p>
+                {review.automation?.last_action &&
+                review.automation.last_action !== "price_updated" ? (
+                  <p>{automaticAction(review.automation.last_action)}</p>
+                ) : (
+                  <>
+                    <p>
+                      Customer price {usdCents(review.repriced_from_minor)}
+                      <Arrow />
+                      {usdCents(review.repriced_to_minor)}
+                    </p>
+                    <p className="quiet">
+                      {costLabel(review.quantity)}{" "}
+                      {usdDecimal(review.repriced_from_total)}
+                      <Arrow />
+                      {usdDecimal(review.repriced_to_total)}
+                    </p>
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -473,16 +585,29 @@ export function PriceBadges({
   status,
   attention,
   repricedAt,
+  supplierHold,
 }: {
   status?: PriceReview["status"] | undefined;
   attention?: PriceReview["attention"] | undefined;
   repricedAt?: string | undefined;
+  supplierHold?: string | undefined;
 }) {
   const badge = attention === "open" && status ? priceBadge(status) : null;
-  if (!badge && !repricedAt) return null;
+  const holdLabel =
+    supplierHold === "recovering"
+      ? "Confirming availability"
+      : supplierHold === "unreleased"
+        ? "Waiting for release"
+        : supplierHold === "unavailable"
+          ? "Supplier hold"
+          : "";
+  if (!badge && !repricedAt && !holdLabel) return null;
   return (
     <p className="price-badges">
       {badge && <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>}
+      {!badge && holdLabel && (
+        <StatusBadge tone="neutral">{holdLabel}</StatusBadge>
+      )}
       {repricedAt && (
         <StatusBadge tone="info">
           <span>
@@ -524,6 +649,16 @@ export function EditorPriceNotice({
     );
   if (!review) return null;
   if (review.attention !== "open") {
+    if (review.automation)
+      return (
+        <section
+          className="price-checks price-editor"
+          aria-labelledby={headingId}
+        >
+          <h3 id={headingId}>Supplier status</h3>
+          <AutomationStatus review={review} />
+        </section>
+      );
     if (
       !review.repriced_at ||
       now - new Date(review.repriced_at).getTime() > recentWindow
@@ -571,6 +706,7 @@ export function EditorPriceNotice({
         {alertBody(review)}
         {hint && <> {refreshHint}</>}
       </p>
+      <AutomationStatus review={review} body={false} />
       <Amounts review={review} />
       {!!failure && (
         <div className="price-error" tabIndex={-1} ref={error}>

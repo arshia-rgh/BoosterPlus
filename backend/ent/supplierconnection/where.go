@@ -89,6 +89,16 @@ func ActiveImport(v string) predicate.SupplierConnection {
 	return predicate.SupplierConnection(sql.FieldEQ(FieldActiveImport, v))
 }
 
+// CheckLeaseOwner applies equality check predicate on the "check_lease_owner" field. It's identical to CheckLeaseOwnerEQ.
+func CheckLeaseOwner(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldEQ(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseUntil applies equality check predicate on the "check_lease_until" field. It's identical to CheckLeaseUntilEQ.
+func CheckLeaseUntil(v time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldEQ(FieldCheckLeaseUntil, v))
+}
+
 // PurchasesEnabled applies equality check predicate on the "purchases_enabled" field. It's identical to PurchasesEnabledEQ.
 func PurchasesEnabled(v bool) predicate.SupplierConnection {
 	return predicate.SupplierConnection(sql.FieldEQ(FieldPurchasesEnabled, v))
@@ -372,6 +382,121 @@ func ActiveImportEqualFold(v string) predicate.SupplierConnection {
 // ActiveImportContainsFold applies the ContainsFold predicate on the "active_import" field.
 func ActiveImportContainsFold(v string) predicate.SupplierConnection {
 	return predicate.SupplierConnection(sql.FieldContainsFold(FieldActiveImport, v))
+}
+
+// CheckLeaseOwnerEQ applies the EQ predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerEQ(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldEQ(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerNEQ applies the NEQ predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerNEQ(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldNEQ(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerIn applies the In predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerIn(vs ...string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldIn(FieldCheckLeaseOwner, vs...))
+}
+
+// CheckLeaseOwnerNotIn applies the NotIn predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerNotIn(vs ...string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldNotIn(FieldCheckLeaseOwner, vs...))
+}
+
+// CheckLeaseOwnerGT applies the GT predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerGT(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldGT(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerGTE applies the GTE predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerGTE(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldGTE(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerLT applies the LT predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerLT(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldLT(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerLTE applies the LTE predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerLTE(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldLTE(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerContains applies the Contains predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerContains(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldContains(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerHasPrefix applies the HasPrefix predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerHasPrefix(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldHasPrefix(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerHasSuffix applies the HasSuffix predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerHasSuffix(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldHasSuffix(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerEqualFold applies the EqualFold predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerEqualFold(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldEqualFold(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseOwnerContainsFold applies the ContainsFold predicate on the "check_lease_owner" field.
+func CheckLeaseOwnerContainsFold(v string) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldContainsFold(FieldCheckLeaseOwner, v))
+}
+
+// CheckLeaseUntilEQ applies the EQ predicate on the "check_lease_until" field.
+func CheckLeaseUntilEQ(v time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldEQ(FieldCheckLeaseUntil, v))
+}
+
+// CheckLeaseUntilNEQ applies the NEQ predicate on the "check_lease_until" field.
+func CheckLeaseUntilNEQ(v time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldNEQ(FieldCheckLeaseUntil, v))
+}
+
+// CheckLeaseUntilIn applies the In predicate on the "check_lease_until" field.
+func CheckLeaseUntilIn(vs ...time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldIn(FieldCheckLeaseUntil, vs...))
+}
+
+// CheckLeaseUntilNotIn applies the NotIn predicate on the "check_lease_until" field.
+func CheckLeaseUntilNotIn(vs ...time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldNotIn(FieldCheckLeaseUntil, vs...))
+}
+
+// CheckLeaseUntilGT applies the GT predicate on the "check_lease_until" field.
+func CheckLeaseUntilGT(v time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldGT(FieldCheckLeaseUntil, v))
+}
+
+// CheckLeaseUntilGTE applies the GTE predicate on the "check_lease_until" field.
+func CheckLeaseUntilGTE(v time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldGTE(FieldCheckLeaseUntil, v))
+}
+
+// CheckLeaseUntilLT applies the LT predicate on the "check_lease_until" field.
+func CheckLeaseUntilLT(v time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldLT(FieldCheckLeaseUntil, v))
+}
+
+// CheckLeaseUntilLTE applies the LTE predicate on the "check_lease_until" field.
+func CheckLeaseUntilLTE(v time.Time) predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldLTE(FieldCheckLeaseUntil, v))
+}
+
+// CheckLeaseUntilIsNil applies the IsNil predicate on the "check_lease_until" field.
+func CheckLeaseUntilIsNil() predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldIsNull(FieldCheckLeaseUntil))
+}
+
+// CheckLeaseUntilNotNil applies the NotNil predicate on the "check_lease_until" field.
+func CheckLeaseUntilNotNil() predicate.SupplierConnection {
+	return predicate.SupplierConnection(sql.FieldNotNull(FieldCheckLeaseUntil))
 }
 
 // PurchasesEnabledEQ applies the EQ predicate on the "purchases_enabled" field.

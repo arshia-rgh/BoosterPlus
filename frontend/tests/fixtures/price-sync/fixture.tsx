@@ -108,6 +108,77 @@ const repriced = (): PriceReview[] => [
     repriced_to_total: "2.8",
   }),
 ];
+function automatic(
+  hold: string,
+  title: string,
+  state = "published",
+  issue = "",
+): PriceReview {
+  return review(
+    hold === "requirements_changed"
+      ? "requirements_changed"
+      : hold === "needs_refresh"
+        ? "needs_refresh"
+        : "unreleased",
+    title,
+    {
+      state,
+      attention: ["requirements_changed", "needs_refresh"].includes(hold)
+        ? "open"
+        : "",
+      automation: {
+        hold,
+        release:
+          issue === "release_unknown"
+            ? "unknown"
+            : hold === "unreleased"
+              ? "unreleased"
+              : "released",
+        availability:
+          issue === "check_failed"
+            ? "unknown"
+            : title.includes("Recovering") || issue === "release_unknown"
+              ? "available"
+              : hold
+                ? "unavailable"
+                : "available",
+        issue,
+        last_success_at: hoursAgo(0.25),
+        next_check_at: new Date(Date.now() + 120000).toISOString(),
+        recoveries: title.includes("Recovering") ? 1 : 0,
+        publish_when_released:
+          hold === "unreleased" &&
+          state === "draft" &&
+          issue !== "release_unknown",
+        last_action: "",
+        last_action_at: null,
+      },
+    },
+  );
+}
+const automationItems = () => [
+  automatic("unreleased", "86 Diamonds · Global", "draft"),
+  automatic(
+    "unreleased",
+    "Awaiting explicit release confirmation",
+    "published",
+    "release_unknown",
+  ),
+  automatic("unavailable", "Temporarily unavailable · Russia"),
+  automatic("unavailable", "Recovering offer · Global"),
+  automatic("unavailable", "Staff-paused diamonds", "paused"),
+  automatic(
+    "requirements_changed",
+    "Changed region and delivery requirements · Türkiye",
+  ),
+  automatic(
+    "needs_refresh",
+    "Approved draft edited after review with a long title " +
+      "LongUnbrokenTitle".repeat(5),
+    "draft",
+    "draft_changed",
+  ),
+];
 const lastRun = (state: "running" | "complete" | "failed", issue = "") => ({
   state,
   started_at: hoursAgo(2),
@@ -121,6 +192,9 @@ const lastRun = (state: "running" | "complete" | "failed", issue = "") => ({
 });
 function overview(): PriceSync {
   const base: PriceSync = {
+    automatic: [],
+    automatic_count: 0,
+    last_success_at: hoursAgo(2),
     interval_minutes: 480,
     configured: true,
     last_run: lastRun("complete"),
@@ -130,10 +204,56 @@ function overview(): PriceSync {
     repriced: repriced(),
   };
   switch (stage) {
+    case "automation": {
+      const items = automationItems();
+      const attention = items.filter((item) => item.attention === "open");
+      const automaticItems = items.filter((item) => !item.attention);
+      const recent = automatic("", "Newly released offer", "published");
+      if (recent.automation) {
+        recent.automation.last_action = "published_automatically";
+        recent.automation.last_action_at = hoursAgo(0.1);
+      }
+      return {
+        ...base,
+        interval_minutes: 15,
+        last_run: {
+          ...lastRun("complete"),
+          started_at: hoursAgo(0.27),
+          finished_at: hoursAgo(0.25),
+          failed: 0,
+        },
+        last_success_at: hoursAgo(0.25),
+        next_check_at: new Date(Date.now() + 120000).toISOString(),
+        attention,
+        attention_count: attention.length,
+        automatic: automaticItems,
+        automatic_count: automaticItems.length,
+        repriced: [recent, ...base.repriced],
+      };
+    }
+    case "partial":
+      return {
+        ...base,
+        interval_minutes: 15,
+        last_success_at: hoursAgo(0.25),
+        next_check_at: new Date(Date.now() + 120000).toISOString(),
+        last_run: {
+          ...lastRun("complete"),
+          started_at: hoursAgo(0.05),
+          finished_at: hoursAgo(0.04),
+          failed: 2,
+        },
+      };
     case "quiet":
       return base;
     case "fresh":
-      return { ...base, last_run: null, next_check_at: null, repriced: [] };
+      return {
+        ...base,
+        last_success_at: null,
+        last_run: null,
+        next_check_at: null,
+        repriced: [],
+      };
     case "many": {
       const many = Array.from({ length: 50 }, (_, index) =>
         review("override_changed", `Synthetic offer ${String(index + 1)}`),
@@ -179,6 +299,9 @@ let current = overview();
 let failNext = stage === "conflict" ? 409 : stage === "ack-error" ? 503 : 0;
 const product = supplierProduct("id");
 const editorReview = (): PriceReview | undefined => {
+  if (editorStatus === "automation") return automationItems()[0];
+  if (editorStatus === "archived")
+    return automatic("unavailable", "Archived offer", "archived");
   if (editorStatus === "none") return undefined;
   if (editorStatus === "repriced") return repriced()[0];
   if (editorStatus === "below")
@@ -195,29 +318,40 @@ const draft = (): Draft => ({
   slug: "example",
   game: "Mobile Legends",
   version: 3,
-  state: "published",
+  state:
+    editorStatus === "automation"
+      ? "draft"
+      : editorStatus === "archived"
+        ? "archived"
+        : "published",
   draft: product.definition,
-  current_release: "00000000-0000-4000-8000-000000017499",
+  current_release:
+    editorStatus === "automation" ? "" : "00000000-0000-4000-8000-000000017499",
   stocks: [],
   updated_at: hoursAgo(5),
   ...(draftReview ? { price_review: draftReview } : {}),
 });
 const products = () => ({
   items: [
-    ...mixed().map((item, index) => ({
-      id: item.product_id,
-      supplier: true,
-      game_id: product.game_id,
-      game: item.game,
-      slug: item.product_id,
-      title: item.title,
-      version: 2,
-      state: "published",
-      updated_at: hoursAgo(index + 1),
-      price_status: item.status,
-      price_attention: item.attention,
-      ...(index === 1 ? { repriced_at: hoursAgo(50) } : {}),
-    })),
+    ...(stage === "automation" ? automationItems() : mixed()).map(
+      (item, index) => ({
+        id: item.product_id,
+        supplier: true,
+        game_id: product.game_id,
+        game: item.game,
+        slug: item.product_id,
+        title: item.title,
+        version: 2,
+        state: item.state,
+        supplier_hold: item.automation?.recoveries
+          ? "recovering"
+          : item.automation?.hold || undefined,
+        updated_at: hoursAgo(index + 1),
+        price_status: item.status,
+        price_attention: item.attention,
+        ...(index === 1 ? { repriced_at: hoursAgo(50) } : {}),
+      }),
+    ),
     {
       id: repriced()[0]?.product_id ?? "",
       supplier: true,
@@ -284,6 +418,7 @@ window.fetch = async (input, init) => {
   if (path === "/admin/catalog/games") return send({ games: [], next: "" });
   if (path === "/admin/shop/products") return send(products());
   if (path === "/admin/shop/price-sync") {
+    if (init?.method === "POST") return send({ queued: true }, 202);
     if (stage === "error") return send({ code: "fixture_failure" }, 503);
     return send(current);
   }

@@ -6068,7 +6068,8 @@ export interface paths {
     /** Automatic supplier price checks, alerts and recent updates */
     get: operations["getShopApiV1AdminShopPriceSync"];
     put?: never;
-    post?: never;
+    /** Apply authorized supplier automation now */
+    post: operations["startShopSupplierSync"];
     delete?: never;
     options?: never;
     head?: never;
@@ -9011,11 +9012,19 @@ export interface components {
         | "unavailable"
         | "requirements_changed"
         | "check_failed"
-        | "needs_refresh";
+        | "needs_refresh"
+        | "unreleased";
       /** @enum {string} */
       price_attention?: "" | "open" | "acknowledged";
       /** Format: date-time */
       repriced_at?: string;
+      /** @enum {string} */
+      supplier_hold?:
+        | "unavailable"
+        | "unreleased"
+        | "recovering"
+        | "requirements_changed"
+        | "needs_refresh";
     };
     ShopProducts: {
       items: components["schemas"]["ShopProductSummary"][];
@@ -9718,6 +9727,12 @@ export interface components {
       };
       review_issues: string[];
       offers: components["schemas"]["SupplierOffer"][];
+      /** @enum {string} */
+      release_status: "unknown" | "released" | "unreleased";
+      /** @enum {string} */
+      availability: "unknown" | "available" | "unavailable";
+      /** Format: date-time */
+      checked_at: string | null;
     };
     SupplierLibrary: {
       connection: components["schemas"]["SupplierConnection"];
@@ -9874,7 +9889,8 @@ export interface components {
         | "unavailable"
         | "requirements_changed"
         | "check_failed"
-        | "needs_refresh";
+        | "needs_refresh"
+        | "unreleased";
       /** @enum {string} */
       attention: "" | "open" | "acknowledged";
       version: number;
@@ -9893,6 +9909,7 @@ export interface components {
       repriced_to_minor: string;
       repriced_from_total: string;
       repriced_to_total: string;
+      automation?: components["schemas"]["ShopSupplierAutomation"];
     };
     ShopPriceRun: {
       /** @enum {string} */
@@ -9917,6 +9934,10 @@ export interface components {
       attention_count: number;
       attention: components["schemas"]["ShopPriceReview"][];
       repriced: components["schemas"]["ShopPriceReview"][];
+      automatic: components["schemas"]["ShopPriceReview"][];
+      automatic_count: number;
+      /** Format: date-time */
+      last_success_at: string | null;
     };
     PlayoraListingInput: {
       /** Format: uuid */
@@ -10306,6 +10327,29 @@ export interface components {
     SupplierActionAccepted: {
       /** @enum {boolean} */
       accepted: true;
+    };
+    ShopSupplierAutomation: {
+      /** @enum {string} */
+      hold:
+        | ""
+        | "unavailable"
+        | "unreleased"
+        | "requirements_changed"
+        | "needs_refresh";
+      /** @enum {string} */
+      release: "unknown" | "released" | "unreleased";
+      /** @enum {string} */
+      availability: "unknown" | "available" | "unavailable";
+      issue: string;
+      /** Format: date-time */
+      last_success_at: string | null;
+      /** Format: date-time */
+      next_check_at: string | null;
+      recoveries: number;
+      publish_when_released: boolean;
+      last_action: string;
+      /** Format: date-time */
+      last_action_at: string | null;
     };
   };
   responses: never;
@@ -27529,6 +27573,41 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ShopPriceSync"];
+        };
+      };
+      /** @description Authorization, validation, concurrency or unavailable rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  startShopSupplierSync: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Coalesced supplier check queued */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            queued: boolean;
+          };
         };
       };
       /** @description Authorization, validation, concurrency or unavailable rejection */

@@ -26,6 +26,7 @@ type Category struct {
 
 // Product retains all offers, including separate Vendoria forms and prices.
 type Product struct {
+	IsReleased           *bool    `json:"is_released,omitempty"`
 	ID                   string   `json:"id"`
 	GameID               string   `json:"game_id"`
 	CategoryID           string   `json:"category_id"`

@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 52
+const SchemaVersion = 53
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -50,6 +50,8 @@ func Ready(ctx context.Context, db *sql.DB) error {
 
 func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"supplier_connections.check_lease_owner": "varchar", "supplier_connections.check_lease_until": "datetime",
+		"supplier_price_reviews.automation": "json", "supplier_price_reviews.next_check_at": "datetime",
 		"supplier_purchases.attempt_id": "varchar", "supplier_attempts.purchase_id": "varchar", "supplier_attempts.number": "bigint", "supplier_attempts.disposition": "varchar", "supplier_attempts.error_secret_id": "varchar",
 		"account_listings.origin": "varchar",
 		"discounts.status":        "varchar", "discounts.percent": "int", "discounts.starts_at": "datetime", "discounts.ends_at": "datetime", "discounts.definition": "json", "discounts.version": "int", "discount_revisions.definition": "json",
@@ -180,6 +182,7 @@ func checkReportIndexes(ctx context.Context, db *sql.DB) (result error) {
 		"seller_discounts.seller_discount_queue":                 "state,created_at,id",
 		"wanted_accounts.wanted_account_order":                   "game_id,position,id",
 		"supplier_price_runs.supplier_price_run_recent":          "connection_id,created_at,id",
+		"supplier_price_reviews.supplier_price_review_due":       "connection_id,next_check_at,shop_product_id",
 		"supplier_price_reviews.supplier_price_review_attention": "attention,detected_at,shop_product_id",
 		"supplier_price_reviews.supplier_price_review_repriced":  "repriced_at,shop_product_id",
 		"reviews.review_showcase":                                "state,published_at,id",

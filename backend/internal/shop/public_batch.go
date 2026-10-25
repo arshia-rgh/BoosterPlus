@@ -8,6 +8,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
 )
 
 // publicProducts reads one bounded page together. No cross-request stock, price,
@@ -60,6 +61,14 @@ func (s *Store) publicProducts(ctx context.Context, rows []*ent.ShopProduct, g *
 	for _, stock := range stocks {
 		byStock[stock.ReleaseID] = append(byStock[stock.ReleaseID], stock)
 	}
+	reviews, err := s.client.SupplierPriceReview.Query().Where(supplierpricereview.IDIn(ids...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byReview := map[string]*ent.SupplierPriceReview{}
+	for _, review := range reviews {
+		byReview[review.ID] = review
+	}
 	for _, row := range rows {
 		binding := byBinding[row.CurrentRelease]
 		// Repeat the merchant visibility check against the loaded binding, just
@@ -87,7 +96,7 @@ func (s *Store) publicProducts(ctx context.Context, rows []*ent.ShopProduct, g *
 			if connection == nil {
 				return nil, ErrConflict
 			}
-			product.SupplierAvailable = connection.PurchasesEnabled && connection.MerchantID == binding.Data.MerchantID && s.supplier != nil && s.supplier.CanPurchase(binding.Data.Connection, binding.Data.MerchantID)
+			product.SupplierAvailable = !automationBlocked(byReview[row.ID], release.ID) && connection.PurchasesEnabled && connection.MerchantID == binding.Data.MerchantID && s.supplier != nil && s.supplier.CanPurchase(binding.Data.Connection, binding.Data.MerchantID)
 		} else {
 			for _, stock := range byStock[release.ID] {
 				if stock.ProductID == row.ID && stock.Total >= stock.Reserved+stock.Committed {

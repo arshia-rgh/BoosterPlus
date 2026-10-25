@@ -7,6 +7,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplieritem"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierprice"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
@@ -77,11 +78,33 @@ func libraryPage(ctx context.Context, tx *ent.Tx, id suppliers.Connection, impor
 			}
 			index[price.ProductID][price.OfferID] = price
 		}
+		linked := []string{}
+		for _, price := range prices {
+			if price.ShopProductID != nil {
+				linked = append(linked, *price.ShopProductID)
+			}
+		}
+		checks := map[string]*ent.SupplierPriceReview{}
+		if len(linked) > 0 {
+			reviews, e := tx.SupplierPriceReview.Query().Where(supplierpricereview.IDIn(linked...)).All(ctx)
+			if e != nil {
+				return nil, "", e
+			}
+			for _, review := range reviews {
+				checks[review.ID] = review
+			}
+		}
 		for _, row := range rows {
 			if row.Data == nil || row.ConnectionID != string(id) || row.Data.ID != row.ProductID {
 				return nil, "", ErrConflict
 			}
 			view := filterListingOffers(productView(row.Data, markup, index[row.ProductID]), filter.Listing)
+			for _, offer := range view.Offers {
+				if check := checks[offer.Pricing.ShopProductID]; check != nil && check.Automation != nil {
+					view.ReleaseStatus, view.Availability, view.CheckedAt = check.Automation.Release, check.Automation.Availability, &check.CheckedAt
+					break
+				}
+			}
 			if filter.Listing != "" && len(view.Offers) == 0 {
 				continue
 			}

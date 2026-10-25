@@ -1,5 +1,21 @@
 # Implementation progress
 
+
+## AUTOSUPPLY194 — supplier catalog automation (25 October 2026)
+
+Implementation and scoped qualification are complete. Markup listings use
+15-minute supplier checks, separate purchase holds and bounded recovery reads;
+fixed prices remain manual. Exact approved existing unreleased drafts can
+publish automatically after explicit release and current publication validation.
+New offers do not become drafts automatically. Staff pauses and accepted price
+history are preserved. Independent design review passed after three rounds;
+18 persisted scenarios,27 scoped component cases and23 browser cases passed
+on the server. The normal focused hook and signed release/preflight remain
+in progress. No live publication or financial/message test occurred.
+Schema53 refuses destructive rollback; activation requires fresh exact owner
+recovery approval. See [scope and evidence](supplier-automation-2026-10-25.md)
+and [design review](redesign/reviews/AUTOSUPPLY194_DESIGN.md).
+
 ## PERFORMANCE193 — faster product and image loading (25 October 2026)
 
 Signed `99ddf08` is deployed and verified at unchanged schema52 under the owner's exact recovery approval. Product batching, early streamed data, query-bound hydration, safe image revalidation and visible-image priority preserve all original artwork, resolution, effects and layout; CDN deferred. Senior source/rendered review, six isolated TiDB scenarios, 12 scoped browser cases, two built-server HTTP cases, the normal server focused hook (239 files / 1,175 component tests), exact CI/image scans/signatures/preflight, eight-service health, ten live read-only browser cases and two original-byte/304 checks passed. Original failed evidence is retained, including the test-only route coverage correction and safe cache cleanup after the image-pull storage guard. No full gate/local application tests/live financial or message tests. Checkout/Nexus buying remain enabled; payouts/deletion remain off. Off-host recovery is still unavailable; the one-release approval is consumed. Concurrent supplier automation and unrelated work are excluded. See [scope and evidence](loading-performance-2026-10-25.md) and [design review](redesign/reviews/PERFORMANCE193_DESIGN.md).

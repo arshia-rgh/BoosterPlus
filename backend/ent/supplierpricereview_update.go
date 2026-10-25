@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/predicate"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
 // SupplierPriceReviewUpdate is the builder for updating SupplierPriceReview entities.
@@ -25,6 +26,38 @@ type SupplierPriceReviewUpdate struct {
 // Where appends a list predicates to the SupplierPriceReviewUpdate builder.
 func (_u *SupplierPriceReviewUpdate) Where(ps ...predicate.SupplierPriceReview) *SupplierPriceReviewUpdate {
 	_u.mutation.Where(ps...)
+	return _u
+}
+
+// SetAutomation sets the "automation" field.
+func (_u *SupplierPriceReviewUpdate) SetAutomation(v *suppliers.AutomationState) *SupplierPriceReviewUpdate {
+	_u.mutation.SetAutomation(v)
+	return _u
+}
+
+// ClearAutomation clears the value of the "automation" field.
+func (_u *SupplierPriceReviewUpdate) ClearAutomation() *SupplierPriceReviewUpdate {
+	_u.mutation.ClearAutomation()
+	return _u
+}
+
+// SetNextCheckAt sets the "next_check_at" field.
+func (_u *SupplierPriceReviewUpdate) SetNextCheckAt(v time.Time) *SupplierPriceReviewUpdate {
+	_u.mutation.SetNextCheckAt(v)
+	return _u
+}
+
+// SetNillableNextCheckAt sets the "next_check_at" field if the given value is not nil.
+func (_u *SupplierPriceReviewUpdate) SetNillableNextCheckAt(v *time.Time) *SupplierPriceReviewUpdate {
+	if v != nil {
+		_u.SetNextCheckAt(*v)
+	}
+	return _u
+}
+
+// ClearNextCheckAt clears the value of the "next_check_at" field.
+func (_u *SupplierPriceReviewUpdate) ClearNextCheckAt() *SupplierPriceReviewUpdate {
+	_u.mutation.ClearNextCheckAt()
 	return _u
 }
 
@@ -473,6 +506,18 @@ func (_u *SupplierPriceReviewUpdate) sqlSave(ctx context.Context) (_node int, er
 			}
 		}
 	}
+	if value, ok := _u.mutation.Automation(); ok {
+		_spec.SetField(supplierpricereview.FieldAutomation, field.TypeJSON, value)
+	}
+	if _u.mutation.AutomationCleared() {
+		_spec.ClearField(supplierpricereview.FieldAutomation, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.NextCheckAt(); ok {
+		_spec.SetField(supplierpricereview.FieldNextCheckAt, field.TypeTime, value)
+	}
+	if _u.mutation.NextCheckAtCleared() {
+		_spec.ClearField(supplierpricereview.FieldNextCheckAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.ConnectionID(); ok {
 		_spec.SetField(supplierpricereview.FieldConnectionID, field.TypeString, value)
 	}
@@ -569,6 +614,38 @@ type SupplierPriceReviewUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *SupplierPriceReviewMutation
+}
+
+// SetAutomation sets the "automation" field.
+func (_u *SupplierPriceReviewUpdateOne) SetAutomation(v *suppliers.AutomationState) *SupplierPriceReviewUpdateOne {
+	_u.mutation.SetAutomation(v)
+	return _u
+}
+
+// ClearAutomation clears the value of the "automation" field.
+func (_u *SupplierPriceReviewUpdateOne) ClearAutomation() *SupplierPriceReviewUpdateOne {
+	_u.mutation.ClearAutomation()
+	return _u
+}
+
+// SetNextCheckAt sets the "next_check_at" field.
+func (_u *SupplierPriceReviewUpdateOne) SetNextCheckAt(v time.Time) *SupplierPriceReviewUpdateOne {
+	_u.mutation.SetNextCheckAt(v)
+	return _u
+}
+
+// SetNillableNextCheckAt sets the "next_check_at" field if the given value is not nil.
+func (_u *SupplierPriceReviewUpdateOne) SetNillableNextCheckAt(v *time.Time) *SupplierPriceReviewUpdateOne {
+	if v != nil {
+		_u.SetNextCheckAt(*v)
+	}
+	return _u
+}
+
+// ClearNextCheckAt clears the value of the "next_check_at" field.
+func (_u *SupplierPriceReviewUpdateOne) ClearNextCheckAt() *SupplierPriceReviewUpdateOne {
+	_u.mutation.ClearNextCheckAt()
+	return _u
 }
 
 // SetConnectionID sets the "connection_id" field.
@@ -1045,6 +1122,18 @@ func (_u *SupplierPriceReviewUpdateOne) sqlSave(ctx context.Context) (_node *Sup
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.Automation(); ok {
+		_spec.SetField(supplierpricereview.FieldAutomation, field.TypeJSON, value)
+	}
+	if _u.mutation.AutomationCleared() {
+		_spec.ClearField(supplierpricereview.FieldAutomation, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.NextCheckAt(); ok {
+		_spec.SetField(supplierpricereview.FieldNextCheckAt, field.TypeTime, value)
+	}
+	if _u.mutation.NextCheckAtCleared() {
+		_spec.ClearField(supplierpricereview.FieldNextCheckAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ConnectionID(); ok {
 		_spec.SetField(supplierpricereview.FieldConnectionID, field.TypeString, value)

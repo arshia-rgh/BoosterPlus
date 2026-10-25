@@ -3320,12 +3320,18 @@ func init() {
 	supplierconnection.DefaultActiveImport = supplierconnectionDescActiveImport.Default.(string)
 	// supplierconnection.ActiveImportValidator is a validator for the "active_import" field. It is called by the builders before save.
 	supplierconnection.ActiveImportValidator = supplierconnectionDescActiveImport.Validators[0].(func(string) error)
+	// supplierconnectionDescCheckLeaseOwner is the schema descriptor for check_lease_owner field.
+	supplierconnectionDescCheckLeaseOwner := supplierconnectionFields[6].Descriptor()
+	// supplierconnection.DefaultCheckLeaseOwner holds the default value on creation for the check_lease_owner field.
+	supplierconnection.DefaultCheckLeaseOwner = supplierconnectionDescCheckLeaseOwner.Default.(string)
+	// supplierconnection.CheckLeaseOwnerValidator is a validator for the "check_lease_owner" field. It is called by the builders before save.
+	supplierconnection.CheckLeaseOwnerValidator = supplierconnectionDescCheckLeaseOwner.Validators[0].(func(string) error)
 	// supplierconnectionDescPurchasesEnabled is the schema descriptor for purchases_enabled field.
-	supplierconnectionDescPurchasesEnabled := supplierconnectionFields[6].Descriptor()
+	supplierconnectionDescPurchasesEnabled := supplierconnectionFields[8].Descriptor()
 	// supplierconnection.DefaultPurchasesEnabled holds the default value on creation for the purchases_enabled field.
 	supplierconnection.DefaultPurchasesEnabled = supplierconnectionDescPurchasesEnabled.Default.(bool)
 	// supplierconnectionDescUpdatedAt is the schema descriptor for updated_at field.
-	supplierconnectionDescUpdatedAt := supplierconnectionFields[7].Descriptor()
+	supplierconnectionDescUpdatedAt := supplierconnectionFields[9].Descriptor()
 	// supplierconnection.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	supplierconnection.DefaultUpdatedAt = supplierconnectionDescUpdatedAt.Default.(func() time.Time)
 	// supplierconnectionDescID is the schema descriptor for id field.
@@ -3489,91 +3495,91 @@ func init() {
 	supplierpricereviewFields := schema.SupplierPriceReview{}.Fields()
 	_ = supplierpricereviewFields
 	// supplierpricereviewDescConnectionID is the schema descriptor for connection_id field.
-	supplierpricereviewDescConnectionID := supplierpricereviewFields[1].Descriptor()
+	supplierpricereviewDescConnectionID := supplierpricereviewFields[3].Descriptor()
 	// supplierpricereview.ConnectionIDValidator is a validator for the "connection_id" field. It is called by the builders before save.
 	supplierpricereview.ConnectionIDValidator = supplierpricereviewDescConnectionID.Validators[0].(func(string) error)
 	// supplierpricereviewDescVersion is the schema descriptor for version field.
-	supplierpricereviewDescVersion := supplierpricereviewFields[2].Descriptor()
+	supplierpricereviewDescVersion := supplierpricereviewFields[4].Descriptor()
 	// supplierpricereview.DefaultVersion holds the default value on creation for the version field.
 	supplierpricereview.DefaultVersion = supplierpricereviewDescVersion.Default.(int)
 	// supplierpricereviewDescStatus is the schema descriptor for status field.
-	supplierpricereviewDescStatus := supplierpricereviewFields[3].Descriptor()
+	supplierpricereviewDescStatus := supplierpricereviewFields[5].Descriptor()
 	// supplierpricereview.StatusValidator is a validator for the "status" field. It is called by the builders before save.
 	supplierpricereview.StatusValidator = supplierpricereviewDescStatus.Validators[0].(func(string) error)
 	// supplierpricereviewDescAttention is the schema descriptor for attention field.
-	supplierpricereviewDescAttention := supplierpricereviewFields[4].Descriptor()
+	supplierpricereviewDescAttention := supplierpricereviewFields[6].Descriptor()
 	// supplierpricereview.DefaultAttention holds the default value on creation for the attention field.
 	supplierpricereview.DefaultAttention = supplierpricereviewDescAttention.Default.(string)
 	// supplierpricereview.AttentionValidator is a validator for the "attention" field. It is called by the builders before save.
 	supplierpricereview.AttentionValidator = supplierpricereviewDescAttention.Validators[0].(func(string) error)
 	// supplierpricereviewDescReleaseID is the schema descriptor for release_id field.
-	supplierpricereviewDescReleaseID := supplierpricereviewFields[5].Descriptor()
+	supplierpricereviewDescReleaseID := supplierpricereviewFields[7].Descriptor()
 	// supplierpricereview.ReleaseIDValidator is a validator for the "release_id" field. It is called by the builders before save.
 	supplierpricereview.ReleaseIDValidator = supplierpricereviewDescReleaseID.Validators[0].(func(string) error)
 	// supplierpricereviewDescQuantity is the schema descriptor for quantity field.
-	supplierpricereviewDescQuantity := supplierpricereviewFields[6].Descriptor()
+	supplierpricereviewDescQuantity := supplierpricereviewFields[8].Descriptor()
 	// supplierpricereview.DefaultQuantity holds the default value on creation for the quantity field.
 	supplierpricereview.DefaultQuantity = supplierpricereviewDescQuantity.Default.(string)
 	// supplierpricereview.QuantityValidator is a validator for the "quantity" field. It is called by the builders before save.
 	supplierpricereview.QuantityValidator = supplierpricereviewDescQuantity.Validators[0].(func(string) error)
 	// supplierpricereviewDescBaselineTotal is the schema descriptor for baseline_total field.
-	supplierpricereviewDescBaselineTotal := supplierpricereviewFields[7].Descriptor()
+	supplierpricereviewDescBaselineTotal := supplierpricereviewFields[9].Descriptor()
 	// supplierpricereview.DefaultBaselineTotal holds the default value on creation for the baseline_total field.
 	supplierpricereview.DefaultBaselineTotal = supplierpricereviewDescBaselineTotal.Default.(string)
 	// supplierpricereview.BaselineTotalValidator is a validator for the "baseline_total" field. It is called by the builders before save.
 	supplierpricereview.BaselineTotalValidator = supplierpricereviewDescBaselineTotal.Validators[0].(func(string) error)
 	// supplierpricereviewDescSupplierTotal is the schema descriptor for supplier_total field.
-	supplierpricereviewDescSupplierTotal := supplierpricereviewFields[8].Descriptor()
+	supplierpricereviewDescSupplierTotal := supplierpricereviewFields[10].Descriptor()
 	// supplierpricereview.DefaultSupplierTotal holds the default value on creation for the supplier_total field.
 	supplierpricereview.DefaultSupplierTotal = supplierpricereviewDescSupplierTotal.Default.(string)
 	// supplierpricereview.SupplierTotalValidator is a validator for the "supplier_total" field. It is called by the builders before save.
 	supplierpricereview.SupplierTotalValidator = supplierpricereviewDescSupplierTotal.Validators[0].(func(string) error)
 	// supplierpricereviewDescSellingMinor is the schema descriptor for selling_minor field.
-	supplierpricereviewDescSellingMinor := supplierpricereviewFields[9].Descriptor()
+	supplierpricereviewDescSellingMinor := supplierpricereviewFields[11].Descriptor()
 	// supplierpricereview.DefaultSellingMinor holds the default value on creation for the selling_minor field.
 	supplierpricereview.DefaultSellingMinor = supplierpricereviewDescSellingMinor.Default.(string)
 	// supplierpricereview.SellingMinorValidator is a validator for the "selling_minor" field. It is called by the builders before save.
 	supplierpricereview.SellingMinorValidator = supplierpricereviewDescSellingMinor.Validators[0].(func(string) error)
 	// supplierpricereviewDescFailures is the schema descriptor for failures field.
-	supplierpricereviewDescFailures := supplierpricereviewFields[10].Descriptor()
+	supplierpricereviewDescFailures := supplierpricereviewFields[12].Descriptor()
 	// supplierpricereview.DefaultFailures holds the default value on creation for the failures field.
 	supplierpricereview.DefaultFailures = supplierpricereviewDescFailures.Default.(int)
 	// supplierpricereviewDescRunID is the schema descriptor for run_id field.
-	supplierpricereviewDescRunID := supplierpricereviewFields[11].Descriptor()
+	supplierpricereviewDescRunID := supplierpricereviewFields[13].Descriptor()
 	// supplierpricereview.RunIDValidator is a validator for the "run_id" field. It is called by the builders before save.
 	supplierpricereview.RunIDValidator = supplierpricereviewDescRunID.Validators[0].(func(string) error)
 	// supplierpricereviewDescAcknowledgedBy is the schema descriptor for acknowledged_by field.
-	supplierpricereviewDescAcknowledgedBy := supplierpricereviewFields[14].Descriptor()
+	supplierpricereviewDescAcknowledgedBy := supplierpricereviewFields[16].Descriptor()
 	// supplierpricereview.DefaultAcknowledgedBy holds the default value on creation for the acknowledged_by field.
 	supplierpricereview.DefaultAcknowledgedBy = supplierpricereviewDescAcknowledgedBy.Default.(string)
 	// supplierpricereview.AcknowledgedByValidator is a validator for the "acknowledged_by" field. It is called by the builders before save.
 	supplierpricereview.AcknowledgedByValidator = supplierpricereviewDescAcknowledgedBy.Validators[0].(func(string) error)
 	// supplierpricereviewDescRepricedFromMinor is the schema descriptor for repriced_from_minor field.
-	supplierpricereviewDescRepricedFromMinor := supplierpricereviewFields[17].Descriptor()
+	supplierpricereviewDescRepricedFromMinor := supplierpricereviewFields[19].Descriptor()
 	// supplierpricereview.DefaultRepricedFromMinor holds the default value on creation for the repriced_from_minor field.
 	supplierpricereview.DefaultRepricedFromMinor = supplierpricereviewDescRepricedFromMinor.Default.(string)
 	// supplierpricereview.RepricedFromMinorValidator is a validator for the "repriced_from_minor" field. It is called by the builders before save.
 	supplierpricereview.RepricedFromMinorValidator = supplierpricereviewDescRepricedFromMinor.Validators[0].(func(string) error)
 	// supplierpricereviewDescRepricedToMinor is the schema descriptor for repriced_to_minor field.
-	supplierpricereviewDescRepricedToMinor := supplierpricereviewFields[18].Descriptor()
+	supplierpricereviewDescRepricedToMinor := supplierpricereviewFields[20].Descriptor()
 	// supplierpricereview.DefaultRepricedToMinor holds the default value on creation for the repriced_to_minor field.
 	supplierpricereview.DefaultRepricedToMinor = supplierpricereviewDescRepricedToMinor.Default.(string)
 	// supplierpricereview.RepricedToMinorValidator is a validator for the "repriced_to_minor" field. It is called by the builders before save.
 	supplierpricereview.RepricedToMinorValidator = supplierpricereviewDescRepricedToMinor.Validators[0].(func(string) error)
 	// supplierpricereviewDescRepricedFromTotal is the schema descriptor for repriced_from_total field.
-	supplierpricereviewDescRepricedFromTotal := supplierpricereviewFields[19].Descriptor()
+	supplierpricereviewDescRepricedFromTotal := supplierpricereviewFields[21].Descriptor()
 	// supplierpricereview.DefaultRepricedFromTotal holds the default value on creation for the repriced_from_total field.
 	supplierpricereview.DefaultRepricedFromTotal = supplierpricereviewDescRepricedFromTotal.Default.(string)
 	// supplierpricereview.RepricedFromTotalValidator is a validator for the "repriced_from_total" field. It is called by the builders before save.
 	supplierpricereview.RepricedFromTotalValidator = supplierpricereviewDescRepricedFromTotal.Validators[0].(func(string) error)
 	// supplierpricereviewDescRepricedToTotal is the schema descriptor for repriced_to_total field.
-	supplierpricereviewDescRepricedToTotal := supplierpricereviewFields[20].Descriptor()
+	supplierpricereviewDescRepricedToTotal := supplierpricereviewFields[22].Descriptor()
 	// supplierpricereview.DefaultRepricedToTotal holds the default value on creation for the repriced_to_total field.
 	supplierpricereview.DefaultRepricedToTotal = supplierpricereviewDescRepricedToTotal.Default.(string)
 	// supplierpricereview.RepricedToTotalValidator is a validator for the "repriced_to_total" field. It is called by the builders before save.
 	supplierpricereview.RepricedToTotalValidator = supplierpricereviewDescRepricedToTotal.Validators[0].(func(string) error)
 	// supplierpricereviewDescUpdatedAt is the schema descriptor for updated_at field.
-	supplierpricereviewDescUpdatedAt := supplierpricereviewFields[21].Descriptor()
+	supplierpricereviewDescUpdatedAt := supplierpricereviewFields[23].Descriptor()
 	// supplierpricereview.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	supplierpricereview.DefaultUpdatedAt = supplierpricereviewDescUpdatedAt.Default.(func() time.Time)
 	// supplierpricereviewDescID is the schema descriptor for id field.

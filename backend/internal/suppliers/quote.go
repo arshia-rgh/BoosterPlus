@@ -38,17 +38,24 @@ func (c *Client) QuoteOffer(ctx context.Context, reviewed Product, offerID strin
 	} else {
 		current, cost, err = c.vendoriaQuote(ctx, reviewed, offerID, quantity)
 	}
-	if err != nil {
-		return Quote{}, err
-	}
 	next, ok := findOffer(current, offerID)
+	quote := Quote{c.connection, c.MerchantID(), current, next, quantity, cost}
+	if current.ID != "" && ok && !sameRequirements(reviewed, previous, current, next) {
+		return quote, ErrChanged
+	}
+	if current.IsReleased != nil && !*current.IsReleased {
+		return quote, ErrUnreleased
+	}
+	if err != nil {
+		return quote, err
+	}
 	if !ok || !next.Available || len(current.ReviewIssues) > 0 || len(next.ReviewIssues) > 0 || ValidateQuantity(next.Quantity, quantity) != nil {
-		return Quote{}, ErrUnavailable
+		return quote, ErrUnavailable
 	}
 	if !sameRequirements(reviewed, previous, current, next) {
-		return Quote{}, ErrChanged
+		return quote, ErrChanged
 	}
-	return Quote{c.connection, c.MerchantID(), current, next, quantity, cost}, nil
+	return quote, nil
 }
 
 func findOffer(product Product, id string) (Offer, bool) {
@@ -65,6 +72,8 @@ func sameRequirements(first Product, a Offer, second Product, b Offer) bool {
 	// quantity and input semantics require a new reviewed publication.
 	first.Name, second.Name, first.Icon, second.Icon = "", "", "", ""
 	first.Offers, second.Offers = nil, nil
+	first.IsReleased, second.IsReleased = nil, nil
+	a.Available, b.Available = true, true
 	a.Cost, b.Cost, a.Name, b.Name = "0", "0", "", ""
 	x, e1 := json.Marshal(struct {
 		Product Product
@@ -97,27 +106,8 @@ func (c *Client) nexusQuote(ctx context.Context, reviewed Product, quantity Deci
 			} `json:"parts"`
 		} `json:"quote"`
 	}
-	if decode(raw, &wire) != nil || wire.ID != reviewed.ID || wire.Quote == nil || len(wire.Quote.Parts) != 1 {
+	if decode(raw, &wire) != nil || wire.ID != reviewed.ID {
 		return Product{}, "", ErrEvidence
-	}
-	q := wire.Quote
-	if !equalDecimal(q.Amount, quantity) || !equalDecimal(q.Fillable, quantity) {
-		return Product{}, "", ErrUnavailable
-	}
-	if !equalDecimal(q.Parts[0].Amount, quantity) || !equalDecimal(q.Parts[0].Total, q.Total) {
-		return Product{}, "", ErrEvidence
-	}
-	total, e1 := q.Total.Rational()
-	unit, e2 := q.Parts[0].Unit.Rational()
-	if e1 != nil || e2 != nil || total.Sign() <= 0 || unit.Sign() <= 0 {
-		return Product{}, "", ErrEvidence
-	}
-	if wire.Available != nil {
-		available, e := wire.Available.Rational()
-		amount, quantityErr := quantity.Rational()
-		if e != nil || quantityErr != nil || available.Cmp(amount) < 0 {
-			return Product{}, "", ErrUnavailable
-		}
 	}
 	// Parent identities come from the reviewed binding; the normalizer checks
 	// the product's encoded hierarchy rather than inventing a different mapping.
@@ -133,7 +123,42 @@ func (c *Client) nexusQuote(ctx context.Context, reviewed Product, quantity Deci
 	if err != nil || len(catalog.Products) != 1 {
 		return Product{}, "", ErrEvidence
 	}
-	return catalog.Products[0], q.Total, nil
+	product := catalog.Products[0]
+	if product.IsReleased != nil && !*product.IsReleased {
+		return product, "", ErrUnreleased
+	}
+	q := wire.Quote
+	if q == nil || !equalDecimal(q.Amount, quantity) {
+		return product, "", ErrEvidence
+	}
+	fillable, fillErr := q.Fillable.Rational()
+	amount, amountErr := quantity.Rational()
+	if fillErr != nil || amountErr != nil || fillable.Sign() < 0 || fillable.Cmp(amount) > 0 {
+		return product, "", ErrEvidence
+	}
+	if fillable.Cmp(amount) < 0 {
+		return product, "", ErrUnavailable
+	}
+	if len(q.Parts) != 1 {
+		return product, "", ErrEvidence
+	}
+	if !equalDecimal(q.Parts[0].Amount, quantity) || !equalDecimal(q.Parts[0].Total, q.Total) {
+		return product, "", ErrEvidence
+	}
+	total, e1 := q.Total.Rational()
+	unit, e2 := q.Parts[0].Unit.Rational()
+	if e1 != nil || e2 != nil || total.Sign() <= 0 || unit.Sign() <= 0 {
+		return product, "", ErrEvidence
+	}
+	if wire.Available != nil {
+		available, e := wire.Available.Rational()
+		amount, quantityErr := quantity.Rational()
+		if e != nil || quantityErr != nil || available.Cmp(amount) < 0 {
+			return product, "", ErrUnavailable
+		}
+	}
+
+	return product, q.Total, nil
 }
 
 func (c *Client) vendoriaQuote(ctx context.Context, reviewed Product, offerID string, quantity Decimal) (Product, Decimal, error) {

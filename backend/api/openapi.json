@@ -26395,6 +26395,56 @@
             }
           }
         }
+      },
+      "post": {
+        "operationId": "startShopSupplierSync",
+        "summary": "Apply authorized supplier automation now",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "Authorization, validation, concurrency or unavailable rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Coalesced supplier check queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "queued": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["queued"]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/admin/shop/price-sync/{id}/acknowledge": {
@@ -36969,7 +37019,8 @@
               "unavailable",
               "requirements_changed",
               "check_failed",
-              "needs_refresh"
+              "needs_refresh",
+              "unreleased"
             ]
           },
           "price_attention": {
@@ -36981,6 +37032,17 @@
             "type": "string",
             "maxLength": 40,
             "format": "date-time"
+          },
+          "supplier_hold": {
+            "type": "string",
+            "maxLength": 32,
+            "enum": [
+              "unavailable",
+              "unreleased",
+              "recovering",
+              "requirements_changed",
+              "needs_refresh"
+            ]
           }
         },
         "required": [
@@ -39648,7 +39710,10 @@
           "instruction_available",
           "region",
           "review_issues",
-          "offers"
+          "offers",
+          "release_status",
+          "availability",
+          "checked_at"
         ],
         "properties": {
           "id": {
@@ -39775,6 +39840,21 @@
             "items": {
               "$ref": "#/components/schemas/SupplierOffer"
             }
+          },
+          "release_status": {
+            "type": "string",
+            "enum": ["unknown", "released", "unreleased"],
+            "maxLength": 64
+          },
+          "availability": {
+            "type": "string",
+            "enum": ["unknown", "available", "unavailable"],
+            "maxLength": 64
+          },
+          "checked_at": {
+            "type": ["string", "null"],
+            "maxLength": 40,
+            "format": "date-time"
           }
         }
       },
@@ -40406,7 +40486,8 @@
               "unavailable",
               "requirements_changed",
               "check_failed",
-              "needs_refresh"
+              "needs_refresh",
+              "unreleased"
             ]
           },
           "attention": {
@@ -40470,6 +40551,9 @@
           "repriced_to_total": {
             "type": "string",
             "maxLength": 64
+          },
+          "automation": {
+            "$ref": "#/components/schemas/ShopSupplierAutomation"
           }
         },
         "required": [
@@ -40562,7 +40646,7 @@
         "properties": {
           "interval_minutes": {
             "type": "integer",
-            "minimum": 60,
+            "minimum": 5,
             "maximum": 10080
           },
           "configured": {
@@ -40601,6 +40685,23 @@
               "$ref": "#/components/schemas/ShopPriceReview"
             },
             "maxItems": 20
+          },
+          "automatic": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopPriceReview"
+            },
+            "maxItems": 50
+          },
+          "automatic_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          },
+          "last_success_at": {
+            "type": ["string", "null"],
+            "maxLength": 40,
+            "format": "date-time"
           }
         },
         "required": [
@@ -40610,7 +40711,10 @@
           "next_check_at",
           "attention_count",
           "attention",
-          "repriced"
+          "repriced",
+          "automatic",
+          "automatic_count",
+          "last_success_at"
         ]
       },
       "PlayoraListingInput": {
@@ -41997,6 +42101,76 @@
           }
         },
         "required": ["accepted"]
+      },
+      "ShopSupplierAutomation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hold": {
+            "type": "string",
+            "enum": [
+              "",
+              "unavailable",
+              "unreleased",
+              "requirements_changed",
+              "needs_refresh"
+            ],
+            "maxLength": 64
+          },
+          "release": {
+            "type": "string",
+            "enum": ["unknown", "released", "unreleased"],
+            "maxLength": 64
+          },
+          "availability": {
+            "type": "string",
+            "enum": ["unknown", "available", "unavailable"],
+            "maxLength": 64
+          },
+          "issue": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "last_success_at": {
+            "type": ["string", "null"],
+            "maxLength": 40,
+            "format": "date-time"
+          },
+          "next_check_at": {
+            "type": ["string", "null"],
+            "maxLength": 40,
+            "format": "date-time"
+          },
+          "recoveries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "publish_when_released": {
+            "type": "boolean"
+          },
+          "last_action": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "last_action_at": {
+            "type": ["string", "null"],
+            "maxLength": 40,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "hold",
+          "release",
+          "availability",
+          "issue",
+          "last_success_at",
+          "next_check_at",
+          "recoveries",
+          "publish_when_released",
+          "last_action",
+          "last_action_at"
+        ]
       }
     },
     "securitySchemes": {

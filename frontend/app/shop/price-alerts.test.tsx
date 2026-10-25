@@ -49,6 +49,9 @@ let sync: PriceSync;
 const reload = vi.fn();
 beforeEach(() => {
   sync = {
+    automatic: [],
+    automatic_count: 0,
+    last_success_at: "2026-10-22T08:05:00Z",
     interval_minutes: 480,
     configured: true,
     last_run: {
@@ -121,12 +124,12 @@ it("leads with blocking alerts and keeps a fixed price after review", async () =
   const changed = vi.fn();
   mount(<PriceChecks search="q=pass" onChanged={changed} />);
   expect(
-    screen.getByRole("heading", { level: 2, name: "2 price alerts" }),
+    screen.getByRole("heading", { level: 2, name: "Supplier checks" }),
   ).toBeTruthy();
   const titles = screen
     .getAllByRole("heading", { level: 3 })
     .map((node) => node.textContent);
-  expect(titles).toEqual(["Blocked pass", "Cheap pass"]);
+  expect(titles).toEqual(["Needs attention (2)", "Blocked pass", "Cheap pass"]);
   expect(screen.getByText("Supplier cost for 5 units")).toBeTruthy();
   expect(
     screen.getByText("Your price is below the new supplier cost."),
@@ -143,7 +146,7 @@ it("leads with blocking alerts and keeps a fixed price after review", async () =
   expect(reload).toHaveBeenCalled();
   expect(changed).toHaveBeenCalled();
   expect(
-    screen.getByRole("heading", { level: 2, name: "1 price alert" }),
+    screen.getByRole("heading", { level: 2, name: "Supplier checks" }),
   ).toBeTruthy();
 });
 it("explains a stale acknowledgement and offers a reload", async () => {
@@ -176,9 +179,9 @@ it("shows quiet and failed schedule states", () => {
   };
   mount(<PriceChecks search="" />);
   expect(
-    screen.getByRole("heading", { level: 2, name: "Supplier price checks" }),
+    screen.getByRole("heading", { level: 2, name: "Supplier checks" }),
   ).toBeTruthy();
-  expect(screen.getByText(/couldn't reach the supplier/)).toBeTruthy();
+  expect(screen.getByText(/Couldn’t check the supplier/)).toBeTruthy();
 });
 it("renders row badges and the editor notice", async () => {
   vi.mocked(post).mockResolvedValue({
@@ -210,4 +213,85 @@ it("renders row badges and the editor notice", async () => {
     expect(screen.getByText("Alert dismissed.")).toBeTruthy();
   });
   expect(changed).toHaveBeenCalled();
+});
+
+const automated = (hold = "unreleased", state = "draft"): PriceReview =>
+  review("unreleased", "Approved diamonds", {
+    attention: "",
+    state,
+    automation: {
+      hold,
+      release: "unreleased",
+      availability: "unavailable",
+      issue: "",
+      last_success_at: "2026-10-25T12:00:00Z",
+      next_check_at: "2026-10-25T12:15:00Z",
+      recoveries: 0,
+      publish_when_released: hold === "unreleased" && state === "draft",
+      last_action: "",
+      last_action_at: null,
+    },
+  });
+it("keeps waiting drafts and automatic holds apart from staff decisions", () => {
+  sync = {
+    ...sync,
+    attention: [],
+    attention_count: 0,
+    automatic: [
+      automated(),
+      { ...automated("unavailable", "paused"), product_id: "paused-diamonds" },
+    ],
+    automatic_count: 2,
+  };
+  mount(<PriceChecks search="" />);
+  expect(screen.getByRole("heading", { name: "Supplier checks" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: /Needs attention/ })).toBeNull();
+  expect(
+    screen.getByText("Publishes automatically when released and available."),
+  ).toBeTruthy();
+  expect(
+    screen.getByText("Paused by staff. Supplier checks will not resume sales."),
+  ).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Dismiss/ })).toBeNull();
+});
+it("labels a sync as an action and preserves fixed prices", async () => {
+  vi.mocked(post).mockResolvedValue({ queued: true });
+  mount(<PriceChecks search="" />);
+  expect(
+    screen.getByText(
+      "Applies automatic updates to eligible markup listings. Fixed prices stay unchanged.",
+    ),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/admin/shop/price-sync",
+      {},
+      expect.anything(),
+    );
+  });
+  expect(
+    screen.getByText("Supplier sync queued. Reload status to see the results."),
+  ).toBeTruthy();
+});
+it("shows unknown release and the current publication blocker in the editor", () => {
+  const item = automated("needs_refresh");
+  item.status = "needs_refresh";
+  item.attention = "open";
+  if (item.automation) {
+    item.automation.release = "unknown";
+    item.automation.issue = "draft_changed";
+  }
+  mount(<EditorPriceNotice review={item} onChanged={() => {}} />);
+  expect(screen.getByText("Release status not provided")).toBeTruthy();
+  expect(screen.getByText(/This draft changed after approval/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Dismiss/ })).toBeNull();
+});
+
+it("shows quiet hold and recovery badges independently of price alerts", () => {
+  const view = mount(<PriceBadges supplierHold="unavailable" attention="" />);
+  expect(screen.getByText("Supplier hold")).toBeTruthy();
+  view.unmount();
+  mount(<PriceBadges supplierHold="recovering" attention="" />);
+  expect(screen.getByText("Confirming availability")).toBeTruthy();
 });

@@ -147,7 +147,8 @@ func parentID[T any](id string, parents map[string]T) string {
 }
 
 type nexusMetadata struct {
-	Region *struct {
+	IsReleased *bool `json:"isReleased"`
+	Region     *struct {
 		Global    bool     `json:"global"`
 		Regions   []string `json:"regions"`
 		Countries []string `json:"countries"`
@@ -244,7 +245,9 @@ func normalizeNexus(connection Connection, raw []byte) (Catalog, error) {
 			issues = append(issues, "product_type_needs_review")
 		}
 		region := Region{}
+		var released *bool
 		if row.Metadata != nil {
+			released = row.Metadata.IsReleased
 			region.PolicyKind = row.Metadata.PolicyKind
 			if r := row.Metadata.Region; r != nil {
 				region.Global = r.Global
@@ -258,7 +261,7 @@ func normalizeNexus(connection Connection, raw []byte) (Catalog, error) {
 			}
 		}
 		offer := Offer{ID: "default", Name: "Standard", Cost: row.Price, Available: cost.Sign() > 0, SuggestedDelivery: suggestedDelivery(fields, row.Type, false), Fields: fields, Quantity: quantity, ReviewIssues: issues}
-		out.Products = append(out.Products, Product{ID: row.ID, GameID: categories[categoryID].GameID, CategoryID: categoryID, Name: row.Name, Icon: row.Icon, Description: row.Description, Kind: row.Type, Platform: row.Platform, InstructionAvailable: row.HaveInstruction, Region: region, Offers: []Offer{offer}})
+		out.Products = append(out.Products, Product{IsReleased: released, ID: row.ID, GameID: categories[categoryID].GameID, CategoryID: categoryID, Name: row.Name, Icon: row.Icon, Description: row.Description, Kind: row.Type, Platform: row.Platform, InstructionAvailable: row.HaveInstruction, Region: region, Offers: []Offer{offer}})
 	}
 	return out, nil
 }

@@ -20,7 +20,10 @@ beforeEach(() => {
     data:
       path === "/admin/shop/price-sync"
         ? {
-            interval_minutes: 480,
+            interval_minutes: 15,
+            automatic: [],
+            automatic_count: 0,
+            last_success_at: null,
             configured: true,
             last_run: null,
             next_check_at: null,

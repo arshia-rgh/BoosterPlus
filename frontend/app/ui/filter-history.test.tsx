@@ -14,6 +14,9 @@ vi.mock("../orders/resource", () => ({
     data:
       path === "/admin/shop/price-sync"
         ? {
+            automatic: [],
+            automatic_count: 0,
+            last_success_at: null,
             interval_minutes: 480,
             configured: true,
             last_run: null,

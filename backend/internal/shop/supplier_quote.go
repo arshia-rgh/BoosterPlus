@@ -70,6 +70,13 @@ func (s *Store) checkoutBinding(ctx context.Context, tx *ent.Tx, slug, id, relea
 	if !conn.PurchasesEnabled || conn.MerchantID != binding.Data.MerchantID || !s.supplier.CanPurchase(binding.Data.Connection, conn.MerchantID) {
 		return PublicProduct{}, nil, ErrConflict
 	}
+	allowed, e := s.automationPermits(ctx, tx.Client(), row.ID, releaseID)
+	if e != nil {
+		return PublicProduct{}, nil, e
+	}
+	if !allowed {
+		return PublicProduct{}, nil, ErrConflict
+	}
 	return product, binding.Data, nil
 }
 

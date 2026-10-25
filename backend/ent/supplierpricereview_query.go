@@ -262,12 +262,12 @@ func (_q *SupplierPriceReviewQuery) Clone() *SupplierPriceReviewQuery {
 // Example:
 //
 //	var v []struct {
-//		ConnectionID string `json:"connection_id,omitempty"`
+//		Automation *suppliers.AutomationState `json:"automation,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.SupplierPriceReview.Query().
-//		GroupBy(supplierpricereview.FieldConnectionID).
+//		GroupBy(supplierpricereview.FieldAutomation).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *SupplierPriceReviewQuery) GroupBy(field string, fields ...string) *SupplierPriceReviewGroupBy {
@@ -285,11 +285,11 @@ func (_q *SupplierPriceReviewQuery) GroupBy(field string, fields ...string) *Sup
 // Example:
 //
 //	var v []struct {
-//		ConnectionID string `json:"connection_id,omitempty"`
+//		Automation *suppliers.AutomationState `json:"automation,omitempty"`
 //	}
 //
 //	client.SupplierPriceReview.Query().
-//		Select(supplierpricereview.FieldConnectionID).
+//		Select(supplierpricereview.FieldAutomation).
 //		Scan(ctx, &v)
 func (_q *SupplierPriceReviewQuery) Select(fields ...string) *SupplierPriceReviewSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

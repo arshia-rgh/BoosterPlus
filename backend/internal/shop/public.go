@@ -133,6 +133,13 @@ func (s *Store) Published(ctx context.Context, slug, id string) (PublicProduct, 
 		return result, err
 	}
 	result.SupplierAvailable = result.SupplierAvailable && s.supplierBuying(ctx, row)
+	if result.Definition.Supplier != nil {
+		allowed, e := s.automationPermits(ctx, s.client, row.ID, row.CurrentRelease)
+		if e != nil {
+			return result, e
+		}
+		result.SupplierAvailable = result.SupplierAvailable && allowed
+	}
 	set, err := discounts.Load(ctx, s.client, s.now())
 	if err != nil {
 		return result, err

@@ -92,19 +92,47 @@ export function priceBadge(
     case "override_changed":
       return { label: "Supplier price changed", tone: "warning" };
     case "requirements_changed":
-      return { label: "Delivery changed", tone: "danger" };
+      return { label: "Requirements changed", tone: "danger" };
     case "needs_refresh":
       return { label: "Needs refresh", tone: "warning" };
+    case "unreleased":
+      return { label: "Unreleased", tone: "neutral" };
     case "unavailable":
       return { label: "Supplier offer unavailable", tone: "warning" };
     case "check_failed":
-      return { label: "Price check failed", tone: "neutral" };
+      return { label: "Couldn’t check the supplier", tone: "neutral" };
     default:
       return null;
   }
 }
 
 export function alertBody(review: PriceReview): string {
+  const auto = review.automation;
+  if (auto) {
+    if (review.state === "archived")
+      return "Archived. Automatic supplier updates are stopped.";
+    if (auto.hold === "requirements_changed")
+      return "Delivery fields, region restrictions or purchase conditions changed. New purchases are blocked until you review the requirements and publish the refreshed draft.";
+    if (auto.hold === "needs_refresh")
+      return review.state === "draft"
+        ? "Automatic publication needs attention. " +
+            publicationIssue(auto.issue)
+        : "New purchases are blocked until you review and publish the refreshed draft.";
+    if (review.state === "paused")
+      return "Paused by staff. Supplier checks will not resume sales.";
+    if (auto.publish_when_released)
+      return "Publishes automatically when released and available.";
+    if (auto.hold === "unreleased")
+      return auto.issue === "release_unknown"
+        ? "Release status is no longer provided. Waiting for explicit release confirmation before new purchases resume."
+        : "Waiting for release. New purchases are held.";
+    if (auto.hold === "unavailable")
+      return auto.recoveries
+        ? "Availability returned. Waiting for a second successful check before new purchases resume."
+        : "Temporarily held. New purchases resume automatically after availability is confirmed.";
+    if (auto.issue === "check_failed")
+      return "Couldn’t check the supplier. The last confirmed price is kept; another check is scheduled.";
+  }
   switch (review.status) {
     case "override_changed":
       return "Your fixed price was not changed.";
@@ -112,6 +140,8 @@ export function alertBody(review: PriceReview): string {
       return "The supplier changed the details customers must provide. This product can't be sold until you refresh it from the supplier catalog and publish it again.";
     case "needs_refresh":
       return "The new supplier price couldn't be applied because this product no longer meets current publication rules. Refresh it from the supplier catalog and publish it again.";
+    case "unreleased":
+      return "The supplier reports that this offer is unreleased.";
     case "unavailable":
       return `The supplier didn't list this offer in the last ${String(review.failures)} checks. Your price was not changed.`;
     case "check_failed":
@@ -159,4 +189,24 @@ export function supplierLink(review: PriceReview): string {
   return review.supplier_product_id
     ? `/admin/shop/suppliers?${new URLSearchParams({ q: review.supplier_product_id }).toString()}`
     : "/admin/shop/suppliers";
+}
+
+function publicationIssue(issue: string): string {
+  if (issue === "draft_changed")
+    return "This draft changed after approval. Review the saved draft again.";
+  if (issue === "draft_review_required")
+    return "Review and approve this saved draft before it can publish.";
+  return "Current artwork, game, delivery or publication rules need review. Open the product to resolve them.";
+}
+export function automaticAction(action: string): string {
+  switch (action) {
+    case "published_automatically":
+      return "Published automatically after release";
+    case "purchases_held":
+      return "New purchases held";
+    case "purchases_resumed":
+      return "Automatic supplier hold cleared";
+    default:
+      return "Price updated automatically";
+  }
 }

@@ -65,8 +65,23 @@ export const priceStatuses = [
   "requirements_changed",
   "check_failed",
   "needs_refresh",
+  "unreleased",
 ] as const;
+export const automationSchema = z.object({
+  hold: z.string(),
+  release: z.enum(["unknown", "released", "unreleased"]),
+  availability: z.enum(["unknown", "available", "unavailable"]),
+  issue: z.string(),
+  last_success_at: z.string().nullable(),
+  next_check_at: z.string().nullable(),
+  recoveries: z.number().int(),
+  publish_when_released: z.boolean(),
+  last_action: z.string(),
+  last_action_at: z.string().nullable(),
+});
+export const queuedSyncSchema = z.object({ queued: z.boolean() });
 export const priceReviewSchema = z.object({
+  automation: automationSchema.optional(),
   product_id: z.string(),
   title: z.string(),
   game: z.string(),
@@ -90,6 +105,9 @@ export const priceReviewSchema = z.object({
 });
 export type PriceReview = z.infer<typeof priceReviewSchema>;
 export const priceSyncSchema = z.object({
+  automatic: z.array(priceReviewSchema).default([]),
+  automatic_count: z.number().int().default(0),
+  last_success_at: z.string().nullable().default(null),
   interval_minutes: z.number().int(),
   configured: z.boolean(),
   last_run: z
@@ -137,6 +155,15 @@ export const productsSchema = z.object({
       state: z.string(),
       updated_at: z.string(),
       price_status: z.enum(priceStatuses).optional(),
+      supplier_hold: z
+        .enum([
+          "unavailable",
+          "unreleased",
+          "recovering",
+          "requirements_changed",
+          "needs_refresh",
+        ])
+        .optional(),
       price_attention: z.enum(["", "open", "acknowledged"]).optional(),
       repriced_at: z.string().optional(),
     }),

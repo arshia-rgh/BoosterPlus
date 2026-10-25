@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
 // SupplierPriceReview is the model entity for the SupplierPriceReview schema.
@@ -17,6 +19,10 @@ type SupplierPriceReview struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID string `json:"id,omitempty"`
+	// Automation holds the value of the "automation" field.
+	Automation *suppliers.AutomationState `json:"-"`
+	// NextCheckAt holds the value of the "next_check_at" field.
+	NextCheckAt *time.Time `json:"next_check_at,omitempty"`
 	// ConnectionID holds the value of the "connection_id" field.
 	ConnectionID string `json:"connection_id,omitempty"`
 	// Version holds the value of the "version" field.
@@ -67,11 +73,13 @@ func (*SupplierPriceReview) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case supplierpricereview.FieldAutomation:
+			values[i] = new([]byte)
 		case supplierpricereview.FieldVersion, supplierpricereview.FieldFailures:
 			values[i] = new(sql.NullInt64)
 		case supplierpricereview.FieldID, supplierpricereview.FieldConnectionID, supplierpricereview.FieldStatus, supplierpricereview.FieldAttention, supplierpricereview.FieldReleaseID, supplierpricereview.FieldQuantity, supplierpricereview.FieldBaselineTotal, supplierpricereview.FieldSupplierTotal, supplierpricereview.FieldSellingMinor, supplierpricereview.FieldRunID, supplierpricereview.FieldAcknowledgedBy, supplierpricereview.FieldRepricedFromMinor, supplierpricereview.FieldRepricedToMinor, supplierpricereview.FieldRepricedFromTotal, supplierpricereview.FieldRepricedToTotal:
 			values[i] = new(sql.NullString)
-		case supplierpricereview.FieldCheckedAt, supplierpricereview.FieldDetectedAt, supplierpricereview.FieldAcknowledgedAt, supplierpricereview.FieldRepricedAt, supplierpricereview.FieldUpdatedAt:
+		case supplierpricereview.FieldNextCheckAt, supplierpricereview.FieldCheckedAt, supplierpricereview.FieldDetectedAt, supplierpricereview.FieldAcknowledgedAt, supplierpricereview.FieldRepricedAt, supplierpricereview.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -93,6 +101,21 @@ func (_m *SupplierPriceReview) assignValues(columns []string, values []any) erro
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value.Valid {
 				_m.ID = value.String
+			}
+		case supplierpricereview.FieldAutomation:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field automation", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Automation); err != nil {
+					return fmt.Errorf("unmarshal field automation: %w", err)
+				}
+			}
+		case supplierpricereview.FieldNextCheckAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field next_check_at", values[i])
+			} else if value.Valid {
+				_m.NextCheckAt = new(time.Time)
+				*_m.NextCheckAt = value.Time
 			}
 		case supplierpricereview.FieldConnectionID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -259,6 +282,13 @@ func (_m *SupplierPriceReview) String() string {
 	var builder strings.Builder
 	builder.WriteString("SupplierPriceReview(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("automation=<sensitive>")
+	builder.WriteString(", ")
+	if v := _m.NextCheckAt; v != nil {
+		builder.WriteString("next_check_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("connection_id=")
 	builder.WriteString(_m.ConnectionID)
 	builder.WriteString(", ")

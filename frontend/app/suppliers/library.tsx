@@ -1,3 +1,4 @@
+import { SupplierStatus } from "./status";
 import { PurchasingControl } from "./purchasing";
 import { PrepareListing } from "./prepare";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -391,6 +392,7 @@ function ConnectionLibrary({
                     )?.name ?? "Category needs review"}
                   </p>
                 </div>
+                <SupplierStatus product={product} />
                 {!product.offers.length && (
                   <p>
                     No available pricing methods. This product stays private.

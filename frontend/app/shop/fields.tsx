@@ -34,7 +34,7 @@ export function ProductFields({
           <h3>Product details</h3>
           <p>
             Describe exactly what the customer receives. These details become
-            public only when you publish a reviewed revision.
+            public after an approved revision is published.
           </p>
           <Text
             name="title"

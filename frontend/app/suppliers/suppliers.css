@@ -233,3 +233,7 @@
     gap: 1rem;
   }
 }
+
+.supplier-status {
+  overflow-wrap: anywhere;
+}

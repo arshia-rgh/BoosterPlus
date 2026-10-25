@@ -23,6 +23,10 @@ const (
 	FieldCurrentImport = "current_import"
 	// FieldActiveImport holds the string denoting the active_import field in the database.
 	FieldActiveImport = "active_import"
+	// FieldCheckLeaseOwner holds the string denoting the check_lease_owner field in the database.
+	FieldCheckLeaseOwner = "check_lease_owner"
+	// FieldCheckLeaseUntil holds the string denoting the check_lease_until field in the database.
+	FieldCheckLeaseUntil = "check_lease_until"
 	// FieldPurchasesEnabled holds the string denoting the purchases_enabled field in the database.
 	FieldPurchasesEnabled = "purchases_enabled"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -39,6 +43,8 @@ var Columns = []string{
 	FieldMarkupBps,
 	FieldCurrentImport,
 	FieldActiveImport,
+	FieldCheckLeaseOwner,
+	FieldCheckLeaseUntil,
 	FieldPurchasesEnabled,
 	FieldUpdatedAt,
 }
@@ -70,6 +76,10 @@ var (
 	DefaultActiveImport string
 	// ActiveImportValidator is a validator for the "active_import" field. It is called by the builders before save.
 	ActiveImportValidator func(string) error
+	// DefaultCheckLeaseOwner holds the default value on creation for the "check_lease_owner" field.
+	DefaultCheckLeaseOwner string
+	// CheckLeaseOwnerValidator is a validator for the "check_lease_owner" field. It is called by the builders before save.
+	CheckLeaseOwnerValidator func(string) error
 	// DefaultPurchasesEnabled holds the default value on creation for the "purchases_enabled" field.
 	DefaultPurchasesEnabled bool
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -109,6 +119,16 @@ func ByCurrentImport(opts ...sql.OrderTermOption) OrderOption {
 // ByActiveImport orders the results by the active_import field.
 func ByActiveImport(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldActiveImport, opts...).ToFunc()
+}
+
+// ByCheckLeaseOwner orders the results by the check_lease_owner field.
+func ByCheckLeaseOwner(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCheckLeaseOwner, opts...).ToFunc()
+}
+
+// ByCheckLeaseUntil orders the results by the check_lease_until field.
+func ByCheckLeaseUntil(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCheckLeaseUntil, opts...).ToFunc()
 }
 
 // ByPurchasesEnabled orders the results by the purchases_enabled field.
