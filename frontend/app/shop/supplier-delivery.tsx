@@ -1,3 +1,4 @@
+import { SupplierRetry } from "./supplier-retry";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { Link } from "../portal-router";
@@ -31,13 +32,61 @@ type DeliveryProps = {
   data: ShopDelivery;
   admin: boolean;
   refresh: () => void;
+  onNotice?: (value: string) => void;
 };
+export type SupplierNotice = { text: string } | null;
+export function SupplierFeedback({
+  notice,
+  ready,
+}: {
+  notice: SupplierNotice;
+  ready: boolean;
+}) {
+  const element = useRef<HTMLParagraphElement>(null);
+  const focused = useRef<SupplierNotice>(null);
+  useEffect(() => {
+    if (ready && notice?.text && focused.current !== notice) {
+      element.current?.focus({ preventScroll: true });
+      focused.current = notice;
+    }
+  }, [notice, ready]);
+  return (
+    <p
+      ref={element}
+      tabIndex={-1}
+      role="status"
+      hidden={!ready || !notice?.text}
+    >
+      {notice?.text}
+    </p>
+  );
+}
 export function SupplierDelivery(props: DeliveryProps) {
   const { data, admin } = props;
+  const [notice, setNotice] = useState<SupplierNotice>(null);
   const scope = `${data.order_id}:${String(data.order_version)}:${data.order_state}:${String(data.version)}:${data.state}:${String(data.supplier?.codes_available)}:${String(data.supplier?.needs_review)}:${String(admin)}`;
-  return <PrivateDelivery key={scope} {...props} />;
+  return (
+    <>
+      {!props.onNotice && <SupplierFeedback notice={notice} ready={admin} />}
+      <PrivateDelivery
+        key={scope}
+        {...props}
+        onNotice={
+          props.onNotice ??
+          ((text) => {
+            setNotice(text ? { text } : null);
+          })
+        }
+      />
+    </>
+  );
 }
-function PrivateDelivery({ data, admin, refresh }: DeliveryProps) {
+function PrivateDelivery({
+  data,
+  admin,
+  refresh,
+  onNotice,
+}: DeliveryProps & { onNotice: (value: string) => void }) {
   const closedOrder = ["cancelled", "expired", "rejected"].includes(
     data.order_state,
   );
@@ -151,14 +200,19 @@ function PrivateDelivery({ data, admin, refresh }: DeliveryProps) {
               : data.order_state === "rejected"
                 ? "Order not accepted"
                 : "Order cancelled"
-            : data.order_state === "on_hold" || data.supplier?.needs_review
-              ? "Delivery needs support review"
-              : verifiedAction
-                ? "Action needed to complete delivery"
-                : data.state === "completed" && data.supplier?.codes_available
-                  ? "Codes ready"
-                  : (statusLabels.get(data.state) ??
-                    "Checking delivery status")}
+            : data.supplier?.failure_message
+              ? "Delivery couldn’t be completed"
+              : data.supplier?.delayed
+                ? "Delivery delayed"
+                : data.order_state === "on_hold" || data.supplier?.needs_review
+                  ? "Delivery needs support review"
+                  : verifiedAction
+                    ? "Action needed to complete delivery"
+                    : data.state === "completed" &&
+                        data.supplier?.codes_available
+                      ? "Codes ready"
+                      : (statusLabels.get(data.state) ??
+                        "Checking delivery status")}
         </h3>
         <p>
           {data.purchase.product.title} · Quantity{" "}
@@ -195,6 +249,13 @@ function PrivateDelivery({ data, admin, refresh }: DeliveryProps) {
             This order is closed. Open Messages for help. Any refund is recorded
             separately.
           </p>
+        ) : data.supplier?.failure_message ? (
+          <p>{data.supplier.failure_message}</p>
+        ) : data.supplier?.delayed ? (
+          <p>
+            Your payment is confirmed. Delivery is delayed while we resolve an
+            issue. You don’t need to pay or order again.
+          </p>
         ) : data.order_state === "on_hold" ||
           data.supplier?.needs_review ||
           data.state === "cancelled" ||
@@ -220,6 +281,15 @@ function PrivateDelivery({ data, admin, refresh }: DeliveryProps) {
               : "Delivery is being processed. Some in-game trades need you to join a game."}
           </p>
         ) : null}
+        {admin && (
+          <SupplierRetry
+            orderID={data.order_id}
+            title={data.purchase.product.title}
+            quantity={data.purchase.supplier_quantity ?? "1"}
+            onNotice={onNotice}
+            refresh={refresh}
+          />
+        )}
         <ErrorNotice error={error} />
         <div className="button-row">
           {!admin &&

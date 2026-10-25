@@ -9,6 +9,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
@@ -25,15 +26,24 @@ func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *e
 	if err != nil {
 		return err
 	}
-	if row.State != order.StateQueued && row.State != order.StateInProgress {
+	if row.State != order.StateQueued && row.State != order.StateInProgress && (state != "retryable" || issue != "" || !supplierReviewHold(ctx, tx, row)) {
 		return nil
 	}
 	next, action, message := row.State, "", ""
 	switch {
-	case issue != "" || state == "partial" || state == "cancelled":
+	case issue != "" || state == "partial" || state == "cancelled" || state == "failed":
 		next, action, message = order.StateOnHold, "supplier_delivery_review", "Delivery needs support review. You do not need to pay again. Open Messages for help."
+		if state == "failed" && issue == "" {
+			entry, e := s.attempt(ctx, tx, purchase)
+			if e != nil {
+				return e
+			}
+			message = CustomerFailureMessage(entry.ErrorCode)
+		}
 	case state == "completed":
-		next, action, message = order.StateCompleted, "approve_completion", "The supplier confirmed delivery. Review your items or protected codes in Delivery."
+		next, action, message = order.StateCompleted, "approve_completion", "Delivery is confirmed. Review your items or protected codes in Delivery."
+	case state == "retryable":
+		next, action, message = order.StateInProgress, "supplier_delivery_delayed", "Your payment is confirmed. Delivery is delayed while we resolve an issue. You don’t need to pay or order again."
 	case state == "pending":
 		next, action, message = order.StateInProgress, "supplier_delivery_started", "Payment is confirmed and your delivery is in progress. Check Delivery for any action needed."
 	}
@@ -51,7 +61,34 @@ func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *e
 	if err != nil {
 		return err
 	}
+	if state == "retryable" {
+		return nil
+	}
 	return notifications.Enqueue(ctx, tx, row.UserID, row.ID, entry.ID, "order_customer", s.now())
+}
+
+func supplierReviewHold(ctx context.Context, tx *ent.Tx, row *ent.Order) bool {
+	if row.State != order.StateOnHold {
+		return false
+	}
+	exists, err := tx.OrderEvent.Query().Where(orderevent.OrderIDEQ(row.ID), orderevent.VersionEQ(row.Version), orderevent.ActionEQ("supplier_delivery_review"), orderevent.ActorRoleEQ("system")).Exist(ctx)
+	return err == nil && exists
+}
+
+// CustomerFailureMessage never includes upstream names, codes or raw text.
+func CustomerFailureMessage(code string) string {
+	message := "We couldn’t complete this delivery."
+	switch code {
+	case "REGION_RESTRICTED":
+		message = "This product isn’t available for the account’s region."
+	case "PRODUCT_ALREADY_BOUGHT":
+		message = "This account already has this item."
+	case "INVALID_CREDENTIALS":
+		message = "The game account details could not be verified."
+	case "PRODUCT_NOT_FOUND":
+		message = "This item is no longer available for delivery."
+	}
+	return message + " Open Messages so support can review your options. Don’t place or pay for a replacement. Any refund will be recorded separately."
 }
 
 func scheduleDispatch(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase) error {

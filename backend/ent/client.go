@@ -87,6 +87,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sitesetting"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/staffprofile"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/submissionevent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierimport"
@@ -258,6 +259,8 @@ type Client struct {
 	StaffProfile *StaffProfileClient
 	// SubmissionEvent is the client for interacting with the SubmissionEvent builders.
 	SubmissionEvent *SubmissionEventClient
+	// SupplierAttempt is the client for interacting with the SupplierAttempt builders.
+	SupplierAttempt *SupplierAttemptClient
 	// SupplierBinding is the client for interacting with the SupplierBinding builders.
 	SupplierBinding *SupplierBindingClient
 	// SupplierConnection is the client for interacting with the SupplierConnection builders.
@@ -374,6 +377,7 @@ func (c *Client) init() {
 	c.SiteSetting = NewSiteSettingClient(c.config)
 	c.StaffProfile = NewStaffProfileClient(c.config)
 	c.SubmissionEvent = NewSubmissionEventClient(c.config)
+	c.SupplierAttempt = NewSupplierAttemptClient(c.config)
 	c.SupplierBinding = NewSupplierBindingClient(c.config)
 	c.SupplierConnection = NewSupplierConnectionClient(c.config)
 	c.SupplierImport = NewSupplierImportClient(c.config)
@@ -555,6 +559,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		SiteSetting:              NewSiteSettingClient(cfg),
 		StaffProfile:             NewStaffProfileClient(cfg),
 		SubmissionEvent:          NewSubmissionEventClient(cfg),
+		SupplierAttempt:          NewSupplierAttemptClient(cfg),
 		SupplierBinding:          NewSupplierBindingClient(cfg),
 		SupplierConnection:       NewSupplierConnectionClient(cfg),
 		SupplierImport:           NewSupplierImportClient(cfg),
@@ -663,6 +668,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		SiteSetting:              NewSiteSettingClient(cfg),
 		StaffProfile:             NewStaffProfileClient(cfg),
 		SubmissionEvent:          NewSubmissionEventClient(cfg),
+		SupplierAttempt:          NewSupplierAttemptClient(cfg),
 		SupplierBinding:          NewSupplierBindingClient(cfg),
 		SupplierConnection:       NewSupplierConnectionClient(cfg),
 		SupplierImport:           NewSupplierImportClient(cfg),
@@ -725,10 +731,11 @@ func (c *Client) Use(hooks ...Hook) {
 		c.SellerOfferEvent, c.ServiceCase, c.ShopDelivery, c.ShopProduct,
 		c.ShopProductEvent, c.ShopProductRelease, c.ShopRecipient, c.ShopReservation,
 		c.ShopStock, c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
-		c.SupplierBinding, c.SupplierConnection, c.SupplierImport, c.SupplierItem,
-		c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun, c.SupplierPurchase,
-		c.SupplierQuote, c.SupplierSignal, c.TransferAttempt, c.TransferEvent,
-		c.TransferObservation, c.TransferRecord, c.User, c.WantedAccount,
+		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
+		c.SupplierItem, c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun,
+		c.SupplierPurchase, c.SupplierQuote, c.SupplierSignal, c.TransferAttempt,
+		c.TransferEvent, c.TransferObservation, c.TransferRecord, c.User,
+		c.WantedAccount,
 	} {
 		n.Use(hooks...)
 	}
@@ -755,10 +762,11 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.SellerOfferEvent, c.ServiceCase, c.ShopDelivery, c.ShopProduct,
 		c.ShopProductEvent, c.ShopProductRelease, c.ShopRecipient, c.ShopReservation,
 		c.ShopStock, c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
-		c.SupplierBinding, c.SupplierConnection, c.SupplierImport, c.SupplierItem,
-		c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun, c.SupplierPurchase,
-		c.SupplierQuote, c.SupplierSignal, c.TransferAttempt, c.TransferEvent,
-		c.TransferObservation, c.TransferRecord, c.User, c.WantedAccount,
+		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
+		c.SupplierItem, c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun,
+		c.SupplierPurchase, c.SupplierQuote, c.SupplierSignal, c.TransferAttempt,
+		c.TransferEvent, c.TransferObservation, c.TransferRecord, c.User,
+		c.WantedAccount,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -913,6 +921,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.StaffProfile.mutate(ctx, m)
 	case *SubmissionEventMutation:
 		return c.SubmissionEvent.mutate(ctx, m)
+	case *SupplierAttemptMutation:
+		return c.SupplierAttempt.mutate(ctx, m)
 	case *SupplierBindingMutation:
 		return c.SupplierBinding.mutate(ctx, m)
 	case *SupplierConnectionMutation:
@@ -10659,6 +10669,139 @@ func (c *SubmissionEventClient) mutate(ctx context.Context, m *SubmissionEventMu
 	}
 }
 
+// SupplierAttemptClient is a client for the SupplierAttempt schema.
+type SupplierAttemptClient struct {
+	config
+}
+
+// NewSupplierAttemptClient returns a client for the SupplierAttempt from the given config.
+func NewSupplierAttemptClient(c config) *SupplierAttemptClient {
+	return &SupplierAttemptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `supplierattempt.Hooks(f(g(h())))`.
+func (c *SupplierAttemptClient) Use(hooks ...Hook) {
+	c.hooks.SupplierAttempt = append(c.hooks.SupplierAttempt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `supplierattempt.Intercept(f(g(h())))`.
+func (c *SupplierAttemptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SupplierAttempt = append(c.inters.SupplierAttempt, interceptors...)
+}
+
+// Create returns a builder for creating a SupplierAttempt entity.
+func (c *SupplierAttemptClient) Create() *SupplierAttemptCreate {
+	mutation := newSupplierAttemptMutation(c.config, OpCreate)
+	return &SupplierAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SupplierAttempt entities.
+func (c *SupplierAttemptClient) CreateBulk(builders ...*SupplierAttemptCreate) *SupplierAttemptCreateBulk {
+	return &SupplierAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SupplierAttemptClient) MapCreateBulk(slice any, setFunc func(*SupplierAttemptCreate, int)) *SupplierAttemptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SupplierAttemptCreateBulk{err: fmt.Errorf("calling to SupplierAttemptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SupplierAttemptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SupplierAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SupplierAttempt.
+func (c *SupplierAttemptClient) Update() *SupplierAttemptUpdate {
+	mutation := newSupplierAttemptMutation(c.config, OpUpdate)
+	return &SupplierAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SupplierAttemptClient) UpdateOne(_m *SupplierAttempt) *SupplierAttemptUpdateOne {
+	mutation := newSupplierAttemptMutation(c.config, OpUpdateOne, withSupplierAttempt(_m))
+	return &SupplierAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SupplierAttemptClient) UpdateOneID(id string) *SupplierAttemptUpdateOne {
+	mutation := newSupplierAttemptMutation(c.config, OpUpdateOne, withSupplierAttemptID(id))
+	return &SupplierAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SupplierAttempt.
+func (c *SupplierAttemptClient) Delete() *SupplierAttemptDelete {
+	mutation := newSupplierAttemptMutation(c.config, OpDelete)
+	return &SupplierAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SupplierAttemptClient) DeleteOne(_m *SupplierAttempt) *SupplierAttemptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SupplierAttemptClient) DeleteOneID(id string) *SupplierAttemptDeleteOne {
+	builder := c.Delete().Where(supplierattempt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SupplierAttemptDeleteOne{builder}
+}
+
+// Query returns a query builder for SupplierAttempt.
+func (c *SupplierAttemptClient) Query() *SupplierAttemptQuery {
+	return &SupplierAttemptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSupplierAttempt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SupplierAttempt entity by its id.
+func (c *SupplierAttemptClient) Get(ctx context.Context, id string) (*SupplierAttempt, error) {
+	return c.Query().Where(supplierattempt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SupplierAttemptClient) GetX(ctx context.Context, id string) *SupplierAttempt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SupplierAttemptClient) Hooks() []Hook {
+	return c.hooks.SupplierAttempt
+}
+
+// Interceptors returns the client interceptors.
+func (c *SupplierAttemptClient) Interceptors() []Interceptor {
+	return c.inters.SupplierAttempt
+}
+
+func (c *SupplierAttemptClient) mutate(ctx context.Context, m *SupplierAttemptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SupplierAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SupplierAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SupplierAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SupplierAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SupplierAttempt mutation op: %q", m.Op())
+	}
+}
+
 // SupplierBindingClient is a client for the SupplierBinding schema.
 type SupplierBindingClient struct {
 	config
@@ -12805,10 +12948,11 @@ type (
 		SellerOffer, SellerOfferEvent, ServiceCase, ShopDelivery, ShopProduct,
 		ShopProductEvent, ShopProductRelease, ShopRecipient, ShopReservation,
 		ShopStock, SiteRelease, SiteSetting, StaffProfile, SubmissionEvent,
-		SupplierBinding, SupplierConnection, SupplierImport, SupplierItem,
-		SupplierPrice, SupplierPriceReview, SupplierPriceRun, SupplierPurchase,
-		SupplierQuote, SupplierSignal, TransferAttempt, TransferEvent,
-		TransferObservation, TransferRecord, User, WantedAccount []ent.Hook
+		SupplierAttempt, SupplierBinding, SupplierConnection, SupplierImport,
+		SupplierItem, SupplierPrice, SupplierPriceReview, SupplierPriceRun,
+		SupplierPurchase, SupplierQuote, SupplierSignal, TransferAttempt,
+		TransferEvent, TransferObservation, TransferRecord, User,
+		WantedAccount []ent.Hook
 	}
 	inters struct {
 		AccountDelivery, AccountListing, AccountListingRelease, AccountReservation,
@@ -12826,10 +12970,11 @@ type (
 		SellerOffer, SellerOfferEvent, ServiceCase, ShopDelivery, ShopProduct,
 		ShopProductEvent, ShopProductRelease, ShopRecipient, ShopReservation,
 		ShopStock, SiteRelease, SiteSetting, StaffProfile, SubmissionEvent,
-		SupplierBinding, SupplierConnection, SupplierImport, SupplierItem,
-		SupplierPrice, SupplierPriceReview, SupplierPriceRun, SupplierPurchase,
-		SupplierQuote, SupplierSignal, TransferAttempt, TransferEvent,
-		TransferObservation, TransferRecord, User, WantedAccount []ent.Interceptor
+		SupplierAttempt, SupplierBinding, SupplierConnection, SupplierImport,
+		SupplierItem, SupplierPrice, SupplierPriceReview, SupplierPriceRun,
+		SupplierPurchase, SupplierQuote, SupplierSignal, TransferAttempt,
+		TransferEvent, TransferObservation, TransferRecord, User,
+		WantedAccount []ent.Interceptor
 	}
 )
 

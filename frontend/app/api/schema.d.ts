@@ -6349,6 +6349,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/orders/{id}/shop/supplier": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Private supplier attempt history and safe retry availability */
+    get: operations["getSupplierOrderStaff"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/orders/{id}/shop/supplier/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Recent staff verification; queue one retry of a confirmed safe failure using the existing payment */
+    post: operations["retrySupplierOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/orders/{id}/shop/supplier/diagnostics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Recent staff verification; audited protected error response reveal */
+    post: operations["revealSupplierDiagnostic"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/orders/{id}/shop/supplier/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Schedule read-only reconciliation; never create a supplier order */
+    post: operations["checkSupplierOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9727,6 +9795,8 @@ export interface components {
       needs_review: boolean;
       codes_available: boolean;
       testing: boolean;
+      delayed?: boolean;
+      failure_message?: string;
     };
     ShopSupplierQuote: {
       id: string;
@@ -10192,6 +10262,50 @@ export interface components {
       items: components["schemas"]["SellerDiscount"][];
       pending_count: number;
       next: string;
+    };
+    SupplierAttemptView: {
+      id: string;
+      number: number;
+      state: string;
+      provider_id?: string;
+      error_code: string;
+      http_status: number;
+      disposition: string;
+      has_details: boolean;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    SupplierStaffPurchase: {
+      version: number;
+      state: string;
+      connection: string;
+      can_retry: boolean;
+      retry_blocked: string;
+      disposition: string;
+      error_code: string;
+      issue: string;
+      attempts: components["schemas"]["SupplierAttemptView"][];
+      next_before: number;
+    };
+    SupplierRetryInput: {
+      version: number;
+      /** Format: uuid */
+      request_id: string;
+    };
+    SupplierDiagnosticInput: {
+      /** Format: uuid */
+      attempt_id: string;
+    };
+    SupplierDiagnosticView: {
+      attempt_id: string;
+      responses: unknown[];
+      unavailable: boolean;
+    };
+    SupplierActionAccepted: {
+      /** @enum {boolean} */
+      accepted: true;
     };
   };
   responses: never;
@@ -28056,6 +28170,150 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResaleProblem"];
+        };
+      };
+    };
+  };
+  getSupplierOrderStaff: {
+    parameters: {
+      query?: {
+        before?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authenticated staff result; never cached */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierStaffPurchase"];
+        };
+      };
+      /** @description Authorization, validation, stale state or supplier rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierProblem"];
+        };
+      };
+    };
+  };
+  retrySupplierOrder: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SupplierRetryInput"];
+      };
+    };
+    responses: {
+      /** @description Authenticated staff result; never cached */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierActionAccepted"];
+        };
+      };
+      /** @description Authorization, validation, stale state or supplier rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierProblem"];
+        };
+      };
+    };
+  };
+  revealSupplierDiagnostic: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SupplierDiagnosticInput"];
+      };
+    };
+    responses: {
+      /** @description Authenticated staff result; never cached */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierDiagnosticView"];
+        };
+      };
+      /** @description Authorization, validation, stale state or supplier rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierProblem"];
+        };
+      };
+    };
+  };
+  checkSupplierOrder: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Authenticated staff result; never cached */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierActionAccepted"];
+        };
+      };
+      /** @description Authorization, validation, stale state or supplier rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierProblem"];
         };
       };
     };

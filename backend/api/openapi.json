@@ -27478,6 +27478,250 @@
           }
         }
       }
+    },
+    "/api/v1/admin/orders/{id}/shop/supplier": {
+      "get": {
+        "operationId": "getSupplierOrderStaff",
+        "summary": "Private supplier attempt history and safe retry availability",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated staff result; never cached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierStaffPurchase"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale state or supplier rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/shop/supplier/retry": {
+      "post": {
+        "operationId": "retrySupplierOrder",
+        "summary": "Recent staff verification; queue one retry of a confirmed safe failure using the existing payment",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Authenticated staff result; never cached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierActionAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale state or supplier rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierRetryInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/shop/supplier/diagnostics": {
+      "post": {
+        "operationId": "revealSupplierDiagnostic",
+        "summary": "Recent staff verification; audited protected error response reveal",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated staff result; never cached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierDiagnosticView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale state or supplier rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierDiagnosticInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/shop/supplier/check": {
+      "post": {
+        "operationId": "checkSupplierOrder",
+        "summary": "Schedule read-only reconciliation; never create a supplier order",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Authenticated staff result; never cached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierActionAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale state or supplier rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -39857,6 +40101,12 @@
           },
           "testing": {
             "type": "boolean"
+          },
+          "delayed": {
+            "type": "boolean"
+          },
+          "failure_message": {
+            "type": "string"
           }
         },
         "required": [
@@ -41591,6 +41841,162 @@
           }
         },
         "required": ["items", "pending_count", "next"]
+      },
+      "SupplierAttemptView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "provider_id": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "http_status": {
+            "type": "integer"
+          },
+          "disposition": {
+            "type": "string"
+          },
+          "has_details": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "state",
+          "error_code",
+          "http_status",
+          "disposition",
+          "has_details",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "SupplierStaffPurchase": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "connection": {
+            "type": "string"
+          },
+          "can_retry": {
+            "type": "boolean"
+          },
+          "retry_blocked": {
+            "type": "string"
+          },
+          "disposition": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/SupplierAttemptView"
+            }
+          },
+          "next_before": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "state",
+          "connection",
+          "can_retry",
+          "retry_blocked",
+          "disposition",
+          "error_code",
+          "issue",
+          "attempts",
+          "next_before"
+        ]
+      },
+      "SupplierRetryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["version", "request_id"]
+      },
+      "SupplierDiagnosticInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["attempt_id"]
+      },
+      "SupplierDiagnosticView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "type": "string"
+          },
+          "responses": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {}
+          },
+          "unavailable": {
+            "type": "boolean"
+          }
+        },
+        "required": ["attempt_id", "responses", "unavailable"]
+      },
+      "SupplierActionAccepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["accepted"]
       }
     },
     "securitySchemes": {

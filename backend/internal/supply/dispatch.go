@@ -99,6 +99,13 @@ func (s *Purchaser) Dispatch(ctx context.Context, id string) error {
 		if e != nil {
 			return e
 		}
+		entry, e := s.attempt(ctx, tx, current)
+		if e != nil {
+			return e
+		}
+		if _, e = tx.SupplierAttempt.UpdateOne(entry).SetState("sending").SetUpdatedAt(s.now()).Save(ctx); e != nil {
+			return e
+		}
 		return audit(ctx, tx, "", id, "purchase_claimed", current.Version+1, s.now())
 	})
 	if err != nil {
@@ -107,6 +114,10 @@ func (s *Purchaser) Dispatch(ctx context.Context, id string) error {
 	// No retry helper surrounds this call. A commit timeout above never reaches it.
 	result, err := provider.CreateOrder(ctx, input)
 	if err != nil {
+		var failure *suppliers.CreateFailure
+		if errors.As(err, &failure) {
+			return s.recordRejection(ctx, id, lease, failure)
+		}
 		return s.afterSendFailure(ctx, id, lease, "create_uncertain")
 	}
 	return s.apply(ctx, id, lease, result)
@@ -118,14 +129,25 @@ func (s *Purchaser) beforeSendFailure(ctx context.Context, id, lease, issue stri
 		if err != nil {
 			return err
 		}
-		if row.PostClaimed || row.LeaseOwner != lease {
+		if row.PostClaimed || row.LeaseOwner != lease || needsManualReview(row.Issue) {
 			return ErrConflict
 		}
-		_, err = tx.SupplierPurchase.UpdateOne(row).SetState("held").SetIssue(issue).SetLeaseOwner("").ClearLeaseUntil().AddVersion(1).SetUpdatedAt(s.now()).Save(ctx)
+		state := "held"
+		if issue == "product_review" || issue == "price_review" {
+			entry, e := s.attempt(ctx, tx, row)
+			if e != nil {
+				return e
+			}
+			if _, e = tx.SupplierAttempt.UpdateOne(entry).SetState("preflight_failed").SetDisposition("retry").SetUpdatedAt(s.now()).Save(ctx); e != nil {
+				return e
+			}
+			state, issue = "retryable", ""
+		}
+		_, err = tx.SupplierPurchase.UpdateOne(row).SetState(state).SetIssue(issue).SetLeaseOwner("").ClearLeaseUntil().AddVersion(1).SetUpdatedAt(s.now()).Save(ctx)
 		if err != nil {
 			return err
 		}
-		return s.projectDelivery(ctx, tx, row, "held", issue)
+		return s.projectDelivery(ctx, tx, row, state, issue)
 	})
 }
 
@@ -137,6 +159,16 @@ func (s *Purchaser) afterSendFailure(ctx context.Context, id, lease, issue strin
 		}
 		if !row.PostClaimed || row.LeaseOwner != lease {
 			return ErrConflict
+		}
+		entry, err := s.attempt(ctx, tx, row)
+		if err != nil {
+			return err
+		}
+		if _, err = tx.SupplierAttempt.UpdateOne(entry).SetState("unresolved").SetDisposition("unknown").SetUpdatedAt(s.now()).Save(ctx); err != nil {
+			return err
+		}
+		if needsManualReview(row.Issue) {
+			issue = row.Issue
 		}
 		_, err = tx.SupplierPurchase.UpdateOne(row).SetState("unresolved").SetIssue(issue).SetLeaseOwner("").ClearLeaseUntil().SetNextCheck(s.now().Add(time.Minute)).AddVersion(1).SetUpdatedAt(s.now()).Save(ctx)
 		return err

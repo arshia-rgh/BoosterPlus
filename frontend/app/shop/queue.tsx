@@ -126,8 +126,14 @@ export default function ShopQueue() {
                         </th>
                         <td>{stateLabel(row.state)}</td>
                         <td>
-                          {row.staff?.delivery_state?.replaceAll("_", " ") ??
-                            "Not claimed"}
+                          {row.staff?.delivery_state === "retryable"
+                            ? "Retry needs review"
+                            : row.staff?.delivery_state === "failed"
+                              ? "Delivery failed · needs review"
+                              : (row.staff?.delivery_state?.replaceAll(
+                                  "_",
+                                  " ",
+                                ) ?? "Not claimed")}
                         </td>
                         <td>
                           <time dateTime={row.updated_at}>

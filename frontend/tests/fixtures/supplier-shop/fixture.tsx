@@ -201,6 +201,26 @@ window.fetch = async (input, init) => {
       headers: { "Content-Type": "application/json" },
     });
   if (path.endsWith("/session")) return send(session);
+  if (path.endsWith("/shop/manual-product/price")) {
+    const variant = url.searchParams.get("variant") ?? "";
+    const quantity = Number(url.searchParams.get("quantity"));
+    const option = manual.definition.variants.find(
+      (row) => row.key === variant,
+    );
+    if (!option || !Number.isSafeInteger(quantity) || quantity < 1)
+      return send({ code: "invalid" }, 422);
+    return send({
+      variant,
+      quantity,
+      price: {
+        currency: "USD",
+        amount_minor: (
+          BigInt(option.unit_amount_minor) * BigInt(quantity)
+        ).toString(),
+      },
+      lines: [],
+    });
+  }
   if (path.endsWith("/shop/manual-product/reserve"))
     return send(manualDelivery);
   if (path === "/api/v1/admin/orders/manual-order/shop")

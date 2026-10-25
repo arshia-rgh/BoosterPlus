@@ -1899,7 +1899,7 @@ var (
 	// SecretBundlesColumns holds the columns for the "secret_bundles" table.
 	SecretBundlesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 36},
-		{Name: "purpose", Type: field.TypeEnum, Enums: []string{"game_access", "account_transfer", "chat_form", "supplier_input", "supplier_delivery"}},
+		{Name: "purpose", Type: field.TypeEnum, Enums: []string{"game_access", "account_transfer", "chat_form", "supplier_input", "supplier_delivery", "supplier_error"}},
 		{Name: "resource_id", Type: field.TypeString, Size: 36},
 		{Name: "owner_id", Type: field.TypeString, Size: 36},
 		{Name: "cipher_owner_id", Type: field.TypeString, Size: 36, Default: ""},
@@ -2399,6 +2399,41 @@ var (
 			},
 		},
 	}
+	// SupplierAttemptsColumns holds the columns for the "supplier_attempts" table.
+	SupplierAttemptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "purchase_id", Type: field.TypeString, Size: 36},
+		{Name: "connection_id", Type: field.TypeString, Size: 32},
+		{Name: "number", Type: field.TypeInt},
+		{Name: "actor_id", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "state", Type: field.TypeString, Size: 32, Default: "prepared"},
+		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "error_code", Type: field.TypeString, Size: 120, Default: ""},
+		{Name: "http_status", Type: field.TypeInt, Default: 0},
+		{Name: "error_secret_id", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "observation_secret_id", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "disposition", Type: field.TypeString, Size: 32, Default: "unknown"},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SupplierAttemptsTable holds the schema information for the "supplier_attempts" table.
+	SupplierAttemptsTable = &schema.Table{
+		Name:       "supplier_attempts",
+		Columns:    SupplierAttemptsColumns,
+		PrimaryKey: []*schema.Column{SupplierAttemptsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "supplier_attempt_number",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierAttemptsColumns[1], SupplierAttemptsColumns[3]},
+			},
+			{
+				Name:    "supplier_attempt_provider",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierAttemptsColumns[2], SupplierAttemptsColumns[6]},
+			},
+		},
+	}
 	// SupplierBindingsColumns holds the columns for the "supplier_bindings" table.
 	SupplierBindingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 36},
@@ -2639,6 +2674,7 @@ var (
 		{Name: "state", Type: field.TypeString, Size: 32, Default: "awaiting_payment"},
 		{Name: "version", Type: field.TypeInt, Default: 1},
 		{Name: "post_claimed", Type: field.TypeBool, Default: false},
+		{Name: "attempt_id", Type: field.TypeString, Size: 36, Default: ""},
 		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 32},
 		{Name: "candidate_provider_id", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "lease_owner", Type: field.TypeString, Size: 36, Default: ""},
@@ -2672,12 +2708,12 @@ var (
 			{
 				Name:    "supplier_purchase_provider",
 				Unique:  true,
-				Columns: []*schema.Column{SupplierPurchasesColumns[4], SupplierPurchasesColumns[15]},
+				Columns: []*schema.Column{SupplierPurchasesColumns[4], SupplierPurchasesColumns[16]},
 			},
 			{
 				Name:    "supplier_purchase_due",
 				Unique:  false,
-				Columns: []*schema.Column{SupplierPurchasesColumns[19], SupplierPurchasesColumns[0]},
+				Columns: []*schema.Column{SupplierPurchasesColumns[20], SupplierPurchasesColumns[0]},
 			},
 		},
 	}
@@ -3006,6 +3042,7 @@ var (
 		SiteSettingsTable,
 		StaffProfilesTable,
 		SubmissionEventsTable,
+		SupplierAttemptsTable,
 		SupplierBindingsTable,
 		SupplierConnectionsTable,
 		SupplierImportsTable,

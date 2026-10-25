@@ -85,6 +85,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sitesetting"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/staffprofile"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/submissionevent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierimport"
@@ -186,6 +187,7 @@ const (
 	TypeSiteSetting              = "SiteSetting"
 	TypeStaffProfile             = "StaffProfile"
 	TypeSubmissionEvent          = "SubmissionEvent"
+	TypeSupplierAttempt          = "SupplierAttempt"
 	TypeSupplierBinding          = "SupplierBinding"
 	TypeSupplierConnection       = "SupplierConnection"
 	TypeSupplierImport           = "SupplierImport"
@@ -65306,6 +65308,1077 @@ func (m *SubmissionEventMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown SubmissionEvent edge %s", name)
 }
 
+// SupplierAttemptMutation represents an operation that mutates the SupplierAttempt nodes in the graph.
+type SupplierAttemptMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *string
+	purchase_id           *string
+	connection_id         *string
+	number                *int
+	addnumber             *int
+	actor_id              *string
+	state                 *string
+	provider_id           *string
+	error_code            *string
+	http_status           *int
+	addhttp_status        *int
+	error_secret_id       *string
+	observation_secret_id *string
+	disposition           *string
+	created_at            *time.Time
+	updated_at            *time.Time
+	clearedFields         map[string]struct{}
+	done                  bool
+	oldValue              func(context.Context) (*SupplierAttempt, error)
+	predicates            []predicate.SupplierAttempt
+}
+
+var _ ent.Mutation = (*SupplierAttemptMutation)(nil)
+
+// supplierattemptOption allows management of the mutation configuration using functional options.
+type supplierattemptOption func(*SupplierAttemptMutation)
+
+// newSupplierAttemptMutation creates new mutation for the SupplierAttempt entity.
+func newSupplierAttemptMutation(c config, op Op, opts ...supplierattemptOption) *SupplierAttemptMutation {
+	m := &SupplierAttemptMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSupplierAttempt,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSupplierAttemptID sets the ID field of the mutation.
+func withSupplierAttemptID(id string) supplierattemptOption {
+	return func(m *SupplierAttemptMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SupplierAttempt
+		)
+		m.oldValue = func(ctx context.Context) (*SupplierAttempt, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SupplierAttempt.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSupplierAttempt sets the old SupplierAttempt of the mutation.
+func withSupplierAttempt(node *SupplierAttempt) supplierattemptOption {
+	return func(m *SupplierAttemptMutation) {
+		m.oldValue = func(context.Context) (*SupplierAttempt, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SupplierAttemptMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SupplierAttemptMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SupplierAttempt entities.
+func (m *SupplierAttemptMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SupplierAttemptMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SupplierAttemptMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SupplierAttempt.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetPurchaseID sets the "purchase_id" field.
+func (m *SupplierAttemptMutation) SetPurchaseID(s string) {
+	m.purchase_id = &s
+}
+
+// PurchaseID returns the value of the "purchase_id" field in the mutation.
+func (m *SupplierAttemptMutation) PurchaseID() (r string, exists bool) {
+	v := m.purchase_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPurchaseID returns the old "purchase_id" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldPurchaseID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPurchaseID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPurchaseID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPurchaseID: %w", err)
+	}
+	return oldValue.PurchaseID, nil
+}
+
+// ResetPurchaseID resets all changes to the "purchase_id" field.
+func (m *SupplierAttemptMutation) ResetPurchaseID() {
+	m.purchase_id = nil
+}
+
+// SetConnectionID sets the "connection_id" field.
+func (m *SupplierAttemptMutation) SetConnectionID(s string) {
+	m.connection_id = &s
+}
+
+// ConnectionID returns the value of the "connection_id" field in the mutation.
+func (m *SupplierAttemptMutation) ConnectionID() (r string, exists bool) {
+	v := m.connection_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConnectionID returns the old "connection_id" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldConnectionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConnectionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConnectionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConnectionID: %w", err)
+	}
+	return oldValue.ConnectionID, nil
+}
+
+// ResetConnectionID resets all changes to the "connection_id" field.
+func (m *SupplierAttemptMutation) ResetConnectionID() {
+	m.connection_id = nil
+}
+
+// SetNumber sets the "number" field.
+func (m *SupplierAttemptMutation) SetNumber(i int) {
+	m.number = &i
+	m.addnumber = nil
+}
+
+// Number returns the value of the "number" field in the mutation.
+func (m *SupplierAttemptMutation) Number() (r int, exists bool) {
+	v := m.number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNumber returns the old "number" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldNumber(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNumber: %w", err)
+	}
+	return oldValue.Number, nil
+}
+
+// AddNumber adds i to the "number" field.
+func (m *SupplierAttemptMutation) AddNumber(i int) {
+	if m.addnumber != nil {
+		*m.addnumber += i
+	} else {
+		m.addnumber = &i
+	}
+}
+
+// AddedNumber returns the value that was added to the "number" field in this mutation.
+func (m *SupplierAttemptMutation) AddedNumber() (r int, exists bool) {
+	v := m.addnumber
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetNumber resets all changes to the "number" field.
+func (m *SupplierAttemptMutation) ResetNumber() {
+	m.number = nil
+	m.addnumber = nil
+}
+
+// SetActorID sets the "actor_id" field.
+func (m *SupplierAttemptMutation) SetActorID(s string) {
+	m.actor_id = &s
+}
+
+// ActorID returns the value of the "actor_id" field in the mutation.
+func (m *SupplierAttemptMutation) ActorID() (r string, exists bool) {
+	v := m.actor_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActorID returns the old "actor_id" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldActorID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActorID: %w", err)
+	}
+	return oldValue.ActorID, nil
+}
+
+// ResetActorID resets all changes to the "actor_id" field.
+func (m *SupplierAttemptMutation) ResetActorID() {
+	m.actor_id = nil
+}
+
+// SetState sets the "state" field.
+func (m *SupplierAttemptMutation) SetState(s string) {
+	m.state = &s
+}
+
+// State returns the value of the "state" field in the mutation.
+func (m *SupplierAttemptMutation) State() (r string, exists bool) {
+	v := m.state
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldState returns the old "state" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldState(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldState is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldState requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldState: %w", err)
+	}
+	return oldValue.State, nil
+}
+
+// ResetState resets all changes to the "state" field.
+func (m *SupplierAttemptMutation) ResetState() {
+	m.state = nil
+}
+
+// SetProviderID sets the "provider_id" field.
+func (m *SupplierAttemptMutation) SetProviderID(s string) {
+	m.provider_id = &s
+}
+
+// ProviderID returns the value of the "provider_id" field in the mutation.
+func (m *SupplierAttemptMutation) ProviderID() (r string, exists bool) {
+	v := m.provider_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderID returns the old "provider_id" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldProviderID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderID: %w", err)
+	}
+	return oldValue.ProviderID, nil
+}
+
+// ClearProviderID clears the value of the "provider_id" field.
+func (m *SupplierAttemptMutation) ClearProviderID() {
+	m.provider_id = nil
+	m.clearedFields[supplierattempt.FieldProviderID] = struct{}{}
+}
+
+// ProviderIDCleared returns if the "provider_id" field was cleared in this mutation.
+func (m *SupplierAttemptMutation) ProviderIDCleared() bool {
+	_, ok := m.clearedFields[supplierattempt.FieldProviderID]
+	return ok
+}
+
+// ResetProviderID resets all changes to the "provider_id" field.
+func (m *SupplierAttemptMutation) ResetProviderID() {
+	m.provider_id = nil
+	delete(m.clearedFields, supplierattempt.FieldProviderID)
+}
+
+// SetErrorCode sets the "error_code" field.
+func (m *SupplierAttemptMutation) SetErrorCode(s string) {
+	m.error_code = &s
+}
+
+// ErrorCode returns the value of the "error_code" field in the mutation.
+func (m *SupplierAttemptMutation) ErrorCode() (r string, exists bool) {
+	v := m.error_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldErrorCode returns the old "error_code" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldErrorCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldErrorCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldErrorCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldErrorCode: %w", err)
+	}
+	return oldValue.ErrorCode, nil
+}
+
+// ResetErrorCode resets all changes to the "error_code" field.
+func (m *SupplierAttemptMutation) ResetErrorCode() {
+	m.error_code = nil
+}
+
+// SetHTTPStatus sets the "http_status" field.
+func (m *SupplierAttemptMutation) SetHTTPStatus(i int) {
+	m.http_status = &i
+	m.addhttp_status = nil
+}
+
+// HTTPStatus returns the value of the "http_status" field in the mutation.
+func (m *SupplierAttemptMutation) HTTPStatus() (r int, exists bool) {
+	v := m.http_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHTTPStatus returns the old "http_status" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldHTTPStatus(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHTTPStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHTTPStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHTTPStatus: %w", err)
+	}
+	return oldValue.HTTPStatus, nil
+}
+
+// AddHTTPStatus adds i to the "http_status" field.
+func (m *SupplierAttemptMutation) AddHTTPStatus(i int) {
+	if m.addhttp_status != nil {
+		*m.addhttp_status += i
+	} else {
+		m.addhttp_status = &i
+	}
+}
+
+// AddedHTTPStatus returns the value that was added to the "http_status" field in this mutation.
+func (m *SupplierAttemptMutation) AddedHTTPStatus() (r int, exists bool) {
+	v := m.addhttp_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHTTPStatus resets all changes to the "http_status" field.
+func (m *SupplierAttemptMutation) ResetHTTPStatus() {
+	m.http_status = nil
+	m.addhttp_status = nil
+}
+
+// SetErrorSecretID sets the "error_secret_id" field.
+func (m *SupplierAttemptMutation) SetErrorSecretID(s string) {
+	m.error_secret_id = &s
+}
+
+// ErrorSecretID returns the value of the "error_secret_id" field in the mutation.
+func (m *SupplierAttemptMutation) ErrorSecretID() (r string, exists bool) {
+	v := m.error_secret_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldErrorSecretID returns the old "error_secret_id" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldErrorSecretID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldErrorSecretID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldErrorSecretID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldErrorSecretID: %w", err)
+	}
+	return oldValue.ErrorSecretID, nil
+}
+
+// ResetErrorSecretID resets all changes to the "error_secret_id" field.
+func (m *SupplierAttemptMutation) ResetErrorSecretID() {
+	m.error_secret_id = nil
+}
+
+// SetObservationSecretID sets the "observation_secret_id" field.
+func (m *SupplierAttemptMutation) SetObservationSecretID(s string) {
+	m.observation_secret_id = &s
+}
+
+// ObservationSecretID returns the value of the "observation_secret_id" field in the mutation.
+func (m *SupplierAttemptMutation) ObservationSecretID() (r string, exists bool) {
+	v := m.observation_secret_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservationSecretID returns the old "observation_secret_id" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldObservationSecretID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservationSecretID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservationSecretID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservationSecretID: %w", err)
+	}
+	return oldValue.ObservationSecretID, nil
+}
+
+// ResetObservationSecretID resets all changes to the "observation_secret_id" field.
+func (m *SupplierAttemptMutation) ResetObservationSecretID() {
+	m.observation_secret_id = nil
+}
+
+// SetDisposition sets the "disposition" field.
+func (m *SupplierAttemptMutation) SetDisposition(s string) {
+	m.disposition = &s
+}
+
+// Disposition returns the value of the "disposition" field in the mutation.
+func (m *SupplierAttemptMutation) Disposition() (r string, exists bool) {
+	v := m.disposition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisposition returns the old "disposition" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldDisposition(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisposition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisposition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisposition: %w", err)
+	}
+	return oldValue.Disposition, nil
+}
+
+// ResetDisposition resets all changes to the "disposition" field.
+func (m *SupplierAttemptMutation) ResetDisposition() {
+	m.disposition = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SupplierAttemptMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SupplierAttemptMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SupplierAttemptMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SupplierAttemptMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SupplierAttemptMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SupplierAttempt entity.
+// If the SupplierAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierAttemptMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SupplierAttemptMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the SupplierAttemptMutation builder.
+func (m *SupplierAttemptMutation) Where(ps ...predicate.SupplierAttempt) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SupplierAttemptMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SupplierAttemptMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SupplierAttempt, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SupplierAttemptMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SupplierAttemptMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SupplierAttempt).
+func (m *SupplierAttemptMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SupplierAttemptMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.purchase_id != nil {
+		fields = append(fields, supplierattempt.FieldPurchaseID)
+	}
+	if m.connection_id != nil {
+		fields = append(fields, supplierattempt.FieldConnectionID)
+	}
+	if m.number != nil {
+		fields = append(fields, supplierattempt.FieldNumber)
+	}
+	if m.actor_id != nil {
+		fields = append(fields, supplierattempt.FieldActorID)
+	}
+	if m.state != nil {
+		fields = append(fields, supplierattempt.FieldState)
+	}
+	if m.provider_id != nil {
+		fields = append(fields, supplierattempt.FieldProviderID)
+	}
+	if m.error_code != nil {
+		fields = append(fields, supplierattempt.FieldErrorCode)
+	}
+	if m.http_status != nil {
+		fields = append(fields, supplierattempt.FieldHTTPStatus)
+	}
+	if m.error_secret_id != nil {
+		fields = append(fields, supplierattempt.FieldErrorSecretID)
+	}
+	if m.observation_secret_id != nil {
+		fields = append(fields, supplierattempt.FieldObservationSecretID)
+	}
+	if m.disposition != nil {
+		fields = append(fields, supplierattempt.FieldDisposition)
+	}
+	if m.created_at != nil {
+		fields = append(fields, supplierattempt.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, supplierattempt.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SupplierAttemptMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case supplierattempt.FieldPurchaseID:
+		return m.PurchaseID()
+	case supplierattempt.FieldConnectionID:
+		return m.ConnectionID()
+	case supplierattempt.FieldNumber:
+		return m.Number()
+	case supplierattempt.FieldActorID:
+		return m.ActorID()
+	case supplierattempt.FieldState:
+		return m.State()
+	case supplierattempt.FieldProviderID:
+		return m.ProviderID()
+	case supplierattempt.FieldErrorCode:
+		return m.ErrorCode()
+	case supplierattempt.FieldHTTPStatus:
+		return m.HTTPStatus()
+	case supplierattempt.FieldErrorSecretID:
+		return m.ErrorSecretID()
+	case supplierattempt.FieldObservationSecretID:
+		return m.ObservationSecretID()
+	case supplierattempt.FieldDisposition:
+		return m.Disposition()
+	case supplierattempt.FieldCreatedAt:
+		return m.CreatedAt()
+	case supplierattempt.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SupplierAttemptMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case supplierattempt.FieldPurchaseID:
+		return m.OldPurchaseID(ctx)
+	case supplierattempt.FieldConnectionID:
+		return m.OldConnectionID(ctx)
+	case supplierattempt.FieldNumber:
+		return m.OldNumber(ctx)
+	case supplierattempt.FieldActorID:
+		return m.OldActorID(ctx)
+	case supplierattempt.FieldState:
+		return m.OldState(ctx)
+	case supplierattempt.FieldProviderID:
+		return m.OldProviderID(ctx)
+	case supplierattempt.FieldErrorCode:
+		return m.OldErrorCode(ctx)
+	case supplierattempt.FieldHTTPStatus:
+		return m.OldHTTPStatus(ctx)
+	case supplierattempt.FieldErrorSecretID:
+		return m.OldErrorSecretID(ctx)
+	case supplierattempt.FieldObservationSecretID:
+		return m.OldObservationSecretID(ctx)
+	case supplierattempt.FieldDisposition:
+		return m.OldDisposition(ctx)
+	case supplierattempt.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case supplierattempt.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown SupplierAttempt field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SupplierAttemptMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case supplierattempt.FieldPurchaseID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPurchaseID(v)
+		return nil
+	case supplierattempt.FieldConnectionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConnectionID(v)
+		return nil
+	case supplierattempt.FieldNumber:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNumber(v)
+		return nil
+	case supplierattempt.FieldActorID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActorID(v)
+		return nil
+	case supplierattempt.FieldState:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetState(v)
+		return nil
+	case supplierattempt.FieldProviderID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderID(v)
+		return nil
+	case supplierattempt.FieldErrorCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetErrorCode(v)
+		return nil
+	case supplierattempt.FieldHTTPStatus:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHTTPStatus(v)
+		return nil
+	case supplierattempt.FieldErrorSecretID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetErrorSecretID(v)
+		return nil
+	case supplierattempt.FieldObservationSecretID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservationSecretID(v)
+		return nil
+	case supplierattempt.FieldDisposition:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisposition(v)
+		return nil
+	case supplierattempt.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case supplierattempt.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SupplierAttempt field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SupplierAttemptMutation) AddedFields() []string {
+	var fields []string
+	if m.addnumber != nil {
+		fields = append(fields, supplierattempt.FieldNumber)
+	}
+	if m.addhttp_status != nil {
+		fields = append(fields, supplierattempt.FieldHTTPStatus)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SupplierAttemptMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case supplierattempt.FieldNumber:
+		return m.AddedNumber()
+	case supplierattempt.FieldHTTPStatus:
+		return m.AddedHTTPStatus()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SupplierAttemptMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case supplierattempt.FieldNumber:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddNumber(v)
+		return nil
+	case supplierattempt.FieldHTTPStatus:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHTTPStatus(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SupplierAttempt numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SupplierAttemptMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(supplierattempt.FieldProviderID) {
+		fields = append(fields, supplierattempt.FieldProviderID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SupplierAttemptMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SupplierAttemptMutation) ClearField(name string) error {
+	switch name {
+	case supplierattempt.FieldProviderID:
+		m.ClearProviderID()
+		return nil
+	}
+	return fmt.Errorf("unknown SupplierAttempt nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SupplierAttemptMutation) ResetField(name string) error {
+	switch name {
+	case supplierattempt.FieldPurchaseID:
+		m.ResetPurchaseID()
+		return nil
+	case supplierattempt.FieldConnectionID:
+		m.ResetConnectionID()
+		return nil
+	case supplierattempt.FieldNumber:
+		m.ResetNumber()
+		return nil
+	case supplierattempt.FieldActorID:
+		m.ResetActorID()
+		return nil
+	case supplierattempt.FieldState:
+		m.ResetState()
+		return nil
+	case supplierattempt.FieldProviderID:
+		m.ResetProviderID()
+		return nil
+	case supplierattempt.FieldErrorCode:
+		m.ResetErrorCode()
+		return nil
+	case supplierattempt.FieldHTTPStatus:
+		m.ResetHTTPStatus()
+		return nil
+	case supplierattempt.FieldErrorSecretID:
+		m.ResetErrorSecretID()
+		return nil
+	case supplierattempt.FieldObservationSecretID:
+		m.ResetObservationSecretID()
+		return nil
+	case supplierattempt.FieldDisposition:
+		m.ResetDisposition()
+		return nil
+	case supplierattempt.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case supplierattempt.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown SupplierAttempt field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SupplierAttemptMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SupplierAttemptMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SupplierAttemptMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SupplierAttemptMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SupplierAttemptMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SupplierAttemptMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SupplierAttemptMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown SupplierAttempt unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SupplierAttemptMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown SupplierAttempt edge %s", name)
+}
+
 // SupplierBindingMutation represents an operation that mutates the SupplierBinding nodes in the graph.
 type SupplierBindingMutation struct {
 	config
@@ -72363,6 +73436,7 @@ type SupplierPurchaseMutation struct {
 	version               *int
 	addversion            *int
 	post_claimed          *bool
+	attempt_id            *string
 	provider_id           *string
 	candidate_provider_id *string
 	lease_owner           *string
@@ -73011,6 +74085,42 @@ func (m *SupplierPurchaseMutation) ResetPostClaimed() {
 	m.post_claimed = nil
 }
 
+// SetAttemptID sets the "attempt_id" field.
+func (m *SupplierPurchaseMutation) SetAttemptID(s string) {
+	m.attempt_id = &s
+}
+
+// AttemptID returns the value of the "attempt_id" field in the mutation.
+func (m *SupplierPurchaseMutation) AttemptID() (r string, exists bool) {
+	v := m.attempt_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttemptID returns the old "attempt_id" field's value of the SupplierPurchase entity.
+// If the SupplierPurchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierPurchaseMutation) OldAttemptID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttemptID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttemptID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttemptID: %w", err)
+	}
+	return oldValue.AttemptID, nil
+}
+
+// ResetAttemptID resets all changes to the "attempt_id" field.
+func (m *SupplierPurchaseMutation) ResetAttemptID() {
+	m.attempt_id = nil
+}
+
 // SetProviderID sets the "provider_id" field.
 func (m *SupplierPurchaseMutation) SetProviderID(s string) {
 	m.provider_id = &s
@@ -73559,7 +74669,7 @@ func (m *SupplierPurchaseMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SupplierPurchaseMutation) Fields() []string {
-	fields := make([]string, 0, 27)
+	fields := make([]string, 0, 28)
 	if m.order_id != nil {
 		fields = append(fields, supplierpurchase.FieldOrderID)
 	}
@@ -73601,6 +74711,9 @@ func (m *SupplierPurchaseMutation) Fields() []string {
 	}
 	if m.post_claimed != nil {
 		fields = append(fields, supplierpurchase.FieldPostClaimed)
+	}
+	if m.attempt_id != nil {
+		fields = append(fields, supplierpurchase.FieldAttemptID)
 	}
 	if m.provider_id != nil {
 		fields = append(fields, supplierpurchase.FieldProviderID)
@@ -73677,6 +74790,8 @@ func (m *SupplierPurchaseMutation) Field(name string) (ent.Value, bool) {
 		return m.Version()
 	case supplierpurchase.FieldPostClaimed:
 		return m.PostClaimed()
+	case supplierpurchase.FieldAttemptID:
+		return m.AttemptID()
 	case supplierpurchase.FieldProviderID:
 		return m.ProviderID()
 	case supplierpurchase.FieldCandidateProviderID:
@@ -73740,6 +74855,8 @@ func (m *SupplierPurchaseMutation) OldField(ctx context.Context, name string) (e
 		return m.OldVersion(ctx)
 	case supplierpurchase.FieldPostClaimed:
 		return m.OldPostClaimed(ctx)
+	case supplierpurchase.FieldAttemptID:
+		return m.OldAttemptID(ctx)
 	case supplierpurchase.FieldProviderID:
 		return m.OldProviderID(ctx)
 	case supplierpurchase.FieldCandidateProviderID:
@@ -73872,6 +74989,13 @@ func (m *SupplierPurchaseMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPostClaimed(v)
+		return nil
+	case supplierpurchase.FieldAttemptID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttemptID(v)
 		return nil
 	case supplierpurchase.FieldProviderID:
 		v, ok := value.(string)
@@ -74096,6 +75220,9 @@ func (m *SupplierPurchaseMutation) ResetField(name string) error {
 		return nil
 	case supplierpurchase.FieldPostClaimed:
 		m.ResetPostClaimed()
+		return nil
+	case supplierpurchase.FieldAttemptID:
+		m.ResetAttemptID()
 		return nil
 	case supplierpurchase.FieldProviderID:
 		m.ResetProviderID()

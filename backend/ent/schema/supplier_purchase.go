@@ -32,6 +32,7 @@ func (SupplierPurchase) Fields() []ent.Field {
 		field.String("state").MaxLen(32).Default("awaiting_payment"),
 		field.Int("version").Positive().Default(1),
 		field.Bool("post_claimed").Default(false),
+		field.String("attempt_id").MaxLen(36).Default(""),
 		field.String("provider_id").MaxLen(32).Optional().Nillable(),
 		field.String("candidate_provider_id").MaxLen(32).Default(""),
 		field.String("lease_owner").MaxLen(36).Default(""),

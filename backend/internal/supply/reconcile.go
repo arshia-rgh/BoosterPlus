@@ -14,6 +14,10 @@ import (
 // Reconcile performs GETs only, including when a create response was lost. It
 // never equates an empty paginated result with a failed or safe-to-retry POST.
 func (s *Purchaser) Reconcile(ctx context.Context, id string) error {
+	return s.reconcile(ctx, id, "")
+}
+
+func (s *Purchaser) reconcile(ctx context.Context, id, expectedAttempt string) error {
 	if !validID(id) {
 		return ErrInvalid
 	}
@@ -27,6 +31,14 @@ func (s *Purchaser) Reconcile(ctx context.Context, id string) error {
 		}
 		if !row.PostClaimed {
 			return ErrConflict
+		}
+		if expectedAttempt != "" && attemptID(row) != expectedAttempt {
+			return ErrConflict
+		}
+		// Confirmed HTTP rejections need no search. A replayed queue job must not
+		// erase this proof or manufacture permission for another POST.
+		if row.ProviderID == nil && (row.State == "retryable" || row.State == "failed") {
+			return nil
 		}
 		if e = s.purchaseConnection(ctx, tx, row, false); e != nil {
 			return e
@@ -43,6 +55,9 @@ func (s *Purchaser) Reconcile(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	if row.LeaseOwner != lease {
+		return nil
+	}
 	provider := s.providers[suppliers.Connection(row.ConnectionID)]
 	if provider == nil {
 		return s.afterSendFailure(ctx, id, lease, "connection_unavailable")
@@ -54,7 +69,7 @@ func (s *Purchaser) Reconcile(ctx context.Context, id string) error {
 		}
 		return s.apply(ctx, id, lease, result)
 	}
-	rows, more, err := provider.FindOrders(ctx, id, row.ScanOffset)
+	rows, more, err := provider.FindOrders(ctx, attemptID(row), row.ScanOffset)
 	if err != nil {
 		return s.afterSendFailure(ctx, id, lease, "search_unavailable")
 	}
@@ -103,7 +118,7 @@ func terminal(status string) bool {
 	return slices.Contains([]string{"completed", "failed", "cancelled", "partially_completed"}, status)
 }
 
-var manualReviewIssues = []string{"duplicate_provider_orders", "identity_mismatch", "terminal_state_changed", "search_limit_review"}
+var manualReviewIssues = []string{"duplicate_provider_orders", "identity_mismatch", "terminal_state_changed", "search_limit_review", "previous_attempt_changed", "previous_attempt_pending"}
 
 func needsManualReview(issue string) bool { return slices.Contains(manualReviewIssues, issue) }
 
@@ -124,6 +139,9 @@ func (s *Purchaser) apply(ctx context.Context, id, lease string, result supplier
 			return err
 		}
 		issue := ""
+		if needsManualReview(row.Issue) {
+			issue = row.Issue
+		}
 		if !suppliers.Matches(result, input) || !providerIDValid(result.ID) || row.ProviderID != nil && *row.ProviderID != result.ID {
 			issue = "identity_mismatch"
 		}
@@ -133,6 +151,10 @@ func (s *Purchaser) apply(ctx context.Context, id, lease string, result supplier
 		update := tx.SupplierPurchase.UpdateOne(row).SetLeaseOwner("").ClearLeaseUntil().SetNextCheck(s.now().Add(time.Minute)).AddVersion(1).SetUpdatedAt(s.now())
 		if issue != "" {
 			_, err = update.SetState("held").SetIssue(issue).Save(ctx)
+			return err
+		}
+		disposition, err := s.observeAttempt(ctx, tx, row, result)
+		if err != nil {
 			return err
 		}
 		cost, e1 := result.Cost.Rational()
@@ -149,6 +171,12 @@ func (s *Purchaser) apply(ctx context.Context, id, lease string, result supplier
 			state = "completed"
 		case "failed", "cancelled":
 			state = "cancelled"
+			if disposition == "terminal" {
+				state = "failed"
+			}
+			if retryDisposition(disposition) {
+				state = "retryable"
+			}
 		case "partially_completed":
 			state = "partial"
 		case "pending", "cancellation_requested":

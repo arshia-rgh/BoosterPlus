@@ -3,6 +3,7 @@ package suppliers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -37,6 +38,7 @@ type Order struct {
 	Requested, Delivered *Decimal
 	Keys                 []DeliveredKey
 	Reason               string
+	ErrorEvidence        json.RawMessage
 	UpdatedAt            string
 }
 
@@ -99,6 +101,10 @@ func (c *Client) CreateOrder(ctx context.Context, input PurchaseRequest) (Order,
 	response, err := c.request(ctx, http.MethodPost, path, raw, maxOrderResponse)
 	clear(raw)
 	if err != nil {
+		var failure *CreateFailure
+		if errors.As(err, &failure) {
+			return Order{}, failure
+		}
 		return Order{}, ErrAmbiguous
 	}
 	defer clear(response)
@@ -198,6 +204,25 @@ func (c *Client) decodeOrder(raw []byte) (Order, error) {
 		return Order{}, ErrEvidence
 	}
 	out := Order{ID: wire.ID.String(), ProductID: wire.Product, Reference: wire.Reference, Quantity: wire.Amount, Cost: wire.Total, Status: wire.Status, Keys: wire.Keys, Requested: wire.Requested, Delivered: wire.Delivered, Reason: wire.Error, UpdatedAt: wire.UpdatedAt}
+	if c.connection.nexus() {
+		out.Reason = safeErrorCode(out.Reason)
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(raw, &fields) == nil {
+			evidence := map[string]json.RawMessage{}
+			for _, key := range []string{"errorCode", "errorMessage", "errorId", "availableAmount", "totalPrice"} {
+				if value, ok := fields[key]; ok {
+					evidence[key] = value
+				}
+			}
+			if out.Reason != "" {
+				encoded, encodeErr := json.Marshal(evidence)
+				if encodeErr != nil {
+					return Order{}, ErrEvidence
+				}
+				out.ErrorEvidence = redactDiagnostic(encoded, raw, c.token)
+			}
+		}
+	}
 	allowed := []string{"pending", "completed", "failed", "partially_completed"}
 	if !c.connection.nexus() {
 		out.ProductID = wire.ProductID.String()

@@ -51,6 +51,8 @@ export const supplierQuoteSchema = z.object({
   discount: publicDiscountSchema.optional(),
 });
 export const supplierStatusSchema = z.object({
+  delayed: z.boolean().optional(),
+  failure_message: z.string().optional(),
   state: z.string(),
   requested: z.string().optional(),
   delivered: z.string().optional(),

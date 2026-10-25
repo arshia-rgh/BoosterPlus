@@ -32,7 +32,7 @@ var keyID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 type Scope struct{ Purpose, ResourceID, OwnerID string }
 
 func (s Scope) maxBytes() int {
-	if s.Purpose == "supplier_delivery" {
+	if s.Purpose == "supplier_delivery" || s.Purpose == "supplier_error" {
 		return maxSupplierDeliveryBytes
 	}
 	return MaxBytes
@@ -45,7 +45,7 @@ func (s Scope) aad(id string) ([]byte, error) {
 			return nil, ErrInvalid
 		}
 	}
-	if s.Purpose != "game_access" && s.Purpose != "account_transfer" && s.Purpose != "chat_form" && s.Purpose != "supplier_input" && s.Purpose != "supplier_delivery" {
+	if s.Purpose != "game_access" && s.Purpose != "account_transfer" && s.Purpose != "chat_form" && s.Purpose != "supplier_input" && s.Purpose != "supplier_delivery" && s.Purpose != "supplier_error" {
 		return nil, ErrInvalid
 	}
 	return json.Marshal([]string{"boosterplus-vault-v1", id, s.Purpose, s.ResourceID, s.OwnerID})

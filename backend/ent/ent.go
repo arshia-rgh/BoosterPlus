@@ -85,6 +85,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sitesetting"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/staffprofile"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/submissionevent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierimport"
@@ -234,6 +235,7 @@ func checkColumn(t, c string) error {
 			sitesetting.Table:              sitesetting.ValidColumn,
 			staffprofile.Table:             staffprofile.ValidColumn,
 			submissionevent.Table:          submissionevent.ValidColumn,
+			supplierattempt.Table:          supplierattempt.ValidColumn,
 			supplierbinding.Table:          supplierbinding.ValidColumn,
 			supplierconnection.Table:       supplierconnection.ValidColumn,
 			supplierimport.Table:           supplierimport.ValidColumn,

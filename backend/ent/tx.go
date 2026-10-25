@@ -160,6 +160,8 @@ type Tx struct {
 	StaffProfile *StaffProfileClient
 	// SubmissionEvent is the client for interacting with the SubmissionEvent builders.
 	SubmissionEvent *SubmissionEventClient
+	// SupplierAttempt is the client for interacting with the SupplierAttempt builders.
+	SupplierAttempt *SupplierAttemptClient
 	// SupplierBinding is the client for interacting with the SupplierBinding builders.
 	SupplierBinding *SupplierBindingClient
 	// SupplierConnection is the client for interacting with the SupplierConnection builders.
@@ -396,6 +398,7 @@ func (tx *Tx) init() {
 	tx.SiteSetting = NewSiteSettingClient(tx.config)
 	tx.StaffProfile = NewStaffProfileClient(tx.config)
 	tx.SubmissionEvent = NewSubmissionEventClient(tx.config)
+	tx.SupplierAttempt = NewSupplierAttemptClient(tx.config)
 	tx.SupplierBinding = NewSupplierBindingClient(tx.config)
 	tx.SupplierConnection = NewSupplierConnectionClient(tx.config)
 	tx.SupplierImport = NewSupplierImportClient(tx.config)

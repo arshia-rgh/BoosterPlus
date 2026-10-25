@@ -15,6 +15,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
 
 // DeliveryView retains order identity and accepted terms without disclosing identifiers.
@@ -42,6 +43,8 @@ type SupplierDeliveryView struct {
 	NeedsReview    bool   `json:"needs_review"`
 	CodesAvailable bool   `json:"codes_available"`
 	Testing        bool   `json:"testing"`
+	Delayed        bool   `json:"delayed"`
+	FailureMessage string `json:"failure_message,omitempty"`
 }
 
 func shopOrder(ctx context.Context, tx *ent.Tx, p *identity.Principal, id string, admin bool) (*ent.Order, error) {
@@ -114,6 +117,17 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 			return DeliveryView{}, e
 		}
 		blocked = blocked || activeCase
+		if delivery.State == "failed" && delivery.Issue == "" {
+			entry, attemptErr := tx.SupplierAttempt.Get(ctx, delivery.AttemptID)
+			if attemptErr != nil {
+				return DeliveryView{}, attemptErr
+			}
+			out.Supplier.FailureMessage = supply.CustomerFailureMessage(entry.ErrorCode)
+		}
+		out.Supplier.Delayed = delivery.State == "retryable" && !blocked && paidShop(ctx, tx, row, purchase) == nil
+		if !admin && delivery.State == "retryable" {
+			out.State, out.Supplier.State = "pending", "pending"
+		}
 		out.Supplier.NeedsReview = out.Supplier.NeedsReview || blocked
 		out.Supplier.CodesAvailable = out.Supplier.CodesAvailable && !blocked && delivery.Issue == ""
 		if out.Supplier.CodesAvailable {

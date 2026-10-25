@@ -136,7 +136,13 @@ export type Detail = z.infer<typeof detailSchema>;
 export type Commercial = z.infer<typeof commercialSchema>;
 export type Favorite = z.infer<typeof favoriteSchema>;
 export type Reorder = z.infer<typeof reorderSchema>;
-export const stateLabel = (state: string) => state.replaceAll("_", " ");
+const deliveryLabels = new Map([
+  ["supplier_delivery_started", "Delivery started"],
+  ["supplier_delivery_delayed", "Delivery delayed"],
+  ["supplier_delivery_review", "Delivery needs review"],
+]);
+export const stateLabel = (state: string) =>
+  deliveryLabels.get(state) ?? state.replaceAll("_", " ");
 /** Sentence-case status for option lists, where a label starts the line. */
 export const stateOption = (state: string) => {
   const text = stateLabel(state);

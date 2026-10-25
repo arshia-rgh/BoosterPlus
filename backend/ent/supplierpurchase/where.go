@@ -129,6 +129,11 @@ func PostClaimed(v bool) predicate.SupplierPurchase {
 	return predicate.SupplierPurchase(sql.FieldEQ(FieldPostClaimed, v))
 }
 
+// AttemptID applies equality check predicate on the "attempt_id" field. It's identical to AttemptIDEQ.
+func AttemptID(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldEQ(FieldAttemptID, v))
+}
+
 // ProviderID applies equality check predicate on the "provider_id" field. It's identical to ProviderIDEQ.
 func ProviderID(v string) predicate.SupplierPurchase {
 	return predicate.SupplierPurchase(sql.FieldEQ(FieldProviderID, v))
@@ -957,6 +962,71 @@ func PostClaimedEQ(v bool) predicate.SupplierPurchase {
 // PostClaimedNEQ applies the NEQ predicate on the "post_claimed" field.
 func PostClaimedNEQ(v bool) predicate.SupplierPurchase {
 	return predicate.SupplierPurchase(sql.FieldNEQ(FieldPostClaimed, v))
+}
+
+// AttemptIDEQ applies the EQ predicate on the "attempt_id" field.
+func AttemptIDEQ(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldEQ(FieldAttemptID, v))
+}
+
+// AttemptIDNEQ applies the NEQ predicate on the "attempt_id" field.
+func AttemptIDNEQ(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldNEQ(FieldAttemptID, v))
+}
+
+// AttemptIDIn applies the In predicate on the "attempt_id" field.
+func AttemptIDIn(vs ...string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldIn(FieldAttemptID, vs...))
+}
+
+// AttemptIDNotIn applies the NotIn predicate on the "attempt_id" field.
+func AttemptIDNotIn(vs ...string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldNotIn(FieldAttemptID, vs...))
+}
+
+// AttemptIDGT applies the GT predicate on the "attempt_id" field.
+func AttemptIDGT(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldGT(FieldAttemptID, v))
+}
+
+// AttemptIDGTE applies the GTE predicate on the "attempt_id" field.
+func AttemptIDGTE(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldGTE(FieldAttemptID, v))
+}
+
+// AttemptIDLT applies the LT predicate on the "attempt_id" field.
+func AttemptIDLT(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldLT(FieldAttemptID, v))
+}
+
+// AttemptIDLTE applies the LTE predicate on the "attempt_id" field.
+func AttemptIDLTE(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldLTE(FieldAttemptID, v))
+}
+
+// AttemptIDContains applies the Contains predicate on the "attempt_id" field.
+func AttemptIDContains(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldContains(FieldAttemptID, v))
+}
+
+// AttemptIDHasPrefix applies the HasPrefix predicate on the "attempt_id" field.
+func AttemptIDHasPrefix(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldHasPrefix(FieldAttemptID, v))
+}
+
+// AttemptIDHasSuffix applies the HasSuffix predicate on the "attempt_id" field.
+func AttemptIDHasSuffix(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldHasSuffix(FieldAttemptID, v))
+}
+
+// AttemptIDEqualFold applies the EqualFold predicate on the "attempt_id" field.
+func AttemptIDEqualFold(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldEqualFold(FieldAttemptID, v))
+}
+
+// AttemptIDContainsFold applies the ContainsFold predicate on the "attempt_id" field.
+func AttemptIDContainsFold(v string) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldContainsFold(FieldAttemptID, v))
 }
 
 // ProviderIDEQ applies the EQ predicate on the "provider_id" field.

@@ -126,6 +126,15 @@ func (c *Client) request(ctx context.Context, method, path string, body []byte, 
 		return nil, ErrUnavailable
 	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
+		if c.connection.nexus() && method == http.MethodPost && path == "/api/v1/orders" {
+			failure := createFailure(response.StatusCode, raw, body, c.token)
+			mediaType, _, mediaErr := mime.ParseMediaType(response.Header.Get("Content-Type"))
+			if mediaErr != nil || mediaType != "application/json" {
+				failure.Code = ""
+			}
+			clear(raw)
+			return nil, failure
+		}
 		return nil, ErrUnavailable
 	}
 	mediaType, _, mediaErr := mime.ParseMediaType(response.Header.Get("Content-Type"))

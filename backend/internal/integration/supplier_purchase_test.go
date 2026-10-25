@@ -24,6 +24,7 @@ import (
 // This provider is compiled only for disposable database qualification. It never
 // reads credentials or contacts any supplier/payment service.
 type purchaseProvider struct {
+	balance       suppliers.Decimal
 	connection    suppliers.Connection
 	merchant      string
 	quote         suppliers.Quote

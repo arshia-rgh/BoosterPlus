@@ -79,6 +79,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sitesetting"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/staffprofile"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/submissionevent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierimport"
@@ -3203,6 +3204,76 @@ func init() {
 	submissionevent.DefaultID = submissioneventDescID.Default.(func() string)
 	// submissionevent.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	submissionevent.IDValidator = submissioneventDescID.Validators[0].(func(string) error)
+	supplierattemptFields := schema.SupplierAttempt{}.Fields()
+	_ = supplierattemptFields
+	// supplierattemptDescPurchaseID is the schema descriptor for purchase_id field.
+	supplierattemptDescPurchaseID := supplierattemptFields[1].Descriptor()
+	// supplierattempt.PurchaseIDValidator is a validator for the "purchase_id" field. It is called by the builders before save.
+	supplierattempt.PurchaseIDValidator = supplierattemptDescPurchaseID.Validators[0].(func(string) error)
+	// supplierattemptDescConnectionID is the schema descriptor for connection_id field.
+	supplierattemptDescConnectionID := supplierattemptFields[2].Descriptor()
+	// supplierattempt.ConnectionIDValidator is a validator for the "connection_id" field. It is called by the builders before save.
+	supplierattempt.ConnectionIDValidator = supplierattemptDescConnectionID.Validators[0].(func(string) error)
+	// supplierattemptDescNumber is the schema descriptor for number field.
+	supplierattemptDescNumber := supplierattemptFields[3].Descriptor()
+	// supplierattempt.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	supplierattempt.NumberValidator = supplierattemptDescNumber.Validators[0].(func(int) error)
+	// supplierattemptDescActorID is the schema descriptor for actor_id field.
+	supplierattemptDescActorID := supplierattemptFields[4].Descriptor()
+	// supplierattempt.DefaultActorID holds the default value on creation for the actor_id field.
+	supplierattempt.DefaultActorID = supplierattemptDescActorID.Default.(string)
+	// supplierattempt.ActorIDValidator is a validator for the "actor_id" field. It is called by the builders before save.
+	supplierattempt.ActorIDValidator = supplierattemptDescActorID.Validators[0].(func(string) error)
+	// supplierattemptDescState is the schema descriptor for state field.
+	supplierattemptDescState := supplierattemptFields[5].Descriptor()
+	// supplierattempt.DefaultState holds the default value on creation for the state field.
+	supplierattempt.DefaultState = supplierattemptDescState.Default.(string)
+	// supplierattempt.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	supplierattempt.StateValidator = supplierattemptDescState.Validators[0].(func(string) error)
+	// supplierattemptDescProviderID is the schema descriptor for provider_id field.
+	supplierattemptDescProviderID := supplierattemptFields[6].Descriptor()
+	// supplierattempt.ProviderIDValidator is a validator for the "provider_id" field. It is called by the builders before save.
+	supplierattempt.ProviderIDValidator = supplierattemptDescProviderID.Validators[0].(func(string) error)
+	// supplierattemptDescErrorCode is the schema descriptor for error_code field.
+	supplierattemptDescErrorCode := supplierattemptFields[7].Descriptor()
+	// supplierattempt.DefaultErrorCode holds the default value on creation for the error_code field.
+	supplierattempt.DefaultErrorCode = supplierattemptDescErrorCode.Default.(string)
+	// supplierattempt.ErrorCodeValidator is a validator for the "error_code" field. It is called by the builders before save.
+	supplierattempt.ErrorCodeValidator = supplierattemptDescErrorCode.Validators[0].(func(string) error)
+	// supplierattemptDescHTTPStatus is the schema descriptor for http_status field.
+	supplierattemptDescHTTPStatus := supplierattemptFields[8].Descriptor()
+	// supplierattempt.DefaultHTTPStatus holds the default value on creation for the http_status field.
+	supplierattempt.DefaultHTTPStatus = supplierattemptDescHTTPStatus.Default.(int)
+	// supplierattemptDescErrorSecretID is the schema descriptor for error_secret_id field.
+	supplierattemptDescErrorSecretID := supplierattemptFields[9].Descriptor()
+	// supplierattempt.DefaultErrorSecretID holds the default value on creation for the error_secret_id field.
+	supplierattempt.DefaultErrorSecretID = supplierattemptDescErrorSecretID.Default.(string)
+	// supplierattempt.ErrorSecretIDValidator is a validator for the "error_secret_id" field. It is called by the builders before save.
+	supplierattempt.ErrorSecretIDValidator = supplierattemptDescErrorSecretID.Validators[0].(func(string) error)
+	// supplierattemptDescObservationSecretID is the schema descriptor for observation_secret_id field.
+	supplierattemptDescObservationSecretID := supplierattemptFields[10].Descriptor()
+	// supplierattempt.DefaultObservationSecretID holds the default value on creation for the observation_secret_id field.
+	supplierattempt.DefaultObservationSecretID = supplierattemptDescObservationSecretID.Default.(string)
+	// supplierattempt.ObservationSecretIDValidator is a validator for the "observation_secret_id" field. It is called by the builders before save.
+	supplierattempt.ObservationSecretIDValidator = supplierattemptDescObservationSecretID.Validators[0].(func(string) error)
+	// supplierattemptDescDisposition is the schema descriptor for disposition field.
+	supplierattemptDescDisposition := supplierattemptFields[11].Descriptor()
+	// supplierattempt.DefaultDisposition holds the default value on creation for the disposition field.
+	supplierattempt.DefaultDisposition = supplierattemptDescDisposition.Default.(string)
+	// supplierattempt.DispositionValidator is a validator for the "disposition" field. It is called by the builders before save.
+	supplierattempt.DispositionValidator = supplierattemptDescDisposition.Validators[0].(func(string) error)
+	// supplierattemptDescCreatedAt is the schema descriptor for created_at field.
+	supplierattemptDescCreatedAt := supplierattemptFields[12].Descriptor()
+	// supplierattempt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	supplierattempt.DefaultCreatedAt = supplierattemptDescCreatedAt.Default.(func() time.Time)
+	// supplierattemptDescUpdatedAt is the schema descriptor for updated_at field.
+	supplierattemptDescUpdatedAt := supplierattemptFields[13].Descriptor()
+	// supplierattempt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	supplierattempt.DefaultUpdatedAt = supplierattemptDescUpdatedAt.Default.(func() time.Time)
+	// supplierattemptDescID is the schema descriptor for id field.
+	supplierattemptDescID := supplierattemptFields[0].Descriptor()
+	// supplierattempt.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	supplierattempt.IDValidator = supplierattemptDescID.Validators[0].(func(string) error)
 	supplierbindingFields := schema.SupplierBinding{}.Fields()
 	_ = supplierbindingFields
 	// supplierbindingDescShopProductID is the schema descriptor for shop_product_id field.
@@ -3635,62 +3706,68 @@ func init() {
 	supplierpurchaseDescPostClaimed := supplierpurchaseFields[14].Descriptor()
 	// supplierpurchase.DefaultPostClaimed holds the default value on creation for the post_claimed field.
 	supplierpurchase.DefaultPostClaimed = supplierpurchaseDescPostClaimed.Default.(bool)
+	// supplierpurchaseDescAttemptID is the schema descriptor for attempt_id field.
+	supplierpurchaseDescAttemptID := supplierpurchaseFields[15].Descriptor()
+	// supplierpurchase.DefaultAttemptID holds the default value on creation for the attempt_id field.
+	supplierpurchase.DefaultAttemptID = supplierpurchaseDescAttemptID.Default.(string)
+	// supplierpurchase.AttemptIDValidator is a validator for the "attempt_id" field. It is called by the builders before save.
+	supplierpurchase.AttemptIDValidator = supplierpurchaseDescAttemptID.Validators[0].(func(string) error)
 	// supplierpurchaseDescProviderID is the schema descriptor for provider_id field.
-	supplierpurchaseDescProviderID := supplierpurchaseFields[15].Descriptor()
+	supplierpurchaseDescProviderID := supplierpurchaseFields[16].Descriptor()
 	// supplierpurchase.ProviderIDValidator is a validator for the "provider_id" field. It is called by the builders before save.
 	supplierpurchase.ProviderIDValidator = supplierpurchaseDescProviderID.Validators[0].(func(string) error)
 	// supplierpurchaseDescCandidateProviderID is the schema descriptor for candidate_provider_id field.
-	supplierpurchaseDescCandidateProviderID := supplierpurchaseFields[16].Descriptor()
+	supplierpurchaseDescCandidateProviderID := supplierpurchaseFields[17].Descriptor()
 	// supplierpurchase.DefaultCandidateProviderID holds the default value on creation for the candidate_provider_id field.
 	supplierpurchase.DefaultCandidateProviderID = supplierpurchaseDescCandidateProviderID.Default.(string)
 	// supplierpurchase.CandidateProviderIDValidator is a validator for the "candidate_provider_id" field. It is called by the builders before save.
 	supplierpurchase.CandidateProviderIDValidator = supplierpurchaseDescCandidateProviderID.Validators[0].(func(string) error)
 	// supplierpurchaseDescLeaseOwner is the schema descriptor for lease_owner field.
-	supplierpurchaseDescLeaseOwner := supplierpurchaseFields[17].Descriptor()
+	supplierpurchaseDescLeaseOwner := supplierpurchaseFields[18].Descriptor()
 	// supplierpurchase.DefaultLeaseOwner holds the default value on creation for the lease_owner field.
 	supplierpurchase.DefaultLeaseOwner = supplierpurchaseDescLeaseOwner.Default.(string)
 	// supplierpurchase.LeaseOwnerValidator is a validator for the "lease_owner" field. It is called by the builders before save.
 	supplierpurchase.LeaseOwnerValidator = supplierpurchaseDescLeaseOwner.Validators[0].(func(string) error)
 	// supplierpurchaseDescScanOffset is the schema descriptor for scan_offset field.
-	supplierpurchaseDescScanOffset := supplierpurchaseFields[20].Descriptor()
+	supplierpurchaseDescScanOffset := supplierpurchaseFields[21].Descriptor()
 	// supplierpurchase.DefaultScanOffset holds the default value on creation for the scan_offset field.
 	supplierpurchase.DefaultScanOffset = supplierpurchaseDescScanOffset.Default.(int)
 	// supplierpurchaseDescIssue is the schema descriptor for issue field.
-	supplierpurchaseDescIssue := supplierpurchaseFields[21].Descriptor()
+	supplierpurchaseDescIssue := supplierpurchaseFields[22].Descriptor()
 	// supplierpurchase.DefaultIssue holds the default value on creation for the issue field.
 	supplierpurchase.DefaultIssue = supplierpurchaseDescIssue.Default.(string)
 	// supplierpurchase.IssueValidator is a validator for the "issue" field. It is called by the builders before save.
 	supplierpurchase.IssueValidator = supplierpurchaseDescIssue.Validators[0].(func(string) error)
 	// supplierpurchaseDescProviderStatus is the schema descriptor for provider_status field.
-	supplierpurchaseDescProviderStatus := supplierpurchaseFields[22].Descriptor()
+	supplierpurchaseDescProviderStatus := supplierpurchaseFields[23].Descriptor()
 	// supplierpurchase.DefaultProviderStatus holds the default value on creation for the provider_status field.
 	supplierpurchase.DefaultProviderStatus = supplierpurchaseDescProviderStatus.Default.(string)
 	// supplierpurchase.ProviderStatusValidator is a validator for the "provider_status" field. It is called by the builders before save.
 	supplierpurchase.ProviderStatusValidator = supplierpurchaseDescProviderStatus.Validators[0].(func(string) error)
 	// supplierpurchaseDescActualCost is the schema descriptor for actual_cost field.
-	supplierpurchaseDescActualCost := supplierpurchaseFields[23].Descriptor()
+	supplierpurchaseDescActualCost := supplierpurchaseFields[24].Descriptor()
 	// supplierpurchase.DefaultActualCost holds the default value on creation for the actual_cost field.
 	supplierpurchase.DefaultActualCost = supplierpurchaseDescActualCost.Default.(string)
 	// supplierpurchase.ActualCostValidator is a validator for the "actual_cost" field. It is called by the builders before save.
 	supplierpurchase.ActualCostValidator = supplierpurchaseDescActualCost.Validators[0].(func(string) error)
 	// supplierpurchaseDescDelivered is the schema descriptor for delivered field.
-	supplierpurchaseDescDelivered := supplierpurchaseFields[24].Descriptor()
+	supplierpurchaseDescDelivered := supplierpurchaseFields[25].Descriptor()
 	// supplierpurchase.DefaultDelivered holds the default value on creation for the delivered field.
 	supplierpurchase.DefaultDelivered = supplierpurchaseDescDelivered.Default.(string)
 	// supplierpurchase.DeliveredValidator is a validator for the "delivered" field. It is called by the builders before save.
 	supplierpurchase.DeliveredValidator = supplierpurchaseDescDelivered.Validators[0].(func(string) error)
 	// supplierpurchaseDescDeliverySecretID is the schema descriptor for delivery_secret_id field.
-	supplierpurchaseDescDeliverySecretID := supplierpurchaseFields[25].Descriptor()
+	supplierpurchaseDescDeliverySecretID := supplierpurchaseFields[26].Descriptor()
 	// supplierpurchase.DefaultDeliverySecretID holds the default value on creation for the delivery_secret_id field.
 	supplierpurchase.DefaultDeliverySecretID = supplierpurchaseDescDeliverySecretID.Default.(string)
 	// supplierpurchase.DeliverySecretIDValidator is a validator for the "delivery_secret_id" field. It is called by the builders before save.
 	supplierpurchase.DeliverySecretIDValidator = supplierpurchaseDescDeliverySecretID.Validators[0].(func(string) error)
 	// supplierpurchaseDescCreatedAt is the schema descriptor for created_at field.
-	supplierpurchaseDescCreatedAt := supplierpurchaseFields[26].Descriptor()
+	supplierpurchaseDescCreatedAt := supplierpurchaseFields[27].Descriptor()
 	// supplierpurchase.DefaultCreatedAt holds the default value on creation for the created_at field.
 	supplierpurchase.DefaultCreatedAt = supplierpurchaseDescCreatedAt.Default.(func() time.Time)
 	// supplierpurchaseDescUpdatedAt is the schema descriptor for updated_at field.
-	supplierpurchaseDescUpdatedAt := supplierpurchaseFields[27].Descriptor()
+	supplierpurchaseDescUpdatedAt := supplierpurchaseFields[28].Descriptor()
 	// supplierpurchase.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	supplierpurchase.DefaultUpdatedAt = supplierpurchaseDescUpdatedAt.Default.(func() time.Time)
 	// supplierpurchaseDescID is the schema descriptor for id field.

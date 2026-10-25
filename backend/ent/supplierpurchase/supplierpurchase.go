@@ -41,6 +41,8 @@ const (
 	FieldVersion = "version"
 	// FieldPostClaimed holds the string denoting the post_claimed field in the database.
 	FieldPostClaimed = "post_claimed"
+	// FieldAttemptID holds the string denoting the attempt_id field in the database.
+	FieldAttemptID = "attempt_id"
 	// FieldProviderID holds the string denoting the provider_id field in the database.
 	FieldProviderID = "provider_id"
 	// FieldCandidateProviderID holds the string denoting the candidate_provider_id field in the database.
@@ -88,6 +90,7 @@ var Columns = []string{
 	FieldState,
 	FieldVersion,
 	FieldPostClaimed,
+	FieldAttemptID,
 	FieldProviderID,
 	FieldCandidateProviderID,
 	FieldLeaseOwner,
@@ -144,6 +147,10 @@ var (
 	VersionValidator func(int) error
 	// DefaultPostClaimed holds the default value on creation for the "post_claimed" field.
 	DefaultPostClaimed bool
+	// DefaultAttemptID holds the default value on creation for the "attempt_id" field.
+	DefaultAttemptID string
+	// AttemptIDValidator is a validator for the "attempt_id" field. It is called by the builders before save.
+	AttemptIDValidator func(string) error
 	// ProviderIDValidator is a validator for the "provider_id" field. It is called by the builders before save.
 	ProviderIDValidator func(string) error
 	// DefaultCandidateProviderID holds the default value on creation for the "candidate_provider_id" field.
@@ -257,6 +264,11 @@ func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 // ByPostClaimed orders the results by the post_claimed field.
 func ByPostClaimed(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPostClaimed, opts...).ToFunc()
+}
+
+// ByAttemptID orders the results by the attempt_id field.
+func ByAttemptID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAttemptID, opts...).ToFunc()
 }
 
 // ByProviderID orders the results by the provider_id field.

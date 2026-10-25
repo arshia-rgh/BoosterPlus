@@ -77,6 +77,20 @@ func (_u *SupplierPurchaseUpdate) SetNillablePostClaimed(v *bool) *SupplierPurch
 	return _u
 }
 
+// SetAttemptID sets the "attempt_id" field.
+func (_u *SupplierPurchaseUpdate) SetAttemptID(v string) *SupplierPurchaseUpdate {
+	_u.mutation.SetAttemptID(v)
+	return _u
+}
+
+// SetNillableAttemptID sets the "attempt_id" field if the given value is not nil.
+func (_u *SupplierPurchaseUpdate) SetNillableAttemptID(v *string) *SupplierPurchaseUpdate {
+	if v != nil {
+		_u.SetAttemptID(*v)
+	}
+	return _u
+}
+
 // SetProviderID sets the "provider_id" field.
 func (_u *SupplierPurchaseUpdate) SetProviderID(v string) *SupplierPurchaseUpdate {
 	_u.mutation.SetProviderID(v)
@@ -308,6 +322,11 @@ func (_u *SupplierPurchaseUpdate) check() error {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`ent: validator failed for field "SupplierPurchase.version": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.AttemptID(); ok {
+		if err := supplierpurchase.AttemptIDValidator(v); err != nil {
+			return &ValidationError{Name: "attempt_id", err: fmt.Errorf(`ent: validator failed for field "SupplierPurchase.attempt_id": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ProviderID(); ok {
 		if err := supplierpurchase.ProviderIDValidator(v); err != nil {
 			return &ValidationError{Name: "provider_id", err: fmt.Errorf(`ent: validator failed for field "SupplierPurchase.provider_id": %w`, err)}
@@ -374,6 +393,9 @@ func (_u *SupplierPurchaseUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.PostClaimed(); ok {
 		_spec.SetField(supplierpurchase.FieldPostClaimed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AttemptID(); ok {
+		_spec.SetField(supplierpurchase.FieldAttemptID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ProviderID(); ok {
 		_spec.SetField(supplierpurchase.FieldProviderID, field.TypeString, value)
@@ -485,6 +507,20 @@ func (_u *SupplierPurchaseUpdateOne) SetPostClaimed(v bool) *SupplierPurchaseUpd
 func (_u *SupplierPurchaseUpdateOne) SetNillablePostClaimed(v *bool) *SupplierPurchaseUpdateOne {
 	if v != nil {
 		_u.SetPostClaimed(*v)
+	}
+	return _u
+}
+
+// SetAttemptID sets the "attempt_id" field.
+func (_u *SupplierPurchaseUpdateOne) SetAttemptID(v string) *SupplierPurchaseUpdateOne {
+	_u.mutation.SetAttemptID(v)
+	return _u
+}
+
+// SetNillableAttemptID sets the "attempt_id" field if the given value is not nil.
+func (_u *SupplierPurchaseUpdateOne) SetNillableAttemptID(v *string) *SupplierPurchaseUpdateOne {
+	if v != nil {
+		_u.SetAttemptID(*v)
 	}
 	return _u
 }
@@ -733,6 +769,11 @@ func (_u *SupplierPurchaseUpdateOne) check() error {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`ent: validator failed for field "SupplierPurchase.version": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.AttemptID(); ok {
+		if err := supplierpurchase.AttemptIDValidator(v); err != nil {
+			return &ValidationError{Name: "attempt_id", err: fmt.Errorf(`ent: validator failed for field "SupplierPurchase.attempt_id": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ProviderID(); ok {
 		if err := supplierpurchase.ProviderIDValidator(v); err != nil {
 			return &ValidationError{Name: "provider_id", err: fmt.Errorf(`ent: validator failed for field "SupplierPurchase.provider_id": %w`, err)}
@@ -816,6 +857,9 @@ func (_u *SupplierPurchaseUpdateOne) sqlSave(ctx context.Context) (_node *Suppli
 	}
 	if value, ok := _u.mutation.PostClaimed(); ok {
 		_spec.SetField(supplierpurchase.FieldPostClaimed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AttemptID(); ok {
+		_spec.SetField(supplierpurchase.FieldAttemptID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ProviderID(); ok {
 		_spec.SetField(supplierpurchase.FieldProviderID, field.TypeString, value)

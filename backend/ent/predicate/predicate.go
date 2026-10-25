@@ -225,6 +225,9 @@ type StaffProfile func(*sql.Selector)
 // SubmissionEvent is the predicate function for submissionevent builders.
 type SubmissionEvent func(*sql.Selector)
 
+// SupplierAttempt is the predicate function for supplierattempt builders.
+type SupplierAttempt func(*sql.Selector)
+
 // SupplierBinding is the predicate function for supplierbinding builders.
 type SupplierBinding func(*sql.Selector)
 

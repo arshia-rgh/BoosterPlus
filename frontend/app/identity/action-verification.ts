@@ -92,6 +92,10 @@ export function actionLabel(path: string, body?: unknown) {
     return "Open your protected delivery action";
   if (/^\/admin\/shop\/suppliers\/[^/]+\/purchasing$/.test(path))
     return "Change Sandbox purchasing";
+  if (/\/shop\/supplier\/retry$/.test(path))
+    return "Retry this paid shop delivery";
+  if (/\/shop\/supplier\/diagnostics$/.test(path))
+    return "View protected delivery diagnostics";
   if (path.includes("/shop")) return "Update this shop record";
   if (path.includes("/quote")) return "Update this order’s quote";
   if (path.includes("/reports")) return "Download the reviewed report";

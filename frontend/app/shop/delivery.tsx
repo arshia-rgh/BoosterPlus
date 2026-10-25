@@ -1,4 +1,8 @@
-import { SupplierDelivery } from "./supplier-delivery";
+import {
+  SupplierDelivery,
+  SupplierFeedback,
+  type SupplierNotice,
+} from "./supplier-delivery";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, type Location } from "../portal-router";
@@ -359,6 +363,10 @@ export default function ShopDeliveryPanel({
   visible?: boolean;
   changed: () => void;
 }) {
+  const [accessChanged, setAccessChanged] = useState(false);
+  const [notice, setNotice] = useState<
+    (NonNullable<SupplierNotice> & { orderID: string; userID: string }) | null
+  >(null);
   const base = `${admin ? "/admin" : ""}/orders/${id}/shop`;
   const resource = useResource(base, deliverySchema);
   const session = useResource("/auth/session", sessionSchema);
@@ -380,6 +388,8 @@ export default function ShopDeliveryPanel({
     const sessionChanged = (event: Event) => {
       if (sessionEventMatches(event, admin ? "admin" : "customer")) {
         clear();
+        setNotice(null);
+        setAccessChanged(true);
         refreshSession();
       }
     };
@@ -422,7 +432,21 @@ export default function ShopDeliveryPanel({
   else if (resource.data && resource.data !== saved) setSaved(resource.data);
   const data = denied || saved?.order_id !== id ? null : saved;
   const unavailable =
-    resource.loading || !!resource.error || session.loading || !!session.error;
+    accessChanged ||
+    resource.loading ||
+    !!resource.error ||
+    session.loading ||
+    !!session.error;
+  const feedback = (
+    <SupplierFeedback
+      notice={
+        notice?.orderID === id && notice.userID === session.data?.user?.id
+          ? notice
+          : null
+      }
+      ready={admin && visible && !unavailable && !denied}
+    />
+  );
   const mayReveal =
     !!data &&
     !unavailable &&
@@ -451,156 +475,178 @@ export default function ShopDeliveryPanel({
   }
   if (data?.supplier && visible && !unavailable && session.data?.user)
     return (
-      <SupplierDelivery
-        key={`${id}:${session.data.user.id}`}
-        data={data}
-        admin={admin}
-        refresh={() => {
-          resource.reload();
-          changed();
-        }}
-      />
+      <>
+        {feedback}
+        <SupplierDelivery
+          key={`${id}:${session.data.user.id}`}
+          data={data}
+          admin={admin}
+          onNotice={(text) => {
+            setNotice(
+              text
+                ? { text, orderID: id, userID: session.data?.user?.id ?? "" }
+                : null,
+            );
+          }}
+          refresh={() => {
+            resource.reload();
+            changed();
+          }}
+        />
+      </>
     );
   const params = new URLSearchParams(location.search);
   params.set("section", "messages");
   params.set("channel", "support");
   return (
-    <section className="catalog-section" aria-label="Shop delivery">
-      <h3>Shop delivery</h3>
-      <ErrorNotice error={resource.error} />
-      <ErrorNotice error={error} />
-      <Action
-        onClick={() => {
-          clear();
-          resource.reload();
-          changed();
-        }}
-      >
-        Refresh delivery
-      </Action>
-      {resource.loading && <p role="status">Loading delivery…</p>}
-      {data && !data.supplier && (
-        <>
-          <h4>{data.purchase.product.title}</h4>
-          <p>
-            {data.purchase.variant.label} · Quantity {data.purchase.quantity} ·{" "}
-            {data.purchase.variant.currency}{" "}
-            {minorDisplay(
-              data.purchase.payable_minor ?? data.purchase.amount_minor,
-            )}
+    <>
+      {feedback}
+      <section className="catalog-section" aria-label="Shop delivery">
+        <h3>Shop delivery</h3>
+        {accessChanged && (
+          <p role="alert">
+            Delivery access changed. Check access again or sign in to{" "}
+            {admin ? "an administrator or owner" : "your customer"} account.
           </p>
-          <dl className="account-attributes">
-            <div>
-              <dt>Order</dt>
-              <dd>{data.order_state.replaceAll("_", " ")}</dd>
-            </div>
-            <div>
-              <dt>Delivery</dt>
-              <dd>{data.state.replaceAll("_", " ")}</dd>
-            </div>
-            <div>
-              <dt>Compatibility</dt>
-              <dd>
-                {data.purchase.variant.region} ·{" "}
-                {data.purchase.variant.platform} ·{" "}
-                {data.purchase.variant.server}
-              </dd>
-            </div>
-          </dl>
-          {data.note && <p className="payment-policy">{data.note}</p>}
-          <p>
-            Estimated delivery:{" "}
-            {data.purchase.product.policy.delivery_min_hours}–
-            {data.purchase.product.policy.delivery_max_hours} hours after
-            verified payment.
-          </p>
-          <p className="payment-policy">
-            {data.purchase.product.policy.delivery_terms}
-          </p>
-          <details>
-            <summary>Accepted cancellation and refund terms</summary>
-            <p>{data.purchase.product.policy.cancellation_terms}</p>
-            <p>{data.purchase.product.policy.refund_terms}</p>
-            <p>{data.purchase.product.policy.fees}</p>
-          </details>
-          <section aria-label="Private recipient">
-            <h4>Delivery recipient</h4>
+        )}
+        <ErrorNotice error={resource.error} />
+        <ErrorNotice error={error} />
+        <Action
+          onClick={() => {
+            clear();
+            setAccessChanged(false);
+            refreshSession();
+            resource.reload();
+            changed();
+          }}
+        >
+          Refresh delivery
+        </Action>
+        {resource.loading && <p role="status">Loading delivery…</p>}
+        {data && !data.supplier && (
+          <>
+            <h4>{data.purchase.product.title}</h4>
             <p>
-              {data.recipient_provided
-                ? "Recipient details are on file and hidden here."
-                : "Recipient details need review. Contact support before delivery."}
+              {data.purchase.variant.label} · Quantity {data.purchase.quantity}{" "}
+              · {data.purchase.variant.currency}{" "}
+              {minorDisplay(
+                data.purchase.payable_minor ?? data.purchase.amount_minor,
+              )}
             </p>
-            {values && visible ? (
-              <>
-                <dl>
-                  {Object.entries(values).map(([key, value]) => (
-                    <div key={key}>
-                      <dt>
-                        {data.purchase.product.recipient.find(
-                          (f) => f.key === key,
-                        )?.label ?? key}
-                      </dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <Action onClick={clear}>Hide recipient details</Action>
-              </>
-            ) : (
-              <Action
-                disabled={
-                  !visible ||
-                  revealing ||
-                  !data.recipient_provided ||
-                  !mayReveal
-                }
-                onClick={() => void reveal()}
-              >
-                {revealing
-                  ? "Verifying access…"
-                  : "View my authorized recipient details"}
-              </Action>
-            )}
-            {admin && !mayReveal && (
+            <dl className="account-attributes">
+              <div>
+                <dt>Order</dt>
+                <dd>{data.order_state.replaceAll("_", " ")}</dd>
+              </div>
+              <div>
+                <dt>Delivery</dt>
+                <dd>{data.state.replaceAll("_", " ")}</dd>
+              </div>
+              <div>
+                <dt>Compatibility</dt>
+                <dd>
+                  {data.purchase.variant.region} ·{" "}
+                  {data.purchase.variant.platform} ·{" "}
+                  {data.purchase.variant.server}
+                </dd>
+              </div>
+            </dl>
+            {data.note && <p className="payment-policy">{data.note}</p>}
+            <p>
+              Estimated delivery:{" "}
+              {data.purchase.product.policy.delivery_min_hours}–
+              {data.purchase.product.policy.delivery_max_hours} hours after
+              verified payment.
+            </p>
+            <p className="payment-policy">
+              {data.purchase.product.policy.delivery_terms}
+            </p>
+            <details>
+              <summary>Accepted cancellation and refund terms</summary>
+              <p>{data.purchase.product.policy.cancellation_terms}</p>
+              <p>{data.purchase.product.policy.refund_terms}</p>
+              <p>{data.purchase.product.policy.fees}</p>
+            </details>
+            <section aria-label="Private recipient">
+              <h4>Delivery recipient</h4>
               <p>
-                Recipient access requires paid active delivery assigned to you,
-                or an owner account. Claim or take over eligible work first.
+                {data.recipient_provided
+                  ? "Recipient details are on file and hidden here."
+                  : "Recipient details need review. Contact support before delivery."}
               </p>
-            )}
-            <p className="quiet">
-              Recent verification is required. Details hide when you leave this
-              section, switch windows, or after one minute.
-            </p>
-          </section>
-          <Link
-            className="button"
-            preventScrollReset
-            state={location.state}
-            to={{
-              pathname: location.pathname,
-              search: "?" + params.toString(),
-            }}
-          >
-            {data.proof_message_id
-              ? "View delivery proof in Messages"
-              : "Open order Messages"}
-          </Link>
-          {admin && session.data?.user && (
-            <DeliveryWork
-              key={id}
-              data={data}
-              id={id}
-              unavailable={unavailable || !visible}
-              changed={() => {
-                resource.reload();
-                changed();
+              {values && visible ? (
+                <>
+                  <dl>
+                    {Object.entries(values).map(([key, value]) => (
+                      <div key={key}>
+                        <dt>
+                          {data.purchase.product.recipient.find(
+                            (f) => f.key === key,
+                          )?.label ?? key}
+                        </dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <Action onClick={clear}>Hide recipient details</Action>
+                </>
+              ) : (
+                <Action
+                  disabled={
+                    !visible ||
+                    revealing ||
+                    !data.recipient_provided ||
+                    !mayReveal
+                  }
+                  onClick={() => void reveal()}
+                >
+                  {revealing
+                    ? "Verifying access…"
+                    : "View my authorized recipient details"}
+                </Action>
+              )}
+              {admin && !mayReveal && (
+                <p>
+                  Recipient access requires paid active delivery assigned to
+                  you, or an owner account. Claim or take over eligible work
+                  first.
+                </p>
+              )}
+              <p className="quiet">
+                Recent verification is required. Details hide when you leave
+                this section, switch windows, or after one minute.
+              </p>
+            </section>
+            <Link
+              className="button"
+              preventScrollReset
+              state={location.state}
+              to={{
+                pathname: location.pathname,
+                search: "?" + params.toString(),
               }}
-              owner={session.data.user.role === "owner"}
-              user={session.data.user.id}
-            />
-          )}
-        </>
-      )}
-    </section>
+            >
+              {data.proof_message_id
+                ? "View delivery proof in Messages"
+                : "Open order Messages"}
+            </Link>
+            {admin && session.data?.user && (
+              <DeliveryWork
+                key={id}
+                data={data}
+                id={id}
+                unavailable={unavailable || !visible}
+                changed={() => {
+                  resource.reload();
+                  changed();
+                }}
+                owner={session.data.user.role === "owner"}
+                user={session.data.user.id}
+              />
+            )}
+          </>
+        )}
+      </section>
+    </>
   );
 }

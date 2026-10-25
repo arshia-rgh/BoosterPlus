@@ -81,8 +81,21 @@ beforeEach(() => {
   product = supplierProduct("account");
   delivery = supplierDelivery();
   session = structuredClone(customerSession);
-  vi.mocked(useResource).mockImplementation(() => ({
-    data: session,
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/shop/supplier")
+      ? {
+          version: 1,
+          state: "pending",
+          connection: "nexus-sandbox",
+          can_retry: false,
+          retry_blocked: "not_confirmed_safe",
+          disposition: "unknown",
+          error_code: "",
+          issue: "",
+          attempts: [],
+          next_before: 0,
+        }
+      : session,
     error: null,
     loading: false,
     reload,

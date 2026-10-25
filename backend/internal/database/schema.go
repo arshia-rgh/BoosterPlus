@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 51
+const SchemaVersion = 52
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -50,6 +50,7 @@ func Ready(ctx context.Context, db *sql.DB) error {
 
 func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"supplier_purchases.attempt_id": "varchar", "supplier_attempts.purchase_id": "varchar", "supplier_attempts.number": "bigint", "supplier_attempts.disposition": "varchar", "supplier_attempts.error_secret_id": "varchar",
 		"account_listings.origin": "varchar",
 		"discounts.status":        "varchar", "discounts.percent": "int", "discounts.starts_at": "datetime", "discounts.ends_at": "datetime", "discounts.definition": "json", "discounts.version": "int", "discount_revisions.definition": "json",
 		"seller_discounts.state": "varchar", "seller_discounts.pending_listing_id": "varchar", "seller_discounts.live_listing_id": "varchar", "seller_discounts.data": "json", "seller_discounts.ends_at": "datetime", "seller_discounts.version": "int",
@@ -124,6 +125,7 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 
 func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"supplier_attempts.supplier_attempt_number": "purchase_id,number", "supplier_attempts.supplier_attempt_provider": "connection_id,provider_id",
 		"supplier_bindings.supplier_binding_release": "release_id", "supplier_quotes.supplier_quote_order": "order_id",
 		"supplier_purchases.supplier_purchase_order": "order_id", "supplier_purchases.supplier_purchase_contract": "contract_id", "supplier_purchases.supplier_purchase_provider": "connection_id,provider_id", "supplier_signals.supplier_signal_digest": "connection_id,digest",
 		"supplier_items.supplier_import_product": "import_id,product_id", "supplier_prices.supplier_offer_price": "connection_id,product_id,offer_id", "supplier_prices.supplier_bound_product": "shop_product_id",

@@ -129,6 +129,20 @@ func (_c *SupplierPurchaseCreate) SetNillablePostClaimed(v *bool) *SupplierPurch
 	return _c
 }
 
+// SetAttemptID sets the "attempt_id" field.
+func (_c *SupplierPurchaseCreate) SetAttemptID(v string) *SupplierPurchaseCreate {
+	_c.mutation.SetAttemptID(v)
+	return _c
+}
+
+// SetNillableAttemptID sets the "attempt_id" field if the given value is not nil.
+func (_c *SupplierPurchaseCreate) SetNillableAttemptID(v *string) *SupplierPurchaseCreate {
+	if v != nil {
+		_c.SetAttemptID(*v)
+	}
+	return _c
+}
+
 // SetProviderID sets the "provider_id" field.
 func (_c *SupplierPurchaseCreate) SetProviderID(v string) *SupplierPurchaseCreate {
 	_c.mutation.SetProviderID(v)
@@ -364,6 +378,10 @@ func (_c *SupplierPurchaseCreate) defaults() {
 		v := supplierpurchase.DefaultPostClaimed
 		_c.mutation.SetPostClaimed(v)
 	}
+	if _, ok := _c.mutation.AttemptID(); !ok {
+		v := supplierpurchase.DefaultAttemptID
+		_c.mutation.SetAttemptID(v)
+	}
 	if _, ok := _c.mutation.CandidateProviderID(); !ok {
 		v := supplierpurchase.DefaultCandidateProviderID
 		_c.mutation.SetCandidateProviderID(v)
@@ -513,6 +531,14 @@ func (_c *SupplierPurchaseCreate) check() error {
 	}
 	if _, ok := _c.mutation.PostClaimed(); !ok {
 		return &ValidationError{Name: "post_claimed", err: errors.New(`ent: missing required field "SupplierPurchase.post_claimed"`)}
+	}
+	if _, ok := _c.mutation.AttemptID(); !ok {
+		return &ValidationError{Name: "attempt_id", err: errors.New(`ent: missing required field "SupplierPurchase.attempt_id"`)}
+	}
+	if v, ok := _c.mutation.AttemptID(); ok {
+		if err := supplierpurchase.AttemptIDValidator(v); err != nil {
+			return &ValidationError{Name: "attempt_id", err: fmt.Errorf(`ent: validator failed for field "SupplierPurchase.attempt_id": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.ProviderID(); ok {
 		if err := supplierpurchase.ProviderIDValidator(v); err != nil {
@@ -682,6 +708,10 @@ func (_c *SupplierPurchaseCreate) createSpec() (*SupplierPurchase, *sqlgraph.Cre
 	if value, ok := _c.mutation.PostClaimed(); ok {
 		_spec.SetField(supplierpurchase.FieldPostClaimed, field.TypeBool, value)
 		_node.PostClaimed = value
+	}
+	if value, ok := _c.mutation.AttemptID(); ok {
+		_spec.SetField(supplierpurchase.FieldAttemptID, field.TypeString, value)
+		_node.AttemptID = value
 	}
 	if value, ok := _c.mutation.ProviderID(); ok {
 		_spec.SetField(supplierpurchase.FieldProviderID, field.TypeString, value)

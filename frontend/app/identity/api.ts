@@ -87,8 +87,16 @@ export const recoveriesSchema = z.object({
 });
 const messages = new Map([
   [
+    "supplier_balance_low",
+    "Nexus balance is still too low for this order. Add funds, then retry. The customer has not been charged again.",
+  ],
+  [
+    "supplier_retry_changed",
+    "Delivery changed. Refresh and review its latest status before retrying.",
+  ],
+  [
     "supplier_purchasing_disabled",
-    "Purchasing is disabled by this environment’s configuration. Only the isolated Nexus Sandbox can be enabled during qualification.",
+    "New supplier purchases are paused for this environment.",
   ],
   [
     "shop_unavailable",

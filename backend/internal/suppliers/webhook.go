@@ -22,6 +22,8 @@ type Signal struct {
 	Number          *int
 	VerificationURL string
 	Employee        string
+	ErrorCode       string
+	ErrorEvidence   json.RawMessage
 	Recognized      bool
 }
 
@@ -82,6 +84,37 @@ func (c *Client) VerifyWebhook(raw []byte, signatures []string) (Signal, error) 
 	}
 	if !plain(out.Reference, 0, 240) {
 		return Signal{}, ErrEvidence
+	}
+	if c.connection.nexus() && out.Type == "statusChange" {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(raw, &fields) == nil {
+			evidence := map[string]json.RawMessage{}
+			var orderFields map[string]json.RawMessage
+			if json.Unmarshal(fields["order"], &orderFields) != nil {
+				return Signal{}, ErrEvidence
+			}
+			for _, key := range []string{"errorCode", "errorMessage", "errorId", "availableAmount", "totalPrice"} {
+				value, ok := fields[key]
+				if !ok {
+					value, ok = orderFields[key]
+				}
+				if ok {
+					evidence[key] = value
+				}
+			}
+			var code string
+			if codeRaw, present := evidence["errorCode"]; present && json.Unmarshal(codeRaw, &code) != nil {
+				return Signal{}, ErrEvidence
+			}
+			out.ErrorCode = safeErrorCode(code)
+			if out.ErrorCode != "" {
+				encoded, encodeErr := json.Marshal(evidence)
+				if encodeErr != nil {
+					return Signal{}, ErrEvidence
+				}
+				out.ErrorEvidence = redactDiagnostic(encoded, fields["order"], c.token)
+			}
+		}
 	}
 	switch out.Type {
 	case "googlePrompt":

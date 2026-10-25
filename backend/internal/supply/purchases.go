@@ -32,7 +32,7 @@ type PurchaseProvider interface {
 	VerifyWebhook([]byte, []string) (suppliers.Signal, error)
 }
 
-// Purchaser owns one durable attempt per accepted order. It has no public
+// Purchaser owns one durable obligation and an attempt ledger per order. It has no public
 // creation route and cannot enable its own purchasing. Publication and the
 // authenticated checkout path must supply the accepted binding separately.
 type Purchaser struct {
@@ -86,8 +86,8 @@ func (s *Purchaser) transaction(ctx context.Context, fn func(*ent.Tx) error) err
 
 // PrepareInTransaction stores an immutable private quote and encrypted delivery
 // inputs atomically with the caller's authenticated customer order. It does not
-// authorize dispatch, accept payment or call the provider. No replacement is
-// possible once an order has a purchase, including after provider cancellation.
+// authorize dispatch, accept payment or call the provider. The obligation is
+// permanent; only a deliberate, verified staff retry can create a new attempt.
 func (s *Purchaser) PrepareInTransaction(ctx context.Context, tx *ent.Tx, purchase *ent.Order, contract *ent.OrderContract, quote suppliers.Quote, amount string, values map[string]string) (*ent.SupplierPurchase, error) {
 	if tx == nil || purchase == nil || contract == nil || purchase.Kind != order.KindShop || purchase.State != order.StateAwaitingPayment || purchase.CurrentContract != contract.ID || contract.OrderID != purchase.ID || (contract.ActiveOrderID == nil || *contract.ActiveOrderID != purchase.ID) || contract.UserID != purchase.UserID || contract.PaymentState != ordercontract.PaymentStateUnissued || !validConnection(quote.Connection) || s.providers[quote.Connection] == nil || !quote.Offer.Available || len(quote.Product.ReviewIssues) != 0 || len(quote.Offer.ReviewIssues) != 0 {
 		return nil, ErrInvalid
@@ -133,7 +133,12 @@ func (s *Purchaser) PrepareInTransaction(ctx context.Context, tx *ent.Tx, purcha
 	if err != nil {
 		return nil, err
 	}
-	return tx.SupplierPurchase.Create().SetID(id).SetOrderID(purchase.ID).SetContractID(contract.ID).SetUserID(purchase.UserID).SetConnectionID(string(quote.Connection)).SetMerchantID(merchant).SetProduct(&quote.Product).SetOfferID(quote.Offer.ID).SetQuantity(string(quote.Quantity)).SetMaximumCost(string(quote.TotalCost)).SetAmountMinor(amount).SetInputSecretID(secretID).SetNextCheck(s.now()).SetCreatedAt(s.now()).SetUpdatedAt(s.now()).Save(ctx)
+	row, err := tx.SupplierPurchase.Create().SetID(id).SetAttemptID(id).SetOrderID(purchase.ID).SetContractID(contract.ID).SetUserID(purchase.UserID).SetConnectionID(string(quote.Connection)).SetMerchantID(merchant).SetProduct(&quote.Product).SetOfferID(quote.Offer.ID).SetQuantity(string(quote.Quantity)).SetMaximumCost(string(quote.TotalCost)).SetAmountMinor(amount).SetInputSecretID(secretID).SetNextCheck(s.now()).SetCreatedAt(s.now()).SetUpdatedAt(s.now()).Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	_, err = tx.SupplierAttempt.Create().SetID(id).SetPurchaseID(id).SetConnectionID(row.ConnectionID).SetNumber(1).SetCreatedAt(s.now()).SetUpdatedAt(s.now()).Save(ctx)
+	return row, err
 }
 
 func sameCommercial(contract *ent.OrderContract, amount string) bool {
@@ -195,7 +200,8 @@ func paymentEvidence(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase,
 		return err
 	}
 	completed := observing && purchase.State == order.StateCompleted && row.PostClaimed && row.ProviderStatus == "completed"
-	if purchase.Kind != order.KindShop || purchase.UserID != row.UserID || purchase.CurrentContract != row.ContractID || (purchase.State != order.StateQueued && purchase.State != order.StateInProgress && !completed) {
+	observingHold := observing && supplierReviewHold(ctx, tx, purchase)
+	if purchase.Kind != order.KindShop || purchase.UserID != row.UserID || purchase.CurrentContract != row.ContractID || (purchase.State != order.StateQueued && purchase.State != order.StateInProgress && !completed && !observingHold) {
 		return ErrConflict
 	}
 	customer, err := tx.User.Get(ctx, row.UserID)
@@ -239,7 +245,7 @@ func request(row *ent.SupplierPurchase) (suppliers.PurchaseRequest, error) {
 	}
 	for _, offer := range row.Product.Offers {
 		if offer.ID == row.OfferID {
-			return suppliers.PurchaseRequest{Reference: row.ID, ProductID: row.Product.ID, Offer: offer, Quantity: suppliers.Decimal(row.Quantity), MaximumCost: suppliers.Decimal(row.MaximumCost)}, nil
+			return suppliers.PurchaseRequest{Reference: attemptID(row), ProductID: row.Product.ID, Offer: offer, Quantity: suppliers.Decimal(row.Quantity), MaximumCost: suppliers.Decimal(row.MaximumCost)}, nil
 		}
 	}
 	return suppliers.PurchaseRequest{}, ErrInvalid

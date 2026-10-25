@@ -1,5 +1,9 @@
 # Implementation progress
 
+## NEXUS192 — deliberate delivery retries (25 October 2026)
+
+Implemented staff retries against the existing paid order, immutable attempt references, private encrypted/redacted Nexus diagnostics and clear customer delay/terminal outcomes. Independent senior designer passed after two rendered rounds; the real refresh lifecycle, uncertain-result focus, permission recovery, multiple attempts, queue labels and authenticator completion/cancellation are covered. Thirteen distinct isolated persisted scenarios and twenty scoped browser scenarios passed, with a further targeted MFA rerun and thirty component cases. Backend lint, gosec, vulnerability, unit/race and integration-compilation checks passed; the normal focused staged hook is next; no full gate or local application tests. Signed release/preflight and a fresh exact recovery decision remain required; schema52 is forward-only. No live order, invoice, funds or message test occurred. See [scope and operation](nexus-retries-2026-10-25.md) and [design review](redesign/reviews/NEXUS192_DESIGN.md).
+
 ## IMMERSIVE188 — artwork cards and aligned game pages (24 October 2026)
 
 Implemented the owner-approved IMMERSIVE187 preview: five full-image homepage panels and four MLBB service scenes, plus compact full-image shop/package/news/account browse cards. One game rail aligns the hero, statistics, sections, FAQ and separators. Independent senior designer decisions/rendered rounds and focused server-only checks are tracked in [scope and evidence](immersive-cards-2026-10-24.md) and [design review](redesign/reviews/IMMERSIVE188_DESIGN.md). No backend/schema/catalog/policy/runtime change; concurrent discount work is excluded. Independent senior design review passed after two rendered rounds; final server focused checks passed47 component and29 browser/accessibility cases. Normal focused hook, signed release and fresh recovery approval are still pending; no full gate or local tests.
