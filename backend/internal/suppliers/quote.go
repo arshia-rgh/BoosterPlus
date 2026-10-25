@@ -43,9 +43,6 @@ func (c *Client) QuoteOffer(ctx context.Context, reviewed Product, offerID strin
 	if current.ID != "" && ok && !sameRequirements(reviewed, previous, current, next) {
 		return quote, ErrChanged
 	}
-	if current.IsReleased != nil && !*current.IsReleased {
-		return quote, ErrUnreleased
-	}
 	if err != nil {
 		return quote, err
 	}
@@ -124,9 +121,6 @@ func (c *Client) nexusQuote(ctx context.Context, reviewed Product, quantity Deci
 		return Product{}, "", ErrEvidence
 	}
 	product := catalog.Products[0]
-	if product.IsReleased != nil && !*product.IsReleased {
-		return product, "", ErrUnreleased
-	}
 	q := wire.Quote
 	if q == nil || !equalDecimal(q.Amount, quantity) {
 		return product, "", ErrEvidence

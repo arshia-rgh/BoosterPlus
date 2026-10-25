@@ -101,7 +101,7 @@ func libraryPage(ctx context.Context, tx *ent.Tx, id suppliers.Connection, impor
 			view := filterListingOffers(productView(row.Data, markup, index[row.ProductID]), filter.Listing)
 			for _, offer := range view.Offers {
 				if check := checks[offer.Pricing.ShopProductID]; check != nil && check.Automation != nil {
-					view.ReleaseStatus, view.Availability, view.CheckedAt = check.Automation.Release, check.Automation.Availability, &check.CheckedAt
+					applyAvailability(&view, check)
 					break
 				}
 			}
@@ -118,5 +118,13 @@ func libraryPage(ctx context.Context, tx *ent.Tx, id suppliers.Connection, impor
 			return out, "", nil
 		}
 		after = rows[len(rows)-1].ID
+	}
+}
+
+// Historical release metadata is not evidence of real stock availability.
+func applyAvailability(view *ProductView, check *ent.SupplierPriceReview) {
+	view.Availability, view.CheckedAt = check.Automation.Availability, &check.CheckedAt
+	if check.Automation.Hold == "unreleased" {
+		view.Availability, view.CheckedAt = "unknown", nil
 	}
 }

@@ -15,16 +15,19 @@ import (
 
 // AutomationView contains no approval snapshots, raw responses or source costs.
 type AutomationView struct {
-	Hold                string     `json:"hold"`
-	Release             string     `json:"release"`
-	Availability        string     `json:"availability"`
-	Issue               string     `json:"issue"`
-	LastSuccessAt       *time.Time `json:"last_success_at"`
-	NextCheckAt         *time.Time `json:"next_check_at"`
-	Recoveries          int        `json:"recoveries"`
-	PublishWhenReleased bool       `json:"publish_when_released"`
-	LastAction          string     `json:"last_action"`
-	LastActionAt        *time.Time `json:"last_action_at"`
+	// Deprecated response aliases keep already-open admin bundles readable.
+	// They are inert constants and never reflect provider metadata or approval.
+	LegacyRelease             string     `json:"release"`
+	LegacyPublishWhenReleased bool       `json:"publish_when_released"`
+	Hold                      string     `json:"hold"`
+	Availability              string     `json:"availability"`
+	Issue                     string     `json:"issue"`
+	LastSuccessAt             *time.Time `json:"last_success_at"`
+	NextCheckAt               *time.Time `json:"next_check_at"`
+	Recoveries                int        `json:"recoveries"`
+	PublishWhenReady          bool       `json:"publish_when_ready"`
+	LastAction                string     `json:"last_action"`
+	LastActionAt              *time.Time `json:"last_action_at"`
 }
 
 func sameDocument(a, b any) bool {
@@ -76,14 +79,10 @@ func advanceAutomation(previous *suppliers.AutomationState, outcome priceOutcome
 	if releaseChanged {
 		a.Hold, a.Recoveries, a.Issue = "", 0, ""
 	}
-	if outcome.Quote != nil {
-		a.Release = outcome.Release
-	}
-	if a.Release == "" {
-		a.Release = "unknown"
-	}
-	if a.Release == "unreleased" {
-		a.ObservedUnreleased = true
+	// Old metadata-only holds require a real availability check, never a change
+	// to isReleased. Preserve separate requirements and staff lifecycle holds.
+	if a.Hold == "unreleased" {
+		a.Hold, a.Issue = "availability_pending", ""
 	}
 	var next *time.Time
 	retry := func() { t := now.Add(retryDelay(a.RetryStep)); next = &t; a.RetryStep = min(a.RetryStep+1, 2) }
@@ -94,25 +93,19 @@ func advanceAutomation(previous *suppliers.AutomationState, outcome priceOutcome
 		retry()
 	case priceRequirements, priceRefresh:
 		a.Availability, a.Hold, a.Issue, a.Recoveries = "unknown", outcome.Status, outcome.Status, 0
-	case priceUnreleased:
-		a.Availability, a.Issue, a.Recoveries, a.RetryStep = "unavailable", "", 0, 0
-		if a.Hold != priceRequirements && a.Hold != priceRefresh {
-			a.Hold = "unreleased"
-		}
 	case priceUnavailable:
 		a.Availability, a.Recoveries = "unavailable", 0
-		if a.Hold != priceRequirements && a.Hold != priceRefresh && a.Hold != "unreleased" {
+		if a.Hold != priceRequirements && a.Hold != priceRefresh {
 			a.Hold = "unavailable"
 		}
 		a.Issue = ""
 		retry()
 	case priceCurrent, priceRepriced:
 		a.Availability, a.Issue, a.RetryStep = "available", "", 0
-		if a.Hold == "unreleased" && a.Release != "released" {
-			a.Issue = "release_unknown"
-			break
+		if a.Hold == "availability_pending" {
+			a.Hold, a.Recoveries = "", 0
 		}
-		if a.Hold == "unavailable" || a.Hold == "unreleased" {
+		if a.Hold == "unavailable" {
 			if a.Recoveries == 0 || a.LastSuccess != nil && now.Sub(*a.LastSuccess) >= time.Minute {
 				a.Recoveries++
 			}
@@ -142,8 +135,8 @@ func approvedDraft(a *suppliers.AutomationState, row *ent.ShopProduct, binding *
 	return a != nil && a.Approval != "" && a.Approval != "revoked" && a.ApprovedVersion == row.Version && sameDocument(a.ApprovedDraft, row.Draft) && sameDocument(a.ApprovedBinding, binding)
 }
 
-// prepareReleaseApproval arms only an existing reviewed unreleased draft, or
-// retains the exact eight owner-authorized snapshots from migration 53.
+// prepareReleaseApproval preserves existing exact approvals. Supplier metadata
+// never authorizes a new draft; unapproved or edited drafts stay private.
 func prepareReleaseApproval(a *suppliers.AutomationState, row *ent.ShopProduct, seen priceObservation, outcome priceOutcome) {
 	if !seen.Draft {
 		return
@@ -153,15 +146,6 @@ func prepareReleaseApproval(a *suppliers.AutomationState, row *ent.ShopProduct, 
 		a.Hold, a.Issue = priceRefresh, "draft_changed"
 		return
 	}
-	if (a.Approval == "" || a.Approval == "revoked" && row.Version > a.ApprovedVersion) && outcome.Status == priceUnreleased {
-		value, err := definition(row.Draft)
-		if err == nil && value.Reviewed && len(validateCurrentPublication(value)) == 0 {
-			a.Approval, a.ApprovedVersion, a.ApprovedDraft = "reviewed-draft", row.Version, row.Draft
-			binding := seen.Binding
-			a.ApprovedBinding = &binding
-			a.Hold, a.Issue = "unreleased", ""
-		}
-	}
 	if (a.Approval == "" || a.Approval == "revoked") && outcome.Status != priceCheckFailed {
 		a.Hold, a.Issue = priceRefresh, "draft_review_required"
 		if a.Approval == "revoked" {
@@ -170,10 +154,10 @@ func prepareReleaseApproval(a *suppliers.AutomationState, row *ent.ShopProduct, 
 	}
 }
 
-// publishReleasedDraft uses a prospective owner/review approval snapshot. It
-// never publishes a newly discovered offer or guesses a release/region status.
-func (s *Store) publishReleasedDraft(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct, seen priceObservation, outcome priceOutcome, a *suppliers.AutomationState, runID string) (*ent.ShopProduct, string, error) {
-	if !seen.Draft || row.State != "draft" || row.CurrentRelease != "" || row.Version != seen.Version || !approvedDraft(a, row, &seen.Binding) || !a.ObservedUnreleased || outcome.Release != "released" || outcome.Quote == nil || outcome.Status != priceCurrent && outcome.Status != priceRepriced || a.Hold == priceRequirements || a.Hold == priceRefresh {
+// publishApprovedDraft uses an existing exact approval and fresh availability.
+// It never publishes a newly discovered offer or ignores changed requirements.
+func (s *Store) publishApprovedDraft(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct, seen priceObservation, outcome priceOutcome, a *suppliers.AutomationState, runID string) (*ent.ShopProduct, string, error) {
+	if !seen.Draft || row.State != "draft" || row.CurrentRelease != "" || row.Version != seen.Version || !approvedDraft(a, row, &seen.Binding) || outcome.Quote == nil || outcome.Status != priceCurrent && outcome.Status != priceRepriced || a.Hold != "" {
 		return row, "", nil
 	}
 	value, err := definition(row.Draft)
@@ -238,7 +222,7 @@ func (s *Store) publishReleasedDraft(ctx context.Context, tx *ent.Tx, row *ent.S
 	if err != nil {
 		return nil, "", err
 	}
-	if _, err = tx.ShopProductEvent.Create().SetProductID(row.ID).SetVersion(row.Version).SetAction("supplier_auto_published").SetActorID("").SetNote("Published after confirmed release under the saved approval.").SetCreatedAt(now).Save(ctx); err != nil {
+	if _, err = tx.ShopProductEvent.Create().SetProductID(row.ID).SetVersion(row.Version).SetAction("supplier_auto_published").SetActorID("").SetNote("Published after availability and product checks passed under the saved approval.").SetCreatedAt(now).Save(ctx); err != nil {
 		return nil, "", err
 	}
 	_, err = tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID("").SetActorReference("system:supplier-price-sync").SetAction("shop_product_supplier_auto_published").SetTargetID(row.ID).SetMetadata(map[string]string{"run": runID, "approval": a.Approval, "release": release.ID}).SetCreatedAt(now).Save(ctx)

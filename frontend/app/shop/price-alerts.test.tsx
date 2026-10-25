@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { EditorPriceNotice, PriceBadges, PriceChecks } from "./price-alerts";
 import {
+  alertBody,
   belowCost,
   bySeverity,
   intervalLabel,
@@ -221,13 +222,12 @@ const automated = (hold = "unreleased", state = "draft"): PriceReview =>
     state,
     automation: {
       hold,
-      release: "unreleased",
-      availability: "unavailable",
+      availability: hold === "unreleased" ? "unknown" : "unavailable",
       issue: "",
       last_success_at: "2026-10-25T12:00:00Z",
       next_check_at: "2026-10-25T12:15:00Z",
       recoveries: 0,
-      publish_when_released: hold === "unreleased" && state === "draft",
+      publish_when_ready: hold === "unreleased" && state === "draft",
       last_action: "",
       last_action_at: null,
     },
@@ -247,7 +247,7 @@ it("keeps waiting drafts and automatic holds apart from staff decisions", () => 
   expect(screen.getByRole("heading", { name: "Supplier checks" })).toBeTruthy();
   expect(screen.queryByRole("heading", { name: /Needs attention/ })).toBeNull();
   expect(
-    screen.getByText("Publishes automatically when released and available."),
+    screen.getByText("Approved for automatic publication after checks pass."),
   ).toBeTruthy();
   expect(
     screen.getByText("Paused by staff. Supplier checks will not resume sales."),
@@ -274,16 +274,15 @@ it("labels a sync as an action and preserves fixed prices", async () => {
     screen.getByText("Supplier sync queued. Reload status to see the results."),
   ).toBeTruthy();
 });
-it("shows unknown release and the current publication blocker in the editor", () => {
+it("shows availability and the current publication blocker in the editor", () => {
   const item = automated("needs_refresh");
   item.status = "needs_refresh";
   item.attention = "open";
   if (item.automation) {
-    item.automation.release = "unknown";
     item.automation.issue = "draft_changed";
   }
   mount(<EditorPriceNotice review={item} onChanged={() => {}} />);
-  expect(screen.getByText("Release status not provided")).toBeTruthy();
+  expect(screen.queryByText(/Released|Unreleased|Release status/)).toBeNull();
   expect(screen.getByText(/This draft changed after approval/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Dismiss/ })).toBeNull();
 });
@@ -294,4 +293,36 @@ it("shows quiet hold and recovery badges independently of price alerts", () => {
   view.unmount();
   mount(<PriceBadges supplierHold="recovering" attention="" />);
   expect(screen.getByText("Confirming availability")).toBeTruthy();
+});
+
+it("shows actual failures before an approved draft message", () => {
+  const item = automated();
+  if (!item.automation) throw new Error("fixture missing automation");
+  item.automation.issue = "check_failed";
+  expect(alertBody(item)).toContain("Couldn’t check the supplier");
+  item.automation.issue = "";
+  item.automation.hold = "unavailable";
+  expect(alertBody(item)).toContain("This approved draft stays private");
+  item.automation.recoveries = 1;
+  expect(alertBody(item)).toContain("second successful check");
+  item.automation.hold = "requirements_changed";
+  expect(alertBody(item)).toContain(
+    "region restrictions or purchase conditions changed",
+  );
+});
+it("explains legacy and normalized metadata holds without release claims", () => {
+  for (const hold of ["unreleased", "availability_pending"]) {
+    const item = automated(hold, "published");
+    expect(alertBody(item)).toContain("Availability check pending");
+  }
+});
+
+it("identifies historical metadata checks as pending, not failed", () => {
+  const item = automated();
+  mount(<EditorPriceNotice review={item} onChanged={() => {}} />);
+  expect(
+    screen.getByText("Availability check pending", { selector: "strong" }),
+  ).toBeTruthy();
+  expect(screen.getByText(/Previous supplier check:/)).toBeTruthy();
+  expect(screen.queryByText("Couldn’t check availability")).toBeNull();
 });

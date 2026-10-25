@@ -59,8 +59,7 @@ export function ShopProducts() {
       <PriceChecks search={query.toString()} onChanged={resource.reload} />
       <p>
         Manage supplier deliveries and your own staff-delivered products. Drafts
-        stay private until approved for publication. Approved unreleased
-        supplier drafts publish automatically when released and available.
+        stay private until approved for publication.
       </p>
       <CreateProduct search={query.toString()} />
       <section aria-label="Find shop products">

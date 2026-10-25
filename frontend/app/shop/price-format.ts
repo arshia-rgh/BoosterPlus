@@ -96,7 +96,7 @@ export function priceBadge(
     case "needs_refresh":
       return { label: "Needs refresh", tone: "warning" };
     case "unreleased":
-      return { label: "Unreleased", tone: "neutral" };
+      return { label: "Availability check pending", tone: "neutral" };
     case "unavailable":
       return { label: "Supplier offer unavailable", tone: "warning" };
     case "check_failed":
@@ -120,18 +120,20 @@ export function alertBody(review: PriceReview): string {
         : "New purchases are blocked until you review and publish the refreshed draft.";
     if (review.state === "paused")
       return "Paused by staff. Supplier checks will not resume sales.";
-    if (auto.publish_when_released)
-      return "Publishes automatically when released and available.";
-    if (auto.hold === "unreleased")
-      return auto.issue === "release_unknown"
-        ? "Release status is no longer provided. Waiting for explicit release confirmation before new purchases resume."
-        : "Waiting for release. New purchases are held.";
+    if (auto.issue === "check_failed")
+      return "Couldn’t check the supplier. The last confirmed price is kept; another check is scheduled.";
+    if (auto.hold === "unavailable" && review.state === "draft")
+      return auto.recoveries
+        ? "Availability returned. Waiting for a second successful check before publication."
+        : "Currently unavailable. This approved draft stays private until availability and product checks pass.";
     if (auto.hold === "unavailable")
       return auto.recoveries
         ? "Availability returned. Waiting for a second successful check before new purchases resume."
         : "Temporarily held. New purchases resume automatically after availability is confirmed.";
-    if (auto.issue === "check_failed")
-      return "Couldn’t check the supplier. The last confirmed price is kept; another check is scheduled.";
+    if (auto.publish_when_ready)
+      return "Approved for automatic publication after checks pass.";
+    if (auto.hold === "unreleased" || auto.hold === "availability_pending")
+      return "Availability check pending. Purchases stay on hold until the current product checks pass.";
   }
   switch (review.status) {
     case "override_changed":
@@ -141,7 +143,7 @@ export function alertBody(review: PriceReview): string {
     case "needs_refresh":
       return "The new supplier price couldn't be applied because this product no longer meets current publication rules. Refresh it from the supplier catalog and publish it again.";
     case "unreleased":
-      return "The supplier reports that this offer is unreleased.";
+      return "Availability check pending. The next supplier check will verify this product.";
     case "unavailable":
       return `The supplier didn't list this offer in the last ${String(review.failures)} checks. Your price was not changed.`;
     case "check_failed":
@@ -201,7 +203,7 @@ function publicationIssue(issue: string): string {
 export function automaticAction(action: string): string {
   switch (action) {
     case "published_automatically":
-      return "Published automatically after release";
+      return "Published automatically after checks passed";
     case "purchases_held":
       return "New purchases held";
     case "purchases_resumed":

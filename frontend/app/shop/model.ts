@@ -69,13 +69,12 @@ export const priceStatuses = [
 ] as const;
 export const automationSchema = z.object({
   hold: z.string(),
-  release: z.enum(["unknown", "released", "unreleased"]),
   availability: z.enum(["unknown", "available", "unavailable"]),
   issue: z.string(),
   last_success_at: z.string().nullable(),
   next_check_at: z.string().nullable(),
   recoveries: z.number().int(),
-  publish_when_released: z.boolean(),
+  publish_when_ready: z.boolean(),
   last_action: z.string(),
   last_action_at: z.string().nullable(),
 });
@@ -159,6 +158,7 @@ export const productsSchema = z.object({
         .enum([
           "unavailable",
           "unreleased",
+          "availability_pending",
           "recovering",
           "requirements_changed",
           "needs_refresh",

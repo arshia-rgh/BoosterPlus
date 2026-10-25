@@ -63,33 +63,21 @@ func setRelease(f checkoutFixture, released *bool, err error) {
 }
 func releaseFlag(value bool) *bool { return &value }
 
-func TestSupplierAutomationPublishesOnlyApprovedReleasedDraft(t *testing.T) {
-	for _, owner := range []bool{false, true} {
-		t.Run(map[bool]string{false: "reviewed saved draft", true: "exact owner approval"}[owner], func(t *testing.T) {
-			f := automationDraft(t, owner)
+func TestSupplierAutomationPublishesOnlyExactApprovedDraftIgnoringMetadata(t *testing.T) {
+	for _, metadata := range []struct {
+		name  string
+		value *bool
+	}{{"false", releaseFlag(false)}, {"missing", nil}, {"true", releaseFlag(true)}} {
+		t.Run(metadata.name, func(t *testing.T) {
+			f := automationDraft(t, true)
 			ctx := t.Context()
 			base := f.payment.base
 			client := base.auth.client
 			before := releaseCount(t, f)
-			setRelease(f, releaseFlag(false), suppliers.ErrUnreleased)
-			waiting := automationRun(t, f, 1761120000)
-			if waiting.Automation == nil || waiting.Automation.Approval == "" || waiting.Attention != "" || releaseCount(t, f) != before {
-				t.Fatal("unreleased must wait", waiting)
-			}
-			if !owner {
-				if _, err := f.shop.Change(ctx, base.admin, f.product.ID, f.product.Version, "publish"); !errors.Is(err, shop.ErrConflict) {
-					t.Fatal("manual publication bypassed known unreleased status", err)
-				}
-			}
-			setRelease(f, nil, nil)
-			unknown := automationRun(t, f, 1761120900)
-			if unknown.Automation.Hold != "unreleased" || releaseCount(t, f) != before {
-				t.Fatal("unknown release published", unknown)
-			}
 			supplierQuote(f, "2")
 			f.provider.quote.Product.Offers[0].Cost = "2"
-			setRelease(f, releaseFlag(true), nil)
-			done := automationRun(t, f, 1761121800)
+			setRelease(f, metadata.value, nil)
+			done := automationRun(t, f, 1761120000)
 			row, err := f.shop.Draft(ctx, base.admin, f.product.ID)
 			if err != nil || row.State != "published" || row.CurrentRelease == "" || row.Definition.Variants[0].UnitAmountMinor != "230" || !row.Definition.Reviewed || done.Automation.Hold != "" || done.Automation.LastAction != "published_automatically" || releaseCount(t, f) != before+1 {
 				t.Fatal("publication result", row.State, done, err)
@@ -98,13 +86,83 @@ func TestSupplierAutomationPublishesOnlyApprovedReleasedDraft(t *testing.T) {
 			if err != nil || !public.SupplierAvailable {
 				t.Fatal("published availability", err)
 			}
-			if err = f.shop.PriceSyncHandler()(ctx, priceSyncJob(t, 1761121800, 0)); err != nil || releaseCount(t, f) != before+1 {
+			if err = f.shop.PriceSyncHandler()(ctx, priceSyncJob(t, 1761120000, 0)); err != nil || releaseCount(t, f) != before+1 {
 				t.Fatal("duplicate publication", err)
 			}
 			if count, e := client.SupplierPurchase.Query().Count(ctx); e != nil || count != 0 || f.provider.calls.Load() != 0 {
-				t.Fatal("automation placed supplier order", count, e)
+				t.Fatal("automation placed order", count, e)
 			}
 		})
+	}
+}
+
+func TestSupplierAutomationDoesNotApproveNewReviewedDraft(t *testing.T) {
+	f := automationDraft(t, false)
+	ctx := t.Context()
+	base := f.payment.base
+	before := releaseCount(t, f)
+	setRelease(f, releaseFlag(false), nil)
+	review := automationRun(t, f, 1761120000)
+	row, err := f.shop.Draft(ctx, base.admin, f.product.ID)
+	if err != nil || row.State != "draft" || releaseCount(t, f) != before || review.Automation.Approval != "" || review.Attention != "open" {
+		t.Fatal("new draft auto-published", row, err)
+	}
+	// An explicit staff publication still works even with false in the historical binding.
+	binding, err := base.auth.client.SupplierBinding.Get(ctx, row.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	binding.Data.Product.IsReleased = releaseFlag(false)
+	if _, err = base.auth.client.SupplierBinding.UpdateOne(binding).SetData(binding.Data).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.shop.Change(ctx, base.admin, row.ID, row.Version, "publish"); err != nil {
+		t.Fatal("metadata blocked explicit publication", err)
+	}
+}
+
+func TestSupplierAutomationLegacyHoldNeedsCurrentAvailability(t *testing.T) {
+	f := automationDraft(t, true)
+	ctx := t.Context()
+	before := releaseCount(t, f)
+	base := f.payment.base
+	setRelease(f, releaseFlag(false), &suppliers.ReadFailure{Status: 503})
+	failed := automationRun(t, f, 1761120000)
+	if failed.Automation.Hold != "availability_pending" || releaseCount(t, f) != before {
+		t.Fatal("failed read cleared legacy hold", failed)
+	}
+	listings, err := f.shop.List(ctx, base.admin, shop.Filters{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, item := range listings.Items {
+		if item.ID == f.product.ID {
+			found = true
+			if item.SupplierHold != "recovering" {
+				t.Fatal("old client cannot read pending hold", item.SupplierHold)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("pending draft missing from staff list")
+	}
+	f.provider.quoteErr = &suppliers.ReadFailure{Status: 404}
+	unavailable := automationRun(t, f, 1761120900)
+	if unavailable.Automation.Hold != "unavailable" || releaseCount(t, f) != before {
+		t.Fatal("actual unavailable lost", unavailable)
+	}
+	f.provider.quoteErr = nil
+	base.auth.clock.Add(120)
+	first := automationRun(t, f, 1761121800)
+	if first.Automation.Hold != "unavailable" || releaseCount(t, f) != before {
+		t.Fatal("single read published", first)
+	}
+	base.auth.clock.Add(120)
+	second := automationRun(t, f, 1761122700)
+	row, err := f.shop.Draft(ctx, base.admin, f.product.ID)
+	if err != nil || row.State != "published" || second.Automation.Hold != "" || releaseCount(t, f) != before+1 {
+		t.Fatal("confirmed recovery did not publish", second, err)
 	}
 }
 
@@ -143,7 +201,7 @@ func TestSupplierAutomationDraftEditsAndCurrentRulesBlockPublication(t *testing.
 					t.Fatal(err)
 				}
 			}
-			setRelease(f, releaseFlag(true), nil)
+			setRelease(f, releaseFlag(false), nil)
 			if change == "requirements" {
 				f.provider.quoteErr = suppliers.ErrChanged
 			}

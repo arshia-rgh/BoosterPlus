@@ -9024,6 +9024,7 @@ export interface components {
       supplier_hold?:
         | "unavailable"
         | "unreleased"
+        | "availability_pending"
         | "recovering"
         | "requirements_changed"
         | "needs_refresh";
@@ -9710,6 +9711,12 @@ export interface components {
       game_exit: boolean;
     };
     SupplierProduct: {
+      /**
+       * @deprecated
+       * @description Inert compatibility value for old admin clients. Not supplier availability evidence.
+       * @enum {string}
+       */
+      release_status: "unknown";
       id: string;
       game_id: string;
       category_id: string;
@@ -9729,8 +9736,6 @@ export interface components {
       };
       review_issues: string[];
       offers: components["schemas"]["SupplierOffer"][];
-      /** @enum {string} */
-      release_status: "unknown" | "released" | "unreleased";
       /** @enum {string} */
       availability: "unknown" | "available" | "unavailable";
       /** Format: date-time */
@@ -10331,15 +10336,24 @@ export interface components {
       accepted: true;
     };
     ShopSupplierAutomation: {
+      /**
+       * @deprecated
+       * @enum {string}
+       */
+      release: "unknown";
+      /**
+       * @deprecated
+       * @constant
+       */
+      publish_when_released: false;
       /** @enum {string} */
       hold:
         | ""
         | "unavailable"
         | "unreleased"
+        | "availability_pending"
         | "requirements_changed"
         | "needs_refresh";
-      /** @enum {string} */
-      release: "unknown" | "released" | "unreleased";
       /** @enum {string} */
       availability: "unknown" | "available" | "unavailable";
       issue: string;
@@ -10348,7 +10362,7 @@ export interface components {
       /** Format: date-time */
       next_check_at: string | null;
       recoveries: number;
-      publish_when_released: boolean;
+      publish_when_ready: boolean;
       last_action: string;
       /** Format: date-time */
       last_action_at: string | null;

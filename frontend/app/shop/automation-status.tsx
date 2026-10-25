@@ -1,5 +1,5 @@
 import type { PriceReview } from "./model";
-import { releaseLabel, availabilityLabel } from "../suppliers/status";
+import { availabilityLabel } from "../suppliers/status";
 import { alertBody, shortTime } from "./price-format";
 
 export function AutomationStatus({
@@ -11,18 +11,26 @@ export function AutomationStatus({
 }) {
   const auto = review.automation;
   if (!auto) return null;
+  const pending =
+    ["unreleased", "availability_pending"].includes(auto.hold) &&
+    auto.issue !== "check_failed";
   return (
     <div className="supplier-status">
       <p className="quiet">
-        <strong>{releaseLabel(auto.release)}</strong>
-        {" · "}
-        {availabilityLabel(auto.availability, true)}
+        <strong>
+          {pending
+            ? "Availability check pending"
+            : availabilityLabel(
+                auto.availability,
+                !!auto.last_success_at || auto.issue === "check_failed",
+              )}
+        </strong>
       </p>
       {body && <p>{alertBody(review)}</p>}
       <p className="quiet">
         {auto.last_success_at ? (
           <>
-            Last successful check:{" "}
+            {pending ? "Previous supplier check:" : "Last successful check:"}{" "}
             <time dateTime={auto.last_success_at}>
               {shortTime(auto.last_success_at)}
             </time>

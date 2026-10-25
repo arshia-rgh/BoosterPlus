@@ -29,7 +29,8 @@ func InconclusiveRead(err error) bool {
 // AutomationState is private durable evidence for one prepared listing. An
 // approval snapshot authorizes only its exact saved draft and source binding.
 type AutomationState struct {
-	Hold               string          `json:"hold"`
+	Hold string `json:"hold"`
+	// Release and ObservedUnreleased retain historical evidence only; never decision inputs.
 	Release            string          `json:"release"`
 	Availability       string          `json:"availability"`
 	Issue              string          `json:"issue"`
@@ -43,15 +44,4 @@ type AutomationState struct {
 	ApprovedBinding    *ListingBinding `json:"approved_binding,omitempty"`
 	LastAction         string          `json:"last_action,omitempty"`
 	LastActionAt       *time.Time      `json:"last_action_at,omitempty"`
-}
-
-// ReleaseStatus retains the difference between absent and explicitly false.
-func ReleaseStatus(product Product) string {
-	if product.IsReleased == nil {
-		return "unknown"
-	}
-	if *product.IsReleased {
-		return "released"
-	}
-	return "unreleased"
 }

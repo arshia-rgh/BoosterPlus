@@ -128,28 +128,24 @@ function automatic(
         : "",
       automation: {
         hold,
-        release:
-          issue === "release_unknown"
-            ? "unknown"
-            : hold === "unreleased"
-              ? "unreleased"
-              : "released",
         availability:
           issue === "check_failed"
             ? "unknown"
-            : title.includes("Recovering") || issue === "release_unknown"
-              ? "available"
-              : hold
-                ? "unavailable"
-                : "available",
+            : hold === "unreleased"
+              ? "unknown"
+              : title.includes("Recovering")
+                ? "available"
+                : hold
+                  ? "unavailable"
+                  : "available",
         issue,
         last_success_at: hoursAgo(0.25),
         next_check_at: new Date(Date.now() + 120000).toISOString(),
         recoveries: title.includes("Recovering") ? 1 : 0,
-        publish_when_released:
+        publish_when_ready:
           hold === "unreleased" &&
           state === "draft" &&
-          issue !== "release_unknown",
+          issue !== "availability_pending",
         last_action: "",
         last_action_at: null,
       },
@@ -160,9 +156,9 @@ const automationItems = () => [
   automatic("unreleased", "86 Diamonds · Global", "draft"),
   automatic(
     "unreleased",
-    "Awaiting explicit release confirmation",
+    "Awaiting availability check",
     "published",
-    "release_unknown",
+    "availability_pending",
   ),
   automatic("unavailable", "Temporarily unavailable · Russia"),
   automatic("unavailable", "Recovering offer · Global"),
@@ -208,7 +204,7 @@ function overview(): PriceSync {
       const items = automationItems();
       const attention = items.filter((item) => item.attention === "open");
       const automaticItems = items.filter((item) => !item.attention);
-      const recent = automatic("", "Newly released offer", "published");
+      const recent = automatic("", "Newly published offer", "published");
       if (recent.automation) {
         recent.automation.last_action = "published_automatically";
         recent.automation.last_action_at = hoursAgo(0.1);
@@ -300,6 +296,22 @@ let failNext = stage === "conflict" ? 409 : stage === "ack-error" ? 503 : 0;
 const product = supplierProduct("id");
 const editorReview = (): PriceReview | undefined => {
   if (editorStatus === "automation") return automationItems()[0];
+  if (
+    ["draft-unavailable", "draft-recovering", "draft-check-failed"].includes(
+      editorStatus,
+    )
+  ) {
+    const item = automatic(
+      "unavailable",
+      editorStatus === "draft-recovering"
+        ? "Recovering approved draft"
+        : "Approved draft",
+      "draft",
+      editorStatus === "draft-check-failed" ? "check_failed" : "",
+    );
+    if (item.automation) item.automation.publish_when_ready = true;
+    return item;
+  }
   if (editorStatus === "archived")
     return automatic("unavailable", "Archived offer", "archived");
   if (editorStatus === "none") return undefined;
@@ -319,14 +331,16 @@ const draft = (): Draft => ({
   game: "Mobile Legends",
   version: 3,
   state:
-    editorStatus === "automation"
+    editorStatus === "automation" || editorStatus.startsWith("draft-")
       ? "draft"
       : editorStatus === "archived"
         ? "archived"
         : "published",
   draft: product.definition,
   current_release:
-    editorStatus === "automation" ? "" : "00000000-0000-4000-8000-000000017499",
+    editorStatus === "automation" || editorStatus.startsWith("draft-")
+      ? ""
+      : "00000000-0000-4000-8000-000000017499",
   stocks: [],
   updated_at: hoursAgo(5),
   ...(draftReview ? { price_review: draftReview } : {}),

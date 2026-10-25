@@ -55,7 +55,7 @@ func (s *Store) applyPrice(ctx context.Context, runID, lease string, seen priceO
 		if seen.Draft && automation != nil {
 			var published string
 			var updated *ent.ShopProduct
-			updated, published, e = s.publishReleasedDraft(ctx, tx, row, seen, outcome, automation, runID)
+			updated, published, e = s.publishApprovedDraft(ctx, tx, row, seen, outcome, automation, runID)
 			if publicationProblem(e) {
 				publicationHold(automation, previous, now)
 				outcome.Status = priceRefresh
@@ -99,7 +99,7 @@ func (s *Store) applyPrice(ctx context.Context, runID, lease string, seen priceO
 					next.DetectedAt = &now
 				}
 			}
-			if (automation.Hold == "unavailable" || automation.Hold == "unreleased") && outcome.Status != priceCheckFailed {
+			if (automation.Hold == "unavailable" || automation.Hold == "availability_pending") && outcome.Status != priceCheckFailed {
 				next.Attention, next.DetectedAt = "", nil
 			}
 			if automation.LastActionAt != nil && automation.LastActionAt.Equal(now) && (previous == nil || previous.Automation == nil || previous.Automation.LastAction != automation.LastAction || previous.Automation.LastActionAt == nil || !previous.Automation.LastActionAt.Equal(*automation.LastActionAt)) {

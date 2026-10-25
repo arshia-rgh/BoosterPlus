@@ -92,9 +92,15 @@ func priceView(row *ent.SupplierPriceReview, product *ent.ShopProduct, source st
 		CheckedAt: row.CheckedAt, DetectedAt: row.DetectedAt, RepricedAt: row.RepricedAt, RepricedFromMinor: row.RepricedFromMinor, RepricedToMinor: row.RepricedToMinor, RepricedFromTotal: row.RepricedFromTotal, RepricedToTotal: row.RepricedToTotal}
 	if row.Automation != nil {
 		a := row.Automation
-		out.Automation = &AutomationView{Hold: a.Hold, Release: a.Release, Availability: a.Availability, Issue: a.Issue, LastSuccessAt: a.LastSuccess, NextCheckAt: row.NextCheckAt, Recoveries: a.Recoveries, LastAction: a.LastAction, LastActionAt: a.LastActionAt}
+		out.Automation = &AutomationView{LegacyRelease: "unknown", Hold: a.Hold, Availability: a.Availability, Issue: a.Issue, LastSuccessAt: a.LastSuccess, NextCheckAt: row.NextCheckAt, Recoveries: a.Recoveries, LastAction: a.LastAction, LastActionAt: a.LastActionAt}
+		if a.Hold == "unreleased" {
+			out.Automation.Hold, out.Automation.Availability = "availability_pending", "unknown"
+			if out.Automation.Issue == "release_unknown" {
+				out.Automation.Issue = ""
+			}
+		}
 		if product != nil {
-			out.Automation.PublishWhenReleased = product.State == "draft" && a.Approval != "" && a.Approval != "revoked" && a.ApprovedVersion == product.Version && sameDocument(a.ApprovedDraft, product.Draft) && a.Hold != "needs_refresh" && a.Hold != "requirements_changed"
+			out.Automation.PublishWhenReady = product.State == "draft" && a.Approval != "" && a.Approval != "revoked" && a.ApprovedVersion == product.Version && sameDocument(a.ApprovedDraft, product.Draft) && a.Hold != "needs_refresh" && a.Hold != "requirements_changed"
 			if product.State == "archived" || product.CurrentRelease != row.ReleaseID {
 				out.Automation.NextCheckAt = nil
 			}

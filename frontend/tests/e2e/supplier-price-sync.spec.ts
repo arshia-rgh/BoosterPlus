@@ -404,7 +404,7 @@ for (const width of [320, 390, 768, 1440]) {
     ).toBeVisible();
     await checks.getByText("Automatic updates (5)", { exact: true }).click();
     await expect(
-      checks.getByText("Publishes automatically when released and available."),
+      checks.getByText("Approved for automatic publication after checks pass."),
     ).toBeVisible();
     await expect(
       checks.getByText(
@@ -419,11 +419,13 @@ for (const width of [320, 390, 768, 1440]) {
     );
     await checks.getByText(/Recent automatic updates · last 7 days/).click();
     await expect(
-      checks.getByText("Published automatically after release"),
+      checks.getByText("Published automatically after checks passed"),
     ).toBeVisible();
     await expect(
-      checks.getByText("Release status not provided", { exact: true }),
-    ).toBeVisible();
+      checks.getByText(
+        /Released|Unreleased|Release status not provided|Waiting for release/,
+      ),
+    ).toHaveCount(0);
     await expect(
       checks.getByRole("link", { name: /Review publication/ }),
     ).toHaveAttribute("href", /section=publication/);
@@ -435,7 +437,7 @@ for (const width of [320, 390, 768, 1440]) {
       rows.getByText("Confirming availability", { exact: true }),
     ).toBeVisible();
     await expect(
-      rows.getByText("Waiting for release", { exact: true }).first(),
+      rows.getByText("Availability check pending", { exact: true }).first(),
     ).toBeVisible();
     await expect(
       checks.getByRole("button", { name: "Reload status" }),
@@ -467,7 +469,7 @@ test("manual supplier sync declares and queues automatic updates", async ({
     { path: "/api/v1/admin/shop/price-sync", method: "POST", body: {} },
   ]);
 });
-test("editor and supplier catalog show release and availability separately", async ({
+test("editor and supplier catalog show availability without metadata release states", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
@@ -475,17 +477,17 @@ test("editor and supplier catalog show release and availability separately", asy
   await expect(
     page
       .locator("section.price-editor")
-      .getByText("Unreleased", { exact: true }),
+      .getByText("Availability check pending", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Publishes automatically when released and available."),
+    page.getByText("Approved for automatic publication after checks pass."),
   ).toBeVisible();
   await shot(page, "automation-editor");
   await page.goto(`${origin}/admin/shop/suppliers`);
   await expect(
     page
       .locator(".supplier-products")
-      .getByText("Released", { exact: true })
+      .getByText("Available", { exact: true })
       .first(),
   ).toBeVisible();
   expect(await noOverflow(page)).toBe(true);
@@ -508,3 +510,31 @@ test("partial checks and archived automation remain explicit", async ({
   await expect(page.getByText(/Last successful check:/)).toBeVisible();
   await shot(page, "automation-archived");
 });
+
+for (const status of [
+  "draft-unavailable",
+  "draft-recovering",
+  "draft-check-failed",
+]) {
+  test(`approved draft availability blocker ${status}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`${origin}/admin/shop/synthetic-product?status=${status}`);
+    const notice = page.locator("section.price-editor");
+    const expected =
+      status === "draft-unavailable"
+        ? "This approved draft stays private"
+        : status === "draft-recovering"
+          ? "second successful check before publication"
+          : "Couldn’t check the supplier";
+    await expect(notice.getByText(expected, { exact: false })).toBeVisible();
+    await expect(
+      notice.getByText("Approved for automatic publication after checks pass."),
+    ).toHaveCount(0);
+    expect(await noOverflow(page)).toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).include("section.price-editor").analyze())
+        .violations,
+    ).toEqual([]);
+    await shot(page, status);
+  });
+}

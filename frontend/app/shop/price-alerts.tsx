@@ -596,8 +596,8 @@ export function PriceBadges({
   const holdLabel =
     supplierHold === "recovering"
       ? "Confirming availability"
-      : supplierHold === "unreleased"
-        ? "Waiting for release"
+      : supplierHold === "unreleased" || supplierHold === "availability_pending"
+        ? "Availability check pending"
         : supplierHold === "unavailable"
           ? "Supplier hold"
           : "";

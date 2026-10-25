@@ -37045,6 +37045,7 @@
             "enum": [
               "unavailable",
               "unreleased",
+              "availability_pending",
               "recovering",
               "requirements_changed",
               "needs_refresh"
@@ -39705,6 +39706,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
+          "release_status",
           "id",
           "game_id",
           "category_id",
@@ -39717,11 +39719,17 @@
           "region",
           "review_issues",
           "offers",
-          "release_status",
           "availability",
           "checked_at"
         ],
         "properties": {
+          "release_status": {
+            "type": "string",
+            "enum": ["unknown"],
+            "maxLength": 64,
+            "deprecated": true,
+            "description": "Inert compatibility value for old admin clients. Not supplier availability evidence."
+          },
           "id": {
             "type": "string",
             "maxLength": 240
@@ -39846,11 +39854,6 @@
             "items": {
               "$ref": "#/components/schemas/SupplierOffer"
             }
-          },
-          "release_status": {
-            "type": "string",
-            "enum": ["unknown", "released", "unreleased"],
-            "maxLength": 64
           },
           "availability": {
             "type": "string",
@@ -42112,20 +42115,27 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "release": {
+            "type": "string",
+            "enum": ["unknown"],
+            "maxLength": 64,
+            "deprecated": true
+          },
+          "publish_when_released": {
+            "type": "boolean",
+            "const": false,
+            "deprecated": true
+          },
           "hold": {
             "type": "string",
             "enum": [
               "",
               "unavailable",
               "unreleased",
+              "availability_pending",
               "requirements_changed",
               "needs_refresh"
             ],
-            "maxLength": 64
-          },
-          "release": {
-            "type": "string",
-            "enum": ["unknown", "released", "unreleased"],
             "maxLength": 64
           },
           "availability": {
@@ -42152,7 +42162,7 @@
             "minimum": 0,
             "maximum": 2
           },
-          "publish_when_released": {
+          "publish_when_ready": {
             "type": "boolean"
           },
           "last_action": {
@@ -42166,14 +42176,15 @@
           }
         },
         "required": [
-          "hold",
           "release",
+          "publish_when_released",
+          "hold",
           "availability",
           "issue",
           "last_success_at",
           "next_check_at",
           "recoveries",
-          "publish_when_released",
+          "publish_when_ready",
           "last_action",
           "last_action_at"
         ]

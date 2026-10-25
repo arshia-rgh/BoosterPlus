@@ -17,7 +17,6 @@ const (
 	priceRequirements = "requirements_changed"
 	priceCheckFailed  = "check_failed"
 	priceRefresh      = "needs_refresh"
-	priceUnreleased   = "unreleased"
 )
 
 // priceObservation is the published state a supplier quote is compared with.
@@ -38,7 +37,6 @@ type priceOutcome struct {
 	Total    suppliers.Decimal
 	UnitCost suppliers.Decimal
 	NewMinor string
-	Release  string
 	Quote    *suppliers.Quote
 }
 
@@ -76,7 +74,7 @@ func bindingOffer(binding *suppliers.ListingBinding) (suppliers.Offer, bool) {
 // the published release and reports why. Explicit selling-price overrides are
 // compared later against the acknowledged baseline and are never repriced.
 func evaluatePrice(seen priceObservation, quote suppliers.Quote, quoteErr error) priceOutcome {
-	out := priceOutcome{Release: suppliers.ReleaseStatus(quote.Product)}
+	out := priceOutcome{}
 	b := seen.Binding
 	if quote.Product.ID != "" {
 		if quote.Connection != b.Connection || quote.MerchantID != b.MerchantID || quote.Product.ID != b.Product.ID || quote.Offer.ID != b.OfferID || !suppliers.Equal(quote.Quantity, seen.Quantity) {
@@ -88,8 +86,6 @@ func evaluatePrice(seen priceObservation, quote suppliers.Quote, quoteErr error)
 	switch {
 	case suppliers.InconclusiveRead(quoteErr):
 		out.Status = priceCheckFailed
-	case errors.Is(quoteErr, suppliers.ErrUnreleased):
-		out.Status = priceUnreleased
 	case errors.Is(quoteErr, suppliers.ErrChanged):
 		out.Status = priceRequirements
 	case errors.Is(quoteErr, suppliers.ErrUnavailable):
@@ -171,7 +167,7 @@ func nextReview(previous *reviewState, seen priceObservation, outcome priceOutco
 		next.Failures++
 	}
 	next.Status = status
-	attention := status == priceOverride || status == priceRequirements || status == priceUnreleased || status == priceRefresh || status == priceUnavailable && next.Failures >= 2 || status == priceCheckFailed && next.Failures >= 3
+	attention := status == priceOverride || status == priceRequirements || status == priceRefresh || status == priceUnavailable && next.Failures >= 2 || status == priceCheckFailed && next.Failures >= 3
 	switch {
 	case !attention:
 		next.Attention, next.DetectedAt = "", nil

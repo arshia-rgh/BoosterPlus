@@ -66,3 +66,19 @@ func TestPriceInputRejectsStaleFormatAndUnsafeText(t *testing.T) {
 		t.Fatal("incomplete private mapping must be saveable without publication")
 	}
 }
+
+func TestPrivateCatalogLegacyClientAliasIgnoresReleaseMetadata(t *testing.T) {
+	for _, released := range []bool{false, true} {
+		product := suppliers.Product{ID: "p", IsReleased: &released}
+		data, err := json.Marshal(productView(&product, 1500, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var old struct {
+			Release string `json:"release_status"`
+		}
+		if err = json.Unmarshal(data, &old); err != nil || old.Release != "unknown" {
+			t.Fatal("legacy client alias interpreted metadata", old, err)
+		}
+	}
+}

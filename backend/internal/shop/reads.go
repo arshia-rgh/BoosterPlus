@@ -95,7 +95,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, filter Filters)
 				item.PriceStatus, item.PriceAttention = price.Status, price.Attention
 				if row.State != "archived" && automationBlocked(price, row.CurrentRelease) {
 					item.SupplierHold = price.Automation.Hold
-					if item.SupplierHold == "unavailable" && price.Automation.Recoveries > 0 {
+					if item.SupplierHold == "availability_pending" || item.SupplierHold == "unreleased" || item.SupplierHold == "unavailable" && price.Automation.Recoveries > 0 {
 						item.SupplierHold = "recovering"
 					}
 				}

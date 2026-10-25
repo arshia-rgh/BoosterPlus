@@ -1,6 +1,7 @@
 package shop
 
 import (
+	"encoding/json"
 	"net/http"
 	"testing"
 	"time"
@@ -9,14 +10,14 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
-func TestAutomationHoldsRecoveryAndUnknownRelease(t *testing.T) {
+func TestAutomationHoldsRecoveryAndLegacyMetadata(t *testing.T) {
 	now := time.Date(2026, 10, 25, 12, 0, 0, 0, time.UTC)
 	unavailable := priceOutcome{Status: priceUnavailable}
 	state, next := advanceAutomation(nil, unavailable, false, now)
 	if state.Hold != "unavailable" || next == nil || !next.Equal(now.Add(2*time.Minute)) {
 		t.Fatal(state, next)
 	}
-	good := priceOutcome{Status: priceCurrent, Release: "released", Quote: &suppliers.Quote{}}
+	good := priceOutcome{Status: priceCurrent, Quote: &suppliers.Quote{}}
 	first, next := advanceAutomation(&state, good, false, now.Add(2*time.Minute))
 	if first.Hold != "unavailable" || first.Recoveries != 1 || next == nil {
 		t.Fatal("recovery needs confirmation", first)
@@ -30,13 +31,18 @@ func TestAutomationHoldsRecoveryAndUnknownRelease(t *testing.T) {
 		t.Fatal("second recovery", second)
 	}
 	pending := suppliers.AutomationState{Hold: "unreleased", Release: "unreleased", ObservedUnreleased: true}
-	unknown := good
-	unknown.Release = "unknown"
-	for i := range 3 {
-		pending, _ = advanceAutomation(&pending, unknown, false, now.Add(time.Duration(i)*time.Minute))
+	failed, _ := advanceAutomation(&pending, priceOutcome{Status: priceCheckFailed}, false, now)
+	if failed.Hold != "availability_pending" || failed.Issue != "check_failed" {
+		t.Fatal("legacy hold bypassed fresh evidence", failed)
 	}
-	if pending.Hold != "unreleased" || pending.Issue != "release_unknown" {
-		t.Fatal("missing release opened sales", pending)
+	recovered, _ := advanceAutomation(&failed, good, false, now.Add(time.Minute))
+	if recovered.Hold != "" || recovered.Availability != "available" {
+		t.Fatal("metadata-only hold did not clear", recovered)
+	}
+	legacyUnavailable, _ := advanceAutomation(&pending, priceOutcome{Status: priceUnavailable}, false, now)
+	firstReal, _ := advanceAutomation(&legacyUnavailable, good, false, now.Add(time.Minute))
+	if firstReal.Hold != "unavailable" || firstReal.Recoveries != 1 {
+		t.Fatal("legacy hold bypassed genuine recovery", firstReal)
 	}
 	for _, hold := range []string{priceRequirements, priceRefresh} {
 		previous := suppliers.AutomationState{Hold: hold}
@@ -90,12 +96,12 @@ func TestAutomaticPublicationApprovalBindsExactRevision(t *testing.T) {
 	}
 	row.Draft = map[string]any{"title": "edited"}
 	row.Version++
-	prepareReleaseApproval(approval, row, priceObservation{Draft: true, Binding: binding}, priceOutcome{Status: priceUnreleased})
+	prepareReleaseApproval(approval, row, priceObservation{Draft: true, Binding: binding}, priceOutcome{Status: priceCurrent})
 	if approval.Approval != "revoked" || approval.Hold != priceRefresh || approvedDraft(approval, row, &binding) {
 		t.Fatal("changed draft auto-approved", approval)
 	}
 	// A later supplier check cannot reinterpret that same edited revision as approval.
-	prepareReleaseApproval(approval, row, priceObservation{Draft: true, Binding: binding}, priceOutcome{Status: priceUnreleased})
+	prepareReleaseApproval(approval, row, priceObservation{Draft: true, Binding: binding}, priceOutcome{Status: priceCurrent})
 	if approval.Approval != "revoked" {
 		t.Fatal("approval silently rearmed")
 	}
@@ -144,5 +150,37 @@ func TestInactiveAutomaticViewHasNoFutureRetry(t *testing.T) {
 	}
 	if priceView(review, &ent.ShopProduct{State: "paused", CurrentRelease: "release-a"}, "").Automation.NextCheckAt == nil {
 		t.Fatal("staff-paused listings still receive supplier checks")
+	}
+}
+
+func TestSupplierChecksNeverApproveNewDrafts(t *testing.T) {
+	binding := pricedBinding("", 1500, "one")
+	row := &ent.ShopProduct{Version: 4, Draft: map[string]any{"reviewed": true}}
+	a := &suppliers.AutomationState{}
+	prepareReleaseApproval(a, row, priceObservation{Draft: true, Binding: binding}, priceOutcome{Status: priceCurrent})
+	if a.Approval != "" || a.Hold != priceRefresh || a.Issue != "draft_review_required" {
+		t.Fatal("supplier evidence authorized publication", a)
+	}
+}
+
+func TestAutomationLegacyClientAliasesAreInert(t *testing.T) {
+	for _, historical := range []string{"released", "unreleased", "unknown"} {
+		row := &ent.ShopProduct{State: "draft", Version: 2, Draft: map[string]any{"reviewed": true}}
+		review := &ent.SupplierPriceReview{Automation: &suppliers.AutomationState{Release: historical, Hold: "unreleased", Availability: "unavailable", Approval: "owner-autosupply194", ApprovedVersion: 2, ApprovedDraft: row.Draft}}
+		view := priceView(review, row, "")
+		data, err := json.Marshal(view.Automation)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var old struct {
+			Release string `json:"release"`
+			Publish *bool  `json:"publish_when_released"`
+		}
+		if err = json.Unmarshal(data, &old); err != nil || old.Release != "unknown" || old.Publish == nil || *old.Publish {
+			t.Fatal("legacy client alias derived a metadata decision", old, err)
+		}
+		if !view.Automation.PublishWhenReady || view.Automation.Hold != "availability_pending" || view.Automation.Availability != "unknown" {
+			t.Fatal("current client lost approval or pending state", view)
+		}
 	}
 }

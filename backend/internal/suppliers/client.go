@@ -21,7 +21,6 @@ var (
 	ErrAmbiguous   = errors.New("supplier purchase requires reconciliation")
 	ErrSignature   = errors.New("supplier callback verification failed")
 	ErrReadOnly    = errors.New("supplier purchases disabled")
-	ErrUnreleased  = errors.New("supplier product not released")
 	ErrChanged     = errors.New("supplier delivery requirements changed")
 )
 

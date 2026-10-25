@@ -25,7 +25,8 @@ type Library struct {
 
 // ProductView uses strings for monetary and fractional numeric API fields.
 type ProductView struct {
-	ReleaseStatus        string           `json:"release_status"`
+	// Deprecated: constant compatibility value for already-open admin clients.
+	LegacyReleaseStatus  string           `json:"release_status"`
 	Availability         string           `json:"availability"`
 	CheckedAt            *time.Time       `json:"checked_at"`
 	ID                   string           `json:"id"`
@@ -88,7 +89,7 @@ func decimalString(value *suppliers.Decimal) *string {
 }
 
 func productView(product *suppliers.Product, markup int, prices map[string]*ent.SupplierPrice) ProductView {
-	out := ProductView{ReleaseStatus: suppliers.ReleaseStatus(*product), Availability: "unknown", ID: product.ID, GameID: product.GameID, CategoryID: product.CategoryID, Name: product.Name, Icon: product.Icon,
+	out := ProductView{LegacyReleaseStatus: "unknown", Availability: "unknown", ID: product.ID, GameID: product.GameID, CategoryID: product.CategoryID, Name: product.Name, Icon: product.Icon,
 		Description: product.Description, Kind: product.Kind, Platform: product.Platform, InstructionAvailable: product.InstructionAvailable,
 		Region: product.Region, ReviewIssues: append([]string{}, product.ReviewIssues...), Offers: []OfferView{}}
 	for _, offer := range product.Offers {

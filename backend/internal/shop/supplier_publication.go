@@ -18,14 +18,7 @@ func (s *Store) supplierPublication(ctx context.Context, tx *ent.Tx, row *ent.Sh
 	if err != nil {
 		return err
 	}
-	if conn.MerchantID != binding.Data.MerchantID || binding.Data.Product.IsReleased != nil && !*binding.Data.Product.IsReleased {
-		return ErrConflict
-	}
-	review, reviewErr := tx.SupplierPriceReview.Get(ctx, row.ID)
-	if reviewErr != nil && !ent.IsNotFound(reviewErr) {
-		return reviewErr
-	}
-	if review != nil && review.Automation != nil && review.Automation.Release == "unreleased" && (binding.Data.Product.IsReleased == nil || !*binding.Data.Product.IsReleased) {
+	if conn.MerchantID != binding.Data.MerchantID {
 		return ErrConflict
 	}
 	if releaseID == "" {
