@@ -1,7 +1,7 @@
 # Image and product loading — PERFORMANCE193
 
 Owner authorization, 25 October 2026: improve loading without changing images,
-resolution, effects or design; defer CDN. Base `65dfde6`, live `e81435e`, schema52.
+resolution, effects or design; defer CDN. Qualified base `65dfde6`; previous live `e81435e`; delivered `99ddf08`, schema52.
 
 ## Evidence and scope
 
@@ -39,11 +39,11 @@ copy scope, game/query loading keys and new-result handling after retries. Rende
 review also passed at four responsive sizes. The 43 scoped component cases, types and changed-file
 frontend lint passed on the server. Initial test-arrow and React-effect lint
 failures are retained in the private evidence; both were corrected without
-weakening rules. Server-only focused tests and normal focused commit
-hook; no full gate. Add query-count/visibility/stock parity, conditional-image
+weakening rules. Server-only focused tests and the normal focused commit hook passed; no full
+gate. Regressions cover query-count/visibility/stock parity, conditional-image
 access, static caching, early/streamed reads, hydration, query navigation and
-failure/retry regressions. Compare first-paint/hero discovery as well as
-products-ready so a delay is not merely moved into the initial HTML response.
+failure/retry behavior. The HTTP regression confirms the hero is not delayed
+while products load.
 
 The 12 distinct scoped browser scenarios passed, with the original selector and
 stale decorative-arrow expectation failures preserved. Both built-server HTTP
@@ -61,8 +61,8 @@ that changes in purchasing permission and publication take effect on the next
 read. All six distinct persisted scenarios passed, covering batch/detail parity,
 purchasing/publication refresh, image revalidation and revocation, released
 sorting/filtering, merchant visibility and discount-aware price ordering. Task
-TiDB containers were removed after each scenario. The normal focused hook is
-next; no local application tests or full gate ran.
+TiDB containers were removed after each scenario. The normal focused hook
+subsequently passed; no local application tests or full gate ran.
 
 The first normal focused hook passed backend static/security/race/build checks
 and all frontend component cases, then stopped at the unchanged route coverage
@@ -72,6 +72,36 @@ and remain independently streamed. The original failed receipt is retained;
 no coverage threshold was lowered, and production source is unchanged by this
 test-only correction.
 
-Qualification in progress. No release or deployment claimed.
-Normal signed release and preflight precede the required fresh exact recovery
-decision while off-host backup is absent.
+## Delivered — 25 October 2026
+
+Signed `99ddf08b7c80d677c374d56b7187af14412f69bb` is deployed at unchanged
+schema52 after the exact owner approval “Deploy 99ddf08 loading performance
+update without an off-host backup”. The one-release exception is consumed.
+
+The normal server hook passed 239 frontend files / 1,175 component cases,
+100% route coverage, backend lint/gosec/vulnerability/race/build and repository
+checks. Exact CI40201291084 and image40202288024 passed, followed by signatures
+and preflight. The first download stopped safely before activation for storage
+headroom. Only inactive Go/linter/browser downloads and task test builds were
+removed; required headless Chromium, source, data, evidence and signed images
+were retained. The unchanged 20% storage floor remained enforced. Only the
+stopped image download and preflight were resumed; passing tests/builds were not
+rerun for this operational correction.
+
+All eight services are healthy. Ten read-only live browser checks passed at
+desktop/mobile sizes, including browse/detail pages, three login portals and
+unauthenticated staff restrictions. Public homepage and MLBB hero bytes match
+the originals exactly (368,431 and 382,748 bytes); conditional requests return
+304 with empty bodies, while page HTML remains no-store. Three ordinary public
+shop GET samples returned 50 products in 0.316, 0.885 and 1.015 seconds. These are
+diagnostic server-side samples, not a load test, real-user percentile or promised
+speedup; CDN and image recompression remain outside this release.
+
+Manifest: `/srv/playora/releases/99ddf08/deployment.env`. Private receipts:
+`.cache/performance193/` and `/srv/playora-qualification/performance193/`.
+The prior signed e81435e release is retained, but application rollback and
+off-host recovery remain unqualified; recovery may require a forward fix.
+Checkout/Nexus purchases stay enabled, payouts/deletion disabled and Vendoria
+absent. No live invoice, funds, purchase, message or customer-data test occurred.
+Concurrent supplier automation and unrelated prototype/cameo/loadtest work were
+excluded and preserved.
