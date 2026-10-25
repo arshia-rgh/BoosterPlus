@@ -28098,9 +28098,15 @@
           },
           "url": {
             "type": "string"
+          },
+          "qr_code": {
+            "type": "string",
+            "maxLength": 131072,
+            "pattern": "^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$",
+            "description": "Private backend-generated authenticator QR image; never persist, cache or log."
           }
         },
-        "required": ["secret", "url"]
+        "required": ["secret", "url", "qr_code"]
       },
       "MFAVerification": {
         "type": "object",

@@ -1,4 +1,3 @@
-import encodeQR from "qr";
 import type { Portal } from "./portal";
 
 export function authenticatorIssuer(portal: Portal): string {
@@ -8,19 +7,27 @@ export function authenticatorIssuer(portal: Portal): string {
 export interface MFAEnrollment {
   secret: string;
   url: string;
+  qr_code: string;
   issuer: string;
   account: string;
 }
 
-/** Validate the authenticated API payload before encoding its exact URI locally. */
+/** Validate the authenticated API payload and private backend-generated PNG without external image requests. */
 export function parseMFAEnrollment(
-  result: { secret: string; url: string },
+  result: { secret: string; url: string; qr_code: string },
   expectedAccount: string,
   portal: Portal = "customer",
 ): MFAEnrollment {
   const issuer = authenticatorIssuer(portal);
   const invalid = () => new Error("Invalid authenticator setup response");
   if (result.url.length > 1536 || !/^[A-Z2-7]{32,128}$/.test(result.secret))
+    throw invalid();
+  if (
+    result.qr_code.length > 131072 ||
+    !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(
+      result.qr_code,
+    )
+  )
     throw invalid();
   let uri: URL;
   let label: string;
@@ -52,21 +59,8 @@ export function parseMFAEnrollment(
   return {
     secret: result.secret,
     url: result.url,
+    qr_code: result.qr_code,
     issuer,
     account: expectedAccount,
   };
-}
-
-/** Four quiet-zone modules and medium correction, without images or external URLs. */
-export function enrollmentSymbol(enrollment: MFAEnrollment) {
-  const matrix = encodeQR(enrollment.url, "raw", {
-    ecc: "medium",
-    border: 4,
-  });
-  const path = matrix
-    .flatMap((row, y) =>
-      row.map((dark, x) => (dark ? `M${String(x)} ${String(y)}h1v1h-1z` : "")),
-    )
-    .join("");
-  return { size: matrix.length, path };
 }

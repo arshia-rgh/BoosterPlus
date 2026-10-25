@@ -5,6 +5,7 @@ import { Loading } from "../ui/loading";
 import { Anchor } from "../portal-router";
 import { DisplayPreferences } from "./display-preferences";
 import { MFASetup } from "./mfa-setup";
+import { MFADialog } from "./mfa-dialog";
 import { RecoveryResult } from "./recovery-result";
 import { EmailRecoveryDialog } from "./email-recovery-dialog";
 import { countdownLabel, useCountdown } from "./countdown";
@@ -180,6 +181,8 @@ export function Form({
   titleRef,
   variant = "primary",
   footer,
+  busyLabel,
+  failureField,
 }: {
   title: string;
   children?: ReactNode;
@@ -193,6 +196,8 @@ export function Form({
   titleRef?: RefObject<HTMLHeadingElement | null>;
   variant?: "primary" | "secondary" | "destructive";
   footer?: ReactNode;
+  busyLabel?: string;
+  failureField?: string;
 }) {
   const entry = useContext(EntryProgress);
   const [busy, setBusy] = useState(false),
@@ -231,11 +236,22 @@ export function Form({
     !busy && !entry?.busy,
   );
   const fields = validation.fields;
+  const inlineFailure = Boolean(
+    failureField &&
+    issues.length > 0 &&
+    issues.every((issue) => issue.path === failureField),
+  );
   const lock = useRef(false);
   const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (failed && issues.length === 0) feedback.current?.focus();
-  }, [failed, issues.length]);
+    if (failed && issues.length === 0) {
+      const field = failureField
+        ? feedback.current?.closest("form")?.elements.namedItem(failureField)
+        : null;
+      if (field instanceof HTMLElement) field.focus();
+      else feedback.current?.focus();
+    }
+  }, [failed, issues.length, failureField]);
   async function send(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || cooling || disabled) return;
@@ -264,7 +280,15 @@ export function Form({
       setProblem(error);
       if (error instanceof APIError && error.retryAt !== undefined)
         entry?.setRetryAt(error.retryAt);
-      setIssues(error instanceof APIError ? error.issues : []);
+      const returnedIssues = error instanceof APIError ? error.issues : [];
+      setIssues(
+        failureField &&
+          returnedIssues.length === 0 &&
+          error instanceof APIError &&
+          error.status === 400
+          ? [{ path: failureField, message: errorMessage(error) }]
+          : returnedIssues,
+      );
     } finally {
       lock.current = false;
       entry?.release();
@@ -296,6 +320,7 @@ export function Form({
             type="submit"
             disabled={cooling}
             busy={busy}
+            {...(busyLabel ? { busyLabel } : {})}
           >
             {google && !cooling && (
               <img
@@ -315,9 +340,11 @@ export function Form({
           </p>
         )}
         <Feedback feedbackRef={feedback} kind={failed ? "error" : "status"}>
-          {message}
+          {inlineFailure ? "" : message}
         </Feedback>
-        <ValidationSummary issues={issues} fields={fields} autoFocusUnknown />
+        {!inlineFailure && (
+          <ValidationSummary issues={issues} fields={fields} autoFocusUnknown />
+        )}
         <VerificationLink error={problem} />
       </form>
     </FieldValidation>
@@ -689,6 +716,25 @@ function Security({
     expiresAt: number;
   } | null>(null);
   const [setupExpired, setSetupExpired] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const setupTrigger = useRef<HTMLDivElement>(null);
+  const presentation = useRef({ revision: 0 });
+  useEffect(() => {
+    const state = presentation.current;
+    const leave = () => {
+      state.revision++;
+      setEnrollment(null);
+      setSetupExpired(false);
+      setStarting(false);
+      setVerifying(false);
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      state.revision++;
+      window.removeEventListener("pagehide", leave);
+    };
+  }, []);
   useEffect(() => {
     if (!enrollment) return;
     const expire = () => {
@@ -699,13 +745,8 @@ function Security({
       expire,
       Math.max(0, enrollment.expiresAt - Date.now()),
     );
-    const leave = () => {
-      setEnrollment(null);
-    };
-    window.addEventListener("pagehide", leave);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("pagehide", leave);
     };
   }, [enrollment]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -715,6 +756,42 @@ function Security({
   }, [pending]);
   const user = session.user;
   if (!user) return null;
+  async function begin() {
+    if (!user) return;
+    const current = ++presentation.current.revision;
+    const startedAt = Date.now();
+    setStarting(true);
+    try {
+      const result = await post(
+        "/auth/mfa/enroll",
+        {},
+        z.object({
+          secret: z.string(),
+          url: z.string(),
+          qr_code: z.string().max(131072),
+        }),
+      );
+      if (current !== presentation.current.revision) return;
+      setEnrollment({
+        value: parseMFAEnrollment(result, user.email, session.portal),
+        expiresAt: startedAt + 10 * 60 * 1000,
+      });
+      setSetupExpired(false);
+    } finally {
+      if (current === presentation.current.revision) setStarting(false);
+    }
+  }
+  function cancelSetup() {
+    if (verifying || starting) return;
+    presentation.current.revision++;
+    setEnrollment(null);
+    setSetupExpired(false);
+    requestAnimationFrame(() =>
+      setupTrigger.current
+        ?.querySelector<HTMLButtonElement>('button[type="submit"]')
+        ?.focus(),
+    );
+  }
   return (
     <section className="identity-section">
       {!pending && (
@@ -730,31 +807,93 @@ function Security({
       {user.mfa_enabled && !pending && (
         <p role="status">Authenticator enabled for this account.</p>
       )}
-      {!user.mfa_enabled && !enrollment && (
-        <Form
-          title="Set up authenticator"
-          submit={async () => {
-            const startedAt = Date.now();
-            const result = await post(
-              "/auth/mfa/enroll",
-              {},
-              z.object({ secret: z.string(), url: z.string() }),
-            );
-            setEnrollment({
-              value: parseMFAEnrollment(result, user.email, session.portal),
-              expiresAt: startedAt + 10 * 60 * 1000,
-            });
-            setSetupExpired(false);
-          }}
-        />
+      {!user.mfa_enabled && (
+        <div ref={setupTrigger}>
+          <Form
+            title="Set up authenticator"
+            success=""
+            disabled={!!enrollment || setupExpired || starting}
+            submit={begin}
+          />
+        </div>
       )}
-      {setupExpired && (
-        <p role="status">
-          Your setup code expired. Start setup again to get a new QR code.
-        </p>
+      {(enrollment || setupExpired) && (
+        <MFADialog
+          open={!starting}
+          title={setupExpired ? "Setup expired" : "Set up your authenticator"}
+          closeLabel="Close"
+          busy={verifying}
+          dismiss={cancelSetup}
+        >
+          {setupExpired ? (
+            <>
+              <p role="status">
+                Your setup code expired. Start setup again to get a new QR code.
+              </p>
+              {verifying ? (
+                <p role="status">Verifying your code…</p>
+              ) : (
+                <Form
+                  compact
+                  title="Start setup again"
+                  busyLabel="Preparing…"
+                  success=""
+                  submit={begin}
+                />
+              )}
+            </>
+          ) : (
+            enrollment && (
+              <>
+                <MFASetup
+                  key={enrollment.expiresAt}
+                  enrollment={enrollment.value}
+                />
+                <Form
+                  compact
+                  title="Enable authenticator"
+                  busyLabel="Verifying…"
+                  failureField="code"
+                  submit={async (data) => {
+                    const current = presentation.current.revision;
+                    setVerifying(true);
+                    try {
+                      const result = await post(
+                        "/auth/mfa/verify",
+                        { code: value(data, "code") },
+                        codesSchema,
+                      );
+                      if (current !== presentation.current.revision) return;
+                      setEnrollment(null);
+                      setSetupExpired(false);
+                      onCodes(result.recovery_codes);
+                      await refresh();
+                    } finally {
+                      if (current === presentation.current.revision)
+                        setVerifying(false);
+                    }
+                  }}
+                >
+                  <Text
+                    name="code"
+                    label="Six-digit authenticator code"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                  />
+                </Form>
+              </>
+            )
+          )}
+          <div className="mfa-dialog-actions">
+            <Button variant="text" disabled={verifying} onClick={cancelSetup}>
+              Cancel setup
+            </Button>
+          </div>
+        </MFADialog>
       )}
-      {enrollment && <MFASetup enrollment={enrollment.value} />}
-      {((pending && user.mfa_enabled) || enrollment) && (
+      {pending && user.mfa_enabled && (
         <Form
           title="Verify authenticator"
           titleRef={heading}
@@ -765,26 +904,15 @@ function Security({
               codesSchema,
             );
             onCodes(result.recovery_codes);
-            setEnrollment(null);
             await refresh();
           }}
         >
           <Text
             name="code"
-            label={
-              user.mfa_enabled
-                ? "Authenticator or recovery code"
-                : "Six-digit authenticator code"
-            }
+            label="Authenticator or recovery code"
             autoComplete="one-time-code"
-            maxLength={user.mfa_enabled ? 26 : 6}
-            inputMode={user.mfa_enabled ? "text" : "numeric"}
-            {...(!user.mfa_enabled
-              ? {
-                  pattern: "[0-9]{6}",
-                  help: "6-digit code from your authenticator app.",
-                }
-              : {})}
+            maxLength={26}
+            inputMode="text"
           />
         </Form>
       )}
@@ -842,13 +970,27 @@ function RecoveryCodes({
   session: Session;
   onCodes: (codes: string[]) => void;
 }) {
+  const request = useRef({ revision: 0 });
+  useEffect(() => {
+    const state = request.current;
+    const leave = () => {
+      state.revision++;
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      state.revision++;
+      window.removeEventListener("pagehide", leave);
+    };
+  }, []);
   if (!session.user?.mfa_enabled || session.mfa_required) return null;
   return (
     <Form
       title="Replace recovery codes"
       submit={async () => {
+        const revision = request.current.revision;
         const result = await post("/auth/mfa/recovery-codes", {}, codesSchema);
-        onCodes(result.recovery_codes);
+        if (revision === request.current.revision)
+          onCodes(result.recovery_codes);
       }}
     >
       <p>Your old codes stop working and your other sessions are signed out.</p>
@@ -1232,6 +1374,15 @@ function PortalIdentity({
     [retryAt, setRetryAt] = useState<number | undefined>(undefined),
     [refreshing, setRefreshing] = useState(false),
     [codes, setCodes] = useState<string[]>([]);
+  useEffect(() => {
+    const leave = () => {
+      setCodes([]);
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+    };
+  }, []);
   const revision = useRef(0);
   const currentUser = useRef<string | null>(null);
   const pending = useRef(false);
@@ -1358,6 +1509,15 @@ function PortalIdentity({
             codes.length === 0
           }
         />
+        {codes.length > 0 && (
+          <RecoveryResult
+            key={codes.join(":")}
+            codes={codes}
+            acknowledge={() => {
+              setCodes([]);
+            }}
+          />
+        )}
         <title>{`${title} | PLAYORA`}</title>
         <SignInLayout enabled={entry} portal={portal}>
           <PageHeader
@@ -1407,14 +1567,6 @@ function PortalIdentity({
             <Loading label="Loading your workspace…" />
           ) : (
             <>
-              {codes.length > 0 && (
-                <RecoveryResult
-                  codes={codes}
-                  acknowledge={() => {
-                    setCodes([]);
-                  }}
-                />
-              )}
               {!session.user ? (
                 <>
                   <p>

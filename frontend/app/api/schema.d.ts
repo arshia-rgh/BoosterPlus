@@ -6519,6 +6519,8 @@ export interface components {
     Enrollment: {
       secret: string;
       url: string;
+      /** @description Private backend-generated authenticator QR image; never persist, cache or log. */
+      qr_code: string;
     };
     MFAVerification: {
       code: string;

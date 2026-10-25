@@ -1,82 +1,65 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { enrollmentSymbol, type MFAEnrollment } from "./mfa-enrollment";
+import { useId, useState } from "react";
+import type { MFAEnrollment } from "./mfa-enrollment";
+import { PrivateCopy } from "./private-copy";
 import "./mfa-setup.css";
 
-/** The enrollment URI stays in React memory; only QR geometry reaches the DOM. */
+/** The authenticated backend image is private; the manual key is opt-in. */
 export function MFASetup({ enrollment }: { enrollment: MFAEnrollment }) {
-  const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
   const [manual, setManual] = useState(false);
-  const symbol = useMemo(() => enrollmentSymbol(enrollment), [enrollment]);
-  useEffect(() => heading.current?.focus(), []);
+  const [imageFailed, setImageFailed] = useState(false);
   return (
-    <section className="mfa-setup" aria-labelledby={`${id}-title`}>
-      <div className="mfa-setup-intro">
-        <span className="eyebrow">01 · CONNECT YOUR APP</span>
-        <h3 id={`${id}-title`} ref={heading} tabIndex={-1}>
-          Scan with your authenticator
-        </h3>
-        <p>
-          Open your authenticator app, choose Add account, then Scan a QR code.
-        </p>
-      </div>
-      <div className="mfa-setup-body">
-        <svg
+    <div className="mfa-setup">
+      <p>
+        Scan this code with your authenticator app, then enter its six-digit
+        code.
+      </p>
+      {!imageFailed ? (
+        <img
           className="mfa-setup-qr"
-          xmlns="http://www.w3.org/2000/svg"
-          role="img"
-          aria-labelledby={`${id}-qr-title`}
-          viewBox={`0 0 ${String(symbol.size)} ${String(symbol.size)}`}
-          width="288"
-          height="288"
-          shapeRendering="crispEdges"
-        >
-          <title id={`${id}-qr-title`}>
-            Authenticator setup QR code for your PLAYORA account
-          </title>
-          <rect width={symbol.size} height={symbol.size} fill="#ffffff" />
-          <path d={symbol.path} fill="#000000" />
-        </svg>
-        <div className="mfa-setup-instructions">
-          <p className="mfa-setup-account">
-            <strong>{enrollment.issuer}</strong>
-            <span>{enrollment.account}</span>
-          </p>
-          <p>
-            Keep this private. Enter the 6-digit code below within 10 minutes.
-          </p>
-          <button
-            className="mfa-setup-fallback"
-            type="button"
-            aria-expanded={manual}
-            aria-controls={`${id}-manual`}
-            onClick={() => {
-              setManual(!manual);
-            }}
-          >
-            {manual ? "Hide manual setup" : "Can’t scan? Use a setup key"}
-          </button>
-          <div
-            className="mfa-setup-manual"
-            id={`${id}-manual`}
-            hidden={!manual}
-          >
-            {manual && (
-              <>
-                <p>
-                  Choose Enter setup key in your app. Use the account name above
-                  and select Time based, six digits and a 30-second period.
-                </p>
-                <p className="quiet">Setup key</p>
-                <code>{enrollment.secret}</code>
-                <p>
-                  Never send your setup key or verification codes to anyone.
-                </p>
-              </>
-            )}
-          </div>
-        </div>
+          src={enrollment.qr_code}
+          alt="Authenticator setup QR code for your PLAYORA account"
+          width="240"
+          height="240"
+          draggable={false}
+          onError={() => {
+            setImageFailed(true);
+          }}
+        />
+      ) : (
+        <p role="status">
+          The QR code couldn’t be displayed. Use the setup key instead.
+        </p>
+      )}
+      <p className="mfa-setup-account">
+        <strong>{enrollment.issuer}</strong>
+        <span>{enrollment.account}</span>
+      </p>
+      <button
+        className="mfa-setup-fallback"
+        type="button"
+        aria-expanded={manual}
+        aria-controls={`${id}-manual`}
+        onClick={() => {
+          setManual(!manual);
+        }}
+      >
+        {manual ? "Hide setup key" : "Show setup key"}
+      </button>
+      <div id={`${id}-manual`} hidden={!manual} className="mfa-setup-manual">
+        {manual && (
+          <>
+            <p>Choose Time based (6 digits, 30 seconds).</p>
+            <code>{enrollment.secret}</code>
+            <PrivateCopy
+              value={enrollment.secret}
+              label="Copy setup key"
+              subject="setup key"
+            />
+          </>
+        )}
       </div>
-    </section>
+      <p className="quiet mfa-setup-expiry">Setup expires after 10 minutes.</p>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -166,7 +167,9 @@ it.each(["admin", "booster"] as const)(
     expect(
       screen.queryByText("SYNTHETIC-RECOVERY-ONE"),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus(),
+    );
   },
 );
 

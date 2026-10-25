@@ -1,16 +1,13 @@
-import decodeQR from "qr/decode.js";
+import fixtures from "../../tests/fixtures/mfa/enrollment.json";
 import { expect, it } from "vitest";
-import {
-  enrollmentSymbol,
-  parseMFAEnrollment,
-  authenticatorIssuer,
-} from "./mfa-enrollment";
+import { parseMFAEnrollment, authenticatorIssuer } from "./mfa-enrollment";
 
 // Public, synthetic fixture: never a real enrollment key.
 const secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 function payload(account = "staff@example.test") {
   return {
     secret,
+    qr_code: fixtures.customer.qr_code,
     url: `otpauth://totp/${encodeURIComponent(`PLAYORA Customer:${account}`)}?algorithm=SHA1&digits=6&issuer=PLAYORA%20Customer&period=30&secret=${secret}`,
   };
 }
@@ -52,7 +49,7 @@ it.each([
   ).toThrow("Invalid authenticator setup response");
 });
 
-it("rejects malformed or empty secrets before invoking the encoder", () => {
+it("rejects malformed or empty secrets without exposing private material", () => {
   for (const invalid of ["", "not-base32", "A".repeat(129)])
     expect(() =>
       parseMFAEnrollment(
@@ -63,35 +60,16 @@ it("rejects malformed or empty secrets before invoking the encoder", () => {
 });
 
 it.each([
-  "staff@example.test",
-  `${"long".repeat(15)}+security@${"domain".repeat(30)}.test`,
-])(
-  "decodes rendered QR geometry back to the exact synthetic URI for %s",
-  (account) => {
-    const enrollment = parseMFAEnrollment(payload(account), account);
-    const { path, size } = enrollmentSymbol(enrollment);
-    const scale = 4;
-    const width = size * scale;
-    const data = new Uint8ClampedArray(width * width * 4).fill(255);
-    // Rasterize the exact integer rectangles used by the SVG, then ask the
-    // decoder to recover the full URI (a roundtrip, not an encoder snapshot).
-    for (const match of path.matchAll(/M(\d+) (\d+)h1v1h-1z/g)) {
-      const x = Number(match[1]);
-      const y = Number(match[2]);
-      expect(x).toBeGreaterThanOrEqual(4);
-      expect(y).toBeGreaterThanOrEqual(4);
-      expect(x).toBeLessThan(size - 4);
-      expect(y).toBeLessThan(size - 4);
-      for (let dy = 0; dy < scale; dy++) {
-        for (let dx = 0; dx < scale; dx++) {
-          const offset = ((y * scale + dy) * width + x * scale + dx) * 4;
-          data.fill(0, offset, offset + 3);
-        }
-      }
-    }
-    expect(decodeQR({ width, height: width, data })).toBe(enrollment.url);
-  },
-);
+  "https://example.test/qr.png",
+  "data:image/svg+xml;base64,PHN2Zz4=",
+  "data:image/png;base64,AAAA",
+  "data:image/png;base64,iVBORw0KGgo!",
+  "x".repeat(131073),
+])("rejects an invalid backend image", (qr_code) => {
+  expect(() =>
+    parseMFAEnrollment({ ...payload(), qr_code }, "staff@example.test"),
+  ).toThrow("Invalid authenticator setup response");
+});
 
 it.each(["customer", "admin", "booster"] as const)(
   "binds the %s issuer to the exact authenticated workspace",
@@ -99,11 +77,37 @@ it.each(["customer", "admin", "booster"] as const)(
     const issuer = authenticatorIssuer(portal);
     const url = `otpauth://totp/${encodeURIComponent(`${issuer}:same@example.test`)}?algorithm=SHA1&digits=6&issuer=${encodeURIComponent(issuer)}&period=30&secret=${secret}`;
     expect(
-      parseMFAEnrollment({ secret, url }, "same@example.test", portal).issuer,
+      parseMFAEnrollment(
+        {
+          secret,
+          url,
+          qr_code: (portal === "admin"
+            ? fixtures.admin
+            : portal === "booster"
+              ? fixtures.booster
+              : fixtures.customer
+          ).qr_code,
+        },
+        "same@example.test",
+        portal,
+      ).issuer,
     ).toBe(issuer);
     const other = portal === "admin" ? "customer" : "admin";
     expect(() =>
-      parseMFAEnrollment({ secret, url }, "same@example.test", other),
+      parseMFAEnrollment(
+        {
+          secret,
+          url,
+          qr_code: (portal === "admin"
+            ? fixtures.admin
+            : portal === "booster"
+              ? fixtures.booster
+              : fixtures.customer
+          ).qr_code,
+        },
+        "same@example.test",
+        other,
+      ),
     ).toThrow("Invalid authenticator setup response");
   },
 );

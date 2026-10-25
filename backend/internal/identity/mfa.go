@@ -15,10 +15,11 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 )
 
-// Enrollment contains a secret shown once to its authenticated owner. Never log it.
+// Enrollment contains private setup material for its authenticated owner. Never log it.
 type Enrollment struct {
 	Secret string `json:"secret"`
 	URL    string `json:"url"`
+	QRCode string `json:"qr_code"`
 }
 
 // EnrollMFA requires recent first-factor proof and cannot replace an existing second factor.
@@ -39,6 +40,10 @@ func (s *Service) EnrollMFA(ctx context.Context, p *Principal) (Enrollment, erro
 		if keyErr != nil {
 			return keyErr
 		}
+		picture, pictureErr := enrollmentQR(key.URL())
+		if pictureErr != nil {
+			return pictureErr
+		}
 		encrypted, encryptErr := s.seal("mfa:"+actor.User.ID, []byte(key.Secret()))
 		if encryptErr != nil {
 			return encryptErr
@@ -50,7 +55,7 @@ func (s *Service) EnrollMFA(ctx context.Context, p *Principal) (Enrollment, erro
 		if count != 1 {
 			return ErrConflict
 		}
-		output = Enrollment{Secret: key.Secret(), URL: key.URL()}
+		output = Enrollment{Secret: key.Secret(), URL: key.URL(), QRCode: picture}
 		return nil
 	})
 	return output, err

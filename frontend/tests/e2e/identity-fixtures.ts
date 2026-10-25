@@ -175,37 +175,39 @@ export async function enroll(page: Page) {
       name: "Authenticator setup QR code for your PLAYORA account",
     }),
   ).toBeVisible();
-  // Decode the actual browser-rasterized SVG: a missing border, wrong label,
-  // or render failure must not be hidden by the response-derived TOTP fixture.
-  const pixels = await page.locator(".mfa-setup-qr").evaluate(async (svg) => {
-    // A local data image respects the application's img-src policy. The test
-    // never relaxes CSP to permit blob URLs or a remote QR service.
-    const image = new Image();
-    image.src =
-      "data:image/svg+xml;charset=utf-8," +
-      encodeURIComponent(new XMLSerializer().serializeToString(svg));
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = 576;
-    canvas.height = 576;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Missing fixture canvas");
-    context.drawImage(image, 0, 0, 576, 576);
-    return [...context.getImageData(0, 0, 576, 576).data];
-  });
+  // Decode the actual backend PNG independently of the response-derived TOTP.
+  const pixels = await page
+    .locator(".mfa-setup-qr")
+    .evaluate(async (element) => {
+      const image = element as HTMLImageElement;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Missing fixture canvas");
+      context.drawImage(image, 0, 0);
+      return {
+        width: canvas.width,
+        height: canvas.height,
+        data: [...context.getImageData(0, 0, canvas.width, canvas.height).data],
+      };
+    });
   expect(
-    decodeQR({ width: 576, height: 576, data: new Uint8ClampedArray(pixels) }),
+    decodeQR({ ...pixels, data: new Uint8ClampedArray(pixels.data) }),
   ).toBe(payload.url);
   const secret = new URL(payload.url).searchParams.get("secret");
   if (!secret) throw new Error("Missing fixture setup key");
   await page.getByLabel("Six-digit authenticator code").fill(totp(secret));
   await page
-    .getByRole("button", { name: "Verify authenticator", exact: true })
+    .getByRole("button", { name: "Enable authenticator", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Save your recovery codes" }),
   ).toBeVisible();
-  const codes = await page.locator(".secret li code").allTextContents();
+  const codes = await page
+    .locator(".mfa-recovery-codes code")
+    .allTextContents();
   expect(codes).toHaveLength(10);
   await page.getByRole("button", { name: "I saved my recovery codes" }).click();
   return codes;

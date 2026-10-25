@@ -1,3 +1,5 @@
+import fixtures from "../../tests/fixtures/mfa/enrollment.json";
+import "../../tests/dialog";
 import {
   act,
   fireEvent,
@@ -59,11 +61,24 @@ function start(portal: Portal, alreadyEnrolled = false) {
     if (path.endsWith("/session"))
       return Promise.resolve(new Response(JSON.stringify(session())));
     if (path.endsWith("/mfa/enroll"))
-      return Promise.resolve(new Response(JSON.stringify({ secret, url })));
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            secret,
+            url,
+            qr_code: (portal === "admin"
+              ? fixtures.admin
+              : portal === "booster"
+                ? fixtures.booster
+                : fixtures.customer
+            ).qr_code,
+          }),
+        ),
+      );
     if (path.endsWith("/mfa/verify")) {
       if (verificationFails)
         return Promise.resolve(
-          new Response(JSON.stringify({ code: "invalid_request" }), {
+          new Response(JSON.stringify({ code: "invalid_verification" }), {
             status: 400,
           }),
         );
@@ -125,7 +140,7 @@ it.each(["customer", "admin", "booster"] as const)(
     fireEvent.change(screen.getByLabelText("Six-digit authenticator code"), {
       target: { value: "000000" },
     });
-    submit("Verify authenticator");
+    submit("Enable authenticator");
     await waitFor(() => {
       expect(fixture.fetcher).toHaveBeenCalledWith(
         `/api/v1/auth/portals/${portal}/mfa/verify`,
@@ -135,7 +150,7 @@ it.each(["customer", "admin", "booster"] as const)(
     await waitFor(() =>
       expect(
         screen.getByRole("button", {
-          name: "Verify authenticator",
+          name: "Enable authenticator",
         }),
       ).not.toBeDisabled(),
     );
@@ -144,7 +159,7 @@ it.each(["customer", "admin", "booster"] as const)(
       screen.queryByRole("heading", { name: "Save your recovery codes" }),
     ).not.toBeInTheDocument();
     fixture.allowVerification();
-    submit("Verify authenticator");
+    submit("Enable authenticator");
     const recovery = await screen.findByRole("heading", {
       name: "Save your recovery codes",
     });
@@ -173,7 +188,7 @@ it("clears the QR on expiry and requires a fresh enrollment", async () => {
     ),
   ).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Set up authenticator" }),
+    screen.getByRole("button", { name: "Start setup again" }),
   ).toBeVisible();
 });
 
@@ -198,4 +213,46 @@ it("does not expose setup again for an already enrolled authenticator", async ()
   expect(
     fixture.fetcher.mock.calls.every(([path]) => path.endsWith("/session")),
   ).toBe(true);
+});
+
+it("cancels setup and reveals a fresh key only after a new request", async () => {
+  const fixture = start("customer");
+  await screen.findByRole("button", { name: "Set up authenticator" });
+  submit("Set up authenticator");
+  await screen.findByRole("dialog", { name: "Set up your authenticator" });
+  fireEvent.click(screen.getByRole("button", { name: "Show setup key" }));
+  expect(screen.getByText(secret)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel setup" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(fixture.container.innerHTML).not.toContain(secret);
+  submit("Set up authenticator");
+  await screen.findByRole("img", { name: qrName });
+  expect(screen.queryByText(secret)).not.toBeInTheDocument();
+  expect(
+    fixture.fetcher.mock.calls.filter(([path]) => path.endsWith("/mfa/enroll")),
+  ).toHaveLength(2);
+});
+it("keeps one-time codes in page memory when closed, then clears them on page exit", async () => {
+  const fixture = start("admin");
+  await screen.findByRole("button", { name: "Set up authenticator" });
+  submit("Set up authenticator");
+  await screen.findByRole("img", { name: qrName });
+  fireEvent.change(screen.getByLabelText("Six-digit authenticator code"), {
+    target: { value: "123456" },
+  });
+  submit("Enable authenticator");
+  await screen.findByRole("dialog", { name: "Save your recovery codes" });
+  const requests = fixture.fetcher.mock.calls.length;
+  fireEvent.click(
+    screen.getByRole("button", { name: "Close recovery codes for now" }),
+  );
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save recovery codes" }));
+  expect(
+    screen.getByRole("dialog", { name: "Save your recovery codes" }),
+  ).toBeVisible();
+  expect(fixture.fetcher).toHaveBeenCalledTimes(requests);
+  fireEvent(window, new Event("pagehide"));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(fixture.container.innerHTML).not.toContain("A".repeat(25));
 });

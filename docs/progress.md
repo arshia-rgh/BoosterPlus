@@ -1,5 +1,20 @@
 # Implementation progress
 
+## MFA195 — authenticator and recovery dialogs (25 October 2026)
+
+Backend-generated private QR images, opt-in manual setup keys and one-time
+recovery dialogs are implemented across customer/admin/booster flows. Existing
+MFA/recent-verification/session/recovery protections and schema53 remain intact.
+Server-only focused qualification passes: identity Go/race/static checks,
+five isolated TiDB functions/seven distinct scenarios,66 scoped component cases
+and14 browser scenarios, with targeted final error/copy-length corrections.
+Independent senior designer rendered review passes after three rounds; the
+normal focused hook, exact CI/signed images and preflight follow. No full gate/local application
+tests/live MFA/account/financial/message tests. Fresh exact recovery approval
+is required before activation; off-host recovery remains unavailable. Preserve
+original failed evidence. See [scope and evidence](mfa-modals-2026-10-25.md)
+and [design review](redesign/reviews/MFA195_DESIGN.md).
+
 
 ## AUTOSUPPLY194 — supplier catalog automation (25 October 2026)
 
