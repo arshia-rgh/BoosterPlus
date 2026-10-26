@@ -1,0 +1,2764 @@
+{
+  "version": 1,
+  "sources": {
+    "backend/api/openapi.json": {
+      "sha256": "6a6be2941f8a45c035dce6ed20d7f2dae7c7f70ca3f02b25cc69994c0d4cf170"
+    },
+    "frontend/app/routes.ts": {
+      "sha256": "6aa42296be5f1fb844a8db2c7d675444d100299261699b8a327d6a5ec9b0401e"
+    },
+    "frontend/admin-app/routes.ts": {
+      "sha256": "5a5bce342480b87d4fedd641dc309261cf5e8c7eea50edb0fdb3c9e043fa37be"
+    },
+    "frontend/booster-app/routes.ts": {
+      "sha256": "d5dd602d44a3c55d9a438cb85e483f5d8e5517c99ada39497f774cf8fe2be4bb"
+    }
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/health/live",
+      "operationId": "getLiveness"
+    },
+    {
+      "method": "GET",
+      "path": "/health/ready",
+      "operationId": "getReadiness"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/status",
+      "operationId": "getServiceStatus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/session",
+      "operationId": "getAuthSession"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/email/request",
+      "operationId": "requestEmailCode"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/email/verify",
+      "operationId": "verifyEmailCode"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/google/start",
+      "operationId": "startGoogle"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/google/callback",
+      "operationId": "finishGoogle"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "operationId": "logout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/mfa/disable",
+      "operationId": "disableMFA"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/google/unlink",
+      "operationId": "unlinkGoogle"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/sessions/revoke",
+      "operationId": "revokeSessions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/mfa/enroll",
+      "operationId": "enrollMFA"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/mfa/verify",
+      "operationId": "verifyMFA"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/mfa/recovery-codes",
+      "operationId": "regenerateRecoveryCodes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me",
+      "operationId": "getProfile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/profile",
+      "operationId": "updateProfile"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/sessions",
+      "operationId": "getSessions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portal/admin",
+      "operationId": "getAdminPortal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portal/booster",
+      "operationId": "getBoosterPortal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users",
+      "operationId": "getUsers"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users/{id}",
+      "operationId": "getUser"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/users/{id}/role",
+      "operationId": "changeRole"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/users/{id}/suspension",
+      "operationId": "changeSuspension"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/audit",
+      "operationId": "getAudit"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/recoveries",
+      "operationId": "getRecoveries"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/recoveries/{id}/resolve",
+      "operationId": "resolveRecovery"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/catalog/games",
+      "operationId": "listCatalogGames"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/catalog/games/{slug}",
+      "operationId": "getCatalogGame"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/catalog/games/{slug}/validate",
+      "operationId": "validateCatalogAnswers"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/catalog/games",
+      "operationId": "listCatalogDrafts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games",
+      "operationId": "createCatalogDraft"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/catalog/games/{id}",
+      "operationId": "getCatalogDraft"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/catalog/games/{id}/preview",
+      "operationId": "previewCatalogDraft"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/catalog/games/{id}/history",
+      "operationId": "getCatalogHistory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/save",
+      "operationId": "saveCatalogDraft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/publish",
+      "operationId": "publishCatalogDraft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/pause",
+      "operationId": "pauseCatalogDraft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/resume",
+      "operationId": "resumeCatalogDraft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/archive",
+      "operationId": "archiveCatalogDraft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/restore",
+      "operationId": "restoreCatalogDraft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/delete",
+      "operationId": "deleteCatalogDraft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/validate-preview",
+      "operationId": "validateCatalogPreview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/catalog/games/{slug}/estimate",
+      "operationId": "estimateCatalogPrice"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/games/{id}/estimate-preview",
+      "operationId": "previewCatalogPrice"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/catalog/coupons",
+      "operationId": "listCoupons"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/coupons",
+      "operationId": "createCoupon"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/catalog/coupons/{id}/save",
+      "operationId": "saveCoupon"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/catalog/coupons/{id}/history",
+      "operationId": "couponHistory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/catalog/games/{slug}/discount",
+      "operationId": "checkCoupon"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders",
+      "operationId": "createOrder"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "operationId": "customerOrders"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}",
+      "operationId": "customerOrder"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/events",
+      "operationId": "customerOrderEvents"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/quotes",
+      "operationId": "customerOrderQuotes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/accept",
+      "operationId": "customerAcceptOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/decline",
+      "operationId": "customerDeclineOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/cancel",
+      "operationId": "customerCancelOrder"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders",
+      "operationId": "adminOrders"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}",
+      "operationId": "adminOrder"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/events",
+      "operationId": "adminOrderEvents"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/quotes",
+      "operationId": "adminOrderQuotes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/clarify",
+      "operationId": "adminClarifyOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/reject",
+      "operationId": "adminRejectOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/cancel",
+      "operationId": "adminCancelOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/quote",
+      "operationId": "issueOrderQuote"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/revise",
+      "operationId": "reviseOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/validate",
+      "operationId": "validateOrderRevision"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/reorder",
+      "operationId": "prepareReorder"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/favorites",
+      "operationId": "listFavorites"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/favorites",
+      "operationId": "saveFavorite"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/favorites/{id}/remove",
+      "operationId": "removeFavorite"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations",
+      "operationId": "customerConversations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations",
+      "operationId": "customerCreateConversation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/{id}",
+      "operationId": "customerConversation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/{id}/messages",
+      "operationId": "customerConversationMessages"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations/{id}/messages",
+      "operationId": "customerSendConversationMessage"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations/{id}/read",
+      "operationId": "customerReadConversation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/{id}/stream",
+      "operationId": "customerConversationStream"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/conversations",
+      "operationId": "staffConversations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations",
+      "operationId": "staffCreateConversation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/conversations/{id}",
+      "operationId": "staffConversation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/conversations/{id}/messages",
+      "operationId": "staffConversationMessages"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/messages",
+      "operationId": "staffSendConversationMessage"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/read",
+      "operationId": "staffReadConversation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/conversations/{id}/stream",
+      "operationId": "staffConversationStream"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/state",
+      "operationId": "staffStateConversation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/assign",
+      "operationId": "staffAssignConversation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/link",
+      "operationId": "staffLinkConversation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/notifications",
+      "operationId": "listActivityNotices"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/notifications/{id}/read",
+      "operationId": "readActivityNotice"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/notifications/deliveries",
+      "operationId": "activityEmailDeliveries"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/notifications/deliveries/{id}/retry",
+      "operationId": "retryActivityEmail"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media",
+      "operationId": "customerCreateMediaIntent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/{id}",
+      "operationId": "customerGetMedia"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/media/{id}/bytes",
+      "operationId": "customerUploadMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/{id}/finalize",
+      "operationId": "customerFinalizeMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/{id}/grant",
+      "operationId": "customerGrantMedia"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/{id}/content",
+      "operationId": "customerDownloadMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/{id}/retry",
+      "operationId": "customerRetryMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/{id}/remove",
+      "operationId": "customerRemoveMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media",
+      "operationId": "staffCreateMediaIntent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/media",
+      "operationId": "getStaffMediaDirectory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/media/{id}",
+      "operationId": "staffGetMedia"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/media/{id}/bytes",
+      "operationId": "staffUploadMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/{id}/finalize",
+      "operationId": "staffFinalizeMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/{id}/grant",
+      "operationId": "staffGrantMedia"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/media/{id}/content",
+      "operationId": "staffDownloadMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/{id}/retry",
+      "operationId": "staffRetryMedia"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/{id}/remove",
+      "operationId": "staffRemoveMedia"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/fulfillment/{id}",
+      "operationId": "accountFulfillmentget_id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/fulfillment/{id}/handoff",
+      "operationId": "accountFulfillmentpost_id_handoff"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/fulfillment/{id}/secret",
+      "operationId": "accountFulfillmentget_id_secret"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/fulfillment/{id}/secret",
+      "operationId": "accountFulfillmentpost_id_secret"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/fulfillment/{id}/secret/revoke",
+      "operationId": "accountFulfillmentpost_id_secret_revoke"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/fulfillment/{id}",
+      "operationId": "adminFulfillmentget_id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/fulfillment",
+      "operationId": "adminFulfillmentget"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/secret/reveal",
+      "operationId": "adminFulfillmentpost_id_secret_reveal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/start",
+      "operationId": "adminFulfillmentpost_id_start"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/resume",
+      "operationId": "adminFulfillmentpost_id_resume"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/hold",
+      "operationId": "adminFulfillmentpost_id_hold"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/progress",
+      "operationId": "adminFulfillmentpost_id_progress"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/submit_completion",
+      "operationId": "adminFulfillmentpost_id_submit_completion"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/approve_completion",
+      "operationId": "adminFulfillmentpost_id_approve_completion"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/return_completion",
+      "operationId": "adminFulfillmentpost_id_return_completion"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/estimate",
+      "operationId": "adminFulfillmentpost_id_estimate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/fulfillment/staff",
+      "operationId": "adminFulfillmentget_staff"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/assign",
+      "operationId": "adminFulfillmentpost_id_assign"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/fulfillment/{id}",
+      "operationId": "boosterFulfillmentget_id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/fulfillment",
+      "operationId": "boosterFulfillmentget"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/secret/reveal",
+      "operationId": "boosterFulfillmentpost_id_secret_reveal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/start",
+      "operationId": "boosterFulfillmentpost_id_start"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/resume",
+      "operationId": "boosterFulfillmentpost_id_resume"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/hold",
+      "operationId": "boosterFulfillmentpost_id_hold"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/progress",
+      "operationId": "boosterFulfillmentpost_id_progress"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/submit_completion",
+      "operationId": "boosterFulfillmentpost_id_submit_completion"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/calendar",
+      "operationId": "getSchedulingbooster_calendar"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/calendar",
+      "operationId": "postSchedulingbooster_calendar"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/calendar/windows",
+      "operationId": "postSchedulingbooster_calendar_windows"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/calendar/windows/{window}/remove",
+      "operationId": "postSchedulingbooster_calendar_windows_window_remove"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/staff/{staff}/calendar",
+      "operationId": "getSchedulingadmin_staff_staff_calendar"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/staff/{staff}/calendar",
+      "operationId": "postSchedulingadmin_staff_staff_calendar"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/staff/{staff}/calendar/windows",
+      "operationId": "postSchedulingadmin_staff_staff_calendar_windows"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/staff/{staff}/calendar/windows/{window}/remove",
+      "operationId": "postSchedulingadmin_staff_staff_calendar_windows_window_remove"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/fulfillment/{id}/bookings",
+      "operationId": "getSchedulingfulfillment_id_bookings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/fulfillment/{id}/bookings",
+      "operationId": "postSchedulingfulfillment_id_bookings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/fulfillment/{id}/slots",
+      "operationId": "getSchedulingfulfillment_id_slots"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/fulfillment/{id}/bookings/{booking}/cancel",
+      "operationId": "postSchedulingfulfillment_id_bookings_booking_cancel"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/fulfillment/{id}/bookings",
+      "operationId": "getSchedulingadmin_fulfillment_id_bookings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/fulfillment/{id}/slots",
+      "operationId": "getSchedulingadmin_fulfillment_id_slots"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/bookings/{booking}/cancel",
+      "operationId": "postSchedulingadmin_fulfillment_id_bookings_booking_cancel"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/bookings/{booking}/confirm",
+      "operationId": "postSchedulingadmin_fulfillment_id_bookings_booking_confirm"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/bookings/{booking}/attended",
+      "operationId": "postSchedulingadmin_fulfillment_id_bookings_booking_attended"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/bookings/{booking}/no_show",
+      "operationId": "postSchedulingadmin_fulfillment_id_bookings_booking_no_show"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/fulfillment/{id}/bookings",
+      "operationId": "getSchedulingbooster_fulfillment_id_bookings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/fulfillment/{id}/slots",
+      "operationId": "getSchedulingbooster_fulfillment_id_slots"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/bookings/{booking}/cancel",
+      "operationId": "postSchedulingbooster_fulfillment_id_bookings_booking_cancel"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/bookings/{booking}/confirm",
+      "operationId": "postSchedulingbooster_fulfillment_id_bookings_booking_confirm"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/bookings/{booking}/attended",
+      "operationId": "postSchedulingbooster_fulfillment_id_bookings_booking_attended"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/fulfillment/{id}/bookings/{booking}/no_show",
+      "operationId": "postSchedulingbooster_fulfillment_id_bookings_booking_no_show"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/conversation",
+      "operationId": "openFulfillmentCoordination"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/sharing",
+      "operationId": "changeBoosterConversationSharing"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/forecast/preview",
+      "operationId": "adminDeliveryForecastPreview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/fulfillment/{id}/forecast/apply",
+      "operationId": "adminDeliveryForecastApply"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/submissions",
+      "operationId": "sellerSubmissionget"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/submissions",
+      "operationId": "sellerSubmissionpost"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/submissions/{id}",
+      "operationId": "sellerSubmissionget_id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/submissions/{id}/history",
+      "operationId": "sellerSubmissionget_id_history"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/submissions/{id}/submit",
+      "operationId": "sellerSubmissionpost_id_submit"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/submissions/{id}/withdraw",
+      "operationId": "sellerSubmissionpost_id_withdraw"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/submissions/{id}/edit",
+      "operationId": "sellerSubmissionpost_id_edit"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/submissions",
+      "operationId": "adminSubmissionget"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/submissions/{id}",
+      "operationId": "adminSubmissionget_id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/submissions/{id}/history",
+      "operationId": "adminSubmissionget_id_history"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/submissions/{id}/clarify",
+      "operationId": "adminSubmissionpost_id_clarify"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/submissions/{id}/reject",
+      "operationId": "adminSubmissionpost_id_reject"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/submissions/{id}/approve_review",
+      "operationId": "adminSubmissionpost_id_approve_review"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/review",
+      "operationId": "reviewgetApiV1OrdersIdReview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/review",
+      "operationId": "reviewpostApiV1OrdersIdReview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/review/withdraw",
+      "operationId": "reviewpostApiV1OrdersIdReviewWithdraw"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reviews",
+      "operationId": "reviewgetApiV1Reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reviews/{id}",
+      "operationId": "reviewgetApiV1ReviewsId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reviews/{id}/history",
+      "operationId": "reviewgetApiV1ReviewsIdHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reviews",
+      "operationId": "reviewgetApiV1AdminReviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reviews/{id}",
+      "operationId": "reviewgetApiV1AdminReviewsId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reviews/{id}/history",
+      "operationId": "reviewgetApiV1AdminReviewsIdHistory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/reviews/{id}/publish",
+      "operationId": "reviewpostApiV1AdminReviewsIdPublish"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/reviews/{id}/hide",
+      "operationId": "reviewpostApiV1AdminReviewsIdHide"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/reviews/{id}/reject",
+      "operationId": "reviewpostApiV1AdminReviewsIdReject"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/reviews/{id}/respond",
+      "operationId": "reviewpostApiV1AdminReviewsIdRespond"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/reviews/{slug}",
+      "operationId": "reviewgetApiV1ReviewsGamesSlug"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations",
+      "operationId": "getAdminOperations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/jobs",
+      "operationId": "listAdminJobs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/jobs/{id}/retry",
+      "operationId": "retryAdminJob"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/availability",
+      "operationId": "listAvailabilitySubscriptions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/availability",
+      "operationId": "subscribeAvailability"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/availability/{id}",
+      "operationId": "changeAvailabilitySubscription"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/availability-link/inspect",
+      "operationId": "inspectAvailabilityLink"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/availability-link/confirm",
+      "operationId": "confirmAvailabilityUnsubscribe"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/reports/preview",
+      "operationId": "previewOperationalReport"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/reports/export",
+      "operationId": "exportOperationalReport"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/payments",
+      "operationId": "customerPaymentHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/payments",
+      "operationId": "adminPaymentHistory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/checkout",
+      "operationId": "startCheckout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance",
+      "operationId": "financeQueue"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/policy",
+      "operationId": "paymentSettings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/policy",
+      "operationId": "updatePaymentPolicy"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/reconcile",
+      "operationId": "requestPaymentReconciliation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/payments/nowpayments",
+      "operationId": "receivePaymentSignal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/cases",
+      "operationId": "getApiV1OrdersIdCases"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/cases",
+      "operationId": "postApiV1OrdersIdCases"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/{id}",
+      "operationId": "getApiV1CasesId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/{id}/{action}",
+      "operationId": "postApiV1CasesIdAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/refunds",
+      "operationId": "getApiV1OrdersIdRefunds"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/cases",
+      "operationId": "getApiV1AdminOrdersIdCases"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/cases",
+      "operationId": "postApiV1AdminOrdersIdCases"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/cases/{id}",
+      "operationId": "getApiV1AdminCasesId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/cases/{id}/{action}",
+      "operationId": "postApiV1AdminCasesIdAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/refunds",
+      "operationId": "getApiV1AdminOrdersIdRefunds"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/cases",
+      "operationId": "getApiV1AdminCases"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/cases/{id}/refunds",
+      "operationId": "postApiV1AdminCasesIdRefunds"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/refunds/{id}/recipient",
+      "operationId": "postApiV1RefundsIdRecipient"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/refunds/{id}/approve",
+      "operationId": "postApiV1AdminRefundsIdApprove"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/refunds/{id}/cancel",
+      "operationId": "postApiV1AdminRefundsIdCancel"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/refunds/{id}/verify",
+      "operationId": "postApiV1AdminRefundsIdVerify"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/outgoing/reconcile",
+      "operationId": "postApiV1AdminFinanceOutgoingReconcile"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/outgoing",
+      "operationId": "getOutgoingExceptions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "operationId": "getResaleApiV1Accounts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}",
+      "operationId": "getResaleApiV1AccountsId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/accounts/{id}/reserve",
+      "operationId": "postResaleApiV1AccountsIdReserve"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/submissions/{id}/offers",
+      "operationId": "getResaleApiV1SubmissionsIdOffers"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/submissions/{id}/payouts",
+      "operationId": "getResaleApiV1SubmissionsIdPayouts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/seller-offers/{id}/{action}",
+      "operationId": "postResaleApiV1SellerOffersIdAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account-orders/{id}/delivery",
+      "operationId": "getResaleApiV1AccountOrdersIdDelivery"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account-orders/{id}/delivery/{action}",
+      "operationId": "postResaleApiV1AccountOrdersIdDeliveryAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/submissions/{id}/offers",
+      "operationId": "getResaleApiV1AdminSubmissionsIdOffers"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/submissions/{id}/offers",
+      "operationId": "postResaleApiV1AdminSubmissionsIdOffers"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/submissions/{id}/payouts",
+      "operationId": "getResaleApiV1AdminSubmissionsIdPayouts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/seller-offers/{id}/{action}",
+      "operationId": "postResaleApiV1AdminSellerOffersIdAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/account-orders/{id}/delivery",
+      "operationId": "getResaleApiV1AdminAccountOrdersIdDelivery"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/account-orders/{id}/delivery/{action}",
+      "operationId": "postResaleApiV1AdminAccountOrdersIdDeliveryAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/seller-offers/{id}/secret",
+      "operationId": "getResaleApiV1SellerOffersIdSecret"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/seller-offers/{id}/secret",
+      "operationId": "postResaleApiV1SellerOffersIdSecret"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/seller-offers/{id}/secret/reveal",
+      "operationId": "postResaleApiV1AdminSellerOffersIdSecretReveal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/account-orders/{id}/secret",
+      "operationId": "postResaleApiV1AdminAccountOrdersIdSecret"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account-orders/{id}/secret/reveal",
+      "operationId": "postResaleApiV1AccountOrdersIdSecretReveal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/seller-offers/{id}/listing",
+      "operationId": "postResaleApiV1AdminSellerOffersIdListing"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/account-listings",
+      "operationId": "getResaleApiV1AdminAccountListings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/account-listings",
+      "operationId": "postResaleApiV1AdminAccountListings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/account-listings/{id}",
+      "operationId": "getResaleApiV1AdminAccountListingsId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/account-listings/{id}/{action}",
+      "operationId": "postResaleApiV1AdminAccountListingsIdAction"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payouts/{id}/recipient",
+      "operationId": "postResaleApiV1PayoutsIdRecipient"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/payouts/{id}/approve",
+      "operationId": "postResaleApiV1AdminPayoutsIdApprove"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/payouts/{id}/verify",
+      "operationId": "postResaleApiV1AdminPayoutsIdVerify"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/payouts",
+      "operationId": "getResaleApiV1AdminFinancePayouts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/images/{slot}",
+      "operationId": "publicReviewedAccountImage"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/seller-offers/{id}/events",
+      "operationId": "getResaleApiV1SubmissionsIdOffersHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/seller-offers/{id}/events",
+      "operationId": "getResaleApiV1AdminSubmissionsIdOffersHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/site/{kind}",
+      "operationId": "getPublishedSiteContent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/site/{kind}",
+      "operationId": "getSiteDraft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/site/{kind}",
+      "operationId": "saveOrPublishSiteContent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/site/{kind}/history",
+      "operationId": "getSitePublicationHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/privacy/requests",
+      "operationId": "getOwnPrivacyRequests"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/privacy/requests",
+      "operationId": "requestOwnPrivacyErasure"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/privacy/requests/{id}",
+      "operationId": "changeOwnPrivacyRequest"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/privacy/requests",
+      "operationId": "getOwnerReviewedPrivacyRequests"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/privacy/requests/{id}",
+      "operationId": "changeOwnerReviewedPrivacyRequest"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/privacy/export",
+      "operationId": "exportOwnPersonalData"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/availability",
+      "operationId": "getStaffAvailabilityConsent"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/availability/{id}/suppress",
+      "operationId": "suppressAvailabilityDelivery"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users/{id}/sessions",
+      "operationId": "getStaffUserSessions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/users/{id}/sessions/revoke",
+      "operationId": "revokeStaffUserSessions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/site/{kind}/versions/{label}",
+      "operationId": "getPublishedContentVersion"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/overview",
+      "operationId": "customerAccountOverview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/portals/{portal}/session",
+      "operationId": "portalGetAuthSession"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/email/request",
+      "operationId": "portalRequestEmailCode"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/email/verify",
+      "operationId": "portalVerifyEmailCode"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/google/start",
+      "operationId": "portalStartGoogle"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/portals/{portal}/google/callback",
+      "operationId": "portalFinishGoogle"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/logout",
+      "operationId": "portalLogout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/mfa/disable",
+      "operationId": "portalDisableMFA"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/sessions/revoke",
+      "operationId": "portalRevokeSessions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/mfa/enroll",
+      "operationId": "portalEnrollMFA"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/mfa/verify",
+      "operationId": "portalVerifyMFA"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/portals/{portal}/mfa/recovery-codes",
+      "operationId": "portalRegenerateRecoveryCodes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/catalog/games/{slug}/discovery",
+      "operationId": "getGameDiscovery"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/site/metrics",
+      "operationId": "getPublicMetrics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/reviews",
+      "operationId": "publicReviewShowcase"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/order-requests/{key}",
+      "operationId": "recoverCustomerOrder"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/calendar/sessions",
+      "operationId": "getBoosterSessionAgenda"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/fulfillment/{id}/readiness",
+      "operationId": "getBoosterFulfillmentReadiness"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/fulfillment/{id}/readiness",
+      "operationId": "getAdminFulfillmentReadiness"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/calendar/window-series",
+      "operationId": "publishBoosterAvailabilitySeries"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/staff/{staff}/calendar/window-series",
+      "operationId": "publishAdminAvailabilitySeries"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/quote/preview",
+      "operationId": "previewOrderQuote"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/games",
+      "operationId": "getResaleMarketGames"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/refunds/{id}/history",
+      "operationId": "getCustomerRefundsEvidenceHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/payouts/{id}/history",
+      "operationId": "getCustomerPayoutsEvidenceHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/refunds/{id}/history",
+      "operationId": "getAdminRefundsEvidenceHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/payouts/{id}/history",
+      "operationId": "getAdminPayoutsEvidenceHistory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/reconciliation",
+      "operationId": "inspectFinanceReconciliation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/products",
+      "operationId": "getShopApiV1AdminShopProducts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products",
+      "operationId": "postShopApiV1AdminShopProducts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/products/{id}",
+      "operationId": "getShopApiV1AdminShopProductsId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/draft",
+      "operationId": "postShopApiV1AdminShopProductsIdDraft"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/products/{id}/preview",
+      "operationId": "getShopApiV1AdminShopProductsIdPreview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/products/{id}/releases",
+      "operationId": "getShopApiV1AdminShopProductsIdReleases"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/publish",
+      "operationId": "postShopApiV1AdminShopProductsIdPublish"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/pause",
+      "operationId": "postShopApiV1AdminShopProductsIdPause"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/resume",
+      "operationId": "postShopApiV1AdminShopProductsIdResume"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/archive",
+      "operationId": "postShopApiV1AdminShopProductsIdArchive"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/restore",
+      "operationId": "postShopApiV1AdminShopProductsIdRestore"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/stock",
+      "operationId": "postShopApiV1AdminShopProductsIdStock"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/games/{slug}/shop",
+      "operationId": "getShopApiV1GamesSlugShop"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/games/{slug}/shop/{id}",
+      "operationId": "getShopApiV1GamesSlugShopId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/games/{slug}/shop/{id}/reserve",
+      "operationId": "postShopApiV1GamesSlugShopIdReserve"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/shop",
+      "operationId": "getShopApiV1OrdersIdShop"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/shop/recipient",
+      "operationId": "postShopApiV1OrdersIdShopRecipient"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/shop",
+      "operationId": "getShopApiV1AdminOrdersIdShop"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/recipient",
+      "operationId": "postShopApiV1AdminOrdersIdShopRecipient"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/{action}",
+      "operationId": "postShopApiV1AdminOrdersIdShopAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/news",
+      "operationId": "getArticleApiV1AdminNews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/news",
+      "operationId": "postArticleApiV1AdminNews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/news/{id}",
+      "operationId": "getArticleApiV1AdminNewsId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/news/{id}/draft",
+      "operationId": "postArticleApiV1AdminNewsIdDraft"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/news/{id}/preview",
+      "operationId": "getArticleApiV1AdminNewsIdPreview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/news/{id}/history",
+      "operationId": "getArticleApiV1AdminNewsIdHistory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/news/{id}/publish",
+      "operationId": "postArticleApiV1AdminNewsIdPublish"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/news/{id}/schedule",
+      "operationId": "postArticleApiV1AdminNewsIdSchedule"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/news/{id}/unschedule",
+      "operationId": "postArticleApiV1AdminNewsIdUnschedule"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/news/{id}/unpublish",
+      "operationId": "postArticleApiV1AdminNewsIdUnpublish"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/news/{id}/archive",
+      "operationId": "postArticleApiV1AdminNewsIdArchive"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/news/{id}/restore",
+      "operationId": "postArticleApiV1AdminNewsIdRestore"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/games/{slug}/news",
+      "operationId": "getArticleApiV1GamesSlugNews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/games/{slug}/news/{article}",
+      "operationId": "getArticleApiV1GamesSlugNewsArticle"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/wanted-accounts",
+      "operationId": "getWantedAccountApiV1AdminWantedAccounts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/wanted-accounts",
+      "operationId": "postWantedAccountApiV1AdminWantedAccounts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/wanted-accounts/{id}",
+      "operationId": "postWantedAccountApiV1AdminWantedAccountsId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/wanted-accounts/{id}/move",
+      "operationId": "postWantedAccountApiV1AdminWantedAccountsIdMove"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/wanted-accounts/{id}/delete",
+      "operationId": "postWantedAccountApiV1AdminWantedAccountsIdDelete"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/games/{slug}/wanted-accounts",
+      "operationId": "getWantedAccountApiV1GamesSlugWantedAccounts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/games/{slug}/news-sitemap",
+      "operationId": "getArticleSitemap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/jobs/{id}/attempts",
+      "operationId": "listAdminJobAttempts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/artwork/{id}/bytes",
+      "operationId": "uploadEditorialArtwork"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/artwork/{id}/{variant}",
+      "operationId": "getPublishedArtwork"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/artwork/{id}/{variant}",
+      "operationId": "previewEditorialArtwork"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/staff/invitations",
+      "operationId": "inviteStaff"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/account-agreement-defaults",
+      "operationId": "accountAgreementDefaults"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/payouts/{id}/manual",
+      "operationId": "recordManualSellerPayout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/submissions/{id}/selling-progress",
+      "operationId": "getSellerSellingProgress"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/submissions/{id}/selling-progress",
+      "operationId": "getAdminSellingProgress"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/{id}/forms/{form}",
+      "operationId": "memberChatFormRead"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/{id}/forms/legacy",
+      "operationId": "memberChatFormLegacy"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations/{id}/forms/{form}/reveal",
+      "operationId": "memberChatFormReveal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations/{id}/forms/{form}/reply",
+      "operationId": "memberChatFormReply"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/conversations/{id}/forms/{form}",
+      "operationId": "staffChatFormRead"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/conversations/{id}/forms/legacy",
+      "operationId": "staffChatFormLegacy"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/forms/{form}/reveal",
+      "operationId": "staffChatFormReveal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/conversations/{id}/forms/options",
+      "operationId": "staffChatFormOptions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/forms",
+      "operationId": "staffChatFormCreate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/conversations/{id}/forms/{form}/cancel",
+      "operationId": "staffChatFormCancel"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/suppliers",
+      "operationId": "getSupplierConnections"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/suppliers/{connection}/library",
+      "operationId": "getSupplierLibrary"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/suppliers/{connection}/imports",
+      "operationId": "createSupplierImport"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/suppliers/{connection}/markup",
+      "operationId": "setSupplierMarkup"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/suppliers/{connection}/prices",
+      "operationId": "setSupplierOfferPrice"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/supplier-imports/{id}",
+      "operationId": "getSupplierImport"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/supplier-imports/{id}/cancel",
+      "operationId": "cancelSupplierImport"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/suppliers/nexus-sandbox",
+      "operationId": "receiveNexusSandboxSignal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/suppliers/vendoria-test",
+      "operationId": "receiveVendoriaTestSignal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/suppliers/nexus-production",
+      "operationId": "receiveNexusProductionSignal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/suppliers/vendoria-production",
+      "operationId": "receiveVendoriaProductionSignal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/supplier-listings",
+      "operationId": "prepareSupplierListing"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/suppliers/{connection}/purchasing",
+      "operationId": "setSupplierPurchasing"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/games/{slug}/shop/{id}/quote",
+      "operationId": "quoteSupplierShopProduct"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/games/{slug}/shop/{id}/supplier-reserve",
+      "operationId": "reserveSupplierShopProduct"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/shop/codes",
+      "operationId": "revealSupplierCodes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/{id}/shop/action",
+      "operationId": "readSupplierDeliveryAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/games/{slug}/shop/filters",
+      "operationId": "getShopPublicFilters"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/price-sync",
+      "operationId": "getShopApiV1AdminShopPriceSync"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/price-sync",
+      "operationId": "startShopSupplierSync"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/price-sync/{id}/acknowledge",
+      "operationId": "postShopApiV1AdminShopPriceSyncIdAcknowledge"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/games/{slug}/shop/{id}/price",
+      "operationId": "getShopQuantityPrice"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/discounts",
+      "operationId": "listDiscounts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/discounts",
+      "operationId": "createDiscount"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/discounts/preview",
+      "operationId": "previewDiscount"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/discounts/effective",
+      "operationId": "effectiveDiscount"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/discounts/targets",
+      "operationId": "discountTargets"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/discounts/{id}",
+      "operationId": "getDiscount"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/discounts/{id}/history",
+      "operationId": "discountHistory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/discounts/{id}/save",
+      "operationId": "saveDiscount"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/discounts/{id}/{action}",
+      "operationId": "changeDiscount"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/submissions/{id}/discount",
+      "operationId": "sellerDiscountState"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/submissions/{id}/discount",
+      "operationId": "requestSellerDiscount"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/submissions/{id}/discount/preview",
+      "operationId": "previewSellerDiscount"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/seller-discounts/{id}/{action}",
+      "operationId": "changeSellerDiscount"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/seller-discounts",
+      "operationId": "sellerDiscountQueue"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/seller-discounts/{id}",
+      "operationId": "sellerDiscountDetail"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/seller-discounts/{id}/{action}",
+      "operationId": "decideSellerDiscount"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/shop/supplier",
+      "operationId": "getSupplierOrderStaff"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/supplier/retry",
+      "operationId": "retrySupplierOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/supplier/diagnostics",
+      "operationId": "revealSupplierDiagnostic"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/supplier/check",
+      "operationId": "checkSupplierOrder"
+    }
+  ],
+  "routes": [
+    {
+      "portal": "customer",
+      "pattern": "/",
+      "component": "routes/home.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 8
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/news/sitemap.xml",
+      "component": "routes/news-sitemap.ts",
+      "source": "frontend/app/routes.ts",
+      "line": 9
+    },
+    {
+      "portal": "customer",
+      "pattern": "/accounts",
+      "component": "routes/accounts.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 11
+    },
+    {
+      "portal": "customer",
+      "pattern": "/accounts/:id",
+      "component": "routes/account-product.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 12
+    },
+    {
+      "portal": "customer",
+      "pattern": "/availability/unsubscribe",
+      "component": "routes/availability-unsubscribe.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 13
+    },
+    {
+      "portal": "customer",
+      "pattern": "/terms",
+      "component": "routes/terms.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 14
+    },
+    {
+      "portal": "customer",
+      "pattern": "/policies/:kind",
+      "component": "routes/policy.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 15
+    },
+    {
+      "portal": "customer",
+      "pattern": "/how-it-works",
+      "component": "routes/how-it-works.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 16
+    },
+    {
+      "portal": "customer",
+      "pattern": "/contact",
+      "component": "routes/contact.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 17
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games",
+      "component": "routes/games.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 18
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug",
+      "component": "routes/game.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 20
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/services/:service",
+      "component": "routes/service.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 21
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/packages/:pack",
+      "component": "routes/package.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 22
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/reviews",
+      "component": "routes/game-reviews.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 23
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/news",
+      "component": "routes/game-news.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 24
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/news/:article",
+      "component": "routes/game-article.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 25
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/shop",
+      "component": "routes/game-shop.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 26
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/shop/:id",
+      "component": "routes/game-shop-product.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 27
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/accounts",
+      "component": "routes/game-accounts.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 28
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/accounts/:id",
+      "component": "routes/game-account.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 29
+    },
+    {
+      "portal": "customer",
+      "pattern": "/availability",
+      "component": "routes/availability.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 33
+    },
+    {
+      "portal": "customer",
+      "pattern": "/reviews",
+      "component": "routes/reviews.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 34
+    },
+    {
+      "portal": "customer",
+      "pattern": "/reviews/:id",
+      "component": "routes/review.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 35
+    },
+    {
+      "portal": "customer",
+      "pattern": "/login",
+      "component": "routes/login.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 36
+    },
+    {
+      "portal": "customer",
+      "pattern": "/sell",
+      "component": "routes/submissions.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 37
+    },
+    {
+      "portal": "customer",
+      "pattern": "/sell/new",
+      "component": "routes/submission-new.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 38
+    },
+    {
+      "portal": "customer",
+      "pattern": "/sell/:id",
+      "component": "routes/submission.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 39
+    },
+    {
+      "portal": "customer",
+      "pattern": "/orders",
+      "component": "routes/orders.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 40
+    },
+    {
+      "portal": "customer",
+      "pattern": "/orders/:id",
+      "component": "routes/order.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 41
+    },
+    {
+      "portal": "customer",
+      "pattern": "/favorites",
+      "component": "routes/favorites.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 42
+    },
+    {
+      "portal": "customer",
+      "pattern": "/support",
+      "component": "routes/support.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 43
+    },
+    {
+      "portal": "customer",
+      "pattern": "/support/:id",
+      "component": "routes/conversation.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 44
+    },
+    {
+      "portal": "customer",
+      "pattern": "/notifications",
+      "component": "routes/notifications.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 45
+    },
+    {
+      "portal": "customer",
+      "pattern": "/privacy",
+      "component": "routes/privacy.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 46
+    },
+    {
+      "portal": "customer",
+      "pattern": "/account",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 47
+    },
+    {
+      "portal": "customer",
+      "pattern": "/account/settings",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 48
+    },
+    {
+      "portal": "customer",
+      "pattern": "/account/security",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 49
+    },
+    {
+      "portal": "customer",
+      "pattern": "/account/sessions",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 50
+    },
+    {
+      "portal": "customer",
+      "pattern": "/account/recovery",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 51
+    },
+    {
+      "portal": "customer",
+      "pattern": "/account/preferences",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 52
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/login",
+      "component": "routes/login.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 55
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/account/settings",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 56
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/account/security",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 59
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/account/sessions",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 62
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/account/recovery",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 65
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/account/preferences",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 68
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/support/:id",
+      "component": "routes/conversation-booster.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 71
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/calendar",
+      "component": "routes/booster-calendar.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 72
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/orders",
+      "component": "routes/booster-orders.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 73
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/orders/:id",
+      "component": "routes/booster-order.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 74
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster",
+      "component": "routes/booster-home.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 75
+    },
+    {
+      "portal": "customer",
+      "pattern": "/*",
+      "component": "routes/not-found.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 77
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/login",
+      "component": "../app/routes/login.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 3
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/account/settings",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 4
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/account/security",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 7
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/account/sessions",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 10
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/account/recovery",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 13
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/account/preferences",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 16
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/customers",
+      "component": "../app/routes/customers-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 19
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/media",
+      "component": "../app/routes/media-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 20
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/alerts",
+      "component": "../app/routes/alerts-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 21
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/content",
+      "component": "../app/routes/content-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 22
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/privacy",
+      "component": "../app/routes/privacy-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 23
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/accounts",
+      "component": "../app/routes/accounts-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 24
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/accounts/:id",
+      "component": "../app/routes/account-listing-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 25
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/wanted-accounts",
+      "component": "../app/routes/wanted-accounts-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 26
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/finance",
+      "component": "../app/routes/finance-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 27
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/reports",
+      "component": "../app/routes/reports-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 28
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/jobs",
+      "component": "../app/routes/jobs-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 29
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/reviews",
+      "component": "../app/routes/reviews-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 30
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/reviews/:id",
+      "component": "../app/routes/review-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 31
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/news",
+      "component": "../app/routes/news-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 32
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/news/:id",
+      "component": "../app/routes/news-editor-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 33
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/shop",
+      "component": "../app/routes/shop-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 34
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/shop/orders",
+      "component": "../app/routes/shop-orders-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 35
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/shop/suppliers",
+      "component": "../app/routes/suppliers-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 36
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/shop/:id",
+      "component": "../app/routes/shop-product-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 37
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/catalog",
+      "component": "../app/routes/catalog-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 38
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/coupons",
+      "component": "../app/routes/coupon-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 39
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/discounts",
+      "component": "../app/routes/discounts-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 40
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/discounts/new",
+      "component": "../app/routes/discounts-admin-new.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 41
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/discounts/requests/:id",
+      "component": "../app/routes/discounts-admin-request.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 42
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/discounts/:id",
+      "component": "../app/routes/discounts-admin-record.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 46
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/submissions",
+      "component": "../app/routes/submissions-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 47
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/submissions/:id",
+      "component": "../app/routes/submission-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 48
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/orders",
+      "component": "../app/routes/orders-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 49
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/orders/:id",
+      "component": "../app/routes/order-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 50
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/support",
+      "component": "../app/routes/support-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 51
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/support/:id",
+      "component": "../app/routes/conversation-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 52
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?",
+      "component": "../app/routes/admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 53
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/calendar",
+      "component": "../app/routes/admin-calendar.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 54
+    },
+    {
+      "portal": "admin",
+      "pattern": "/*",
+      "component": "../app/routes/not-found.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 55
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/login",
+      "component": "../app/routes/login.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 5
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/account/settings",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 6
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/account/security",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 9
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/account/sessions",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 12
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/account/recovery",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 15
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/account/preferences",
+      "component": "../app/routes/portal.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 18
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/support/:id",
+      "component": "../app/routes/conversation-booster.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 21
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/calendar",
+      "component": "../app/routes/booster-calendar.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 22
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/orders",
+      "component": "../app/routes/booster-orders.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 23
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/orders/:id",
+      "component": "../app/routes/booster-order.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 24
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?",
+      "component": "../app/routes/booster-home.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 25
+    },
+    {
+      "portal": "booster",
+      "pattern": "/*",
+      "component": "../app/routes/not-found.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 27
+    }
+  ]
+}

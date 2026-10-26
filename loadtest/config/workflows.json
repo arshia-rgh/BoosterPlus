@@ -1,0 +1,2556 @@
+{
+  "shop_purchase": {
+    "pool": "shop_reservable",
+    "steps": [
+      {
+        "id": "reserve",
+        "path": "/api/v1/games/${fixture.game}/shop/${fixture.id}/reserve",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "order_id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "request_key": "$uuid",
+          "release_id": "${fixture.release_id}",
+          "variant": "${fixture.variant}",
+          "quantity": 1,
+          "expected_amount": "${fixture.amount}",
+          "currency": "USD",
+          "recipient": "${fixture.recipient}",
+          "accept_terms": true,
+          "terms_version": "$marker"
+        },
+        "capture": {
+          "order": "order_id"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "readback",
+        "path": "/api/v1/orders/${values.order}/shop",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "order_id",
+            "equals": "${values.order}"
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "account_purchase": {
+    "pool": "account_reservable",
+    "steps": [
+      {
+        "id": "reserve",
+        "path": "/api/v1/accounts/${fixture.id}/reserve",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "order.kind",
+            "equals": "account"
+          }
+        ],
+        "body": {
+          "request_key": "$uuid",
+          "release_id": "${fixture.release_id}",
+          "expected_amount": "${fixture.amount}",
+          "currency": "USD",
+          "terms_version": "$marker",
+          "accept_terms": true
+        },
+        "capture": {
+          "order": "order.id"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "readback",
+        "path": "/api/v1/orders/${values.order}",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "order.id",
+            "equals": "${values.order}"
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "submission": {
+    "pool": "submissions_draft",
+    "steps": [
+      {
+        "id": "edit",
+        "path": "/api/v1/submissions/${fixture.id}/edit",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [],
+        "body": {
+          "version": "${fixture.version}",
+          "title": "Synthetic sale account",
+          "answers": "${fixture.answers}",
+          "ownership_notes": "Synthetic fixture only",
+          "ownership_declared": true
+        },
+        "capture": {
+          "version": "submission.version"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "submit",
+        "path": "/api/v1/submissions/${fixture.id}/submit",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "submission",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "note": "Synthetic submission"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "readback",
+        "path": "/api/v1/submissions/${fixture.id}",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "submission.id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "forms": {
+    "pool": "chat_forms_open",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/conversations/${fixture.conversation_id}/forms/${fixture.form_id}",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "reply",
+        "path": "/api/v1/conversations/${fixture.conversation_id}/forms/${fixture.form_id}/reply",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${fixture.version}",
+          "request_key": "$uuid",
+          "answers": "${fixture.answers}"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "readback",
+        "path": "/api/v1/conversations/${fixture.conversation_id}/forms/${fixture.form_id}",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "answered"
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "availability": {
+    "pool": null,
+    "steps": [
+      {
+        "id": "subscribe",
+        "path": "/api/v1/availability",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "active"
+          }
+        ],
+        "body": {
+          "slug": "${catalog.games.0.slug}",
+          "package": "${catalog.games.0.packages.0.key}",
+          "variant": "${catalog.games.0.packages.0.variant}",
+          "consent_version": "availability-v1",
+          "accept": true
+        },
+        "capture": {
+          "id": "id",
+          "version": "version"
+        }
+      },
+      {
+        "id": "unsubscribe",
+        "path": "/api/v1/availability/${values.id}",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "unsubscribed"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "active": false,
+          "consent_version": "availability-v1",
+          "accept": false
+        }
+      }
+    ]
+  },
+  "reviews": {
+    "pool": "completed",
+    "steps": [
+      {
+        "id": "write",
+        "path": "/api/v1/orders/${fixture.id}/review",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "review.id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "request_key": "$uuid",
+          "version": 0,
+          "policy_release_id": "${fixture.policy_release_id}",
+          "rating": 5,
+          "body": "Synthetic review only.",
+          "answers": {},
+          "accept_policy": true
+        },
+        "capture": {
+          "id": "review.id"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "readback",
+        "path": "/api/v1/orders/${fixture.id}/review",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "review.review.id",
+            "equals": "${values.id}"
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "privacy": {
+    "pool": "privacy_customers",
+    "steps": [
+      {
+        "id": "request",
+        "path": "/api/v1/privacy/requests",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "requested"
+          }
+        ],
+        "body": {
+          "policy_id": "${catalog.privacy_policy.id}",
+          "accept": true
+        },
+        "capture": {
+          "id": "id",
+          "version": "version"
+        },
+        "recent": true,
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "cancel",
+        "path": "/api/v1/privacy/requests/${values.id}",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "cancelled"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "action": "cancel",
+          "reason": "Synthetic request finished",
+          "policy_id": "${catalog.privacy_policy.id}"
+        },
+        "recent": true,
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "discounts": {
+    "pool": "submissions_published",
+    "steps": [
+      {
+        "id": "preview",
+        "path": "/api/v1/submissions/${fixture.id}/discount/preview",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "preview_hash",
+            "exists": true
+          }
+        ],
+        "body": {
+          "percent": 5
+        },
+        "capture": {
+          "hash": "preview_hash"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "request",
+        "path": "/api/v1/submissions/${fixture.id}/discount",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "request_key": "$uuid",
+          "percent": 5,
+          "preview_hash": "${values.hash}",
+          "consent": true
+        },
+        "email": "${fixture.customer}",
+        "capture": {
+          "id": "id",
+          "version": "version"
+        }
+      },
+      {
+        "id": "approve",
+        "path": "/api/v1/admin/seller-discounts/${values.id}/approve",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [
+          {
+            "path": "state",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "note": "Synthetic consent verified"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "remove",
+        "path": "/api/v1/seller-discounts/${values.id}/remove",
+        "method": "POST",
+        "portal": "customer",
+        "role": "customer",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "removed"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "recent": true,
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "fulfillment": {
+    "pool": "paid_unassigned",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/orders/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "order.id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "capture": {
+          "order_version": "order.version"
+        }
+      },
+      {
+        "id": "assign",
+        "path": "/api/v1/admin/fulfillment/${fixture.fulfillment_id}/assign",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "assigned_id",
+            "equals": "${fixture.booster_id}"
+          }
+        ],
+        "body": {
+          "version": 0,
+          "order_version": "${values.order_version}",
+          "assigned_id": "${fixture.booster_id}",
+          "reason": "Synthetic assignment"
+        }
+      }
+    ]
+  },
+  "seller_resale": {
+    "pool": "submissions_offered",
+    "steps": [
+      {
+        "id": "offers",
+        "path": "/api/v1/submissions/${fixture.id}/offers",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "offers",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "accept",
+        "path": "/api/v1/seller-offers/${fixture.offer_id}/accept",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${fixture.offer_version}",
+          "accept": true,
+          "note": "Synthetic acceptance"
+        },
+        "recent": true,
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "readback",
+        "path": "/api/v1/submissions/${fixture.id}/selling-progress",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "offer_state",
+            "equals": "accepted"
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "catalog_admin": {
+    "pool": "catalog_drafts",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "capture": {
+          "version": "revision"
+        }
+      },
+      {
+        "id": "save",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/save",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "body": {
+          "revision": "${values.version}",
+          "configuration": "${fixture.definition}"
+        },
+        "capture": {
+          "version": "revision"
+        },
+        "recent": true
+      },
+      {
+        "id": "preview",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/preview",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "draft.configuration",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "validate_saved_preview",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/validate-preview",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "body": {
+          "release_id": "$string:values.version",
+          "service": "boost",
+          "answers": {
+            "mode": "solo"
+          },
+          "stage": "estimate"
+        },
+        "assert": [
+          {
+            "path": "answers",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "estimate_saved_preview",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/estimate-preview",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "body": {
+          "release_id": "$string:values.version",
+          "service": "boost",
+          "answers": {
+            "mode": "solo"
+          }
+        },
+        "assert": [
+          {
+            "path": "release_id",
+            "equals": "$string:values.version"
+          }
+        ]
+      },
+      {
+        "id": "publish",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/publish",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "revision": "${values.version}",
+          "configuration": "${fixture.definition}"
+        },
+        "recent": true,
+        "publication": true,
+        "capture": {
+          "version": "revision"
+        }
+      },
+      {
+        "id": "pause",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/pause",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "revision": "${values.version}",
+          "configuration": "${fixture.definition}"
+        },
+        "capture": {
+          "version": "revision"
+        },
+        "recent": true
+      },
+      {
+        "id": "resume",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/resume",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "revision": "${values.version}",
+          "configuration": "${fixture.definition}"
+        },
+        "capture": {
+          "version": "revision"
+        },
+        "recent": true,
+        "publication": true
+      },
+      {
+        "id": "archive",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/archive",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "revision": "${values.version}",
+          "configuration": "${fixture.definition}"
+        },
+        "capture": {
+          "version": "revision"
+        },
+        "recent": true
+      },
+      {
+        "id": "restore",
+        "path": "/api/v1/admin/catalog/games/${fixture.id}/restore",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "revision": "${values.version}",
+          "configuration": "${fixture.definition}"
+        },
+        "capture": {
+          "version": "revision"
+        },
+        "recent": true,
+        "publication": true
+      },
+      {
+        "id": "new_disposable",
+        "path": "/api/v1/admin/catalog/games",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "body": {
+          "slug": "lt-${values.disposable_slug}",
+          "configuration": "${fixture.definition}"
+        },
+        "capture": {
+          "disposable": "id",
+          "disposable_revision": "revision"
+        },
+        "recent": true,
+        "expect": [201]
+      },
+      {
+        "id": "delete_disposable",
+        "path": "/api/v1/admin/catalog/games/${values.disposable}/delete",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "body": {
+          "revision": "${values.disposable_revision}",
+          "configuration": "${fixture.definition}"
+        },
+        "recent": true,
+        "expect": [204],
+        "parse": false
+      }
+    ]
+  },
+  "shop_admin": {
+    "pool": "shop_drafts",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/shop/products/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "capture": {
+          "version": "version"
+        }
+      },
+      {
+        "id": "save",
+        "path": "/api/v1/admin/shop/products/${fixture.id}/draft",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "body": {
+          "version": "${values.version}",
+          "definition": "${fixture.definition}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "preview",
+        "path": "/api/v1/admin/shop/products/${fixture.id}/preview",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "draft.draft",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "publish",
+        "path": "/api/v1/admin/shop/products/${fixture.id}/publish",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "recent": true,
+        "publication": true,
+        "capture": {
+          "version": "version"
+        }
+      },
+      {
+        "id": "pause",
+        "path": "/api/v1/admin/shop/products/${fixture.id}/pause",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "resume",
+        "path": "/api/v1/admin/shop/products/${fixture.id}/resume",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true,
+        "publication": true
+      },
+      {
+        "id": "archive",
+        "path": "/api/v1/admin/shop/products/${fixture.id}/archive",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "restore",
+        "path": "/api/v1/admin/shop/products/${fixture.id}/restore",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true,
+        "publication": true
+      }
+    ]
+  },
+  "wanted_admin": {
+    "pool": null,
+    "steps": [
+      {
+        "id": "create",
+        "path": "/api/v1/admin/wanted-accounts",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "visible",
+            "equals": true
+          }
+        ],
+        "body": {
+          "request_key": "$uuid",
+          "game_id": "${catalog.games.0.id}",
+          "title": "Synthetic wanted account",
+          "description": "Isolated data only",
+          "visible": true
+        },
+        "capture": {
+          "id": "id",
+          "version": "version"
+        },
+        "recent": true,
+        "publication": true
+      },
+      {
+        "id": "edit",
+        "path": "/api/v1/admin/wanted-accounts/${values.id}",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "visible",
+            "equals": false
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "title": "Synthetic wanted account updated",
+          "description": "Isolated test only",
+          "visible": false
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "move_up",
+        "path": "/api/v1/admin/wanted-accounts/${values.id}/move",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "recent": true,
+        "body": {
+          "version": "${values.version}",
+          "direction": "up"
+        }
+      },
+      {
+        "id": "reload",
+        "path": "/api/v1/admin/wanted-accounts?game=${catalog.games.0.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin"
+      },
+      {
+        "id": "delete",
+        "path": "/api/v1/admin/wanted-accounts/${values.id}/delete",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "body": {
+          "version": "$increment:values.version"
+        },
+        "recent": true
+      }
+    ]
+  },
+  "privacy_admin": {
+    "pool": "privacy_requested",
+    "steps": [
+      {
+        "id": "queue",
+        "path": "/api/v1/admin/privacy/requests",
+        "method": "GET",
+        "role": "owner",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "requests",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "hold",
+        "path": "/api/v1/admin/privacy/requests/${fixture.id}",
+        "method": "POST",
+        "role": "owner",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "manual_hold",
+            "equals": true
+          }
+        ],
+        "body": {
+          "version": "${fixture.version}",
+          "action": "hold",
+          "reason": "Synthetic review hold",
+          "policy_id": "${catalog.privacy_policy.id}"
+        },
+        "recent": true
+      }
+    ]
+  },
+  "discount_admin": {
+    "pool": null,
+    "steps": [
+      {
+        "id": "create",
+        "path": "/api/v1/admin/discounts",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "status",
+            "equals": "draft"
+          }
+        ],
+        "body": {
+          "request_key": "$uuid",
+          "definition": {
+            "name": "Synthetic discount",
+            "percent": 5,
+            "scope": "category",
+            "category": "shop",
+            "games": ["${catalog.games.0.id}"],
+            "starts_at": "$future"
+          },
+          "activate": false
+        },
+        "capture": {
+          "id": "id",
+          "version": "version",
+          "definition": "definition"
+        },
+        "recent": true
+      },
+      {
+        "id": "readback",
+        "path": "/api/v1/admin/discounts/${values.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${values.id}"
+          }
+        ]
+      },
+      {
+        "id": "history",
+        "path": "/api/v1/admin/discounts/${values.id}/history",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "revisions",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "save",
+        "path": "/api/v1/admin/discounts/${values.id}/save",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [],
+        "body": {
+          "version": "${values.version}",
+          "definition": "${values.definition}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "preview_activate",
+        "path": "/api/v1/admin/discounts/preview",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [],
+        "body": {
+          "definition": "${values.definition}",
+          "discount_id": "${values.id}",
+          "version": "${values.version}"
+        },
+        "capture": {
+          "hash": "preview_hash"
+        },
+        "recent": true
+      },
+      {
+        "id": "activate",
+        "path": "/api/v1/admin/discounts/${values.id}/activate",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [
+          {
+            "path": "status",
+            "equals": "active"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "preview_hash": "${values.hash}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "pause",
+        "path": "/api/v1/admin/discounts/${values.id}/pause",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [
+          {
+            "path": "status",
+            "equals": "paused"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "preview_resume",
+        "path": "/api/v1/admin/discounts/preview",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [],
+        "body": {
+          "definition": "${values.definition}",
+          "discount_id": "${values.id}",
+          "version": "${values.version}"
+        },
+        "capture": {
+          "hash": "preview_hash"
+        },
+        "recent": true
+      },
+      {
+        "id": "resume",
+        "path": "/api/v1/admin/discounts/${values.id}/resume",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [
+          {
+            "path": "status",
+            "equals": "active"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "preview_hash": "${values.hash}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "end",
+        "path": "/api/v1/admin/discounts/${values.id}/end",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [
+          {
+            "path": "status",
+            "equals": "ended"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "archive",
+        "path": "/api/v1/admin/discounts/${values.id}/archive",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [
+          {
+            "path": "status",
+            "equals": "archived"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      }
+    ]
+  },
+  "booster_work": {
+    "pool": "assigned",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/booster/fulfillment/${fixture.fulfillment_id}",
+        "method": "GET",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [],
+        "capture": {
+          "version": "version",
+          "order_version": "order_version"
+        },
+        "email": "${fixture.booster}"
+      },
+      {
+        "id": "start",
+        "path": "/api/v1/booster/fulfillment/${fixture.fulfillment_id}/start",
+        "method": "POST",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "in_progress"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "order_version": "${values.order_version}",
+          "note": "Synthetic start",
+          "progress": 0,
+          "estimated_start": null,
+          "estimated_finish": null
+        },
+        "recent": true,
+        "email": "${fixture.booster}",
+        "capture": {
+          "version": "version",
+          "order_version": "order_version"
+        }
+      },
+      {
+        "id": "readiness",
+        "path": "/api/v1/booster/fulfillment/${fixture.fulfillment_id}/readiness",
+        "method": "GET",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [
+          {
+            "path": "ready",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.booster}"
+      },
+      {
+        "id": "progress",
+        "path": "/api/v1/booster/fulfillment/${fixture.fulfillment_id}/progress",
+        "method": "POST",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [
+          {
+            "path": "state",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "order_version": "${values.order_version}",
+          "note": "Synthetic progress",
+          "progress": 50,
+          "estimated_start": null,
+          "estimated_finish": null
+        },
+        "capture": {
+          "version": "version",
+          "order_version": "order_version"
+        },
+        "email": "${fixture.booster}"
+      },
+      {
+        "id": "hold",
+        "path": "/api/v1/booster/fulfillment/${fixture.fulfillment_id}/hold",
+        "method": "POST",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [
+          {
+            "path": "state",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "order_version": "${values.order_version}",
+          "note": "Synthetic hold",
+          "progress": 50,
+          "estimated_start": null,
+          "estimated_finish": null
+        },
+        "capture": {
+          "version": "version",
+          "order_version": "order_version"
+        },
+        "email": "${fixture.booster}"
+      },
+      {
+        "id": "resume",
+        "path": "/api/v1/booster/fulfillment/${fixture.fulfillment_id}/resume",
+        "method": "POST",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [
+          {
+            "path": "state",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "order_version": "${values.order_version}",
+          "note": "Synthetic resume",
+          "progress": 50,
+          "estimated_start": null,
+          "estimated_finish": null
+        },
+        "capture": {
+          "version": "version",
+          "order_version": "order_version"
+        },
+        "email": "${fixture.booster}",
+        "publication": true
+      },
+      {
+        "id": "submit_completion",
+        "path": "/api/v1/booster/fulfillment/${fixture.fulfillment_id}/submit_completion",
+        "method": "POST",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [
+          {
+            "path": "state",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "order_version": "${values.order_version}",
+          "note": "Synthetic submit_completion",
+          "progress": 99,
+          "estimated_start": null,
+          "estimated_finish": null
+        },
+        "capture": {
+          "version": "version",
+          "order_version": "order_version"
+        },
+        "email": "${fixture.booster}"
+      },
+      {
+        "id": "approve",
+        "path": "/api/v1/admin/fulfillment/${fixture.fulfillment_id}/approve_completion",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "completed"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "order_version": "${values.order_version}",
+          "note": "Synthetic approval",
+          "progress": 99,
+          "estimated_start": null,
+          "estimated_finish": null
+        },
+        "recent": true
+      }
+    ]
+  },
+  "booster_calendar": {
+    "pool": null,
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/booster/calendar",
+        "method": "GET",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [
+          {
+            "path": "profile",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "agenda",
+        "path": "/api/v1/booster/calendar/sessions",
+        "method": "GET",
+        "role": "booster",
+        "portal": "booster",
+        "assert": [
+          {
+            "path": "items",
+            "exists": true
+          }
+        ]
+      }
+    ]
+  },
+  "news_admin": {
+    "pool": "news_drafts",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/news/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "capture": {
+          "version": "version"
+        }
+      },
+      {
+        "id": "save",
+        "path": "/api/v1/admin/news/${fixture.id}/draft",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "body": {
+          "version": "${values.version}",
+          "definition": "${fixture.definition}"
+        },
+        "capture": {
+          "version": "version",
+          "revision": "revision_id"
+        },
+        "recent": true
+      },
+      {
+        "id": "preview",
+        "path": "/api/v1/admin/news/${fixture.id}/preview",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "definition",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "schedule",
+        "path": "/api/v1/admin/news/${fixture.id}/schedule",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "scheduled"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "revision_id": "${values.revision}",
+          "at": "$future"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true,
+        "publication": true
+      },
+      {
+        "id": "unschedule",
+        "path": "/api/v1/admin/news/${fixture.id}/unschedule",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "publish",
+        "path": "/api/v1/admin/news/${fixture.id}/publish",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "state",
+            "equals": "published"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "revision_id": "${values.revision}"
+        },
+        "recent": true,
+        "publication": true,
+        "capture": {
+          "version": "version"
+        }
+      },
+      {
+        "id": "public",
+        "path": "/api/v1/games/${fixture.game}/news/${fixture.slug}",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "unpublish",
+        "path": "/api/v1/admin/news/${fixture.id}/unpublish",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "archive",
+        "path": "/api/v1/admin/news/${fixture.id}/archive",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true
+      },
+      {
+        "id": "restore",
+        "path": "/api/v1/admin/news/${fixture.id}/restore",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "capture": {
+          "version": "version"
+        },
+        "recent": true,
+        "publication": true
+      }
+    ]
+  },
+  "booking": {
+    "pool": "bookable",
+    "steps": [
+      {
+        "id": "slots",
+        "path": "/api/v1/fulfillment/${fixture.fulfillment_id}/slots",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "items",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "reserve",
+        "path": "/api/v1/fulfillment/${fixture.fulfillment_id}/bookings",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "order_id",
+            "equals": "${fixture.id}"
+          }
+        ],
+        "body": "${fixture.booking_input}",
+        "capture": {
+          "id": "id",
+          "version": "version"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "readback",
+        "path": "/api/v1/fulfillment/${fixture.fulfillment_id}/bookings",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "items",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "support_admin": {
+    "pool": "conversations_open",
+    "steps": [
+      {
+        "id": "staff_identity",
+        "path": "/api/v1/me",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "capture": {
+          "staff_id": "id"
+        }
+      },
+      {
+        "id": "read",
+        "path": "/api/v1/admin/conversations/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "capture": {
+          "version": "version"
+        }
+      },
+      {
+        "id": "assign",
+        "path": "/api/v1/admin/conversations/${fixture.id}/assign",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "capture": {
+          "version": "version"
+        },
+        "assert": [
+          {
+            "path": "assigned_to",
+            "equals": "${values.staff_id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "state": "",
+          "assigned_to": "${values.staff_id}",
+          "order_id": ""
+        }
+      },
+      {
+        "id": "wait",
+        "path": "/api/v1/admin/conversations/${fixture.id}/state",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "capture": {
+          "version": "version"
+        },
+        "assert": [
+          {
+            "path": "state",
+            "equals": "waiting"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "state": "waiting",
+          "assigned_to": "",
+          "order_id": ""
+        }
+      },
+      {
+        "id": "link",
+        "path": "/api/v1/admin/conversations/${fixture.id}/link",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "capture": {
+          "version": "version"
+        },
+        "assert": [
+          {
+            "path": "linked_order_id",
+            "equals": "${fixture.linked_order_id}"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "state": "",
+          "assigned_to": "",
+          "order_id": "${fixture.linked_order_id}"
+        }
+      },
+      {
+        "id": "create_order_thread",
+        "path": "/api/v1/admin/conversations",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "order_id",
+            "equals": "${fixture.linked_order_id}"
+          }
+        ],
+        "body": {
+          "request_key": "$uuid",
+          "kind": "order",
+          "order_id": "${fixture.linked_order_id}",
+          "subject": "Synthetic order support",
+          "slug": ""
+        }
+      },
+      {
+        "id": "reply",
+        "path": "/api/v1/admin/conversations/${fixture.id}/messages",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "request_key": "$uuid",
+          "body": "Synthetic staff response.",
+          "visibility": "public",
+          "attachments": []
+        },
+        "capture": {
+          "message": "id"
+        }
+      },
+      {
+        "id": "customer_read",
+        "path": "/api/v1/conversations/${fixture.id}/messages",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "messages",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "cases": {
+    "pool": "case_eligible",
+    "steps": [
+      {
+        "id": "request",
+        "path": "/api/v1/orders/${fixture.id}/cases",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ],
+        "body": "${fixture.case_input}",
+        "capture": {
+          "id": "id",
+          "version": "version"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "staff_read",
+        "path": "/api/v1/admin/cases/${values.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "case",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "customer_read",
+        "path": "/api/v1/cases/${values.id}",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "case",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "account_delivery": {
+    "pool": "account_delivery",
+    "steps": [
+      {
+        "id": "delivery",
+        "path": "/api/v1/account-orders/${fixture.account_order_id}/delivery",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "state",
+            "exists": true
+          }
+        ],
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "reveal",
+        "path": "/api/v1/account-orders/${fixture.account_order_id}/secret/reveal",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "value",
+            "exists": true
+          }
+        ],
+        "body": {},
+        "recent": true,
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "accept",
+        "path": "/api/v1/account-orders/${fixture.account_order_id}/delivery/acknowledge",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "state",
+            "exists": true
+          }
+        ],
+        "body": "${fixture.accept_input}",
+        "recent": true,
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "supplier_admin": {
+    "pool": null,
+    "steps": [
+      {
+        "id": "library",
+        "path": "/api/v1/admin/shop/suppliers/${catalog.supplier_connection}/library",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "items",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "connections",
+        "method": "GET",
+        "path": "/api/v1/admin/shop/suppliers",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "items",
+            "exists": true
+          }
+        ]
+      }
+    ]
+  },
+  "content_admin": {
+    "pool": null,
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/site/notifications",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "capture": {
+          "version": "version"
+        }
+      },
+      {
+        "id": "history",
+        "path": "/api/v1/admin/site/notifications/history",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "releases",
+            "exists": true
+          }
+        ]
+      }
+    ]
+  },
+  "customer_admin": {
+    "pool": "staff_customers",
+    "steps": [
+      {
+        "id": "detail",
+        "path": "/api/v1/admin/users/${fixture.user_id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "id",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "sessions",
+        "path": "/api/v1/admin/users/${fixture.user_id}/sessions",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "sessions",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "audit",
+        "path": "/api/v1/admin/audit",
+        "method": "GET",
+        "role": "owner",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "audits",
+            "exists": true
+          }
+        ]
+      }
+    ]
+  },
+  "order_quote": {
+    "pool": "awaiting_quote",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/orders/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "capture": {
+          "version": "order.version"
+        }
+      },
+      {
+        "id": "clarify",
+        "path": "/api/v1/admin/orders/${fixture.id}/clarify",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "order.state",
+            "equals": "needs_information"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "quote_id": "",
+          "accept_terms": false,
+          "terms_version": "$marker",
+          "message": "Synthetic order lifecycle"
+        },
+        "capture": {
+          "version": "order.version"
+        },
+        "recent": true
+      },
+      {
+        "id": "revise",
+        "path": "/api/v1/orders/${fixture.id}/revise",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [],
+        "body": {
+          "version": "${values.version}",
+          "answers": "${catalog.games.0.estimates.0.answers}",
+          "coupon_code": ""
+        },
+        "capture": {
+          "version": "order.version"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "validate",
+        "path": "/api/v1/orders/${fixture.id}/validate",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "issues",
+            "exists": true
+          }
+        ],
+        "body": {
+          "release_id": "${catalog.games.0.release_id}",
+          "service": "${catalog.games.0.estimates.0.service}",
+          "stage": "order",
+          "answers": "${catalog.games.0.estimates.0.answers}"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "preview",
+        "path": "/api/v1/admin/orders/${fixture.id}/quote/preview",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [],
+        "body": {
+          "version": "${values.version}",
+          "amount_minor": "2000",
+          "currency": "USD",
+          "scope": "Synthetic scope",
+          "reason": "Synthetic quote",
+          "lines": [],
+          "delivery_min_hours": 1,
+          "delivery_max_hours": 24,
+          "expires_at": "$future"
+        },
+        "capture": {
+          "hash": "preview_hash"
+        },
+        "recent": true
+      },
+      {
+        "id": "quote",
+        "path": "/api/v1/admin/orders/${fixture.id}/quote",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "order.state",
+            "equals": "quoted"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "amount_minor": "2000",
+          "currency": "USD",
+          "scope": "Synthetic scope",
+          "reason": "Synthetic quote",
+          "lines": [],
+          "delivery_min_hours": 1,
+          "delivery_max_hours": 24,
+          "expires_at": "$future",
+          "preview_hash": "${values.hash}"
+        },
+        "capture": {
+          "version": "order.version",
+          "quote": "quote.id"
+        },
+        "recent": true
+      },
+      {
+        "id": "accept",
+        "path": "/api/v1/orders/${fixture.id}/accept",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "order.state",
+            "equals": "awaiting_payment"
+          },
+          {
+            "path": "contract.id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "quote_id": "${values.quote}",
+          "accept_terms": true,
+          "terms_version": "$marker",
+          "message": "Synthetic order lifecycle"
+        },
+        "capture": {
+          "version": "order.version"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "cancel",
+        "path": "/api/v1/orders/${fixture.id}/cancel",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "order.state",
+            "equals": "cancelled"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "quote_id": "",
+          "accept_terms": false,
+          "terms_version": "$marker",
+          "message": "Synthetic order lifecycle"
+        },
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "order_decline": {
+    "pool": "quoted",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/orders/${fixture.id}",
+        "method": "GET",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [],
+        "capture": {
+          "version": "order.version",
+          "quote": "quote.id"
+        },
+        "email": "${fixture.customer}"
+      },
+      {
+        "id": "decline",
+        "path": "/api/v1/orders/${fixture.id}/decline",
+        "method": "POST",
+        "role": "customer",
+        "portal": "customer",
+        "assert": [
+          {
+            "path": "order.state",
+            "exists": true
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "quote_id": "${values.quote}",
+          "accept_terms": false,
+          "terms_version": "$marker",
+          "message": "Synthetic order lifecycle"
+        },
+        "email": "${fixture.customer}"
+      }
+    ]
+  },
+  "price_alert": {
+    "pool": "price_sync_alerts",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/shop/products/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "price_review.attention",
+            "equals": "open"
+          }
+        ],
+        "capture": {
+          "version": "price_review.version"
+        }
+      },
+      {
+        "id": "acknowledge",
+        "path": "/api/v1/admin/shop/price-sync/${fixture.id}/acknowledge",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "attention",
+            "equals": "acknowledged"
+          }
+        ],
+        "body": {
+          "version": "${values.version}"
+        },
+        "recent": true
+      }
+    ]
+  },
+  "coupon": {
+    "pool": null,
+    "steps": [
+      {
+        "id": "create",
+        "path": "/api/v1/admin/catalog/coupons",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [],
+        "body": {
+          "version": 0,
+          "definition": {
+            "code": "${values.coupon_code}",
+            "name": "Synthetic coupon",
+            "kind": "percentage",
+            "value": "5",
+            "currency": "USD",
+            "starts_at": "$past",
+            "ends_at": "$future",
+            "minimum_subtotal": "0",
+            "maximum_discount": "",
+            "enabled": true,
+            "global_limit": 100,
+            "customer_limit": 1,
+            "games": ["${catalog.games.0.slug}"],
+            "services": [],
+            "packages": [],
+            "categories": ["boosting"]
+          }
+        },
+        "capture": {
+          "id": "id",
+          "version": "version"
+        },
+        "recent": true,
+        "expect": [201]
+      },
+      {
+        "id": "check",
+        "path": "/api/v1/catalog/games/${catalog.games.0.slug}/discount",
+        "method": "POST",
+        "portal": "customer",
+        "role": "customer",
+        "assert": [
+          {
+            "path": "discount",
+            "exists": true
+          }
+        ],
+        "body": {
+          "release_id": "${catalog.games.0.release_id}",
+          "service": "${catalog.games.0.estimates.0.service}",
+          "package": "${catalog.games.0.packages.0.key}",
+          "variant": "${catalog.games.0.packages.0.variant}",
+          "code": "${values.coupon_code}",
+          "answers": "${catalog.games.0.estimates.0.answers}"
+        }
+      },
+      {
+        "id": "history",
+        "path": "/api/v1/admin/catalog/coupons/${values.id}/history",
+        "method": "GET",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [
+          {
+            "path": "coupons",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "id": "disable",
+        "path": "/api/v1/admin/catalog/coupons/${values.id}/save",
+        "method": "POST",
+        "portal": "admin",
+        "role": "admin",
+        "assert": [
+          {
+            "path": "definition.enabled",
+            "equals": false
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "definition": {
+            "code": "${values.coupon_code}",
+            "name": "Synthetic coupon",
+            "kind": "percentage",
+            "value": "5",
+            "currency": "USD",
+            "starts_at": "$past",
+            "ends_at": "$future",
+            "minimum_subtotal": "0",
+            "maximum_discount": "",
+            "enabled": false,
+            "global_limit": 100,
+            "customer_limit": 1,
+            "games": ["${catalog.games.0.slug}"],
+            "services": [],
+            "packages": [],
+            "categories": ["boosting"]
+          }
+        },
+        "recent": true
+      }
+    ]
+  },
+  "order_reject_admin": {
+    "pool": "staff_reject_orders",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/orders/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "capture": {
+          "version": "order.version"
+        }
+      },
+      {
+        "id": "reject",
+        "path": "/api/v1/admin/orders/${fixture.id}/reject",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "recent": true,
+        "assert": [
+          {
+            "path": "order.state",
+            "equals": "rejected"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "quote_id": "",
+          "accept_terms": false,
+          "terms_version": "$marker",
+          "message": "Synthetic isolated staff lifecycle."
+        }
+      },
+      {
+        "id": "verify",
+        "path": "/api/v1/admin/orders/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "order.state",
+            "equals": "rejected"
+          }
+        ]
+      }
+    ]
+  },
+  "order_cancel_admin": {
+    "pool": "staff_cancel_orders",
+    "steps": [
+      {
+        "id": "read",
+        "path": "/api/v1/admin/orders/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "capture": {
+          "version": "order.version"
+        }
+      },
+      {
+        "id": "cancel",
+        "path": "/api/v1/admin/orders/${fixture.id}/cancel",
+        "method": "POST",
+        "role": "admin",
+        "portal": "admin",
+        "recent": true,
+        "assert": [
+          {
+            "path": "order.state",
+            "equals": "cancelled"
+          }
+        ],
+        "body": {
+          "version": "${values.version}",
+          "quote_id": "",
+          "accept_terms": false,
+          "terms_version": "$marker",
+          "message": "Synthetic isolated staff lifecycle."
+        }
+      },
+      {
+        "id": "verify",
+        "path": "/api/v1/admin/orders/${fixture.id}",
+        "method": "GET",
+        "role": "admin",
+        "portal": "admin",
+        "assert": [
+          {
+            "path": "order.state",
+            "equals": "cancelled"
+          }
+        ]
+      }
+    ]
+  },
+  "report_admin": {
+    "pool": "report_orders",
+    "steps": [
+      {
+        "id": "preview",
+        "path": "/api/v1/admin/reports/preview",
+        "method": "POST",
+        "role": "owner",
+        "portal": "admin",
+        "capture": {
+          "digest": "digest",
+          "query": "query"
+        },
+        "assert": [
+          {
+            "path": "count",
+            "equals": 1
+          }
+        ],
+        "body": {
+          "kind": "orders",
+          "from": "2000-01-01T00:00:00Z",
+          "to": "$future",
+          "state": "",
+          "search": "${fixture.id}",
+          "after": ""
+        }
+      },
+      {
+        "id": "export",
+        "path": "/api/v1/admin/reports/export",
+        "method": "POST",
+        "role": "owner",
+        "portal": "admin",
+        "recent": true,
+        "assert": [
+          {
+            "path": "report.digest",
+            "equals": "${values.digest}"
+          },
+          {
+            "path": "audit_id",
+            "exists": true
+          }
+        ],
+        "body": {
+          "query": "${values.query}",
+          "digest": "${values.digest}",
+          "reason": "Synthetic isolated single-order report."
+        }
+      }
+    ]
+  }
+}

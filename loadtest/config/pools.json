@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "policy": "Every required pool is planned before provisioning, bound to one isolated marker and workload hash, and consumed at most once. Missing, exhausted or incomplete pools fail the run; never skip. Payment pools hold unpaid contracts and create fresh invoices during measurement.",
+  "authoritative_sources": {
+    "mixed_recipes": "config/workflows.json",
+    "special_and_core_allocations": "config/plan.mjs",
+    "lifecycle_flows": "config/lifecycle.json",
+    "factories": "seed/fixtures.mjs",
+    "lifecycle_factories": "seed/lifecycle-fixtures.mjs"
+  },
+  "runtime": {
+    "node_catalog": "private data/catalog.json",
+    "k6_manifest": "private data/k6-catalog.json",
+    "pool_file": "private data/pools/<name>.json",
+    "integrity": "Exact marker/version, planned count and SHA-256; owner-only canonical files."
+  }
+}

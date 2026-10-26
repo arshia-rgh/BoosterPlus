@@ -1,0 +1,418 @@
+{
+  "note": "Initial engineering budgets, not measured promises. Tune after first isolated baseline. Tiny smoke checks correctness; p95/p99 require >=100/1000 observations.",
+  "api": {
+    "p95_ms": 750,
+    "p99_ms": 1500
+  },
+  "page": {
+    "p95_ms": 1500,
+    "p99_ms": 3000
+  },
+  "write": {
+    "p95_ms": 1500,
+    "p99_ms": 3000
+  },
+  "media": {
+    "p95_ms": 5000,
+    "p99_ms": 15000
+  },
+  "stream": {
+    "p95_ms": 10000,
+    "p99_ms": 12000
+  },
+  "error_rate": 0.01,
+  "flow_error_rate": 0.01,
+  "min_requests_p95": 100,
+  "min_requests_p99": 1000,
+  "end_to_end_ms": {
+    "checkout": 30000,
+    "payment": 60000,
+    "media": 120000,
+    "supplier": 120000,
+    "worker": 180000,
+    "signin": 60000
+  },
+  "phase_slos": ["steady", "recovery", "stress_1", "stress_2", "stress_3", "pre", "spike"],
+  "throughput_completion_ratio": 0.99,
+  "per_flow": {
+    "public": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "game": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "shop": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "accounts": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "news": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "estimate": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "signin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "google": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "order_custom": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "order_package": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "shop_purchase": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "account_purchase": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "checkout": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "payment": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "conversation": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "media": {
+      "p95_ms": 5000,
+      "p99_ms": 15000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "submission": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "customer_workspace": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "forms": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "availability": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "reviews": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "privacy": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "discounts": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "fulfillment": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "seller_resale": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "supplier_purchase": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "payment_signals": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "booking": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "cases": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "account_delivery": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "admin_workspace": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "catalog_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "shop_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "wanted_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "finance": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "privacy_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "discount_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "worker": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "news_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "support_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "supplier_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "supplier_retry": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "content_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "customer_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "readiness": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "booster_workspace": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "booster_work": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "booster_calendar": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "order_quote": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "order_decline": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "price_alert": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "coupon": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "report_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01
+    },
+    "order_reject_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01
+    },
+    "order_cancel_admin": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01
+    }
+  }
+}

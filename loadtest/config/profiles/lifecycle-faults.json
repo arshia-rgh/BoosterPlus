@@ -1,0 +1,17 @@
+{
+  "name": "lifecycle-faults",
+  "kind": "lifecycle",
+  "description": "Bounded recovery of genuinely failed isolated scanner and SMTP jobs; correctness only.",
+  "timeline": [
+    {
+      "name": "functional",
+      "duration": "20m",
+      "target": 1
+    }
+  ],
+  "preAllocatedVUs": 1,
+  "maxVUs": 1,
+  "staffVUs": 0,
+  "gracefulStop": "0s",
+  "maxDuration": "20m"
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "implementation": "k6/flows/faults.js",
+  "fixtures": "seed/fault-fixtures.mjs",
+  "profiles": { "lifecycle-faults": ["lifecycle_faults"] },
+  "requirements": {
+    "lifecycle-faults": "Dedicated single-use isolated epoch only, no other producers. LT_ALLOW_ISOLATED_FAULTS must equal the exact environment marker in both seed and measurement. Capture the local Docker namespace first; supply private LT_NAMESPACE_INVENTORY and LT_FAULT_JOURNAL plus explicit local LT_DOCKER_ENDPOINT. Exactly one scanner and one mailpit Compose service must carry org.playora.loadtest.fault-target=scanner|mailpit, both normal isolation labels, and real healthy Docker health checks. The actual scanner and SMTP sink are stopped only while preparing real exhausted jobs, then restarted and required healthy before seed returns. Keep workers running; do not alter retry policy, clocks, job rows or scanner verdicts. Mailpit must use persistent storage and no external SMTP relay. Pre-existing media/activity jobs must drain first. Preparation has a ten-minute real exhaustion deadline and bounded 150 operation requests; recovery has a 100 operation cap, preserving the actual 300/hour admin bucket. Interrupted preparation is recovered with seed/fault-restore.mjs EXACT_MARKER using the same private paths and endpoint. The journal retains restore_failed until all captured targets are healthy. Measurement uses normal auth, MFA, CSRF and retry APIs; no container control occurs in k6. Fresh fixtures must be measured within 20 hours and before each media intent's actual 24-hour expiry."
+  },
+  "flows": {
+    "lifecycle_faults": {
+      "pool": "lifecycle_faults",
+      "extra_identities": 0,
+      "outcomes": [
+        "Three valid unbound image scans exhaust five real worker attempts during the isolated scanner outage",
+        "A real unread customer activity notice exhausts five SMTP worker attempts during the isolated Mailpit outage",
+        "Customer media retry, staff media retry and staff job retry each advance one generation and produce a real ready image",
+        "Staff notification retry reaches the real Mailpit sink, keeps the original notice, and leaves the failed-delivery queue",
+        "All original failed-attempt timestamps/outcomes remain unchanged; each restored dependency completes one new attempt",
+        "Retrying completed work conflicts and appends no further attempts"
+      ],
+      "operations": [
+        "GET /api/v1/admin/jobs",
+        "GET /api/v1/admin/jobs/{id}/attempts",
+        "POST /api/v1/admin/jobs/{id}/retry",
+        "GET /api/v1/media/{id}",
+        "POST /api/v1/media/{id}/retry",
+        "GET /api/v1/admin/media/{id}",
+        "POST /api/v1/admin/media/{id}/retry",
+        "GET /api/v1/admin/notifications/deliveries",
+        "POST /api/v1/admin/notifications/deliveries/{id}/retry",
+        "GET /api/v1/me/notifications"
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "resilience",
+  "description": "Operator-selected synthetic workload; rates are journey starts per second, not predicted launch traffic.",
+  "timeline": [
+    {
+      "name": "steady",
+      "duration": "5m",
+      "target": 2
+    },
+    {
+      "name": "fault",
+      "duration": "2m",
+      "target": 2
+    },
+    {
+      "name": "recovery",
+      "duration": "5m",
+      "target": 2
+    }
+  ],
+  "preAllocatedVUs": 1,
+  "maxVUs": 1,
+  "staffVUs": 0,
+  "gracefulStop": "3m",
+  "maxDuration": null,
+  "knobs": {
+    "poll": "1s",
+    "deadline": "120s",
+    "hold": "5s",
+    "raceWidth": 8
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$comment": "Production is reachable ONLY by the anonymous GET/HEAD smoke tier, at most 1 request per second, and only with LT_PRODUCTION_SMOKE=get-head-only:<today's UTC date>. No load profile, no sign-in, no writes, no stubs.",
+  "kind": "production",
+  "mode": "smoke-readonly",
+  "origins": {
+    "customer": "https://playoragames.com",
+    "admin": "https://admin.playoragames.com",
+    "booster": "https://pro.playoragames.com"
+  },
+  "published_game": "mlbb",
+  "allowed_profiles": ["smoke-readonly"]
+}

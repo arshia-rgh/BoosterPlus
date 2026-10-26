@@ -1,0 +1,17 @@
+{
+  "name": "lifecycle-suppliers",
+  "kind": "lifecycle",
+  "description": "One sequential pass of explicitly selected synthetic business actions; correctness only.",
+  "timeline": [
+    {
+      "name": "functional",
+      "duration": "30m",
+      "target": 1
+    }
+  ],
+  "preAllocatedVUs": 1,
+  "maxVUs": 1,
+  "staffVUs": 0,
+  "gracefulStop": "0s",
+  "maxDuration": "30m"
+}

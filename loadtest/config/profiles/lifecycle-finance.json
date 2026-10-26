@@ -1,0 +1,11 @@
+{
+  "name": "lifecycle-finance",
+  "kind": "lifecycle",
+  "description": "Explicit stub-only refund and seller payout lifecycle; requires LT_ALLOW_STUB_PAYOUTS=1 and isolated automatic outgoing.",
+  "timeline": [{ "name": "functional", "duration": "15m", "target": 1 }],
+  "preAllocatedVUs": 1,
+  "maxVUs": 1,
+  "staffVUs": 0,
+  "gracefulStop": "0s",
+  "maxDuration": "15m"
+}

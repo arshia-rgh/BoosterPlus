@@ -1,0 +1,11 @@
+{
+  "name": "lifecycle-erasure",
+  "kind": "lifecycle",
+  "description": "Owner-only journaled erasure of a dormant synthetic subject after real retention eligibility, with separate erasure opt-in.",
+  "timeline": [{ "name": "functional", "duration": "5m", "target": 1 }],
+  "preAllocatedVUs": 1,
+  "maxVUs": 1,
+  "staffVUs": 0,
+  "gracefulStop": "0s",
+  "maxDuration": "5m"
+}

@@ -1,0 +1,37 @@
+{
+  "name": "soak",
+  "description": "Operator-selected synthetic workload; rates are journey starts per second, not predicted launch traffic.",
+  "timeline": [
+    {
+      "name": "warmup",
+      "duration": "5m",
+      "target": 5
+    },
+    {
+      "name": "steady",
+      "duration": "8h",
+      "target": 5
+    },
+    {
+      "name": "recovery_ramp",
+      "duration": "1m",
+      "target": 1
+    },
+    {
+      "name": "recovery",
+      "duration": "10m",
+      "target": 1
+    }
+  ],
+  "preAllocatedVUs": 40,
+  "maxVUs": 400,
+  "staffVUs": 2,
+  "gracefulStop": "3m",
+  "maxDuration": null,
+  "knobs": {
+    "poll": "1s",
+    "deadline": "120s",
+    "hold": "5s",
+    "raceWidth": 8
+  }
+}

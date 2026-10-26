@@ -1,0 +1,558 @@
+{
+  "version": 1,
+  "implementation": "k6/flows/lifecycle.js",
+  "fixtures": "seed/lifecycle-fixtures.mjs",
+  "execution": "Explicit supplemental profiles only; each flow consumes one dedicated matching pool entry. No execution occurred while authoring.",
+  "profiles": {
+    "lifecycle": [
+      "lifecycle_identity",
+      "lifecycle_controls",
+      "lifecycle_preferences",
+      "lifecycle_reviews",
+      "lifecycle_calendar",
+      "lifecycle_booking",
+      "lifecycle_cases",
+      "lifecycle_privacy",
+      "lifecycle_media",
+      "lifecycle_alerts"
+    ],
+    "lifecycle-finance": ["lifecycle_refund", "lifecycle_payout"],
+    "lifecycle-manual": ["lifecycle_manual_payout"],
+    "lifecycle-aged": ["lifecycle_booking_aged", "lifecycle_case_aged"],
+    "lifecycle-erasure": ["lifecycle_privacy_aged"],
+    "lifecycle-extended": [
+      "extended_fulfillment",
+      "extended_submissions",
+      "extended_manual_shop",
+      "extended_supplier_access",
+      "extended_chat_forms",
+      "extended_admin_case"
+    ],
+    "lifecycle-suppliers": ["lifecycle_supplier_admin", "lifecycle_content_admin"],
+    "lifecycle-faults": ["lifecycle_faults"]
+  },
+  "requirements": {
+    "all": "Isolated marked namespace, synthetic identities, normal MFA/CSRF, deny external provider egress, local OIDC/NOWPayments/supplier stubs, Mailpit, real scanner and workers. All changed identities and fixtures are disposable.",
+    "lifecycle": "LT_ALLOW_ISOLATED_PUBLICATION=1 for synthetic review publication; seed availability worker delivers a real signed unsubscribe link to Mailpit after newly published synthetic inventory.",
+    "lifecycle-finance": "LT_ALLOW_STUB_PAYOUTS=1 in runner and provider stub, application automatic outgoing enabled against the isolated provider only; no production financial account or credentials.",
+    "lifecycle-manual": "LT_ALLOW_STUB_PAYOUTS=1 and LT_ALLOW_ISOLATED_MANUAL_RECORDS=1; application automatic outgoing disabled. Records explicitly synthetic evidence and asserts no provider attempt.",
+    "lifecycle-aged": "Preserve the isolated namespace until catalog pools' eligible_at passes (booking end approximately 50 hours; appeal window 48 hours). Refresh synthetic staff sessions normally; do not alter application clocks or database timestamps.",
+    "lifecycle-erasure": "LT_ALLOW_ISOLATED_ERASURE=1 plus actual application privacy journal/deletion configuration. Retain dedicated dormant subject until eligible_at (currently at least 30 days of audit retention). Never refresh/sign in this subject. Owner-only execution performs fresh retention review before erasure. No clock bypass. Ordinary fixture freshness rules must explicitly permit this aged profile while still requiring current source/environment provenance and live staff authentication.",
+    "lifecycle-extended": "LT_ISOLATED_EXCLUSIVE_WORKERS=1: prepare pending supplier fixture only with no concurrent purchases or other runners. Ordinary quote/payment rules remain enabled; synthetic secret records expire normally.",
+    "lifecycle-suppliers": "LT_ISOLATED_EXCLUSIVE_WORKERS=1; no other seed, purchase, worker experiment or load runner may share this namespace during the temporary bounded supplier catalog delay.",
+    "lifecycle-faults": "Dedicated single-use isolated epoch only, no other producers. LT_ALLOW_ISOLATED_FAULTS must equal the exact environment marker in both seed and measurement. Capture the local Docker namespace first; supply private LT_NAMESPACE_INVENTORY and LT_FAULT_JOURNAL plus explicit local LT_DOCKER_ENDPOINT. Exactly one scanner and one mailpit Compose service must carry org.playora.loadtest.fault-target=scanner|mailpit, both normal isolation labels, and real healthy Docker health checks. The actual scanner and SMTP sink are stopped only while preparing real exhausted jobs, then restarted and required healthy before seed returns. Keep workers running; do not alter retry policy, clocks, job rows or scanner verdicts. Mailpit must use persistent storage and no external SMTP relay. Pre-existing media/activity jobs must drain first. Preparation has a ten-minute real exhaustion deadline and bounded 150 operation requests; recovery has a 100 operation cap, preserving the actual 300/hour admin bucket. Interrupted preparation is recovered with seed/fault-restore.mjs EXACT_MARKER using the same private paths and endpoint. The journal retains restore_failed until all captured targets are healthy. Measurement uses normal auth, MFA, CSRF and retry APIs; no container control occurs in k6. Fresh fixtures must be measured within 20 hours and before each media intent's actual 24-hour expiry."
+  },
+  "flows": {
+    "lifecycle_identity": {
+      "pool": "lifecycle_identity",
+      "extra_identities": 4,
+      "outcomes": [
+        "MFA enrollment and rotated cookies",
+        "single-use and replaced recovery codes rejected",
+        "MFA disable/session revoke/Google unlink invalidate sessions",
+        "verified email change persists",
+        "mailbox recovery grants no access until independent owner approval; reject and approve branches"
+      ],
+      "operations": [
+        "POST /api/v1/auth/portals/{portal}/mfa/enroll",
+        "POST /api/v1/auth/portals/{portal}/mfa/verify",
+        "POST /api/v1/auth/portals/{portal}/mfa/recovery-codes",
+        "POST /api/v1/auth/portals/{portal}/mfa/disable",
+        "GET /api/v1/auth/portals/{portal}/session",
+        "GET /api/v1/me",
+        "GET /api/v1/me/sessions",
+        "POST /api/v1/auth/portals/{portal}/sessions/revoke",
+        "POST /api/v1/me/google/unlink",
+        "POST /api/v1/auth/portals/{portal}/email/request",
+        "POST /api/v1/auth/portals/{portal}/email/verify",
+        "GET /api/v1/admin/recoveries",
+        "POST /api/v1/admin/recoveries/{id}/resolve",
+        "GET /api/v1/admin/users/{id}",
+        "GET /api/v1/admin/users/{id}/sessions"
+      ]
+    },
+    "lifecycle_controls": {
+      "pool": "lifecycle_controls",
+      "extra_identities": 1,
+      "outcomes": [
+        "revoked staff sessions absent",
+        "administrator-to-owner-to-administrator grant persists without changing actor",
+        "suspension and restoration persist",
+        "durable targeted security audit"
+      ],
+      "operations": [
+        "POST /api/v1/admin/users/{id}/sessions/revoke",
+        "GET /api/v1/admin/users/{id}/sessions",
+        "GET /api/v1/admin/users/{id}",
+        "POST /api/v1/admin/users/{id}/role",
+        "POST /api/v1/admin/users/{id}/suspension",
+        "GET /api/v1/admin/audit"
+      ]
+    },
+    "lifecycle_preferences": {
+      "pool": "lifecycle_preferences",
+      "extra_identities": 0,
+      "outcomes": [
+        "profile preferences persist",
+        "all four favorite kinds save/list/remove",
+        "real staff-reply notification read flag persists"
+      ],
+      "operations": [
+        "POST /api/v1/me/profile",
+        "GET /api/v1/me",
+        "POST /api/v1/me/favorites",
+        "GET /api/v1/me/favorites",
+        "POST /api/v1/me/favorites/{id}/remove",
+        "POST /api/v1/me/notifications/{id}/read",
+        "GET /api/v1/me/notifications"
+      ]
+    },
+    "lifecycle_reviews": {
+      "pool": "lifecycle_reviews",
+      "extra_identities": 1,
+      "outcomes": [
+        "verified purchase review",
+        "publish/respond/hide/reject/republish",
+        "customer withdrawal",
+        "immutable revision history"
+      ],
+      "operations": [
+        "POST /api/v1/orders/{id}/review",
+        "GET /api/v1/orders/{id}/review",
+        "POST /api/v1/orders/{id}/review/withdraw",
+        "GET /api/v1/reviews/{id}/history",
+        "GET /api/v1/admin/reviews/{id}",
+        "POST /api/v1/admin/reviews/{id}/publish",
+        "POST /api/v1/admin/reviews/{id}/hide",
+        "POST /api/v1/admin/reviews/{id}/reject",
+        "POST /api/v1/admin/reviews/{id}/respond"
+      ]
+    },
+    "lifecycle_calendar": {
+      "pool": "lifecycle_calendar",
+      "extra_identities": 1,
+      "outcomes": [
+        "both staff audiences update profile",
+        "single and recurring windows persist",
+        "all created windows removed with version checks"
+      ],
+      "operations": [
+        "GET /api/v1/booster/calendar",
+        "POST /api/v1/booster/calendar",
+        "POST /api/v1/booster/calendar/windows",
+        "POST /api/v1/booster/calendar/window-series",
+        "POST /api/v1/booster/calendar/windows/{window}/remove",
+        "GET /api/v1/admin/staff/{staff}/calendar",
+        "POST /api/v1/admin/staff/{staff}/calendar",
+        "POST /api/v1/admin/staff/{staff}/calendar/windows",
+        "POST /api/v1/admin/staff/{staff}/calendar/window-series",
+        "POST /api/v1/admin/staff/{staff}/calendar/windows/{window}/remove"
+      ]
+    },
+    "lifecycle_booking": {
+      "pool": "lifecycle_booking",
+      "extra_identities": 1,
+      "outcomes": [
+        "customer proposals",
+        "booster and administrator confirmations",
+        "all three audiences cancel and read back durable history"
+      ],
+      "operations": [
+        "GET /api/v1/fulfillment/{id}",
+        "POST /api/v1/fulfillment/{id}/bookings",
+        "GET /api/v1/fulfillment/{id}/bookings",
+        "GET /api/v1/booster/fulfillment/{id}/bookings",
+        "GET /api/v1/admin/fulfillment/{id}/bookings",
+        "POST /api/v1/booster/fulfillment/{id}/bookings/{booking}/confirm",
+        "POST /api/v1/admin/fulfillment/{id}/bookings/{booking}/confirm",
+        "POST /api/v1/fulfillment/{id}/bookings/{booking}/cancel",
+        "POST /api/v1/booster/fulfillment/{id}/bookings/{booking}/cancel",
+        "POST /api/v1/admin/fulfillment/{id}/bookings/{booking}/cancel"
+      ]
+    },
+    "lifecycle_cases": {
+      "pool": "lifecycle_cases",
+      "extra_identities": 1,
+      "outcomes": [
+        "customer and staff reply",
+        "staff decide",
+        "customer appeal",
+        "new staff decision and customer acceptance",
+        "closed case retains event history"
+      ],
+      "operations": [
+        "GET /api/v1/cases/{id}",
+        "POST /api/v1/cases/{id}/{action}",
+        "POST /api/v1/admin/cases/{id}/{action}"
+      ]
+    },
+    "lifecycle_privacy": {
+      "pool": "lifecycle_privacy",
+      "extra_identities": 0,
+      "outcomes": [
+        "all 22 supported export sections return bounded audited output",
+        "request/hold/release/review",
+        "real retention remains in force",
+        "customer cancellation persists"
+      ],
+      "operations": [
+        "POST /api/v1/privacy/export",
+        "POST /api/v1/privacy/requests",
+        "POST /api/v1/admin/privacy/requests/{id}",
+        "POST /api/v1/privacy/requests/{id}",
+        "GET /api/v1/privacy/requests"
+      ]
+    },
+    "lifecycle_media": {
+      "pool": "lifecycle_media",
+      "extra_identities": 0,
+      "outcomes": [
+        "bound scanned evidence rejects deletion",
+        "customer and staff discard unbound intents",
+        "deleted media returns not found"
+      ],
+      "operations": [
+        "POST /api/v1/media/{id}/remove",
+        "GET /api/v1/media/{id}",
+        "POST /api/v1/admin/media/{id}/remove",
+        "GET /api/v1/admin/media/{id}"
+      ]
+    },
+    "lifecycle_alerts": {
+      "pool": "lifecycle_alerts",
+      "extra_identities": 0,
+      "outcomes": [
+        "real worker signed link inspected and consumed",
+        "replay is no longer current",
+        "customer reconsents",
+        "staff suppression persists"
+      ],
+      "operations": [
+        "POST /api/v1/availability-link/inspect",
+        "POST /api/v1/availability-link/confirm",
+        "GET /api/v1/availability",
+        "POST /api/v1/availability/{id}",
+        "POST /api/v1/admin/availability/{id}/suppress"
+      ]
+    },
+    "lifecycle_refund": {
+      "pool": "lifecycle_refund",
+      "extra_identities": 1,
+      "outcomes": [
+        "receipt-backed proposal and cancellation",
+        "replacement proposal",
+        "recipient consent and owner approval",
+        "stub verification and reconciliation",
+        "one provider attempt; exact amount/recipient confirmed in both histories"
+      ],
+      "operations": [
+        "POST /api/v1/admin/cases/{id}/refunds",
+        "POST /api/v1/admin/refunds/{id}/cancel",
+        "GET /api/v1/admin/cases/{id}",
+        "POST /api/v1/admin/cases/{id}/{action}",
+        "POST /api/v1/refunds/{id}/recipient",
+        "POST /api/v1/admin/refunds/{id}/approve",
+        "POST /api/v1/admin/refunds/{id}/verify",
+        "POST /api/v1/admin/finance/outgoing/reconcile",
+        "GET /api/v1/orders/{id}/refunds",
+        "GET /api/v1/admin/orders/{id}/refunds",
+        "GET /api/v1/refunds/{id}/history",
+        "GET /api/v1/admin/refunds/{id}/history"
+      ]
+    },
+    "lifecycle_payout": {
+      "pool": "lifecycle_payout",
+      "extra_identities": 0,
+      "outcomes": [
+        "real accepted buy-first obligation",
+        "recipient consent, owner approval, stub verification/reconciliation",
+        "exact transfer and one provider attempt confirmed in seller history"
+      ],
+      "operations": [
+        "GET /api/v1/submissions/{id}/payouts",
+        "GET /api/v1/admin/submissions/{id}/payouts",
+        "POST /api/v1/payouts/{id}/recipient",
+        "POST /api/v1/admin/payouts/{id}/approve",
+        "POST /api/v1/admin/payouts/{id}/verify",
+        "POST /api/v1/admin/finance/outgoing/reconcile",
+        "GET /api/v1/payouts/{id}/history",
+        "GET /api/v1/admin/payouts/{id}/history"
+      ]
+    },
+    "lifecycle_manual_payout": {
+      "pool": "lifecycle_manual_payout",
+      "extra_identities": 0,
+      "outcomes": [
+        "manual eligibility requires disabled outgoing",
+        "synthetic receipt persists",
+        "same-key replay returns same receipt",
+        "no provider attempt"
+      ],
+      "operations": [
+        "GET /api/v1/submissions/{id}/payouts",
+        "GET /api/v1/admin/submissions/{id}/payouts",
+        "POST /api/v1/payouts/{id}/recipient",
+        "POST /api/v1/admin/payouts/{id}/manual",
+        "GET /api/v1/admin/payouts/{id}/history"
+      ]
+    },
+    "lifecycle_booking_aged": {
+      "pool": "lifecycle_booking_aged",
+      "extra_identities": 4,
+      "outcomes": [
+        "fail closed before actual end time",
+        "both staff audiences record attended and no-show",
+        "durable history reflects each final state"
+      ],
+      "operations": [
+        "GET /api/v1/admin/fulfillment/{id}/bookings",
+        "GET /api/v1/booster/fulfillment/{id}/bookings",
+        "POST /api/v1/admin/fulfillment/{id}/bookings/{booking}/attended",
+        "POST /api/v1/admin/fulfillment/{id}/bookings/{booking}/no_show",
+        "POST /api/v1/booster/fulfillment/{id}/bookings/{booking}/attended",
+        "POST /api/v1/booster/fulfillment/{id}/bookings/{booking}/no_show"
+      ]
+    },
+    "lifecycle_case_aged": {
+      "pool": "lifecycle_case_aged",
+      "extra_identities": 1,
+      "outcomes": ["actual appeal period expires", "owner finalization closes case durably"],
+      "operations": ["GET /api/v1/admin/cases/{id}", "POST /api/v1/admin/cases/{id}/{action}"]
+    },
+    "lifecycle_privacy_aged": {
+      "pool": "lifecycle_privacy_aged",
+      "extra_identities": 0,
+      "outcomes": [
+        "actual retention eligibility required",
+        "fresh owner-only retention review",
+        "journaled erasure and finalization",
+        "account anonymized and all sessions absent"
+      ],
+      "operations": [
+        "GET /api/v1/admin/privacy/requests",
+        "POST /api/v1/admin/privacy/requests/{id}",
+        "GET /api/v1/admin/users/{id}",
+        "GET /api/v1/admin/users/{id}/sessions"
+      ]
+    },
+    "extended_fulfillment": {
+      "function": "extendedFulfillment",
+      "extra_identities": 1,
+      "outcomes": [
+        "sharing removal revokes booster access and restoration restores it",
+        "current queued-work forecast previews and applies",
+        "admin and assigned booster reveal only synthetic access",
+        "admin start/hold/resume/progress/submit/return and manual estimate persist",
+        "customer revocation deletes protected access"
+      ],
+      "operations": [
+        "GET /api/v1/admin/fulfillment/{id}",
+        "POST /api/v1/admin/fulfillment/{id}/conversation",
+        "GET /api/v1/admin/conversations/{id}",
+        "POST /api/v1/admin/conversations/{id}/sharing",
+        "GET /api/v1/conversations/{id}",
+        "POST /api/v1/admin/fulfillment/{id}/forecast/preview",
+        "POST /api/v1/admin/fulfillment/{id}/forecast/apply",
+        "POST /api/v1/admin/fulfillment/{id}/secret/reveal",
+        "POST /api/v1/booster/fulfillment/{id}/secret/reveal",
+        "POST /api/v1/admin/fulfillment/{id}/start",
+        "POST /api/v1/admin/fulfillment/{id}/hold",
+        "POST /api/v1/admin/fulfillment/{id}/resume",
+        "POST /api/v1/admin/fulfillment/{id}/progress",
+        "POST /api/v1/admin/fulfillment/{id}/submit_completion",
+        "POST /api/v1/admin/fulfillment/{id}/return_completion",
+        "POST /api/v1/admin/fulfillment/{id}/estimate",
+        "GET /api/v1/fulfillment/{id}/secret",
+        "POST /api/v1/fulfillment/{id}/secret/revoke"
+      ],
+      "pool": "extended_fulfillment",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      },
+      "implementation": "k6/flows/extended-lifecycle.js",
+      "fixtures": "seed/extended-fixtures.mjs"
+    },
+    "extended_submissions": {
+      "function": "extendedSubmissions",
+      "extra_identities": 0,
+      "outcomes": [
+        "pre-agreement withdrawal",
+        "clarification then seller resubmission and staff rejection",
+        "accepted synthetic seller agreement permits protected staff access"
+      ],
+      "operations": [
+        "GET /api/v1/submissions/{id}",
+        "POST /api/v1/submissions/{id}/withdraw",
+        "GET /api/v1/admin/submissions/{id}",
+        "POST /api/v1/admin/submissions/{id}/clarify",
+        "POST /api/v1/submissions/{id}/submit",
+        "POST /api/v1/admin/submissions/{id}/reject",
+        "POST /api/v1/admin/seller-offers/{id}/secret/reveal"
+      ],
+      "pool": "extended_submissions",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      },
+      "implementation": "k6/flows/extended-lifecycle.js",
+      "fixtures": "seed/extended-fixtures.mjs"
+    },
+    "extended_manual_shop": {
+      "function": "extendedManualShop",
+      "extra_identities": 1,
+      "outcomes": [
+        "customer recipient access",
+        "dedicated administrator claims paid work; owner takeover changes assignee",
+        "current owner recipient access",
+        "hold/resume and proof-backed submit/return/resubmit/approval",
+        "customer sees actual completed delivery"
+      ],
+      "operations": [
+        "POST /api/v1/orders/{id}/shop/recipient",
+        "GET /api/v1/admin/orders/{id}/shop",
+        "POST /api/v1/admin/orders/{id}/shop/{action}",
+        "POST /api/v1/admin/orders/{id}/shop/recipient",
+        "POST /api/v1/admin/conversations/{id}/messages",
+        "GET /api/v1/orders/{id}/shop"
+      ],
+      "action_values": ["claim", "take_over", "hold", "resume", "submit", "return", "approve"],
+      "pool": "extended_manual_shop",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      },
+      "implementation": "k6/flows/extended-lifecycle.js",
+      "fixtures": "seed/extended-fixtures.mjs"
+    },
+    "extended_supplier_access": {
+      "function": "extendedSupplierAccess",
+      "extra_identities": 0,
+      "required_extras": {
+        "LT_ISOLATED_EXCLUSIVE_WORKERS": "1"
+      },
+      "outcomes": [
+        "real paid cdkey delivery reveals non-redeemable synthetic code",
+        "pending ID delivery returns authoritative kind=none without resend"
+      ],
+      "operations": [
+        "GET /api/v1/orders/{id}/shop",
+        "POST /api/v1/orders/{id}/shop/codes",
+        "POST /api/v1/orders/{id}/shop/action"
+      ],
+      "boundary": "The pending ID product intentionally has no external login/verification action. Provider-specific Roblox verification/join URLs are not fabricated or followed.",
+      "pool": "extended_supplier_access",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      },
+      "implementation": "k6/flows/extended-lifecycle.js",
+      "fixtures": "seed/extended-fixtures.mjs"
+    },
+    "extended_chat_forms": {
+      "function": "extendedChatForms",
+      "extra_identities": 0,
+      "outcomes": [
+        "encrypted synthetic answer absent from ordinary projection",
+        "customer and staff audited protected reveal",
+        "cancellation removes live secret and later reveal conflicts"
+      ],
+      "operations": [
+        "GET /api/v1/conversations/{id}/forms/{form}",
+        "POST /api/v1/conversations/{id}/forms/{form}/reply",
+        "POST /api/v1/conversations/{id}/forms/{form}/reveal",
+        "POST /api/v1/admin/conversations/{id}/forms/{form}/reveal",
+        "GET /api/v1/admin/conversations/{id}/forms/{form}",
+        "POST /api/v1/admin/conversations/{id}/forms/{form}/cancel"
+      ],
+      "pool": "extended_chat_forms",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      },
+      "implementation": "k6/flows/extended-lifecycle.js",
+      "fixtures": "seed/extended-fixtures.mjs"
+    },
+    "extended_admin_case": {
+      "function": "extendedAdminCase",
+      "extra_identities": 1,
+      "outcomes": [
+        "staff opens case through normal paid-order policy",
+        "case persists in both audiences and places active work on hold"
+      ],
+      "operations": [
+        "POST /api/v1/admin/orders/{id}/cases",
+        "GET /api/v1/admin/orders/{id}/cases",
+        "GET /api/v1/orders/{id}",
+        "GET /api/v1/cases/{id}"
+      ],
+      "pool": "extended_admin_case",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      },
+      "implementation": "k6/flows/extended-lifecycle.js",
+      "fixtures": "seed/extended-fixtures.mjs"
+    },
+    "lifecycle_supplier_admin": {
+      "pool": "lifecycle_supplier_admin",
+      "function": "supplierAdminLifecycle",
+      "implementation": "k6/flows/supplier-admin.js",
+      "extra_identities": 0,
+      "outcomes": [
+        "versioned markup change and restoration",
+        "active import cancellation fenced before provider response",
+        "temporary catalog delay removed in finally"
+      ],
+      "operations": [
+        "GET /api/v1/admin/shop/suppliers",
+        "POST /api/v1/admin/shop/suppliers/{connection}/markup",
+        "POST /api/v1/admin/shop/suppliers/{connection}/imports",
+        "POST /api/v1/admin/shop/supplier-imports/{id}/cancel",
+        "GET /api/v1/admin/shop/supplier-imports/{id}"
+      ]
+    },
+    "lifecycle_faults": {
+      "pool": "lifecycle_faults",
+      "extra_identities": 0,
+      "outcomes": [
+        "Three valid unbound image scans exhaust five real worker attempts during the isolated scanner outage",
+        "A real unread customer activity notice exhausts five SMTP worker attempts during the isolated Mailpit outage",
+        "Customer media retry, staff media retry and staff job retry each advance one generation and produce a real ready image",
+        "Staff notification retry reaches the real Mailpit sink, keeps the original notice, and leaves the failed-delivery queue",
+        "All original failed-attempt timestamps/outcomes remain unchanged; each restored dependency completes one new attempt",
+        "Retrying completed work conflicts and appends no further attempts"
+      ],
+      "operations": [
+        "GET /api/v1/admin/jobs",
+        "GET /api/v1/admin/jobs/{id}/attempts",
+        "POST /api/v1/admin/jobs/{id}/retry",
+        "GET /api/v1/media/{id}",
+        "POST /api/v1/media/{id}/retry",
+        "GET /api/v1/admin/media/{id}",
+        "POST /api/v1/admin/media/{id}/retry",
+        "GET /api/v1/admin/notifications/deliveries",
+        "POST /api/v1/admin/notifications/deliveries/{id}/retry",
+        "GET /api/v1/me/notifications"
+      ],
+      "implementation": "k6/flows/faults.js",
+      "fixtures": "seed/fault-fixtures.mjs",
+      "function": "operationalFaultRecovery"
+    },
+    "lifecycle_content_admin": {
+      "pool": "lifecycle_content_admin",
+      "function": "contentAdminLifecycle",
+      "implementation": "k6/flows/supplier-admin.js",
+      "extra_identities": 0,
+      "outcomes": [
+        "singleton draft saved against current version and read back",
+        "draft save preserves immutable published history"
+      ],
+      "operations": [
+        "GET /api/v1/admin/site/{kind}",
+        "POST /api/v1/admin/site/{kind}",
+        "GET /api/v1/admin/site/{kind}/history"
+      ]
+    }
+  }
+}

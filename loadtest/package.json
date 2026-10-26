@@ -1,0 +1,29 @@
+{
+  "name": "playora-loadtest",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "PLAYORA load, stress, spike, soak, breakpoint, scalability, race and post-deploy smoke suite. Never run against production except the GET/HEAD-only smoke tier.",
+  "engines": {
+    "node": ">=24.21.0"
+  },
+  "scripts": {
+    "check": "node validate/check.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.k6.json",
+    "inventory": "node validate/inventory.mjs",
+    "plan": "node bin/lt plan",
+    "load": "node bin/lt run",
+    "seed": "node bin/lt seed",
+    "smoke": "node bin/lt smoke"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.63.0",
+    "@types/k6": "2.3.0",
+    "@types/node": "24.19.2",
+    "prettier": "3.9.6",
+    "typescript": "5.9.3"
+  }
+}

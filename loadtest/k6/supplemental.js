@@ -1,0 +1,98 @@
+import { sleep } from "k6";
+import { withGuard, setupFingerprint } from "./lib/guard.js";
+import { CFG } from "./lib/config.js";
+import { setPoolOrdinal, poolMember, catalog } from "./lib/data.js";
+import { api } from "./lib/http.js";
+import { anonymous, refreshAnonymousCsrf } from "./lib/session.js";
+import { authenticated, request, poll, requireValue as must } from "./flows/engine.js";
+import { nowpayments } from "./lib/stubs.js";
+import { priceSync, reconcilePayment } from "./flows/extended.js";
+import { currentPhase } from "./lib/phases.js";
+import { flowStarted, flowIterations, flowFailures } from "./lib/metrics.js";
+export const options = withGuard({
+  scenarios: { supplemental: { executor: "shared-iterations", vus: 1, iterations: 1, maxDuration: "15m" } },
+  thresholds: { checks: ["rate==1"], lt_flow_failed: ["rate==0"], lt_flow_iterations: ["count>0"] },
+});
+export const setup = setupFingerprint;
+export default function () {
+  setPoolOrdinal(0);
+  const tags = { flow: CFG.profile, phase: currentPhase() };
+  flowStarted.add(1, tags);
+  let failed = false;
+  try {
+    if (CFG.profile === "worker-drain") {
+      reconcilePayment();
+      priceSync();
+    } else if (CFG.profile === "rate-limits") {
+      const p = poolMember("rate_limit", "rate_limits");
+      anonymous("customer");
+      let throttled = 0;
+      const body = { email: p.email, purpose: "login", accept_terms: true, terms_version: __ENV.LT_ENV_MARKER };
+      for (let i = 0; i < 2; i++) {
+        const r = api.post("/api/v1/auth/portals/customer/email/request", body, {
+          flow: "rate_limits",
+          step: "burst",
+          name: "/api/v1/auth/portals/{portal}/email/request",
+          expect: [202, 429],
+        });
+        must(r.ok, "rate limit response classified");
+        if (r.res.status === 429) {
+          throttled++;
+          must(Boolean(r.res.headers["Retry-After"]), "rate limit retry advice present");
+        }
+      }
+      must(throttled > 0, "bounded burst reaches cooldown");
+      sleep(121);
+      refreshAnonymousCsrf("customer");
+      must(
+        api.post("/api/v1/auth/portals/customer/email/request", body, {
+          flow: "rate_limits",
+          step: "recovery",
+          name: "/api/v1/auth/portals/{portal}/email/request",
+          expect: [202],
+        }).ok,
+        "rate limit recovers after cooldown",
+      );
+    } else if (CFG.profile === "resilience") {
+      const p = poolMember("uncertain_checkout", "resilience");
+      authenticated("customer", p.customer);
+      must(
+        nowpayments.config({ invoice_failure: "timeout_after_create" }).status === 200,
+        "controlled provider fault enabled",
+      );
+      try {
+        const body = { contract_id: p.contract_id, policy_id: catalog().payment_policy.id, accept_policy: true };
+        const a = request("resilience", "POST", `/api/v1/orders/${p.id}/checkout`, body, {
+          name: "/api/v1/orders/{id}/checkout",
+        });
+        poll(
+          "resilience",
+          `/api/v1/orders/${p.id}/payments`,
+          (r) => r.attempts.some((x) => x.issue || x.instruction_status === "review_required"),
+          { name: "/api/v1/orders/{id}/payments" },
+          90,
+        );
+        const again = request("resilience", "POST", `/api/v1/orders/${p.id}/checkout`, body, {
+          name: "/api/v1/orders/{id}/checkout",
+        });
+        must(again.id === a.id, "uncertain create never creates another attempt");
+        must(
+          nowpayments.invoices({ attempt_id: a.id }).json?.invoices?.length === 1,
+          "uncertain provider create happened at most once",
+        );
+      } finally {
+        must(nowpayments.config({ invoice_failure: "" }).status === 200, "provider fault removed");
+      }
+      reconcilePayment();
+    } else throw new Error("Unknown supplemental profile");
+  } catch (_error) {
+    failed = true;
+    throw new Error("Supplemental invariant failed; inspect metrics");
+  } finally {
+    flowFailures.add(failed, tags);
+    flowIterations.add(1, tags);
+  }
+}
+export function handleSummary(data) {
+  return { [`${__ENV.LT_RESULTS_DIR}/summary.json`]: JSON.stringify(data) };
+}

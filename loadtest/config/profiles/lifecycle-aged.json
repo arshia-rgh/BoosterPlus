@@ -1,0 +1,11 @@
+{
+  "name": "lifecycle-aged",
+  "kind": "lifecycle",
+  "description": "Booking attendance/no-show and case finalization after their actual eligibility times; stops NOT_READY before consuming early fixtures.",
+  "timeline": [{ "name": "functional", "duration": "10m", "target": 1 }],
+  "preAllocatedVUs": 1,
+  "maxVUs": 1,
+  "staffVUs": 0,
+  "gracefulStop": "0s",
+  "maxDuration": "10m"
+}

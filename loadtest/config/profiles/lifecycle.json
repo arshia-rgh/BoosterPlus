@@ -1,0 +1,11 @@
+{
+  "name": "lifecycle",
+  "kind": "lifecycle",
+  "description": "One sequential execution of each ordinary lifecycle; correctness only, no capacity claim.",
+  "timeline": [{ "name": "functional", "duration": "20m", "target": 1 }],
+  "preAllocatedVUs": 1,
+  "maxVUs": 1,
+  "staffVUs": 0,
+  "gracefulStop": "0s",
+  "maxDuration": "20m"
+}

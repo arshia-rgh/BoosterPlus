@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "implementation": "k6/flows/extended-lifecycle.js",
+  "fixtures": "seed/extended-fixtures.mjs",
+  "execution": "One dedicated fixture per flow, one pass per fresh epoch. Explicit supplemental profile only; no runs occurred during authoring.",
+  "profiles": {
+    "lifecycle-extended": [
+      "extended_fulfillment",
+      "extended_submissions",
+      "extended_manual_shop",
+      "extended_supplier_access",
+      "extended_chat_forms",
+      "extended_admin_case"
+    ]
+  },
+  "requirements": {
+    "all": "Isolated marked namespace, explicit synthetic writes/publication, real scanner/workers, normal MFA/CSRF, payment and Nexus stubs with external egress denied.",
+    "lifecycle-extended": "LT_ISOLATED_EXCLUSIVE_WORKERS=1: prepare pending supplier fixture only with no concurrent purchases or other runners. Ordinary quote/payment rules remain enabled; synthetic secret records expire normally."
+  },
+  "flows": {
+    "extended_fulfillment": {
+      "function": "extendedFulfillment",
+      "extra_identities": 1,
+      "outcomes": [
+        "sharing removal revokes booster access and restoration restores it",
+        "current queued-work forecast previews and applies",
+        "admin and assigned booster reveal only synthetic access",
+        "admin start/hold/resume/progress/submit/return and manual estimate persist",
+        "customer revocation deletes protected access"
+      ],
+      "operations": [
+        "GET /api/v1/admin/fulfillment/{id}",
+        "POST /api/v1/admin/fulfillment/{id}/conversation",
+        "GET /api/v1/admin/conversations/{id}",
+        "POST /api/v1/admin/conversations/{id}/sharing",
+        "GET /api/v1/conversations/{id}",
+        "POST /api/v1/admin/fulfillment/{id}/forecast/preview",
+        "POST /api/v1/admin/fulfillment/{id}/forecast/apply",
+        "POST /api/v1/admin/fulfillment/{id}/secret/reveal",
+        "POST /api/v1/booster/fulfillment/{id}/secret/reveal",
+        "POST /api/v1/admin/fulfillment/{id}/start",
+        "POST /api/v1/admin/fulfillment/{id}/hold",
+        "POST /api/v1/admin/fulfillment/{id}/resume",
+        "POST /api/v1/admin/fulfillment/{id}/progress",
+        "POST /api/v1/admin/fulfillment/{id}/submit_completion",
+        "POST /api/v1/admin/fulfillment/{id}/return_completion",
+        "POST /api/v1/admin/fulfillment/{id}/estimate",
+        "GET /api/v1/fulfillment/{id}/secret",
+        "POST /api/v1/fulfillment/{id}/secret/revoke"
+      ],
+      "pool": "extended_fulfillment",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      }
+    },
+    "extended_submissions": {
+      "function": "extendedSubmissions",
+      "extra_identities": 0,
+      "outcomes": [
+        "pre-agreement withdrawal",
+        "clarification then seller resubmission and staff rejection",
+        "accepted synthetic seller agreement permits protected staff access"
+      ],
+      "operations": [
+        "GET /api/v1/submissions/{id}",
+        "POST /api/v1/submissions/{id}/withdraw",
+        "GET /api/v1/admin/submissions/{id}",
+        "POST /api/v1/admin/submissions/{id}/clarify",
+        "POST /api/v1/submissions/{id}/submit",
+        "POST /api/v1/admin/submissions/{id}/reject",
+        "POST /api/v1/admin/seller-offers/{id}/secret/reveal"
+      ],
+      "pool": "extended_submissions",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      }
+    },
+    "extended_manual_shop": {
+      "function": "extendedManualShop",
+      "extra_identities": 1,
+      "outcomes": [
+        "customer recipient access",
+        "dedicated administrator claims paid work; owner takeover changes assignee",
+        "current owner recipient access",
+        "hold/resume and proof-backed submit/return/resubmit/approval",
+        "customer sees actual completed delivery"
+      ],
+      "operations": [
+        "POST /api/v1/orders/{id}/shop/recipient",
+        "GET /api/v1/admin/orders/{id}/shop",
+        "POST /api/v1/admin/orders/{id}/shop/{action}",
+        "POST /api/v1/admin/orders/{id}/shop/recipient",
+        "POST /api/v1/admin/conversations/{id}/messages",
+        "GET /api/v1/orders/{id}/shop"
+      ],
+      "action_values": ["claim", "take_over", "hold", "resume", "submit", "return", "approve"],
+      "pool": "extended_manual_shop",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      }
+    },
+    "extended_supplier_access": {
+      "function": "extendedSupplierAccess",
+      "extra_identities": 0,
+      "required_extras": {
+        "LT_ISOLATED_EXCLUSIVE_WORKERS": "1"
+      },
+      "outcomes": [
+        "real paid cdkey delivery reveals non-redeemable synthetic code",
+        "pending ID delivery returns authoritative kind=none without resend"
+      ],
+      "operations": [
+        "GET /api/v1/orders/{id}/shop",
+        "POST /api/v1/orders/{id}/shop/codes",
+        "POST /api/v1/orders/{id}/shop/action"
+      ],
+      "boundary": "The pending ID product intentionally has no external login/verification action. Provider-specific Roblox verification/join URLs are not fabricated or followed.",
+      "pool": "extended_supplier_access",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      }
+    },
+    "extended_chat_forms": {
+      "function": "extendedChatForms",
+      "extra_identities": 0,
+      "outcomes": [
+        "encrypted synthetic answer absent from ordinary projection",
+        "customer and staff audited protected reveal",
+        "cancellation removes live secret and later reveal conflicts"
+      ],
+      "operations": [
+        "GET /api/v1/conversations/{id}/forms/{form}",
+        "POST /api/v1/conversations/{id}/forms/{form}/reply",
+        "POST /api/v1/conversations/{id}/forms/{form}/reveal",
+        "POST /api/v1/admin/conversations/{id}/forms/{form}/reveal",
+        "GET /api/v1/admin/conversations/{id}/forms/{form}",
+        "POST /api/v1/admin/conversations/{id}/forms/{form}/cancel"
+      ],
+      "pool": "extended_chat_forms",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      }
+    },
+    "extended_admin_case": {
+      "function": "extendedAdminCase",
+      "extra_identities": 1,
+      "outcomes": [
+        "staff opens case through normal paid-order policy",
+        "case persists in both audiences and places active work on hold"
+      ],
+      "operations": [
+        "POST /api/v1/admin/orders/{id}/cases",
+        "GET /api/v1/admin/orders/{id}/cases",
+        "GET /api/v1/orders/{id}",
+        "GET /api/v1/cases/{id}"
+      ],
+      "pool": "extended_admin_case",
+      "eligible_boundaries": {
+        "earliest": "immediate after ordinary fixture preparation",
+        "latest": "within fresh fixture epoch and actual protected-record expiry; no clock bypass"
+      }
+    }
+  }
+}

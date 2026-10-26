@@ -1,0 +1,20 @@
+{
+  "$comment": "Exact tool versions retained from the partial suite. npm integrity is in package-lock.json. k6 binary was not installed or run during authoring; verify its official release checksum on the future generator before use.",
+  "k6": {
+    "version": "2.3.0",
+    "types": "@types/k6@2.3.0"
+  },
+  "mailpit": {
+    "image": "axllent/mailpit:v1.31.1@sha256:98b916bd3c8d61f7633a52d3ea2f58d00620cb01ca57ab59edde68c347a95365",
+    "source": "production/compose.staging.yaml"
+  },
+  "node": {
+    "version": "24.21.0",
+    "source": "Explicit loadtest generator pin; frontend/package.json permits this release. No repository .node-version is claimed."
+  },
+  "playwright": {
+    "version": "1.63.0",
+    "axe": "4.13.0",
+    "source": "package.json (matches frontend)"
+  }
+}

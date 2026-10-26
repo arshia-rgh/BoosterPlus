@@ -1,0 +1,10 @@
+node_modules/
+results/
+private/
+test-results/
+playwright-report/
+config/environments/*.local.json
+*.pem
+*.key
+*.crt
+*.consumed

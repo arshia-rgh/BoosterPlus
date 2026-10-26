@@ -1,0 +1,42 @@
+{
+  "name": "scalability",
+  "description": "Operator-selected synthetic workload; rates are journey starts per second, not predicted launch traffic.",
+  "timeline": [
+    {
+      "name": "warmup",
+      "duration": "3m",
+      "target": 5
+    },
+    {
+      "name": "steady_ramp",
+      "duration": "1m",
+      "target": 20
+    },
+    {
+      "name": "steady",
+      "duration": "15m",
+      "target": 20
+    },
+    {
+      "name": "recovery_ramp",
+      "duration": "1m",
+      "target": 5
+    },
+    {
+      "name": "recovery",
+      "duration": "3m",
+      "target": 5
+    }
+  ],
+  "preAllocatedVUs": 40,
+  "maxVUs": 400,
+  "staffVUs": 2,
+  "gracefulStop": "3m",
+  "maxDuration": null,
+  "knobs": {
+    "poll": "1s",
+    "deadline": "120s",
+    "hold": "5s",
+    "raceWidth": 8
+  }
+}
