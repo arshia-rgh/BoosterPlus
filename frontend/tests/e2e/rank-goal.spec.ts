@@ -140,6 +140,40 @@ async function capture(page: Page, name: string) {
     await page.screenshot({ path: path.join(folder, `${name}${suffix}.png`) });
   }
 }
+for (const width of [760, 1051, 1440]) {
+  test(`staff rank preview keeps full-width controls at ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await isolate(page);
+    await page.goto(`${origin}/admin.html`);
+    await expect(page.locator(".admin-sidebar")).toBeAttached();
+    await page
+      .getByLabel("Starting rank / division", { exact: false })
+      .selectOption("option_15");
+    await page
+      .getByLabel("Target rank / division", { exact: false })
+      .selectOption("option_28");
+    const controls = page.locator(".rank-goal-controls");
+    await controls.first().scrollIntoViewIfNeeded();
+    const folder = process.env.RANK_SHOTS;
+    if (folder) {
+      await mkdir(folder, { recursive: true });
+      await page.screenshot({
+        path: path.join(folder, `staff-ranks-${String(width)}.png`),
+      });
+    }
+    for (const fields of await controls.all()) {
+      const full = await fields.boundingBox();
+      const select = await fields.getByRole("combobox").boundingBox();
+      if (!full || !select) throw new Error("Missing staff rank geometry");
+      expect(select.width).toBeGreaterThanOrEqual(full.width - 4);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  });
+}
 for (const width of [320, 390, 640, 760, 768, 1051, 1280, 1440]) {
   test(`rank cards keep exact selections and accessible layout at ${String(width)}`, async ({
     page,

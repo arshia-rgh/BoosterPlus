@@ -199,3 +199,58 @@ were checked in component/source evidence rather than a separate final manual
 browser journey. Rank artwork provenance is recorded separately; this UX
 verdict is not a licensing opinion. Existing application and release gates,
 including live read-only verification, remain the primary agent's responsibility.
+
+### Shared admin preview follow-up — pending rendered verification
+
+The primary agent identified one additional affected context after the customer
+review passed. Source inspection confirms that the catalog's private `Preview`
+renders `DynamicForm` at the estimate stage with `previewPath`; the rank-card
+enhancement does not exclude that context. The one-column inner control rule,
+however, is restricted to `body.storefront-app`, leaving the generic
+`.configuration-fields` two-column layout in the administrator portal.
+
+**R198-05 · P2 · admin saved-draft estimate preview / `.rank-goal-controls`:**
+Select a service with a rank progression in the private saved-draft preview at
+a desktop width above 750 pixels. The source cascade fails to apply the
+intended full-width inner rank/star rows. This can recreate the narrow controls
+and long help columns corrected for customers. Apply the same bounded control
+layout in the admin context and verify the real staff workspace styling in a
+server-rendered synthetic preview. No publication or authenticated production
+mutation is needed.
+
+The preceding customer-surface PASS remains valid evidence. Overall shared-
+component review is **BLOCKED — R198-05 rendered verification pending** until
+the administrator preview is reproduced and the narrow correction reviewed.
+
+### Rendered round 4 — shared admin preview PASS
+
+Inspected the final selector, the synthetic fixture using the real `AdminShell`
+and `DynamicForm` with a private-preview path, the root/admin/catalog style
+imports, the geometry assertions and the successful `front6-state.json` receipt.
+The correction applies the same full-width inner rows to storefront and admin
+bodies without changing fields, values or preview request behavior.
+
+Visually reviewed `.cache/rank198/front6/screens/staff-ranks-760.png`,
+`staff-ranks-1051.png`, `staff-ranks-1440.png` and `ranks-1051.png`. In all three
+staff widths the rank selects and star inputs occupy separate full-width rows;
+“Mythical Immortal” is fully visible, help has a readable line length, and the
+crest/caption/control hierarchy remains clear within the real staff sidebar
+and content layout. The 760-pixel layout uses its normal compact staff shell.
+The customer 1051-pixel render retains the previously approved stacked cards
+and unaffected estimate column. No new scoped visual regression was observed.
+
+**R198-05 resolved.** Four focused browser cases passed: three additional staff
+contexts and the affected customer 1051-pixel regression. The implementation's
+distinct browser total is now 24; the repeated customer case is not counted as
+a new scenario. Format, types and lint passed in the same final server round.
+Retain the initial `front5` fixture session/capability failures and the
+premature `front5b` run stopped before correction as non-passing attempts.
+They are not product qualification evidence and do not replace the final
+`front6` receipt.
+
+Final overall verdict: **PASS — no remaining actionable findings in the
+custom-boost rank redesign, affected compact-summary behavior and shared admin
+saved-draft preview.** R198-01 through R198-05 are resolved. The preceding
+physical-device, assistive-technology, synthetic-authentication and financial
+testing limits remain unchanged; this is a scoped design approval, not a
+production activation or recovery exception.

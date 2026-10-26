@@ -67,7 +67,7 @@
   height: 48px;
   color: #819b85;
 }
-body.storefront-app .configuration-fields.rank-goal-controls {
+body:is(.storefront-app, .admin-app) .configuration-fields.rank-goal-controls {
   grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
 }
