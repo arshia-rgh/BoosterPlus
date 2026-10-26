@@ -1,4 +1,5 @@
 import ChoiceInput from "./choice-input";
+import RankGoalFields from "./rank-goal-fields";
 import PriceEstimate from "./price-estimate";
 import { percentLabel, type PriceView } from "../ui/price";
 import { selectionSurchargeHint } from "./surcharge-hint";
@@ -763,8 +764,18 @@ function ConfigurationForm({
                   aria-label={group.title}
                 >
                   <h2>{group.title}</h2>
-                  <div className="configuration-fields">
-                    {group.fields.map((field) => (
+                  <RankGoalFields
+                    fields={group.fields}
+                    service={service}
+                    config={config}
+                    values={values}
+                    slug={slug}
+                    enhanced={
+                      group.title === "Your goal" &&
+                      stage === "estimate" &&
+                      !variant
+                    }
+                    renderField={(field) => (
                       <Input
                         key={`${field.key}:${String(uploadEpoch)}`}
                         field={rankUnitsField(service, config, field, values)}
@@ -873,8 +884,8 @@ function ConfigurationForm({
                             ?.message
                         }
                       />
-                    ))}
-                  </div>
+                    )}
+                  />
                 </section>
               ))}
             {!previewPath &&

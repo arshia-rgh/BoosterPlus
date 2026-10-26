@@ -344,6 +344,13 @@ body:has(.selection-details-dialog[open]) {
     scroll-margin-top: calc(45svh + 1rem);
   }
 }
+@media (max-width: 900px) {
+  .experience
+    .guided-configuration
+    .selection-summary.selection-summary-live[data-sticky-fits="false"] {
+    position: static;
+  }
+}
 @media (max-width: 900px) and (max-height: 550px) {
   .experience .guided-configuration .selection-summary.selection-summary-live {
     position: static;

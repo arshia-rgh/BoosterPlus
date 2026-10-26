@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatWinRate, isWinRateField } from "../catalog/win-rate";
 import {
   matches,
@@ -68,6 +68,29 @@ export default function SelectionSummary({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const detailsTitle = useId();
+  const summaryElement = useRef<HTMLElement>(null);
+  const [stickyFits, setStickyFits] = useState(false);
+  useEffect(() => {
+    if (!compact) return;
+    const node = summaryElement.current;
+    if (!node) return;
+    function measure() {
+      if (!node) return;
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      setStickyFits(node.getBoundingClientRect().height <= height * 0.4);
+    }
+    measure();
+    const observer =
+      typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(node);
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, [compact]);
   const fields = service.fields.filter(
     (field) =>
       (!fixed || editableFields?.includes(field.key)) &&
@@ -161,6 +184,8 @@ export default function SelectionSummary({
   );
   return (
     <aside
+      ref={summaryElement}
+      data-sticky-fits={stickyFits}
       className={`selection-summary${compact ? " selection-summary-live" : ""}`}
       aria-label="Selection summary"
     >

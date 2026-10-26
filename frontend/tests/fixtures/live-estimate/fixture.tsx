@@ -19,6 +19,7 @@ import prepared from "../mlbb-catalog/configuration.json";
 import { saveConfigurationDraft } from "../../../app/catalog/configuration-draft";
 import "../../../app/styles.css";
 import "../../../app/ui/design-system.css";
+import "../../../app/ui/champagne.css";
 import "../../../app/ui/workspace.css";
 import "../../../app/experience/experience.css";
 import "../../../app/catalog/service-tiles.css";
@@ -39,7 +40,7 @@ const release: Release = {
   game_id: "synthetic-game",
   slug: "mobile-legends",
   version: 1,
-  paused: false,
+  paused: new URLSearchParams(window.location.search).has("paused"),
   created_at: "2026-10-14T00:00:00Z",
   configuration,
 };

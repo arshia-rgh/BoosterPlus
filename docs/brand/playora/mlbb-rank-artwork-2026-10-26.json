@@ -1,0 +1,70 @@
+{
+  "retrieved": "2026-10-26",
+  "purpose": "Recognizable selected-rank emblems in the owner-requested custom boost redesign.",
+  "rights": "Mobile Legends: Bang Bang game artwork belongs to Moonton. These are third-party game emblems, not PLAYORA-created artwork or evidence of endorsement.",
+  "reference": "https://boostmlbb.pro/en/#calculator",
+  "additional_source": "https://www.novazenn.com/2024/01/icon-logo-rank-ml-png.html",
+  "processing": "PNG source bytes preserved; rendered with object-fit contain.",
+  "assets": [
+    {
+      "rank": "warrior",
+      "source": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgXYvQ4ak1VCVTrptUwHEJiM72GEq8yiv_H_gAzVh33A8dgEE7mZdhFgRw0ZcAaWzvtPTZZ0R9Um9gkTURY-Q8PRXw4XXrI5-m2sIl5BHz6Xki_O8WyDeCnfZqQylsB1PayYOvPPng_VggPYO62blH3ulEn5M0YSY15IRRcDBvvUEA90Dbpqk845Ep7oCOv/w400-h400/logo-icon-rank-warrior-png-ml.png",
+      "bytes": 164373,
+      "sha256": "088e1aa6da86d5cf46ef11aba61c0b3eafa12961bd86ef7868f28d939fa55d93"
+    },
+    {
+      "rank": "elite",
+      "source": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh9ay1MiCIGCxRhf5PIaYshNkg_Gj0Ki-p5oFRU1AU-ObgaLwUCMuSLc6i45oMD7KlHQaUisQAzKqeUexGF3zTPMHch1zak62ZXGhfnsAXvSC7lJ-wwtF2iw1lBD1QZr7VbO5KuTHUBdZ5VWsWl2SOwP8pKEHSpEClfOs97_m1TajV5ddKG6xV9EF79OVRy/w400-h400/logo-icon-rank-elite-png-ml.png",
+      "bytes": 181499,
+      "sha256": "2306b1d426831c890588654e2c557bb4bb4c00785034d00182fd7c8d8c5068eb"
+    },
+    {
+      "rank": "master",
+      "source": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi1Z6mQ38xPdTSlz20xw_gon2fJg2Uz8n_k_mdXjmZkxc9SdX6tll9lzelf6tRZ0KVbHcGihRqIveBa8zBFsHzJzXw1sA0d30NF9AJbnZhn-t6xlN_mOu-hY0ZtsizG5GNmRImxgMTLWf3mZZ1C3iPA_lrx-CrFgSVsP58b8QnweFSH0pqfIP4DSUAS2T9E/w400-h400/logo-icon-rank-master-png-ml.png",
+      "bytes": 196870,
+      "sha256": "80b79fbc04841b3a74bfba9bddf56d76a8acc83a36a8354d883d2dd9878fe5c5"
+    },
+    {
+      "rank": "grandmaster",
+      "source": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg-TkuQDQ2-cWyyxhUW0vvccLFrJcG_kV03EYkDEDRkhCa3yc_HVPOZXayYO0Jqz2ZsD6TDKNmWv2wFH3-u68Axo_AvFWXd4VqMYGhcmVuelRa47U8_fxIE_wztx6ioRdVPOoGhNkQsn3u_vSunkenu17hGhAZmC41618KMapM_SxSqkKKrvwXQ5NFzjiMP/w400-h400/logo-icon-rankgrandmaster-png-ml.png",
+      "bytes": 180295,
+      "sha256": "400bc4746553ecfdca368c555c4fd0d8e777b6d45b3d05460968d0cba9f0bbde"
+    },
+    {
+      "rank": "epic",
+      "source": "https://boostmlbb.pro/assets/img/ranks/epic.png?v=fc048f58",
+      "bytes": 72621,
+      "sha256": "7d0cfee125cac1a0b770a8bb67fec54277087c617f6f0170eb544238fcc84937"
+    },
+    {
+      "rank": "legend",
+      "source": "https://boostmlbb.pro/assets/img/ranks/legend.png?v=fc048f58",
+      "bytes": 64548,
+      "sha256": "ac159dabfd75b9f561e6c93fdedb85786c66b2d8c0e7476a3d8b87164252b98d"
+    },
+    {
+      "rank": "mythic",
+      "source": "https://boostmlbb.pro/assets/img/ranks/mythic.png?v=fc048f58",
+      "bytes": 65592,
+      "sha256": "4f1107ec5de4f329966475ac80624f2f363e1788341fed6964d4349b8302c4e4"
+    },
+    {
+      "rank": "honor",
+      "source": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh8FV7yiXzQY_5we3v0ctXq6hcf3V5ZSMVR2pS_RRiG-uflh1Iop4nfGpv5wibLyALUrpsOacaN_A_Q0LY4XFhXR6J5Qx8NjPj4X0UM0jYHQlYb_kg9n5Xvcz_43QB4_umU2-mgDVanGgAKAb3HJ7CJQW36GsciuukA3u7VjpHiSF35mHGKfKtFf_zH94Rm/w400-h400/logo-icon-rank-mythical-honor-png-ml.png",
+      "bytes": 207813,
+      "sha256": "e2a00237f90788687c5ad8fcb797e448fe9081ac99b30ff3ddaa56be1d862d4c"
+    },
+    {
+      "rank": "glory",
+      "source": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjsZZHOSqICOEii8GLsBkEeJU88zarMSjdN2ETN21HYvYrALNCtjR9BtPZ8m-DsbVc1toJOiFu7RqL6sty7sm1okJYqB_DeFbiUMivd2xejSDn1m40ngUbNU4w6CwQoBPjYj-d_-fcHnXTDVaZMgHFb7X8HW5OT_il7rqxI07HEy24FaycMLYTxTdOzZKCW/w400-h400/logo-icon-rank-mythical-glory-png-ml.png",
+      "bytes": 194171,
+      "sha256": "f5eb4826db815843530aa5ea302ed397ce1525f27abfbff7023e2f9c43a1fc44"
+    },
+    {
+      "rank": "immortal",
+      "source": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh13ZM76ZRPOlFiayPaVNx6hB35EpssGpl2p_X5dEe2OfAln0BtWzqonl0QQW_UH1apyoOfVOhUaM5HYqjCH_ZBlzrSnwZk7ykSFSbm5df5XeSlfid8w_5mocCynm4qFmjQdD95XTlr2bPwHVBGWpi1XAQ4CYG6MZDg9mxBMPXyn9uAYqRmBVRnhCvcB8kG/w400-h400/logo-icon-rank-immortal-png-ml.png",
+      "bytes": 218422,
+      "sha256": "713e8085843683d8625300f755eb83bf3cc2a035bea86aa80d75d22196ebf5a7"
+    }
+  ]
+}
