@@ -2448,3 +2448,13 @@ NEXUS196 delivered (26 October 2026): signed `3523988b667fbb58796103c87a10b23478
 ## RANK198 — custom boost rank imagery (26 October 2026)
 
 Implemented paired current/target rank cards with all ten MLBB crest families, full-width native selects and existing star inputs. Exact catalog values, authored help, estimates, draft/review behavior and fixed-package fields are preserved. Independent rendered review corrected cascade spacing/columns, long-name reflow and oversized sticky-estimate obstruction. Fifty distinct server component cases and 21 distinct browser cases pass, including eight widths and keyboard visibility at 200% text; original failures are retained. Independent senior design PASS is recorded; the normal focused hook/signed release/preflight are tracked in `docs/custom-boost-ranks-2026-10-26.md`. No full gate/local application/live financial/message tests. Nothing is activated by this checkpoint; fresh exact recovery approval remains required. Concurrent supplier/prototype/cameo/proposal work is preserved.
+
+
+## NEWS199 — article publication defaults and validation, 26 October 2026
+
+Implemented blank slug generation and the default public author credit PLAYORA Editorial Team, preserving supplied values and immutable published history. Publication errors now identify missing/overlength/control-character text and separate cover description/rights fields; corrected-field and delayed-save feedback preserve keyboard focus. Independent senior rendered review PASS; 20 distinct component cases, 11 browser cases and six isolated persisted scenarios passed on the server, plus race unit checks. Preserve the initial test-only lint failure and isolated test-port setup rejection. Normal focused hook, exact signed release/preflight and fresh exact recovery decision remain separate; no local application tests, full gate, live publication/account/financial/message tests. Details: `docs/article-publication-2026-10-26.md`.
+
+
+## Owner combined RANK198 and NEWS199 delivery (26 October 2026)
+
+The owner explicitly requests one release for the custom boost rank images and article publication defaults/validation. Include the exact scanner libcurl security fix required by image qualification. Preserve both independent senior designer PASS reviews and focused server evidence; run the normal combined staged hook, exact CI, signed images/controls and preflight. One fresh exact recovery decision precedes activation. Keep unrelated supplier/prototype/cameo/proposal work excluded. No full gate, local application tests, live publication, orders, invoices, funds or messages. Track `docs/custom-boost-ranks-2026-10-26.md` and `docs/article-publication-2026-10-26.md`.

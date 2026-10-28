@@ -15,14 +15,13 @@ export function ArticleIssues({
 }) {
   const location: Location<unknown> = useLocation(),
     summary = useRef<HTMLElement>(null);
-  const fingerprint = JSON.stringify([attempt, issues]);
   const navigate = useNavigate();
-  const attempted = useRef("");
+  const attempted = useRef<number | null>(null);
   useEffect(() => {
-    if (attempted.current === fingerprint) return;
-    attempted.current = fingerprint;
+    if (attempted.current === attempt) return;
     const first = issues[0];
     if (!first) return;
+    attempted.current = attempt;
     const query = new URLSearchParams(location.search);
     query.set("section", first.path === "at" ? "publication" : "editor");
     query.set("field", first.path);
@@ -32,7 +31,7 @@ export function ArticleIssues({
     );
     summary.current?.focus({ preventScroll: true });
   }, [
-    fingerprint,
+    attempt,
     issues,
     location.pathname,
     location.search,
@@ -57,7 +56,7 @@ export function ArticleIssues({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [location.search, fingerprint]);
+  }, [location.search, attempt]);
   if (!issues.length) return null;
   return (
     <section role="alert" tabIndex={-1} ref={summary}>
@@ -67,9 +66,21 @@ export function ArticleIssues({
           const q = new URLSearchParams(location.search);
           q.set("section", issue.path === "at" ? "publication" : "editor");
           q.set("field", issue.path);
+          const labels: Record<string, string> = {
+            title: "Title",
+            slug: "Article URL slug",
+            summary: "Summary",
+            author: "Author attribution",
+            source: "Sources and rights",
+            source_url: "Source URL",
+            asset: "Cover image",
+            asset_alt: "Cover image description",
+            asset_source: "Cover image attribution / rights",
+            reviewed: "Accuracy and rights review",
+          };
           const label = issue.path.startsWith("blocks.")
             ? `Body block ${String(Number(issue.path.split(".")[1]) + 1)}`
-            : issue.path.replaceAll("_", " ");
+            : (labels[issue.path] ?? issue.path.replaceAll("_", " "));
           return (
             <li key={index}>
               <Link

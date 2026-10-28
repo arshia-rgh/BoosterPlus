@@ -38,6 +38,7 @@ beforeEach(() => {
     definition: {
       ...emptyDefinition,
       title: "Fixture article",
+      slug: "fixture-article",
       reviewed: true,
     },
   };
@@ -196,7 +197,7 @@ it("retains preview validation when its correction link returns to the named fie
   ];
   mount("preview");
   const link = await screen.findByRole("link", {
-    name: "title: Title is required before publication.",
+    name: "Title: Title is required before publication.",
   });
   fireEvent.click(link);
   const input = await screen.findByLabelText("Title");
@@ -207,4 +208,103 @@ it("retains preview validation when its correction link returns to the named fie
   expect(
     screen.getAllByText("Title is required before publication.").length,
   ).toBeGreaterThan(0);
+});
+
+it("fills missing defaults as an unsaved reviewable change and preserves supplied values", () => {
+  row.definition.slug = "";
+  row.definition.author = "";
+  mount();
+  expect(screen.getByLabelText("Article URL slug")).toHaveValue(
+    "fixture-article",
+  );
+  expect(screen.getByLabelText("Author attribution")).toHaveValue(
+    "PLAYORA Editorial Team",
+  );
+  expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+  expect(
+    screen.getByLabelText(
+      "I reviewed accuracy, attribution and all media rights for this revision",
+    ),
+  ).not.toBeChecked();
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "A changed title" },
+  });
+  expect(screen.getByLabelText("Article URL slug")).toHaveValue(
+    "fixture-article",
+  );
+});
+
+it("clears only edited findings without moving focus or approving publication", async () => {
+  previewFindings = [
+    { path: "author", message: "Enter author attribution before publication." },
+    { path: "source", message: "Enter sources and rights before publication." },
+    {
+      path: "asset_source",
+      message: "Enter cover image attribution / rights before publication.",
+    },
+  ];
+  mount("preview");
+  const author = await screen.findByLabelText("Author attribution");
+  await waitFor(() => expect(author).toHaveFocus());
+  fireEvent.change(author, { target: { value: "Named editor" } });
+  expect(author).toHaveFocus();
+  expect(author).not.toHaveAttribute("aria-invalid");
+  expect(screen.getByLabelText("Sources and rights")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  const rights = screen.getByLabelText("Cover image attribution / rights");
+  rights.focus();
+  fireEvent.change(rights, { target: { value: "Original image" } });
+  expect(rights).toHaveFocus();
+  expect(rights).not.toHaveAttribute("aria-invalid");
+  fireEvent.click(screen.getByRole("link", { name: "Publication" }));
+  expect(
+    await screen.findByRole("button", { name: "Publish saved revision now" }),
+  ).toBeDisabled();
+});
+
+it("focuses a delayed save rejection without reviving corrected preview findings", async () => {
+  previewFindings = [
+    { path: "source", message: "Enter sources and rights before publication." },
+  ];
+  let rejectSave: ((error: unknown) => void) | undefined;
+  vi.mocked(post).mockImplementation(
+    () =>
+      new Promise((_resolve, reject) => {
+        rejectSave = reject;
+      }),
+  );
+  mount("preview");
+  const source = await screen.findByLabelText("Sources and rights");
+  await waitFor(() => expect(source).toHaveFocus());
+  fireEvent.change(source, { target: { value: "Original article." } });
+  fireEvent.change(screen.getByLabelText("Author attribution"), {
+    target: { value: "x".repeat(121) },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  expect(source).not.toHaveAttribute("aria-invalid");
+  act(() => {
+    rejectSave?.(
+      Object.assign(new APIError("Invalid article"), {
+        status: 422,
+        code: "article_invalid",
+        issues: [
+          {
+            path: "author",
+            message:
+              "Author attribution must be 120 characters or fewer (currently 121).",
+          },
+        ],
+      }),
+    );
+  });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Author attribution")).toHaveFocus(),
+  );
+  expect(source).not.toHaveAttribute("aria-invalid");
+  expect(screen.getByLabelText("Author attribution")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
 });

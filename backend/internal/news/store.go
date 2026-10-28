@@ -114,6 +114,8 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, gameID string
 	if !validID(gameID) {
 		return out, ErrInvalid
 	}
+	id := uuid.NewString()
+	d = defaults(d, id)
 	if issues := Validate(d, false); len(issues) > 0 {
 		return out, &Invalid{issues}
 	}
@@ -125,7 +127,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, gameID string
 		if g.Archived {
 			return ErrConflict
 		}
-		now, id := s.now(), uuid.NewString()
+		now := s.now()
 		r, e := revision(ctx, tx, id, 1, d, now)
 		if e != nil {
 			return e
@@ -164,6 +166,7 @@ func (s *Store) Save(ctx context.Context, p *identity.Principal, id string, vers
 	if !validID(id) || !validVersion(version) {
 		return out, ErrInvalid
 	}
+	d = defaults(d, id)
 	if issues := Validate(d, false); len(issues) > 0 {
 		return out, &Invalid{issues}
 	}

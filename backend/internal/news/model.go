@@ -74,6 +74,19 @@ func (e *Invalid) Error() string { return "article validation failed" }
 func text(v string, minimum, maximum int) bool {
 	return utf8.ValidString(v) && utf8.RuneCountInString(strings.TrimSpace(v)) >= minimum && utf8.RuneCountInString(v) <= maximum && !strings.ContainsFunc(v, func(r rune) bool { return unicode.IsControl(r) && r != '\n' && r != '\t' && r != '\r' })
 }
+
+func textIssue(value, label string, minimum, maximum int) string {
+	if !utf8.ValidString(value) || strings.ContainsFunc(value, func(r rune) bool { return unicode.IsControl(r) && r != '\n' && r != '\t' && r != '\r' }) {
+		return label + " contains unsupported characters. Remove hidden control characters and try again."
+	}
+	if utf8.RuneCountInString(value) > maximum {
+		return fmt.Sprintf("%s must be %d characters or fewer (currently %d).", label, maximum, utf8.RuneCountInString(value))
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(value)) < minimum {
+		return "Enter " + strings.ToLower(label) + " before publication."
+	}
+	return ""
+}
 func safeURL(v string) bool {
 	u, e := url.Parse(v)
 	return e == nil && text(v, 1, 1000) && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && u.Opaque == "" && !strings.ContainsAny(v, "\r\n\t\\")
@@ -92,15 +105,15 @@ func Validate(d Definition, publish bool) []Issue {
 		minimum = 1
 	}
 	for _, v := range []struct {
-		k, v string
-		n    int
-	}{{"title", d.Title, 160}, {"summary", d.Summary, 600}, {"author", d.Author, 120}, {"source", d.Source, 1000}} {
-		if !text(v.v, minimum, v.n) {
-			add(v.k, "Supply bounded plain text before publication.")
+		k, v, label string
+		n           int
+	}{{"title", d.Title, "Title", 160}, {"summary", d.Summary, "Summary", 600}, {"author", d.Author, "Author attribution", 120}, {"source", d.Source, "Sources and rights", 1000}} {
+		if message := textIssue(v.v, v.label, minimum, v.n); message != "" {
+			add(v.k, message)
 		}
 	}
 	if d.Slug != "" && !slugPattern.MatchString(d.Slug) || publish && d.Slug == "" {
-		add("slug", "Use lowercase letters, digits and hyphens, starting with a letter.")
+		add("slug", "Use 1–100 lowercase letters, digits or hyphens, starting with a letter. Leave blank and save to generate it from the title.")
 	}
 	if !slices.Contains([]string{"update", "patch", "guide"}, d.Kind) {
 		add("kind", "Choose an update, patch note or guide.")
@@ -111,8 +124,18 @@ func Validate(d Definition, publish bool) []Issue {
 	if d.SourceURL != "" && !safeURL(d.SourceURL) {
 		add("source_url", "Use a complete HTTPS source link without credentials.")
 	}
-	if d.Asset != "" && (!artwork.ValidPath(d.Asset) || !text(d.AssetAlt, minimum, 300) || !text(d.AssetSource, minimum, 1000)) {
-		add("asset", "Use bundled or checked uploaded artwork with alt text and attribution.")
+	if d.Asset != "" {
+		if !artwork.ValidPath(d.Asset) {
+			add("asset", "Choose bundled artwork or prepare an upload, then select Use this image.")
+		}
+		for _, field := range []struct {
+			path, value, label string
+			limit              int
+		}{{"asset_alt", d.AssetAlt, "Cover image description", 300}, {"asset_source", d.AssetSource, "Cover image attribution / rights", 1000}} {
+			if message := textIssue(field.value, field.label, minimum, field.limit); message != "" {
+				add(field.path, message)
+			}
+		}
 	}
 	if d.Asset == "" && (d.AssetAlt != "" || d.AssetSource != "") {
 		add("asset", "Choose artwork or clear its unused metadata.")

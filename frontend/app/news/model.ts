@@ -120,7 +120,7 @@ export const emptyDefinition: Definition = {
   slug: "",
   kind: "guide",
   summary: "",
-  author: "",
+  author: "PLAYORA Editorial Team",
   source: "",
   source_url: "",
   game_version: "",
@@ -130,6 +130,27 @@ export const emptyDefinition: Definition = {
   reviewed: false,
   blocks: [],
 };
+// Keep the same bounded ASCII URL rules as the saved-revision defaults.
+export function articleDefaults(value: Definition, id: string): Definition {
+  let slug = value.slug;
+  if (!slug.trim() && value.title.trim()) {
+    slug = value.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    if (!slug) slug = `article-${id}`;
+    else if (/^[0-9]/.test(slug)) slug = `article-${slug}`;
+    slug = slug.slice(0, 100).replace(/-+$/g, "");
+  }
+  const author = value.author.trim() ? value.author : emptyDefinition.author;
+  return {
+    ...value,
+    slug,
+    author,
+    reviewed:
+      slug !== value.slug || author !== value.author ? false : value.reviewed,
+  };
+}
 export function emptyBlock(kind: Block["kind"]): Block {
   return {
     kind,

@@ -425,3 +425,13 @@ Manifest `/srv/playora/releases/404fd6b/deployment.env`; signed 0327200 retained
 ## Owner RANK198 — custom boost rank imagery (26 October 2026)
 
 The owner requested redesigning the custom boost form with real MLBB rank images inspired by the BoostMLBB calculator, repeated independent senior UI/UX review, implementation and deployment. Preserve exact catalog rank/division keys, star bounds, estimates, drafts, conditional fields, fixed packages and all purchase behavior. Use the green/champagne theme, responsive current/target cards, native accessible controls and honest image fallbacks. Server-only focused checks and the normal frontend/repository hook; no full gate or live orders/invoices/funds/messages. Normal signed release/preflight and a fresh exact recovery decision precede activation; earlier one-release exceptions are consumed. Preserve concurrent supplier/prototype/cameo/proposal work. Track `docs/custom-boost-ranks-2026-10-26.md`.
+
+
+## Owner NEWS199 — article publication defaults (26 October 2026)
+
+Generate a title-derived article slug when omitted, default blank author attribution to PLAYORA Editorial Team, improve precise publication/error correction handling, and deploy after normal qualification. Preserve supplied URLs/credits, immutable history, artwork checking, separate truthful sources/rights, exact saved-preview approval and staff verification. Server-only focused checks and scoped independent senior rendered review; no full gate or live article/account/financial/message tests. Coordinate checks/releases sequentially with RANK198 on the shared constrained server. Normal signed release/preflight and a fresh exact recovery decision remain required. Preserve supplier/prototype/cameo/proposal work. Track `docs/article-publication-2026-10-26.md`.
+
+
+## Owner combined RANK198 and NEWS199 delivery (26 October 2026)
+
+The owner explicitly requests one release for the custom boost rank images and article publication defaults/validation. Include the exact scanner libcurl security fix required by image qualification. Preserve both independent senior designer PASS reviews and focused server evidence; run the normal combined staged hook, exact CI, signed images/controls and preflight. One fresh exact recovery decision precedes activation. Keep unrelated supplier/prototype/cameo/proposal work excluded. No full gate, local application tests, live publication, orders, invoices, funds or messages. Track `docs/custom-boost-ranks-2026-10-26.md` and `docs/article-publication-2026-10-26.md`.

@@ -21,6 +21,7 @@ import {
   previewSchema,
   historySchema,
   kinds,
+  articleDefaults,
   type Definition,
   type Draft,
 } from "./model";
@@ -135,15 +136,22 @@ function Editor({
   suspended: boolean;
   accessLost: () => void;
 }) {
-  const [value, setValue] = useState(row.definition),
+  const initial = articleDefaults(row.definition, row.id);
+  const [value, setValue] = useState(initial),
     [saved, setSaved] = useState(row),
-    [dirty, setDirty] = useState(false),
+    [dirty, setDirty] = useState(
+      initial.slug !== row.definition.slug ||
+        initial.author !== row.definition.author,
+    ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
     [status, setStatus] = useState(""),
     [at, setAt] = useState(""),
     [confirm, setConfirm] = useState(false);
   const [validationAttempt, setValidationAttempt] = useState(0);
+  const [corrected, setCorrected] = useState<string[]>([]);
+  const [correctedErrors, setCorrectedErrors] = useState<string[]>([]);
+  const lastPreview = useRef("");
   const [previewed, setPreviewed] = useState("");
   const [previewIssues, setPreviewIssues] = useState<{
     revision: string;
@@ -156,6 +164,12 @@ function Editor({
         ? old
         : { revision, issues },
     );
+    const fingerprint = JSON.stringify({ revision, issues });
+    if (lastPreview.current !== fingerprint) {
+      lastPreview.current = fingerprint;
+      setCorrected([]);
+      if (issues.length) setValidationAttempt((attempt) => attempt + 1);
+    }
   }, []);
   const lock = useRef(false),
     alive = useRef(true);
@@ -184,16 +198,21 @@ function Editor({
       window.removeEventListener("beforeunload", stop);
     };
   }, [dirty, busy]);
+  const clearFields = (names: string[]) => {
+    const add = (fields: string[]) => [...new Set([...fields, ...names])];
+    setCorrected(add);
+    setCorrectedErrors(add);
+  };
   const update = (patch: Partial<Definition>) => {
     setValue({ ...value, ...patch, reviewed: patch.reviewed ?? false });
     setDirty(true);
     setConfirm(false);
     setStatus("");
+    clearFields([...Object.keys(patch), "reviewed"]);
   };
   const stale = row.version !== saved.version;
   async function mutate(action: string) {
     if (lock.current || loading || suspended || stale) return;
-    setValidationAttempt((current) => current + 1);
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -202,7 +221,10 @@ function Editor({
       const result = await post(
         `/admin/news/${row.id}/${action}`,
         action === "draft"
-          ? { version: saved.version, definition: value }
+          ? {
+              version: saved.version,
+              definition: articleDefaults(value, row.id),
+            }
           : {
               version: saved.version,
               revision_id: saved.revision_id,
@@ -230,6 +252,10 @@ function Editor({
         return;
       }
       setError(cause);
+      setCorrectedErrors([]);
+      if (cause instanceof APIError && cause.issues.length) {
+        setValidationAttempt((current) => current + 1);
+      }
     } finally {
       lock.current = false;
       if (alive.current) setBusy(false);
@@ -239,10 +265,21 @@ function Editor({
     z.object({ newsSearch: z.string().max(2048) }).safeParse(location.state)
       .data?.newsSearch ?? "";
   const issues = [
-    ...(error instanceof APIError ? error.issues : []),
+    ...(error instanceof APIError ? error.issues : []).filter(
+      (issue) =>
+        !correctedErrors.some(
+          (field) => issue.path === field || issue.path.startsWith(`${field}.`),
+        ),
+    ),
     ...(previewIssues.revision === saved.revision_id
       ? previewIssues.issues
-      : []),
+      : []
+    ).filter(
+      (issue) =>
+        !corrected.some(
+          (field) => issue.path === field || issue.path.startsWith(`${field}.`),
+        ),
+    ),
   ];
   return (
     <div className="news-editor">
@@ -271,7 +308,9 @@ function Editor({
         value={{
           issues,
           register: registerField,
-          correct: () => {},
+          correct: (field) => {
+            clearFields([field]);
+          },
         }}
       >
         <div hidden={suspended}>
@@ -319,11 +358,16 @@ function Editor({
                     <Action
                       disabled={busy || loading}
                       onClick={() => {
-                        setValue(row.definition);
+                        const current = articleDefaults(row.definition, row.id);
+                        setValue(current);
                         setSaved(row);
-                        setDirty(false);
+                        setDirty(
+                          current.slug !== row.definition.slug ||
+                            current.author !== row.definition.author,
+                        );
                         setConfirm(false);
                         setError(null);
+                        setCorrected([]);
                       }}
                     >
                       Discard local edits and load revision {row.version}
@@ -346,6 +390,7 @@ function Editor({
                     <Text
                       name="title"
                       label="Title"
+                      help="Up to 160 characters."
                       value={value.title}
                       change={(title) => {
                         update({ title });
@@ -354,7 +399,7 @@ function Editor({
                     <Text
                       name="slug"
                       label="Article URL slug"
-                      help="Changing a published slug keeps its old URL as a same-game redirect."
+                      help="Filled from the title when blank on save. You can edit it: up to 100 lowercase letters, digits or hyphens, starting with a letter. Changing a published slug keeps the old URL as a redirect."
                       value={value.slug}
                       change={(slug) => {
                         update({ slug });
@@ -376,6 +421,7 @@ function Editor({
                     <Text
                       name="summary"
                       label="Summary"
+                      help="A short introduction for readers, up to 600 characters."
                       multiline
                       value={value.summary}
                       change={(summary) => {
@@ -385,6 +431,7 @@ function Editor({
                     <Text
                       name="author"
                       label="Author attribution"
+                      help="Public author credit shown after By. Use a person or editorial team, up to 120 characters."
                       value={value.author}
                       change={(author) => {
                         update({ author });
@@ -393,6 +440,7 @@ function Editor({
                     <Text
                       name="source"
                       label="Sources and rights"
+                      help="Name the article’s information sources and any reuse permission, up to 1,000 characters. For your own writing, say it is original. Cover image credit is entered separately below."
                       multiline
                       value={value.source}
                       change={(source) => {
@@ -432,6 +480,7 @@ function Editor({
                     <Text
                       name="asset_alt"
                       label="Cover image description"
+                      help="Describe what the image shows for readers who cannot see it, up to 300 characters. Required when using a cover."
                       value={value.asset_alt}
                       change={(asset_alt) => {
                         update({ asset_alt });
@@ -440,6 +489,7 @@ function Editor({
                     <Text
                       name="asset_source"
                       label="Cover image attribution / rights"
+                      help="Name the image creator or source and your permission to use it, up to 1,000 characters. Required separately from the article’s sources."
                       value={value.asset_source}
                       change={(asset_source) => {
                         update({ asset_source });
