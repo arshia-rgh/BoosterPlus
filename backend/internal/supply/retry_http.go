@@ -33,6 +33,28 @@ func (s *Purchaser) RegisterStaff(auth *identity.Service) func(*http.ServeMux) {
 				}
 				return write(w, http.StatusOK, out)
 			},
+			"POST /api/v1/admin/orders/{id}/shop/supplier/recipient": func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+				var input struct{}
+				if err := read(r, &input); err != nil {
+					return err
+				}
+				out, err := s.ManualRecipient(r.Context(), auth, p, r.PathValue("id"))
+				if err != nil {
+					return err
+				}
+				w.Header().Set("Cache-Control", "no-store")
+				return write(w, http.StatusOK, out)
+			},
+			"POST /api/v1/admin/orders/{id}/shop/supplier/resolve": func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+				var input ResolutionInput
+				if err := read(r, &input); err != nil {
+					return err
+				}
+				if err := s.Resolve(r.Context(), auth, p, r.PathValue("id"), input); err != nil {
+					return err
+				}
+				return write(w, http.StatusAccepted, map[string]bool{"accepted": true})
+			},
 			"POST /api/v1/admin/orders/{id}/shop/supplier/retry": func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 				var input RetryInput
 				if err := read(r, &input); err != nil {

@@ -119,20 +119,21 @@ type ListPrice struct {
 
 // Summary omits form snapshots and personal selections from bounded lists.
 type Summary struct {
-	Staff         *StaffSummary `json:"staff,omitempty"`
-	AcceptedPrice *ListPrice    `json:"accepted_price,omitempty"`
-	Unread        *bool         `json:"unread,omitempty"`
-	ID            string        `json:"id"`
-	Version       int           `json:"version"`
-	Kind          string        `json:"kind"`
-	State         string        `json:"state"`
-	Slug          string        `json:"slug"`
-	Service       string        `json:"service"`
-	Package       string        `json:"package"`
-	Variant       string        `json:"variant"`
-	GameName      string        `json:"game_name"`
-	CreatedAt     time.Time     `json:"created_at"`
-	UpdatedAt     time.Time     `json:"updated_at"`
+	ShopResolution string        `json:"shop_resolution,omitempty"`
+	Staff          *StaffSummary `json:"staff,omitempty"`
+	AcceptedPrice  *ListPrice    `json:"accepted_price,omitempty"`
+	Unread         *bool         `json:"unread,omitempty"`
+	ID             string        `json:"id"`
+	Version        int           `json:"version"`
+	Kind           string        `json:"kind"`
+	State          string        `json:"state"`
+	Slug           string        `json:"slug"`
+	Service        string        `json:"service"`
+	Package        string        `json:"package"`
+	Variant        string        `json:"variant"`
+	GameName       string        `json:"game_name"`
+	CreatedAt      time.Time     `json:"created_at"`
+	UpdatedAt      time.Time     `json:"updated_at"`
 }
 
 // StaffSummary contains internal references only in an authorized staff queue.

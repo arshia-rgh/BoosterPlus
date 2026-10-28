@@ -126,6 +126,15 @@ func TestRoutingQuotesPreserveExactSourcesAndConservativeStates(t *testing.T) {
 			}
 		})
 	}
+	readers[1].err, readers[1].boundError, readers[1].wrong = errors.Join(suppliers.ErrUnavailable, fazercards.ErrSubscriptionInactive), true, false
+	inactive, inactiveErr := s.ObserveOffers(t.Context(), definition, "1")
+	if inactiveErr != nil || inactive[1].State != suppliers.ObservationUnavailable || inactive[0].State != suppliers.ObservationAvailable {
+		t.Fatal("confirmed inactive subscription suppressed healthy source", inactiveErr)
+	}
+	remaining, remainingErr := suppliers.CompareOffers(inactive, now)
+	if remainingErr != nil || len(remaining.Eligible) != 1 || remaining.Lowest.CandidateID != definition.Candidates[0].LinkID {
+		t.Fatal("inactive source remained eligible", remainingErr)
+	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	before := readers[0].calls

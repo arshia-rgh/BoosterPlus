@@ -75,7 +75,7 @@ func (c *PurchaseClient) Create(ctx context.Context, prepared PreparedCreate) (r
 	if c == nil || c.reader == nil || !prepared.valid() || prepared.expected.AccountPin != c.reader.accountPin {
 		return result, ErrInvalid
 	}
-	if err := c.reader.verifyEnrolledAccount(ctx); err != nil {
+	if err := c.reader.verifyPurchaseAccount(ctx); err != nil {
 		return result, err
 	}
 	if ctx.Err() != nil {

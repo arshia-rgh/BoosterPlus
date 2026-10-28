@@ -247,14 +247,19 @@ for (const state of ["balance", "region", "owned", "unknown", "closed"]) {
     expect(text).not.toMatch(
       /Nexus|supplier balance|NOT_ENOUGH|REGION_RESTRICTED|PRODUCT_ALREADY_BOUGHT|Retry after funding|diagnostics/i,
     );
-    if (state === "region")
+    if (state === "region" || state === "owned") {
       await expect(
-        page.getByText(/product isn’t available for the account’s region/),
+        page.getByRole("heading", { name: "Delivery needs support review" }),
       ).toBeVisible();
-    if (state === "owned")
       await expect(
-        page.getByText(/account already has this item/),
-      ).toBeVisible();
+        page.getByText("Delivery couldn’t be completed", { exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText(
+          /product isn’t available for the account’s region|account already has this item/,
+        ),
+      ).toHaveCount(0);
+    }
     if (state === "balance")
       await expect(
         page.getByRole("heading", { name: "Delivery delayed" }),

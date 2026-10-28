@@ -15,6 +15,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentallocation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
@@ -232,6 +233,17 @@ func paymentEvidence(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase,
 }
 
 func allocatedPaymentEvidence(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, observing bool) error {
+	// A staff resolution is a permanent no-more-purchases fence. Reconciliation
+	// may still retain supplier evidence, but cannot reopen spending.
+	if !observing {
+		resolved, err := tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(row.OrderID)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if resolved {
+			return ErrConflict
+		}
+	}
 	purchase, err := tx.Order.Get(ctx, row.OrderID)
 	if err != nil {
 		return err

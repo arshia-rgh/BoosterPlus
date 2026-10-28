@@ -5965,7 +5965,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Owner recent verification; only explicitly configured isolated Sandbox can be enabled */
+    /** Owner recent verification; set purchasing only when this deployment permits the supplier and product method */
     post: operations["setSupplierPurchasing"];
     delete?: never;
     options?: never;
@@ -6481,6 +6481,103 @@ export interface paths {
     put?: never;
     /** Verify a FazerCards notification and schedule read-only reconciliation */
     post: operations["fazerCardsStatusSignal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/shop/automation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List game automation rules and latest catalog outcomes */
+    get: operations["listShopAutomationRules"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/shop/automation/{game}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recent staff verification; save prospective per-game catalog automation authority
+     * @description Version 0 creates a rule. Templates are existing published products of the same game and matching family. Enabling permits supported new products to publish; it does not enable supplier purchasing. Fixed prices and staff pauses remain authoritative.
+     */
+    post: operations["saveShopAutomationRule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/shop/automation/{game}/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recent staff verification; queue an enabled catalog automation rule
+     * @description Queues read-only supplier catalog refresh and authorized product updates/publication. Does not buy products or retry delivery attempts.
+     */
+    post: operations["runShopAutomation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/orders/{id}/shop/supplier/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recent staff verification; record an explicit staff delivery decision
+     * @description Permanent automated-spend fence with exact purchase/plan and order versions plus a replay key. Manual takeover requires affirmative no-delivery evidence; completion requires prior takeover and exact-order staff proof. Explicit failure neither cancels an in-flight supplier delivery nor refunds the customer. Unknown outcomes retain reconciliation; no fallback or replacement purchase is created.
+     */
+    post: operations["resolveSupplierOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/orders/{id}/shop/supplier/recipient": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recent staff verification; reveal private details for safely claimed manual delivery
+     * @description Assigned administrator or owner only after safe manual takeover. Audited, no-store and short-lived UI presentation. Expired or erased values remain unavailable. Never place a purchase or persist returned values in notes.
+     */
+    post: operations["revealSupplierManualRecipient"];
     delete?: never;
     options?: never;
     head?: never;
@@ -7070,7 +7167,7 @@ export interface components {
     OrderSummary: {
       id: string;
       /** @enum {string} */
-      kind: "custom" | "package" | "account";
+      kind: "custom" | "package" | "account" | "shop";
       /** @enum {string} */
       state:
         | "submitted"
@@ -7108,7 +7205,13 @@ export interface components {
         assigned_id: string;
         payment_state: string;
         delivery_state?: string;
+        supplier_delivery?: boolean;
       };
+      /**
+       * @description Explicit staff shop delivery resolution. Supplier failures alone never set this field; financial order state remains independent.
+       * @enum {string}
+       */
+      shop_resolution?: "processing" | "completed" | "failed";
     };
     OrderCommercial: {
       quote_id: string;
@@ -9694,7 +9797,8 @@ export interface components {
         | "nexus-sandbox"
         | "nexus-production"
         | "vendoria-test"
-        | "vendoria-production";
+        | "vendoria-production"
+        | "fazercards-production";
       testing: boolean;
       configured: boolean;
       version: number;
@@ -9702,6 +9806,7 @@ export interface components {
       current_import: string;
       active_import: string;
       purchases_enabled: boolean;
+      purchase_allowed: boolean;
     };
     SupplierConnections: {
       items: components["schemas"]["SupplierConnection"][];
@@ -9888,6 +9993,8 @@ export interface components {
       testing: boolean;
       delayed?: boolean;
       failure_message?: string;
+      /** @enum {string} */
+      resolution?: "" | "processing" | "completed" | "failed";
     };
     ShopSupplierQuote: {
       id: string;
@@ -10386,6 +10493,7 @@ export interface components {
       attempts: components["schemas"]["SupplierAttemptView"][];
       next_before: number;
       procurement?: components["schemas"]["SupplierProcurementView"];
+      resolution: components["schemas"]["SupplierResolutionView"];
     };
     SupplierRetryInput: {
       version: number;
@@ -10561,6 +10669,95 @@ export interface components {
       ceiling_usd?: string;
       actual_usd?: string;
       variance_usd?: string;
+    };
+    ShopAutomationTemplates: {
+      /** Format: uuid */
+      diamonds?: string;
+      /** Format: uuid */
+      weekly_pass?: string;
+      /** Format: uuid */
+      twilight_pass?: string;
+      /** Format: uuid */
+      code?: string;
+    };
+    ShopAutomationTemplateTitles: {
+      diamonds?: string;
+      weekly_pass?: string;
+      twilight_pass?: string;
+      code?: string;
+    };
+    ShopAutomationRule: {
+      /** Format: uuid */
+      game_id: string;
+      game: string;
+      supported: boolean;
+      version: number;
+      enabled: boolean;
+      markup_bps: number;
+      templates: components["schemas"]["ShopAutomationTemplates"];
+      template_titles: components["schemas"]["ShopAutomationTemplateTitles"];
+      /** Format: date-time */
+      updated_at: string;
+      /** Format: date-time */
+      last_run_at?: string;
+      summary?: {
+        published: number;
+        updated: number;
+        exceptions: number;
+      };
+      issue: string;
+    };
+    ShopAutomationRules: {
+      rules: components["schemas"]["ShopAutomationRule"][];
+    };
+    ShopAutomationRuleInput: {
+      version: number;
+      enabled: boolean;
+      markup_bps: number;
+      templates: components["schemas"]["ShopAutomationTemplates"];
+    };
+    ShopAutomationRunInput: {
+      version: number;
+    };
+    ShopAutomationQueued: {
+      /** @enum {boolean} */
+      queued: true;
+    };
+    SupplierResolutionView: {
+      /** @enum {string} */
+      state: "" | "processing" | "completed" | "failed";
+      /** @description Delivery receipt version only. Mutations use outer SupplierStaffPurchase.version. */
+      version: number;
+      order_version: number;
+      can_claim_manual: boolean;
+      can_complete: boolean;
+      can_fail: boolean;
+      blocked: string;
+      proof_message_id: string;
+      note: string;
+    };
+    SupplierResolutionInput: {
+      /** @description Current top-level SupplierStaffPurchase.version for the purchase or routing plan, not resolution.version. */
+      version: number;
+      order_version: number;
+      /** Format: uuid */
+      request_id: string;
+      /** @enum {string} */
+      action: "claim_manual" | "complete" | "fail";
+      /** @description Customer-visible staff reason without credentials, costs or supplier details. */
+      note: string;
+      /** @description Exact-order published staff proof message UUID for complete; empty for claim_manual or fail. */
+      proof_message_id: string;
+    };
+    SupplierResolutionRecipient: {
+      /** Format: uuid */
+      order_id: string;
+      fields: {
+        id: string;
+        label: string;
+        secret: boolean;
+        value: string;
+      }[];
     };
   };
   responses: never;
@@ -27038,7 +27235,8 @@ export interface operations {
       };
       header?: never;
       path: {
-        connection: "nexus-sandbox" | "nexus-production";
+        connection:
+          "nexus-sandbox" | "nexus-production" | "fazercards-production";
       };
       cookie?: never;
     };
@@ -27071,7 +27269,8 @@ export interface operations {
         "X-CSRF-Token": string;
       };
       path: {
-        connection: "nexus-sandbox" | "nexus-production";
+        connection:
+          "nexus-sandbox" | "nexus-production" | "fazercards-production";
       };
       cookie?: never;
     };
@@ -27108,7 +27307,8 @@ export interface operations {
         "X-CSRF-Token": string;
       };
       path: {
-        connection: "nexus-sandbox" | "nexus-production";
+        connection:
+          "nexus-sandbox" | "nexus-production" | "fazercards-production";
       };
       cookie?: never;
     };
@@ -27145,7 +27345,8 @@ export interface operations {
         "X-CSRF-Token": string;
       };
       path: {
-        connection: "nexus-sandbox" | "nexus-production";
+        connection:
+          "nexus-sandbox" | "nexus-production" | "fazercards-production";
       };
       cookie?: never;
     };
@@ -27557,7 +27758,8 @@ export interface operations {
         "X-CSRF-Token": string;
       };
       path: {
-        connection: "nexus-sandbox" | "nexus-production";
+        connection:
+          "nexus-sandbox" | "nexus-production" | "fazercards-production";
       };
       cookie?: never;
     };
@@ -28813,6 +29015,183 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  listShopAutomationRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authenticated staff result; Cache-Control: no-store */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopAutomationRules"];
+        };
+      };
+      /** @description Authorization, validation, stale version or availability rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  saveShopAutomationRule: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        game: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShopAutomationRuleInput"];
+      };
+    };
+    responses: {
+      /** @description Authenticated staff result; Cache-Control: no-store */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopAutomationRule"];
+        };
+      };
+      /** @description Authorization, validation, stale version or availability rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  runShopAutomation: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        game: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShopAutomationRunInput"];
+      };
+    };
+    responses: {
+      /** @description Authenticated staff result; Cache-Control: no-store */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopAutomationQueued"];
+        };
+      };
+      /** @description Authorization, validation, stale version or availability rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  resolveSupplierOrder: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SupplierResolutionInput"];
+      };
+    };
+    responses: {
+      /** @description Authenticated staff result; Cache-Control: no-store */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierActionAccepted"];
+        };
+      };
+      /** @description Authorization, validation, stale version or availability rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierProblem"];
+        };
+      };
+    };
+  };
+  revealSupplierManualRecipient: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Authenticated staff result; Cache-Control: no-store */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierResolutionRecipient"];
+        };
+      };
+      /** @description Authorization, validation, stale version or availability rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierProblem"];
+        };
       };
     };
   };

@@ -141,6 +141,13 @@ func TestNexusRetryRejectsUncertaintyTerminalPartialAndWrongRoles(t *testing.T) 
 			if err != nil || view.CanRetry {
 				t.Fatal("unsafe retry exposed", err)
 			}
+			// The new staff decision path does not relax retry evidence. Only
+			// confirmed no-delivery refusals allow manual takeover; partial
+			// delivery still blocks replacement and completion.
+			wantManual := scenario == "region" || scenario == "already_owned"
+			if view.Resolution.CanClaimManual != wantManual || view.Resolution.CanComplete || view.Resolution.State != "" || scenario == "partial" && view.Resolution.CanFail {
+				t.Fatal("staff resolution weakened delivery evidence", scenario, view.Resolution)
+			}
 			if err = worker.Retry(ctx, f.base.auth.service, admin, id, supply.RetryInput{Version: view.Version, RequestID: uuid.NewString()}); !errors.Is(err, supply.ErrConflict) {
 				t.Fatal("unsafe retry accepted", err)
 			}

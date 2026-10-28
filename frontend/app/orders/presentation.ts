@@ -10,7 +10,15 @@ export function orderKind(kind: OrderSummary["kind"]) {
         ? "Fixed package"
         : "Custom boost";
 }
-export function nextAction(order: Pick<OrderSummary, "state" | "kind">) {
+export function nextAction(
+  order: Pick<OrderSummary, "state" | "kind"> & {
+    shop_resolution?: string | undefined;
+  },
+) {
+  if (order.kind === "shop" && order.shop_resolution === "failed")
+    return "Review the delivery decision and contact support";
+  if (order.kind === "shop" && order.shop_resolution === "processing")
+    return "Follow staff delivery";
   switch (order.state) {
     case "submitted":
       return "Waiting for staff review";
@@ -45,17 +53,21 @@ export function nextAction(order: Pick<OrderSummary, "state" | "kind">) {
 }
 
 export function orderDestination(
-  order: Pick<OrderSummary, "id" | "state" | "kind">,
+  order: Pick<OrderSummary, "id" | "state" | "kind"> & {
+    shop_resolution?: string | undefined;
+  },
 ) {
   const section =
-    order.state === "awaiting_payment"
-      ? "payment"
-      : ["queued", "in_progress", "completed"].includes(order.state)
-        ? order.kind === "account" || order.kind === "shop"
-          ? "delivery"
-          : "progress"
-        : order.state === "on_hold"
-          ? "help"
-          : "overview";
+    order.kind === "shop" && order.shop_resolution
+      ? "delivery"
+      : order.state === "awaiting_payment"
+        ? "payment"
+        : ["queued", "in_progress", "completed"].includes(order.state)
+          ? order.kind === "account" || order.kind === "shop"
+            ? "delivery"
+            : "progress"
+          : order.state === "on_hold"
+            ? "help"
+            : "overview";
   return `/orders/${order.id}?section=${section}`;
 }

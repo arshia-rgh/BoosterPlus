@@ -19,19 +19,22 @@ import (
 
 // Errors never include credentials, provider bodies or private account values.
 var (
-	ErrInvalid      = errors.New("FazerCards configuration or input invalid")
-	ErrEvidence     = errors.New("FazerCards evidence invalid")
-	ErrUnavailable  = errors.New("FazerCards temporarily unavailable")
-	ErrUnauthorized = errors.New("FazerCards credentials rejected")
-	ErrNotFound     = errors.New("FazerCards item unavailable")
-	ErrRateLimited  = errors.New("FazerCards rate limit reached")
+	ErrInvalid              = errors.New("FazerCards configuration or input invalid")
+	ErrEvidence             = errors.New("FazerCards evidence invalid")
+	ErrUnavailable          = errors.New("FazerCards temporarily unavailable")
+	ErrUnauthorized         = errors.New("FazerCards credentials rejected")
+	ErrNotFound             = errors.New("FazerCards item unavailable")
+	ErrRateLimited          = errors.New("FazerCards rate limit reached")
+	ErrSubscriptionInactive = errors.New("FazerCards purchasing subscription inactive")
 )
 
 const maxResponse = 8 << 20
 
 // Config contains private API credentials, never a dashboard password.
 type Config struct {
-	APIKey string `json:"-"`
+	// LivePurchases is a process capability, not saved owner authorization.
+	LivePurchases bool   `json:"-"`
+	APIKey        string `json:"-"`
 	// Optional separate generated webhook secret; blank leaves callbacks absent.
 	WebhookSecret string `json:"-"`
 	// Empty permits onboarding Account reads only, never catalog or balance reads.

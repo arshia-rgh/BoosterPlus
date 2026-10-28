@@ -5,14 +5,14 @@ import (
 	"testing"
 )
 
-func TestFazerCatalogIsExplicitLiveReadOnlyAndPinned(t *testing.T) {
+func TestFazerCatalogIsExplicitPinnedAndPurchaseOptIn(t *testing.T) {
 	values := map[string]string{"FAZERCARDS_API_KEY": "fc_synthetic_test_key", "FAZERCARDS_ACCOUNT_PIN": strings.Repeat("a", 64)}
 	get := func(key string) string { return values[key] }
 	if cfg, err := FazerCatalog(get, "production"); err != nil || cfg != nil {
 		t.Fatal("catalog activated implicitly", err)
 	}
 	values["FAZERCARDS_CATALOG_ENABLED"] = "true"
-	if cfg, err := FazerCatalog(get, "production"); err != nil || cfg == nil {
+	if cfg, err := FazerCatalog(get, "production"); err != nil || cfg == nil || cfg.LivePurchases {
 		t.Fatal(err)
 	}
 	values["FAZERCARDS_WEBHOOK_SECRET"] = "synthetic-separate-webhook-secret-1234567890"
@@ -30,8 +30,17 @@ func TestFazerCatalogIsExplicitLiveReadOnlyAndPinned(t *testing.T) {
 		}
 	}
 	values["FAZERCARDS_PURCHASES_ENABLED"] = "true"
+	if cfg, err := FazerCatalog(get, "production"); err != nil || cfg == nil || !cfg.LivePurchases {
+		t.Fatal("explicit purchase capability missing", err)
+	}
+	values["FAZERCARDS_CATALOG_ENABLED"] = "false"
 	if _, err := FazerCatalog(get, "production"); err == nil {
-		t.Fatal("unqualified buying activated")
+		t.Fatal("buying enabled without its catalog")
+	}
+	values["FAZERCARDS_CATALOG_ENABLED"] = "true"
+	values["FAZERCARDS_PURCHASES_ENABLED"] = "yes"
+	if _, err := FazerCatalog(get, "production"); err == nil {
+		t.Fatal("invalid purchase flag accepted")
 	}
 	values["FAZERCARDS_PURCHASES_ENABLED"] = "false"
 	values["FAZERCARDS_ACCOUNT_PIN"] = ""

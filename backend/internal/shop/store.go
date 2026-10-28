@@ -31,7 +31,8 @@ type Store struct {
 	now      func() time.Time
 	supplier *supply.Purchaser
 	// priceInterval is the automatic supplier price check cadence.
-	priceInterval time.Duration
+	priceInterval     time.Duration
+	automaticCatalogs catalogImporter
 }
 
 // New constructs a store without running migrations or seeding commercial terms.

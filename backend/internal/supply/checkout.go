@@ -28,9 +28,36 @@ func (s *Purchaser) MerchantConfigured(connection suppliers.Connection, merchant
 // CanPurchase reflects the process kill switch, independently of staff settings.
 func (s *Purchaser) CanPurchase(connection suppliers.Connection, merchant string) bool {
 	if connection == suppliers.FazerProduction {
-		return s.enabled && s.fazerEnabled && s.fazer != nil && s.MerchantConfigured(connection, merchant)
+		return s.fazerEnabled && s.fazer != nil && s.MerchantConfigured(connection, merchant)
 	}
 	return s.enabled && s.providers[connection] != nil && (connection == suppliers.NexusSandbox || connection == suppliers.NexusProduction) && s.MerchantConfigured(connection, merchant)
+}
+
+// CanPurchaseProduct additionally checks the qualified native delivery family.
+// Enabling a connection never enables gift cards or credential-based delivery.
+// This is used for new checkout, route selection and immediately before POST;
+// read-only reconciliation remains independent of the current switches.
+func (s *Purchaser) CanPurchaseProduct(binding *suppliers.ListingBinding) bool {
+	if binding == nil || !s.CanPurchase(binding.Connection, binding.MerchantID) {
+		return false
+	}
+	if binding.Connection != suppliers.FazerProduction {
+		return true
+	}
+	product := binding.Product
+	if product.Source == nil || product.Source.Family != "topup" || product.Source.OfferID != binding.OfferID || product.Kind != "topup" || product.InstructionAvailable || len(product.ReviewIssues) != 0 || len(product.Offers) != 1 {
+		return false
+	}
+	offer := product.Offers[0]
+	if offer.ID != binding.OfferID || offer.SuggestedDelivery != "id" || offer.CodeRequest || offer.GooglePrompt || offer.GameExit || len(offer.ReviewIssues) != 0 || offer.Quantity.Kind != "one" || !suppliers.Equal(offer.Quantity.Min, "1") || !suppliers.Equal(offer.Quantity.Max, "1") || !suppliers.Equal(offer.Quantity.Step, "1") {
+		return false
+	}
+	for _, field := range offer.Fields {
+		if field.Secret || field.Transient {
+			return false
+		}
+	}
+	return true
 }
 
 // AddNativeFazer attaches the reviewed native adapter. Runtime and saved owner

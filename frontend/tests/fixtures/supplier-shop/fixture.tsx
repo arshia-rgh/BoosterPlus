@@ -347,6 +347,7 @@ window.fetch = async (input, init) => {
       attention: [],
       repriced: [],
     });
+  if (path === "/api/v1/admin/shop/automation") return send({ rules: [] });
   if (path === "/api/v1/admin/shop/suppliers")
     return send({ items: [catalog.connection] });
   if (path.endsWith("/library")) return send(catalog);

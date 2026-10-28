@@ -86,6 +86,7 @@ window.fetch = async (input, init) => {
       headers: { "Content-Type": "application/json" },
     });
   if (path.endsWith("/session")) return send(session);
+  if (path === "/api/v1/admin/shop/automation") return send({ rules: [] });
   if (path === "/api/v1/admin/shop/suppliers")
     return send({
       items: connections.map(([id]) =>

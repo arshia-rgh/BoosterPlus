@@ -192,6 +192,12 @@ type SellerOfferEvent func(*sql.Selector)
 // ServiceCase is the predicate function for servicecase builders.
 type ServiceCase func(*sql.Selector)
 
+// ShopAutomationProduct is the predicate function for shopautomationproduct builders.
+type ShopAutomationProduct func(*sql.Selector)
+
+// ShopAutomationRule is the predicate function for shopautomationrule builders.
+type ShopAutomationRule func(*sql.Selector)
+
 // ShopDelivery is the predicate function for shopdelivery builders.
 type ShopDelivery func(*sql.Selector)
 

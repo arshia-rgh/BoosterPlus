@@ -1,3 +1,4 @@
+import { ShopAutomation } from "./automation";
 import { SupplierStatus } from "./status";
 import { PurchasingControl } from "./purchasing";
 import { PrepareListing } from "./prepare";
@@ -98,9 +99,9 @@ function LibrarySession({ accessLost }: { accessLost: () => void }) {
           Delivery queue
         </Link>
       </div>
+      <ShopAutomation accessLost={accessLost} />
       <p className="supplier-intro">
-        Import privately, review delivery requirements, then set your customer
-        prices.
+        Browse supplier offers and manage individual exceptions below.
       </p>
       <ErrorNotice error={resource.error} />
       {!!resource.error && (

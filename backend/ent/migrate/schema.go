@@ -2101,6 +2101,54 @@ var (
 			},
 		},
 	}
+	// ShopAutomationProductsColumns holds the columns for the "shop_automation_products" table.
+	ShopAutomationProductsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 64},
+		{Name: "game_id", Type: field.TypeString, Size: 36},
+		{Name: "rule_id", Type: field.TypeString, Size: 36},
+		{Name: "shop_product_id", Type: field.TypeString, Size: 36},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// ShopAutomationProductsTable holds the schema information for the "shop_automation_products" table.
+	ShopAutomationProductsTable = &schema.Table{
+		Name:       "shop_automation_products",
+		Columns:    ShopAutomationProductsColumns,
+		PrimaryKey: []*schema.Column{ShopAutomationProductsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "shop_automation_product_listing",
+				Unique:  true,
+				Columns: []*schema.Column{ShopAutomationProductsColumns[3]},
+			},
+			{
+				Name:    "shop_automation_product_game",
+				Unique:  false,
+				Columns: []*schema.Column{ShopAutomationProductsColumns[1], ShopAutomationProductsColumns[0]},
+			},
+		},
+	}
+	// ShopAutomationRulesColumns holds the columns for the "shop_automation_rules" table.
+	ShopAutomationRulesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "enabled", Type: field.TypeBool, Default: false},
+		{Name: "markup_bps", Type: field.TypeInt, Default: 1500},
+		{Name: "templates", Type: field.TypeJSON},
+		{Name: "updated_by", Type: field.TypeString, Size: 36},
+		{Name: "last_run_at", Type: field.TypeTime, Nullable: true},
+		{Name: "summary", Type: field.TypeJSON, Nullable: true},
+		{Name: "issue", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "lease_owner", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "lease_until", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// ShopAutomationRulesTable holds the schema information for the "shop_automation_rules" table.
+	ShopAutomationRulesTable = &schema.Table{
+		Name:       "shop_automation_rules",
+		Columns:    ShopAutomationRulesColumns,
+		PrimaryKey: []*schema.Column{ShopAutomationRulesColumns[0]},
+	}
 	// ShopDeliveriesColumns holds the columns for the "shop_deliveries" table.
 	ShopDeliveriesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 36},
@@ -3255,6 +3303,8 @@ var (
 		SellerOffersTable,
 		SellerOfferEventsTable,
 		ServiceCasesTable,
+		ShopAutomationProductsTable,
+		ShopAutomationRulesTable,
 		ShopDeliveriesTable,
 		ShopProductsTable,
 		ShopProductEventsTable,

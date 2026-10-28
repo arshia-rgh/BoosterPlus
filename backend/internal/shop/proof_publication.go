@@ -2,6 +2,7 @@ package shop
 
 import (
 	"context"
+	"errors"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
@@ -9,6 +10,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
 
 // AuthorizeProofPublication validates an order-conversation proof within the
@@ -32,9 +34,6 @@ func AuthorizeProofPublication(ctx context.Context, tx *ent.Tx, current *identit
 	if err != nil {
 		return err
 	}
-	if err = paidShop(ctx, tx, row, purchase); err != nil {
-		return err
-	}
 	work, err := tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(row.ID), shopdelivery.AssignedIDEQ(current.User.ID), shopdelivery.StateEQ("processing")).Only(ctx)
 	if err != nil {
 		return err
@@ -48,6 +47,18 @@ func AuthorizeProofPublication(ctx context.Context, tx *ent.Tx, current *identit
 	}
 	if blocked {
 		return ErrConflict
+	}
+	if purchase.Product.Supplier != nil {
+		// Supplier checkout binds payment to its accepted obligation, not manual
+		// stock. Its recipient remains encrypted instead of a plaintext copy.
+		err = supply.AuthorizeResolutionProof(ctx, tx, row, work)
+		if errors.Is(err, supply.ErrConflict) {
+			return ErrConflict
+		}
+		return err
+	}
+	if err = paidShop(ctx, tx, row, purchase); err != nil {
+		return err
 	}
 	return deliveryRecipientReady(ctx, tx, row, purchase)
 }

@@ -15,7 +15,10 @@ import (
 func (s *Store) Register(mux *http.ServeMux) {
 	s.registerPurchase(mux)
 	routes := map[string]func(http.ResponseWriter, *http.Request, *identity.Principal) error{
-		"GET /api/v1/admin/shop/products": s.listHTTP, "POST /api/v1/admin/shop/products": s.createHTTP,
+		"GET /api/v1/admin/shop/automation":             s.automationRulesHTTP,
+		"POST /api/v1/admin/shop/automation/{game}":     s.automationSaveHTTP,
+		"POST /api/v1/admin/shop/automation/{game}/run": s.automationRunHTTP,
+		"GET /api/v1/admin/shop/products":               s.listHTTP, "POST /api/v1/admin/shop/products": s.createHTTP,
 		"POST /api/v1/admin/shop/supplier-listings": s.supplierPrepareHTTP,
 		"POST /api/v1/admin/shop/price-sync":        s.startPriceSyncHTTP,
 		"GET /api/v1/admin/shop/price-sync":         s.priceSyncHTTP, "POST /api/v1/admin/shop/price-sync/{id}/acknowledge": s.acknowledgePriceHTTP,

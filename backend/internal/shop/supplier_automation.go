@@ -102,6 +102,12 @@ func advanceAutomation(previous *suppliers.AutomationState, outcome priceOutcome
 		retry()
 	case priceCurrent, priceRepriced:
 		a.Availability, a.Issue, a.RetryStep = "available", "", 0
+		// A fresh exact match to the immutable published requirements is
+		// sufficient to recover an earlier transient requirements change.
+		// Publication/artwork review holds are deliberately not cleared here.
+		if a.Hold == priceRequirements {
+			a.Hold, a.Recoveries = "", 0
+		}
 		if a.Hold == "availability_pending" {
 			a.Hold, a.Recoveries = "", 0
 		}

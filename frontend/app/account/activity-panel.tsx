@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { Link, useLocation } from "../portal-router";
 import { APIError } from "../identity/api";
 import { useResource } from "../orders/resource";
-import { stateLabel } from "../orders/model";
+import { orderStatus } from "../orders/model";
 import { nextAction, orderKind } from "../orders/presentation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { overviewSchema } from "./overview-model";
@@ -176,7 +176,7 @@ export default function ActivityWork() {
               >
                 <strong>{order.game_name}</strong>
                 <span>
-                  {orderKind(order.kind)} · {stateLabel(order.state)}
+                  {orderKind(order.kind)} · {orderStatus(order)}
                 </span>
                 <small>Order {order.id.slice(0, 8)}</small>
               </Link>

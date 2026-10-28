@@ -68,6 +68,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationrule"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductevent"
@@ -2793,6 +2795,70 @@ func init() {
 	servicecase.DefaultID = servicecaseDescID.Default.(func() string)
 	// servicecase.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	servicecase.IDValidator = servicecaseDescID.Validators[0].(func(string) error)
+	shopautomationproductFields := schema.ShopAutomationProduct{}.Fields()
+	_ = shopautomationproductFields
+	// shopautomationproductDescGameID is the schema descriptor for game_id field.
+	shopautomationproductDescGameID := shopautomationproductFields[1].Descriptor()
+	// shopautomationproduct.GameIDValidator is a validator for the "game_id" field. It is called by the builders before save.
+	shopautomationproduct.GameIDValidator = shopautomationproductDescGameID.Validators[0].(func(string) error)
+	// shopautomationproductDescRuleID is the schema descriptor for rule_id field.
+	shopautomationproductDescRuleID := shopautomationproductFields[2].Descriptor()
+	// shopautomationproduct.RuleIDValidator is a validator for the "rule_id" field. It is called by the builders before save.
+	shopautomationproduct.RuleIDValidator = shopautomationproductDescRuleID.Validators[0].(func(string) error)
+	// shopautomationproductDescShopProductID is the schema descriptor for shop_product_id field.
+	shopautomationproductDescShopProductID := shopautomationproductFields[3].Descriptor()
+	// shopautomationproduct.ShopProductIDValidator is a validator for the "shop_product_id" field. It is called by the builders before save.
+	shopautomationproduct.ShopProductIDValidator = shopautomationproductDescShopProductID.Validators[0].(func(string) error)
+	// shopautomationproductDescCreatedAt is the schema descriptor for created_at field.
+	shopautomationproductDescCreatedAt := shopautomationproductFields[4].Descriptor()
+	// shopautomationproduct.DefaultCreatedAt holds the default value on creation for the created_at field.
+	shopautomationproduct.DefaultCreatedAt = shopautomationproductDescCreatedAt.Default.(func() time.Time)
+	// shopautomationproductDescID is the schema descriptor for id field.
+	shopautomationproductDescID := shopautomationproductFields[0].Descriptor()
+	// shopautomationproduct.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	shopautomationproduct.IDValidator = shopautomationproductDescID.Validators[0].(func(string) error)
+	shopautomationruleFields := schema.ShopAutomationRule{}.Fields()
+	_ = shopautomationruleFields
+	// shopautomationruleDescVersion is the schema descriptor for version field.
+	shopautomationruleDescVersion := shopautomationruleFields[1].Descriptor()
+	// shopautomationrule.DefaultVersion holds the default value on creation for the version field.
+	shopautomationrule.DefaultVersion = shopautomationruleDescVersion.Default.(int)
+	// shopautomationruleDescEnabled is the schema descriptor for enabled field.
+	shopautomationruleDescEnabled := shopautomationruleFields[2].Descriptor()
+	// shopautomationrule.DefaultEnabled holds the default value on creation for the enabled field.
+	shopautomationrule.DefaultEnabled = shopautomationruleDescEnabled.Default.(bool)
+	// shopautomationruleDescMarkupBps is the schema descriptor for markup_bps field.
+	shopautomationruleDescMarkupBps := shopautomationruleFields[3].Descriptor()
+	// shopautomationrule.DefaultMarkupBps holds the default value on creation for the markup_bps field.
+	shopautomationrule.DefaultMarkupBps = shopautomationruleDescMarkupBps.Default.(int)
+	// shopautomationruleDescUpdatedBy is the schema descriptor for updated_by field.
+	shopautomationruleDescUpdatedBy := shopautomationruleFields[5].Descriptor()
+	// shopautomationrule.UpdatedByValidator is a validator for the "updated_by" field. It is called by the builders before save.
+	shopautomationrule.UpdatedByValidator = shopautomationruleDescUpdatedBy.Validators[0].(func(string) error)
+	// shopautomationruleDescIssue is the schema descriptor for issue field.
+	shopautomationruleDescIssue := shopautomationruleFields[8].Descriptor()
+	// shopautomationrule.DefaultIssue holds the default value on creation for the issue field.
+	shopautomationrule.DefaultIssue = shopautomationruleDescIssue.Default.(string)
+	// shopautomationrule.IssueValidator is a validator for the "issue" field. It is called by the builders before save.
+	shopautomationrule.IssueValidator = shopautomationruleDescIssue.Validators[0].(func(string) error)
+	// shopautomationruleDescLeaseOwner is the schema descriptor for lease_owner field.
+	shopautomationruleDescLeaseOwner := shopautomationruleFields[9].Descriptor()
+	// shopautomationrule.DefaultLeaseOwner holds the default value on creation for the lease_owner field.
+	shopautomationrule.DefaultLeaseOwner = shopautomationruleDescLeaseOwner.Default.(string)
+	// shopautomationrule.LeaseOwnerValidator is a validator for the "lease_owner" field. It is called by the builders before save.
+	shopautomationrule.LeaseOwnerValidator = shopautomationruleDescLeaseOwner.Validators[0].(func(string) error)
+	// shopautomationruleDescCreatedAt is the schema descriptor for created_at field.
+	shopautomationruleDescCreatedAt := shopautomationruleFields[11].Descriptor()
+	// shopautomationrule.DefaultCreatedAt holds the default value on creation for the created_at field.
+	shopautomationrule.DefaultCreatedAt = shopautomationruleDescCreatedAt.Default.(func() time.Time)
+	// shopautomationruleDescUpdatedAt is the schema descriptor for updated_at field.
+	shopautomationruleDescUpdatedAt := shopautomationruleFields[12].Descriptor()
+	// shopautomationrule.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	shopautomationrule.DefaultUpdatedAt = shopautomationruleDescUpdatedAt.Default.(func() time.Time)
+	// shopautomationruleDescID is the schema descriptor for id field.
+	shopautomationruleDescID := shopautomationruleFields[0].Descriptor()
+	// shopautomationrule.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	shopautomationrule.IDValidator = shopautomationruleDescID.Validators[0].(func(string) error)
 	shopdeliveryFields := schema.ShopDelivery{}.Fields()
 	_ = shopdeliveryFields
 	// shopdeliveryDescOrderID is the schema descriptor for order_id field.

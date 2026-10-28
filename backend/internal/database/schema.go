@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 54
+const SchemaVersion = 55
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -53,6 +53,7 @@ func Ready(ctx context.Context, db *sql.DB) error {
 
 func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"shop_automation_rules.templates": "json", "shop_automation_rules.version": "bigint", "shop_automation_rules.enabled": "tinyint", "shop_automation_rules.lease_until": "datetime", "shop_automation_products.shop_product_id": "varchar",
 		"supplier_native_attempts.request_secret_id": "varchar", "supplier_native_attempts.request_digest": "varchar", "supplier_native_attempts.scan": "json", "supplier_read_slots.next_at": "datetime",
 		"shop_products.sourcing_mode": "varchar", "supplier_offer_links.merchant_id": "varchar", "supplier_offer_links.current_revision": "varchar", "supplier_offer_links.enabled": "tinyint",
 		"supplier_offer_revisions.data": "json", "supplier_offer_revisions.identity_digest": "varchar", "supplier_routing_bindings.data": "json", "supplier_routing_quotes.data": "json",
@@ -134,7 +135,8 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 
 func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
-		"supplier_offer_links.supplier_offer_link_source": "connection_id,merchant_id,product_id,offer_id", "supplier_offer_revisions.supplier_offer_revision_version": "link_id,version",
+		"shop_automation_products.shop_automation_product_listing": "shop_product_id",
+		"supplier_offer_links.supplier_offer_link_source":          "connection_id,merchant_id,product_id,offer_id", "supplier_offer_revisions.supplier_offer_revision_version": "link_id,version",
 		"supplier_routing_bindings.supplier_routing_binding_release": "release_id", "supplier_routing_quotes.supplier_routing_quote_order": "order_id",
 		"supplier_routing_plans.supplier_routing_plan_order": "order_id", "supplier_routing_plans.supplier_routing_plan_contract": "contract_id", "supplier_routing_plans.supplier_routing_plan_quote": "quote_id", "supplier_routing_plans.supplier_routing_plan_purchase": "selected_purchase_id",
 		"supplier_native_attempts.supplier_native_purchase": "purchase_id", "supplier_native_attempts.supplier_native_provider": "merchant_id,provider_id", "supplier_native_attempts.supplier_native_public": "merchant_id,public_id", "supplier_read_slots.PRIMARY": "id",

@@ -23,15 +23,20 @@ export function PurchasingControl({
   }, []);
   const owner = identity?.session.user?.role === "owner";
   const environment = connection.testing ? "Sandbox" : "live";
+  const fazer = connection.id === "fazercards-production";
+  const supplierName = fazer ? "FazerCards" : "Nexus";
   const supported =
-    connection.id === "nexus-sandbox" || connection.id === "nexus-production";
-  if (connection.id === "fazercards-production")
+    fazer ||
+    connection.id === "nexus-sandbox" ||
+    connection.id === "nexus-production";
+  const allowed = connection.purchase_allowed ?? !fazer;
+  if (fazer && !allowed && !connection.purchases_enabled)
     return (
       <div>
         <strong>Live purchasing disabled</strong>
         <p className="quiet">
           Catalog access only. You can review and link offers; delivery is not
-          enabled. Trial access uses the live environment.
+          enabled in this deployment. Trial access uses the live environment.
         </p>
       </div>
     );
@@ -49,19 +54,26 @@ export function PurchasingControl({
       <p className="quiet">
         {connection.testing
           ? "Sandbox purchases use test funds only."
-          : "Live purchases spend your Nexus balance. Fund Nexus before accepting customer orders."}
+          : `Live purchases spend your ${supplierName} balance. Fund ${supplierName} before accepting customer orders.`}
       </p>
+      {fazer && (
+        <p className="quiet">
+          Player-ID top-ups only. Digital codes are not enabled for purchase.
+        </p>
+      )}
       <p className="quiet">
         Existing deliveries continue to update while paused.
       </p>
       {owner &&
         supported &&
         !connection.purchases_enabled &&
-        (!connection.configured || !connection.current_import) && (
+        (!allowed || !connection.configured || !connection.current_import) && (
           <p className="quiet">
-            {!connection.configured
-              ? "Nexus is not configured."
-              : "Import the catalog before enabling purchases."}
+            {!allowed
+              ? "Purchasing is not enabled in this deployment."
+              : !connection.configured
+                ? `${supplierName} is not configured.`
+                : "Import the catalog before enabling purchases."}
           </p>
         )}
       <ErrorNotice error={error} />
@@ -70,7 +82,9 @@ export function PurchasingControl({
           disabled={
             busy ||
             (!connection.purchases_enabled &&
-              (!connection.configured || !connection.current_import))
+              (!allowed ||
+                !connection.configured ||
+                !connection.current_import))
           }
           onClick={() => {
             if (lock.current) return;

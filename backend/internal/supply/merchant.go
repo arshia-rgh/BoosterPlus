@@ -37,7 +37,7 @@ func (s *Purchaser) purchaseConnection(ctx context.Context, tx *ent.Tx, row *ent
 		if conn.MerchantID != row.MerchantID {
 			return ErrConflict
 		}
-		if creating && (!s.CanPurchase(id, row.MerchantID) || !conn.PurchasesEnabled) {
+		if creating && (row.Product == nil || !s.CanPurchaseProduct(&suppliers.ListingBinding{Connection: id, MerchantID: row.MerchantID, Product: *row.Product, OfferID: row.OfferID}) || !conn.PurchasesEnabled) {
 			return suppliers.ErrReadOnly
 		}
 		return nil

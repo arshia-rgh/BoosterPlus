@@ -164,6 +164,7 @@ type AttemptView struct {
 
 // StaffPurchase is intentionally not embedded in the customer delivery DTO.
 type StaffPurchase struct {
+	Resolution   ResolutionView   `json:"resolution"`
 	Procurement  *ProcurementView `json:"procurement,omitempty"`
 	Version      int              `json:"version"`
 	State        string           `json:"state"`
@@ -185,7 +186,15 @@ func (s *Purchaser) StaffPurchase(ctx context.Context, auth *identity.Service, p
 	err = auth.StaffTransaction(ctx, p, false, func(tx *ent.Tx, _ *identity.Principal) error {
 		row, e := s.retryRow(ctx, tx, orderID)
 		if ent.IsNotFound(e) {
-			return s.unselectedStaffPurchase(ctx, tx, orderID, &out)
+			if e = s.unselectedStaffPurchase(ctx, tx, orderID, &out); e != nil {
+				return e
+			}
+			records, readErr := s.resolutionRows(ctx, tx, orderID)
+			if readErr != nil {
+				return readErr
+			}
+			out.Resolution, e = s.resolutionView(ctx, tx, records)
+			return e
 		}
 		if e != nil {
 			return e
@@ -197,6 +206,14 @@ func (s *Purchaser) StaffPurchase(ctx context.Context, auth *identity.Service, p
 		blocked := s.retryBlocked(ctx, tx, row, entry)
 		out = StaffPurchase{Version: row.Version, State: row.State, Connection: row.ConnectionID, CanRetry: blocked == "", RetryBlocked: blocked, Disposition: entry.Disposition, Code: entry.ErrorCode, Issue: row.Issue, Attempts: []AttemptView{}}
 		out.Procurement, e = s.procurementView(ctx, tx, row)
+		if e != nil {
+			return e
+		}
+		records, e := s.resolutionRows(ctx, tx, orderID)
+		if e != nil {
+			return e
+		}
+		out.Resolution, e = s.resolutionView(ctx, tx, records)
 		if e != nil {
 			return e
 		}

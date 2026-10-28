@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"math/big"
 	"strings"
 
@@ -19,6 +20,14 @@ func (c *Client) QuoteOffer(ctx context.Context, reviewed suppliers.Product, off
 	previous := reviewed.Offers[0]
 	if _, err := ReviewedProduct(reviewed, previous.Fields); err != nil {
 		return suppliers.Quote{}, suppliers.ErrEvidence
+	}
+	if err := c.verifyPurchaseAccount(ctx); err != nil {
+		if errors.Is(err, ErrSubscriptionInactive) {
+			unavailable := previous
+			unavailable.Available = false
+			return suppliers.Quote{Connection: c.Connection(), MerchantID: c.MerchantID(), Product: reviewed, Offer: unavailable, Quantity: quantity}, errors.Join(suppliers.ErrUnavailable, err)
+		}
+		return suppliers.Quote{}, err
 	}
 	source := reviewed.Source
 	category := suppliers.DiscoveryCategory{Key: sourceKey(source.Family, source.CategoryID), Family: source.Family, NativeID: source.CategoryID}

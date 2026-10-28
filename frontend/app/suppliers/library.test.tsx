@@ -35,11 +35,14 @@ beforeEach(() => {
   data = supplierLibrary();
   source = { items: connections.map(([id]) => supplierConnection(id)) };
   vi.mocked(useResource).mockImplementation((path) => ({
-    data: path.startsWith("/admin/catalog")
-      ? games
-      : path.endsWith("/suppliers")
-        ? source
-        : data,
+    data:
+      path === "/admin/shop/automation"
+        ? { rules: [] }
+        : path.startsWith("/admin/catalog")
+          ? games
+          : path.endsWith("/suppliers")
+            ? source
+            : data,
     error: null,
     loading: false,
     reload,

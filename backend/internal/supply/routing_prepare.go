@@ -203,7 +203,7 @@ func (s *Purchaser) routingQuotePermitted(ctx context.Context, tx *ent.Tx, value
 	}
 	for _, candidate := range value.Candidates {
 		source := candidate.Mapping.Binding
-		if !available[candidate.LinkID] || !s.CanPurchase(source.Connection, source.MerchantID) {
+		if !available[candidate.LinkID] || !s.CanPurchaseProduct(&source) {
 			continue
 		}
 		connection, err := tx.SupplierConnection.Get(ctx, string(source.Connection))

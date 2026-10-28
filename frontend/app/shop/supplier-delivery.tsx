@@ -25,6 +25,8 @@ const statusLabels = new Map(
     held: "Delivery needs support review",
     partial: "Partially delivered",
     cancelled: "Delivery needs support review",
+    failed: "Delivery needs support review",
+    retryable: "Delivery delayed",
     completed: "Delivered",
   }),
 );
@@ -90,7 +92,14 @@ function PrivateDelivery({
   const closedOrder = ["cancelled", "expired", "rejected"].includes(
     data.order_state,
   );
-  const blockedOrder = closedOrder || data.order_state === "on_hold";
+  const staffFailed = data.supplier?.resolution === "failed";
+  const waitingForStaff =
+    !staffFailed &&
+    !data.supplier?.needs_review &&
+    (data.supplier?.delayed ||
+      ["held", "failed", "cancelled", "retryable"].includes(data.state));
+  const blockedOrder =
+    closedOrder || data.order_state === "on_hold" || staffFailed;
   const [keys, setKeys] = useState<z.infer<typeof supplierCodesSchema> | null>(
     null,
   );
@@ -142,6 +151,7 @@ function PrivateDelivery({
     if (
       admin ||
       blockedOrder ||
+      waitingForStaff ||
       lock.current ||
       data.supplier?.needs_review ||
       (kind === "codes"
@@ -200,9 +210,9 @@ function PrivateDelivery({
               : data.order_state === "rejected"
                 ? "Order not accepted"
                 : "Order cancelled"
-            : data.supplier?.failure_message
+            : staffFailed
               ? "Delivery couldn’t be completed"
-              : data.supplier?.delayed
+              : waitingForStaff
                 ? "Delivery delayed"
                 : data.order_state === "on_hold" || data.supplier?.needs_review
                   ? "Delivery needs support review"
@@ -249,12 +259,15 @@ function PrivateDelivery({
             This order is closed. Open Messages for help. Any refund is recorded
             separately.
           </p>
-        ) : data.supplier?.failure_message ? (
-          <p>{data.supplier.failure_message}</p>
-        ) : data.supplier?.delayed ? (
+        ) : staffFailed ? (
           <p>
-            Your payment is confirmed. Delivery is delayed while we resolve an
-            issue. You don’t need to pay or order again.
+            {data.supplier?.failure_message ||
+              "Our team has closed this delivery. Open Messages for help; any refund is recorded separately."}
+          </p>
+        ) : waitingForStaff ? (
+          <p>
+            Your payment is confirmed. Our team is checking your delivery. You
+            don’t need to pay or order again.
           </p>
         ) : data.order_state === "on_hold" ||
           data.supplier?.needs_review ||
@@ -281,6 +294,10 @@ function PrivateDelivery({
               : "Delivery is being processed. Some in-game trades need you to join a game."}
           </p>
         ) : null}
+        {data.note &&
+          ["processing", "completed"].includes(
+            data.supplier?.resolution ?? "",
+          ) && <p className="payment-policy">{data.note}</p>}
         {admin && (
           <SupplierRetry
             orderID={data.order_id}
@@ -317,10 +334,13 @@ function PrivateDelivery({
             data-variant="secondary"
             to={`${admin ? "/admin" : ""}/orders/${data.order_id}?section=messages`}
           >
-            Open messages
+            {data.supplier?.resolution === "completed" && data.proof_message_id
+              ? "View delivery proof in Messages"
+              : "Open messages"}
           </Link>
           {!admin &&
             !blockedOrder &&
+            !waitingForStaff &&
             data.state === "pending" &&
             !action &&
             !data.supplier?.needs_review && (

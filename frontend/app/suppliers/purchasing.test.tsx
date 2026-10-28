@@ -68,6 +68,58 @@ it("lets the owner enable live purchases with an explicit funding notice and exa
     expect.any(Function),
   );
 });
+it("offers FazerCards activation only when the deployment permits qualified top-ups", async () => {
+  vi.mocked(post).mockResolvedValue({});
+  const { changed } = mount({
+    id: "fazercards-production",
+    purchase_allowed: true,
+  });
+  expect(screen.getByText(/Player-ID top-ups only/)).toBeVisible();
+  expect(
+    screen.getByText(/Digital codes are not enabled for purchase/),
+  ).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Enable live purchases" }),
+  );
+  await waitFor(() => {
+    expect(changed).toHaveBeenCalledOnce();
+  });
+  expect(post).toHaveBeenCalledWith(
+    "/admin/shop/suppliers/fazercards-production/purchasing",
+    { version: 1, enabled: true },
+    expect.anything(),
+    "admin",
+    expect.any(Function),
+  );
+});
+it("blocks activation when runtime permission is false but keeps stopping live purchases available", () => {
+  mount({ id: "nexus-production", purchase_allowed: false });
+  expect(
+    screen.getByRole("button", { name: "Enable live purchases" }),
+  ).toBeDisabled();
+  expect(post).not.toHaveBeenCalled();
+});
+it("keeps FazerCards pause available after runtime permission is removed", async () => {
+  vi.mocked(post).mockResolvedValue({});
+  const { changed } = mount({
+    id: "fazercards-production",
+    purchase_allowed: false,
+    purchases_enabled: true,
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Pause new live purchases" }),
+  );
+  await waitFor(() => {
+    expect(changed).toHaveBeenCalledOnce();
+  });
+  expect(post).toHaveBeenCalledWith(
+    "/admin/shop/suppliers/fazercards-production/purchasing",
+    { version: 1, enabled: false },
+    expect.anything(),
+    "admin",
+    expect.any(Function),
+  );
+});
 it("keeps pause available if the credentials or catalog later become unavailable", async () => {
   vi.mocked(post).mockResolvedValue({});
   const { changed } = mount({

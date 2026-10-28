@@ -40,9 +40,9 @@ func PurchaserFromConfig(client *ent.Client, keys *vault.Keyring, configs []supp
 			return nil, e
 		}
 		// Native reconciliation is installed even while creation is paused.
-		// Configuration still refuses enabling live FazerCards purchases until
-		// the remaining native-delivery qualification is complete.
-		if e = result.AddNativeFazer(reader, false); e != nil {
+		// Product-level guards exclude unqualified code delivery even after the
+		// explicit process opt-in and the separate saved owner control.
+		if e = result.AddNativeFazer(reader, fazer[0].LivePurchases); e != nil {
 			return nil, e
 		}
 	}

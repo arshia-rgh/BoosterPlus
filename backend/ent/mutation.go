@@ -74,6 +74,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationrule"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductevent"
@@ -184,6 +186,8 @@ const (
 	TypeSellerOffer              = "SellerOffer"
 	TypeSellerOfferEvent         = "SellerOfferEvent"
 	TypeServiceCase              = "ServiceCase"
+	TypeShopAutomationProduct    = "ShopAutomationProduct"
+	TypeShopAutomationRule       = "ShopAutomationRule"
 	TypeShopDelivery             = "ShopDelivery"
 	TypeShopProduct              = "ShopProduct"
 	TypeShopProductEvent         = "ShopProductEvent"
@@ -56992,6 +56996,1555 @@ func (m *ServiceCaseMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ServiceCaseMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ServiceCase edge %s", name)
+}
+
+// ShopAutomationProductMutation represents an operation that mutates the ShopAutomationProduct nodes in the graph.
+type ShopAutomationProductMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *string
+	game_id         *string
+	rule_id         *string
+	shop_product_id *string
+	created_at      *time.Time
+	clearedFields   map[string]struct{}
+	done            bool
+	oldValue        func(context.Context) (*ShopAutomationProduct, error)
+	predicates      []predicate.ShopAutomationProduct
+}
+
+var _ ent.Mutation = (*ShopAutomationProductMutation)(nil)
+
+// shopautomationproductOption allows management of the mutation configuration using functional options.
+type shopautomationproductOption func(*ShopAutomationProductMutation)
+
+// newShopAutomationProductMutation creates new mutation for the ShopAutomationProduct entity.
+func newShopAutomationProductMutation(c config, op Op, opts ...shopautomationproductOption) *ShopAutomationProductMutation {
+	m := &ShopAutomationProductMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeShopAutomationProduct,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withShopAutomationProductID sets the ID field of the mutation.
+func withShopAutomationProductID(id string) shopautomationproductOption {
+	return func(m *ShopAutomationProductMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ShopAutomationProduct
+		)
+		m.oldValue = func(ctx context.Context) (*ShopAutomationProduct, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ShopAutomationProduct.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withShopAutomationProduct sets the old ShopAutomationProduct of the mutation.
+func withShopAutomationProduct(node *ShopAutomationProduct) shopautomationproductOption {
+	return func(m *ShopAutomationProductMutation) {
+		m.oldValue = func(context.Context) (*ShopAutomationProduct, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ShopAutomationProductMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ShopAutomationProductMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ShopAutomationProduct entities.
+func (m *ShopAutomationProductMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ShopAutomationProductMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ShopAutomationProductMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ShopAutomationProduct.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetGameID sets the "game_id" field.
+func (m *ShopAutomationProductMutation) SetGameID(s string) {
+	m.game_id = &s
+}
+
+// GameID returns the value of the "game_id" field in the mutation.
+func (m *ShopAutomationProductMutation) GameID() (r string, exists bool) {
+	v := m.game_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGameID returns the old "game_id" field's value of the ShopAutomationProduct entity.
+// If the ShopAutomationProduct object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationProductMutation) OldGameID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGameID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGameID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGameID: %w", err)
+	}
+	return oldValue.GameID, nil
+}
+
+// ResetGameID resets all changes to the "game_id" field.
+func (m *ShopAutomationProductMutation) ResetGameID() {
+	m.game_id = nil
+}
+
+// SetRuleID sets the "rule_id" field.
+func (m *ShopAutomationProductMutation) SetRuleID(s string) {
+	m.rule_id = &s
+}
+
+// RuleID returns the value of the "rule_id" field in the mutation.
+func (m *ShopAutomationProductMutation) RuleID() (r string, exists bool) {
+	v := m.rule_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRuleID returns the old "rule_id" field's value of the ShopAutomationProduct entity.
+// If the ShopAutomationProduct object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationProductMutation) OldRuleID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRuleID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRuleID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRuleID: %w", err)
+	}
+	return oldValue.RuleID, nil
+}
+
+// ResetRuleID resets all changes to the "rule_id" field.
+func (m *ShopAutomationProductMutation) ResetRuleID() {
+	m.rule_id = nil
+}
+
+// SetShopProductID sets the "shop_product_id" field.
+func (m *ShopAutomationProductMutation) SetShopProductID(s string) {
+	m.shop_product_id = &s
+}
+
+// ShopProductID returns the value of the "shop_product_id" field in the mutation.
+func (m *ShopAutomationProductMutation) ShopProductID() (r string, exists bool) {
+	v := m.shop_product_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShopProductID returns the old "shop_product_id" field's value of the ShopAutomationProduct entity.
+// If the ShopAutomationProduct object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationProductMutation) OldShopProductID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShopProductID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShopProductID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShopProductID: %w", err)
+	}
+	return oldValue.ShopProductID, nil
+}
+
+// ResetShopProductID resets all changes to the "shop_product_id" field.
+func (m *ShopAutomationProductMutation) ResetShopProductID() {
+	m.shop_product_id = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ShopAutomationProductMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ShopAutomationProductMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ShopAutomationProduct entity.
+// If the ShopAutomationProduct object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationProductMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ShopAutomationProductMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the ShopAutomationProductMutation builder.
+func (m *ShopAutomationProductMutation) Where(ps ...predicate.ShopAutomationProduct) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ShopAutomationProductMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ShopAutomationProductMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ShopAutomationProduct, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ShopAutomationProductMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ShopAutomationProductMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ShopAutomationProduct).
+func (m *ShopAutomationProductMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ShopAutomationProductMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.game_id != nil {
+		fields = append(fields, shopautomationproduct.FieldGameID)
+	}
+	if m.rule_id != nil {
+		fields = append(fields, shopautomationproduct.FieldRuleID)
+	}
+	if m.shop_product_id != nil {
+		fields = append(fields, shopautomationproduct.FieldShopProductID)
+	}
+	if m.created_at != nil {
+		fields = append(fields, shopautomationproduct.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ShopAutomationProductMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case shopautomationproduct.FieldGameID:
+		return m.GameID()
+	case shopautomationproduct.FieldRuleID:
+		return m.RuleID()
+	case shopautomationproduct.FieldShopProductID:
+		return m.ShopProductID()
+	case shopautomationproduct.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ShopAutomationProductMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case shopautomationproduct.FieldGameID:
+		return m.OldGameID(ctx)
+	case shopautomationproduct.FieldRuleID:
+		return m.OldRuleID(ctx)
+	case shopautomationproduct.FieldShopProductID:
+		return m.OldShopProductID(ctx)
+	case shopautomationproduct.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ShopAutomationProduct field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShopAutomationProductMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case shopautomationproduct.FieldGameID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGameID(v)
+		return nil
+	case shopautomationproduct.FieldRuleID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRuleID(v)
+		return nil
+	case shopautomationproduct.FieldShopProductID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShopProductID(v)
+		return nil
+	case shopautomationproduct.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShopAutomationProduct field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ShopAutomationProductMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ShopAutomationProductMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShopAutomationProductMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ShopAutomationProduct numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ShopAutomationProductMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ShopAutomationProductMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ShopAutomationProductMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ShopAutomationProduct nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ShopAutomationProductMutation) ResetField(name string) error {
+	switch name {
+	case shopautomationproduct.FieldGameID:
+		m.ResetGameID()
+		return nil
+	case shopautomationproduct.FieldRuleID:
+		m.ResetRuleID()
+		return nil
+	case shopautomationproduct.FieldShopProductID:
+		m.ResetShopProductID()
+		return nil
+	case shopautomationproduct.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ShopAutomationProduct field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ShopAutomationProductMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ShopAutomationProductMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ShopAutomationProductMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ShopAutomationProductMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ShopAutomationProductMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ShopAutomationProductMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ShopAutomationProductMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown ShopAutomationProduct unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ShopAutomationProductMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown ShopAutomationProduct edge %s", name)
+}
+
+// ShopAutomationRuleMutation represents an operation that mutates the ShopAutomationRule nodes in the graph.
+type ShopAutomationRuleMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	version       *int
+	addversion    *int
+	enabled       *bool
+	markup_bps    *int
+	addmarkup_bps *int
+	templates     *map[string]string
+	updated_by    *string
+	last_run_at   *time.Time
+	summary       *map[string]int
+	issue         *string
+	lease_owner   *string
+	lease_until   *time.Time
+	created_at    *time.Time
+	updated_at    *time.Time
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*ShopAutomationRule, error)
+	predicates    []predicate.ShopAutomationRule
+}
+
+var _ ent.Mutation = (*ShopAutomationRuleMutation)(nil)
+
+// shopautomationruleOption allows management of the mutation configuration using functional options.
+type shopautomationruleOption func(*ShopAutomationRuleMutation)
+
+// newShopAutomationRuleMutation creates new mutation for the ShopAutomationRule entity.
+func newShopAutomationRuleMutation(c config, op Op, opts ...shopautomationruleOption) *ShopAutomationRuleMutation {
+	m := &ShopAutomationRuleMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeShopAutomationRule,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withShopAutomationRuleID sets the ID field of the mutation.
+func withShopAutomationRuleID(id string) shopautomationruleOption {
+	return func(m *ShopAutomationRuleMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ShopAutomationRule
+		)
+		m.oldValue = func(ctx context.Context) (*ShopAutomationRule, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ShopAutomationRule.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withShopAutomationRule sets the old ShopAutomationRule of the mutation.
+func withShopAutomationRule(node *ShopAutomationRule) shopautomationruleOption {
+	return func(m *ShopAutomationRuleMutation) {
+		m.oldValue = func(context.Context) (*ShopAutomationRule, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ShopAutomationRuleMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ShopAutomationRuleMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ShopAutomationRule entities.
+func (m *ShopAutomationRuleMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ShopAutomationRuleMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ShopAutomationRuleMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ShopAutomationRule.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetVersion sets the "version" field.
+func (m *ShopAutomationRuleMutation) SetVersion(i int) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *ShopAutomationRuleMutation) Version() (r int, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *ShopAutomationRuleMutation) AddVersion(i int) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *ShopAutomationRuleMutation) AddedVersion() (r int, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *ShopAutomationRuleMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetEnabled sets the "enabled" field.
+func (m *ShopAutomationRuleMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *ShopAutomationRuleMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *ShopAutomationRuleMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
+// SetMarkupBps sets the "markup_bps" field.
+func (m *ShopAutomationRuleMutation) SetMarkupBps(i int) {
+	m.markup_bps = &i
+	m.addmarkup_bps = nil
+}
+
+// MarkupBps returns the value of the "markup_bps" field in the mutation.
+func (m *ShopAutomationRuleMutation) MarkupBps() (r int, exists bool) {
+	v := m.markup_bps
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMarkupBps returns the old "markup_bps" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldMarkupBps(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMarkupBps is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMarkupBps requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMarkupBps: %w", err)
+	}
+	return oldValue.MarkupBps, nil
+}
+
+// AddMarkupBps adds i to the "markup_bps" field.
+func (m *ShopAutomationRuleMutation) AddMarkupBps(i int) {
+	if m.addmarkup_bps != nil {
+		*m.addmarkup_bps += i
+	} else {
+		m.addmarkup_bps = &i
+	}
+}
+
+// AddedMarkupBps returns the value that was added to the "markup_bps" field in this mutation.
+func (m *ShopAutomationRuleMutation) AddedMarkupBps() (r int, exists bool) {
+	v := m.addmarkup_bps
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMarkupBps resets all changes to the "markup_bps" field.
+func (m *ShopAutomationRuleMutation) ResetMarkupBps() {
+	m.markup_bps = nil
+	m.addmarkup_bps = nil
+}
+
+// SetTemplates sets the "templates" field.
+func (m *ShopAutomationRuleMutation) SetTemplates(value map[string]string) {
+	m.templates = &value
+}
+
+// Templates returns the value of the "templates" field in the mutation.
+func (m *ShopAutomationRuleMutation) Templates() (r map[string]string, exists bool) {
+	v := m.templates
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTemplates returns the old "templates" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldTemplates(ctx context.Context) (v map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTemplates is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTemplates requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTemplates: %w", err)
+	}
+	return oldValue.Templates, nil
+}
+
+// ResetTemplates resets all changes to the "templates" field.
+func (m *ShopAutomationRuleMutation) ResetTemplates() {
+	m.templates = nil
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *ShopAutomationRuleMutation) SetUpdatedBy(s string) {
+	m.updated_by = &s
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *ShopAutomationRuleMutation) UpdatedBy() (r string, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldUpdatedBy(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *ShopAutomationRuleMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+}
+
+// SetLastRunAt sets the "last_run_at" field.
+func (m *ShopAutomationRuleMutation) SetLastRunAt(t time.Time) {
+	m.last_run_at = &t
+}
+
+// LastRunAt returns the value of the "last_run_at" field in the mutation.
+func (m *ShopAutomationRuleMutation) LastRunAt() (r time.Time, exists bool) {
+	v := m.last_run_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastRunAt returns the old "last_run_at" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldLastRunAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastRunAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastRunAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastRunAt: %w", err)
+	}
+	return oldValue.LastRunAt, nil
+}
+
+// ClearLastRunAt clears the value of the "last_run_at" field.
+func (m *ShopAutomationRuleMutation) ClearLastRunAt() {
+	m.last_run_at = nil
+	m.clearedFields[shopautomationrule.FieldLastRunAt] = struct{}{}
+}
+
+// LastRunAtCleared returns if the "last_run_at" field was cleared in this mutation.
+func (m *ShopAutomationRuleMutation) LastRunAtCleared() bool {
+	_, ok := m.clearedFields[shopautomationrule.FieldLastRunAt]
+	return ok
+}
+
+// ResetLastRunAt resets all changes to the "last_run_at" field.
+func (m *ShopAutomationRuleMutation) ResetLastRunAt() {
+	m.last_run_at = nil
+	delete(m.clearedFields, shopautomationrule.FieldLastRunAt)
+}
+
+// SetSummary sets the "summary" field.
+func (m *ShopAutomationRuleMutation) SetSummary(value map[string]int) {
+	m.summary = &value
+}
+
+// Summary returns the value of the "summary" field in the mutation.
+func (m *ShopAutomationRuleMutation) Summary() (r map[string]int, exists bool) {
+	v := m.summary
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSummary returns the old "summary" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldSummary(ctx context.Context) (v map[string]int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSummary is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSummary requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSummary: %w", err)
+	}
+	return oldValue.Summary, nil
+}
+
+// ClearSummary clears the value of the "summary" field.
+func (m *ShopAutomationRuleMutation) ClearSummary() {
+	m.summary = nil
+	m.clearedFields[shopautomationrule.FieldSummary] = struct{}{}
+}
+
+// SummaryCleared returns if the "summary" field was cleared in this mutation.
+func (m *ShopAutomationRuleMutation) SummaryCleared() bool {
+	_, ok := m.clearedFields[shopautomationrule.FieldSummary]
+	return ok
+}
+
+// ResetSummary resets all changes to the "summary" field.
+func (m *ShopAutomationRuleMutation) ResetSummary() {
+	m.summary = nil
+	delete(m.clearedFields, shopautomationrule.FieldSummary)
+}
+
+// SetIssue sets the "issue" field.
+func (m *ShopAutomationRuleMutation) SetIssue(s string) {
+	m.issue = &s
+}
+
+// Issue returns the value of the "issue" field in the mutation.
+func (m *ShopAutomationRuleMutation) Issue() (r string, exists bool) {
+	v := m.issue
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIssue returns the old "issue" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldIssue(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIssue is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIssue requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIssue: %w", err)
+	}
+	return oldValue.Issue, nil
+}
+
+// ResetIssue resets all changes to the "issue" field.
+func (m *ShopAutomationRuleMutation) ResetIssue() {
+	m.issue = nil
+}
+
+// SetLeaseOwner sets the "lease_owner" field.
+func (m *ShopAutomationRuleMutation) SetLeaseOwner(s string) {
+	m.lease_owner = &s
+}
+
+// LeaseOwner returns the value of the "lease_owner" field in the mutation.
+func (m *ShopAutomationRuleMutation) LeaseOwner() (r string, exists bool) {
+	v := m.lease_owner
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLeaseOwner returns the old "lease_owner" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldLeaseOwner(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLeaseOwner is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLeaseOwner requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLeaseOwner: %w", err)
+	}
+	return oldValue.LeaseOwner, nil
+}
+
+// ResetLeaseOwner resets all changes to the "lease_owner" field.
+func (m *ShopAutomationRuleMutation) ResetLeaseOwner() {
+	m.lease_owner = nil
+}
+
+// SetLeaseUntil sets the "lease_until" field.
+func (m *ShopAutomationRuleMutation) SetLeaseUntil(t time.Time) {
+	m.lease_until = &t
+}
+
+// LeaseUntil returns the value of the "lease_until" field in the mutation.
+func (m *ShopAutomationRuleMutation) LeaseUntil() (r time.Time, exists bool) {
+	v := m.lease_until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLeaseUntil returns the old "lease_until" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldLeaseUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLeaseUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLeaseUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLeaseUntil: %w", err)
+	}
+	return oldValue.LeaseUntil, nil
+}
+
+// ClearLeaseUntil clears the value of the "lease_until" field.
+func (m *ShopAutomationRuleMutation) ClearLeaseUntil() {
+	m.lease_until = nil
+	m.clearedFields[shopautomationrule.FieldLeaseUntil] = struct{}{}
+}
+
+// LeaseUntilCleared returns if the "lease_until" field was cleared in this mutation.
+func (m *ShopAutomationRuleMutation) LeaseUntilCleared() bool {
+	_, ok := m.clearedFields[shopautomationrule.FieldLeaseUntil]
+	return ok
+}
+
+// ResetLeaseUntil resets all changes to the "lease_until" field.
+func (m *ShopAutomationRuleMutation) ResetLeaseUntil() {
+	m.lease_until = nil
+	delete(m.clearedFields, shopautomationrule.FieldLeaseUntil)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ShopAutomationRuleMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ShopAutomationRuleMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ShopAutomationRuleMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ShopAutomationRuleMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ShopAutomationRuleMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ShopAutomationRule entity.
+// If the ShopAutomationRule object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopAutomationRuleMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ShopAutomationRuleMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the ShopAutomationRuleMutation builder.
+func (m *ShopAutomationRuleMutation) Where(ps ...predicate.ShopAutomationRule) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ShopAutomationRuleMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ShopAutomationRuleMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ShopAutomationRule, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ShopAutomationRuleMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ShopAutomationRuleMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ShopAutomationRule).
+func (m *ShopAutomationRuleMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ShopAutomationRuleMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.version != nil {
+		fields = append(fields, shopautomationrule.FieldVersion)
+	}
+	if m.enabled != nil {
+		fields = append(fields, shopautomationrule.FieldEnabled)
+	}
+	if m.markup_bps != nil {
+		fields = append(fields, shopautomationrule.FieldMarkupBps)
+	}
+	if m.templates != nil {
+		fields = append(fields, shopautomationrule.FieldTemplates)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, shopautomationrule.FieldUpdatedBy)
+	}
+	if m.last_run_at != nil {
+		fields = append(fields, shopautomationrule.FieldLastRunAt)
+	}
+	if m.summary != nil {
+		fields = append(fields, shopautomationrule.FieldSummary)
+	}
+	if m.issue != nil {
+		fields = append(fields, shopautomationrule.FieldIssue)
+	}
+	if m.lease_owner != nil {
+		fields = append(fields, shopautomationrule.FieldLeaseOwner)
+	}
+	if m.lease_until != nil {
+		fields = append(fields, shopautomationrule.FieldLeaseUntil)
+	}
+	if m.created_at != nil {
+		fields = append(fields, shopautomationrule.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, shopautomationrule.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ShopAutomationRuleMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case shopautomationrule.FieldVersion:
+		return m.Version()
+	case shopautomationrule.FieldEnabled:
+		return m.Enabled()
+	case shopautomationrule.FieldMarkupBps:
+		return m.MarkupBps()
+	case shopautomationrule.FieldTemplates:
+		return m.Templates()
+	case shopautomationrule.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case shopautomationrule.FieldLastRunAt:
+		return m.LastRunAt()
+	case shopautomationrule.FieldSummary:
+		return m.Summary()
+	case shopautomationrule.FieldIssue:
+		return m.Issue()
+	case shopautomationrule.FieldLeaseOwner:
+		return m.LeaseOwner()
+	case shopautomationrule.FieldLeaseUntil:
+		return m.LeaseUntil()
+	case shopautomationrule.FieldCreatedAt:
+		return m.CreatedAt()
+	case shopautomationrule.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ShopAutomationRuleMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case shopautomationrule.FieldVersion:
+		return m.OldVersion(ctx)
+	case shopautomationrule.FieldEnabled:
+		return m.OldEnabled(ctx)
+	case shopautomationrule.FieldMarkupBps:
+		return m.OldMarkupBps(ctx)
+	case shopautomationrule.FieldTemplates:
+		return m.OldTemplates(ctx)
+	case shopautomationrule.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case shopautomationrule.FieldLastRunAt:
+		return m.OldLastRunAt(ctx)
+	case shopautomationrule.FieldSummary:
+		return m.OldSummary(ctx)
+	case shopautomationrule.FieldIssue:
+		return m.OldIssue(ctx)
+	case shopautomationrule.FieldLeaseOwner:
+		return m.OldLeaseOwner(ctx)
+	case shopautomationrule.FieldLeaseUntil:
+		return m.OldLeaseUntil(ctx)
+	case shopautomationrule.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case shopautomationrule.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ShopAutomationRule field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShopAutomationRuleMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case shopautomationrule.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case shopautomationrule.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
+		return nil
+	case shopautomationrule.FieldMarkupBps:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMarkupBps(v)
+		return nil
+	case shopautomationrule.FieldTemplates:
+		v, ok := value.(map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTemplates(v)
+		return nil
+	case shopautomationrule.FieldUpdatedBy:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case shopautomationrule.FieldLastRunAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastRunAt(v)
+		return nil
+	case shopautomationrule.FieldSummary:
+		v, ok := value.(map[string]int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSummary(v)
+		return nil
+	case shopautomationrule.FieldIssue:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIssue(v)
+		return nil
+	case shopautomationrule.FieldLeaseOwner:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLeaseOwner(v)
+		return nil
+	case shopautomationrule.FieldLeaseUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLeaseUntil(v)
+		return nil
+	case shopautomationrule.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case shopautomationrule.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShopAutomationRule field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ShopAutomationRuleMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion != nil {
+		fields = append(fields, shopautomationrule.FieldVersion)
+	}
+	if m.addmarkup_bps != nil {
+		fields = append(fields, shopautomationrule.FieldMarkupBps)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ShopAutomationRuleMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case shopautomationrule.FieldVersion:
+		return m.AddedVersion()
+	case shopautomationrule.FieldMarkupBps:
+		return m.AddedMarkupBps()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShopAutomationRuleMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case shopautomationrule.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	case shopautomationrule.FieldMarkupBps:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMarkupBps(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShopAutomationRule numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ShopAutomationRuleMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(shopautomationrule.FieldLastRunAt) {
+		fields = append(fields, shopautomationrule.FieldLastRunAt)
+	}
+	if m.FieldCleared(shopautomationrule.FieldSummary) {
+		fields = append(fields, shopautomationrule.FieldSummary)
+	}
+	if m.FieldCleared(shopautomationrule.FieldLeaseUntil) {
+		fields = append(fields, shopautomationrule.FieldLeaseUntil)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ShopAutomationRuleMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ShopAutomationRuleMutation) ClearField(name string) error {
+	switch name {
+	case shopautomationrule.FieldLastRunAt:
+		m.ClearLastRunAt()
+		return nil
+	case shopautomationrule.FieldSummary:
+		m.ClearSummary()
+		return nil
+	case shopautomationrule.FieldLeaseUntil:
+		m.ClearLeaseUntil()
+		return nil
+	}
+	return fmt.Errorf("unknown ShopAutomationRule nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ShopAutomationRuleMutation) ResetField(name string) error {
+	switch name {
+	case shopautomationrule.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case shopautomationrule.FieldEnabled:
+		m.ResetEnabled()
+		return nil
+	case shopautomationrule.FieldMarkupBps:
+		m.ResetMarkupBps()
+		return nil
+	case shopautomationrule.FieldTemplates:
+		m.ResetTemplates()
+		return nil
+	case shopautomationrule.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case shopautomationrule.FieldLastRunAt:
+		m.ResetLastRunAt()
+		return nil
+	case shopautomationrule.FieldSummary:
+		m.ResetSummary()
+		return nil
+	case shopautomationrule.FieldIssue:
+		m.ResetIssue()
+		return nil
+	case shopautomationrule.FieldLeaseOwner:
+		m.ResetLeaseOwner()
+		return nil
+	case shopautomationrule.FieldLeaseUntil:
+		m.ResetLeaseUntil()
+		return nil
+	case shopautomationrule.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case shopautomationrule.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ShopAutomationRule field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ShopAutomationRuleMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ShopAutomationRuleMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ShopAutomationRuleMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ShopAutomationRuleMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ShopAutomationRuleMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ShopAutomationRuleMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ShopAutomationRuleMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown ShopAutomationRule unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ShopAutomationRuleMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown ShopAutomationRule edge %s", name)
 }
 
 // ShopDeliveryMutation represents an operation that mutates the ShopDelivery nodes in the graph.

@@ -480,6 +480,7 @@ window.fetch = async (input, init) => {
   if (path === `/admin/shop/products/${product.id}/preview`)
     return send({ draft: draft(), issues: [] });
   if (path.endsWith("/releases")) return send({ items: [], next: 0 });
+  if (path === "/admin/shop/automation") return send({ rules: [] });
   if (path === "/admin/shop/suppliers")
     return send({ items: [catalog.connection] });
   if (path.endsWith("/library")) return send(catalog);

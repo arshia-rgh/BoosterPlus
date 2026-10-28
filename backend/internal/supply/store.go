@@ -67,6 +67,9 @@ func FromConfig(client *ent.Client, auth *identity.Service, configs []suppliers.
 	for _, config := range configs {
 		store.purchaseAllowed[config.Connection] = config.TestOrdersEnabled || config.LiveOrdersEnabled
 	}
+	if len(fazer) == 1 && fazer[0] != nil {
+		store.purchaseAllowed[suppliers.FazerProduction] = fazer[0].LivePurchases
+	}
 	return store, nil
 }
 
@@ -129,11 +132,12 @@ type ConnectionView struct {
 	CurrentImport    string               `json:"current_import"`
 	ActiveImport     string               `json:"active_import"`
 	PurchasesEnabled bool                 `json:"purchases_enabled"`
+	PurchaseAllowed  bool                 `json:"purchase_allowed"`
 }
 
-func connectionView(row *ent.SupplierConnection, configured bool) ConnectionView {
+func (s *Store) connectionView(row *ent.SupplierConnection, configured bool) ConnectionView {
 	id := suppliers.Connection(row.ID)
-	return ConnectionView{id, id.Testing(), configured, row.Version, row.MarkupBps, row.CurrentImport, row.ActiveImport, row.PurchasesEnabled}
+	return ConnectionView{id, id.Testing(), configured, row.Version, row.MarkupBps, row.CurrentImport, row.ActiveImport, row.PurchasesEnabled, configured && s.purchaseAllowed[id]}
 }
 
 // Connections includes unconfigured platforms without inventing an imported catalog.
@@ -147,7 +151,7 @@ func (s *Store) Connections(ctx context.Context, p *identity.Principal) (out []C
 			} else if e != nil {
 				return e
 			}
-			out = append(out, connectionView(row, s.readers[id] != nil))
+			out = append(out, s.connectionView(row, s.readers[id] != nil))
 		}
 		return nil
 	})
@@ -174,7 +178,7 @@ func (s *Store) SetMarkup(ctx context.Context, p *identity.Principal, id supplie
 		if e = audit(ctx, tx, current.User.ID, row.ID, "markup_changed", row.Version, s.now()); e != nil {
 			return e
 		}
-		out = connectionView(row, s.readers[id] != nil)
+		out = s.connectionView(row, s.readers[id] != nil)
 		return nil
 	})
 	return out, err

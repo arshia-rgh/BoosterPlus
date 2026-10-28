@@ -6,6 +6,7 @@ import { useResource } from "../orders/resource";
 import { Button } from "../ui/primitives";
 import { ErrorNotice } from "../catalog/controls";
 import "./supplier-retry.css";
+import { SupplierResolution, resolutionSchema } from "./supplier-resolution";
 import {
   procurementSchema,
   ProcurementSummary,
@@ -25,6 +26,7 @@ const attemptSchema = z.object({
   updated_at: z.string(),
 });
 export const staffPurchaseSchema = z.object({
+  resolution: resolutionSchema.optional(),
   procurement: procurementSchema.optional(),
   version: z.number(),
   state: z.string(),
@@ -146,9 +148,15 @@ export function SupplierRetry({
   const funding = state?.disposition === "retry_balance";
   const attention =
     state &&
-    ["retryable", "failed", "cancelled", "held", "unresolved"].includes(
-      state.state,
-    );
+    !["completed", "failed"].includes(state.resolution?.state ?? "") &&
+    [
+      "retryable",
+      "failed",
+      "cancelled",
+      "held",
+      "unresolved",
+      "partial",
+    ].includes(state.state);
   async function perform(
     action: "retry" | "check" | "diagnostics",
     attemptID?: string,
@@ -258,7 +266,7 @@ export function SupplierRetry({
       {accessChanged ||
       (resource.error instanceof APIError && resource.error.status === 403) ? (
         <p role="alert">
-          Your account cannot manage delivery retries. Ask an administrator or
+          Your account cannot manage this delivery. Ask an administrator or
           owner to review this order.
         </p>
       ) : (
@@ -275,6 +283,10 @@ export function SupplierRetry({
           {attention && (
             <div className="supplier-attention">
               <h4>Delivery needs attention</h4>
+              <p>
+                The customer’s order remains open while staff resolve this
+                delivery.
+              </p>
               <strong>
                 {reasons.get(state.error_code) ??
                   (state.state === "unresolved"
@@ -338,6 +350,20 @@ export function SupplierRetry({
                 </div>
               )}
             </div>
+          )}
+          {state.resolution && (
+            <SupplierResolution
+              key={`${orderID}:${String(state.version)}:${String(state.resolution.version)}:${String(state.resolution.order_version)}`}
+              orderID={orderID}
+              version={state.version}
+              value={state.resolution}
+              disabled={busy || uncertain || resource.loading}
+              refresh={() => {
+                reload();
+                refresh();
+              }}
+              notice={onNotice}
+            />
           )}
           {busy && <p role="status">Checking the requested action…</p>}
           <div ref={errorFeedback} tabIndex={-1}>

@@ -1,4 +1,9 @@
-import { orderDestination, type OrderSummary } from "../orders/presentation";
+import {
+  orderDestination,
+  orderKind,
+  nextAction,
+  type OrderSummary,
+} from "../orders/presentation";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { overviewSchema } from "./overview-model";
@@ -16,6 +21,11 @@ const nextStep: Record<string, string> = {
   in_progress: "Work is in progress",
   on_hold: "Review the latest update",
 };
+function orderNext(item: OrderSummary) {
+  return item.kind === "shop" && item.shop_resolution
+    ? nextAction(item)
+    : (nextStep[item.state] ?? "View order");
+}
 function Orders({ items }: { items: OrderSummary[] }) {
   return (
     <ul className="account-work-list">
@@ -23,20 +33,14 @@ function Orders({ items }: { items: OrderSummary[] }) {
         <li key={item.id}>
           <Link
             to={orderDestination(item)}
-            aria-label={`View order ${item.id} · ${item.game_name} · ${nextStep[item.state] ?? "View order"}`}
+            aria-label={`View order ${item.id} · ${item.game_name} · ${orderNext(item)}`}
           >
             <span>
               <strong>{item.game_name}</strong>
-              <small>
-                {item.kind === "account"
-                  ? "Account purchase"
-                  : item.kind === "package"
-                    ? "Fixed package"
-                    : "Custom boost"}
-              </small>
+              <small>{orderKind(item.kind)}</small>
             </span>
             <span className="account-next">
-              {nextStep[item.state] ?? "View order"}
+              {orderNext(item)}
               <span aria-hidden="true"> ↗</span>
             </span>
           </Link>

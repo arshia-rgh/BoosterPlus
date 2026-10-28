@@ -138,6 +138,10 @@ type Tx struct {
 	SellerOfferEvent *SellerOfferEventClient
 	// ServiceCase is the client for interacting with the ServiceCase builders.
 	ServiceCase *ServiceCaseClient
+	// ShopAutomationProduct is the client for interacting with the ShopAutomationProduct builders.
+	ShopAutomationProduct *ShopAutomationProductClient
+	// ShopAutomationRule is the client for interacting with the ShopAutomationRule builders.
+	ShopAutomationRule *ShopAutomationRuleClient
 	// ShopDelivery is the client for interacting with the ShopDelivery builders.
 	ShopDelivery *ShopDeliveryClient
 	// ShopProduct is the client for interacting with the ShopProduct builders.
@@ -401,6 +405,8 @@ func (tx *Tx) init() {
 	tx.SellerOffer = NewSellerOfferClient(tx.config)
 	tx.SellerOfferEvent = NewSellerOfferEventClient(tx.config)
 	tx.ServiceCase = NewServiceCaseClient(tx.config)
+	tx.ShopAutomationProduct = NewShopAutomationProductClient(tx.config)
+	tx.ShopAutomationRule = NewShopAutomationRuleClient(tx.config)
 	tx.ShopDelivery = NewShopDeliveryClient(tx.config)
 	tx.ShopProduct = NewShopProductClient(tx.config)
 	tx.ShopProductEvent = NewShopProductEventClient(tx.config)

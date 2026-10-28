@@ -69,6 +69,7 @@ it("does not guess a flag for an unknown region or from the artwork alt", () => 
 });
 it.each([
   ["Indonesia", "id"],
+  ["Brazil", "br"],
   ["Philippines", "ph"],
   ["Russia", "ru"],
   ["Türkiye", "tr"],

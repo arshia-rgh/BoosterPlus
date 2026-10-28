@@ -25344,7 +25344,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["nexus-sandbox", "nexus-production"]
+              "enum": [
+                "nexus-sandbox",
+                "nexus-production",
+                "fazercards-production"
+              ]
             }
           },
           {
@@ -25437,7 +25441,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["nexus-sandbox", "nexus-production"]
+              "enum": [
+                "nexus-sandbox",
+                "nexus-production",
+                "fazercards-production"
+              ]
             }
           },
           {
@@ -25500,7 +25508,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["nexus-sandbox", "nexus-production"]
+              "enum": [
+                "nexus-sandbox",
+                "nexus-production",
+                "fazercards-production"
+              ]
             }
           },
           {
@@ -25563,7 +25575,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["nexus-sandbox", "nexus-production"]
+              "enum": [
+                "nexus-sandbox",
+                "nexus-production",
+                "fazercards-production"
+              ]
             }
           },
           {
@@ -25989,7 +26005,7 @@
     "/api/v1/admin/shop/suppliers/{connection}/purchasing": {
       "post": {
         "operationId": "setSupplierPurchasing",
-        "summary": "Owner recent verification; only explicitly configured isolated Sandbox can be enabled",
+        "summary": "Owner recent verification; set purchasing only when this deployment permits the supplier and product method",
         "security": [
           {
             "adminSessionCookie": []
@@ -26002,7 +26018,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["nexus-sandbox", "nexus-production"]
+              "enum": [
+                "nexus-sandbox",
+                "nexus-production",
+                "fazercards-production"
+              ]
             }
           },
           {
@@ -28064,6 +28084,299 @@
           },
           "503": {
             "description": "Temporary processing failure"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/automation": {
+      "get": {
+        "operationId": "listShopAutomationRules",
+        "summary": "List game automation rules and latest catalog outcomes",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Authenticated staff result; Cache-Control: no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopAutomationRules"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale version or availability rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/automation/{game}": {
+      "post": {
+        "operationId": "saveShopAutomationRule",
+        "summary": "Recent staff verification; save prospective per-game catalog automation authority",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "game",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated staff result; Cache-Control: no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopAutomationRule"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale version or availability rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Version 0 creates a rule. Templates are existing published products of the same game and matching family. Enabling permits supported new products to publish; it does not enable supplier purchasing. Fixed prices and staff pauses remain authoritative.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopAutomationRuleInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/automation/{game}/run": {
+      "post": {
+        "operationId": "runShopAutomation",
+        "summary": "Recent staff verification; queue an enabled catalog automation rule",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "game",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Authenticated staff result; Cache-Control: no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopAutomationQueued"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale version or availability rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Queues read-only supplier catalog refresh and authorized product updates/publication. Does not buy products or retry delivery attempts.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopAutomationRunInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/shop/supplier/resolve": {
+      "post": {
+        "operationId": "resolveSupplierOrder",
+        "summary": "Recent staff verification; record an explicit staff delivery decision",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Authenticated staff result; Cache-Control: no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierActionAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale version or availability rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierProblem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Permanent automated-spend fence with exact purchase/plan and order versions plus a replay key. Manual takeover requires affirmative no-delivery evidence; completion requires prior takeover and exact-order staff proof. Explicit failure neither cancels an in-flight supplier delivery nor refunds the customer. Unknown outcomes retain reconciliation; no fallback or replacement purchase is created.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierResolutionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/shop/supplier/recipient": {
+      "post": {
+        "operationId": "revealSupplierManualRecipient",
+        "summary": "Recent staff verification; reveal private details for safely claimed manual delivery",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated staff result; Cache-Control: no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierResolutionRecipient"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, stale version or availability rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierProblem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Assigned administrator or owner only after safe manual takeover. Audited, no-store and short-lived UI presentation. Expired or erased values remain unavailable. Never place a purchase or persist returned values in notes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {},
+                "required": []
+              }
+            }
           }
         }
       }
@@ -30159,7 +30472,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["custom", "package", "account"]
+            "enum": ["custom", "package", "account", "shop"]
           },
           "state": {
             "type": "string",
@@ -30246,8 +30559,16 @@
               },
               "delivery_state": {
                 "type": "string"
+              },
+              "supplier_delivery": {
+                "type": "boolean"
               }
             }
+          },
+          "shop_resolution": {
+            "type": "string",
+            "enum": ["processing", "completed", "failed"],
+            "description": "Explicit staff shop delivery resolution. Supplier failures alone never set this field; financial order state remains independent."
           }
         }
       },
@@ -39609,7 +39930,8 @@
           "markup_bps",
           "current_import",
           "active_import",
-          "purchases_enabled"
+          "purchases_enabled",
+          "purchase_allowed"
         ],
         "properties": {
           "id": {
@@ -39618,7 +39940,8 @@
               "nexus-sandbox",
               "nexus-production",
               "vendoria-test",
-              "vendoria-production"
+              "vendoria-production",
+              "fazercards-production"
             ]
           },
           "testing": {
@@ -39642,6 +39965,9 @@
             "maxLength": 36
           },
           "purchases_enabled": {
+            "type": "boolean"
+          },
+          "purchase_allowed": {
             "type": "boolean"
           }
         }
@@ -40491,6 +40817,10 @@
           },
           "failure_message": {
             "type": "string"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": ["", "processing", "completed", "failed"]
           }
         },
         "required": [
@@ -42339,6 +42669,9 @@
           },
           "procurement": {
             "$ref": "#/components/schemas/SupplierProcurementView"
+          },
+          "resolution": {
+            "$ref": "#/components/schemas/SupplierResolutionView"
           }
         },
         "required": [
@@ -42351,7 +42684,8 @@
           "error_code",
           "issue",
           "attempts",
-          "next_before"
+          "next_before",
+          "resolution"
         ]
       },
       "SupplierRetryInput": {
@@ -43062,6 +43396,305 @@
           }
         },
         "required": ["stage"]
+      },
+      "ShopAutomationTemplates": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "diamonds": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "weekly_pass": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "twilight_pass": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": []
+      },
+      "ShopAutomationTemplateTitles": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "diamonds": {
+            "type": "string"
+          },
+          "weekly_pass": {
+            "type": "string"
+          },
+          "twilight_pass": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "ShopAutomationRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "game": {
+            "type": "string"
+          },
+          "supported": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "markup_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "templates": {
+            "$ref": "#/components/schemas/ShopAutomationTemplates"
+          },
+          "template_titles": {
+            "$ref": "#/components/schemas/ShopAutomationTemplateTitles"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_run_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "published": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "updated": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "exceptions": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": ["published", "updated", "exceptions"]
+          },
+          "issue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id",
+          "game",
+          "supported",
+          "version",
+          "enabled",
+          "markup_bps",
+          "templates",
+          "template_titles",
+          "updated_at",
+          "issue"
+        ]
+      },
+      "ShopAutomationRules": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rules": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/ShopAutomationRule"
+            }
+          }
+        },
+        "required": ["rules"]
+      },
+      "ShopAutomationRuleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "markup_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "templates": {
+            "$ref": "#/components/schemas/ShopAutomationTemplates"
+          }
+        },
+        "required": ["version", "enabled", "markup_bps", "templates"]
+      },
+      "ShopAutomationRunInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["version"]
+      },
+      "ShopAutomationQueued": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "queued": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["queued"]
+      },
+      "SupplierResolutionView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["", "processing", "completed", "failed"]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Delivery receipt version only. Mutations use outer SupplierStaffPurchase.version."
+          },
+          "order_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "can_claim_manual": {
+            "type": "boolean"
+          },
+          "can_complete": {
+            "type": "boolean"
+          },
+          "can_fail": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "type": "string"
+          },
+          "proof_message_id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "order_version",
+          "can_claim_manual",
+          "can_complete",
+          "can_fail",
+          "blocked",
+          "proof_message_id",
+          "note"
+        ]
+      },
+      "SupplierResolutionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Current top-level SupplierStaffPurchase.version for the purchase or routing plan, not resolution.version."
+          },
+          "order_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["claim_manual", "complete", "fail"]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000,
+            "description": "Customer-visible staff reason without credentials, costs or supplier details."
+          },
+          "proof_message_id": {
+            "type": "string",
+            "description": "Exact-order published staff proof message UUID for complete; empty for claim_manual or fail."
+          }
+        },
+        "required": [
+          "version",
+          "order_version",
+          "request_id",
+          "action",
+          "note",
+          "proof_message_id"
+        ]
+      },
+      "SupplierResolutionRecipient": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "secret": {
+                  "type": "boolean"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "label", "secret", "value"]
+            }
+          }
+        },
+        "required": ["order_id", "fields"]
       }
     },
     "securitySchemes": {

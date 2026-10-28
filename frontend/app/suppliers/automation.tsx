@@ -1,0 +1,492 @@
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Action, Check, ErrorNotice, Text } from "../catalog/controls";
+import { post } from "../identity/api";
+import { AuthorizedIdentity } from "../identity/frame";
+import { Link } from "../portal-router";
+import { useResource } from "../orders/resource";
+import { denied } from "../support/chat-state";
+import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
+import { FieldValidation, fieldError } from "../ui/form-validation";
+import { Loading } from "../ui/loading";
+import { useRecordDraft } from "../ui/record-drafts";
+import { queuedSyncSchema } from "../shop/model";
+import { shortTime } from "../shop/price-format";
+import { centsText, markupBPS } from "./model";
+import {
+  automationRuleSchema,
+  automationRulesSchema,
+  templateKinds,
+  type AutomationRule,
+  type TemplateKind,
+} from "./automation-model";
+import { AutomationTemplate } from "./automation-template";
+import "./automation.css";
+
+export function ShopAutomation({ accessLost }: { accessLost: () => void }) {
+  const identity = useContext(AuthorizedIdentity);
+  const resource = useResource("/admin/shop/automation", automationRulesSchema);
+  const [editing, setEditing] = useState<string | null>(null);
+  useEffect(() => {
+    if (denied(resource.error)) accessLost();
+  }, [resource.error, accessLost]);
+  if (
+    identity?.session.portal !== "admin" ||
+    identity.session.mfa_required ||
+    !identity.session.user ||
+    !["owner", "administrator"].includes(identity.session.user.role)
+  )
+    return null;
+  return (
+    <section className="shop-automation" aria-label="Shop automation">
+      <header>
+        <div>
+          <p className="eyebrow">Publish less, manage exceptions</p>
+          <h2>Shop automation</h2>
+        </div>
+        <Action
+          disabled={resource.loading || !!editing}
+          onClick={resource.reload}
+        >
+          Refresh automation
+        </Action>
+      </header>
+      <p>
+        Reuse your artwork and terms for matching products. Prices use the
+        highest eligible cost plus your markup; paid orders select the lowest
+        available cost once.
+      </p>
+      <ErrorNotice error={resource.error} />
+      {resource.loading && !resource.data && (
+        <Loading compact label="Loading automation settings…" />
+      )}
+      <div className="shop-automation-games">
+        {resource.data?.rules
+          .filter((rule) => rule.supported)
+          .map((rule) => (
+            <AutomationGame
+              key={rule.game_id}
+              rule={rule}
+              editing={editing === rule.game_id}
+              otherEditing={!!editing && editing !== rule.game_id}
+              edit={() => {
+                setEditing(rule.game_id);
+              }}
+              close={() => {
+                setEditing(null);
+              }}
+              changed={resource.reload}
+              accessLost={accessLost}
+            />
+          ))}
+      </div>
+      {!!resource.data?.rules.some((rule) => !rule.supported) && (
+        <details className="shop-automation-other">
+          <summary>Other games</summary>
+          <div className="shop-automation-games">
+            {resource.data.rules
+              .filter((rule) => !rule.supported)
+              .map((rule) => (
+                <AutomationGame
+                  key={rule.game_id}
+                  rule={rule}
+                  editing={false}
+                  otherEditing={!!editing}
+                  edit={() => {}}
+                  close={() => {}}
+                  changed={resource.reload}
+                  accessLost={accessLost}
+                />
+              ))}
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
+function AutomationGame({
+  rule,
+  editing,
+  otherEditing,
+  edit,
+  close,
+  changed,
+  accessLost,
+}: {
+  rule: AutomationRule;
+  editing: boolean;
+  otherEditing: boolean;
+  edit: () => void;
+  close: () => void;
+  changed: () => void;
+  accessLost: () => void;
+}) {
+  const [error, setError] = useState<unknown>(null),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState("");
+  const alive = useRef(true),
+    lock = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  async function run() {
+    if (lock.current || !rule.enabled) return;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    setNotice("");
+    try {
+      await post(
+        `/admin/shop/automation/${rule.game_id}/run`,
+        { version: rule.version },
+        queuedSyncSchema,
+        "admin",
+        () => alive.current,
+      );
+      if (alive.current) {
+        setNotice(
+          "Catalog refresh requested. Check the latest result shortly.",
+        );
+        changed();
+      }
+    } catch (cause) {
+      if (alive.current) {
+        setError(cause);
+        if (denied(cause)) accessLost();
+      }
+    } finally {
+      lock.current = false;
+      if (alive.current) setBusy(false);
+    }
+  }
+  return (
+    <article className="shop-automation-game">
+      <div className="shop-automation-heading">
+        <h3>{rule.game}</h3>
+        <span className="supplier-badge">
+          {!rule.supported
+            ? "Not supported yet"
+            : rule.enabled
+              ? "Automatic updates on"
+              : "Automation off"}
+        </span>
+      </div>
+      {!rule.supported ? (
+        <p className="quiet">
+          Automatic matching is not available for this game yet. Manage its
+          products individually in{" "}
+          <Link to={`/admin/shop?game=${rule.game_id}`}>Shop products</Link>.
+        </p>
+      ) : editing ? (
+        <AutomationEditor
+          key={rule.game_id}
+          rule={rule}
+          changed={changed}
+          close={close}
+          accessLost={accessLost}
+        />
+      ) : (
+        <>
+          <p className="quiet">
+            {centsText(String(rule.markup_bps))}% markup · Fixed prices and
+            staff pauses stay unchanged.
+          </p>
+          {rule.last_run_at && (
+            <p className="quiet">
+              Last run{" "}
+              <time dateTime={rule.last_run_at}>
+                {shortTime(rule.last_run_at)}
+              </time>
+            </p>
+          )}
+          {rule.summary && (
+            <dl className="shop-automation-counts">
+              <div>
+                <dt>Published</dt>
+                <dd>{rule.summary.published}</dd>
+              </div>
+              <div>
+                <dt>Updated</dt>
+                <dd>{rule.summary.updated}</dd>
+              </div>
+              <div>
+                <dt>Needs attention</dt>
+                <dd>{rule.summary.exceptions}</dd>
+              </div>
+            </dl>
+          )}
+          {!!rule.issue && (
+            <p role="status">
+              Some products need attention. Open the product list to review
+              their latest checks.
+            </p>
+          )}
+          <ErrorNotice error={error} />
+          {notice && <p role="status">{notice}</p>}
+          <div className="button-row">
+            <Action disabled={busy || otherEditing} onClick={edit}>
+              Manage automation
+            </Action>
+            <Action
+              disabled={busy || otherEditing || !rule.enabled}
+              onClick={() => void run()}
+            >
+              {busy ? "Requesting refresh…" : "Refresh catalog now"}
+            </Action>
+            <Link
+              className="button secondary"
+              to={`/admin/shop?game=${rule.game_id}`}
+            >
+              View products
+            </Link>
+          </div>
+        </>
+      )}
+    </article>
+  );
+}
+function AutomationEditor({
+  rule,
+  changed,
+  close,
+  accessLost,
+}: {
+  rule: AutomationRule;
+  changed: () => void;
+  close: () => void;
+  accessLost: () => void;
+}) {
+  const [savedVersion] = useState(rule.version);
+  const stale = savedVersion !== rule.version;
+  const [enabled, setEnabled] = useState(rule.enabled),
+    [markup, setMarkup] = useState(centsText(String(rule.markup_bps)));
+  const [templates, setTemplates] = useState(rule.templates),
+    [titles, setTitles] = useState(rule.template_titles ?? {});
+  const [chooser, setChooser] = useState<TemplateKind | null>(null),
+    [error, setError] = useState<unknown>(null),
+    [busy, setBusy] = useState(false);
+  const alive = useRef(true),
+    lock = useRef(false),
+    triggers = useRef(new Map<TemplateKind, HTMLButtonElement>());
+  const dirty =
+    enabled !== rule.enabled ||
+    markup !== centsText(String(rule.markup_bps)) ||
+    JSON.stringify(templates) !== JSON.stringify(rule.templates);
+  useRecordDraft(dirty, busy);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  function closeChooser() {
+    const old = chooser;
+    setChooser(null);
+    if (old) requestAnimationFrame(() => triggers.current.get(old)?.focus());
+  }
+  async function save() {
+    if (lock.current || stale) return;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const bps = markupBPS(markup);
+      rejectInvalidFields(
+        bps === null
+          ? [
+              {
+                path: "markup_bps",
+                message: "Enter a markup from 0 to 1,000%.",
+              },
+            ]
+          : [],
+      );
+      rejectInvalidFields(
+        enabled && !Object.values(templates).some(Boolean)
+          ? [
+              {
+                path: "templates",
+                message:
+                  "Choose at least one published product template before enabling automation.",
+              },
+            ]
+          : [],
+      );
+      await post(
+        `/admin/shop/automation/${rule.game_id}`,
+        { version: savedVersion, enabled, markup_bps: bps, templates },
+        automationRuleSchema,
+        "admin",
+        () => alive.current,
+      );
+      if (alive.current) {
+        changed();
+        close();
+      }
+    } catch (cause) {
+      if (alive.current) {
+        setError(cause);
+        if (denied(cause)) accessLost();
+      }
+    } finally {
+      lock.current = false;
+      if (alive.current) setBusy(false);
+    }
+  }
+  return (
+    <ActionFields error={error} busy={busy}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        {stale && (
+          <p role="alert">
+            Automation settings changed. Cancel this edit and reopen the latest
+            settings before saving.
+          </p>
+        )}
+        <fieldset disabled={busy || stale}>
+          <Check
+            name="enabled"
+            label="Automatically publish matching products and update their prices"
+            value={enabled}
+            change={setEnabled}
+          />
+          <Text
+            name="markup_bps"
+            label="Default markup (%)"
+            value={markup}
+            change={setMarkup}
+            inputMode="decimal"
+            help="Applied to the highest eligible supplier cost. Individual fixed prices stay unchanged."
+          />
+          <TemplateGroup>
+            <p className="quiet">
+              Only selected product kinds publish automatically. Unknown
+              requirements stay private for review.
+            </p>
+            {templateKinds.map(([kind, label]) => {
+              const selectedID = Object.entries(templates).find(
+                ([key]) => key === kind,
+              )?.[1];
+              const selectedTitle = Object.entries(titles).find(
+                ([key]) => key === kind,
+              )?.[1];
+              return (
+                <div className="shop-automation-template" key={kind}>
+                  <div>
+                    <strong>{label}</strong>
+                    {selectedID ? (
+                      <Link to={`/admin/shop/${selectedID}`}>
+                        {selectedTitle ?? "View saved published template"}
+                      </Link>
+                    ) : (
+                      <span className="quiet">Not configured</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    ref={(element) => {
+                      if (element) triggers.current.set(kind, element);
+                      else triggers.current.delete(kind);
+                    }}
+                    onClick={() => {
+                      setChooser(kind);
+                    }}
+                  >
+                    Choose {label.toLowerCase()} template
+                  </button>
+                  {selectedID && (
+                    <button
+                      type="button"
+                      className="button secondary shop-automation-remove"
+                      aria-label={`Remove ${label.toLowerCase()} template`}
+                      onClick={() => {
+                        setTemplates((old) =>
+                          Object.fromEntries(
+                            Object.entries(old).filter(([key]) => key !== kind),
+                          ),
+                        );
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </TemplateGroup>
+        </fieldset>
+        <p className="quiet">
+          Saving enabled rules allows matching new products to publish.
+          Purchasing controls remain separate.
+        </p>
+        <ErrorNotice error={error} />
+        <div className="button-row">
+          <button type="submit" className="button" disabled={busy || stale}>
+            {busy ? "Saving automation…" : "Save automation"}
+          </button>
+          <Action disabled={busy} onClick={close} variant="secondary">
+            Cancel
+          </Action>
+        </div>
+      </form>
+      {chooser && (
+        <AutomationTemplate
+          gameID={rule.game_id}
+          label={templateKinds.find(([key]) => key === chooser)?.[1] ?? chooser}
+          close={closeChooser}
+          select={(id, title) => {
+            setTemplates((old) => ({ ...old, [chooser]: id }));
+            setTitles((old) => ({ ...old, [chooser]: title }));
+            closeChooser();
+          }}
+        />
+      )}
+    </ActionFields>
+  );
+}
+
+function TemplateGroup({ children }: { children: ReactNode }) {
+  const id = useId();
+  const validation = useContext(FieldValidation);
+  const register = validation?.register;
+  useEffect(
+    () =>
+      register?.({
+        name: "templates",
+        id,
+        label: "Artwork and terms templates",
+      }),
+    [register, id],
+  );
+  const error = fieldError(validation, "templates");
+  return (
+    <fieldset
+      id={id}
+      className="shop-automation-templates"
+      tabIndex={-1}
+      aria-describedby={error ? `${id}-error` : undefined}
+    >
+      <legend>Artwork and terms templates</legend>
+      {children}
+      {error && (
+        <p className="field-error" id={`${id}-error`}>
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}

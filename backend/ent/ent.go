@@ -74,6 +74,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationrule"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductevent"
@@ -231,6 +233,8 @@ func checkColumn(t, c string) error {
 			selleroffer.Table:              selleroffer.ValidColumn,
 			sellerofferevent.Table:         sellerofferevent.ValidColumn,
 			servicecase.Table:              servicecase.ValidColumn,
+			shopautomationproduct.Table:    shopautomationproduct.ValidColumn,
+			shopautomationrule.Table:       shopautomationrule.ValidColumn,
 			shopdelivery.Table:             shopdelivery.ValidColumn,
 			shopproduct.Table:              shopproduct.ValidColumn,
 			shopproductevent.Table:         shopproductevent.ValidColumn,

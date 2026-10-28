@@ -465,8 +465,8 @@ function PrivateWorkspace({
           <section>
             <h4>2. Review linked sources</h4>
             <p>
-              Review new or changed sources before saving. Nothing is matched
-              automatically.
+              Review sources you add here before saving. Shop automation can
+              match supported products separately using your saved rules.
             </p>
             <ul className="routing-workspace-sources">
               {sources.map((item) => (
@@ -482,7 +482,8 @@ function PrivateWorkspace({
                     </span>
                     {item.reference.connection === "fazercards-production" && (
                       <span>
-                        Catalog access only — live purchasing is disabled.
+                        Purchasing is managed in Supplier catalog. Digital codes
+                        are not enabled for purchase.
                       </span>
                     )}
                     <span>

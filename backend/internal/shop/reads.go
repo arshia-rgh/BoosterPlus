@@ -64,8 +64,12 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, filter Filters)
 			q.Where(shopproduct.Or(shopproduct.TitleContainsFold(search), shopproduct.IDEQ(search)))
 		}
 		if filter.Availability != "" {
+			shared, e := s.availableSharedIDs(ctx, tx, q)
+			if e != nil {
+				return e
+			}
 			q.Where(func(selector *sql.Selector) {
-				available := s.purchasableProduct(selector)
+				available := s.purchasableProduct(selector, shared)
 				if filter.Availability == "available" {
 					selector.Where(available)
 				} else {

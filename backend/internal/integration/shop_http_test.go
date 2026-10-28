@@ -64,6 +64,23 @@ func TestShopCatalogHTTPPortalCSRFAndStrictInput(t *testing.T) {
 		return w
 	}
 	path := "/api/v1/admin/shop/products"
+	automationPath := "/api/v1/admin/shop/automation/" + f.game.ID
+	for _, target := range []string{automationPath, automationPath + "/run"} {
+		if got := call(http.MethodPost, target, `{"version":1}`, "https://evil.test", session.CSRF, "application/json"); got.Code != http.StatusForbidden {
+			t.Fatal("cross-origin automatic publication accepted", got.Code)
+		}
+		if got := call(http.MethodPost, target, `{"version":1,"extra":true}`, "http://localhost", session.CSRF, "application/json"); got.Code != http.StatusUnprocessableEntity {
+			t.Fatal("unknown automation authority fields accepted", got.Code)
+		}
+	}
+	for _, body := range []string{"null", "{}", `{"version":0,"enabled":false,"markup_bps":1500}`} {
+		if got := call(http.MethodPost, automationPath, body, "http://localhost", session.CSRF, "application/json"); got.Code != http.StatusUnprocessableEntity {
+			t.Fatal("missing automation authority fields accepted", got.Code)
+		}
+	}
+	if got := call(http.MethodGet, "/api/v1/admin/shop/automation", "", "", "", ""); got.Code != http.StatusOK || got.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal("private automation rules response", got.Code)
+	}
 	raw, err := json.Marshal(map[string]any{"game_id": f.game.ID, "definition": shopDefinition()})
 	if err != nil {
 		t.Fatal(err)
@@ -104,6 +121,9 @@ func TestShopCatalogHTTPPortalCSRFAndStrictInput(t *testing.T) {
 	customerToken, _ := f.auth.login(t, "shop-http-customer@example.test")
 	for _, token := range []string{customerToken, ""} {
 		cookie = &http.Cookie{Name: "bp-admin-session", Value: token, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}
+		if got := call(http.MethodGet, "/api/v1/admin/shop/automation", "", "", "", ""); got.Code != http.StatusUnauthorized {
+			t.Fatal("wrong portal automation access", got.Code)
+		}
 		for _, suffix := range []string{"", "/" + row.ID, "/" + row.ID + "/preview", "/" + row.ID + "/releases"} {
 			if got := call(http.MethodGet, path+suffix, "", "", "", ""); got.Code != http.StatusUnauthorized {
 				t.Fatal("wrong portal read accepted", got.Code)

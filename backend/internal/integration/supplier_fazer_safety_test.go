@@ -308,6 +308,27 @@ func TestSupplierFazerRateLimitSurvivesWorkerReplacement(t *testing.T) {
 	}
 }
 
+func TestSupplierFazerGiftCardCannotBeSelectedForNewPurchase(t *testing.T) {
+	f, native := nativeFazerSetupKind(t, fazercards.GiftCard)
+	ctx, client := t.Context(), f.base.auth.client
+	plan := prepareRoutingPlan(t, f)
+	fundRoutingPlan(t, f)
+	if err := f.worker.RoutePaid(ctx, plan.ID); err != nil {
+		t.Fatal(err)
+	}
+	selected, err := client.SupplierRoutingPlan.Get(ctx, plan.ID)
+	if err != nil || selected.SelectedPurchaseID == nil {
+		t.Fatal("eligible Nexus route missing", err)
+	}
+	purchase, err := client.SupplierPurchase.Get(ctx, *selected.SelectedPurchaseID)
+	if err != nil || purchase.ConnectionID != string(suppliers.NexusProduction) || !supply.SelectedRoutingMatches(selected, purchase) {
+		t.Fatal("new code order selected disabled Fazer family", err)
+	}
+	if count, readErr := client.SupplierNativeAttempt.Query().Count(ctx); readErr != nil || count != 0 || native.posts != 0 || native.details != 0 || native.lists != 0 || f.provider.calls.Load() != 0 {
+		t.Fatal("selection created a native request or contacted fulfillment", readErr)
+	}
+}
+
 func TestSupplierFazerGiftCardCompletionRequiresQualifiedCodeEvidence(t *testing.T) {
 	f, native := nativeFazerSetupKind(t, fazercards.GiftCard)
 	// The normalized family is gift_card; giftcard is only the wire order type.
@@ -320,14 +341,11 @@ func TestSupplierFazerGiftCardCompletionRequiresQualifiedCodeEvidence(t *testing
 			t.Fatal("gift-card comparison contains an incompatible recipient mapping")
 		}
 	}
-	purchase := selectedNative(t, f)
+	purchase := historicalFazerGiftCard(t, f, native)
 	if purchase.Product == nil || purchase.Product.Source == nil || purchase.Product.Source.Family != string(fazercards.GiftCard) {
 		t.Fatal("gift-card scenario selected a different source family")
 	}
 	ctx, client := t.Context(), f.base.auth.client
-	if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
-	}
 	native.status = "completed"
 	// A generic example-shaped code field is intentionally not qualified
 	// delivery evidence. Neither it nor the completed label may release codes.
@@ -351,7 +369,7 @@ func TestSupplierFazerGiftCardCompletionRequiresQualifiedCodeEvidence(t *testing
 	if err = f.worker.Dispatch(ctx, purchase.ID); !errors.Is(err, supply.ErrConflict) {
 		t.Fatal("gift-card review repeated provider work", err)
 	}
-	if native.posts != 1 || native.details != 1 || f.provider.calls.Load() != 0 {
-		t.Fatal("gift-card review caused repeat or fallback")
+	if native.posts != 0 || native.details != 1 || native.lists != 0 || f.provider.calls.Load() != 0 {
+		t.Fatal("historical gift-card review issued a POST, repeat or fallback")
 	}
 }

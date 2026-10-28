@@ -15,6 +15,7 @@ export const connectionSchema = z.object({
   current_import: z.string(),
   active_import: z.string(),
   purchases_enabled: z.boolean(),
+  purchase_allowed: z.boolean().optional(),
 });
 export const connectionsSchema = z.object({ items: z.array(connectionSchema) });
 export const importSchema = z.object({

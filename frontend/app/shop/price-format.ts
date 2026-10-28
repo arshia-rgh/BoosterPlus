@@ -112,7 +112,7 @@ export function alertBody(review: PriceReview): string {
     if (review.state === "archived")
       return "Archived. Automatic supplier updates are stopped.";
     if (auto.hold === "requirements_changed")
-      return "Delivery fields, region restrictions or purchase conditions changed. New purchases are blocked until you review the requirements and publish the refreshed draft.";
+      return "A delivery requirement or purchase condition could not be updated automatically. Review this exception; other eligible linked sources can remain available.";
     if (auto.hold === "needs_refresh")
       return review.state === "draft"
         ? "Automatic publication needs attention. " +
@@ -139,7 +139,7 @@ export function alertBody(review: PriceReview): string {
     case "override_changed":
       return "Your fixed price was not changed.";
     case "requirements_changed":
-      return "The supplier changed the details customers must provide. This product can't be sold until you refresh it from the supplier catalog and publish it again.";
+      return "A supplier requirement needs review. Routine supported field changes update automatically; this exception is excluded until resolved. Other eligible linked sources can remain available.";
     case "needs_refresh":
       return "The new supplier price couldn't be applied because this product no longer meets current publication rules. Refresh it from the supplier catalog and publish it again.";
     case "unreleased":

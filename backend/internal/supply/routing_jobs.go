@@ -31,7 +31,7 @@ func (s *Purchaser) RoutingHandler() jobs.Handler {
 // Explicit held outcomes require staff review. Selected plans never re-enter
 // comparison, and maintenance does not itself contact an external service.
 func (s *Purchaser) WakeRouting(ctx context.Context) error {
-	if !s.enabled {
+	if !s.enabled && !s.fazerEnabled {
 		return nil
 	}
 	rows, err := s.client.SupplierRoutingPlan.Query().Where(supplierroutingplan.SelectedPurchaseIDIsNil(), supplierroutingplan.StateIn("awaiting_payment", "checking"), supplierroutingplan.NextCheckLTE(s.now())).Order(ent.Asc(supplierroutingplan.FieldNextCheck), ent.Asc(supplierroutingplan.FieldID)).Limit(20).All(ctx)

@@ -103,7 +103,7 @@ func (s *Store) routingPermissions(ctx context.Context, tx *ent.Tx, value suppli
 		if err != nil {
 			return nil, err
 		}
-		allowed[i] = connection.PurchasesEnabled && connection.MerchantID == binding.MerchantID && s.supplier.CanPurchase(binding.Connection, binding.MerchantID)
+		allowed[i] = connection.PurchasesEnabled && connection.MerchantID == binding.MerchantID && s.supplier.CanPurchaseProduct(&binding)
 	}
 	return allowed, nil
 }

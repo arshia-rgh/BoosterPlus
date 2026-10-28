@@ -107,7 +107,10 @@ func (s *Store) ScheduleSupplierPrices(ctx context.Context) error {
 			return err
 		}
 	}
-	return s.scheduleRoutingPrices(ctx, window)
+	if err := s.scheduleRoutingPrices(ctx, window); err != nil {
+		return err
+	}
+	return s.scheduleShopAutomation(ctx)
 }
 
 // RunPriceSchedule keeps the cadence durable across restarts: a missed window

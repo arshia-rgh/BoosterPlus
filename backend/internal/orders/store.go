@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderquote"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availabilityevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
@@ -46,6 +47,15 @@ func summary(row *ent.Order) Summary {
 }
 func view(ctx context.Context, client *ent.Client, row *ent.Order) (Detail, error) {
 	result := Detail{Order: summary(row), CouponCode: row.CouponCode}
+	if row.Kind == order.KindShop {
+		work, e := client.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(row.ID)).Only(ctx)
+		if e != nil && !ent.IsNotFound(e) {
+			return result, e
+		}
+		if work != nil {
+			result.Order.ShopResolution = work.State
+		}
+	}
 	var err error
 	result.Offer, err = decode[catalog.Release](row.Snapshot)
 	if err != nil {
@@ -440,7 +450,14 @@ func (s *Store) Events(ctx context.Context, p *identity.Principal, id string, ad
 	}
 	result := make([]Event, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, Event{row.ID, row.Version, row.Action, row.Message, row.ActorRole, row.CreatedAt})
+		message := row.Message
+		if !admin && row.ActorRole == "system" && row.Action == "supplier_delivery_review" {
+			// Older releases wrote terminal supplier wording into the immutable
+			// audit event. Preserve that staff evidence while presenting the
+			// current pending-review meaning to the customer.
+			message = "Your payment is confirmed. Our team is reviewing a delivery delay. You do not need to pay or order again."
+		}
+		result = append(result, Event{row.ID, row.Version, row.Action, message, row.ActorRole, row.CreatedAt})
 	}
 	return result, nil
 }

@@ -94,5 +94,5 @@ func (s *Store) sourceAvailable(source publishedSource, connections map[string]*
 
 func (s *Store) connectionPurchasable(binding *suppliers.ListingBinding, connections map[string]*ent.SupplierConnection) bool {
 	connection := connections[string(binding.Connection)]
-	return connection != nil && connection.PurchasesEnabled && connection.MerchantID == binding.MerchantID && s.supplier.CanPurchase(binding.Connection, binding.MerchantID)
+	return connection != nil && connection.PurchasesEnabled && connection.MerchantID == binding.MerchantID && s.supplier.CanPurchaseProduct(binding)
 }

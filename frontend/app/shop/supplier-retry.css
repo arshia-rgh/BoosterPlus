@@ -83,3 +83,91 @@
     flex: 1 1 11rem;
   }
 }
+
+.supplier-resolution {
+  margin-block: 1.25rem;
+  min-width: 0;
+}
+.supplier-resolution h4,
+.supplier-resolution h5 {
+  margin: 0 0 0.65rem;
+  font-size: 1.05rem;
+}
+.supplier-resolution p {
+  max-width: 65ch;
+}
+.supplier-resolution-form {
+  margin-top: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line, #315044);
+  border-radius: 1rem;
+  background: var(--panel, #10271e);
+}
+.supplier-resolution-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 1rem 0;
+  min-width: 0;
+}
+.supplier-resolution-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.supplier-recipient-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: 80dvh;
+  overflow-y: auto;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line, #345246);
+  border-radius: 1rem;
+  background: #10251c;
+  color: var(--text, #edf4ee);
+}
+.supplier-recipient-dialog::backdrop {
+  background: #020b09bb;
+  backdrop-filter: blur(6px);
+}
+.supplier-recipient-dialog header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.supplier-recipient-dialog dl > div {
+  padding-block: 0.85rem;
+  border-top: 1px solid var(--line, #345246);
+}
+.supplier-recipient-dialog dt {
+  color: var(--muted, #b6c6bd);
+}
+.supplier-recipient-dialog dd {
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.supplier-recipient-dialog dd .button {
+  display: block;
+  margin: 0.65rem 0 0;
+}
+.supplier-resolution .button.secondary,
+.supplier-recipient-dialog .button.secondary {
+  min-height: 44px;
+  border: 1px solid #587762;
+  background: transparent;
+  color: var(--accent, #8eebb3);
+}
+.supplier-resolution .button.secondary:hover:not(:disabled),
+.supplier-recipient-dialog .button.secondary:hover:not(:disabled) {
+  background: #173a29;
+  color: #ccebd8;
+}
+.supplier-resolution .button[data-variant="destructive"] {
+  border: 1px solid #bc6574;
+  background: #53232c;
+  color: #ffe5e9;
+}
+.supplier-resolution .button[data-variant="destructive"]:hover:not(:disabled) {
+  background: #6a2c37;
+}

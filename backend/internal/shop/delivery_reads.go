@@ -15,7 +15,6 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
 
 // DeliveryView retains order identity and accepted terms without disclosing identifiers.
@@ -37,6 +36,7 @@ type DeliveryView struct {
 // SupplierDeliveryView is a safe status projection, without protected inputs,
 // keys, supplier cost or provider-specific diagnostics.
 type SupplierDeliveryView struct {
+	Resolution     string `json:"resolution"`
 	State          string `json:"state"`
 	Requested      string `json:"requested"`
 	Delivered      string `json:"delivered"`
@@ -105,8 +105,11 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 	}
 	if purchase.Product.Supplier != nil {
 		projected, handled, routingErr := s.routingDeliveryView(ctx, tx, row, out, admin)
-		if routingErr != nil || handled {
+		if routingErr != nil {
 			return projected, routingErr
+		}
+		if handled {
+			return supplierResolution(ctx, tx, projected, admin)
 		}
 		delivery, e := tx.SupplierPurchase.Query().Where(supplierpurchase.OrderIDEQ(row.ID), supplierpurchase.UserIDEQ(row.UserID), supplierpurchase.ContractIDEQ(row.CurrentContract)).Only(ctx)
 		if e != nil {
@@ -121,17 +124,9 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 			return DeliveryView{}, e
 		}
 		blocked = blocked || activeCase
-		if delivery.State == "failed" && delivery.Issue == "" {
-			entry, attemptErr := tx.SupplierAttempt.Get(ctx, delivery.AttemptID)
-			if attemptErr != nil {
-				return DeliveryView{}, attemptErr
-			}
-			out.Supplier.FailureMessage = supply.CustomerFailureMessage(entry.ErrorCode)
-		}
-		out.Supplier.Delayed = delivery.State == "retryable" && !blocked && paidShop(ctx, tx, row, purchase) == nil
-		if !admin && delivery.State == "retryable" {
-			out.State, out.Supplier.State = "pending", "pending"
-		}
+
+		// Keep supplier evidence intact until the single customer projection below.
+		// Supplier checkout has no manual stock reservation for paidShop to read.
 		out.Supplier.NeedsReview = out.Supplier.NeedsReview || blocked
 		out.Supplier.CodesAvailable = out.Supplier.CodesAvailable && !blocked && delivery.Issue == ""
 		if out.Supplier.CodesAvailable {
@@ -140,7 +135,7 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 				return DeliveryView{}, e
 			}
 		}
-		return out, nil
+		return supplierResolution(ctx, tx, out, admin)
 	}
 	values, err := recipient(ctx, tx, row)
 	if err != nil && !ent.IsNotFound(err) {

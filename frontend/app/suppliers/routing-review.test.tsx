@@ -180,12 +180,12 @@ it.each([
   },
 );
 
-it("starts with no guessed product or inputs and keeps FazerCards catalog-only", () => {
+it("starts with no guessed product or inputs and separates link review from purchasing", () => {
   render(<RoutingReview {...fixture()} />);
   expect(screen.getByLabelText("PLAYORA product")).toHaveValue("");
-  expect(screen.getByText("Catalog access only")).toBeVisible();
+  expect(screen.getByText("Purchasing is managed separately")).toBeVisible();
   expect(
-    screen.getByText(/FazerCards live purchasing is disabled/),
+    screen.getByText(/FazerCards digital codes are not enabled for purchase/),
   ).toBeVisible();
   expect(
     screen.queryByRole("button", { name: /publish|enable|purchase/i }),

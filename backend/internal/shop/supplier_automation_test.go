@@ -44,7 +44,18 @@ func TestAutomationHoldsRecoveryAndLegacyMetadata(t *testing.T) {
 	if firstReal.Hold != "unavailable" || firstReal.Recoveries != 1 {
 		t.Fatal("legacy hold bypassed genuine recovery", firstReal)
 	}
-	for _, hold := range []string{priceRequirements, priceRefresh} {
+	matched := suppliers.AutomationState{Hold: priceRequirements}
+	afterMatch, _ := advanceAutomation(&matched, good, false, now)
+	if afterMatch.Hold != "" || afterMatch.LastAction != "purchases_resumed" {
+		t.Fatal("fresh exact requirements did not recover", afterMatch)
+	}
+	for _, bad := range []priceOutcome{{Status: priceRequirements}, {Status: priceCheckFailed}, {Status: priceUnavailable}} {
+		held, _ := advanceAutomation(&matched, bad, false, now)
+		if held.Hold != priceRequirements {
+			t.Fatal("unproven requirements cleared", held)
+		}
+	}
+	for _, hold := range []string{priceRefresh} {
 		previous := suppliers.AutomationState{Hold: hold}
 		after, _ := advanceAutomation(&previous, good, false, now)
 		if after.Hold != hold {

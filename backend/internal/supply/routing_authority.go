@@ -116,7 +116,7 @@ func (s *Purchaser) routingAllowed(ctx context.Context, tx *ent.Tx, candidates [
 	allowed := make([]bool, len(candidates))
 	for i, candidate := range candidates {
 		binding := candidate.Mapping.Binding
-		if !s.CanPurchase(binding.Connection, binding.MerchantID) {
+		if !s.CanPurchaseProduct(&binding) {
 			continue
 		}
 		connection, err := tx.SupplierConnection.Get(ctx, string(binding.Connection))

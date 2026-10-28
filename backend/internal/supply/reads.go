@@ -117,13 +117,13 @@ func (s *Store) Library(ctx context.Context, p *identity.Principal, id suppliers
 			if filter.ImportID != "" {
 				return ErrConflict
 			}
-			out.Connection = connectionView(&ent.SupplierConnection{ID: string(id), Version: 1, MarkupBps: suppliers.DefaultMarkupBPS}, s.readers[id] != nil)
+			out.Connection = s.connectionView(&ent.SupplierConnection{ID: string(id), Version: 1, MarkupBps: suppliers.DefaultMarkupBPS}, s.readers[id] != nil)
 			return nil
 		}
 		if e != nil {
 			return e
 		}
-		out.Connection = connectionView(conn, s.readers[id] != nil)
+		out.Connection = s.connectionView(conn, s.readers[id] != nil)
 		importID := filter.ImportID
 		if importID == "" {
 			importID = conn.CurrentImport

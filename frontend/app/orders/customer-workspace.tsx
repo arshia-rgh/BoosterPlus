@@ -10,7 +10,7 @@ import { z } from "../validation";
 import type { Session } from "../identity/api";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
-import { detailSchema, quotesSchema, stateLabel, type Detail } from "./model";
+import { detailSchema, quotesSchema, orderStatus, type Detail } from "./model";
 import { useResource } from "./resource";
 import { Agreement, Decisions, History, RequestDetails } from "./parts";
 import { orderKind } from "./presentation";
@@ -209,7 +209,7 @@ export default function CustomerWorkspace({
         status={
           <>
             <h3 className="order-game-title">
-              {detail.order.game_name} · {stateLabel(state)}
+              {detail.order.game_name} · {orderStatus(detail.order)}
             </h3>
             <span>{orderKind(detail.order.kind)}</span>
             <details className="order-full-reference">

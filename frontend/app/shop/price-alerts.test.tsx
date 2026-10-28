@@ -306,9 +306,7 @@ it("shows actual failures before an approved draft message", () => {
   item.automation.recoveries = 1;
   expect(alertBody(item)).toContain("second successful check");
   item.automation.hold = "requirements_changed";
-  expect(alertBody(item)).toContain(
-    "region restrictions or purchase conditions changed",
-  );
+  expect(alertBody(item)).toContain("could not be updated automatically");
 });
 it("explains legacy and normalized metadata holds without release claims", () => {
   for (const hold of ["unreleased", "availability_pending"]) {

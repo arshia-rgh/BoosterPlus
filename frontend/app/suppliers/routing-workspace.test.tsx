@@ -185,7 +185,7 @@ it("marks changed local source reviews as unsaved and keeps FazerCards buying st
   mount();
   await screen.findByText("Saved review");
   expect(
-    screen.getByText("Catalog access only — live purchasing is disabled."),
+    screen.getByText(/Purchasing is managed in Supplier catalog/),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Remove source" }));
   expect(screen.queryByText("Saved review")).not.toBeInTheDocument();

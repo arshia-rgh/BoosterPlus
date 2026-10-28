@@ -11,7 +11,7 @@ import (
 // SetPurchases controls new purchases only. Existing provider obligations still
 // reconcile while paused. Each connection requires its own runtime opt-in.
 func (s *Store) SetPurchases(ctx context.Context, p *identity.Principal, id suppliers.Connection, version int, enabled bool) (out ConnectionView, err error) {
-	if !validVersion(version) || (id != suppliers.NexusSandbox && id != suppliers.NexusProduction) {
+	if !validVersion(version) || (id != suppliers.NexusSandbox && id != suppliers.NexusProduction && id != suppliers.FazerProduction) {
 		return out, ErrInvalid
 	}
 	if enabled && !s.purchaseAllowed[id] {
@@ -39,7 +39,7 @@ func (s *Store) SetPurchases(ctx context.Context, p *identity.Principal, id supp
 		if e = audit(ctx, tx, current.User.ID, row.ID, "purchasing_changed", row.Version, s.now()); e != nil {
 			return e
 		}
-		out = connectionView(row, reader != nil)
+		out = s.connectionView(row, reader != nil)
 		return nil
 	})
 	return out, err

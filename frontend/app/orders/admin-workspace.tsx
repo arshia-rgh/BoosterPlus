@@ -24,7 +24,7 @@ import Checkout from "../payments/checkout";
 import Cases from "../payments/cases";
 import ShopDeliveryPanel from "../shop/delivery";
 import AccountDelivery from "../resale/delivery";
-import { detailSchema, stateLabel, type Detail } from "./model";
+import { detailSchema, orderStatus, type Detail } from "./model";
 import { useResource } from "./resource";
 import { Agreement, Decisions, History, RequestDetails } from "./parts";
 import QuoteEditor from "./quote-editor";
@@ -123,7 +123,7 @@ function Workspace({
           title="Order"
           workspace="Admin workspace"
           headingLevel={2}
-          stickyStatus={stateLabel(detail.order.state)}
+          stickyStatus={orderStatus(detail.order)}
           compactReference
           back={{
             to: back,
@@ -146,7 +146,7 @@ function Workspace({
           status={
             <>
               <strong>{detail.order.game_name}</strong>
-              <span className="status">{stateLabel(detail.order.state)}</span>
+              <span className="status">{orderStatus(detail.order)}</span>
               <span>Revision {detail.order.version}</span>
               <Action disabled={loading} onClick={reload}>
                 Refresh order

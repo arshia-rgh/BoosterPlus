@@ -753,6 +753,30 @@ func (f ServiceCaseFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ServiceCaseMutation", m)
 }
 
+// The ShopAutomationProductFunc type is an adapter to allow the use of ordinary
+// function as ShopAutomationProduct mutator.
+type ShopAutomationProductFunc func(context.Context, *ent.ShopAutomationProductMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ShopAutomationProductFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ShopAutomationProductMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShopAutomationProductMutation", m)
+}
+
+// The ShopAutomationRuleFunc type is an adapter to allow the use of ordinary
+// function as ShopAutomationRule mutator.
+type ShopAutomationRuleFunc func(context.Context, *ent.ShopAutomationRuleMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ShopAutomationRuleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ShopAutomationRuleMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShopAutomationRuleMutation", m)
+}
+
 // The ShopDeliveryFunc type is an adapter to allow the use of ordinary
 // function as ShopDelivery mutator.
 type ShopDeliveryFunc func(context.Context, *ent.ShopDeliveryMutation) (ent.Value, error)

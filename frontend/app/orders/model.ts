@@ -21,6 +21,7 @@ export const states = [
   "expired",
 ] as const;
 export const summarySchema = z.object({
+  shop_resolution: z.enum(["", "processing", "completed", "failed"]).optional(),
   staff: z
     .object({
       customer_id: z.string(),
@@ -148,3 +149,16 @@ export const stateOption = (state: string) => {
   const text = stateLabel(state);
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
+
+/** Staff resolution is separate from payment/refund eligibility in order state. */
+export function orderStatus(order: {
+  state: string;
+  kind: string;
+  shop_resolution?: string | undefined;
+}) {
+  if (order.kind === "shop" && order.shop_resolution === "failed")
+    return "Delivery failed";
+  if (order.kind === "shop" && order.shop_resolution === "processing")
+    return "Staff managing delivery";
+  return stateLabel(order.state);
+}

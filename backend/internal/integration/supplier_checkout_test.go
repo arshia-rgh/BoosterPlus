@@ -127,6 +127,9 @@ func nexusCheckoutFixtureConnection(t *testing.T, codes bool, setup func(*paymen
 	manual.Policy.DeliveryMinHours = value.Policy.DeliveryMinHours
 	manual.Policy.DeliveryMaxHours = value.Policy.DeliveryMaxHours
 	value.Asset, value.AssetAlt, value.AssetSource, value.Policy, value.Reviewed = manual.Asset, manual.AssetAlt, manual.AssetSource, manual.Policy, true
+	if value.Description == "" {
+		value.Description = "Synthetic reviewed Mobile Legends top-up."
+	}
 	value.Policy.EvidenceRequired = false
 	draft, err = store.Save(ctx, f.base.admin, draft.ID, draft.Version, value)
 	if err != nil {
@@ -518,8 +521,12 @@ func TestNexusCheckoutPausedWakePartialAndActionGuards(t *testing.T) {
 		t.Fatal("partial incorrectly complete", err)
 	}
 	view, err := f.shop.Delivery(ctx, base.buyer, d.OrderID, false)
-	if err != nil || view.State != "partial" || !view.Supplier.NeedsReview || view.Supplier.Delivered != "0.5" {
+	if err != nil || view.State != "pending" || view.Supplier == nil || view.Supplier.State != "pending" || !view.Supplier.Delayed || !view.Supplier.NeedsReview || view.Supplier.Delivered != "0.5" || view.Supplier.Resolution != "" || view.Supplier.FailureMessage != "" {
 		t.Fatal("partial guidance", err)
+	}
+	staff, staffErr := f.shop.Delivery(ctx, base.admin, d.OrderID, true)
+	if staffErr != nil || staff.State != "partial" || staff.Supplier == nil || staff.Supplier.State != "partial" || staff.Supplier.Delivered != "0.5" {
+		t.Fatal("private partial evidence lost", staffErr)
 	}
 	if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
 		t.Fatal(err)

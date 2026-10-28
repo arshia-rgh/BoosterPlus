@@ -406,3 +406,74 @@ it("shows the published price when supplier ordering is unavailable without requ
   ).toHaveTextContent("USD 5.75");
   expect(post).not.toHaveBeenCalled();
 });
+
+it.each(["failed", "cancelled", "retryable"])(
+  "keeps an upstream %s outcome open without exposing provider details",
+  (state) => {
+    delivery = supplierDelivery(state);
+    if (!delivery.supplier) throw new Error("Missing fixture supplier");
+    delivery.supplier.failure_message = "REGION_RESTRICTED from Nexus";
+    const { container } = mount("delivery");
+    expect(
+      screen.getByRole("heading", { name: "Delivery delayed" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Our team is checking your delivery/),
+    ).toBeVisible();
+    expect(container.textContent).not.toMatch(
+      /REGION_RESTRICTED|Nexus|supplier/i,
+    );
+    expect(
+      screen.queryByText("Delivery couldn’t be completed"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Go to payment" }),
+    ).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  },
+);
+it("shows a failed delivery only after an explicit staff decision", () => {
+  delivery = supplierDelivery("held");
+  if (!delivery.supplier) throw new Error("Missing fixture supplier");
+  delivery.supplier.resolution = "failed";
+  delivery.supplier.failure_message =
+    "We could not deliver to the supplied game account. Please open Messages.";
+  mount("delivery");
+  expect(
+    screen.getByRole("heading", { name: "Delivery couldn’t be completed" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(/We could not deliver to the supplied game account/),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Check required action" }),
+  ).not.toBeInTheDocument();
+});
+it("shows staff completion and points to the existing delivery proof", () => {
+  delivery = supplierDelivery("completed", "id");
+  if (!delivery.supplier) throw new Error("Missing fixture supplier");
+  delivery.supplier.resolution = "completed";
+  delivery.note =
+    "Your diamonds have been delivered. Please check your game balance.";
+  delivery.proof_message_id = "published-proof";
+  mount("delivery");
+  expect(screen.getByRole("heading", { name: "Delivered" })).toBeVisible();
+  expect(screen.getByText(delivery.note)).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "View delivery proof in Messages" }),
+  ).toHaveAttribute("href", "/orders/synthetic-order?section=messages");
+  expect(post).not.toHaveBeenCalled();
+});
+it("does not suggest a customer delivery action while staff are resolving the delay", () => {
+  delivery = supplierDelivery("pending", "id");
+  if (!delivery.supplier) throw new Error("Missing fixture supplier");
+  delivery.supplier.delayed = true;
+  mount("delivery");
+  expect(
+    screen.getByRole("heading", { name: "Delivery delayed" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Check required action" }),
+  ).not.toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
+});

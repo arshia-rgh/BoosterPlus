@@ -3,6 +3,7 @@ const regions: Record<string, readonly string[] | undefined> = {
   global: ["global"],
   worldwide: ["global"],
   indonesia: ["id"],
+  brazil: ["br"],
   philippines: ["ph"],
   russia: ["ru"],
   turkey: ["tr"],

@@ -76,6 +76,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationrule"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductevent"
@@ -244,6 +246,10 @@ type Client struct {
 	SellerOfferEvent *SellerOfferEventClient
 	// ServiceCase is the client for interacting with the ServiceCase builders.
 	ServiceCase *ServiceCaseClient
+	// ShopAutomationProduct is the client for interacting with the ShopAutomationProduct builders.
+	ShopAutomationProduct *ShopAutomationProductClient
+	// ShopAutomationRule is the client for interacting with the ShopAutomationRule builders.
+	ShopAutomationRule *ShopAutomationRuleClient
 	// ShopDelivery is the client for interacting with the ShopDelivery builders.
 	ShopDelivery *ShopDeliveryClient
 	// ShopProduct is the client for interacting with the ShopProduct builders.
@@ -387,6 +393,8 @@ func (c *Client) init() {
 	c.SellerOffer = NewSellerOfferClient(c.config)
 	c.SellerOfferEvent = NewSellerOfferEventClient(c.config)
 	c.ServiceCase = NewServiceCaseClient(c.config)
+	c.ShopAutomationProduct = NewShopAutomationProductClient(c.config)
+	c.ShopAutomationRule = NewShopAutomationRuleClient(c.config)
 	c.ShopDelivery = NewShopDeliveryClient(c.config)
 	c.ShopProduct = NewShopProductClient(c.config)
 	c.ShopProductEvent = NewShopProductEventClient(c.config)
@@ -576,6 +584,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		SellerOffer:              NewSellerOfferClient(cfg),
 		SellerOfferEvent:         NewSellerOfferEventClient(cfg),
 		ServiceCase:              NewServiceCaseClient(cfg),
+		ShopAutomationProduct:    NewShopAutomationProductClient(cfg),
+		ShopAutomationRule:       NewShopAutomationRuleClient(cfg),
 		ShopDelivery:             NewShopDeliveryClient(cfg),
 		ShopProduct:              NewShopProductClient(cfg),
 		ShopProductEvent:         NewShopProductEventClient(cfg),
@@ -692,6 +702,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		SellerOffer:              NewSellerOfferClient(cfg),
 		SellerOfferEvent:         NewSellerOfferEventClient(cfg),
 		ServiceCase:              NewServiceCaseClient(cfg),
+		ShopAutomationProduct:    NewShopAutomationProductClient(cfg),
+		ShopAutomationRule:       NewShopAutomationRuleClient(cfg),
 		ShopDelivery:             NewShopDeliveryClient(cfg),
 		ShopProduct:              NewShopProductClient(cfg),
 		ShopProductEvent:         NewShopProductEventClient(cfg),
@@ -770,9 +782,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy, c.PaymentReceipt,
 		c.PaymentRecord, c.PaymentSettings, c.PaymentSignal, c.PrivacyRequest,
 		c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount, c.SellerOffer,
-		c.SellerOfferEvent, c.ServiceCase, c.ShopDelivery, c.ShopProduct,
-		c.ShopProductEvent, c.ShopProductRelease, c.ShopRecipient, c.ShopReservation,
-		c.ShopStock, c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
+		c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
+		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductEvent,
+		c.ShopProductRelease, c.ShopRecipient, c.ShopReservation, c.ShopStock,
+		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
 		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
 		c.SupplierItem, c.SupplierNativeAttempt, c.SupplierOfferLink,
 		c.SupplierOfferRevision, c.SupplierPrice, c.SupplierPriceReview,
@@ -803,9 +816,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy, c.PaymentReceipt,
 		c.PaymentRecord, c.PaymentSettings, c.PaymentSignal, c.PrivacyRequest,
 		c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount, c.SellerOffer,
-		c.SellerOfferEvent, c.ServiceCase, c.ShopDelivery, c.ShopProduct,
-		c.ShopProductEvent, c.ShopProductRelease, c.ShopRecipient, c.ShopReservation,
-		c.ShopStock, c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
+		c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
+		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductEvent,
+		c.ShopProductRelease, c.ShopRecipient, c.ShopReservation, c.ShopStock,
+		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
 		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
 		c.SupplierItem, c.SupplierNativeAttempt, c.SupplierOfferLink,
 		c.SupplierOfferRevision, c.SupplierPrice, c.SupplierPriceReview,
@@ -945,6 +959,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.SellerOfferEvent.mutate(ctx, m)
 	case *ServiceCaseMutation:
 		return c.ServiceCase.mutate(ctx, m)
+	case *ShopAutomationProductMutation:
+		return c.ShopAutomationProduct.mutate(ctx, m)
+	case *ShopAutomationRuleMutation:
+		return c.ShopAutomationRule.mutate(ctx, m)
 	case *ShopDeliveryMutation:
 		return c.ShopDelivery.mutate(ctx, m)
 	case *ShopProductMutation:
@@ -9266,6 +9284,272 @@ func (c *ServiceCaseClient) mutate(ctx context.Context, m *ServiceCaseMutation) 
 	}
 }
 
+// ShopAutomationProductClient is a client for the ShopAutomationProduct schema.
+type ShopAutomationProductClient struct {
+	config
+}
+
+// NewShopAutomationProductClient returns a client for the ShopAutomationProduct from the given config.
+func NewShopAutomationProductClient(c config) *ShopAutomationProductClient {
+	return &ShopAutomationProductClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `shopautomationproduct.Hooks(f(g(h())))`.
+func (c *ShopAutomationProductClient) Use(hooks ...Hook) {
+	c.hooks.ShopAutomationProduct = append(c.hooks.ShopAutomationProduct, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `shopautomationproduct.Intercept(f(g(h())))`.
+func (c *ShopAutomationProductClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ShopAutomationProduct = append(c.inters.ShopAutomationProduct, interceptors...)
+}
+
+// Create returns a builder for creating a ShopAutomationProduct entity.
+func (c *ShopAutomationProductClient) Create() *ShopAutomationProductCreate {
+	mutation := newShopAutomationProductMutation(c.config, OpCreate)
+	return &ShopAutomationProductCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ShopAutomationProduct entities.
+func (c *ShopAutomationProductClient) CreateBulk(builders ...*ShopAutomationProductCreate) *ShopAutomationProductCreateBulk {
+	return &ShopAutomationProductCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ShopAutomationProductClient) MapCreateBulk(slice any, setFunc func(*ShopAutomationProductCreate, int)) *ShopAutomationProductCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ShopAutomationProductCreateBulk{err: fmt.Errorf("calling to ShopAutomationProductClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ShopAutomationProductCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ShopAutomationProductCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ShopAutomationProduct.
+func (c *ShopAutomationProductClient) Update() *ShopAutomationProductUpdate {
+	mutation := newShopAutomationProductMutation(c.config, OpUpdate)
+	return &ShopAutomationProductUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ShopAutomationProductClient) UpdateOne(_m *ShopAutomationProduct) *ShopAutomationProductUpdateOne {
+	mutation := newShopAutomationProductMutation(c.config, OpUpdateOne, withShopAutomationProduct(_m))
+	return &ShopAutomationProductUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ShopAutomationProductClient) UpdateOneID(id string) *ShopAutomationProductUpdateOne {
+	mutation := newShopAutomationProductMutation(c.config, OpUpdateOne, withShopAutomationProductID(id))
+	return &ShopAutomationProductUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ShopAutomationProduct.
+func (c *ShopAutomationProductClient) Delete() *ShopAutomationProductDelete {
+	mutation := newShopAutomationProductMutation(c.config, OpDelete)
+	return &ShopAutomationProductDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ShopAutomationProductClient) DeleteOne(_m *ShopAutomationProduct) *ShopAutomationProductDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ShopAutomationProductClient) DeleteOneID(id string) *ShopAutomationProductDeleteOne {
+	builder := c.Delete().Where(shopautomationproduct.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ShopAutomationProductDeleteOne{builder}
+}
+
+// Query returns a query builder for ShopAutomationProduct.
+func (c *ShopAutomationProductClient) Query() *ShopAutomationProductQuery {
+	return &ShopAutomationProductQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeShopAutomationProduct},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ShopAutomationProduct entity by its id.
+func (c *ShopAutomationProductClient) Get(ctx context.Context, id string) (*ShopAutomationProduct, error) {
+	return c.Query().Where(shopautomationproduct.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ShopAutomationProductClient) GetX(ctx context.Context, id string) *ShopAutomationProduct {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ShopAutomationProductClient) Hooks() []Hook {
+	return c.hooks.ShopAutomationProduct
+}
+
+// Interceptors returns the client interceptors.
+func (c *ShopAutomationProductClient) Interceptors() []Interceptor {
+	return c.inters.ShopAutomationProduct
+}
+
+func (c *ShopAutomationProductClient) mutate(ctx context.Context, m *ShopAutomationProductMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ShopAutomationProductCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ShopAutomationProductUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ShopAutomationProductUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ShopAutomationProductDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ShopAutomationProduct mutation op: %q", m.Op())
+	}
+}
+
+// ShopAutomationRuleClient is a client for the ShopAutomationRule schema.
+type ShopAutomationRuleClient struct {
+	config
+}
+
+// NewShopAutomationRuleClient returns a client for the ShopAutomationRule from the given config.
+func NewShopAutomationRuleClient(c config) *ShopAutomationRuleClient {
+	return &ShopAutomationRuleClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `shopautomationrule.Hooks(f(g(h())))`.
+func (c *ShopAutomationRuleClient) Use(hooks ...Hook) {
+	c.hooks.ShopAutomationRule = append(c.hooks.ShopAutomationRule, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `shopautomationrule.Intercept(f(g(h())))`.
+func (c *ShopAutomationRuleClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ShopAutomationRule = append(c.inters.ShopAutomationRule, interceptors...)
+}
+
+// Create returns a builder for creating a ShopAutomationRule entity.
+func (c *ShopAutomationRuleClient) Create() *ShopAutomationRuleCreate {
+	mutation := newShopAutomationRuleMutation(c.config, OpCreate)
+	return &ShopAutomationRuleCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ShopAutomationRule entities.
+func (c *ShopAutomationRuleClient) CreateBulk(builders ...*ShopAutomationRuleCreate) *ShopAutomationRuleCreateBulk {
+	return &ShopAutomationRuleCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ShopAutomationRuleClient) MapCreateBulk(slice any, setFunc func(*ShopAutomationRuleCreate, int)) *ShopAutomationRuleCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ShopAutomationRuleCreateBulk{err: fmt.Errorf("calling to ShopAutomationRuleClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ShopAutomationRuleCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ShopAutomationRuleCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ShopAutomationRule.
+func (c *ShopAutomationRuleClient) Update() *ShopAutomationRuleUpdate {
+	mutation := newShopAutomationRuleMutation(c.config, OpUpdate)
+	return &ShopAutomationRuleUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ShopAutomationRuleClient) UpdateOne(_m *ShopAutomationRule) *ShopAutomationRuleUpdateOne {
+	mutation := newShopAutomationRuleMutation(c.config, OpUpdateOne, withShopAutomationRule(_m))
+	return &ShopAutomationRuleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ShopAutomationRuleClient) UpdateOneID(id string) *ShopAutomationRuleUpdateOne {
+	mutation := newShopAutomationRuleMutation(c.config, OpUpdateOne, withShopAutomationRuleID(id))
+	return &ShopAutomationRuleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ShopAutomationRule.
+func (c *ShopAutomationRuleClient) Delete() *ShopAutomationRuleDelete {
+	mutation := newShopAutomationRuleMutation(c.config, OpDelete)
+	return &ShopAutomationRuleDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ShopAutomationRuleClient) DeleteOne(_m *ShopAutomationRule) *ShopAutomationRuleDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ShopAutomationRuleClient) DeleteOneID(id string) *ShopAutomationRuleDeleteOne {
+	builder := c.Delete().Where(shopautomationrule.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ShopAutomationRuleDeleteOne{builder}
+}
+
+// Query returns a query builder for ShopAutomationRule.
+func (c *ShopAutomationRuleClient) Query() *ShopAutomationRuleQuery {
+	return &ShopAutomationRuleQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeShopAutomationRule},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ShopAutomationRule entity by its id.
+func (c *ShopAutomationRuleClient) Get(ctx context.Context, id string) (*ShopAutomationRule, error) {
+	return c.Query().Where(shopautomationrule.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ShopAutomationRuleClient) GetX(ctx context.Context, id string) *ShopAutomationRule {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ShopAutomationRuleClient) Hooks() []Hook {
+	return c.hooks.ShopAutomationRule
+}
+
+// Interceptors returns the client interceptors.
+func (c *ShopAutomationRuleClient) Interceptors() []Interceptor {
+	return c.inters.ShopAutomationRule
+}
+
+func (c *ShopAutomationRuleClient) mutate(ctx context.Context, m *ShopAutomationRuleMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ShopAutomationRuleCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ShopAutomationRuleUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ShopAutomationRuleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ShopAutomationRuleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ShopAutomationRule mutation op: %q", m.Op())
+	}
+}
+
 // ShopDeliveryClient is a client for the ShopDelivery schema.
 type ShopDeliveryClient struct {
 	config
@@ -13936,15 +14220,16 @@ type (
 		OrderQuote, PaymentAllocation, PaymentAttempt, PaymentObservation,
 		PaymentPolicy, PaymentReceipt, PaymentRecord, PaymentSettings, PaymentSignal,
 		PrivacyRequest, Review, ReviewRevision, SecretBundle, SellerDiscount,
-		SellerOffer, SellerOfferEvent, ServiceCase, ShopDelivery, ShopProduct,
-		ShopProductEvent, ShopProductRelease, ShopRecipient, ShopReservation,
-		ShopStock, SiteRelease, SiteSetting, StaffProfile, SubmissionEvent,
-		SupplierAttempt, SupplierBinding, SupplierConnection, SupplierImport,
-		SupplierItem, SupplierNativeAttempt, SupplierOfferLink, SupplierOfferRevision,
-		SupplierPrice, SupplierPriceReview, SupplierPriceRun, SupplierPurchase,
-		SupplierQuote, SupplierReadSlot, SupplierRoutingBinding, SupplierRoutingPlan,
-		SupplierRoutingQuote, SupplierSignal, TransferAttempt, TransferEvent,
-		TransferObservation, TransferRecord, User, WantedAccount []ent.Hook
+		SellerOffer, SellerOfferEvent, ServiceCase, ShopAutomationProduct,
+		ShopAutomationRule, ShopDelivery, ShopProduct, ShopProductEvent,
+		ShopProductRelease, ShopRecipient, ShopReservation, ShopStock, SiteRelease,
+		SiteSetting, StaffProfile, SubmissionEvent, SupplierAttempt, SupplierBinding,
+		SupplierConnection, SupplierImport, SupplierItem, SupplierNativeAttempt,
+		SupplierOfferLink, SupplierOfferRevision, SupplierPrice, SupplierPriceReview,
+		SupplierPriceRun, SupplierPurchase, SupplierQuote, SupplierReadSlot,
+		SupplierRoutingBinding, SupplierRoutingPlan, SupplierRoutingQuote,
+		SupplierSignal, TransferAttempt, TransferEvent, TransferObservation,
+		TransferRecord, User, WantedAccount []ent.Hook
 	}
 	inters struct {
 		AccountDelivery, AccountListing, AccountListingRelease, AccountReservation,
@@ -13959,15 +14244,16 @@ type (
 		OrderQuote, PaymentAllocation, PaymentAttempt, PaymentObservation,
 		PaymentPolicy, PaymentReceipt, PaymentRecord, PaymentSettings, PaymentSignal,
 		PrivacyRequest, Review, ReviewRevision, SecretBundle, SellerDiscount,
-		SellerOffer, SellerOfferEvent, ServiceCase, ShopDelivery, ShopProduct,
-		ShopProductEvent, ShopProductRelease, ShopRecipient, ShopReservation,
-		ShopStock, SiteRelease, SiteSetting, StaffProfile, SubmissionEvent,
-		SupplierAttempt, SupplierBinding, SupplierConnection, SupplierImport,
-		SupplierItem, SupplierNativeAttempt, SupplierOfferLink, SupplierOfferRevision,
-		SupplierPrice, SupplierPriceReview, SupplierPriceRun, SupplierPurchase,
-		SupplierQuote, SupplierReadSlot, SupplierRoutingBinding, SupplierRoutingPlan,
-		SupplierRoutingQuote, SupplierSignal, TransferAttempt, TransferEvent,
-		TransferObservation, TransferRecord, User, WantedAccount []ent.Interceptor
+		SellerOffer, SellerOfferEvent, ServiceCase, ShopAutomationProduct,
+		ShopAutomationRule, ShopDelivery, ShopProduct, ShopProductEvent,
+		ShopProductRelease, ShopRecipient, ShopReservation, ShopStock, SiteRelease,
+		SiteSetting, StaffProfile, SubmissionEvent, SupplierAttempt, SupplierBinding,
+		SupplierConnection, SupplierImport, SupplierItem, SupplierNativeAttempt,
+		SupplierOfferLink, SupplierOfferRevision, SupplierPrice, SupplierPriceReview,
+		SupplierPriceRun, SupplierPurchase, SupplierQuote, SupplierReadSlot,
+		SupplierRoutingBinding, SupplierRoutingPlan, SupplierRoutingQuote,
+		SupplierSignal, TransferAttempt, TransferEvent, TransferObservation,
+		TransferRecord, User, WantedAccount []ent.Interceptor
 	}
 )
 

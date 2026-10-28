@@ -407,10 +407,11 @@ function PrivateReview({
           className="routing-review-notice"
           aria-label="FazerCards purchase status"
         >
-          <strong>Catalog access only</strong>
+          <strong>Purchasing is managed separately</strong>
           <p>
-            FazerCards live purchasing is disabled. Saving a link does not
-            enable purchases or change a published product.
+            Saving a link does not enable purchases or change a published
+            product. Manage purchasing in Supplier catalog. FazerCards digital
+            codes are not enabled for purchase.
           </p>
         </aside>
       )}

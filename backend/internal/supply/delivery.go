@@ -11,6 +11,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
@@ -22,6 +23,13 @@ import (
 // projectDelivery reports supplier evidence without manufacturing manual proofs,
 // automatic customer refunds or completion of partial deliveries.
 func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *ent.SupplierPurchase, state, issue string) error {
+	resolved, err := tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(purchase.OrderID)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if resolved {
+		return nil
+	}
 	row, err := tx.Order.Get(ctx, purchase.OrderID)
 	if err != nil {
 		return err
@@ -32,14 +40,8 @@ func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *e
 	next, action, message := row.State, "", ""
 	switch {
 	case issue != "" || state == "partial" || state == "cancelled" || state == "failed":
-		next, action, message = order.StateOnHold, "supplier_delivery_review", "Delivery needs support review. You do not need to pay again. Open Messages for help."
-		if state == "failed" && issue == "" {
-			entry, e := s.attempt(ctx, tx, purchase)
-			if e != nil {
-				return e
-			}
-			message = CustomerFailureMessage(entry.ErrorCode)
-		}
+		next, action, message = order.StateOnHold, "supplier_delivery_review", "Your payment is confirmed. Our team is reviewing a delivery delay. You do not need to pay or order again."
+
 	case state == "completed":
 		next, action, message = order.StateCompleted, "approve_completion", "Delivery is confirmed. Review your items or protected codes in Delivery."
 	case state == "retryable":
@@ -141,7 +143,7 @@ func (s *Purchaser) RevealCodesInTransaction(ctx context.Context, tx *ent.Tx, p 
 // WakePaid queues only unclaimed, currently paid obligations after a temporary
 // pause/case. The create fence and final price read remain in Dispatch.
 func (s *Purchaser) WakePaid(ctx context.Context) error {
-	if !s.enabled {
+	if !s.enabled && !s.fazerEnabled {
 		return nil
 	}
 	rows, err := s.client.SupplierPurchase.Query().Where(supplierpurchase.PostClaimedEQ(false), supplierpurchase.StateIn("awaiting_payment", "checking"), supplierpurchase.NextCheckLTE(s.now())).Order(ent.Asc(supplierpurchase.FieldNextCheck)).Limit(20).All(ctx)

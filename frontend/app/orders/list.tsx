@@ -10,7 +10,13 @@ import {
 } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { ErrorNotice, Select, Text, Action } from "../catalog/controls";
-import { listingSchema, states, stateLabel, stateOption } from "./model";
+import {
+  listingSchema,
+  states,
+  stateLabel,
+  stateOption,
+  orderStatus,
+} from "./model";
 import { nextAction, orderKind } from "./presentation";
 import "./order-workspace.css";
 import "./admin-workspace.css";
@@ -276,9 +282,7 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
                       </td>
                       <td data-label="Service">{orderKind(order.kind)}</td>
                       <td data-label="Status">
-                        <span className="status">
-                          {stateLabel(order.state)}
-                        </span>
+                        <span className="status">{orderStatus(order)}</span>
                       </td>
                       <td data-label="Customer / assignment / payment">
                         <div className="order-triage-summary">
@@ -331,7 +335,7 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
                   <li key={order.id} data-order-id={order.id}>
                     <Link
                       to={orderDestination(order)}
-                      aria-label={`View order ${order.id} · ${order.game_name} · ${stateLabel(order.state)}`}
+                      aria-label={`View order ${order.id} · ${order.game_name} · ${orderStatus(order)}`}
                       state={{ orderListSearch: params.toString() }}
                       onClick={() => {
                         anchor.current = order.id;
@@ -339,7 +343,7 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
                     >
                       <strong>{order.game_name}</strong>
                       <span>
-                        {orderKind(order.kind)} · {stateLabel(order.state)}
+                        {orderKind(order.kind)} · {orderStatus(order)}
                       </span>
                       <span className="order-next-label">
                         {nextAction(order)}

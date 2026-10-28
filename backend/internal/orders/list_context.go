@@ -33,26 +33,27 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 	assignments := map[string]string{}
 	deliveryStates := map[string]string{}
 	supplierOrders := map[string]bool{}
+	deliveries, err := s.client.ShopDelivery.Query().Where(shopdelivery.OrderIDIn(ids...)).Limit(50).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, delivery := range deliveries {
+		assignments[delivery.OrderID] = delivery.AssignedID
+		deliveryStates[delivery.OrderID] = delivery.State
+	}
+
 	if admin {
-		work, err := s.client.Fulfillment.Query().Where(fulfillment.OrderIDIn(ids...)).Select(fulfillment.FieldOrderID, fulfillment.FieldAssignedID).Limit(50).All(ctx)
-		if err != nil {
-			return err
+		work, workErr := s.client.Fulfillment.Query().Where(fulfillment.OrderIDIn(ids...)).Select(fulfillment.FieldOrderID, fulfillment.FieldAssignedID).Limit(50).All(ctx)
+		if workErr != nil {
+			return workErr
 		}
 		for _, item := range work {
 			assignments[item.OrderID] = item.AssignedID
 		}
-		deliveries, err := s.client.ShopDelivery.Query().Where(shopdelivery.OrderIDIn(ids...)).Limit(50).All(ctx)
-		if err != nil {
-			return err
-		}
-		for _, delivery := range deliveries {
-			assignments[delivery.OrderID] = delivery.AssignedID
-			deliveryStates[delivery.OrderID] = delivery.State
-		}
 
-		supplierRows, err := s.client.SupplierPurchase.Query().Where(supplierpurchase.OrderIDIn(ids...)).Select(supplierpurchase.FieldOrderID, supplierpurchase.FieldState).Limit(50).All(ctx)
-		if err != nil {
-			return err
+		supplierRows, supplierErr := s.client.SupplierPurchase.Query().Where(supplierpurchase.OrderIDIn(ids...)).Select(supplierpurchase.FieldOrderID, supplierpurchase.FieldState).Limit(50).All(ctx)
+		if supplierErr != nil {
+			return supplierErr
 		}
 		for _, delivery := range supplierRows {
 			supplierOrders[delivery.OrderID] = true
@@ -62,9 +63,9 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 	}
 	prices := map[string]*ent.OrderContract{}
 	if len(contracts) > 0 {
-		records, err := s.client.OrderContract.Query().Where(ordercontract.IDIn(contracts...), ordercontract.OrderIDIn(ids...)).Limit(50).All(ctx)
-		if err != nil {
-			return err
+		records, contractErr := s.client.OrderContract.Query().Where(ordercontract.IDIn(contracts...), ordercontract.OrderIDIn(ids...)).Limit(50).All(ctx)
+		if contractErr != nil {
+			return contractErr
 		}
 		for _, record := range records {
 			prices[record.ID] = record
@@ -88,6 +89,14 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 	}
 	for _, row := range rows {
 		item := summary(row)
+		if row.Kind == order.KindShop {
+			for _, delivery := range deliveries {
+				if delivery.OrderID == row.ID {
+					item.ShopResolution = delivery.State
+					break
+				}
+			}
+		}
 		if admin {
 			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assignments[row.ID], PaymentState: "no_agreement"}
 		}

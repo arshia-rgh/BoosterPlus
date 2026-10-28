@@ -129,7 +129,8 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	handlers["supplier.reconcile"] = supplierPurchaser.ReconcileHandler()
 	// Automatic supplier price checks read catalog prices only; purchasing stays
 	// governed by the separate process switch and connection controls.
-	pricing := shop.New(client, auth, nil).WithSupplier(supplierPurchaser).WithPriceSync(cfg.PriceSync)
+	pricing := shop.New(client, auth, nil).WithSupplier(supplierPurchaser).WithPriceSync(cfg.PriceSync).WithAutomaticCatalogs(supplierStore)
+	handlers["shop.automation"] = pricing.ShopAutomationHandler()
 	handlers["supplier.price_sync"] = pricing.PriceSyncHandler()
 	handlers["supplier.routing_price_sync"] = pricing.RoutingPriceSyncHandler()
 	pricingDone := make(chan struct{})

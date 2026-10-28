@@ -128,3 +128,25 @@ func (c *Client) Balance(ctx context.Context) (suppliers.Decimal, error) {
 	}
 	return value.Balance, nil
 }
+
+// verifyPurchaseAccount reads current account authority before a purchase quote
+// or create. The provider's explicit status is authoritative; network failures
+// never become evidence of inactivity. Catalog and existing-order GETs keep
+// using identity-only verification so expiry cannot suppress reconciliation.
+func (c *Client) verifyPurchaseAccount(ctx context.Context) error {
+	if len(c.accountPin) != 64 {
+		return ErrInvalid
+	}
+	account, err := c.Account(ctx)
+	if err != nil {
+		return err
+	}
+	pin, err := account.Fingerprint()
+	if err != nil || pin != c.accountPin {
+		return ErrEvidence
+	}
+	if !*account.SubscriptionActive {
+		return ErrSubscriptionInactive
+	}
+	return nil
+}
