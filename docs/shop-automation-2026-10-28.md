@@ -1,6 +1,6 @@
 # SHOP200 — automatic catalog and staff-managed delivery exceptions
 
-Status: scoped application qualification passed; normal commit and signed-release qualification pending. Production remains 328b6df/schema54 until deployment.
+Status: signed `c1a75f5deb6f0a5858020e57fa7636d57eb6da2b` deployed and verified on 29 October 2026 at schema55. The owner enabled the MLBB rule through normal authenticator verification. Its first run exposed a complete-catalog selection-limit defect; the focused follow-up correction is in progress. Nexus purchasing remains enabled; FazerCards purchasing remains disabled pending a separately authorized and qualified live test.
 
 ## Owner decision
 
@@ -66,3 +66,40 @@ The normal focused commit hook, exact CI, signed image scans and server prefligh
 The first normal focused hook (`release1`) stopped at the repository file scan because the isolated checkout's `.tools` folder was a symlink, which is not covered by the directory ignore rule. It reached no application check or commit. The harness is corrected to use ordinary ignored dependency directories containing tool/module links; the repository scan and ignore rules are unchanged. Preserve the original hook result. The retry runs the unchanged normal focused hook, without repeating the completed database/browser qualification.
 
 The second normal hook (`release2`) passed repository checks, generated-code parity and Go vet, then found three missing exported-method comments in the two new Ent schema definitions. Added documentation only; no field, index, generated source or runtime behavior changed. The original lint failure is retained. The normal hook retries with the same rules; the 55 persisted scenarios and scoped browser results remain applicable.
+
+## Release delivery — 29 October 2026
+
+The normal server focused hook (`release3`) passed, including Go formatting/vet, golangci-lint, standalone gosec, dependency and vulnerability checks, race checks, migration/build verification, frontend types/lint/audit/build and 1,283 tests in 250 component files. The Go vulnerability scan reported no called vulnerable symbols; retain its dependency-advisory output rather than describing all dependencies as finding-free. Repository and production configuration checks also passed. The earlier 55 persisted scenarios, 86 scoped browser cases, eight built-server cases and independent senior engineering/rendered design passes remain applicable; no full gate or local application tests were run.
+
+Exact CI `40776472799` attempt2 and signed-image workflow `40778382045` passed, followed by image scans, signature verification and live server preflight. The first CI attempt was blocked before execution by GitHub billing and remains retained. The owner explicitly approved **“Deploy c1a75f5 shop automation update with this recovery risk”**; this one-release exception is consumed.
+
+The first activation dispatch stopped before helper execution because a locally compacted preflight receipt had a different byte hash from the original formatted server receipt. Semantic equality was verified and the exact server bytes were retrieved; the authorization was rebound to those bytes without changing the approved release or activation helper. Original receipts and the setup stop remain preserved. The corrected activation completed migration55, dependency/readiness checks and eight-service health verification. All 16 post-deployment GET/HEAD-only browser cases passed, including public product pages at desktop/mobile sizes, the three sign-in portals and private supplier/automation boundaries.
+
+Current manifest: `/srv/playora/releases/c1a75f5/deployment.env`; release state is `deployed_verified`. Private evidence: `.cache/shop200/` and `/srv/playora-qualification/shop200/`. The active backend configuration remains `/srv/playora-qualification/sourcing197/private/backend.env`; it must not be removed as qualification cleanup. Prior signed `328b6df` is retained for evidence, but must not be restarted against schema55. Off-host recovery and application rollback remain unqualified; recovery may require a forward fix.
+
+Checkout/Nexus purchasing remain enabled; FazerCards purchasing, outgoing transfers and customer deletion remain disabled, and Vendoria is absent. No live purchase, invoice, funds transfer, message or player-account test occurred. No application or database checks were rerun merely for receipt formatting or post-deployment documentation.
+
+### Owner configuration checkpoint
+
+The owner saved MLBB rule version1 through normal authenticator verification. It uses 15% markup and these already published artwork/terms templates:
+
+| Kind | Existing template |
+| --- | --- |
+| Diamonds | 86 Diamonds · Global (`a2ed8c38-ce90-4530-9f58-88eafc80161b`) |
+| Weekly passes | Weekly Diamond Pass · Global (`135e454a-438d-4041-9838-2c140e548ee3`) |
+| Twilight passes | Twilight pass · Global (`b8683624-b5cd-4b84-9add-8ef91f58311c`) |
+
+The initially proposed digital-code template was rejected because its saved supplier snapshot declares separate redemption instructions (`instruction_available=true`), which the automatic mapper does not qualify. The rejected save is retained. Diamonds, weekly passes and Twilight passes then saved successfully; code products retain their existing published/manual controls. No redemption or compatibility rule was bypassed.
+
+The first enabled refresh exposed a catalog-size defect: `automationGroups` applies a 10,000-item bound to the entire current supplier import before filtering MLBB. The real Nexus import contains18,830 items, so no automatic product has been processed yet. The owner setting is saved, but successful automatic publication is **not** claimed. A minimal provider/game-scoped selection correction and large unrelated-catalog regression are being prepared with independent senior engineering review and focused server qualification.
+
+Read-only inspection receipts are retained in `.cache/shop200/template-inspection*` and `automation-inspection.json`, and corresponding server folders. The first two inspector runs stopped because TiDB explicitly does not implement `READ ONLY`; the third used a supported transaction containing only fixed SELECTs and rollback, without changing server settings. No customer data, purchase, invoice, message or financial action was inspected or generated. This checkpoint does not enable FazerCards buying.
+
+
+### Catalog-scope hotfix qualification — SHOP201
+
+The minimal correction now scopes candidates by exact import, connection and MLBB identity before applying the retained 10,000-item cap. Nexus uses its game ID; FazerCards uses its native literal category prefix and still passes the strict equivalence mapper. Unknown genuine MLBB categories remain review exceptions. There is no schema, purchase, retry, UI, runtime-setting or policy change.
+
+Focused server run `shop200/backend10` passed formatting, integration-aware lint, affected shop/suppliers race checks, standalone gosec and five persisted scenarios. Its new FazerCards scenario stopped before processor execution because the synthetic offer omitted valid quantity decimals. Only that fixture was corrected. The reviewer also required its valid quantity kind (`one`); backend11 was stopped during lint before its scenario ran, preserving that interruption. `backend12` passed its focused static/security checks and the one failed scenario. The retained union covers all six scenarios; the original failure remains recorded. Two new cases each include 10,005 unrelated records; they verify correct MLBB processing, exact identities, templates, prices and zero purchases. Four affected compatibility cases preserve existing published adoption, private drafts, overrides, staff pauses, immutable field updates and healthy-source processing while the optional source is stale. The disposable test database containers/volumes were removed by their labeled harness. Original production-shape failure and all earlier receipts remain retained.
+
+Independent scoped engineering source review passed. No UI changed, so the prior rendered SHOP200 design review remains applicable. Reciprocal source reviews passed for the private unchanged-schema release helpers. The normal server focused hook, exact CI, signed images and preflight remain next; this follow-up is not deployed and needs a fresh exact recovery approval. No full gate, local application tests, live purchases, invoices, funds or messages were performed.

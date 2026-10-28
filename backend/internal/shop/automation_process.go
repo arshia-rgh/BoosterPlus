@@ -7,6 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqljson"
+
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplieritem"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
@@ -138,7 +141,18 @@ func (s *Store) automationGroups(ctx context.Context, tx *ent.Tx, rule *ent.Shop
 		if !run.UpdatedAt.After(s.now().Add(-time.Hour)) {
 			continue // One stale optional source does not stop a fresh source.
 		}
-		items, err := tx.SupplierItem.Query().Where(supplieritem.ImportIDEQ(run.ID)).Order(ent.Asc(supplieritem.FieldID)).Limit(10001).All(ctx)
+		// Bound this game's candidates, not the provider's complete multi-game
+		// import. Fazer stores hashed game IDs, so its native category namespace
+		// is the scoped candidate filter; exact equivalence is still checked below.
+		query := tx.SupplierItem.Query().Where(supplieritem.ImportIDEQ(run.ID), supplieritem.ConnectionIDEQ(conn.ID))
+		if connectionID == suppliers.NexusProduction {
+			query.Where(supplieritem.GameIDEQ("mlbb"))
+		} else {
+			query.Where(func(selector *sql.Selector) {
+				selector.Where(sqljson.StringHasPrefix(selector.C(supplieritem.FieldData), "mobile_legends_", sqljson.Path("source", "category_id")))
+			})
+		}
+		items, err := query.Order(ent.Asc(supplieritem.FieldID)).Limit(10001).All(ctx)
 		if err != nil {
 			return nil, 0, err
 		}
