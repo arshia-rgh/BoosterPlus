@@ -12,6 +12,7 @@ vi.mock("../identity/api", async (original) => ({
 }));
 afterEach(() => {
   vi.clearAllMocks();
+  vi.restoreAllMocks();
   invalidateRequestCount();
 });
 function open(path = "/admin/discounts") {
@@ -36,6 +37,7 @@ function serve(handler: (path: string) => unknown) {
 }
 
 it("lists active rules with scope, percent, schedule and a named open link", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-28T12:00:00Z"));
   serve((path) =>
     path.startsWith("/admin/seller-discounts")
       ? { items: [], pending_count: 2, next: "" }
