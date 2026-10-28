@@ -1,5 +1,17 @@
 # Custom boost rank images — RANK198
 
+## Delivered — 28 October 2026
+
+Signed `ea2e31083bf579b21d24b2ebd6199bf653dd8259` was deployed and verified on 28 October 2026 at unchanged schema 53 after the owner's exact approval “Deploy ea2e310 with this recovery risk”. This one-release recovery exception is consumed. RANK198 and NEWS199 shipped together in one activation.
+
+Current and target rank cards now use all ten MLBB rank images, with native rank/division and star controls, responsive layouts and neutral fallbacks. Article saves derive omitted slugs from titles, default blank attribution to PLAYORA Editorial Team and present precise correction feedback while preserving supplied URLs/credits, rights/source checks, saved-preview approval and immutable history. Required security repairs pin scanner libcurl 8.23.0-r0 and go-jose 4.1.6 in the backend and the existing Caddy 2.11.4 build. A test-local fixed clock removes the existing discount fixture's response/render timing race without changing its assertion or product behavior.
+
+Both independent senior designer reviews passed. Retained focused evidence covers RANK198's 50 component cases and 24 browser scenarios, and NEWS199's 20 component cases, 11 browser scenarios and six isolated persisted TiDB scenarios. The final normal focused server hook passed (241 frontend files / 1,200 cases), as did exact CI 40663143649, image workflow 40664316485, all five image scans, signatures, signed scanner controls, signed gateway dependency/configuration checks and server preflight. Eight services are healthy. Fifteen live GET/HEAD-only browser cases and all ten exact rank-image byte checks passed; final desktop/mobile rank and public news captures were visually inspected. No full gate, local application tests, live account/publication/order/invoice/funds/message tests ran.
+
+Manifest: `/srv/playora/releases/ea2e310/deployment.env`. Final evidence: `.cache/rank198-news199-security5/` and `/srv/playora-qualification/rank198-news199-security5/`, alongside the preserved original rank, article and intermediate release evidence. Keep every initial failure, interruption and storage stop, including failed image scans and the corrected test-clock assertion; no failure was relabeled passed or security/storage threshold relaxed. The signed previous `3523988` release is retained. Off-host recovery remains absent and application rollback unqualified; recovery may require a forward fix. Checkout and Nexus buying remain enabled; payouts and deletion remain disabled; Vendoria is absent. Unrelated supplier/prototype/cameo/proposal changes were preserved and excluded.
+
+## Implementation and qualification history
+
 Owner request, 26 October 2026: inspect the [BoostMLBB calculator](https://boostmlbb.pro/en/#calculator), redesign PLAYORA's custom boost form with rank images, work through repeated independent senior UI/UX review and implement/deploy.
 
 The bounded change pairs each visible progression rule's current rank and current stars with its target rank and target stars. Real MLBB crests identify the selected rank. Native rank selectors, exact catalog option keys, division labels, star bounds, conditional visibility, draft restoration, estimates and order submission remain authoritative. No new division field, pricing rule, catalog publication or guarantee is introduced. Unknown games/ranks and failed images use a neutral emblem with the existing text. Fixed-package and later-stage fields retain their existing layout.
