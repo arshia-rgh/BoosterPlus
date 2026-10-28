@@ -9,7 +9,6 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
-	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierquote"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
@@ -91,13 +90,10 @@ func (s *Store) QuoteSupplier(ctx context.Context, p *identity.Principal, slug, 
 		if e := supplierCustomer(current); e != nil {
 			return e
 		}
-		count, e := tx.SupplierQuote.Query().Where(supplierquote.UserIDEQ(current.User.ID), supplierquote.ExpiresAtGT(s.now())).Count(ctx)
-		if e != nil {
+		if e := routingQuoteLimit(ctx, tx, current.User.ID, s.now()); e != nil {
 			return e
 		}
-		if count >= 20 {
-			return identity.ErrLimited
-		}
+		var e error
 		_, binding, e = s.checkoutBinding(ctx, tx, slug, id, releaseID)
 		return e
 	})
@@ -125,12 +121,8 @@ func (s *Store) QuoteSupplier(ctx context.Context, p *identity.Principal, slug, 
 		if e := supplierCustomer(current); e != nil {
 			return e
 		}
-		count, e := tx.SupplierQuote.Query().Where(supplierquote.UserIDEQ(current.User.ID), supplierquote.ExpiresAtGT(s.now())).Count(ctx)
-		if e != nil {
+		if e := routingQuoteLimit(ctx, tx, current.User.ID, s.now()); e != nil {
 			return e
-		}
-		if count >= 20 {
-			return identity.ErrLimited
 		}
 		product, _, e := s.checkoutBinding(ctx, tx, slug, id, releaseID)
 		if e != nil {

@@ -6,13 +6,17 @@ import (
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
 // PurchaserFromConfig binds fixed-host adapters to the same vault as the API.
 // Test and live purchasing require their separate, environment-bound opt-ins.
-func PurchaserFromConfig(client *ent.Client, keys *vault.Keyring, configs []suppliers.Config) (*Purchaser, error) {
+func PurchaserFromConfig(client *ent.Client, keys *vault.Keyring, configs []suppliers.Config, fazer ...*fazercards.Config) (*Purchaser, error) {
+	if len(fazer) > 1 {
+		return nil, ErrInvalid
+	}
 	providers := make([]PurchaseProvider, 0, len(configs))
 	enabled := false
 	for i, config := range configs {
@@ -26,7 +30,23 @@ func PurchaserFromConfig(client *ent.Client, keys *vault.Keyring, configs []supp
 		}
 		providers = append(providers, provider)
 	}
-	return NewPurchaser(client, keys, providers, enabled, nil)
+	result, err := NewPurchaser(client, keys, providers, enabled, nil)
+	if err != nil {
+		return nil, err
+	}
+	if len(fazer) == 1 && fazer[0] != nil {
+		reader, e := fazercards.NewPurchaseClient(*fazer[0])
+		if e != nil {
+			return nil, e
+		}
+		// Native reconciliation is installed even while creation is paused.
+		// Configuration still refuses enabling live FazerCards purchases until
+		// the remaining native-delivery qualification is complete.
+		if e = result.AddNativeFazer(reader, false); e != nil {
+			return nil, e
+		}
+	}
+	return result, nil
 }
 
 // RunMaintenance reconciles with GETs and wakes eligible unclaimed paid jobs.
@@ -36,7 +56,7 @@ func (s *Purchaser) RunMaintenance(ctx context.Context, logger *slog.Logger) {
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	for {
-		if len(s.providers) > 0 {
+		if len(s.providers) > 0 || s.fazer != nil {
 			if err := s.Maintain(ctx); err != nil && ctx.Err() == nil {
 				logger.ErrorContext(ctx, "supplier delivery reconciliation requires attention")
 			}

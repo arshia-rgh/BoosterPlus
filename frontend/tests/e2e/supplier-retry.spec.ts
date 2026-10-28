@@ -25,6 +25,156 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await server.close();
 });
+for (const width of [390, 1440]) {
+  for (const state of [
+    "source-overrun",
+    "source-unknown",
+    "source-unselected",
+  ]) {
+    test(`purchase source ${state} stays clear at ${String(width)}px`, async ({
+      page,
+    }, info) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(origin + "/admin/delivery?state=" + state);
+      const summary = page.getByRole("region", {
+        name: "Purchase source",
+        exact: true,
+      });
+      await expect(summary).toBeVisible();
+      await expect(summary.getByRole("button")).toHaveCount(0);
+      await expect(
+        page.getByRole("button", {
+          name: /Retry after funding|Retry delivery/,
+        }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText("Accepted total: USD 17.25", { exact: true }),
+      ).toBeVisible();
+      if (state === "source-overrun") {
+        await expect(
+          summary.getByText("FazerCards · Production", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          summary.getByText(/^fazercards:synthetic-86-diamonds-global-/),
+        ).toBeVisible();
+        await expect(summary.locator("time")).toHaveAttribute(
+          "datetime",
+          "2026-10-28T09:00:00Z",
+        );
+        await expect(
+          summary.getByText("USD 2.234567890123456789", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          summary.getByText("USD 0.234567890123456789 above saved ceiling", {
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          summary.getByText(
+            "PLAYORA covers this difference. The accepted customer total is unchanged.",
+          ),
+        ).toBeVisible();
+      } else if (state === "source-unknown") {
+        await expect(
+          summary.getByText("Nexus · Production", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          summary.getByText("Not recorded", { exact: true }),
+        ).toHaveCount(1);
+        await expect(
+          summary.getByText("Not confirmed", { exact: true }),
+        ).toHaveCount(2);
+        await expect(summary.locator("time")).toHaveCount(0);
+        await expect(summary.getByText(/^USD 0(?:\.0+)?$/)).toHaveCount(0);
+        await expect(
+          page.getByRole("button", {
+            name: "Check delivery status",
+            exact: true,
+          }),
+        ).toBeVisible();
+      } else {
+        await expect(
+          summary.getByText(
+            "Checking delivery availability. A source will be selected after verified payment.",
+          ),
+        ).toBeVisible();
+        await expect(summary.locator("dl")).toHaveCount(0);
+        await expect(summary.getByText(/Nexus|FazerCards|USD/)).toHaveCount(0);
+      }
+      if (state !== "source-unselected") {
+        await expect(
+          summary.getByText(
+            "This source is fixed for this purchase. Status checks and permitted retries stay with it.",
+          ),
+        ).toBeVisible();
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .include(".supplier-staff-review")
+            .withTags(["wcag2a", "wcag2aa"])
+            .analyze()
+        ).violations,
+      ).toEqual([]);
+      expect(
+        await page.evaluate(() =>
+          window.retryReviewRequests.some(
+            (request) => request.method !== "GET",
+          ),
+        ),
+      ).toBe(false);
+      await page.screenshot({
+        path: info.outputPath(`${state}-${String(width)}.png`),
+        fullPage: true,
+      });
+    });
+  }
+}
+for (const state of ["source-overrun", "source-unknown", "source-unselected"]) {
+  test(`purchase source ${state} remains private from customers`, async ({
+    page,
+  }) => {
+    await page.goto(origin + "/delivery?state=" + state);
+    await expect(page.locator(".supplier-delivery")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Purchase source", exact: true }),
+    ).toHaveCount(0);
+    expect(await page.locator("body").innerText()).not.toMatch(
+      /Nexus|FazerCards|procurement|supplier cost|saved ceiling|cost variance|synthetic-legacy|fazercards:synthetic/i,
+    );
+    expect(
+      await page.evaluate(() =>
+        window.retryReviewRequests.some((request) =>
+          request.path.includes("/admin/"),
+        ),
+      ),
+    ).toBe(false);
+  });
+}
+test("purchase source clears on an admin identity change", async ({ page }) => {
+  await page.goto(origin + "/admin/delivery?state=source-overrun");
+  await expect(
+    page.getByRole("region", { name: "Purchase source", exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent("boosterplus:session-changed", {
+        detail: { portal: "admin" },
+      }),
+    );
+  });
+  await expect(
+    page.getByRole("region", { name: "Purchase source", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("USD 2.234567890123456789", { exact: true }),
+  ).toHaveCount(0);
+});
 for (const width of [1440, 768, 390, 320]) {
   test(`staff funding retry, diagnostics and keyboard at ${String(width)}`, async ({
     page,

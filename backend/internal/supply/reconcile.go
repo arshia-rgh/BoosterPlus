@@ -58,6 +58,9 @@ func (s *Purchaser) reconcile(ctx context.Context, id, expectedAttempt string) e
 	if row.LeaseOwner != lease {
 		return nil
 	}
+	if row.ConnectionID == string(suppliers.FazerProduction) {
+		return s.reconcileFazer(ctx, row, lease)
+	}
 	provider := s.providers[suppliers.Connection(row.ConnectionID)]
 	if provider == nil {
 		return s.afterSendFailure(ctx, id, lease, "connection_unavailable")
@@ -118,7 +121,7 @@ func terminal(status string) bool {
 	return slices.Contains([]string{"completed", "failed", "cancelled", "partially_completed"}, status)
 }
 
-var manualReviewIssues = []string{"duplicate_provider_orders", "identity_mismatch", "terminal_state_changed", "search_limit_review", "previous_attempt_changed", "previous_attempt_pending"}
+var manualReviewIssues = []string{"duplicate_provider_orders", "identity_mismatch", "terminal_state_changed", "search_limit_review", "previous_attempt_changed", "previous_attempt_pending", "request_evidence_review", "delivery_evidence_review"}
 
 func needsManualReview(issue string) bool { return slices.Contains(manualReviewIssues, issue) }
 

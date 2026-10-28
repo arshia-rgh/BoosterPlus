@@ -90,11 +90,18 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierimport"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplieritem"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/suppliernativeattempt"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierofferlink"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierofferrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierprice"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricerun"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierquote"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierreadslot"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingbinding"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingquote"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/suppliersignal"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/transferattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/transferevent"
@@ -240,11 +247,18 @@ func checkColumn(t, c string) error {
 			supplierconnection.Table:       supplierconnection.ValidColumn,
 			supplierimport.Table:           supplierimport.ValidColumn,
 			supplieritem.Table:             supplieritem.ValidColumn,
+			suppliernativeattempt.Table:    suppliernativeattempt.ValidColumn,
+			supplierofferlink.Table:        supplierofferlink.ValidColumn,
+			supplierofferrevision.Table:    supplierofferrevision.ValidColumn,
 			supplierprice.Table:            supplierprice.ValidColumn,
 			supplierpricereview.Table:      supplierpricereview.ValidColumn,
 			supplierpricerun.Table:         supplierpricerun.ValidColumn,
 			supplierpurchase.Table:         supplierpurchase.ValidColumn,
 			supplierquote.Table:            supplierquote.ValidColumn,
+			supplierreadslot.Table:         supplierreadslot.ValidColumn,
+			supplierroutingbinding.Table:   supplierroutingbinding.ValidColumn,
+			supplierroutingplan.Table:      supplierroutingplan.ValidColumn,
+			supplierroutingquote.Table:     supplierroutingquote.ValidColumn,
 			suppliersignal.Table:           suppliersignal.ValidColumn,
 			transferattempt.Table:          transferattempt.ValidColumn,
 			transferevent.Table:            transferevent.ValidColumn,

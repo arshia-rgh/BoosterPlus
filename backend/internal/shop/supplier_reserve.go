@@ -204,10 +204,14 @@ func supplierInputIssues(fields []suppliers.Field, values map[string]string) []I
 // quoteAdjustment reads the discount captured with a supplier quote and
 // verifies it reconciles exactly with the quoted amount.
 func quoteAdjustment(quote *ent.SupplierQuote) (*discounts.Adjustment, error) {
-	if len(quote.Discount) == 0 {
+	return capturedQuoteAdjustment(quote.Discount, quote.AmountMinor)
+}
+
+func capturedQuoteAdjustment(captured map[string]any, amount string) (*discounts.Adjustment, error) {
+	if len(captured) == 0 {
 		return nil, nil
 	}
-	raw, err := json.Marshal(quote.Discount)
+	raw, err := json.Marshal(captured)
 	if err != nil {
 		return nil, err
 	}
@@ -217,7 +221,7 @@ func quoteAdjustment(quote *ent.SupplierQuote) (*discounts.Adjustment, error) {
 	}
 	original, e1 := strconv.ParseInt(adjustment.OriginalMinor, 10, 64)
 	off, e2 := strconv.ParseInt(adjustment.AmountOffMinor, 10, 64)
-	final, e3 := strconv.ParseInt(quote.AmountMinor, 10, 64)
+	final, e3 := strconv.ParseInt(amount, 10, 64)
 	if e1 != nil || e2 != nil || e3 != nil || off < 1 || original-off != final {
 		return nil, ErrConflict
 	}

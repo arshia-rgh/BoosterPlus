@@ -20,6 +20,7 @@ func (ShopProduct) Fields() []ent.Field {
 		field.String("game_name").MaxRuneLen(120).Immutable(),
 		field.Int("version").Default(1).Positive(),
 		field.String("state").MaxLen(32).Default("draft"),
+		field.String("sourcing_mode").MaxLen(16).Default("manual"),
 		field.JSON("draft", map[string]any{}),
 		field.String("current_release").MaxLen(36).Default(""),
 		field.String("title").MaxRuneLen(120).Default(""),

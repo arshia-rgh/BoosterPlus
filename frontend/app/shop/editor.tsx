@@ -36,6 +36,7 @@ import {
 } from "./model";
 import "../orders/admin-workspace.css";
 import { EditorPriceNotice } from "./price-alerts";
+import { RoutingWorkspace } from "../suppliers/routing-workspace";
 import "./shop.css";
 
 const sections = [
@@ -44,6 +45,7 @@ const sections = [
   { id: "recipient", label: "Delivery information" },
   { id: "terms", label: "Terms" },
   { id: "stock", label: "Stock" },
+  { id: "routing", label: "Supplier offers" },
   { id: "promotion", label: "Featured offers" },
   { id: "publication", label: "Publication" },
   { id: "history", label: "History" },
@@ -163,6 +165,10 @@ function Editor({
   );
   const stockDirty = [...stockEdits.values()].some((item) => item.dirty);
   const stockBusy = [...stockEdits.values()].some((item) => item.busy);
+  const routingDirty = stockEdits.get("routing")?.dirty ?? false;
+  const otherStockDirty = [...stockEdits.entries()].some(
+    ([key, item]) => key !== "routing" && item.dirty,
+  );
   const lock = useRef(false),
     alive = useRef(true),
     leave = useRef<HTMLElement>(null);
@@ -210,7 +216,8 @@ function Editor({
     setConfirmation("");
   };
   async function act(action: string) {
-    if (lock.current || locked || (action !== "draft" && dirty)) return;
+    if (lock.current || locked || routingDirty || (action !== "draft" && dirty))
+      return;
     setValidationAttempt((current) => current + 1);
     lock.current = true;
     setBusy(true);
@@ -345,6 +352,7 @@ function Editor({
             "promotion",
             "stock",
             "history",
+            "routing",
           ]}
         >
           {(section, visible) => (
@@ -386,7 +394,12 @@ function Editor({
                         : `Saved revision ${String(revision)}`}
                     </span>
                     <Action
-                      disabled={locked || !dirty || row.state === "archived"}
+                      disabled={
+                        locked ||
+                        routingDirty ||
+                        !dirty ||
+                        row.state === "archived"
+                      }
                       onClick={() => void act("draft")}
                     >
                       Save product draft
@@ -399,7 +412,11 @@ function Editor({
               )}
               <fieldset
                 className="admin-record-content"
-                disabled={locked || row.state === "archived"}
+                disabled={
+                  locked ||
+                  row.state === "archived" ||
+                  (section !== "routing" && routingDirty)
+                }
               >
                 <FieldValidation.Provider
                   value={{
@@ -418,6 +435,25 @@ function Editor({
                     change={change}
                   />
                 </FieldValidation.Provider>
+                {section === "routing" && (
+                  <RoutingWorkspace
+                    id={row.id}
+                    game={row.game}
+                    version={revision}
+                    visible={visible}
+                    disabled={
+                      loading ||
+                      suspended ||
+                      dirty ||
+                      otherStockDirty ||
+                      stale ||
+                      row.state === "archived"
+                    }
+                    changed={changed}
+                    accessLost={accessLost}
+                    draftChange={stockChange}
+                  />
+                )}
                 {section === "variants" && (
                   <DiscountRow
                     kind="shop_product"

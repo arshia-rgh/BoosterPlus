@@ -46,6 +46,15 @@ func HoldDeliveryAfterCase(ctx context.Context, tx *ent.Tx, purchase *ent.Order,
 // supplier success. Existing obligations get a fresh GET; unsent paid work may
 // wake normally. Partial, cancelled and evidence/cost-review states stay held.
 func resumeSupplierAfterCase(ctx context.Context, tx *ent.Tx, purchase *ent.Order, now time.Time, outcome string) (bool, error) {
+	_, plan, err := supplierObligation(ctx, tx, purchase)
+	if err != nil {
+		return false, err
+	}
+	if plan != nil && plan.SelectedPurchaseID == nil {
+		// A case resolution cannot choose a source or bypass the future paid
+		// routing worker. Keep unselected work held for an explicit review.
+		return true, nil
+	}
 	work, err := tx.SupplierPurchase.Query().Where(supplierpurchase.OrderIDEQ(purchase.ID)).Only(ctx)
 	if err != nil {
 		return false, err

@@ -1899,7 +1899,7 @@ var (
 	// SecretBundlesColumns holds the columns for the "secret_bundles" table.
 	SecretBundlesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 36},
-		{Name: "purpose", Type: field.TypeEnum, Enums: []string{"game_access", "account_transfer", "chat_form", "supplier_input", "supplier_delivery", "supplier_error"}},
+		{Name: "purpose", Type: field.TypeEnum, Enums: []string{"game_access", "account_transfer", "chat_form", "supplier_input", "supplier_delivery", "supplier_error", "supplier_request"}},
 		{Name: "resource_id", Type: field.TypeString, Size: 36},
 		{Name: "owner_id", Type: field.TypeString, Size: 36},
 		{Name: "cipher_owner_id", Type: field.TypeString, Size: 36, Default: ""},
@@ -2144,6 +2144,7 @@ var (
 		{Name: "game_name", Type: field.TypeString, Size: 120},
 		{Name: "version", Type: field.TypeInt, Default: 1},
 		{Name: "state", Type: field.TypeString, Size: 32, Default: "draft"},
+		{Name: "sourcing_mode", Type: field.TypeString, Size: 16, Default: "manual"},
 		{Name: "draft", Type: field.TypeJSON},
 		{Name: "current_release", Type: field.TypeString, Size: 36, Default: ""},
 		{Name: "title", Type: field.TypeString, Size: 120, Default: ""},
@@ -2164,7 +2165,7 @@ var (
 			{
 				Name:    "shop_staff_queue",
 				Unique:  false,
-				Columns: []*schema.Column{ShopProductsColumns[5], ShopProductsColumns[10], ShopProductsColumns[0]},
+				Columns: []*schema.Column{ShopProductsColumns[5], ShopProductsColumns[11], ShopProductsColumns[0]},
 			},
 			{
 				Name:    "shop_game_catalog",
@@ -2407,7 +2408,7 @@ var (
 		{Name: "number", Type: field.TypeInt},
 		{Name: "actor_id", Type: field.TypeString, Size: 36, Default: ""},
 		{Name: "state", Type: field.TypeString, Size: 32, Default: "prepared"},
-		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 80},
 		{Name: "error_code", Type: field.TypeString, Size: 120, Default: ""},
 		{Name: "http_status", Type: field.TypeInt, Default: 0},
 		{Name: "error_secret_id", Type: field.TypeString, Size: 36, Default: ""},
@@ -2463,7 +2464,7 @@ var (
 	// SupplierConnectionsColumns holds the columns for the "supplier_connections" table.
 	SupplierConnectionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
-		{Name: "merchant_id", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "merchant_id", Type: field.TypeString, Size: 64, Default: ""},
 		{Name: "version", Type: field.TypeInt, Default: 1},
 		{Name: "markup_bps", Type: field.TypeInt, Default: 1500},
 		{Name: "current_import", Type: field.TypeString, Size: 36, Default: ""},
@@ -2483,7 +2484,7 @@ var (
 	SupplierImportsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 36},
 		{Name: "connection_id", Type: field.TypeString, Size: 32},
-		{Name: "merchant_id", Type: field.TypeString, Size: 20},
+		{Name: "merchant_id", Type: field.TypeString, Size: 64},
 		{Name: "created_by", Type: field.TypeString, Size: 36},
 		{Name: "auth_version", Type: field.TypeInt64},
 		{Name: "state", Type: field.TypeString, Size: 32, Default: "queued"},
@@ -2541,6 +2542,99 @@ var (
 				Name:    "supplier_import_category",
 				Unique:  false,
 				Columns: []*schema.Column{SupplierItemsColumns[1], SupplierItemsColumns[5], SupplierItemsColumns[0]},
+			},
+		},
+	}
+	// SupplierNativeAttemptsColumns holds the columns for the "supplier_native_attempts" table.
+	SupplierNativeAttemptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "purchase_id", Type: field.TypeString, Size: 36},
+		{Name: "merchant_id", Type: field.TypeString, Size: 64},
+		{Name: "request_secret_id", Type: field.TypeString, Size: 36},
+		{Name: "request_digest", Type: field.TypeString, Size: 64},
+		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 80},
+		{Name: "public_id", Type: field.TypeString, Nullable: true, Size: 80},
+		{Name: "scan", Type: field.TypeJSON, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SupplierNativeAttemptsTable holds the schema information for the "supplier_native_attempts" table.
+	SupplierNativeAttemptsTable = &schema.Table{
+		Name:       "supplier_native_attempts",
+		Columns:    SupplierNativeAttemptsColumns,
+		PrimaryKey: []*schema.Column{SupplierNativeAttemptsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "supplier_native_purchase",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierNativeAttemptsColumns[1]},
+			},
+			{
+				Name:    "supplier_native_provider",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierNativeAttemptsColumns[2], SupplierNativeAttemptsColumns[5]},
+			},
+			{
+				Name:    "supplier_native_public",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierNativeAttemptsColumns[2], SupplierNativeAttemptsColumns[6]},
+			},
+		},
+	}
+	// SupplierOfferLinksColumns holds the columns for the "supplier_offer_links" table.
+	SupplierOfferLinksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "shop_product_id", Type: field.TypeString, Size: 36},
+		{Name: "connection_id", Type: field.TypeString, Size: 32},
+		{Name: "merchant_id", Type: field.TypeString, Size: 64},
+		{Name: "product_id", Type: field.TypeString, Size: 240},
+		{Name: "offer_id", Type: field.TypeString, Size: 240},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "current_revision", Type: field.TypeString, Size: 36},
+		{Name: "enabled", Type: field.TypeBool, Default: false},
+		{Name: "created_by", Type: field.TypeString, Size: 36},
+		{Name: "updated_by", Type: field.TypeString, Size: 36},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SupplierOfferLinksTable holds the schema information for the "supplier_offer_links" table.
+	SupplierOfferLinksTable = &schema.Table{
+		Name:       "supplier_offer_links",
+		Columns:    SupplierOfferLinksColumns,
+		PrimaryKey: []*schema.Column{SupplierOfferLinksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "supplier_offer_link_source",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierOfferLinksColumns[2], SupplierOfferLinksColumns[3], SupplierOfferLinksColumns[4], SupplierOfferLinksColumns[5]},
+			},
+			{
+				Name:    "supplier_offer_link_product",
+				Unique:  false,
+				Columns: []*schema.Column{SupplierOfferLinksColumns[1], SupplierOfferLinksColumns[0]},
+			},
+		},
+	}
+	// SupplierOfferRevisionsColumns holds the columns for the "supplier_offer_revisions" table.
+	SupplierOfferRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "link_id", Type: field.TypeString, Size: 36},
+		{Name: "version", Type: field.TypeInt},
+		{Name: "identity_digest", Type: field.TypeString, Size: 64},
+		{Name: "data", Type: field.TypeJSON},
+		{Name: "created_by", Type: field.TypeString, Size: 36},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// SupplierOfferRevisionsTable holds the schema information for the "supplier_offer_revisions" table.
+	SupplierOfferRevisionsTable = &schema.Table{
+		Name:       "supplier_offer_revisions",
+		Columns:    SupplierOfferRevisionsColumns,
+		PrimaryKey: []*schema.Column{SupplierOfferRevisionsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "supplier_offer_revision_version",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierOfferRevisionsColumns[1], SupplierOfferRevisionsColumns[2]},
 			},
 		},
 	}
@@ -2673,7 +2767,7 @@ var (
 		{Name: "contract_id", Type: field.TypeString, Size: 36},
 		{Name: "user_id", Type: field.TypeString, Size: 36},
 		{Name: "connection_id", Type: field.TypeString, Size: 32},
-		{Name: "merchant_id", Type: field.TypeString, Size: 20},
+		{Name: "merchant_id", Type: field.TypeString, Size: 64},
 		{Name: "product", Type: field.TypeJSON},
 		{Name: "offer_id", Type: field.TypeString, Size: 240},
 		{Name: "quantity", Type: field.TypeString, Size: 64},
@@ -2684,8 +2778,8 @@ var (
 		{Name: "version", Type: field.TypeInt, Default: 1},
 		{Name: "post_claimed", Type: field.TypeBool, Default: false},
 		{Name: "attempt_id", Type: field.TypeString, Size: 36, Default: ""},
-		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 32},
-		{Name: "candidate_provider_id", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 80},
+		{Name: "candidate_provider_id", Type: field.TypeString, Size: 80, Default: ""},
 		{Name: "lease_owner", Type: field.TypeString, Size: 36, Default: ""},
 		{Name: "lease_until", Type: field.TypeTime, Nullable: true},
 		{Name: "next_check", Type: field.TypeTime},
@@ -2754,6 +2848,127 @@ var (
 				Name:    "supplier_quote_customer",
 				Unique:  false,
 				Columns: []*schema.Column{SupplierQuotesColumns[1], SupplierQuotesColumns[8]},
+			},
+		},
+	}
+	// SupplierReadSlotsColumns holds the columns for the "supplier_read_slots" table.
+	SupplierReadSlotsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 64},
+		{Name: "next_at", Type: field.TypeTime},
+	}
+	// SupplierReadSlotsTable holds the schema information for the "supplier_read_slots" table.
+	SupplierReadSlotsTable = &schema.Table{
+		Name:       "supplier_read_slots",
+		Columns:    SupplierReadSlotsColumns,
+		PrimaryKey: []*schema.Column{SupplierReadSlotsColumns[0]},
+	}
+	// SupplierRoutingBindingsColumns holds the columns for the "supplier_routing_bindings" table.
+	SupplierRoutingBindingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "shop_product_id", Type: field.TypeString, Size: 36},
+		{Name: "release_id", Type: field.TypeString, Nullable: true, Size: 36},
+		{Name: "data", Type: field.TypeJSON},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// SupplierRoutingBindingsTable holds the schema information for the "supplier_routing_bindings" table.
+	SupplierRoutingBindingsTable = &schema.Table{
+		Name:       "supplier_routing_bindings",
+		Columns:    SupplierRoutingBindingsColumns,
+		PrimaryKey: []*schema.Column{SupplierRoutingBindingsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "supplier_routing_binding_release",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierRoutingBindingsColumns[2]},
+			},
+			{
+				Name:    "supplier_routing_binding_product",
+				Unique:  false,
+				Columns: []*schema.Column{SupplierRoutingBindingsColumns[1], SupplierRoutingBindingsColumns[0]},
+			},
+		},
+	}
+	// SupplierRoutingPlansColumns holds the columns for the "supplier_routing_plans" table.
+	SupplierRoutingPlansColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "order_id", Type: field.TypeString, Size: 36},
+		{Name: "contract_id", Type: field.TypeString, Size: 36},
+		{Name: "user_id", Type: field.TypeString, Size: 36},
+		{Name: "quote_id", Type: field.TypeString, Size: 36},
+		{Name: "data", Type: field.TypeJSON},
+		{Name: "input_secret_id", Type: field.TypeString, Size: 36},
+		{Name: "state", Type: field.TypeString, Size: 32, Default: "awaiting_payment"},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "selected_purchase_id", Type: field.TypeString, Nullable: true, Size: 36},
+		{Name: "selection", Type: field.TypeJSON, Nullable: true},
+		{Name: "selected_at", Type: field.TypeTime, Nullable: true},
+		{Name: "lease_owner", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "lease_until", Type: field.TypeTime, Nullable: true},
+		{Name: "issue", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "next_check", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SupplierRoutingPlansTable holds the schema information for the "supplier_routing_plans" table.
+	SupplierRoutingPlansTable = &schema.Table{
+		Name:       "supplier_routing_plans",
+		Columns:    SupplierRoutingPlansColumns,
+		PrimaryKey: []*schema.Column{SupplierRoutingPlansColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "supplier_routing_plan_order",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierRoutingPlansColumns[1]},
+			},
+			{
+				Name:    "supplier_routing_plan_contract",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierRoutingPlansColumns[2]},
+			},
+			{
+				Name:    "supplier_routing_plan_quote",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierRoutingPlansColumns[4]},
+			},
+			{
+				Name:    "supplier_routing_plan_purchase",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierRoutingPlansColumns[9]},
+			},
+			{
+				Name:    "supplier_routing_plan_due",
+				Unique:  false,
+				Columns: []*schema.Column{SupplierRoutingPlansColumns[15], SupplierRoutingPlansColumns[0]},
+			},
+		},
+	}
+	// SupplierRoutingQuotesColumns holds the columns for the "supplier_routing_quotes" table.
+	SupplierRoutingQuotesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "user_id", Type: field.TypeString, Size: 36},
+		{Name: "shop_product_id", Type: field.TypeString, Size: 36},
+		{Name: "release_id", Type: field.TypeString, Size: 36},
+		{Name: "data", Type: field.TypeJSON},
+		{Name: "discount", Type: field.TypeJSON, Nullable: true},
+		{Name: "order_id", Type: field.TypeString, Nullable: true, Size: 36},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// SupplierRoutingQuotesTable holds the schema information for the "supplier_routing_quotes" table.
+	SupplierRoutingQuotesTable = &schema.Table{
+		Name:       "supplier_routing_quotes",
+		Columns:    SupplierRoutingQuotesColumns,
+		PrimaryKey: []*schema.Column{SupplierRoutingQuotesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "supplier_routing_quote_order",
+				Unique:  true,
+				Columns: []*schema.Column{SupplierRoutingQuotesColumns[6]},
+			},
+			{
+				Name:    "supplier_routing_quote_customer",
+				Unique:  false,
+				Columns: []*schema.Column{SupplierRoutingQuotesColumns[1], SupplierRoutingQuotesColumns[7]},
 			},
 		},
 	}
@@ -3056,11 +3271,18 @@ var (
 		SupplierConnectionsTable,
 		SupplierImportsTable,
 		SupplierItemsTable,
+		SupplierNativeAttemptsTable,
+		SupplierOfferLinksTable,
+		SupplierOfferRevisionsTable,
 		SupplierPricesTable,
 		SupplierPriceReviewsTable,
 		SupplierPriceRunsTable,
 		SupplierPurchasesTable,
 		SupplierQuotesTable,
+		SupplierReadSlotsTable,
+		SupplierRoutingBindingsTable,
+		SupplierRoutingPlansTable,
+		SupplierRoutingQuotesTable,
 		SupplierSignalsTable,
 		TransferAttemptsTable,
 		TransferEventsTable,

@@ -45,6 +45,9 @@ func (c Connection) origin() string {
 		return "https://vendoria-test.amadeustech.dev"
 	case VendoriaProduction:
 		return "https://vendoria.amadeustech.dev"
+	case FazerProduction:
+		// FazerCards has separate credentials and a separate fixed-host adapter.
+		return ""
 	default:
 		return ""
 	}

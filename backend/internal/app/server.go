@@ -91,11 +91,11 @@ func Server(ctx context.Context, cfg config.Config, logger *slog.Logger) (result
 	if outgoing, ok := paymentProvider.(payments.OutgoingProvider); ok {
 		finance.ConfigureOutgoing(outgoing, cfg.Crypto.OutgoingEnabled)
 	}
-	supplierStore, supplierErr := supply.FromConfig(client, auth, cfg.Suppliers)
+	supplierStore, supplierErr := supply.FromConfig(client, auth, cfg.Suppliers, cfg.FazerCatalog)
 	if supplierErr != nil {
 		return supplierErr
 	}
-	supplierPurchaser, supplierErr := supply.PurchaserFromConfig(client, cfg.Vault, cfg.Suppliers)
+	supplierPurchaser, supplierErr := supply.PurchaserFromConfig(client, cfg.Vault, cfg.Suppliers, cfg.FazerCatalog)
 	if supplierErr != nil {
 		return supplierErr
 	}

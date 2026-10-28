@@ -26,6 +26,8 @@ type Category struct {
 
 // Product retains all offers, including separate Vendoria forms and prices.
 type Product struct {
+	// Source is private adapter evidence, never included in customer projections.
+	Source *SourceEvidence `json:"source,omitempty"`
 	// IsReleased decodes historical snapshots only. Provider metadata never controls availability.
 	IsReleased           *bool    `json:"is_released,omitempty"`
 	ID                   string   `json:"id"`

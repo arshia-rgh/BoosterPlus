@@ -4,6 +4,7 @@ import { z } from "../validation";
 export const connections = [
   ["nexus-sandbox", "Nexus · Sandbox"],
   ["nexus-production", "Nexus · Production"],
+  ["fazercards-production", "FazerCards · Live"],
 ] satisfies [string, string][];
 export const connectionSchema = z.object({
   id: z.string(),

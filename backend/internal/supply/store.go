@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
@@ -39,10 +40,20 @@ type Store struct {
 }
 
 // FromConfig constructs fixed-host readers; credentials stay inside the adapter.
-func FromConfig(client *ent.Client, auth *identity.Service, configs []suppliers.Config) (*Store, error) {
+func FromConfig(client *ent.Client, auth *identity.Service, configs []suppliers.Config, fazer ...*fazercards.Config) (*Store, error) {
 	readers := make([]CatalogReader, 0, len(configs))
 	for _, config := range configs {
 		reader, err := suppliers.New(config)
+		if err != nil {
+			return nil, err
+		}
+		readers = append(readers, reader)
+	}
+	if len(fazer) > 1 {
+		return nil, ErrInvalid
+	}
+	if len(fazer) == 1 && fazer[0] != nil {
+		reader, err := fazercards.New(*fazer[0])
 		if err != nil {
 			return nil, err
 		}
@@ -69,7 +80,7 @@ func New(client *ent.Client, auth *identity.Service, readers []CatalogReader, no
 	}
 	s := &Store{client: client, auth: auth, readers: map[suppliers.Connection]CatalogReader{}, now: now}
 	for _, reader := range readers {
-		if reader == nil || !validConnection(reader.Connection()) || !validMerchant(reader.MerchantID()) || s.readers[reader.Connection()] != nil {
+		if reader == nil || !validConnection(reader.Connection()) || !suppliers.ValidMerchantIdentity(reader.Connection(), reader.MerchantID()) || s.readers[reader.Connection()] != nil {
 			return nil, ErrInvalid
 		}
 		s.readers[reader.Connection()] = reader
@@ -79,7 +90,7 @@ func New(client *ent.Client, auth *identity.Service, readers []CatalogReader, no
 
 func validConnection(value suppliers.Connection) bool {
 	switch value {
-	case suppliers.NexusSandbox, suppliers.NexusProduction, suppliers.VendoriaTest, suppliers.VendoriaProduction:
+	case suppliers.NexusSandbox, suppliers.NexusProduction, suppliers.VendoriaTest, suppliers.VendoriaProduction, suppliers.FazerProduction:
 		return true
 	default:
 		return false
@@ -129,7 +140,7 @@ func connectionView(row *ent.SupplierConnection, configured bool) ConnectionView
 func (s *Store) Connections(ctx context.Context, p *identity.Principal) (out []ConnectionView, err error) {
 	out = []ConnectionView{}
 	err = s.auth.StaffTransaction(ctx, p, false, func(tx *ent.Tx, _ *identity.Principal) error {
-		for _, id := range []suppliers.Connection{suppliers.NexusSandbox, suppliers.NexusProduction} {
+		for _, id := range []suppliers.Connection{suppliers.NexusSandbox, suppliers.NexusProduction, suppliers.FazerProduction} {
 			row, e := tx.SupplierConnection.Get(ctx, string(id))
 			if ent.IsNotFound(e) {
 				row = &ent.SupplierConnection{ID: string(id), Version: 1, MarkupBps: suppliers.DefaultMarkupBPS}

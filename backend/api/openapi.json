@@ -27772,6 +27772,301 @@
           }
         }
       }
+    },
+    "/api/v1/admin/shop/products/{id}/routing": {
+      "get": {
+        "operationId": "getPrivateRoutingCatalog",
+        "summary": "Private reviewed supplier routing; never publishes or enables purchasing",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36,
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded product projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingCatalogView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, concurrency or unavailable rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "savePrivateRoutingCatalog",
+        "summary": "Private reviewed supplier routing; never publishes or enables purchasing",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36,
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded product projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingCatalogView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, concurrency or unavailable rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutingDraftInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/products/{id}/routing/source": {
+      "get": {
+        "operationId": "getPrivateRoutingSource",
+        "summary": "Private reviewed supplier routing; never publishes or enables purchasing",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36,
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "connection",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 240
+            }
+          },
+          {
+            "name": "product",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 240
+            }
+          },
+          {
+            "name": "offer",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 240
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded product projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingSourceView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, concurrency or unavailable rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/products/{id}/routing/adopt": {
+      "post": {
+        "operationId": "adoptPrivateRoutingRequirements",
+        "summary": "Private reviewed supplier routing; never publishes or enables purchasing",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36,
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded product projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProductDraft"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, validation, concurrency or unavailable rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutingAdoption"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/suppliers/fazercards-production": {
+      "post": {
+        "operationId": "fazerCardsStatusSignal",
+        "summary": "Verify a FazerCards notification and schedule read-only reconciliation",
+        "security": [],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Webhook-Signature",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted, duplicate or unrelated authenticated event"
+          },
+          "403": {
+            "description": "Invalid signature"
+          },
+          "404": {
+            "description": "Connection or webhook secret not configured"
+          },
+          "413": {
+            "description": "Body exceeds 256 KiB"
+          },
+          "415": {
+            "description": "Unsupported content type or encoding"
+          },
+          "422": {
+            "description": "Malformed authenticated event"
+          },
+          "503": {
+            "description": "Temporary processing failure"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -42041,6 +42336,9 @@
           },
           "next_before": {
             "type": "integer"
+          },
+          "procurement": {
+            "$ref": "#/components/schemas/SupplierProcurementView"
           }
         },
         "required": [
@@ -42188,6 +42486,582 @@
           "last_action",
           "last_action_at"
         ]
+      },
+      "RoutingPrivateField": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "transient": {
+            "type": "boolean"
+          },
+          "min": {
+            "type": ["string", "null"],
+            "maxLength": 64
+          },
+          "max": {
+            "type": ["string", "null"],
+            "maxLength": 64
+          },
+          "step": {
+            "type": ["string", "null"],
+            "maxLength": 64
+          },
+          "options": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": ["id", "label"],
+              "additionalProperties": false
+            },
+            "maxItems": 2000
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": ["id", "label", "kind", "required", "secret", "transient"],
+        "additionalProperties": false
+      },
+      "RoutingIdentity": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "benefit": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "units": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "delivery": {
+            "type": "string",
+            "enum": ["id", "code", "account"]
+          },
+          "conditions": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "maxItems": 32
+          }
+        },
+        "required": [
+          "game_id",
+          "edition",
+          "benefit",
+          "units",
+          "region",
+          "delivery",
+          "conditions"
+        ],
+        "additionalProperties": false
+      },
+      "RoutingInputMapping": {
+        "type": "object",
+        "properties": {
+          "field_id": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "provider_field_id": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "required": ["field_id", "provider_field_id"],
+        "additionalProperties": false
+      },
+      "RoutingSourceReference": {
+        "type": "object",
+        "properties": {
+          "connection": {
+            "type": "string",
+            "enum": [
+              "nexus-production",
+              "nexus-sandbox",
+              "fazercards-production"
+            ]
+          },
+          "connection_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          },
+          "import_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "product_id": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "offer_id": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "link_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "link_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          },
+          "preference": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "reviewed_fields": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/RoutingPrivateField"
+            },
+            "maxItems": 64
+          },
+          "inputs": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/RoutingInputMapping"
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "connection",
+          "connection_version",
+          "import_id",
+          "product_id",
+          "offer_id",
+          "link_id",
+          "link_version",
+          "preference",
+          "reviewed_fields",
+          "inputs"
+        ],
+        "additionalProperties": false
+      },
+      "RoutingPrivateOffer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "cost": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "suggested_delivery": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "fields": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/RoutingPrivateField"
+            },
+            "maxItems": 64
+          },
+          "quantity": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "min": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "max": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "step": {
+                "type": "string",
+                "maxLength": 64
+              }
+            },
+            "required": ["kind", "min", "max", "step"],
+            "additionalProperties": false
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "code_request": {
+            "type": "boolean"
+          },
+          "google_prompt": {
+            "type": "boolean"
+          },
+          "game_exit": {
+            "type": "boolean"
+          },
+          "review_issues": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string",
+              "maxLength": 240
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cost",
+          "available",
+          "suggested_delivery",
+          "fields",
+          "quantity",
+          "instruction",
+          "code_request",
+          "google_prompt",
+          "game_exit",
+          "review_issues"
+        ],
+        "additionalProperties": false
+      },
+      "RoutingSourceView": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/RoutingSourceReference"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "game": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "platform": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 32000
+          },
+          "region": {
+            "type": "object",
+            "properties": {
+              "global": {
+                "type": "boolean"
+              },
+              "regions": {
+                "type": ["array", "null"],
+                "items": {
+                  "type": "string",
+                  "maxLength": 240
+                },
+                "maxItems": 1000
+              },
+              "countries": {
+                "type": ["array", "null"],
+                "items": {
+                  "type": "string",
+                  "maxLength": 240
+                },
+                "maxItems": 1000
+              },
+              "excluded_countries": {
+                "type": ["array", "null"],
+                "items": {
+                  "type": "string",
+                  "maxLength": 240
+                },
+                "maxItems": 1000
+              },
+              "policy_kind": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "policy_countries": {
+                "type": ["array", "null"],
+                "items": {
+                  "type": "string",
+                  "maxLength": 240
+                },
+                "maxItems": 1000
+              }
+            },
+            "required": [
+              "global",
+              "regions",
+              "countries",
+              "excluded_countries",
+              "policy_kind",
+              "policy_countries"
+            ],
+            "additionalProperties": false
+          },
+          "offer": {
+            "$ref": "#/components/schemas/RoutingPrivateOffer"
+          },
+          "issues": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string",
+              "maxLength": 240
+            },
+            "maxItems": 400
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reference",
+          "name",
+          "game",
+          "platform",
+          "description",
+          "region",
+          "offer",
+          "issues",
+          "changed",
+          "blocked"
+        ],
+        "additionalProperties": false
+      },
+      "RoutingPricing": {
+        "type": "object",
+        "properties": {
+          "markup_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "override_minor": {
+            "type": "string",
+            "maxLength": 12
+          }
+        },
+        "required": ["markup_bps", "override_minor"],
+        "additionalProperties": false
+      },
+      "RoutingCatalogView": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          },
+          "game_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["manual", "legacy", "shared"]
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoutingIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/RoutingPrivateField"
+            },
+            "maxItems": 64
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoutingSourceView"
+            },
+            "maxItems": 16
+          },
+          "pricing": {
+            "$ref": "#/components/schemas/RoutingPricing"
+          },
+          "catalog_quantity": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "catalog_amount_minor": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "catalog_highest_cost": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "issues": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string",
+              "maxLength": 240
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "product_id",
+          "version",
+          "game_id",
+          "title",
+          "mode",
+          "saved",
+          "identity",
+          "fields",
+          "sources",
+          "pricing",
+          "catalog_quantity",
+          "catalog_amount_minor",
+          "catalog_highest_cost",
+          "issues"
+        ],
+        "additionalProperties": false
+      },
+      "RoutingDraftInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          },
+          "identity": {
+            "$ref": "#/components/schemas/RoutingIdentity"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoutingPrivateField"
+            },
+            "maxItems": 64
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoutingSourceReference"
+            },
+            "maxItems": 16
+          },
+          "pricing": {
+            "$ref": "#/components/schemas/RoutingPricing"
+          }
+        },
+        "required": ["version", "identity", "fields", "sources"],
+        "additionalProperties": false
+      },
+      "RoutingAdoption": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          },
+          "binding_id": {
+            "type": "string",
+            "maxLength": 36
+          }
+        },
+        "required": ["version", "binding_id"],
+        "additionalProperties": false
+      },
+      "SupplierProcurementView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "type": "string"
+          },
+          "offer_id": {
+            "type": "string"
+          },
+          "selected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ceiling_usd": {
+            "type": "string"
+          },
+          "actual_usd": {
+            "type": "string"
+          },
+          "variance_usd": {
+            "type": "string"
+          }
+        },
+        "required": ["stage"]
       }
     },
     "securitySchemes": {

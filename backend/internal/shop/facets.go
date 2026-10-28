@@ -5,7 +5,11 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductrelease"
 )
 
 // PublicFilters contains only facets from visible published shop releases.
@@ -21,11 +25,12 @@ func (s *Store) PublicFilters(ctx context.Context, slug string) (out PublicFilte
 	if err != nil {
 		return out, err
 	}
-	sandbox, production := "", ""
-	if s.supplier != nil {
-		sandbox = s.supplier.ConfiguredMerchant(suppliers.NexusSandbox)
-		production = s.supplier.ConfiguredMerchant(suppliers.NexusProduction)
-	}
+	product := sql.Table(shopproduct.Table).As("p")
+	release := sql.Table(shopproductrelease.Table).As("r")
+	visible := sql.Dialect(dialect.MySQL).Select(product.C(shopproduct.FieldID), product.C(shopproduct.FieldCurrentRelease), release.C(shopproductrelease.FieldData)).From(product)
+	visible.Join(release).On(product.C(shopproduct.FieldCurrentRelease), release.C(shopproductrelease.FieldID))
+	visible.Where(sql.And(sql.ColumnsEQ(release.C(shopproductrelease.FieldProductID), product.C(shopproduct.FieldID)), sql.EQ(product.C(shopproduct.FieldGameID), game.ID), sql.EQ(product.C(shopproduct.FieldState), "published"), s.visibleSupplierProduct(visible)))
+	query, args := visible.Query()
 	tx, err := s.client.Tx(ctx)
 	if err != nil {
 		return out, err
@@ -35,17 +40,11 @@ func (s *Store) PublicFilters(ctx context.Context, slug string) (out PublicFilte
 			err = errors.Join(err, tx.Rollback())
 		}
 	}()
-	rows, err := tx.QueryContext(ctx, `WITH visible AS (
- SELECT p.id, p.current_release, r.data FROM shop_products p
- JOIN shop_product_releases r ON r.id=p.current_release AND r.product_id=p.id
- LEFT JOIN supplier_bindings b ON b.id=r.id
- WHERE p.game_id=? AND p.state='published' AND (
- b.id IS NULL OR (JSON_UNQUOTE(JSON_EXTRACT(b.data,'$.connection'))='nexus-sandbox' AND JSON_UNQUOTE(JSON_EXTRACT(b.data,'$.merchant_id'))=?)
- OR (JSON_UNQUOTE(JSON_EXTRACT(b.data,'$.connection'))='nexus-production' AND JSON_UNQUOTE(JSON_EXTRACT(b.data,'$.merchant_id'))=?)))
+	rows, err := tx.QueryContext(ctx, "WITH visible AS ("+query+`)
  SELECT 'category' kind, JSON_UNQUOTE(JSON_EXTRACT(data,'$.category')) value FROM visible
- UNION SELECT 'region', s.region FROM visible v JOIN shop_stocks s ON s.product_id=v.id AND s.release_id=v.current_release WHERE s.enabled=1
- UNION SELECT 'region', JSON_UNQUOTE(JSON_EXTRACT(data,'$.variants[0].region')) FROM visible WHERE JSON_EXTRACT(data,'$.supplier') IS NOT NULL
- LIMIT 1001`, game.ID, sandbox, production)
+ UNION SELECT 'region', s.region FROM visible v JOIN shop_stocks s ON s.product_id=v.id AND s.release_id=v.current_release WHERE s.enabled=1 AND (JSON_EXTRACT(v.data,'$.supplier') IS NULL OR JSON_TYPE(JSON_EXTRACT(v.data,'$.supplier'))='NULL')
+ UNION SELECT 'region', JSON_UNQUOTE(JSON_EXTRACT(data,'$.variants[0].region')) FROM visible WHERE JSON_EXTRACT(data,'$.supplier') IS NOT NULL AND JSON_TYPE(JSON_EXTRACT(data,'$.supplier'))<>'NULL'
+ LIMIT 1001`, args...)
 	if err != nil {
 		return out, err
 	}

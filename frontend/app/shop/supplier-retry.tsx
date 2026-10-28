@@ -6,6 +6,11 @@ import { useResource } from "../orders/resource";
 import { Button } from "../ui/primitives";
 import { ErrorNotice } from "../catalog/controls";
 import "./supplier-retry.css";
+import {
+  procurementSchema,
+  ProcurementSummary,
+  supplierName,
+} from "./procurement-summary";
 
 const attemptSchema = z.object({
   id: z.string(),
@@ -20,6 +25,7 @@ const attemptSchema = z.object({
   updated_at: z.string(),
 });
 export const staffPurchaseSchema = z.object({
+  procurement: procurementSchema.optional(),
   version: z.number(),
   state: z.string(),
   connection: z.string(),
@@ -39,8 +45,8 @@ const diagnosticSchema = z.object({
 const acceptedSchema = z.object({ accepted: z.literal(true) });
 const reasons = new Map(
   Object.entries({
-    NOT_ENOUGH_SHOP_BALANCE: "Insufficient Nexus balance",
-    NOT_ENOGHT_SHOP_BALANCE: "Insufficient Nexus balance",
+    NOT_ENOUGH_SHOP_BALANCE: "Insufficient supplier balance",
+    NOT_ENOGHT_SHOP_BALANCE: "Insufficient supplier balance",
     NOT_ENOUGH_STOCK: "Not enough stock for this quantity",
     PRICE_CHANGED: "The supplier price exceeded the agreed cost limit",
     PROVIDER_ERROR: "Delivery temporarily unavailable",
@@ -260,6 +266,12 @@ export function SupplierRetry({
       )}
       {state && !accessChanged && (
         <>
+          {state.procurement && (
+            <ProcurementSummary
+              value={state.procurement}
+              connection={state.connection}
+            />
+          )}
           {attention && (
             <div className="supplier-attention">
               <h4>Delivery needs attention</h4>
@@ -272,7 +284,7 @@ export function SupplierRetry({
               <p>
                 {state.can_retry
                   ? funding
-                    ? "Fund Nexus, then retry this paid order. The customer will not be charged again."
+                    ? `Fund ${supplierName(state.connection)}, then retry this paid order. The customer will not be charged again.`
                     : "A retry is available for this paid order. The customer will not be charged again."
                   : (blockedReasons.get(state.retry_blocked) ??
                     (state.state === "unresolved" ||
@@ -366,12 +378,7 @@ export function SupplierRetry({
           </div>
           <details className="supplier-diagnostics">
             <summary>Supplier diagnostics and history</summary>
-            <p>
-              Nexus ·{" "}
-              {state.connection === "nexus-production"
-                ? "Production"
-                : "Sandbox"}
-            </p>
+            <p>{supplierName(state.connection)}</p>
             {state.issue && (
               <p>
                 Review reason: <code>{state.issue}</code>
@@ -408,7 +415,7 @@ export function SupplierRetry({
                     </div>
                     {entry.provider_id && (
                       <div>
-                        <dt>Nexus order</dt>
+                        <dt>Supplier order</dt>
                         <dd>{entry.provider_id}</dd>
                       </div>
                     )}

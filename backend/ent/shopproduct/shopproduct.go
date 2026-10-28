@@ -23,6 +23,8 @@ const (
 	FieldVersion = "version"
 	// FieldState holds the string denoting the state field in the database.
 	FieldState = "state"
+	// FieldSourcingMode holds the string denoting the sourcing_mode field in the database.
+	FieldSourcingMode = "sourcing_mode"
 	// FieldDraft holds the string denoting the draft field in the database.
 	FieldDraft = "draft"
 	// FieldCurrentRelease holds the string denoting the current_release field in the database.
@@ -45,6 +47,7 @@ var Columns = []string{
 	FieldGameName,
 	FieldVersion,
 	FieldState,
+	FieldSourcingMode,
 	FieldDraft,
 	FieldCurrentRelease,
 	FieldTitle,
@@ -77,6 +80,10 @@ var (
 	DefaultState string
 	// StateValidator is a validator for the "state" field. It is called by the builders before save.
 	StateValidator func(string) error
+	// DefaultSourcingMode holds the default value on creation for the "sourcing_mode" field.
+	DefaultSourcingMode string
+	// SourcingModeValidator is a validator for the "sourcing_mode" field. It is called by the builders before save.
+	SourcingModeValidator func(string) error
 	// DefaultCurrentRelease holds the default value on creation for the "current_release" field.
 	DefaultCurrentRelease string
 	// CurrentReleaseValidator is a validator for the "current_release" field. It is called by the builders before save.
@@ -126,6 +133,11 @@ func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 // ByState orders the results by the state field.
 func ByState(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldState, opts...).ToFunc()
+}
+
+// BySourcingMode orders the results by the sourcing_mode field.
+func BySourcingMode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSourcingMode, opts...).ToFunc()
 }
 
 // ByCurrentRelease orders the results by the current_release field.

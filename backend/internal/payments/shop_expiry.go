@@ -38,6 +38,7 @@ func (s *Store) expireShopReservations(ctx context.Context) error {
 func (s *Store) expireSupplierCheckouts(ctx context.Context, tx *ent.Tx) error {
 	rows, err := tx.SupplierPurchase.Query().
 		Where(supplierpurchase.PostClaimedEQ(false), supplierpurchase.StateEQ("awaiting_payment")).
+		Where(excludeRoutingPurchaseExpiry).
 		Where(func(selector *sql.Selector) {
 			purchase := sql.Table(order.Table).As("supplier_expiry_order")
 			contract := sql.Table(ordercontract.Table).As("supplier_expiry_contract")
@@ -62,7 +63,7 @@ func (s *Store) expireSupplierCheckouts(ctx context.Context, tx *ent.Tx) error {
 			return err
 		}
 	}
-	return nil
+	return s.expireRoutingCheckouts(ctx, tx)
 }
 
 func (s *Store) expireSupplierCheckout(ctx context.Context, tx *ent.Tx, supplier *ent.SupplierPurchase) error {

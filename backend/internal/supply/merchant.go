@@ -22,7 +22,26 @@ func validMerchant(value string) bool {
 // purchaseConnection separates a local pause from merchant identity. Pausing
 // creation must still permit GET reconciliation of an existing obligation.
 func (s *Purchaser) purchaseConnection(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, creating bool) error {
+	if err := selectedRoutingAuthority(ctx, tx, row); err != nil {
+		return err
+	}
 	id := suppliers.Connection(row.ConnectionID)
+	if id == suppliers.FazerProduction {
+		if s.fazer == nil || !suppliers.ValidMerchantIdentity(id, row.MerchantID) || s.fazer.MerchantID() != row.MerchantID {
+			return ErrUnavailable
+		}
+		conn, err := tx.SupplierConnection.Get(ctx, row.ConnectionID)
+		if err != nil {
+			return err
+		}
+		if conn.MerchantID != row.MerchantID {
+			return ErrConflict
+		}
+		if creating && (!s.CanPurchase(id, row.MerchantID) || !conn.PurchasesEnabled) {
+			return suppliers.ErrReadOnly
+		}
+		return nil
+	}
 	provider := s.providers[id]
 	if provider == nil || !validMerchant(row.MerchantID) || provider.MerchantID() != row.MerchantID {
 		return ErrUnavailable

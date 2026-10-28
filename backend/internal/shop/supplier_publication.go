@@ -7,6 +7,15 @@ import (
 )
 
 func (s *Store) supplierPublication(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct, value Definition, releaseID string) error {
+	// A shared preview checks saved authority; publishing additionally requires
+	// fresh observations through finishRoutingPublication, never this path.
+	if row.SourcingMode == "shared" {
+		if releaseID != "" {
+			return ErrConflict
+		}
+		_, _, err := s.routingPublicationAuthority(ctx, tx, row, value)
+		return err
+	}
 	binding, err := tx.SupplierBinding.Get(ctx, row.ID)
 	if err != nil {
 		return err

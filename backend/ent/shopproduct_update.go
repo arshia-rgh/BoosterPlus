@@ -63,6 +63,20 @@ func (_u *ShopProductUpdate) SetNillableState(v *string) *ShopProductUpdate {
 	return _u
 }
 
+// SetSourcingMode sets the "sourcing_mode" field.
+func (_u *ShopProductUpdate) SetSourcingMode(v string) *ShopProductUpdate {
+	_u.mutation.SetSourcingMode(v)
+	return _u
+}
+
+// SetNillableSourcingMode sets the "sourcing_mode" field if the given value is not nil.
+func (_u *ShopProductUpdate) SetNillableSourcingMode(v *string) *ShopProductUpdate {
+	if v != nil {
+		_u.SetSourcingMode(*v)
+	}
+	return _u
+}
+
 // SetDraft sets the "draft" field.
 func (_u *ShopProductUpdate) SetDraft(v map[string]interface{}) *ShopProductUpdate {
 	_u.mutation.SetDraft(v)
@@ -155,6 +169,11 @@ func (_u *ShopProductUpdate) check() error {
 			return &ValidationError{Name: "state", err: fmt.Errorf(`ent: validator failed for field "ShopProduct.state": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SourcingMode(); ok {
+		if err := shopproduct.SourcingModeValidator(v); err != nil {
+			return &ValidationError{Name: "sourcing_mode", err: fmt.Errorf(`ent: validator failed for field "ShopProduct.sourcing_mode": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CurrentRelease(); ok {
 		if err := shopproduct.CurrentReleaseValidator(v); err != nil {
 			return &ValidationError{Name: "current_release", err: fmt.Errorf(`ent: validator failed for field "ShopProduct.current_release": %w`, err)}
@@ -188,6 +207,9 @@ func (_u *ShopProductUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(shopproduct.FieldState, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.SourcingMode(); ok {
+		_spec.SetField(shopproduct.FieldSourcingMode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Draft(); ok {
 		_spec.SetField(shopproduct.FieldDraft, field.TypeJSON, value)
@@ -252,6 +274,20 @@ func (_u *ShopProductUpdateOne) SetState(v string) *ShopProductUpdateOne {
 func (_u *ShopProductUpdateOne) SetNillableState(v *string) *ShopProductUpdateOne {
 	if v != nil {
 		_u.SetState(*v)
+	}
+	return _u
+}
+
+// SetSourcingMode sets the "sourcing_mode" field.
+func (_u *ShopProductUpdateOne) SetSourcingMode(v string) *ShopProductUpdateOne {
+	_u.mutation.SetSourcingMode(v)
+	return _u
+}
+
+// SetNillableSourcingMode sets the "sourcing_mode" field if the given value is not nil.
+func (_u *ShopProductUpdateOne) SetNillableSourcingMode(v *string) *ShopProductUpdateOne {
+	if v != nil {
+		_u.SetSourcingMode(*v)
 	}
 	return _u
 }
@@ -361,6 +397,11 @@ func (_u *ShopProductUpdateOne) check() error {
 			return &ValidationError{Name: "state", err: fmt.Errorf(`ent: validator failed for field "ShopProduct.state": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SourcingMode(); ok {
+		if err := shopproduct.SourcingModeValidator(v); err != nil {
+			return &ValidationError{Name: "sourcing_mode", err: fmt.Errorf(`ent: validator failed for field "ShopProduct.sourcing_mode": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CurrentRelease(); ok {
 		if err := shopproduct.CurrentReleaseValidator(v); err != nil {
 			return &ValidationError{Name: "current_release", err: fmt.Errorf(`ent: validator failed for field "ShopProduct.current_release": %w`, err)}
@@ -411,6 +452,9 @@ func (_u *ShopProductUpdateOne) sqlSave(ctx context.Context) (_node *ShopProduct
 	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(shopproduct.FieldState, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.SourcingMode(); ok {
+		_spec.SetField(shopproduct.FieldSourcingMode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Draft(); ok {
 		_spec.SetField(shopproduct.FieldDraft, field.TypeJSON, value)

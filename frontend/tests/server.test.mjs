@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createServer, get as httpGet } from "node:http";
+import {
+  createServer,
+  get as httpGet,
+  request as httpRequest,
+} from "node:http";
 import { spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -184,7 +188,7 @@ test(
     const backend = createServer((req, res) => {
       res.setHeader("Content-Type", "application/json");
       if (
-        /^\/api\/v1\/webhooks\/suppliers\/nexus-(sandbox|production)$/.test(
+        /^\/api\/v1\/webhooks\/suppliers\/(nexus-(sandbox|production)|fazercards-production)$/.test(
           req.url,
         )
       ) {
@@ -192,9 +196,11 @@ test(
         req.on("data", (chunk) => chunks.push(chunk));
         req.on("end", () => {
           const body = Buffer.concat(chunks);
+          const fazer = req.url.endsWith("fazercards-production");
           const valid =
-            req.headers.sign ===
-            createHmac("sha256", supplierSecret).update(body).digest("hex");
+            req.headers[fazer ? "x-webhook-signature" : "sign"] ===
+            (fazer ? "sha256=" : "") +
+              createHmac("sha256", supplierSecret).update(body).digest("hex");
           res.statusCode = valid ? 200 : 403;
           res.end(
             JSON.stringify({
@@ -254,6 +260,7 @@ test(
           portal: req.headers["x-playora-portal"] ?? null,
           signature: req.headers["x-nowpayments-sig"] ?? null,
           supplierSignature: req.headers.sign ?? null,
+          fazerSignature: req.headers["x-webhook-signature"] ?? null,
         }),
       );
     });
@@ -373,11 +380,18 @@ test(
     const supplierSignature = createHmac("sha256", supplierSecret)
       .update(supplierBody)
       .digest("hex");
-    for (const connection of ["nexus-sandbox", "nexus-production"]) {
+    for (const connection of [
+      "nexus-sandbox",
+      "nexus-production",
+      "fazercards-production",
+    ]) {
+      const fazer = connection === "fazercards-production";
+      const header = fazer ? "X-Webhook-Signature" : "Sign";
+      const prefix = fazer ? "sha256=" : "";
       const callbackPath = "/api/v1/webhooks/suppliers/" + connection;
       const headers = {
         "Content-Type": "application/json",
-        Sign: supplierSignature,
+        [header]: prefix + supplierSignature,
         Cookie: "session=must-not-leak",
         Authorization: "Bearer must-not-leak",
         "X-Playora-Portal": "admin",
@@ -415,15 +429,40 @@ test(
         (await fetch(url + callbackPath, { method: "POST" })).status,
         403,
       );
+      const duplicated = await new Promise((resolve, reject) => {
+        const req = httpRequest(
+          url + callbackPath,
+          {
+            method: "POST",
+            headers: [
+              "Host",
+              new URL(url).host,
+              "Content-Type",
+              "application/json",
+              header,
+              prefix + supplierSignature,
+              header,
+              prefix + supplierSignature,
+            ],
+          },
+          (response) => {
+            response.resume();
+            response.on("end", () => resolve(response.statusCode));
+          },
+        );
+        req.on("error", reject);
+        req.end(supplierBody);
+      });
+      assert.equal(duplicated, 403);
       for (const size of [262144, 262145]) {
         const body = Buffer.alloc(size, "x");
         const bounded = await fetch(url + callbackPath, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Sign: createHmac("sha256", supplierSecret)
-              .update(body)
-              .digest("hex"),
+            [header]:
+              prefix +
+              createHmac("sha256", supplierSecret).update(body).digest("hex"),
           },
           body,
         });
@@ -435,13 +474,20 @@ test(
       "/api/v1/test",
       "/api/v1/webhooks/suppliers/vendoria-test",
       "/api/v1/webhooks/suppliers/nexus-sandbox/child",
+      "/api/v1/webhooks/suppliers/fazercards-production/child",
+      "/api/v1/webhooks/suppliers/fazercards-test",
     ]) {
       const other = await fetch(url + path, {
         method: "POST",
-        headers: { Sign: supplierSignature },
+        headers: {
+          Sign: supplierSignature,
+          "X-Webhook-Signature": "sha256=" + supplierSignature,
+        },
         body: "{}",
       });
-      assert.equal((await other.json()).supplierSignature, null);
+      const evidence = await other.json();
+      assert.equal(evidence.supplierSignature, null);
+      assert.equal(evidence.fazerSignature, null);
     }
     for (const path of [
       "/api/v1/admin/news/article/save",
@@ -537,11 +583,32 @@ for (const application of ["storefront", "admin", "both"]) {
           HOST: "127.0.0.1",
           PORT: String(chosen),
           API_ORIGIN: "http://127.0.0.1:" + stubPort,
+          PROXY_SHARED_KEY: randomBytes(32).toString("hex"),
         },
         stdio: "ignore",
       });
       t.after(() => stop(child));
       await started(child, origin + (application === "admin" ? "/admin" : "/"));
+      if (application === "admin") {
+        for (const connection of [
+          "nexus-production",
+          "fazercards-production",
+        ]) {
+          assert.equal(
+            (
+              await fetch(origin + "/api/v1/webhooks/suppliers/" + connection, {
+                method: "POST",
+                headers: {
+                  Sign: "synthetic",
+                  "X-Webhook-Signature": "sha256=synthetic",
+                },
+                body: "{}",
+              })
+            ).status,
+            403,
+          );
+        }
+      }
       const hasAdmin = application !== "storefront";
       for (const route of [
         "/admin",

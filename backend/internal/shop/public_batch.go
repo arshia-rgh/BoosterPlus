@@ -9,6 +9,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingbinding"
 )
 
 // publicProducts reads one bounded page together. No cross-request stock, price,
@@ -43,6 +44,19 @@ func (s *Store) publicProducts(ctx context.Context, rows []*ent.ShopProduct, g *
 			connections = append(connections, string(binding.Data.Connection))
 		}
 	}
+	sharedBindings, err := s.client.SupplierRoutingBinding.Query().Where(supplierroutingbinding.IDIn(releases...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byShared := make(map[string]*ent.SupplierRoutingBinding, len(sharedBindings))
+	for _, binding := range sharedBindings {
+		byShared[binding.ID] = binding
+		if binding.Data != nil {
+			for _, candidate := range binding.Data.Candidates {
+				connections = append(connections, string(candidate.Mapping.Binding.Connection))
+			}
+		}
+	}
 	byConnection := map[string]*ent.SupplierConnection{}
 	if len(connections) != 0 {
 		values, e := s.client.SupplierConnection.Query().Where(supplierconnection.IDIn(connections...)).All(ctx)
@@ -70,12 +84,6 @@ func (s *Store) publicProducts(ctx context.Context, rows []*ent.ShopProduct, g *
 		byReview[review.ID] = review
 	}
 	for _, row := range rows {
-		binding := byBinding[row.CurrentRelease]
-		// Repeat the merchant visibility check against the loaded binding, just
-		// as the individual read did, rather than trusting a stale query match.
-		if binding != nil && (binding.Data == nil || s.supplier == nil || !s.supplier.MerchantConfigured(binding.Data.Connection, binding.Data.MerchantID)) {
-			continue
-		}
 		release := byRelease[row.CurrentRelease]
 		if release == nil || release.ProductID != row.ID {
 			return nil, ErrConflict
@@ -87,16 +95,17 @@ func (s *Store) publicProducts(ctx context.Context, rows []*ent.ShopProduct, g *
 		if len(Validate(value, true)) != 0 {
 			return nil, ErrConflict
 		}
+		source, e := sourceForRelease(row, release, value, byBinding[row.CurrentRelease], byShared[row.CurrentRelease])
+		if e != nil {
+			return nil, e
+		}
+		// Repeat visibility on the loaded immutable bindings after SQL filtering.
+		if !s.sourceVisible(source) {
+			continue
+		}
 		product := PublicProduct{ID: row.ID, GameID: g.ID, GameSlug: g.Slug, ReleaseID: release.ID, Version: release.Version, Definition: value, Available: map[string]int{}}
-		if value.Supplier != nil {
-			if binding == nil || binding.Data == nil || binding.ShopProductID != row.ID || binding.ReleaseID == nil || *binding.ReleaseID != release.ID || !supplierMatches(value, binding.Data) {
-				return nil, ErrConflict
-			}
-			connection := byConnection[string(binding.Data.Connection)]
-			if connection == nil {
-				return nil, ErrConflict
-			}
-			product.SupplierAvailable = !automationBlocked(byReview[row.ID], release.ID) && connection.PurchasesEnabled && connection.MerchantID == binding.Data.MerchantID && s.supplier != nil && s.supplier.CanPurchase(binding.Data.Connection, binding.Data.MerchantID)
+		if source.legacy != nil || source.shared != nil {
+			product.SupplierAvailable = s.sourceAvailable(source, byConnection, byReview[row.ID], release.ID)
 		} else {
 			for _, stock := range byStock[release.ID] {
 				if stock.ProductID == row.ID && stock.Total >= stock.Reserved+stock.Committed {

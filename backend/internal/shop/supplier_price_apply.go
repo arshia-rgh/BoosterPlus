@@ -232,6 +232,11 @@ func (s *Store) reprice(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct, s
 }
 
 func (s *Store) repriceDraft(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct, published, binding *suppliers.ListingBinding, from, to string) (map[string]any, bool, error) {
+	// A private shared draft is deliberately separate from the still-live
+	// legacy release. Its own source review/pricing must survive legacy sync.
+	if row.SourcingMode == "shared" {
+		return nil, false, nil
+	}
 	draftBinding, err := tx.SupplierBinding.Get(ctx, row.ID)
 	if ent.IsNotFound(err) {
 		return nil, false, nil

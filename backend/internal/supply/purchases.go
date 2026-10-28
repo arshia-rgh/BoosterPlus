@@ -16,31 +16,51 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
-// PurchaseProvider is environment-bound. Network effects always run outside SQL.
-type PurchaseProvider interface {
+// QuoteProvider supplies read-only prices without granting purchase capability.
+type QuoteProvider interface {
 	Connection() suppliers.Connection
 	MerchantID() string
 	QuoteOffer(context.Context, suppliers.Product, string, suppliers.Decimal) (suppliers.Quote, error)
+}
+
+// PurchaseProvider is environment-bound. Network effects always run outside SQL.
+type PurchaseProvider interface {
+	QuoteProvider
 	CreateOrder(context.Context, suppliers.PurchaseRequest) (suppliers.Order, error)
 	GetOrder(context.Context, string) (suppliers.Order, error)
 	FindOrders(context.Context, string, int) ([]suppliers.Order, bool, error)
 	VerifyWebhook([]byte, []string) (suppliers.Signal, error)
 }
 
+// NativeFazerProvider keeps native order evidence separate from Nexus numeric
+// identifiers and fulfillment semantics. All list reads are durably paced.
+type NativeFazerProvider interface {
+	QuoteProvider
+	Create(context.Context, fazercards.PreparedCreate) (fazercards.CreateOutcome, error)
+	NewOrderScan(string, int) (fazercards.OrderScanCursor, error)
+	FindOrderPage(context.Context, string, fazercards.OrderScanCursor) (fazercards.OrderSearchPage, error)
+	Order(context.Context, string) (fazercards.OrderEvidence, error)
+}
+
 // Purchaser owns one durable obligation and an attempt ledger per order. It has no public
 // creation route and cannot enable its own purchasing. Publication and the
 // authenticated checkout path must supply the accepted binding separately.
 type Purchaser struct {
-	client    *ent.Client
-	keys      *vault.Keyring
-	providers map[suppliers.Connection]PurchaseProvider
-	enabled   bool
-	now       func() time.Time
+	client       *ent.Client
+	keys         *vault.Keyring
+	providers    map[suppliers.Connection]PurchaseProvider
+	quoters      map[suppliers.Connection]QuoteProvider
+	fazer        NativeFazerProvider
+	fazerEnabled bool
+	enabled      bool
+	now          func() time.Time
 }
 
 // NewPurchaser permits test connections or explicitly enabled Nexus production.
@@ -52,12 +72,13 @@ func NewPurchaser(client *ent.Client, keys *vault.Keyring, providers []PurchaseP
 	if now == nil {
 		now = time.Now
 	}
-	out := &Purchaser{client: client, keys: keys, providers: map[suppliers.Connection]PurchaseProvider{}, enabled: enabled, now: now}
+	out := &Purchaser{client: client, keys: keys, providers: map[suppliers.Connection]PurchaseProvider{}, quoters: map[suppliers.Connection]QuoteProvider{}, enabled: enabled, now: now}
 	for _, provider := range providers {
 		if provider == nil || !validConnection(provider.Connection()) || !validMerchant(provider.MerchantID()) || out.providers[provider.Connection()] != nil || enabled && !purchaseConnectionAllowed(provider.Connection()) {
 			return nil, ErrInvalid
 		}
 		out.providers[provider.Connection()] = provider
+		out.quoters[provider.Connection()] = provider
 	}
 	return out, nil
 }
@@ -122,6 +143,15 @@ func (s *Purchaser) PrepareInTransaction(ctx context.Context, tx *ent.Tx, purcha
 		return nil, suppliers.ErrReadOnly
 	}
 	exists, err := tx.SupplierPurchase.Query().Where(supplierpurchase.OrderIDEQ(purchase.ID)).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, ErrConflict
+	}
+	// Legacy checkout cannot attach a second obligation to an order already
+	// accepted for shared sourcing. Paid selection has a separate fenced path.
+	exists, err = tx.SupplierRoutingPlan.Query().Where(supplierroutingplan.OrderIDEQ(purchase.ID)).Exist(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -195,6 +225,13 @@ func paid(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase) error {
 }
 
 func paymentEvidence(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, observing bool) error {
+	if err := selectedRoutingAuthority(ctx, tx, row); err != nil {
+		return err
+	}
+	return allocatedPaymentEvidence(ctx, tx, row, observing)
+}
+
+func allocatedPaymentEvidence(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, observing bool) error {
 	purchase, err := tx.Order.Get(ctx, row.OrderID)
 	if err != nil {
 		return err

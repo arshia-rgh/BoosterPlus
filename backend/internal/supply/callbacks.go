@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
@@ -19,9 +20,16 @@ func (s *Purchaser) RegisterCallbacks(mux *http.ServeMux) {
 			return s.RecordStatusSignal(ctx, connection, raw, signatures)
 		}))
 	}
+	if verifier, ok := s.fazer.(fazerWebhookVerifier); ok && verifier.WebhookConfigured() {
+		mux.HandleFunc("POST /api/v1/webhooks/suppliers/fazercards-production", signedStatusCallback("X-Webhook-Signature", s.RecordFazerSignal))
+	}
 }
 
 func statusCallback(receive func(context.Context, []byte, []string) error) http.HandlerFunc {
+	return signedStatusCallback("Sign", receive)
+}
+
+func signedStatusCallback(signatureHeader string, receive func(context.Context, []byte, []string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -38,13 +46,13 @@ func statusCallback(receive func(context.Context, []byte, []string) error) http.
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		err = receive(ctx, raw, r.Header.Values("Sign"))
+		err = receive(ctx, raw, r.Header.Values(signatureHeader))
 		switch {
 		case err == nil:
 			w.WriteHeader(http.StatusNoContent)
 		case errors.Is(err, suppliers.ErrSignature):
 			w.WriteHeader(http.StatusForbidden)
-		case errors.Is(err, suppliers.ErrEvidence):
+		case errors.Is(err, suppliers.ErrEvidence), errors.Is(err, fazercards.ErrEvidence):
 			w.WriteHeader(http.StatusUnprocessableEntity)
 		default:
 			// Includes unknown attempts and interactive events not yet connected.

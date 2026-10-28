@@ -28,6 +28,8 @@ type ShopProduct struct {
 	Version int `json:"version,omitempty"`
 	// State holds the value of the "state" field.
 	State string `json:"state,omitempty"`
+	// SourcingMode holds the value of the "sourcing_mode" field.
+	SourcingMode string `json:"sourcing_mode,omitempty"`
 	// Draft holds the value of the "draft" field.
 	Draft map[string]interface{} `json:"draft,omitempty"`
 	// CurrentRelease holds the value of the "current_release" field.
@@ -50,7 +52,7 @@ func (*ShopProduct) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case shopproduct.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case shopproduct.FieldID, shopproduct.FieldGameID, shopproduct.FieldSlug, shopproduct.FieldGameName, shopproduct.FieldState, shopproduct.FieldCurrentRelease, shopproduct.FieldTitle:
+		case shopproduct.FieldID, shopproduct.FieldGameID, shopproduct.FieldSlug, shopproduct.FieldGameName, shopproduct.FieldState, shopproduct.FieldSourcingMode, shopproduct.FieldCurrentRelease, shopproduct.FieldTitle:
 			values[i] = new(sql.NullString)
 		case shopproduct.FieldCreatedAt, shopproduct.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -104,6 +106,12 @@ func (_m *ShopProduct) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = value.String
+			}
+		case shopproduct.FieldSourcingMode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field sourcing_mode", values[i])
+			} else if value.Valid {
+				_m.SourcingMode = value.String
 			}
 		case shopproduct.FieldDraft:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -187,6 +195,9 @@ func (_m *ShopProduct) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("state=")
 	builder.WriteString(_m.State)
+	builder.WriteString(", ")
+	builder.WriteString("sourcing_mode=")
+	builder.WriteString(_m.SourcingMode)
 	builder.WriteString(", ")
 	builder.WriteString("draft=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Draft))

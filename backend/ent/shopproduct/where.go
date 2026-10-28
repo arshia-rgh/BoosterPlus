@@ -89,6 +89,11 @@ func State(v string) predicate.ShopProduct {
 	return predicate.ShopProduct(sql.FieldEQ(FieldState, v))
 }
 
+// SourcingMode applies equality check predicate on the "sourcing_mode" field. It's identical to SourcingModeEQ.
+func SourcingMode(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldEQ(FieldSourcingMode, v))
+}
+
 // CurrentRelease applies equality check predicate on the "current_release" field. It's identical to CurrentReleaseEQ.
 func CurrentRelease(v string) predicate.ShopProduct {
 	return predicate.ShopProduct(sql.FieldEQ(FieldCurrentRelease, v))
@@ -407,6 +412,71 @@ func StateEqualFold(v string) predicate.ShopProduct {
 // StateContainsFold applies the ContainsFold predicate on the "state" field.
 func StateContainsFold(v string) predicate.ShopProduct {
 	return predicate.ShopProduct(sql.FieldContainsFold(FieldState, v))
+}
+
+// SourcingModeEQ applies the EQ predicate on the "sourcing_mode" field.
+func SourcingModeEQ(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldEQ(FieldSourcingMode, v))
+}
+
+// SourcingModeNEQ applies the NEQ predicate on the "sourcing_mode" field.
+func SourcingModeNEQ(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldNEQ(FieldSourcingMode, v))
+}
+
+// SourcingModeIn applies the In predicate on the "sourcing_mode" field.
+func SourcingModeIn(vs ...string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldIn(FieldSourcingMode, vs...))
+}
+
+// SourcingModeNotIn applies the NotIn predicate on the "sourcing_mode" field.
+func SourcingModeNotIn(vs ...string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldNotIn(FieldSourcingMode, vs...))
+}
+
+// SourcingModeGT applies the GT predicate on the "sourcing_mode" field.
+func SourcingModeGT(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldGT(FieldSourcingMode, v))
+}
+
+// SourcingModeGTE applies the GTE predicate on the "sourcing_mode" field.
+func SourcingModeGTE(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldGTE(FieldSourcingMode, v))
+}
+
+// SourcingModeLT applies the LT predicate on the "sourcing_mode" field.
+func SourcingModeLT(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldLT(FieldSourcingMode, v))
+}
+
+// SourcingModeLTE applies the LTE predicate on the "sourcing_mode" field.
+func SourcingModeLTE(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldLTE(FieldSourcingMode, v))
+}
+
+// SourcingModeContains applies the Contains predicate on the "sourcing_mode" field.
+func SourcingModeContains(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldContains(FieldSourcingMode, v))
+}
+
+// SourcingModeHasPrefix applies the HasPrefix predicate on the "sourcing_mode" field.
+func SourcingModeHasPrefix(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldHasPrefix(FieldSourcingMode, v))
+}
+
+// SourcingModeHasSuffix applies the HasSuffix predicate on the "sourcing_mode" field.
+func SourcingModeHasSuffix(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldHasSuffix(FieldSourcingMode, v))
+}
+
+// SourcingModeEqualFold applies the EqualFold predicate on the "sourcing_mode" field.
+func SourcingModeEqualFold(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldEqualFold(FieldSourcingMode, v))
+}
+
+// SourcingModeContainsFold applies the ContainsFold predicate on the "sourcing_mode" field.
+func SourcingModeContainsFold(v string) predicate.ShopProduct {
+	return predicate.ShopProduct(sql.FieldContainsFold(FieldSourcingMode, v))
 }
 
 // CurrentReleaseEQ applies the EQ predicate on the "current_release" field.

@@ -115,21 +115,23 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	go func() { defer close(financeDone); finance.RunMaintenance(maintenance, logger) }()
 	defer func() { stopMaintenance(); <-financeDone }()
 	handlers["news.publish"] = news.New(client, auth, nil).PublishHandler()
-	supplierStore, supplierErr := supply.FromConfig(client, auth, cfg.Suppliers)
+	supplierStore, supplierErr := supply.FromConfig(client, auth, cfg.Suppliers, cfg.FazerCatalog)
 	if supplierErr != nil {
 		return supplierErr
 	}
 	handlers["supplier.import"] = supplierStore.ImportHandler()
-	supplierPurchaser, supplierErr := supply.PurchaserFromConfig(client, cfg.Vault, cfg.Suppliers)
+	supplierPurchaser, supplierErr := supply.PurchaserFromConfig(client, cfg.Vault, cfg.Suppliers, cfg.FazerCatalog)
 	if supplierErr != nil {
 		return supplierErr
 	}
 	handlers["supplier.dispatch"] = supplierPurchaser.Handler()
+	handlers["supplier.route"] = supplierPurchaser.RoutingHandler()
 	handlers["supplier.reconcile"] = supplierPurchaser.ReconcileHandler()
 	// Automatic supplier price checks read catalog prices only; purchasing stays
 	// governed by the separate process switch and connection controls.
 	pricing := shop.New(client, auth, nil).WithSupplier(supplierPurchaser).WithPriceSync(cfg.PriceSync)
 	handlers["supplier.price_sync"] = pricing.PriceSyncHandler()
+	handlers["supplier.routing_price_sync"] = pricing.RoutingPriceSyncHandler()
 	pricingDone := make(chan struct{})
 	go func() { defer close(pricingDone); pricing.RunPriceSchedule(maintenance, logger) }()
 	defer func() { stopMaintenance(); <-pricingDone }()

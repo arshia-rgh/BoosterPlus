@@ -92,11 +92,18 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierimport"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplieritem"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/suppliernativeattempt"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierofferlink"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierofferrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierprice"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricerun"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierquote"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierreadslot"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingbinding"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingquote"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/suppliersignal"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/transferattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/transferevent"
@@ -269,6 +276,12 @@ type Client struct {
 	SupplierImport *SupplierImportClient
 	// SupplierItem is the client for interacting with the SupplierItem builders.
 	SupplierItem *SupplierItemClient
+	// SupplierNativeAttempt is the client for interacting with the SupplierNativeAttempt builders.
+	SupplierNativeAttempt *SupplierNativeAttemptClient
+	// SupplierOfferLink is the client for interacting with the SupplierOfferLink builders.
+	SupplierOfferLink *SupplierOfferLinkClient
+	// SupplierOfferRevision is the client for interacting with the SupplierOfferRevision builders.
+	SupplierOfferRevision *SupplierOfferRevisionClient
 	// SupplierPrice is the client for interacting with the SupplierPrice builders.
 	SupplierPrice *SupplierPriceClient
 	// SupplierPriceReview is the client for interacting with the SupplierPriceReview builders.
@@ -279,6 +292,14 @@ type Client struct {
 	SupplierPurchase *SupplierPurchaseClient
 	// SupplierQuote is the client for interacting with the SupplierQuote builders.
 	SupplierQuote *SupplierQuoteClient
+	// SupplierReadSlot is the client for interacting with the SupplierReadSlot builders.
+	SupplierReadSlot *SupplierReadSlotClient
+	// SupplierRoutingBinding is the client for interacting with the SupplierRoutingBinding builders.
+	SupplierRoutingBinding *SupplierRoutingBindingClient
+	// SupplierRoutingPlan is the client for interacting with the SupplierRoutingPlan builders.
+	SupplierRoutingPlan *SupplierRoutingPlanClient
+	// SupplierRoutingQuote is the client for interacting with the SupplierRoutingQuote builders.
+	SupplierRoutingQuote *SupplierRoutingQuoteClient
 	// SupplierSignal is the client for interacting with the SupplierSignal builders.
 	SupplierSignal *SupplierSignalClient
 	// TransferAttempt is the client for interacting with the TransferAttempt builders.
@@ -382,11 +403,18 @@ func (c *Client) init() {
 	c.SupplierConnection = NewSupplierConnectionClient(c.config)
 	c.SupplierImport = NewSupplierImportClient(c.config)
 	c.SupplierItem = NewSupplierItemClient(c.config)
+	c.SupplierNativeAttempt = NewSupplierNativeAttemptClient(c.config)
+	c.SupplierOfferLink = NewSupplierOfferLinkClient(c.config)
+	c.SupplierOfferRevision = NewSupplierOfferRevisionClient(c.config)
 	c.SupplierPrice = NewSupplierPriceClient(c.config)
 	c.SupplierPriceReview = NewSupplierPriceReviewClient(c.config)
 	c.SupplierPriceRun = NewSupplierPriceRunClient(c.config)
 	c.SupplierPurchase = NewSupplierPurchaseClient(c.config)
 	c.SupplierQuote = NewSupplierQuoteClient(c.config)
+	c.SupplierReadSlot = NewSupplierReadSlotClient(c.config)
+	c.SupplierRoutingBinding = NewSupplierRoutingBindingClient(c.config)
+	c.SupplierRoutingPlan = NewSupplierRoutingPlanClient(c.config)
+	c.SupplierRoutingQuote = NewSupplierRoutingQuoteClient(c.config)
 	c.SupplierSignal = NewSupplierSignalClient(c.config)
 	c.TransferAttempt = NewTransferAttemptClient(c.config)
 	c.TransferEvent = NewTransferEventClient(c.config)
@@ -564,11 +592,18 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		SupplierConnection:       NewSupplierConnectionClient(cfg),
 		SupplierImport:           NewSupplierImportClient(cfg),
 		SupplierItem:             NewSupplierItemClient(cfg),
+		SupplierNativeAttempt:    NewSupplierNativeAttemptClient(cfg),
+		SupplierOfferLink:        NewSupplierOfferLinkClient(cfg),
+		SupplierOfferRevision:    NewSupplierOfferRevisionClient(cfg),
 		SupplierPrice:            NewSupplierPriceClient(cfg),
 		SupplierPriceReview:      NewSupplierPriceReviewClient(cfg),
 		SupplierPriceRun:         NewSupplierPriceRunClient(cfg),
 		SupplierPurchase:         NewSupplierPurchaseClient(cfg),
 		SupplierQuote:            NewSupplierQuoteClient(cfg),
+		SupplierReadSlot:         NewSupplierReadSlotClient(cfg),
+		SupplierRoutingBinding:   NewSupplierRoutingBindingClient(cfg),
+		SupplierRoutingPlan:      NewSupplierRoutingPlanClient(cfg),
+		SupplierRoutingQuote:     NewSupplierRoutingQuoteClient(cfg),
 		SupplierSignal:           NewSupplierSignalClient(cfg),
 		TransferAttempt:          NewTransferAttemptClient(cfg),
 		TransferEvent:            NewTransferEventClient(cfg),
@@ -673,11 +708,18 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		SupplierConnection:       NewSupplierConnectionClient(cfg),
 		SupplierImport:           NewSupplierImportClient(cfg),
 		SupplierItem:             NewSupplierItemClient(cfg),
+		SupplierNativeAttempt:    NewSupplierNativeAttemptClient(cfg),
+		SupplierOfferLink:        NewSupplierOfferLinkClient(cfg),
+		SupplierOfferRevision:    NewSupplierOfferRevisionClient(cfg),
 		SupplierPrice:            NewSupplierPriceClient(cfg),
 		SupplierPriceReview:      NewSupplierPriceReviewClient(cfg),
 		SupplierPriceRun:         NewSupplierPriceRunClient(cfg),
 		SupplierPurchase:         NewSupplierPurchaseClient(cfg),
 		SupplierQuote:            NewSupplierQuoteClient(cfg),
+		SupplierReadSlot:         NewSupplierReadSlotClient(cfg),
+		SupplierRoutingBinding:   NewSupplierRoutingBindingClient(cfg),
+		SupplierRoutingPlan:      NewSupplierRoutingPlanClient(cfg),
+		SupplierRoutingQuote:     NewSupplierRoutingQuoteClient(cfg),
 		SupplierSignal:           NewSupplierSignalClient(cfg),
 		TransferAttempt:          NewTransferAttemptClient(cfg),
 		TransferEvent:            NewTransferEventClient(cfg),
@@ -732,10 +774,12 @@ func (c *Client) Use(hooks ...Hook) {
 		c.ShopProductEvent, c.ShopProductRelease, c.ShopRecipient, c.ShopReservation,
 		c.ShopStock, c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
 		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
-		c.SupplierItem, c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun,
-		c.SupplierPurchase, c.SupplierQuote, c.SupplierSignal, c.TransferAttempt,
-		c.TransferEvent, c.TransferObservation, c.TransferRecord, c.User,
-		c.WantedAccount,
+		c.SupplierItem, c.SupplierNativeAttempt, c.SupplierOfferLink,
+		c.SupplierOfferRevision, c.SupplierPrice, c.SupplierPriceReview,
+		c.SupplierPriceRun, c.SupplierPurchase, c.SupplierQuote, c.SupplierReadSlot,
+		c.SupplierRoutingBinding, c.SupplierRoutingPlan, c.SupplierRoutingQuote,
+		c.SupplierSignal, c.TransferAttempt, c.TransferEvent, c.TransferObservation,
+		c.TransferRecord, c.User, c.WantedAccount,
 	} {
 		n.Use(hooks...)
 	}
@@ -763,10 +807,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.ShopProductEvent, c.ShopProductRelease, c.ShopRecipient, c.ShopReservation,
 		c.ShopStock, c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
 		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
-		c.SupplierItem, c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun,
-		c.SupplierPurchase, c.SupplierQuote, c.SupplierSignal, c.TransferAttempt,
-		c.TransferEvent, c.TransferObservation, c.TransferRecord, c.User,
-		c.WantedAccount,
+		c.SupplierItem, c.SupplierNativeAttempt, c.SupplierOfferLink,
+		c.SupplierOfferRevision, c.SupplierPrice, c.SupplierPriceReview,
+		c.SupplierPriceRun, c.SupplierPurchase, c.SupplierQuote, c.SupplierReadSlot,
+		c.SupplierRoutingBinding, c.SupplierRoutingPlan, c.SupplierRoutingQuote,
+		c.SupplierSignal, c.TransferAttempt, c.TransferEvent, c.TransferObservation,
+		c.TransferRecord, c.User, c.WantedAccount,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -931,6 +977,12 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.SupplierImport.mutate(ctx, m)
 	case *SupplierItemMutation:
 		return c.SupplierItem.mutate(ctx, m)
+	case *SupplierNativeAttemptMutation:
+		return c.SupplierNativeAttempt.mutate(ctx, m)
+	case *SupplierOfferLinkMutation:
+		return c.SupplierOfferLink.mutate(ctx, m)
+	case *SupplierOfferRevisionMutation:
+		return c.SupplierOfferRevision.mutate(ctx, m)
 	case *SupplierPriceMutation:
 		return c.SupplierPrice.mutate(ctx, m)
 	case *SupplierPriceReviewMutation:
@@ -941,6 +993,14 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.SupplierPurchase.mutate(ctx, m)
 	case *SupplierQuoteMutation:
 		return c.SupplierQuote.mutate(ctx, m)
+	case *SupplierReadSlotMutation:
+		return c.SupplierReadSlot.mutate(ctx, m)
+	case *SupplierRoutingBindingMutation:
+		return c.SupplierRoutingBinding.mutate(ctx, m)
+	case *SupplierRoutingPlanMutation:
+		return c.SupplierRoutingPlan.mutate(ctx, m)
+	case *SupplierRoutingQuoteMutation:
+		return c.SupplierRoutingQuote.mutate(ctx, m)
 	case *SupplierSignalMutation:
 		return c.SupplierSignal.mutate(ctx, m)
 	case *TransferAttemptMutation:
@@ -11334,6 +11394,405 @@ func (c *SupplierItemClient) mutate(ctx context.Context, m *SupplierItemMutation
 	}
 }
 
+// SupplierNativeAttemptClient is a client for the SupplierNativeAttempt schema.
+type SupplierNativeAttemptClient struct {
+	config
+}
+
+// NewSupplierNativeAttemptClient returns a client for the SupplierNativeAttempt from the given config.
+func NewSupplierNativeAttemptClient(c config) *SupplierNativeAttemptClient {
+	return &SupplierNativeAttemptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `suppliernativeattempt.Hooks(f(g(h())))`.
+func (c *SupplierNativeAttemptClient) Use(hooks ...Hook) {
+	c.hooks.SupplierNativeAttempt = append(c.hooks.SupplierNativeAttempt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `suppliernativeattempt.Intercept(f(g(h())))`.
+func (c *SupplierNativeAttemptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SupplierNativeAttempt = append(c.inters.SupplierNativeAttempt, interceptors...)
+}
+
+// Create returns a builder for creating a SupplierNativeAttempt entity.
+func (c *SupplierNativeAttemptClient) Create() *SupplierNativeAttemptCreate {
+	mutation := newSupplierNativeAttemptMutation(c.config, OpCreate)
+	return &SupplierNativeAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SupplierNativeAttempt entities.
+func (c *SupplierNativeAttemptClient) CreateBulk(builders ...*SupplierNativeAttemptCreate) *SupplierNativeAttemptCreateBulk {
+	return &SupplierNativeAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SupplierNativeAttemptClient) MapCreateBulk(slice any, setFunc func(*SupplierNativeAttemptCreate, int)) *SupplierNativeAttemptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SupplierNativeAttemptCreateBulk{err: fmt.Errorf("calling to SupplierNativeAttemptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SupplierNativeAttemptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SupplierNativeAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SupplierNativeAttempt.
+func (c *SupplierNativeAttemptClient) Update() *SupplierNativeAttemptUpdate {
+	mutation := newSupplierNativeAttemptMutation(c.config, OpUpdate)
+	return &SupplierNativeAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SupplierNativeAttemptClient) UpdateOne(_m *SupplierNativeAttempt) *SupplierNativeAttemptUpdateOne {
+	mutation := newSupplierNativeAttemptMutation(c.config, OpUpdateOne, withSupplierNativeAttempt(_m))
+	return &SupplierNativeAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SupplierNativeAttemptClient) UpdateOneID(id string) *SupplierNativeAttemptUpdateOne {
+	mutation := newSupplierNativeAttemptMutation(c.config, OpUpdateOne, withSupplierNativeAttemptID(id))
+	return &SupplierNativeAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SupplierNativeAttempt.
+func (c *SupplierNativeAttemptClient) Delete() *SupplierNativeAttemptDelete {
+	mutation := newSupplierNativeAttemptMutation(c.config, OpDelete)
+	return &SupplierNativeAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SupplierNativeAttemptClient) DeleteOne(_m *SupplierNativeAttempt) *SupplierNativeAttemptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SupplierNativeAttemptClient) DeleteOneID(id string) *SupplierNativeAttemptDeleteOne {
+	builder := c.Delete().Where(suppliernativeattempt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SupplierNativeAttemptDeleteOne{builder}
+}
+
+// Query returns a query builder for SupplierNativeAttempt.
+func (c *SupplierNativeAttemptClient) Query() *SupplierNativeAttemptQuery {
+	return &SupplierNativeAttemptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSupplierNativeAttempt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SupplierNativeAttempt entity by its id.
+func (c *SupplierNativeAttemptClient) Get(ctx context.Context, id string) (*SupplierNativeAttempt, error) {
+	return c.Query().Where(suppliernativeattempt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SupplierNativeAttemptClient) GetX(ctx context.Context, id string) *SupplierNativeAttempt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SupplierNativeAttemptClient) Hooks() []Hook {
+	return c.hooks.SupplierNativeAttempt
+}
+
+// Interceptors returns the client interceptors.
+func (c *SupplierNativeAttemptClient) Interceptors() []Interceptor {
+	return c.inters.SupplierNativeAttempt
+}
+
+func (c *SupplierNativeAttemptClient) mutate(ctx context.Context, m *SupplierNativeAttemptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SupplierNativeAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SupplierNativeAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SupplierNativeAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SupplierNativeAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SupplierNativeAttempt mutation op: %q", m.Op())
+	}
+}
+
+// SupplierOfferLinkClient is a client for the SupplierOfferLink schema.
+type SupplierOfferLinkClient struct {
+	config
+}
+
+// NewSupplierOfferLinkClient returns a client for the SupplierOfferLink from the given config.
+func NewSupplierOfferLinkClient(c config) *SupplierOfferLinkClient {
+	return &SupplierOfferLinkClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `supplierofferlink.Hooks(f(g(h())))`.
+func (c *SupplierOfferLinkClient) Use(hooks ...Hook) {
+	c.hooks.SupplierOfferLink = append(c.hooks.SupplierOfferLink, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `supplierofferlink.Intercept(f(g(h())))`.
+func (c *SupplierOfferLinkClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SupplierOfferLink = append(c.inters.SupplierOfferLink, interceptors...)
+}
+
+// Create returns a builder for creating a SupplierOfferLink entity.
+func (c *SupplierOfferLinkClient) Create() *SupplierOfferLinkCreate {
+	mutation := newSupplierOfferLinkMutation(c.config, OpCreate)
+	return &SupplierOfferLinkCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SupplierOfferLink entities.
+func (c *SupplierOfferLinkClient) CreateBulk(builders ...*SupplierOfferLinkCreate) *SupplierOfferLinkCreateBulk {
+	return &SupplierOfferLinkCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SupplierOfferLinkClient) MapCreateBulk(slice any, setFunc func(*SupplierOfferLinkCreate, int)) *SupplierOfferLinkCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SupplierOfferLinkCreateBulk{err: fmt.Errorf("calling to SupplierOfferLinkClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SupplierOfferLinkCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SupplierOfferLinkCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SupplierOfferLink.
+func (c *SupplierOfferLinkClient) Update() *SupplierOfferLinkUpdate {
+	mutation := newSupplierOfferLinkMutation(c.config, OpUpdate)
+	return &SupplierOfferLinkUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SupplierOfferLinkClient) UpdateOne(_m *SupplierOfferLink) *SupplierOfferLinkUpdateOne {
+	mutation := newSupplierOfferLinkMutation(c.config, OpUpdateOne, withSupplierOfferLink(_m))
+	return &SupplierOfferLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SupplierOfferLinkClient) UpdateOneID(id string) *SupplierOfferLinkUpdateOne {
+	mutation := newSupplierOfferLinkMutation(c.config, OpUpdateOne, withSupplierOfferLinkID(id))
+	return &SupplierOfferLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SupplierOfferLink.
+func (c *SupplierOfferLinkClient) Delete() *SupplierOfferLinkDelete {
+	mutation := newSupplierOfferLinkMutation(c.config, OpDelete)
+	return &SupplierOfferLinkDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SupplierOfferLinkClient) DeleteOne(_m *SupplierOfferLink) *SupplierOfferLinkDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SupplierOfferLinkClient) DeleteOneID(id string) *SupplierOfferLinkDeleteOne {
+	builder := c.Delete().Where(supplierofferlink.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SupplierOfferLinkDeleteOne{builder}
+}
+
+// Query returns a query builder for SupplierOfferLink.
+func (c *SupplierOfferLinkClient) Query() *SupplierOfferLinkQuery {
+	return &SupplierOfferLinkQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSupplierOfferLink},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SupplierOfferLink entity by its id.
+func (c *SupplierOfferLinkClient) Get(ctx context.Context, id string) (*SupplierOfferLink, error) {
+	return c.Query().Where(supplierofferlink.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SupplierOfferLinkClient) GetX(ctx context.Context, id string) *SupplierOfferLink {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SupplierOfferLinkClient) Hooks() []Hook {
+	return c.hooks.SupplierOfferLink
+}
+
+// Interceptors returns the client interceptors.
+func (c *SupplierOfferLinkClient) Interceptors() []Interceptor {
+	return c.inters.SupplierOfferLink
+}
+
+func (c *SupplierOfferLinkClient) mutate(ctx context.Context, m *SupplierOfferLinkMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SupplierOfferLinkCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SupplierOfferLinkUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SupplierOfferLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SupplierOfferLinkDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SupplierOfferLink mutation op: %q", m.Op())
+	}
+}
+
+// SupplierOfferRevisionClient is a client for the SupplierOfferRevision schema.
+type SupplierOfferRevisionClient struct {
+	config
+}
+
+// NewSupplierOfferRevisionClient returns a client for the SupplierOfferRevision from the given config.
+func NewSupplierOfferRevisionClient(c config) *SupplierOfferRevisionClient {
+	return &SupplierOfferRevisionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `supplierofferrevision.Hooks(f(g(h())))`.
+func (c *SupplierOfferRevisionClient) Use(hooks ...Hook) {
+	c.hooks.SupplierOfferRevision = append(c.hooks.SupplierOfferRevision, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `supplierofferrevision.Intercept(f(g(h())))`.
+func (c *SupplierOfferRevisionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SupplierOfferRevision = append(c.inters.SupplierOfferRevision, interceptors...)
+}
+
+// Create returns a builder for creating a SupplierOfferRevision entity.
+func (c *SupplierOfferRevisionClient) Create() *SupplierOfferRevisionCreate {
+	mutation := newSupplierOfferRevisionMutation(c.config, OpCreate)
+	return &SupplierOfferRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SupplierOfferRevision entities.
+func (c *SupplierOfferRevisionClient) CreateBulk(builders ...*SupplierOfferRevisionCreate) *SupplierOfferRevisionCreateBulk {
+	return &SupplierOfferRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SupplierOfferRevisionClient) MapCreateBulk(slice any, setFunc func(*SupplierOfferRevisionCreate, int)) *SupplierOfferRevisionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SupplierOfferRevisionCreateBulk{err: fmt.Errorf("calling to SupplierOfferRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SupplierOfferRevisionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SupplierOfferRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SupplierOfferRevision.
+func (c *SupplierOfferRevisionClient) Update() *SupplierOfferRevisionUpdate {
+	mutation := newSupplierOfferRevisionMutation(c.config, OpUpdate)
+	return &SupplierOfferRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SupplierOfferRevisionClient) UpdateOne(_m *SupplierOfferRevision) *SupplierOfferRevisionUpdateOne {
+	mutation := newSupplierOfferRevisionMutation(c.config, OpUpdateOne, withSupplierOfferRevision(_m))
+	return &SupplierOfferRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SupplierOfferRevisionClient) UpdateOneID(id string) *SupplierOfferRevisionUpdateOne {
+	mutation := newSupplierOfferRevisionMutation(c.config, OpUpdateOne, withSupplierOfferRevisionID(id))
+	return &SupplierOfferRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SupplierOfferRevision.
+func (c *SupplierOfferRevisionClient) Delete() *SupplierOfferRevisionDelete {
+	mutation := newSupplierOfferRevisionMutation(c.config, OpDelete)
+	return &SupplierOfferRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SupplierOfferRevisionClient) DeleteOne(_m *SupplierOfferRevision) *SupplierOfferRevisionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SupplierOfferRevisionClient) DeleteOneID(id string) *SupplierOfferRevisionDeleteOne {
+	builder := c.Delete().Where(supplierofferrevision.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SupplierOfferRevisionDeleteOne{builder}
+}
+
+// Query returns a query builder for SupplierOfferRevision.
+func (c *SupplierOfferRevisionClient) Query() *SupplierOfferRevisionQuery {
+	return &SupplierOfferRevisionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSupplierOfferRevision},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SupplierOfferRevision entity by its id.
+func (c *SupplierOfferRevisionClient) Get(ctx context.Context, id string) (*SupplierOfferRevision, error) {
+	return c.Query().Where(supplierofferrevision.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SupplierOfferRevisionClient) GetX(ctx context.Context, id string) *SupplierOfferRevision {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SupplierOfferRevisionClient) Hooks() []Hook {
+	return c.hooks.SupplierOfferRevision
+}
+
+// Interceptors returns the client interceptors.
+func (c *SupplierOfferRevisionClient) Interceptors() []Interceptor {
+	return c.inters.SupplierOfferRevision
+}
+
+func (c *SupplierOfferRevisionClient) mutate(ctx context.Context, m *SupplierOfferRevisionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SupplierOfferRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SupplierOfferRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SupplierOfferRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SupplierOfferRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SupplierOfferRevision mutation op: %q", m.Op())
+	}
+}
+
 // SupplierPriceClient is a client for the SupplierPrice schema.
 type SupplierPriceClient struct {
 	config
@@ -11996,6 +12455,538 @@ func (c *SupplierQuoteClient) mutate(ctx context.Context, m *SupplierQuoteMutati
 		return (&SupplierQuoteDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown SupplierQuote mutation op: %q", m.Op())
+	}
+}
+
+// SupplierReadSlotClient is a client for the SupplierReadSlot schema.
+type SupplierReadSlotClient struct {
+	config
+}
+
+// NewSupplierReadSlotClient returns a client for the SupplierReadSlot from the given config.
+func NewSupplierReadSlotClient(c config) *SupplierReadSlotClient {
+	return &SupplierReadSlotClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `supplierreadslot.Hooks(f(g(h())))`.
+func (c *SupplierReadSlotClient) Use(hooks ...Hook) {
+	c.hooks.SupplierReadSlot = append(c.hooks.SupplierReadSlot, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `supplierreadslot.Intercept(f(g(h())))`.
+func (c *SupplierReadSlotClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SupplierReadSlot = append(c.inters.SupplierReadSlot, interceptors...)
+}
+
+// Create returns a builder for creating a SupplierReadSlot entity.
+func (c *SupplierReadSlotClient) Create() *SupplierReadSlotCreate {
+	mutation := newSupplierReadSlotMutation(c.config, OpCreate)
+	return &SupplierReadSlotCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SupplierReadSlot entities.
+func (c *SupplierReadSlotClient) CreateBulk(builders ...*SupplierReadSlotCreate) *SupplierReadSlotCreateBulk {
+	return &SupplierReadSlotCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SupplierReadSlotClient) MapCreateBulk(slice any, setFunc func(*SupplierReadSlotCreate, int)) *SupplierReadSlotCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SupplierReadSlotCreateBulk{err: fmt.Errorf("calling to SupplierReadSlotClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SupplierReadSlotCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SupplierReadSlotCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SupplierReadSlot.
+func (c *SupplierReadSlotClient) Update() *SupplierReadSlotUpdate {
+	mutation := newSupplierReadSlotMutation(c.config, OpUpdate)
+	return &SupplierReadSlotUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SupplierReadSlotClient) UpdateOne(_m *SupplierReadSlot) *SupplierReadSlotUpdateOne {
+	mutation := newSupplierReadSlotMutation(c.config, OpUpdateOne, withSupplierReadSlot(_m))
+	return &SupplierReadSlotUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SupplierReadSlotClient) UpdateOneID(id string) *SupplierReadSlotUpdateOne {
+	mutation := newSupplierReadSlotMutation(c.config, OpUpdateOne, withSupplierReadSlotID(id))
+	return &SupplierReadSlotUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SupplierReadSlot.
+func (c *SupplierReadSlotClient) Delete() *SupplierReadSlotDelete {
+	mutation := newSupplierReadSlotMutation(c.config, OpDelete)
+	return &SupplierReadSlotDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SupplierReadSlotClient) DeleteOne(_m *SupplierReadSlot) *SupplierReadSlotDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SupplierReadSlotClient) DeleteOneID(id string) *SupplierReadSlotDeleteOne {
+	builder := c.Delete().Where(supplierreadslot.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SupplierReadSlotDeleteOne{builder}
+}
+
+// Query returns a query builder for SupplierReadSlot.
+func (c *SupplierReadSlotClient) Query() *SupplierReadSlotQuery {
+	return &SupplierReadSlotQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSupplierReadSlot},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SupplierReadSlot entity by its id.
+func (c *SupplierReadSlotClient) Get(ctx context.Context, id string) (*SupplierReadSlot, error) {
+	return c.Query().Where(supplierreadslot.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SupplierReadSlotClient) GetX(ctx context.Context, id string) *SupplierReadSlot {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SupplierReadSlotClient) Hooks() []Hook {
+	return c.hooks.SupplierReadSlot
+}
+
+// Interceptors returns the client interceptors.
+func (c *SupplierReadSlotClient) Interceptors() []Interceptor {
+	return c.inters.SupplierReadSlot
+}
+
+func (c *SupplierReadSlotClient) mutate(ctx context.Context, m *SupplierReadSlotMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SupplierReadSlotCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SupplierReadSlotUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SupplierReadSlotUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SupplierReadSlotDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SupplierReadSlot mutation op: %q", m.Op())
+	}
+}
+
+// SupplierRoutingBindingClient is a client for the SupplierRoutingBinding schema.
+type SupplierRoutingBindingClient struct {
+	config
+}
+
+// NewSupplierRoutingBindingClient returns a client for the SupplierRoutingBinding from the given config.
+func NewSupplierRoutingBindingClient(c config) *SupplierRoutingBindingClient {
+	return &SupplierRoutingBindingClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `supplierroutingbinding.Hooks(f(g(h())))`.
+func (c *SupplierRoutingBindingClient) Use(hooks ...Hook) {
+	c.hooks.SupplierRoutingBinding = append(c.hooks.SupplierRoutingBinding, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `supplierroutingbinding.Intercept(f(g(h())))`.
+func (c *SupplierRoutingBindingClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SupplierRoutingBinding = append(c.inters.SupplierRoutingBinding, interceptors...)
+}
+
+// Create returns a builder for creating a SupplierRoutingBinding entity.
+func (c *SupplierRoutingBindingClient) Create() *SupplierRoutingBindingCreate {
+	mutation := newSupplierRoutingBindingMutation(c.config, OpCreate)
+	return &SupplierRoutingBindingCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SupplierRoutingBinding entities.
+func (c *SupplierRoutingBindingClient) CreateBulk(builders ...*SupplierRoutingBindingCreate) *SupplierRoutingBindingCreateBulk {
+	return &SupplierRoutingBindingCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SupplierRoutingBindingClient) MapCreateBulk(slice any, setFunc func(*SupplierRoutingBindingCreate, int)) *SupplierRoutingBindingCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SupplierRoutingBindingCreateBulk{err: fmt.Errorf("calling to SupplierRoutingBindingClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SupplierRoutingBindingCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SupplierRoutingBindingCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SupplierRoutingBinding.
+func (c *SupplierRoutingBindingClient) Update() *SupplierRoutingBindingUpdate {
+	mutation := newSupplierRoutingBindingMutation(c.config, OpUpdate)
+	return &SupplierRoutingBindingUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SupplierRoutingBindingClient) UpdateOne(_m *SupplierRoutingBinding) *SupplierRoutingBindingUpdateOne {
+	mutation := newSupplierRoutingBindingMutation(c.config, OpUpdateOne, withSupplierRoutingBinding(_m))
+	return &SupplierRoutingBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SupplierRoutingBindingClient) UpdateOneID(id string) *SupplierRoutingBindingUpdateOne {
+	mutation := newSupplierRoutingBindingMutation(c.config, OpUpdateOne, withSupplierRoutingBindingID(id))
+	return &SupplierRoutingBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SupplierRoutingBinding.
+func (c *SupplierRoutingBindingClient) Delete() *SupplierRoutingBindingDelete {
+	mutation := newSupplierRoutingBindingMutation(c.config, OpDelete)
+	return &SupplierRoutingBindingDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SupplierRoutingBindingClient) DeleteOne(_m *SupplierRoutingBinding) *SupplierRoutingBindingDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SupplierRoutingBindingClient) DeleteOneID(id string) *SupplierRoutingBindingDeleteOne {
+	builder := c.Delete().Where(supplierroutingbinding.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SupplierRoutingBindingDeleteOne{builder}
+}
+
+// Query returns a query builder for SupplierRoutingBinding.
+func (c *SupplierRoutingBindingClient) Query() *SupplierRoutingBindingQuery {
+	return &SupplierRoutingBindingQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSupplierRoutingBinding},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SupplierRoutingBinding entity by its id.
+func (c *SupplierRoutingBindingClient) Get(ctx context.Context, id string) (*SupplierRoutingBinding, error) {
+	return c.Query().Where(supplierroutingbinding.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SupplierRoutingBindingClient) GetX(ctx context.Context, id string) *SupplierRoutingBinding {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SupplierRoutingBindingClient) Hooks() []Hook {
+	return c.hooks.SupplierRoutingBinding
+}
+
+// Interceptors returns the client interceptors.
+func (c *SupplierRoutingBindingClient) Interceptors() []Interceptor {
+	return c.inters.SupplierRoutingBinding
+}
+
+func (c *SupplierRoutingBindingClient) mutate(ctx context.Context, m *SupplierRoutingBindingMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SupplierRoutingBindingCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SupplierRoutingBindingUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SupplierRoutingBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SupplierRoutingBindingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SupplierRoutingBinding mutation op: %q", m.Op())
+	}
+}
+
+// SupplierRoutingPlanClient is a client for the SupplierRoutingPlan schema.
+type SupplierRoutingPlanClient struct {
+	config
+}
+
+// NewSupplierRoutingPlanClient returns a client for the SupplierRoutingPlan from the given config.
+func NewSupplierRoutingPlanClient(c config) *SupplierRoutingPlanClient {
+	return &SupplierRoutingPlanClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `supplierroutingplan.Hooks(f(g(h())))`.
+func (c *SupplierRoutingPlanClient) Use(hooks ...Hook) {
+	c.hooks.SupplierRoutingPlan = append(c.hooks.SupplierRoutingPlan, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `supplierroutingplan.Intercept(f(g(h())))`.
+func (c *SupplierRoutingPlanClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SupplierRoutingPlan = append(c.inters.SupplierRoutingPlan, interceptors...)
+}
+
+// Create returns a builder for creating a SupplierRoutingPlan entity.
+func (c *SupplierRoutingPlanClient) Create() *SupplierRoutingPlanCreate {
+	mutation := newSupplierRoutingPlanMutation(c.config, OpCreate)
+	return &SupplierRoutingPlanCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SupplierRoutingPlan entities.
+func (c *SupplierRoutingPlanClient) CreateBulk(builders ...*SupplierRoutingPlanCreate) *SupplierRoutingPlanCreateBulk {
+	return &SupplierRoutingPlanCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SupplierRoutingPlanClient) MapCreateBulk(slice any, setFunc func(*SupplierRoutingPlanCreate, int)) *SupplierRoutingPlanCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SupplierRoutingPlanCreateBulk{err: fmt.Errorf("calling to SupplierRoutingPlanClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SupplierRoutingPlanCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SupplierRoutingPlanCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SupplierRoutingPlan.
+func (c *SupplierRoutingPlanClient) Update() *SupplierRoutingPlanUpdate {
+	mutation := newSupplierRoutingPlanMutation(c.config, OpUpdate)
+	return &SupplierRoutingPlanUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SupplierRoutingPlanClient) UpdateOne(_m *SupplierRoutingPlan) *SupplierRoutingPlanUpdateOne {
+	mutation := newSupplierRoutingPlanMutation(c.config, OpUpdateOne, withSupplierRoutingPlan(_m))
+	return &SupplierRoutingPlanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SupplierRoutingPlanClient) UpdateOneID(id string) *SupplierRoutingPlanUpdateOne {
+	mutation := newSupplierRoutingPlanMutation(c.config, OpUpdateOne, withSupplierRoutingPlanID(id))
+	return &SupplierRoutingPlanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SupplierRoutingPlan.
+func (c *SupplierRoutingPlanClient) Delete() *SupplierRoutingPlanDelete {
+	mutation := newSupplierRoutingPlanMutation(c.config, OpDelete)
+	return &SupplierRoutingPlanDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SupplierRoutingPlanClient) DeleteOne(_m *SupplierRoutingPlan) *SupplierRoutingPlanDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SupplierRoutingPlanClient) DeleteOneID(id string) *SupplierRoutingPlanDeleteOne {
+	builder := c.Delete().Where(supplierroutingplan.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SupplierRoutingPlanDeleteOne{builder}
+}
+
+// Query returns a query builder for SupplierRoutingPlan.
+func (c *SupplierRoutingPlanClient) Query() *SupplierRoutingPlanQuery {
+	return &SupplierRoutingPlanQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSupplierRoutingPlan},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SupplierRoutingPlan entity by its id.
+func (c *SupplierRoutingPlanClient) Get(ctx context.Context, id string) (*SupplierRoutingPlan, error) {
+	return c.Query().Where(supplierroutingplan.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SupplierRoutingPlanClient) GetX(ctx context.Context, id string) *SupplierRoutingPlan {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SupplierRoutingPlanClient) Hooks() []Hook {
+	return c.hooks.SupplierRoutingPlan
+}
+
+// Interceptors returns the client interceptors.
+func (c *SupplierRoutingPlanClient) Interceptors() []Interceptor {
+	return c.inters.SupplierRoutingPlan
+}
+
+func (c *SupplierRoutingPlanClient) mutate(ctx context.Context, m *SupplierRoutingPlanMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SupplierRoutingPlanCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SupplierRoutingPlanUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SupplierRoutingPlanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SupplierRoutingPlanDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SupplierRoutingPlan mutation op: %q", m.Op())
+	}
+}
+
+// SupplierRoutingQuoteClient is a client for the SupplierRoutingQuote schema.
+type SupplierRoutingQuoteClient struct {
+	config
+}
+
+// NewSupplierRoutingQuoteClient returns a client for the SupplierRoutingQuote from the given config.
+func NewSupplierRoutingQuoteClient(c config) *SupplierRoutingQuoteClient {
+	return &SupplierRoutingQuoteClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `supplierroutingquote.Hooks(f(g(h())))`.
+func (c *SupplierRoutingQuoteClient) Use(hooks ...Hook) {
+	c.hooks.SupplierRoutingQuote = append(c.hooks.SupplierRoutingQuote, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `supplierroutingquote.Intercept(f(g(h())))`.
+func (c *SupplierRoutingQuoteClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SupplierRoutingQuote = append(c.inters.SupplierRoutingQuote, interceptors...)
+}
+
+// Create returns a builder for creating a SupplierRoutingQuote entity.
+func (c *SupplierRoutingQuoteClient) Create() *SupplierRoutingQuoteCreate {
+	mutation := newSupplierRoutingQuoteMutation(c.config, OpCreate)
+	return &SupplierRoutingQuoteCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SupplierRoutingQuote entities.
+func (c *SupplierRoutingQuoteClient) CreateBulk(builders ...*SupplierRoutingQuoteCreate) *SupplierRoutingQuoteCreateBulk {
+	return &SupplierRoutingQuoteCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SupplierRoutingQuoteClient) MapCreateBulk(slice any, setFunc func(*SupplierRoutingQuoteCreate, int)) *SupplierRoutingQuoteCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SupplierRoutingQuoteCreateBulk{err: fmt.Errorf("calling to SupplierRoutingQuoteClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SupplierRoutingQuoteCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SupplierRoutingQuoteCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SupplierRoutingQuote.
+func (c *SupplierRoutingQuoteClient) Update() *SupplierRoutingQuoteUpdate {
+	mutation := newSupplierRoutingQuoteMutation(c.config, OpUpdate)
+	return &SupplierRoutingQuoteUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SupplierRoutingQuoteClient) UpdateOne(_m *SupplierRoutingQuote) *SupplierRoutingQuoteUpdateOne {
+	mutation := newSupplierRoutingQuoteMutation(c.config, OpUpdateOne, withSupplierRoutingQuote(_m))
+	return &SupplierRoutingQuoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SupplierRoutingQuoteClient) UpdateOneID(id string) *SupplierRoutingQuoteUpdateOne {
+	mutation := newSupplierRoutingQuoteMutation(c.config, OpUpdateOne, withSupplierRoutingQuoteID(id))
+	return &SupplierRoutingQuoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SupplierRoutingQuote.
+func (c *SupplierRoutingQuoteClient) Delete() *SupplierRoutingQuoteDelete {
+	mutation := newSupplierRoutingQuoteMutation(c.config, OpDelete)
+	return &SupplierRoutingQuoteDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SupplierRoutingQuoteClient) DeleteOne(_m *SupplierRoutingQuote) *SupplierRoutingQuoteDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SupplierRoutingQuoteClient) DeleteOneID(id string) *SupplierRoutingQuoteDeleteOne {
+	builder := c.Delete().Where(supplierroutingquote.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SupplierRoutingQuoteDeleteOne{builder}
+}
+
+// Query returns a query builder for SupplierRoutingQuote.
+func (c *SupplierRoutingQuoteClient) Query() *SupplierRoutingQuoteQuery {
+	return &SupplierRoutingQuoteQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSupplierRoutingQuote},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SupplierRoutingQuote entity by its id.
+func (c *SupplierRoutingQuoteClient) Get(ctx context.Context, id string) (*SupplierRoutingQuote, error) {
+	return c.Query().Where(supplierroutingquote.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SupplierRoutingQuoteClient) GetX(ctx context.Context, id string) *SupplierRoutingQuote {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SupplierRoutingQuoteClient) Hooks() []Hook {
+	return c.hooks.SupplierRoutingQuote
+}
+
+// Interceptors returns the client interceptors.
+func (c *SupplierRoutingQuoteClient) Interceptors() []Interceptor {
+	return c.inters.SupplierRoutingQuote
+}
+
+func (c *SupplierRoutingQuoteClient) mutate(ctx context.Context, m *SupplierRoutingQuoteMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SupplierRoutingQuoteCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SupplierRoutingQuoteUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SupplierRoutingQuoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SupplierRoutingQuoteDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SupplierRoutingQuote mutation op: %q", m.Op())
 	}
 }
 
@@ -12949,10 +13940,11 @@ type (
 		ShopProductEvent, ShopProductRelease, ShopRecipient, ShopReservation,
 		ShopStock, SiteRelease, SiteSetting, StaffProfile, SubmissionEvent,
 		SupplierAttempt, SupplierBinding, SupplierConnection, SupplierImport,
-		SupplierItem, SupplierPrice, SupplierPriceReview, SupplierPriceRun,
-		SupplierPurchase, SupplierQuote, SupplierSignal, TransferAttempt,
-		TransferEvent, TransferObservation, TransferRecord, User,
-		WantedAccount []ent.Hook
+		SupplierItem, SupplierNativeAttempt, SupplierOfferLink, SupplierOfferRevision,
+		SupplierPrice, SupplierPriceReview, SupplierPriceRun, SupplierPurchase,
+		SupplierQuote, SupplierReadSlot, SupplierRoutingBinding, SupplierRoutingPlan,
+		SupplierRoutingQuote, SupplierSignal, TransferAttempt, TransferEvent,
+		TransferObservation, TransferRecord, User, WantedAccount []ent.Hook
 	}
 	inters struct {
 		AccountDelivery, AccountListing, AccountListingRelease, AccountReservation,
@@ -12971,10 +13963,11 @@ type (
 		ShopProductEvent, ShopProductRelease, ShopRecipient, ShopReservation,
 		ShopStock, SiteRelease, SiteSetting, StaffProfile, SubmissionEvent,
 		SupplierAttempt, SupplierBinding, SupplierConnection, SupplierImport,
-		SupplierItem, SupplierPrice, SupplierPriceReview, SupplierPriceRun,
-		SupplierPurchase, SupplierQuote, SupplierSignal, TransferAttempt,
-		TransferEvent, TransferObservation, TransferRecord, User,
-		WantedAccount []ent.Interceptor
+		SupplierItem, SupplierNativeAttempt, SupplierOfferLink, SupplierOfferRevision,
+		SupplierPrice, SupplierPriceReview, SupplierPriceRun, SupplierPurchase,
+		SupplierQuote, SupplierReadSlot, SupplierRoutingBinding, SupplierRoutingPlan,
+		SupplierRoutingQuote, SupplierSignal, TransferAttempt, TransferEvent,
+		TransferObservation, TransferRecord, User, WantedAccount []ent.Interceptor
 	}
 )
 

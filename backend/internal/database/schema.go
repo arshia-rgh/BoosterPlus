@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 53
+const SchemaVersion = 54
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -38,6 +38,9 @@ func Ready(ctx context.Context, db *sql.DB) error {
 	if err := checkReportIndexes(ctx, db); err != nil {
 		return err
 	}
+	if err := checkSupplierRoutingShape(ctx, db); err != nil {
+		return err
+	}
 	if err := checkNullable(ctx, db); err != nil {
 		return err
 	}
@@ -50,6 +53,10 @@ func Ready(ctx context.Context, db *sql.DB) error {
 
 func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"supplier_native_attempts.request_secret_id": "varchar", "supplier_native_attempts.request_digest": "varchar", "supplier_native_attempts.scan": "json", "supplier_read_slots.next_at": "datetime",
+		"shop_products.sourcing_mode": "varchar", "supplier_offer_links.merchant_id": "varchar", "supplier_offer_links.current_revision": "varchar", "supplier_offer_links.enabled": "tinyint",
+		"supplier_offer_revisions.data": "json", "supplier_offer_revisions.identity_digest": "varchar", "supplier_routing_bindings.data": "json", "supplier_routing_quotes.data": "json",
+		"supplier_routing_plans.data": "json", "supplier_routing_plans.selection": "json", "supplier_routing_plans.selected_purchase_id": "varchar", "supplier_routing_plans.input_secret_id": "varchar", "supplier_routing_plans.lease_until": "datetime",
 		"supplier_connections.check_lease_owner": "varchar", "supplier_connections.check_lease_until": "datetime",
 		"supplier_price_reviews.automation": "json", "supplier_price_reviews.next_check_at": "datetime",
 		"supplier_purchases.attempt_id": "varchar", "supplier_attempts.purchase_id": "varchar", "supplier_attempts.number": "bigint", "supplier_attempts.disposition": "varchar", "supplier_attempts.error_secret_id": "varchar",
@@ -127,6 +134,10 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 
 func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"supplier_offer_links.supplier_offer_link_source": "connection_id,merchant_id,product_id,offer_id", "supplier_offer_revisions.supplier_offer_revision_version": "link_id,version",
+		"supplier_routing_bindings.supplier_routing_binding_release": "release_id", "supplier_routing_quotes.supplier_routing_quote_order": "order_id",
+		"supplier_routing_plans.supplier_routing_plan_order": "order_id", "supplier_routing_plans.supplier_routing_plan_contract": "contract_id", "supplier_routing_plans.supplier_routing_plan_quote": "quote_id", "supplier_routing_plans.supplier_routing_plan_purchase": "selected_purchase_id",
+		"supplier_native_attempts.supplier_native_purchase": "purchase_id", "supplier_native_attempts.supplier_native_provider": "merchant_id,provider_id", "supplier_native_attempts.supplier_native_public": "merchant_id,public_id", "supplier_read_slots.PRIMARY": "id",
 		"supplier_attempts.supplier_attempt_number": "purchase_id,number", "supplier_attempts.supplier_attempt_provider": "connection_id,provider_id",
 		"supplier_bindings.supplier_binding_release": "release_id", "supplier_quotes.supplier_quote_order": "order_id",
 		"supplier_purchases.supplier_purchase_order": "order_id", "supplier_purchases.supplier_purchase_contract": "contract_id", "supplier_purchases.supplier_purchase_provider": "connection_id,provider_id", "supplier_signals.supplier_signal_digest": "connection_id,digest",
@@ -176,6 +187,7 @@ func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 
 func checkReportIndexes(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"supplier_offer_links.supplier_offer_link_product": "shop_product_id,id", "supplier_routing_bindings.supplier_routing_binding_product": "shop_product_id,id", "supplier_routing_quotes.supplier_routing_quote_customer": "user_id,expires_at", "supplier_routing_plans.supplier_routing_plan_due": "next_check,id",
 		"account_listings.account_inventory_origin":              "origin,state,id",
 		"account_listings.account_browse_price":                  "state,game_id,browse_amount_minor,id",
 		"discounts.discount_live":                                "status,starts_at,ends_at,id",

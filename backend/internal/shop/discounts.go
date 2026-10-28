@@ -26,11 +26,12 @@ func productFloor(ctx context.Context, client *ent.Client, set *discounts.Set, r
 	if !set.Reaches(discounts.CategoryShop) {
 		return discounts.Floor{}, nil
 	}
-	return discounts.SupplierFloor(ctx, client, releaseID)
+	floors, err := pageFloors(ctx, client, set, []string{releaseID})
+	return floors[releaseID], err
 }
 
-// pageFloors reads the floors of many releases with one query, only when a
-// live rule can discount shop products at all.
+// pageFloors reads the floors of many releases with bounded batch queries,
+// only when a live rule can discount shop products at all.
 func pageFloors(ctx context.Context, client *ent.Client, set *discounts.Set, releaseIDs []string) (map[string]discounts.Floor, error) {
 	if !set.Reaches(discounts.CategoryShop) {
 		return map[string]discounts.Floor{}, nil

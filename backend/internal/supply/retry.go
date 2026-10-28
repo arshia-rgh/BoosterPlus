@@ -23,10 +23,10 @@ type RetryInput struct {
 }
 
 func (s *Purchaser) retryBlocked(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, entry *ent.SupplierAttempt) string {
-	if row.ConnectionID != string(suppliers.NexusProduction) && row.ConnectionID != string(suppliers.NexusSandbox) {
+	preflight := !row.PostClaimed && entry.State == "preflight_failed"
+	if row.ConnectionID != string(suppliers.NexusProduction) && row.ConnectionID != string(suppliers.NexusSandbox) && (row.ConnectionID != string(suppliers.FazerProduction) || !preflight) {
 		return "unsupported"
 	}
-	preflight := !row.PostClaimed && entry.State == "preflight_failed"
 	if row.State != "retryable" || row.Issue != "" || (!row.PostClaimed && !preflight) || !retryDisposition(entry.Disposition) || entry.ID != attemptID(row) || (entry.State != "rejected" && entry.State != "failed" && !preflight) {
 		return "not_confirmed_safe"
 	}
@@ -98,23 +98,25 @@ func (s *Purchaser) Retry(ctx context.Context, auth *identity.Service, principal
 	if replayed {
 		return nil
 	}
-	reader, ok := s.providers[suppliers.Connection(row.ConnectionID)].(interface {
-		Balance(context.Context) (suppliers.Decimal, error)
-	})
-	if !ok {
-		return ErrUnavailable
-	}
-	balance, err := reader.Balance(ctx)
-	if err != nil {
-		return ErrUnavailable
-	}
-	available, e1 := balance.Rational()
-	maximum, e2 := suppliers.Decimal(row.MaximumCost).Rational()
-	if e1 != nil || e2 != nil {
-		return ErrUnavailable
-	}
-	if available.Cmp(maximum) < 0 {
-		return ErrBalance
+	if row.ConnectionID != string(suppliers.FazerProduction) {
+		reader, ok := s.providers[suppliers.Connection(row.ConnectionID)].(interface {
+			Balance(context.Context) (suppliers.Decimal, error)
+		})
+		if !ok {
+			return ErrUnavailable
+		}
+		balance, err := reader.Balance(ctx)
+		if err != nil {
+			return ErrUnavailable
+		}
+		available, e1 := balance.Rational()
+		maximum, e2 := suppliers.Decimal(row.MaximumCost).Rational()
+		if e1 != nil || e2 != nil {
+			return ErrUnavailable
+		}
+		if available.Cmp(maximum) < 0 {
+			return ErrBalance
+		}
 	}
 	return auth.StaffTransaction(ctx, principal, true, func(tx *ent.Tx, current *identity.Principal) error {
 		if err := check(tx, current); err != nil {
@@ -162,16 +164,17 @@ type AttemptView struct {
 
 // StaffPurchase is intentionally not embedded in the customer delivery DTO.
 type StaffPurchase struct {
-	Version      int           `json:"version"`
-	State        string        `json:"state"`
-	Connection   string        `json:"connection"`
-	CanRetry     bool          `json:"can_retry"`
-	RetryBlocked string        `json:"retry_blocked"`
-	Disposition  string        `json:"disposition"`
-	Code         string        `json:"error_code"`
-	Issue        string        `json:"issue"`
-	Attempts     []AttemptView `json:"attempts"`
-	NextBefore   int           `json:"next_before"`
+	Procurement  *ProcurementView `json:"procurement,omitempty"`
+	Version      int              `json:"version"`
+	State        string           `json:"state"`
+	Connection   string           `json:"connection"`
+	CanRetry     bool             `json:"can_retry"`
+	RetryBlocked string           `json:"retry_blocked"`
+	Disposition  string           `json:"disposition"`
+	Code         string           `json:"error_code"`
+	Issue        string           `json:"issue"`
+	Attempts     []AttemptView    `json:"attempts"`
+	NextBefore   int              `json:"next_before"`
 }
 
 // StaffPurchase returns eligibility and paginated metadata to current staff.
@@ -181,6 +184,9 @@ func (s *Purchaser) StaffPurchase(ctx context.Context, auth *identity.Service, p
 	}
 	err = auth.StaffTransaction(ctx, p, false, func(tx *ent.Tx, _ *identity.Principal) error {
 		row, e := s.retryRow(ctx, tx, orderID)
+		if ent.IsNotFound(e) {
+			return s.unselectedStaffPurchase(ctx, tx, orderID, &out)
+		}
 		if e != nil {
 			return e
 		}
@@ -190,6 +196,10 @@ func (s *Purchaser) StaffPurchase(ctx context.Context, auth *identity.Service, p
 		}
 		blocked := s.retryBlocked(ctx, tx, row, entry)
 		out = StaffPurchase{Version: row.Version, State: row.State, Connection: row.ConnectionID, CanRetry: blocked == "", RetryBlocked: blocked, Disposition: entry.Disposition, Code: entry.ErrorCode, Issue: row.Issue, Attempts: []AttemptView{}}
+		out.Procurement, e = s.procurementView(ctx, tx, row)
+		if e != nil {
+			return e
+		}
 		query := tx.SupplierAttempt.Query().Where(supplierattempt.PurchaseIDEQ(row.ID)).Order(ent.Desc(supplierattempt.FieldNumber)).Limit(21)
 		if before > 0 {
 			query.Where(supplierattempt.NumberLT(before))

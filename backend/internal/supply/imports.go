@@ -71,7 +71,7 @@ func (s *Store) RequestImport(ctx context.Context, p *identity.Principal, id sup
 		if _, e = tx.SupplierConnection.UpdateOne(row).SetMerchantID(merchant).SetActiveImport(run.ID).SetUpdatedAt(now).Save(ctx); e != nil {
 			return e
 		}
-		raw, e := json.Marshal(importJob{run.ID})
+		raw, e := json.Marshal(importJob{ID: run.ID})
 		if e != nil {
 			return e
 		}
@@ -130,7 +130,10 @@ func (s *Store) CancelImport(ctx context.Context, p *identity.Principal, id stri
 }
 
 type importJob struct {
-	ID string `json:"import_id"`
+	ID     string `json:"import_id"`
+	Cursor int    `json:"cursor,omitempty"`
+	Retry  int    `json:"retry,omitempty"`
+	Digest string `json:"digest,omitempty"`
 }
 
 const importLease = 6 * time.Minute
@@ -139,7 +142,7 @@ const importLease = 6 * time.Minute
 func (s *Store) ImportHandler() jobs.Handler {
 	return func(ctx context.Context, job jobs.Job) error {
 		var input importJob
-		if json.Unmarshal(job.Payload, &input) != nil || !validID(input.ID) {
+		if json.Unmarshal(job.Payload, &input) != nil || !validID(input.ID) || input.Cursor < 0 || input.Retry < 0 {
 			return ErrInvalid
 		}
 		row, err := s.client.SupplierImport.Get(ctx, input.ID)
@@ -150,8 +153,14 @@ func (s *Store) ImportHandler() jobs.Handler {
 			return nil
 		}
 		reader := s.readers[suppliers.Connection(row.ConnectionID)]
+		if paged, ok := reader.(PagedCatalogReader); ok {
+			return s.importPage(ctx, row, input, paged)
+		}
 		if reader == nil || reader.MerchantID() != row.MerchantID {
 			return ErrUnavailable
+		}
+		if input.Cursor != 0 || input.Retry != 0 || input.Digest != "" {
+			return ErrInvalid
 		}
 		lease := uuid.NewString()
 		claimed := false

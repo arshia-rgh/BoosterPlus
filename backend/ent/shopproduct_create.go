@@ -66,6 +66,20 @@ func (_c *ShopProductCreate) SetNillableState(v *string) *ShopProductCreate {
 	return _c
 }
 
+// SetSourcingMode sets the "sourcing_mode" field.
+func (_c *ShopProductCreate) SetSourcingMode(v string) *ShopProductCreate {
+	_c.mutation.SetSourcingMode(v)
+	return _c
+}
+
+// SetNillableSourcingMode sets the "sourcing_mode" field if the given value is not nil.
+func (_c *ShopProductCreate) SetNillableSourcingMode(v *string) *ShopProductCreate {
+	if v != nil {
+		_c.SetSourcingMode(*v)
+	}
+	return _c
+}
+
 // SetDraft sets the "draft" field.
 func (_c *ShopProductCreate) SetDraft(v map[string]interface{}) *ShopProductCreate {
 	_c.mutation.SetDraft(v)
@@ -185,6 +199,10 @@ func (_c *ShopProductCreate) defaults() {
 		v := shopproduct.DefaultState
 		_c.mutation.SetState(v)
 	}
+	if _, ok := _c.mutation.SourcingMode(); !ok {
+		v := shopproduct.DefaultSourcingMode
+		_c.mutation.SetSourcingMode(v)
+	}
 	if _, ok := _c.mutation.CurrentRelease(); !ok {
 		v := shopproduct.DefaultCurrentRelease
 		_c.mutation.SetCurrentRelease(v)
@@ -247,6 +265,14 @@ func (_c *ShopProductCreate) check() error {
 	if v, ok := _c.mutation.State(); ok {
 		if err := shopproduct.StateValidator(v); err != nil {
 			return &ValidationError{Name: "state", err: fmt.Errorf(`ent: validator failed for field "ShopProduct.state": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.SourcingMode(); !ok {
+		return &ValidationError{Name: "sourcing_mode", err: errors.New(`ent: missing required field "ShopProduct.sourcing_mode"`)}
+	}
+	if v, ok := _c.mutation.SourcingMode(); ok {
+		if err := shopproduct.SourcingModeValidator(v); err != nil {
+			return &ValidationError{Name: "sourcing_mode", err: fmt.Errorf(`ent: validator failed for field "ShopProduct.sourcing_mode": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Draft(); !ok {
@@ -333,6 +359,10 @@ func (_c *ShopProductCreate) createSpec() (*ShopProduct, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.State(); ok {
 		_spec.SetField(shopproduct.FieldState, field.TypeString, value)
 		_node.State = value
+	}
+	if value, ok := _c.mutation.SourcingMode(); ok {
+		_spec.SetField(shopproduct.FieldSourcingMode, field.TypeString, value)
+		_node.SourcingMode = value
 	}
 	if value, ok := _c.mutation.Draft(); ok {
 		_spec.SetField(shopproduct.FieldDraft, field.TypeJSON, value)

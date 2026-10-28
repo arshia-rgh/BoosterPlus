@@ -9,6 +9,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
 func nextState(state, action string, released bool) (string, error) {
@@ -46,6 +47,13 @@ func (s *Store) Change(ctx context.Context, p *identity.Principal, id string, ve
 	if !validID(id) || !validVersion(version) || !slices.Contains([]string{"publish", "pause", "resume", "archive", "restore"}, action) {
 		return out, ErrInvalid
 	}
+	var prepared *routingPublicationRead
+	if action == "publish" {
+		prepared, err = s.prepareRoutingPublication(ctx, p, id, version)
+		if err != nil {
+			return out, err
+		}
+	}
 	err = s.auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
 		row, e := tx.ShopProduct.Get(ctx, id)
 		if e != nil {
@@ -65,6 +73,15 @@ func (s *Store) Change(ctx context.Context, p *identity.Principal, id string, ve
 			if decodeErr != nil {
 				return decodeErr
 			}
+			var shared *suppliers.RoutingDefinition
+			if row.SourcingMode == "shared" {
+				value, shared, e = s.finishRoutingPublication(ctx, tx, row, value, prepared)
+				if e != nil {
+					return e
+				}
+			} else if prepared != nil {
+				return ErrConflict
+			}
 			if issues := validateCurrentPublication(value); len(issues) > 0 {
 				return &Invalid{issues}
 			}
@@ -78,7 +95,11 @@ func (s *Store) Change(ctx context.Context, p *identity.Principal, id string, ve
 			if game.Archived {
 				return ErrConflict
 			}
-			release, releaseErr := tx.ShopProductRelease.Create().SetProductID(id).SetVersion(row.Version + 1).SetData(row.Draft).SetCreatedAt(now).Save(ctx)
+			data, documentErr := document(value)
+			if documentErr != nil {
+				return documentErr
+			}
+			release, releaseErr := tx.ShopProductRelease.Create().SetProductID(id).SetVersion(row.Version + 1).SetData(data).SetCreatedAt(now).Save(ctx)
 			if ent.IsConstraintError(releaseErr) {
 				return ErrConflict
 			}
@@ -86,9 +107,12 @@ func (s *Store) Change(ctx context.Context, p *identity.Principal, id string, ve
 				return releaseErr
 			}
 			update.SetCurrentRelease(release.ID)
-			if value.Supplier != nil {
+			switch {
+			case shared != nil:
+				_, e = tx.SupplierRoutingBinding.Create().SetID(release.ID).SetReleaseID(release.ID).SetShopProductID(row.ID).SetData(shared).SetCreatedAt(now).Save(ctx)
+			case value.Supplier != nil:
 				e = s.supplierPublication(ctx, tx, row, value, release.ID)
-			} else {
+			default:
 				e = publishStock(ctx, tx, id, release.ID, value, now)
 			}
 			if e != nil {

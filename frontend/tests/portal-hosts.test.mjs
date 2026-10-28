@@ -292,7 +292,19 @@ for (const application of ["storefront", "admin"]) {
           internal: null,
           forwardedHost: null,
         });
-        for (const connection of ["nexus-sandbox", "nexus-production"]) {
+        for (const connection of [
+          "nexus-sandbox",
+          "nexus-production",
+          "fazercards-production",
+        ]) {
+          const signatureHeader =
+            connection === "fazercards-production"
+              ? "X-Webhook-Signature"
+              : "Sign";
+          const signature =
+            connection === "fazercards-production"
+              ? "sha256=" + "a".repeat(64)
+              : "synthetic-signature";
           const callback = await send(
             port,
             host,
@@ -300,7 +312,7 @@ for (const application of ["storefront", "admin"]) {
             {
               method: "POST",
               headers: {
-                Sign: "synthetic-signature",
+                [signatureHeader]: signature,
                 "X-Playora-Frontend-Portal": "customer",
                 "X-Forwarded-Host": "playora.example",
                 "X-Playora-Portal": "admin",
@@ -318,7 +330,7 @@ for (const application of ["storefront", "admin"]) {
             "/api/v1/webhooks/suppliers/" + connection,
             {
               method: "POST",
-              headers: { Sign: ["synthetic-signature", "synthetic-signature"] },
+              headers: { [signatureHeader]: [signature, signature] },
             },
           );
           assert.equal(duplicate.status, 403);

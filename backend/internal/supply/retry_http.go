@@ -114,10 +114,12 @@ func (s *Purchaser) Diagnostics(ctx context.Context, auth *identity.Service, p *
 		if entry.PurchaseID != row.ID || entry.ConnectionID != row.ConnectionID {
 			return ErrConflict
 		}
+		seen := map[string]bool{}
 		for _, secretID := range []string{entry.ErrorSecretID, entry.ObservationSecretID} {
-			if secretID == "" {
+			if secretID == "" || seen[secretID] {
 				continue
 			}
+			seen[secretID] = true
 			secret, e := tx.SecretBundle.Get(ctx, secretID)
 			if e != nil {
 				return e

@@ -13,10 +13,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductrelease"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
-	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
 // PublicProduct contains only published terms and indicative available capacity.
@@ -68,19 +66,29 @@ func publicProduct(ctx context.Context, c *ent.Client, row *ent.ShopProduct, g *
 		return PublicProduct{}, ErrConflict
 	}
 	out := PublicProduct{ID: row.ID, GameID: g.ID, GameSlug: g.Slug, ReleaseID: release.ID, Version: release.Version, Definition: definition, Available: map[string]int{}}
-	if definition.Supplier != nil {
-		binding, e := c.SupplierBinding.Get(ctx, release.ID)
+	legacy, err := c.SupplierBinding.Get(ctx, release.ID)
+	if err != nil && !ent.IsNotFound(err) {
+		return PublicProduct{}, err
+	}
+	shared, err := c.SupplierRoutingBinding.Get(ctx, release.ID)
+	if err != nil && !ent.IsNotFound(err) {
+		return PublicProduct{}, err
+	}
+	source, err := sourceForRelease(row, release, definition, legacy, shared)
+	if err != nil {
+		return PublicProduct{}, err
+	}
+	if source.legacy != nil {
+		conn, e := c.SupplierConnection.Get(ctx, string(source.legacy.Data.Connection))
 		if e != nil {
 			return PublicProduct{}, e
 		}
-		if binding.ShopProductID != row.ID || binding.ReleaseID == nil || *binding.ReleaseID != release.ID || !supplierMatches(definition, binding.Data) {
-			return PublicProduct{}, ErrConflict
-		}
-		conn, e := c.SupplierConnection.Get(ctx, string(binding.Data.Connection))
-		if e != nil {
-			return PublicProduct{}, e
-		}
-		out.SupplierAvailable = conn.PurchasesEnabled && conn.MerchantID == binding.Data.MerchantID
+		out.SupplierAvailable = conn.PurchasesEnabled && conn.MerchantID == source.legacy.Data.MerchantID
+		return out, nil
+	}
+	if source.shared != nil {
+		// Transactional callers must use the separate shared quote/reserve
+		// authority. This helper never grants shared purchase permission.
 		return out, nil
 	}
 	stocks, err := c.ShopStock.Query().Where(shopstock.ProductIDEQ(row.ID), shopstock.ReleaseIDEQ(release.ID), shopstock.EnabledEQ(true)).All(ctx)
@@ -125,21 +133,14 @@ func (s *Store) Published(ctx context.Context, slug, id string) (PublicProduct, 
 	if err != nil {
 		return PublicProduct{}, err
 	}
-	if allowed, e := s.visibleSupplier(ctx, row); e != nil || !allowed {
+	products, err := s.publicProducts(ctx, []*ent.ShopProduct{row}, g)
+	if err != nil {
+		return PublicProduct{}, err
+	}
+	if len(products) != 1 {
 		return PublicProduct{}, ErrConflict
 	}
-	result, err := publicProduct(ctx, s.client, row, g)
-	if err != nil {
-		return result, err
-	}
-	result.SupplierAvailable = result.SupplierAvailable && s.supplierBuying(ctx, row)
-	if result.Definition.Supplier != nil {
-		allowed, e := s.automationPermits(ctx, s.client, row.ID, row.CurrentRelease)
-		if e != nil {
-			return result, e
-		}
-		result.SupplierAvailable = result.SupplierAvailable && allowed
-	}
+	result := products[0]
 	set, err := discounts.Load(ctx, s.client, s.now())
 	if err != nil {
 		return result, err
@@ -215,37 +216,6 @@ func (s *Store) Browse(ctx context.Context, input BrowseInput) (PublicPage, erro
 	return out, nil
 }
 
-// visibleSupplierProduct applies merchant/environment visibility before keyset
-// pagination, so hidden old imports cannot displace current or manual offers.
-func (s *Store) visibleSupplierProduct(product *sql.Selector) *sql.Predicate {
-	binding := sql.Table(supplierbinding.Table)
-	all := sql.Select(binding.C(supplierbinding.FieldID)).From(binding)
-	allowed := []*sql.Predicate{sql.ExprP("FALSE")}
-	if s.supplier != nil {
-		for _, id := range []suppliers.Connection{suppliers.NexusSandbox, suppliers.NexusProduction} {
-			if merchant := s.supplier.ConfiguredMerchant(id); merchant != "" {
-				allowed = append(allowed, sql.And(sqljson.ValueEQ(binding.C(supplierbinding.FieldData), string(id), sqljson.Path("connection")), sqljson.ValueEQ(binding.C(supplierbinding.FieldData), merchant, sqljson.Path("merchant_id"))))
-			}
-		}
-	}
-	current := sql.Select(binding.C(supplierbinding.FieldID)).From(binding).Where(sql.And(sql.Or(allowed...), sql.ColumnsEQ(binding.C(supplierbinding.FieldShopProductID), product.C(shopproduct.FieldID))))
-	return sql.Or(sql.NotIn(product.C(shopproduct.FieldCurrentRelease), all), sql.In(product.C(shopproduct.FieldCurrentRelease), current))
-}
-
-func (s *Store) visibleSupplier(ctx context.Context, row *ent.ShopProduct) (bool, error) {
-	binding, err := s.client.SupplierBinding.Get(ctx, row.CurrentRelease)
-	if ent.IsNotFound(err) {
-		return true, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	if binding.Data == nil || s.supplier == nil {
-		return false, nil
-	}
-	return s.supplier.MerchantConfigured(binding.Data.Connection, binding.Data.MerchantID), nil
-}
-
 func validDeliveryFilter(method string) bool {
 	return method == "" || method == "manual" || method == "id" || method == "account" || method == "code"
 }
@@ -257,12 +227,4 @@ func snapshot(value any) (map[string]any, error) {
 	var out map[string]any
 	err = json.Unmarshal(raw, &out)
 	return out, err
-}
-
-func (s *Store) supplierBuying(ctx context.Context, row *ent.ShopProduct) bool {
-	if s.supplier == nil {
-		return false
-	}
-	binding, err := s.client.SupplierBinding.Get(ctx, row.CurrentRelease)
-	return err == nil && binding.Data != nil && s.supplier.CanPurchase(binding.Data.Connection, binding.Data.MerchantID)
 }

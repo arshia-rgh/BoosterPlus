@@ -240,6 +240,15 @@ type SupplierImport func(*sql.Selector)
 // SupplierItem is the predicate function for supplieritem builders.
 type SupplierItem func(*sql.Selector)
 
+// SupplierNativeAttempt is the predicate function for suppliernativeattempt builders.
+type SupplierNativeAttempt func(*sql.Selector)
+
+// SupplierOfferLink is the predicate function for supplierofferlink builders.
+type SupplierOfferLink func(*sql.Selector)
+
+// SupplierOfferRevision is the predicate function for supplierofferrevision builders.
+type SupplierOfferRevision func(*sql.Selector)
+
 // SupplierPrice is the predicate function for supplierprice builders.
 type SupplierPrice func(*sql.Selector)
 
@@ -254,6 +263,18 @@ type SupplierPurchase func(*sql.Selector)
 
 // SupplierQuote is the predicate function for supplierquote builders.
 type SupplierQuote func(*sql.Selector)
+
+// SupplierReadSlot is the predicate function for supplierreadslot builders.
+type SupplierReadSlot func(*sql.Selector)
+
+// SupplierRoutingBinding is the predicate function for supplierroutingbinding builders.
+type SupplierRoutingBinding func(*sql.Selector)
+
+// SupplierRoutingPlan is the predicate function for supplierroutingplan builders.
+type SupplierRoutingPlan func(*sql.Selector)
+
+// SupplierRoutingQuote is the predicate function for supplierroutingquote builders.
+type SupplierRoutingQuote func(*sql.Selector)
 
 // SupplierSignal is the predicate function for suppliersignal builders.
 type SupplierSignal func(*sql.Selector)

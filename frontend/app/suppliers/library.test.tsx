@@ -54,7 +54,7 @@ function mount() {
           { path: "/admin/shop/suppliers", element: <SupplierLibrary /> },
           {
             path: "/admin/shop",
-            element: <h1>Manual products destination</h1>,
+            element: <h1>Shop products destination</h1>,
           },
         ],
         { initialEntries: ["/admin/shop/suppliers"] },
@@ -64,7 +64,7 @@ function mount() {
 }
 it("separates environments, private imports and manual products without a purchase action", () => {
   mount();
-  expect(screen.getByRole("link", { name: "Manual products" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Shop products" })).toHaveAttribute(
     "href",
     "/admin/shop",
   );

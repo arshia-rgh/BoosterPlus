@@ -1,7 +1,9 @@
 version: "2"
 
 run:
-  timeout: 5m
+  # A cold cache on the shared qualification host needs more time; every linter
+  # and severity remains enabled. The outer runner still bounds resources/time.
+  timeout: 20m
   tests: true
 
 linters:

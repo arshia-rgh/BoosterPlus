@@ -16,30 +16,49 @@ import "../../../app/shop/shop.css";
 const params = new URLSearchParams(location.search);
 const mode = params.get("state") ?? "balance";
 const admin = location.pathname.startsWith("/admin");
+const sourceMode = mode.startsWith("source-");
+const sourceOverrun = mode === "source-overrun";
+const sourceUnselected = mode === "source-unselected";
 document.body.dataset.portal = admin ? "admin" : "customer";
 const code =
   mode === "region"
     ? "REGION_RESTRICTED"
     : mode === "owned"
       ? "PRODUCT_ALREADY_BOUGHT"
-      : mode === "unknown"
+      : mode === "unknown" || mode === "source-unknown"
         ? "DELIVERY_UNCONFIRMED"
-        : "NOT_ENOUGH_SHOP_BALANCE";
+        : sourceMode
+          ? ""
+          : "NOT_ENOUGH_SHOP_BALANCE";
 const terminal = mode === "region" || mode === "owned";
-const unknown = mode === "unknown";
+const unknown = mode === "unknown" || mode === "source-unknown";
 const data = supplierDelivery(
-  terminal ? "failed" : unknown ? "unresolved" : "retryable",
+  sourceOverrun
+    ? "completed"
+    : sourceUnselected
+      ? "awaiting_payment"
+      : terminal
+        ? "failed"
+        : unknown
+          ? "unresolved"
+          : "retryable",
   "id",
 );
 data.order_id = "01000000-0000-4000-8000-000000000192";
 data.purchase.product.title = "86 Diamonds · Global";
-data.order_state = terminal
-  ? "on_hold"
-  : mode === "closed"
-    ? "cancelled"
-    : "in_progress";
+data.order_state = sourceOverrun
+  ? "completed"
+  : sourceUnselected
+    ? "awaiting_payment"
+    : terminal
+      ? "on_hold"
+      : mode === "closed"
+        ? "cancelled"
+        : "in_progress";
 if (data.supplier) {
-  data.supplier.delayed = !terminal && !unknown && mode !== "closed";
+  data.supplier.delayed =
+    !sourceMode && !terminal && !unknown && mode !== "closed";
+  if (sourceMode) data.supplier.testing = false;
   data.supplier.needs_review = terminal;
   data.supplier.failure_message = terminal
     ? (mode === "region"
@@ -48,18 +67,48 @@ if (data.supplier) {
       " Open Messages so support can review your options. Don’t place or pay for a replacement. Any refund will be recorded separately."
     : "";
 }
+const procurement = sourceOverrun
+  ? {
+      stage: "selected",
+      offer_id:
+        "fazercards:synthetic-86-diamonds-global-" + "reference-".repeat(8),
+      selected_at: "2026-10-28T09:00:00Z",
+      ceiling_usd: "2",
+      actual_usd: "2.234567890123456789",
+      variance_usd: "0.234567890123456789",
+    }
+  : mode === "source-unknown"
+    ? {
+        stage: "selected",
+        offer_id: "synthetic-legacy-pack-86",
+        ceiling_usd: "2",
+      }
+    : sourceUnselected
+      ? { stage: "awaiting_payment" }
+      : undefined;
 const details = {
+  procurement,
   version: 3,
   state: data.state,
-  connection: "nexus-production",
-  can_retry: !terminal && !unknown && mode !== "closed",
+  connection: sourceOverrun
+    ? "fazercards-production"
+    : sourceUnselected
+      ? ""
+      : "nexus-production",
+  can_retry: !sourceMode && !terminal && !unknown && mode !== "closed",
   retry_blocked:
     mode === "closed"
       ? "payment_or_order_hold"
       : terminal || unknown
         ? "not_confirmed_safe"
         : "",
-  disposition: terminal ? "terminal" : unknown ? "unknown" : "retry_balance",
+  disposition: terminal
+    ? "terminal"
+    : unknown
+      ? "unknown"
+      : sourceMode
+        ? ""
+        : "retry_balance",
   error_code: code,
   issue: unknown ? "create_uncertain" : "",
   next_before: 0,
@@ -77,9 +126,23 @@ const details = {
     },
   ],
 };
+if (sourceUnselected) details.attempts = [];
+if (sourceMode && !sourceUnselected) {
+  details.attempts = details.attempts.map((attempt) => ({
+    ...attempt,
+    state: sourceOverrun ? "completed" : "unresolved",
+    http_status: sourceOverrun ? 200 : 0,
+    disposition: sourceOverrun ? "complete" : "unknown",
+    has_details: false,
+  }));
+}
 declare global {
   interface Window {
-    retryReviewRequests: { path: string; body: Record<string, unknown> }[];
+    retryReviewRequests: {
+      path: string;
+      method: string;
+      body: Record<string, unknown>;
+    }[];
     finishRetryReview: () => void;
   }
 }
@@ -111,12 +174,18 @@ window.fetch = async (input, init) => {
         : input.url,
     location.href,
   );
+  if (url.origin !== location.origin)
+    throw new Error("External access is forbidden in this fixture");
   if (!url.pathname.startsWith("/api/v1/")) return originalFetch(input, init);
   const path = url.pathname,
     body = (
       typeof init?.body === "string" ? JSON.parse(init.body) : {}
     ) as Record<string, unknown>;
-  window.retryReviewRequests.push({ path, body });
+  window.retryReviewRequests.push({
+    path,
+    method: init?.method ?? "GET",
+    body,
+  });
   const send = (value: unknown, status = 200) =>
     new Response(JSON.stringify(value), {
       status,

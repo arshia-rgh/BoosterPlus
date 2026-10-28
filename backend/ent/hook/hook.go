@@ -945,6 +945,42 @@ func (f SupplierItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierItemMutation", m)
 }
 
+// The SupplierNativeAttemptFunc type is an adapter to allow the use of ordinary
+// function as SupplierNativeAttempt mutator.
+type SupplierNativeAttemptFunc func(context.Context, *ent.SupplierNativeAttemptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SupplierNativeAttemptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SupplierNativeAttemptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierNativeAttemptMutation", m)
+}
+
+// The SupplierOfferLinkFunc type is an adapter to allow the use of ordinary
+// function as SupplierOfferLink mutator.
+type SupplierOfferLinkFunc func(context.Context, *ent.SupplierOfferLinkMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SupplierOfferLinkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SupplierOfferLinkMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierOfferLinkMutation", m)
+}
+
+// The SupplierOfferRevisionFunc type is an adapter to allow the use of ordinary
+// function as SupplierOfferRevision mutator.
+type SupplierOfferRevisionFunc func(context.Context, *ent.SupplierOfferRevisionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SupplierOfferRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SupplierOfferRevisionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierOfferRevisionMutation", m)
+}
+
 // The SupplierPriceFunc type is an adapter to allow the use of ordinary
 // function as SupplierPrice mutator.
 type SupplierPriceFunc func(context.Context, *ent.SupplierPriceMutation) (ent.Value, error)
@@ -1003,6 +1039,54 @@ func (f SupplierQuoteFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierQuoteMutation", m)
+}
+
+// The SupplierReadSlotFunc type is an adapter to allow the use of ordinary
+// function as SupplierReadSlot mutator.
+type SupplierReadSlotFunc func(context.Context, *ent.SupplierReadSlotMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SupplierReadSlotFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SupplierReadSlotMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierReadSlotMutation", m)
+}
+
+// The SupplierRoutingBindingFunc type is an adapter to allow the use of ordinary
+// function as SupplierRoutingBinding mutator.
+type SupplierRoutingBindingFunc func(context.Context, *ent.SupplierRoutingBindingMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SupplierRoutingBindingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SupplierRoutingBindingMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierRoutingBindingMutation", m)
+}
+
+// The SupplierRoutingPlanFunc type is an adapter to allow the use of ordinary
+// function as SupplierRoutingPlan mutator.
+type SupplierRoutingPlanFunc func(context.Context, *ent.SupplierRoutingPlanMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SupplierRoutingPlanFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SupplierRoutingPlanMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierRoutingPlanMutation", m)
+}
+
+// The SupplierRoutingQuoteFunc type is an adapter to allow the use of ordinary
+// function as SupplierRoutingQuote mutator.
+type SupplierRoutingQuoteFunc func(context.Context, *ent.SupplierRoutingQuoteMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SupplierRoutingQuoteFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SupplierRoutingQuoteMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SupplierRoutingQuoteMutation", m)
 }
 
 // The SupplierSignalFunc type is an adapter to allow the use of ordinary

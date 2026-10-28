@@ -20,6 +20,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricerun"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierquote"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
@@ -106,7 +107,7 @@ func (s *Store) ScheduleSupplierPrices(ctx context.Context) error {
 			return err
 		}
 	}
-	return nil
+	return s.scheduleRoutingPrices(ctx, window)
 }
 
 // RunPriceSchedule keeps the cadence durable across restarts: a missed window
@@ -382,6 +383,14 @@ func activeAutomaticReview(connection, merchant string) func(*sql.Selector) {
 			sqljson.ValueEQ(binding.C(supplierbinding.FieldData), merchant, sqljson.Path("merchant_id")),
 			sqljson.ValueEQ(binding.C(supplierbinding.FieldData), "", sqljson.Path("override_minor")),
 		))
-		review.Where(sql.In(review.C(supplierpricereview.FieldID), live))
+		shared := sql.Table(supplierroutingbinding.Table).As("automatic_shared")
+		sharedLive := sql.Select(product.C(shopproduct.FieldID)).From(product).Join(shared).On(shared.C(supplierroutingbinding.FieldShopProductID), product.C(shopproduct.FieldID)).Where(sql.And(
+			sql.In(product.C(shopproduct.FieldState), "published", "paused"),
+			sql.EQ(review.C(supplierpricereview.FieldConnectionID), routingPriceConnection),
+			sql.ColumnsEQ(product.C(shopproduct.FieldCurrentRelease), review.C(supplierpricereview.FieldReleaseID)),
+			sql.ColumnsEQ(shared.C(supplierroutingbinding.FieldID), product.C(shopproduct.FieldCurrentRelease)),
+			sql.ColumnsEQ(shared.C(supplierroutingbinding.FieldReleaseID), shared.C(supplierroutingbinding.FieldID)),
+		))
+		review.Where(sql.Or(sql.In(review.C(supplierpricereview.FieldID), live), sql.In(review.C(supplierpricereview.FieldID), sharedLive)))
 	}
 }

@@ -170,6 +170,12 @@ type Tx struct {
 	SupplierImport *SupplierImportClient
 	// SupplierItem is the client for interacting with the SupplierItem builders.
 	SupplierItem *SupplierItemClient
+	// SupplierNativeAttempt is the client for interacting with the SupplierNativeAttempt builders.
+	SupplierNativeAttempt *SupplierNativeAttemptClient
+	// SupplierOfferLink is the client for interacting with the SupplierOfferLink builders.
+	SupplierOfferLink *SupplierOfferLinkClient
+	// SupplierOfferRevision is the client for interacting with the SupplierOfferRevision builders.
+	SupplierOfferRevision *SupplierOfferRevisionClient
 	// SupplierPrice is the client for interacting with the SupplierPrice builders.
 	SupplierPrice *SupplierPriceClient
 	// SupplierPriceReview is the client for interacting with the SupplierPriceReview builders.
@@ -180,6 +186,14 @@ type Tx struct {
 	SupplierPurchase *SupplierPurchaseClient
 	// SupplierQuote is the client for interacting with the SupplierQuote builders.
 	SupplierQuote *SupplierQuoteClient
+	// SupplierReadSlot is the client for interacting with the SupplierReadSlot builders.
+	SupplierReadSlot *SupplierReadSlotClient
+	// SupplierRoutingBinding is the client for interacting with the SupplierRoutingBinding builders.
+	SupplierRoutingBinding *SupplierRoutingBindingClient
+	// SupplierRoutingPlan is the client for interacting with the SupplierRoutingPlan builders.
+	SupplierRoutingPlan *SupplierRoutingPlanClient
+	// SupplierRoutingQuote is the client for interacting with the SupplierRoutingQuote builders.
+	SupplierRoutingQuote *SupplierRoutingQuoteClient
 	// SupplierSignal is the client for interacting with the SupplierSignal builders.
 	SupplierSignal *SupplierSignalClient
 	// TransferAttempt is the client for interacting with the TransferAttempt builders.
@@ -403,11 +417,18 @@ func (tx *Tx) init() {
 	tx.SupplierConnection = NewSupplierConnectionClient(tx.config)
 	tx.SupplierImport = NewSupplierImportClient(tx.config)
 	tx.SupplierItem = NewSupplierItemClient(tx.config)
+	tx.SupplierNativeAttempt = NewSupplierNativeAttemptClient(tx.config)
+	tx.SupplierOfferLink = NewSupplierOfferLinkClient(tx.config)
+	tx.SupplierOfferRevision = NewSupplierOfferRevisionClient(tx.config)
 	tx.SupplierPrice = NewSupplierPriceClient(tx.config)
 	tx.SupplierPriceReview = NewSupplierPriceReviewClient(tx.config)
 	tx.SupplierPriceRun = NewSupplierPriceRunClient(tx.config)
 	tx.SupplierPurchase = NewSupplierPurchaseClient(tx.config)
 	tx.SupplierQuote = NewSupplierQuoteClient(tx.config)
+	tx.SupplierReadSlot = NewSupplierReadSlotClient(tx.config)
+	tx.SupplierRoutingBinding = NewSupplierRoutingBindingClient(tx.config)
+	tx.SupplierRoutingPlan = NewSupplierRoutingPlanClient(tx.config)
+	tx.SupplierRoutingQuote = NewSupplierRoutingQuoteClient(tx.config)
 	tx.SupplierSignal = NewSupplierSignalClient(tx.config)
 	tx.TransferAttempt = NewTransferAttemptClient(tx.config)
 	tx.TransferEvent = NewTransferEventClient(tx.config)

@@ -35,6 +35,18 @@ function mount(overrides: Partial<Connection> = {}, role = "owner") {
   );
   return { connection, changed };
 }
+it("keeps FazerCards trial catalog read-only without Nexus funding instructions", () => {
+  mount({ id: "fazercards-production" });
+  expect(screen.getByText("Live purchasing disabled")).toBeVisible();
+  expect(
+    screen.getByText(/Trial access uses the live environment/),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: /Enable/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText(/Fund Nexus/)).not.toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
+});
 it("lets the owner enable live purchases with an explicit funding notice and exact revision", async () => {
   vi.mocked(post).mockResolvedValue({});
   const { changed } = mount();

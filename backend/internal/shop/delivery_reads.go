@@ -104,6 +104,10 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 		out.Purchase.Product.AssetSource = ""
 	}
 	if purchase.Product.Supplier != nil {
+		projected, handled, routingErr := s.routingDeliveryView(ctx, tx, row, out, admin)
+		if routingErr != nil || handled {
+			return projected, routingErr
+		}
 		delivery, e := tx.SupplierPurchase.Query().Where(supplierpurchase.OrderIDEQ(row.ID), supplierpurchase.UserIDEQ(row.UserID), supplierpurchase.ContractIDEQ(row.CurrentContract)).Only(ctx)
 		if e != nil {
 			return DeliveryView{}, e

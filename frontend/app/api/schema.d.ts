@@ -6418,6 +6418,75 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/shop/products/{id}/routing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Private reviewed supplier routing; never publishes or enables purchasing */
+    get: operations["getPrivateRoutingCatalog"];
+    put?: never;
+    /** Private reviewed supplier routing; never publishes or enables purchasing */
+    post: operations["savePrivateRoutingCatalog"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/shop/products/{id}/routing/source": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Private reviewed supplier routing; never publishes or enables purchasing */
+    get: operations["getPrivateRoutingSource"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/shop/products/{id}/routing/adopt": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Private reviewed supplier routing; never publishes or enables purchasing */
+    post: operations["adoptPrivateRoutingRequirements"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/webhooks/suppliers/fazercards-production": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify a FazerCards notification and schedule read-only reconciliation */
+    post: operations["fazerCardsStatusSignal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10316,6 +10385,7 @@ export interface components {
       issue: string;
       attempts: components["schemas"]["SupplierAttemptView"][];
       next_before: number;
+      procurement?: components["schemas"]["SupplierProcurementView"];
     };
     SupplierRetryInput: {
       version: number;
@@ -10366,6 +10436,131 @@ export interface components {
       last_action: string;
       /** Format: date-time */
       last_action_at: string | null;
+    };
+    RoutingPrivateField: {
+      id: string;
+      label: string;
+      kind: string;
+      required: boolean;
+      secret: boolean;
+      transient: boolean;
+      min?: string | null;
+      max?: string | null;
+      step?: string | null;
+      options?:
+        | {
+            id: string;
+            label: string;
+          }[]
+        | null;
+      pattern?: string;
+    };
+    RoutingIdentity: {
+      game_id: string;
+      edition: string;
+      benefit: string;
+      units: string;
+      region: string;
+      /** @enum {string} */
+      delivery: "id" | "code" | "account";
+      conditions: string[] | null;
+    };
+    RoutingInputMapping: {
+      field_id: string;
+      provider_field_id: string;
+    };
+    RoutingSourceReference: {
+      /** @enum {string} */
+      connection:
+        "nexus-production" | "nexus-sandbox" | "fazercards-production";
+      connection_version: number;
+      import_id: string;
+      product_id: string;
+      offer_id: string;
+      link_id: string;
+      link_version: number;
+      preference: number;
+      reviewed_fields: components["schemas"]["RoutingPrivateField"][] | null;
+      inputs: components["schemas"]["RoutingInputMapping"][] | null;
+    };
+    RoutingPrivateOffer: {
+      id: string;
+      name: string;
+      cost: string;
+      available: boolean;
+      suggested_delivery: string;
+      fields: components["schemas"]["RoutingPrivateField"][] | null;
+      quantity: {
+        kind: string;
+        min: string;
+        max: string;
+        step: string;
+      };
+      instruction: string;
+      code_request: boolean;
+      google_prompt: boolean;
+      game_exit: boolean;
+      review_issues: string[] | null;
+    };
+    RoutingSourceView: {
+      reference: components["schemas"]["RoutingSourceReference"];
+      name: string;
+      game: string;
+      platform: string;
+      description: string;
+      region: {
+        global: boolean;
+        regions: string[] | null;
+        countries: string[] | null;
+        excluded_countries: string[] | null;
+        policy_kind: string;
+        policy_countries: string[] | null;
+      };
+      offer: components["schemas"]["RoutingPrivateOffer"];
+      issues: string[] | null;
+      changed: boolean;
+      blocked: boolean;
+    };
+    RoutingPricing: {
+      markup_bps: number;
+      override_minor: string;
+    };
+    RoutingCatalogView: {
+      product_id: string;
+      version: number;
+      game_id: string;
+      title: string;
+      /** @enum {string} */
+      mode: "manual" | "legacy" | "shared";
+      saved: boolean;
+      identity: components["schemas"]["RoutingIdentity"] | null;
+      fields: components["schemas"]["RoutingPrivateField"][] | null;
+      sources: components["schemas"]["RoutingSourceView"][];
+      pricing: components["schemas"]["RoutingPricing"];
+      catalog_quantity: string;
+      catalog_amount_minor: string;
+      catalog_highest_cost: string;
+      issues: string[] | null;
+    };
+    RoutingDraftInput: {
+      version: number;
+      identity: components["schemas"]["RoutingIdentity"];
+      fields: components["schemas"]["RoutingPrivateField"][];
+      sources: components["schemas"]["RoutingSourceReference"][];
+      pricing?: components["schemas"]["RoutingPricing"];
+    };
+    RoutingAdoption: {
+      version: number;
+      binding_id: string;
+    };
+    SupplierProcurementView: {
+      stage: string;
+      offer_id?: string;
+      /** Format: date-time */
+      selected_at?: string;
+      ceiling_usd?: string;
+      actual_usd?: string;
+      variance_usd?: string;
     };
   };
   responses: never;
@@ -28410,6 +28605,214 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["SupplierProblem"];
         };
+      };
+    };
+  };
+  getPrivateRoutingCatalog: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded product projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoutingCatalogView"];
+        };
+      };
+      /** @description Authorization, validation, concurrency or unavailable rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  savePrivateRoutingCatalog: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoutingDraftInput"];
+      };
+    };
+    responses: {
+      /** @description Bounded product projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoutingCatalogView"];
+        };
+      };
+      /** @description Authorization, validation, concurrency or unavailable rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  getPrivateRoutingSource: {
+    parameters: {
+      query: {
+        connection: string;
+        product: string;
+        offer: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded product projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoutingSourceView"];
+        };
+      };
+      /** @description Authorization, validation, concurrency or unavailable rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  adoptPrivateRoutingRequirements: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoutingAdoption"];
+      };
+    };
+    responses: {
+      /** @description Bounded product projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProductDraft"];
+        };
+      };
+      /** @description Authorization, validation, concurrency or unavailable rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopProblem"];
+        };
+      };
+    };
+  };
+  fazerCardsStatusSignal: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Webhook-Signature": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description Accepted, duplicate or unrelated authenticated event */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid signature */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Connection or webhook secret not configured */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Body exceeds 256 KiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unsupported content type or encoding */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Malformed authenticated event */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Temporary processing failure */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

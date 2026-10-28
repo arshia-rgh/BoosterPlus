@@ -6,6 +6,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierbinding"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingbinding"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
@@ -66,7 +67,7 @@ func SupplierFloor(ctx context.Context, client *ent.Client, releaseID string) (F
 	return floors[releaseID], nil
 }
 
-// SupplierFloors reads the floors of many releases with one query; releases
+// SupplierFloors reads the floors of many releases with bounded queries; releases
 // absent from the result are manual products without a floor.
 func SupplierFloors(ctx context.Context, client *ent.Client, releaseIDs []string) (map[string]Floor, error) {
 	floors := make(map[string]Floor, len(releaseIDs))
@@ -79,6 +80,17 @@ func SupplierFloors(ctx context.Context, client *ent.Client, releaseIDs []string
 	}
 	for _, binding := range bindings {
 		floors[binding.ID] = bindingFloor(binding)
+	}
+	shared, err := client.SupplierRoutingBinding.Query().Where(supplierroutingbinding.IDIn(releaseIDs...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, binding := range shared {
+		if floors[binding.ID].Supplier {
+			floors[binding.ID] = Floor{Supplier: true, Unreadable: true}
+		} else {
+			floors[binding.ID] = RoutingSupplierFloor(binding)
+		}
 	}
 	return floors, nil
 }

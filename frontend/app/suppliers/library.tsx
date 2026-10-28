@@ -92,7 +92,7 @@ function LibrarySession({ accessLost }: { accessLost: () => void }) {
     <div className="supplier-library">
       <div className="supplier-actions">
         <Link className="button secondary" to="/admin/shop">
-          Manual products
+          Shop products
         </Link>
         <Link className="button secondary" to="/admin/shop/orders">
           Delivery queue

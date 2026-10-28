@@ -20,7 +20,11 @@ func (s *Store) Register(mux *http.ServeMux) {
 		"POST /api/v1/admin/shop/price-sync":        s.startPriceSyncHTTP,
 		"GET /api/v1/admin/shop/price-sync":         s.priceSyncHTTP, "POST /api/v1/admin/shop/price-sync/{id}/acknowledge": s.acknowledgePriceHTTP,
 		"GET /api/v1/admin/shop/products/{id}": s.draftHTTP, "POST /api/v1/admin/shop/products/{id}/draft": s.saveHTTP,
-		"GET /api/v1/admin/shop/products/{id}/preview": s.previewHTTP, "GET /api/v1/admin/shop/products/{id}/releases": s.releasesHTTP,
+		"GET /api/v1/admin/shop/products/{id}/routing":        s.routingCatalogHTTP,
+		"GET /api/v1/admin/shop/products/{id}/routing/source": s.routingSourceHTTP,
+		"POST /api/v1/admin/shop/products/{id}/routing":       s.routingSaveHTTP,
+		"POST /api/v1/admin/shop/products/{id}/routing/adopt": s.routingAdoptHTTP,
+		"GET /api/v1/admin/shop/products/{id}/preview":        s.previewHTTP, "GET /api/v1/admin/shop/products/{id}/releases": s.releasesHTTP,
 		"POST /api/v1/admin/shop/products/{id}/stock": s.stockHTTP, "POST /api/v1/admin/shop/products/{id}/{action}": s.changeHTTP,
 	}
 	for pattern, endpoint := range routes {

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/database"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/privacyjournal"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
@@ -25,6 +26,7 @@ type Config struct {
 	Crypto         Crypto
 	PrivacyJournal *privacyjournal.Journal
 	Suppliers      []suppliers.Config
+	FazerCatalog   *fazercards.Config
 	PriceSync      time.Duration
 }
 
@@ -75,6 +77,11 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, supplierErr
 	}
 	cfg.Suppliers = connections
+	fazer, fazerErr := FazerCatalog(getenv, cfg.Environment)
+	if fazerErr != nil {
+		return Config{}, fazerErr
+	}
+	cfg.FazerCatalog = fazer
 	interval, intervalErr := SupplierPriceSync(getenv)
 	if intervalErr != nil {
 		return Config{}, intervalErr

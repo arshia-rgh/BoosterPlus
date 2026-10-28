@@ -1,0 +1,280 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { createServer, type ViteDevServer } from "vite";
+import { fileURLToPath } from "node:url";
+let server: ViteDevServer, origin: string;
+test.beforeAll(async () => {
+  server = await createServer({
+    configFile: false,
+    envDir: false,
+    root: fileURLToPath(
+      new URL("../fixtures/supplier-routing", import.meta.url),
+    ),
+    publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../.cache/supplier-routing-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
+    server: {
+      host: "127.0.0.1",
+      port: 0,
+      fs: { allow: [fileURLToPath(new URL("../../../", import.meta.url))] },
+    },
+    logLevel: "error",
+  });
+  await server.listen();
+  const address = server.httpServer?.address();
+  if (!address || typeof address === "string")
+    throw new Error("Missing isolated preview address");
+  origin = `http://127.0.0.1:${String(address.port)}`;
+});
+test.afterAll(async () => {
+  await server.close();
+});
+const workspace = (page: Page) =>
+  page.getByRole("region", { name: "Private supplier offers" });
+async function open(page: Page, stage = "ready") {
+  await page.goto(
+    `${origin}/admin/shop/product-86?section=routing&stage=${stage}`,
+  );
+  await expect(
+    workspace(page).getByRole("button", { name: "Review source" }).first(),
+  ).toBeVisible();
+}
+async function review(page: Page, index: number) {
+  const area = workspace(page);
+  await area.getByRole("button", { name: "Review source" }).nth(index).click();
+  await area.getByLabel("PLAYORA product").selectOption("product-86");
+  await area.getByRole("button", { name: "Continue", exact: true }).click();
+  for (const checkbox of await area
+    .getByRole("checkbox", { name: /^Confirm / })
+    .all())
+    await checkbox.check();
+  await area
+    .getByLabel(index === 0 ? /^Player ID/ : /^Player number/)
+    .selectOption("player_id");
+  await area.getByRole("button", { name: "Continue", exact: true }).click();
+  await area.getByRole("checkbox", { name: /I reviewed this offer/ }).check();
+  await area
+    .getByRole("button", { name: "Confirm source in this draft" })
+    .click();
+}
+for (const width of [320, 390, 768, 1440])
+  test(`private sourcing stays readable at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await open(page, "long");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await workspace(page)
+      .getByRole("button", { name: "Review source" })
+      .first()
+      .click();
+    await workspace(page)
+      .getByLabel("PLAYORA product")
+      .selectOption("product-86");
+    await workspace(page)
+      .getByRole("button", { name: "Continue", exact: true })
+      .click();
+    await expect(workspace(page).getByLabel(/^Player ID/)).toHaveValue("");
+    await expect(
+      workspace(page).getByRole("checkbox", {
+        name: "Confirm guaranteed amount",
+      }),
+    ).not.toBeChecked();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: info.outputPath(`source-comparison-${String(width)}.png`),
+      fullPage: true,
+    });
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include(".routing-workspace")
+          .withTags(["wcag2a", "wcag2aa"])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+  });
+test("every source is confirmed before one private save; existing publication is untouched", async ({
+  page,
+}, info) => {
+  await open(page);
+  await review(page, 0);
+  await expect(
+    workspace(page).getByRole("button", { name: "Save private source links" }),
+  ).toBeDisabled();
+  await review(page, 1);
+  await workspace(page)
+    .getByRole("button", { name: "Save private source links" })
+    .click();
+  await expect(
+    workspace(page).getByText(
+      "Private source review saved. The published product has not changed.",
+    ),
+  ).toBeVisible();
+  await expect(
+    workspace(page).getByRole("button", { name: /^Publish|enable purchases/i }),
+  ).toHaveCount(0);
+  await expect(
+    workspace(page).getByText("Saved review", { exact: true }),
+  ).toHaveCount(2);
+  await expect(
+    workspace(page).getByText("Needs review", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace(page).getByText(
+      "Catalog access only — live purchasing is disabled.",
+    ),
+  ).toBeVisible();
+  const writes = await page.evaluate(() =>
+    window.routingRequests.filter((request) => request.method === "POST"),
+  );
+  expect(writes.map((request) => request.path)).toEqual([
+    "/api/v1/admin/shop/products/product-86/routing",
+  ]);
+  await page.screenshot({
+    path: info.outputPath("private-saved.png"),
+    fullPage: true,
+  });
+});
+for (const width of [390, 1440])
+  test(`private price review stays readable at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await open(page);
+    const area = workspace(page);
+    await area.getByRole("button", { name: "Review source" }).first().click();
+    await area.getByLabel("PLAYORA product").selectOption("product-86");
+    await area.getByRole("button", { name: "Continue", exact: true }).click();
+    for (const checkbox of await area
+      .getByRole("checkbox", { name: /^Confirm / })
+      .all())
+      await checkbox.check();
+    await area.getByLabel(/^Player ID/).selectOption("player_id");
+    await area.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(area.getByLabel("Markup (%)")).toHaveValue("15");
+    await page.screenshot({
+      path: info.outputPath(`price-markup-${String(width)}.png`),
+      fullPage: true,
+    });
+    await area.getByLabel("Price rule", { exact: true }).selectOption("fixed");
+    await area.getByLabel("Unit price (USD)").fill("5.00");
+    const acknowledgement = area.getByRole("checkbox", {
+      name: /I reviewed this offer/,
+    });
+    await expect(acknowledgement).not.toBeChecked();
+    await expect(
+      area.getByRole("button", { name: "Confirm source in this draft" }),
+    ).toBeEnabled();
+    await area
+      .getByRole("button", { name: "Confirm source in this draft" })
+      .click();
+    await expect(area.getByRole("alert")).toHaveText(
+      "Confirm this private review before saving.",
+    );
+    await expect(area.getByRole("alert")).toBeFocused();
+    expect(
+      await page.evaluate(
+        () =>
+          window.routingRequests.filter((request) => request.method === "POST")
+            .length,
+      ),
+    ).toBe(0);
+    await acknowledgement.check();
+    await expect(area.getByRole("alert")).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: info.outputPath(`price-fixed-${String(width)}.png`),
+      fullPage: true,
+    });
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include(".routing-workspace")
+          .withTags(["wcag2a", "wcag2aa"])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+  });
+test("stale imported evidence blocks adoption and validation errors preserve the source review", async ({
+  page,
+}, info) => {
+  await open(page, "stale");
+  await expect(
+    workspace(page).getByText("Import changed · review required"),
+  ).toBeVisible();
+  await workspace(page)
+    .getByRole("checkbox", {
+      name: "Apply these reviewed requirements and price to the private draft",
+    })
+    .check();
+  await expect(
+    workspace(page).getByRole("button", {
+      name: "Apply to private product draft",
+    }),
+  ).toBeDisabled();
+  await open(page, "save-error");
+  await review(page, 0);
+  await review(page, 1);
+  await workspace(page)
+    .getByRole("button", { name: "Save private source links" })
+    .click();
+  await expect(
+    workspace(page).getByText(
+      "Review the current source fields before saving.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(workspace(page).locator(".routing-review-error")).toBeFocused();
+  await expect(workspace(page).getByText("Reviewed in this tab")).toHaveCount(
+    2,
+  );
+  await page.screenshot({
+    path: info.outputPath("private-error.png"),
+    fullPage: true,
+  });
+});
+test("a conflicting save offers reload without silently resending or discarding the review", async ({
+  page,
+}) => {
+  await open(page, "conflict");
+  await review(page, 0);
+  await review(page, 1);
+  await workspace(page)
+    .getByRole("button", { name: "Save private source links" })
+    .click();
+  await expect(
+    workspace(page).getByText(
+      "The product or import changed. Reload and review the current sources before saving again.",
+    ),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        window.routingRequests.filter((request) => request.method === "POST")
+          .length,
+    ),
+  ).toBe(1);
+  await workspace(page)
+    .getByRole("button", { name: "Reload current source review" })
+    .click();
+  await expect(
+    workspace(page).getByRole("button", { name: "Save private source links" }),
+  ).toBeDisabled();
+});

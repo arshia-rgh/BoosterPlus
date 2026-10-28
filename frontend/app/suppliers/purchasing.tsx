@@ -25,6 +25,16 @@ export function PurchasingControl({
   const environment = connection.testing ? "Sandbox" : "live";
   const supported =
     connection.id === "nexus-sandbox" || connection.id === "nexus-production";
+  if (connection.id === "fazercards-production")
+    return (
+      <div>
+        <strong>Live purchasing disabled</strong>
+        <p className="quiet">
+          Catalog access only. You can review and link offers; delivery is not
+          enabled. Trial access uses the live environment.
+        </p>
+      </div>
+    );
   return (
     <div>
       <strong>

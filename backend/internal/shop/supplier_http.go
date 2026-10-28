@@ -53,7 +53,7 @@ func (s *Store) registerSupplierCheckout(mux *http.ServeMux) {
 		if err := read(r, &input); err != nil {
 			return err
 		}
-		out, err := s.QuoteSupplier(r.Context(), p, r.PathValue("slug"), r.PathValue("id"), input.ReleaseID, input.Quantity)
+		out, err := s.QuoteCheckout(r.Context(), p, r.PathValue("slug"), r.PathValue("id"), input.ReleaseID, input.Quantity)
 		if err != nil {
 			return err
 		}
@@ -66,7 +66,7 @@ func (s *Store) registerSupplierCheckout(mux *http.ServeMux) {
 			return err
 		}
 		defer clear(input.Recipient)
-		out, err := s.ReserveSupplier(r.Context(), p, r.PathValue("slug"), r.PathValue("id"), input)
+		out, err := s.ReserveCheckout(r.Context(), p, r.PathValue("slug"), r.PathValue("id"), input)
 		if err != nil {
 			return err
 		}

@@ -59,6 +59,9 @@ func (s *Purchaser) Dispatch(ctx context.Context, id string) error {
 	if !claimed {
 		return nil
 	}
+	if row.ConnectionID == string(suppliers.FazerProduction) {
+		return s.dispatchFazer(ctx, row, lease)
+	}
 	provider := s.providers[suppliers.Connection(row.ConnectionID)]
 	if row.Product == nil {
 		return s.beforeSendFailure(ctx, row.ID, lease, "binding_invalid")
@@ -202,5 +205,5 @@ func (s *Purchaser) Maintain(ctx context.Context) error {
 			result = errors.Join(result, e)
 		}
 	}
-	return errors.Join(result, s.WakePaid(ctx))
+	return errors.Join(result, s.WakePaid(ctx), s.WakeRouting(ctx))
 }

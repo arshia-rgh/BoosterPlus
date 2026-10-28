@@ -21,7 +21,7 @@ func (SupplierAttempt) Fields() []ent.Field {
 		field.Int("number").Positive().Immutable(),
 		field.String("actor_id").MaxLen(36).Default("").Immutable(),
 		field.String("state").MaxLen(32).Default("prepared"),
-		field.String("provider_id").MaxLen(32).Optional().Nillable(),
+		field.String("provider_id").MaxLen(80).Optional().Nillable(),
 		field.String("error_code").MaxLen(120).Default(""),
 		field.Int("http_status").Default(0),
 		field.String("error_secret_id").MaxLen(36).Default("").Sensitive(),

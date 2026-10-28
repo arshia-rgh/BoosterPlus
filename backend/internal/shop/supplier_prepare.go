@@ -8,6 +8,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplieritem"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierofferlink"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierprice"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
@@ -56,6 +57,15 @@ func (s *Store) PrepareSupplier(ctx context.Context, p *identity.Principal, inpu
 		if item.Data == nil || price.Version != input.PriceVersion || price.GameID == "" || strings.TrimSpace(price.Region) == "" {
 			return ErrConflict
 		}
+		// Reviewed shared-source ownership also fences the legacy preparation
+		// path. A source claimed privately by A cannot create a second product B.
+		link, linkErr := tx.SupplierOfferLink.Query().Where(supplierofferlink.ConnectionIDEQ(conn.ID), supplierofferlink.MerchantIDEQ(conn.MerchantID), supplierofferlink.ProductIDEQ(input.ProductID), supplierofferlink.OfferIDEQ(input.OfferID)).Only(ctx)
+		if linkErr != nil && !ent.IsNotFound(linkErr) {
+			return linkErr
+		}
+		if link != nil && (price.ShopProductID == nil || *price.ShopProductID != link.ShopProductID) {
+			return ErrConflict
+		}
 		game, e := tx.Game.Get(ctx, price.GameID)
 		if e != nil {
 			return e
@@ -90,7 +100,7 @@ func (s *Store) PrepareSupplier(ctx context.Context, p *identity.Principal, inpu
 			if e != nil {
 				return e
 			}
-			if row.Version != input.ShopVersion || row.GameID != game.ID || row.State == "archived" {
+			if row.Version != input.ShopVersion || row.GameID != game.ID || row.State == "archived" || row.SourcingMode != "legacy" {
 				return ErrConflict
 			}
 			value, e = definition(row.Draft)
@@ -118,7 +128,7 @@ func (s *Store) PrepareSupplier(ctx context.Context, p *identity.Principal, inpu
 		now := s.now()
 		if row == nil {
 			id := uuid.NewString()
-			row, e = tx.ShopProduct.Create().SetID(id).SetGameID(game.ID).SetGameName(game.Name).SetSlug(id).SetTitle(value.Title).SetDraft(data).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+			row, e = tx.ShopProduct.Create().SetID(id).SetGameID(game.ID).SetGameName(game.Name).SetSlug(id).SetTitle(value.Title).SetDraft(data).SetSourcingMode("legacy").SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 			if e != nil {
 				return e
 			}

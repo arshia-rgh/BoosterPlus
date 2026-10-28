@@ -113,6 +113,7 @@ const (
 	PurposeSupplierInput    Purpose = "supplier_input"
 	PurposeSupplierDelivery Purpose = "supplier_delivery"
 	PurposeSupplierError    Purpose = "supplier_error"
+	PurposeSupplierRequest  Purpose = "supplier_request"
 )
 
 func (pu Purpose) String() string {
@@ -122,7 +123,7 @@ func (pu Purpose) String() string {
 // PurposeValidator is a validator for the "purpose" field enum values. It is called by the builders before save.
 func PurposeValidator(pu Purpose) error {
 	switch pu {
-	case PurposeGameAccess, PurposeAccountTransfer, PurposeChatForm, PurposeSupplierInput, PurposeSupplierDelivery, PurposeSupplierError:
+	case PurposeGameAccess, PurposeAccountTransfer, PurposeChatForm, PurposeSupplierInput, PurposeSupplierDelivery, PurposeSupplierError, PurposeSupplierRequest:
 		return nil
 	default:
 		return fmt.Errorf("secretbundle: invalid enum value for purpose field: %q", pu)

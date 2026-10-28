@@ -158,7 +158,13 @@ app.use("/api", (req, res) => {
     return res.status(503).json({ code: "unavailable" });
   const nexusCallback =
     /^\/v1\/webhooks\/suppliers\/nexus-(sandbox|production)$/.test(req.path);
-  if (nexusCallback) {
+  const fazerCallback =
+    req.path === "/v1/webhooks/suppliers/fazercards-production";
+  const supplierCallback = nexusCallback || fazerCallback;
+  const supplierSignatureHeader = fazerCallback
+    ? "x-webhook-signature"
+    : "sign";
+  if (supplierCallback) {
     if (
       ["admin", "booster"].includes(application) ||
       (origins && req.headers["x-playora-frontend-portal"] !== "customer")
@@ -168,7 +174,8 @@ app.use("/api", (req, res) => {
       return res.status(405).set("Allow", "POST").end();
     // Do not merge duplicate signatures into one apparently valid credential.
     const signatures = req.rawHeaders.filter(
-      (value, index) => index % 2 === 0 && value.toLowerCase() === "sign",
+      (value, index) =>
+        index % 2 === 0 && value.toLowerCase() === supplierSignatureHeader,
     );
     if (signatures.length !== 1)
       return res.status(403).json({ code: "forbidden" });
@@ -176,8 +183,8 @@ app.use("/api", (req, res) => {
       return res.status(413).end();
   }
   const headers = {};
-  const forwardedHeaders = nexusCallback
-    ? ["accept", "content-type", "content-encoding", "sign"]
+  const forwardedHeaders = supplierCallback
+    ? ["accept", "content-type", "content-encoding", supplierSignatureHeader]
     : [
         "accept",
         "content-type",
@@ -253,7 +260,7 @@ app.use("/api", (req, res) => {
             req.path.startsWith("/v1/admin/media")
           ? 16384
           : req.path === "/v1/admin/finance/policy" ||
-              nexusCallback ||
+              supplierCallback ||
               req.path === "/v1/webhooks/payments/nowpayments" ||
               req.path.startsWith("/v1/conversations") ||
               req.path.startsWith("/v1/admin/conversations") ||

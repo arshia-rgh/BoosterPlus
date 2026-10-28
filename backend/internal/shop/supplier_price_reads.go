@@ -155,7 +155,7 @@ func (s *Store) PriceSync(ctx context.Context, p *identity.Principal) (out Price
 	}
 	err = s.auth.StaffTransaction(ctx, p, false, func(tx *ent.Tx, _ *identity.Principal) error {
 		if connection != "" {
-			run, e := tx.SupplierPriceRun.Query().Where(supplierpricerun.ConnectionIDEQ(string(connection))).Order(ent.Desc(supplierpricerun.FieldWindowStart)).First(ctx)
+			run, e := tx.SupplierPriceRun.Query().Where(supplierpricerun.ConnectionIDIn(string(connection), routingPriceConnection)).Order(ent.Desc(supplierpricerun.FieldWindowStart)).First(ctx)
 			if e != nil && !ent.IsNotFound(e) {
 				return e
 			}
@@ -172,7 +172,7 @@ func (s *Store) PriceSync(ctx context.Context, p *identity.Principal) (out Price
 		if due != nil && (out.NextCheckAt == nil || due.NextCheckAt.Before(*out.NextCheckAt)) {
 			out.NextCheckAt = due.NextCheckAt
 		}
-		successful, e := tx.SupplierPriceRun.Query().Where(supplierpricerun.ConnectionIDEQ(string(connection)), supplierpricerun.StateEQ("complete"), supplierpricerun.FailedEQ(0)).Order(ent.Desc(supplierpricerun.FieldWindowStart)).First(ctx)
+		successful, e := tx.SupplierPriceRun.Query().Where(supplierpricerun.ConnectionIDIn(string(connection), routingPriceConnection), supplierpricerun.StateEQ("complete"), supplierpricerun.FailedEQ(0)).Order(ent.Desc(supplierpricerun.FieldWindowStart)).First(ctx)
 		if e != nil && !ent.IsNotFound(e) {
 			return e
 		}
@@ -287,6 +287,9 @@ func (s *Store) StartPriceSync(ctx context.Context, p *identity.Principal) error
 	return s.auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
 		input := priceJob{Connection: connection, Window: s.now().UTC().Truncate(time.Minute).Add(2 * time.Second).Unix()}
 		if err := enqueuePrice(ctx, tx, input); err != nil {
+			return err
+		}
+		if err := enqueueRoutingPrice(ctx, tx, routingPriceJob{Window: input.Window}); err != nil {
 			return err
 		}
 		_, err := tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID(current.User.ID).SetActorReference(current.User.ID).SetAction("shop_supplier_sync_requested").SetTargetID(string(connection)).SetMetadata(map[string]string{"job": priceKey(input)}).SetCreatedAt(s.now()).Save(ctx)

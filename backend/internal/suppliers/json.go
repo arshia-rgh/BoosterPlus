@@ -9,6 +9,10 @@ import (
 	"unicode/utf8"
 )
 
+// DecodeEvidenceJSON applies the shared supplier evidence rules, including
+// duplicate-key, nesting, UTF-8 and trailing-value rejection, to another adapter.
+func DecodeEvidenceJSON(raw []byte, destination any) error { return decode(raw, destination) }
+
 // decode rejects duplicate keys and trailing values rather than allowing
 // security-significant fields to have different interpretations across parsers.
 func decode(raw []byte, destination any) error {
