@@ -1,0 +1,916 @@
+import "../../tests/dialog";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { APIError, get, post } from "../identity/api";
+import { emptyConfiguration, emptyField, type Release } from "../catalog/model";
+import type { MediaSlotProps } from "../media/slot";
+import type { SlotMedia } from "../media/video-model";
+import {
+  SellAccountDialog,
+  draftStep,
+  type SellAccountDialogProps,
+} from "./sell-dialog";
+import { resumeKey } from "../media/video-upload";
+import { forgetGrants } from "./sell-media";
+import type { Submission } from "./model";
+
+vi.mock("../identity/api", async (original) => ({
+  ...(await original<typeof import("../identity/api")>()),
+  get: vi.fn(),
+  post: vi.fn(),
+}));
+vi.mock("../media/download", async (original) => ({
+  ...(await original<typeof import("../media/download")>()),
+  imageGrant: vi.fn(() => Promise.resolve("/api/v1/media/x/content?s=1")),
+}));
+/* The real slot is covered in media/slot.test.tsx; this stand-in drives the
+   dialog through the slot contract (bind, activity, error, input id). */
+vi.mock("../media/slot", async (original) => {
+  const actual = await original<typeof import("../media/slot")>();
+  function StubSlot(props: MediaSlotProps) {
+    return (
+      <article aria-label={props.title}>
+        <input
+          id={props.inputId}
+          aria-label={`${props.title} file`}
+          aria-invalid={props.error ? true : undefined}
+        />
+        {props.tag && <span>{props.tag}</span>}
+        {props.error && <p>{props.error}</p>}
+        <span data-testid={`value ${props.title}`}>
+          {props.value?.id ?? ""}
+        </span>
+        {props.removable === false && <span>Not removable</span>}
+        <button
+          type="button"
+          onClick={() => {
+            void Promise.resolve(props.bind(`bound-${props.title}`)).catch(
+              () => undefined,
+            );
+          }}
+        >
+          Bind {props.title}
+        </button>
+        <button
+          type="button"
+          onClick={() => props.onPreview?.("data:image/png;base64,bG9jYWw=")}
+        >
+          Preview {props.title}
+        </button>
+        {(
+          [
+            ["Upload", "sending", "uploading"],
+            ["Check", "checking", "checking"],
+            ["Reject", "blocked", "rejected"],
+            ["Settle", "idle", "ready"],
+          ] as const
+        ).map(([label, activity, phase]) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => props.onActivity?.(activity, phase)}
+          >
+            {label} {props.title}
+          </button>
+        ))}
+      </article>
+    );
+  }
+  return { ...actual, MediaSlot: StubSlot };
+});
+
+beforeEach(() => {
+  vi.mocked(get).mockResolvedValue({ messages: [], next: 0, latest: 0 });
+  forgetGrants();
+});
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+const profile: SlotMedia = {
+  slot: "profile",
+  kind: "image",
+  id: "profile-media",
+  current: true,
+  state: "ready",
+  size: 1200,
+  content_type: "image/png",
+  bound_at: "2026-10-29T00:00:00Z",
+};
+function release(): Release {
+  const config = emptyConfiguration("Synthetic game");
+  config.intake = {
+    name: "Ownership review",
+    description: "Ordinary attributes only",
+    fields: [
+      {
+        ...emptyField("region"),
+        key: "region",
+        label: "Region",
+        type: "short_text",
+        max_length: 80,
+        stage: "order",
+        required: true,
+      },
+    ],
+    rules: [],
+  };
+  return {
+    id: "release",
+    game_id: "game",
+    slug: "synthetic-game",
+    version: 1,
+    configuration: config,
+    paused: false,
+    created_at: "2026-09-10T00:00:00Z",
+  };
+}
+function fixture(changes: Partial<Submission> = {}): Submission {
+  return {
+    submission: {
+      id: "submission",
+      version: 4,
+      title: "Private account",
+      game: "Synthetic game",
+      state: "draft",
+      created_at: "2026-09-10T00:00:00Z",
+      updated_at: "2026-09-10T00:00:00Z",
+    },
+    offer: release(),
+    answers: {},
+    ownership_notes: "",
+    ownership_declared: false,
+    note: "",
+    conversation_id: "thread",
+    media: [],
+    ...changes,
+  };
+}
+function open(props: Partial<SellAccountDialogProps> = {}) {
+  const handlers = {
+    onClose: vi.fn(),
+    onSubmitted: vi.fn(),
+    onCreated: vi.fn(),
+    onSaved: vi.fn(),
+    onStep: vi.fn(),
+  };
+  const view = render(
+    <SellAccountDialog
+      release={null}
+      value={fixture()}
+      {...handlers}
+      {...props}
+    />,
+  );
+  return { ...handlers, ...view };
+}
+const button = (name: string) => screen.getByRole("button", { name });
+
+it("creates the draft once, then saves details and opens Photos & video", async () => {
+  const created = fixture({
+    submission: { ...fixture().submission, version: 1 },
+  });
+  vi.mocked(post)
+    .mockResolvedValueOnce(created)
+    .mockResolvedValueOnce({
+      ...created,
+      answers: { region: "Europe" },
+      submission: { ...created.submission, version: 2 },
+    });
+  const { onCreated, onStep } = open({ value: null, release: release() });
+  expect(
+    screen.getByRole("heading", { name: "Sell your Synthetic game account" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Selling help")).toBeInTheDocument();
+  expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent(
+    "Account",
+  );
+  fireEvent.change(screen.getByLabelText("Account title (required)"), {
+    target: { value: "My account" },
+  });
+  fireEvent.change(screen.getByLabelText("Region (required)"), {
+    target: { value: "Europe" },
+  });
+  fireEvent.click(button("Continue"));
+  const heading = await screen.findByRole("heading", {
+    name: "Photos & video",
+  });
+  await waitFor(() => expect(heading).toHaveFocus());
+  expect(post).toHaveBeenNthCalledWith(
+    1,
+    "/submissions",
+    expect.objectContaining({
+      slug: "synthetic-game",
+      release_id: "release",
+      title: "My account",
+    }),
+    expect.anything(),
+  );
+  expect(post).toHaveBeenNthCalledWith(
+    2,
+    "/submissions/submission/edit",
+    expect.objectContaining({ version: 1, answers: { region: "Europe" } }),
+    expect.anything(),
+  );
+  expect(onCreated).toHaveBeenCalledOnce();
+  expect(onStep).toHaveBeenLastCalledWith("media");
+  expect(
+    screen.getByText("Draft saved", { selector: ".sell-save-status" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("Hide your login, email and recovery details."),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("Pictures: JPEG, PNG or WebP, up to 4 MB."),
+  ).toBeInTheDocument();
+  for (const title of [
+    "Profile",
+    "All seasons match & win rate",
+    "Any other",
+    "Video of Elite and higher skins",
+  ])
+    expect(screen.getByRole("article", { name: title })).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("article", { name: "Profile" })).getByText(
+      "Required",
+    ),
+  ).toBeInTheDocument();
+});
+
+it("retains the identical create request after an uncertain response", async () => {
+  vi.mocked(post)
+    .mockRejectedValueOnce(new Error("Lost response"))
+    .mockRejectedValueOnce(
+      Object.assign(new APIError("Request needs review"), { status: 409 }),
+    )
+    .mockResolvedValueOnce(fixture());
+  const { onCreated } = open({ value: null, release: release() });
+  fireEvent.change(screen.getByLabelText("Account title (required)"), {
+    target: { value: "Private review title" },
+  });
+  fireEvent.click(button("Continue"));
+  const retry = await screen.findByRole("button", {
+    name: "Check the same submission request",
+  });
+  expect(screen.getByLabelText("Account title (required)")).toBeDisabled();
+  expect(screen.getByText(/Creation was not confirmed/)).toBeInTheDocument();
+  expect(screen.getByText("Not saved ·")).toBeInTheDocument();
+  fireEvent.click(retry);
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+  await waitFor(() => expect(retry).toBeEnabled());
+  expect(screen.getByLabelText("Account title (required)")).toBeDisabled();
+  fireEvent.click(retry);
+  await waitFor(() => {
+    expect(onCreated).toHaveBeenCalledOnce();
+  });
+  expect(vi.mocked(post).mock.calls.map((call) => call[1])).toEqual(
+    Array(3).fill(vi.mocked(post).mock.calls[0]?.[1]),
+  );
+});
+
+it("focuses an invalid title and permits correction before creating", async () => {
+  open({ value: null, release: release() });
+  const title = screen.getByLabelText("Account title (required)");
+  fireEvent.click(button("Continue"));
+  await waitFor(() => expect(title).toHaveFocus());
+  expect(title).toHaveAttribute("aria-invalid", "true");
+  expect(title).toHaveAccessibleDescription(
+    expect.stringContaining("1–120 characters"),
+  );
+  fireEvent.change(title, { target: { value: "x".repeat(130) } });
+  expect(title).not.toHaveAttribute("aria-invalid");
+  fireEvent.click(button("Continue"));
+  await waitFor(() => expect(title).toHaveFocus());
+  expect(post).not.toHaveBeenCalled();
+  vi.mocked(post).mockRejectedValueOnce(new APIError("Unavailable"));
+  fireEvent.change(title, { target: { value: "🎮".repeat(120) } });
+  fireEvent.click(button("Continue"));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+  expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
+    title: "🎮".repeat(120),
+  });
+});
+
+it("associates server errors with their field and keeps the input", async () => {
+  vi.mocked(post).mockRejectedValue(
+    Object.assign(new APIError("Review title"), {
+      status: 422,
+      issues: [{ path: "title", message: "Choose another private title." }],
+    }),
+  );
+  open({ value: null, release: release() });
+  const title = screen.getByLabelText("Account title (required)");
+  fireEvent.change(title, { target: { value: "My account" } });
+  fireEvent.click(button("Continue"));
+  await waitFor(() => expect(title).toHaveFocus());
+  expect(title).toHaveAccessibleDescription(
+    expect.stringContaining("Choose another private title."),
+  );
+  expect(title).toHaveValue("My account");
+});
+
+it("applies configured region/server relationships before saving", async () => {
+  const value = fixture();
+  if (value.offer.configuration.intake)
+    value.offer.configuration.intake = {
+      name: "Account region",
+      description: "",
+      fields: [
+        {
+          ...emptyField("region"),
+          label: "Region",
+          stage: "order",
+          options: [
+            { key: "Europe", label: "Europe", units: 0 },
+            { key: "Asia", label: "Asia", units: 0 },
+          ],
+        },
+        {
+          ...emptyField("server"),
+          label: "Server",
+          stage: "order",
+          options: [
+            { key: "EU 1", label: "EU 1", units: 0 },
+            { key: "Asia 1", label: "Asia 1", units: 0 },
+          ],
+        },
+      ],
+      rules: [
+        {
+          key: "regions",
+          kind: "linked_choices",
+          from: "region",
+          to: "server",
+          from_units: "",
+          to_units: "",
+          link_mode: "single_parent",
+          message: "Choose the correct region",
+          links: [
+            { parent: "Europe", children: ["EU 1"] },
+            { parent: "Asia", children: ["Asia 1"] },
+          ],
+        },
+      ],
+    };
+  vi.mocked(post).mockResolvedValue({
+    ...value,
+    answers: { region: "Europe", server: "EU 1" },
+  });
+  open({ value });
+  fireEvent.change(screen.getByLabelText("Server"), {
+    target: { value: "EU 1" },
+  });
+  expect(screen.getByLabelText("Region")).toHaveValue("Europe");
+  fireEvent.click(button("Continue"));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/submissions/submission/edit",
+      expect.objectContaining({
+        version: 4,
+        answers: { region: "Europe", server: "EU 1" },
+      }),
+      expect.anything(),
+    );
+  });
+});
+
+it("retains unsaved input on a failed save and offers Retry without inventing a version", async () => {
+  vi.mocked(post).mockRejectedValue(
+    new APIError("Refresh the changed submission."),
+  );
+  open();
+  fireEvent.change(screen.getByLabelText("Notes (optional)"), {
+    target: { value: "Private control explanation" },
+  });
+  fireEvent.click(button("Continue"));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Refresh the changed submission.",
+  );
+  expect(screen.getByLabelText("Notes (optional)")).toHaveValue(
+    "Private control explanation",
+  );
+  expect(
+    screen.getByRole("heading", { name: "Account" }).closest("section"),
+  ).toBeVisible();
+  fireEvent.click(button("Retry"));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+  for (const call of vi.mocked(post).mock.calls)
+    expect(call[1]).toMatchObject({ version: 4 });
+});
+
+it("preserves a dirty draft across a newer revision until explicitly discarded", () => {
+  const value = fixture();
+  const handlers = { onClose: vi.fn(), onSubmitted: vi.fn() };
+  const { rerender } = render(
+    <SellAccountDialog release={null} value={value} {...handlers} />,
+  );
+  fireEvent.change(screen.getByLabelText("Account title (required)"), {
+    target: { value: "Unsaved ordinary draft" },
+  });
+  rerender(
+    <SellAccountDialog
+      release={null}
+      value={{
+        ...value,
+        submission: {
+          ...value.submission,
+          version: 5,
+          title: "Changed by another tab",
+        },
+      }}
+      {...handlers}
+    />,
+  );
+  expect(screen.getByLabelText("Account title (required)")).toHaveValue(
+    "Unsaved ordinary draft",
+  );
+  expect(button("Continue")).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "This submission changed",
+  );
+  fireEvent.click(button("Discard this draft and load current details"));
+  expect(screen.getByLabelText("Account title (required)")).toHaveValue(
+    "Changed by another tab",
+  );
+  expect(button("Continue")).toBeEnabled();
+});
+
+it("updates an untouched form when current details change", () => {
+  const value = fixture();
+  const { rerender } = render(
+    <SellAccountDialog
+      release={null}
+      value={value}
+      onClose={vi.fn()}
+      onSubmitted={vi.fn()}
+    />,
+  );
+  rerender(
+    <SellAccountDialog
+      release={null}
+      value={{
+        ...value,
+        submission: { ...value.submission, version: 5, title: "Fresh record" },
+      }}
+      onClose={vi.fn()}
+      onSubmitted={vi.fn()}
+    />,
+  );
+  expect(screen.getByLabelText("Account title (required)")).toHaveValue(
+    "Fresh record",
+  );
+});
+
+it("requires a profile picture before Review but lets uploads keep running", async () => {
+  open({ initialStep: "media" });
+  fireEvent.click(button("Continue"));
+  const input = screen.getByLabelText("Profile file");
+  await waitFor(() => expect(input).toHaveFocus());
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(
+    within(screen.getByRole("article", { name: "Profile" })).getByText(
+      "Add a profile picture.",
+    ),
+  ).toBeInTheDocument();
+  fireEvent.click(button("Upload Profile"));
+  expect(screen.queryByText("Add a profile picture.")).not.toBeInTheDocument();
+  fireEvent.click(button("Continue"));
+  expect(await screen.findByRole("heading", { name: "Review" })).toBeVisible();
+  // The upload keeps running on the hidden step; submission waits for it.
+  fireEvent.click(button("Submit for review"));
+  const summary = await screen.findByText(
+    "Check the highlighted details before continuing:",
+  );
+  expect(summary.parentElement).toHaveTextContent(
+    "Wait for uploads to finish.",
+  );
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("binds slot uploads without a version change and reports the saved view", async () => {
+  const value = fixture();
+  vi.mocked(post).mockResolvedValue({ ...value, media: [profile] });
+  const { onSaved } = open({ value, initialStep: "media" });
+  fireEvent.click(button("Bind Profile"));
+  await waitFor(() => {
+    expect(screen.getByTestId("value Profile")).toHaveTextContent(
+      "profile-media",
+    );
+  });
+  expect(post).toHaveBeenCalledWith(
+    "/submissions/submission/media",
+    { slot: "profile", media_id: "bound-Profile" },
+    expect.anything(),
+  );
+  expect(onSaved).toHaveBeenCalledOnce();
+  fireEvent.click(button("Continue"));
+  expect(await screen.findByRole("heading", { name: "Review" })).toBeVisible();
+});
+
+it("summarizes every blocking problem on Review and focuses the summary", async () => {
+  open({ initialStep: "review" });
+  // Slots stay mounted (hidden) on Review and keep reporting their uploads.
+  fireEvent.click(
+    screen.getByRole("button", { name: "Reject Any other", hidden: true }),
+  );
+  fireEvent.click(button("Submit for review"));
+  const summary = (
+    await screen.findByText("Check the highlighted details before continuing:")
+  ).parentElement;
+  if (!summary) throw new Error("missing summary");
+  await waitFor(() => expect(summary).toHaveFocus());
+  expect(
+    within(summary)
+      .getAllByRole("listitem")
+      .map((i) => i.textContent),
+  ).toEqual([
+    "Add a profile picture.",
+    "Remove or replace files that weren’t accepted.",
+    "Confirm you control this account.",
+  ]);
+  const checkbox = screen.getByRole("checkbox", {
+    name: "I control this account and have authority to submit it for review",
+  });
+  expect(checkbox).toHaveAttribute("aria-invalid", "true");
+  fireEvent.click(checkbox);
+  expect(summary).not.toHaveTextContent("Confirm you control this account.");
+  fireEvent.click(
+    within(summary).getByRole("link", { name: "Add a profile picture." }),
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText("Profile file")).toHaveFocus(),
+  );
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("saves the permission, submits the acknowledged revision and reports success", async () => {
+  const value = fixture({ media: [profile] }),
+    saved = {
+      ...value,
+      ownership_declared: true,
+      submission: { ...value.submission, version: 5 },
+    };
+  vi.mocked(post)
+    .mockResolvedValueOnce(saved)
+    .mockResolvedValueOnce({
+      ...saved,
+      submission: { ...saved.submission, version: 6, state: "submitted" },
+    });
+  const { onSubmitted } = open({ value, initialStep: "review" });
+  expect(screen.getByText("Ready ✓")).toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: "I control this account and have authority to submit it for review",
+    }),
+  );
+  fireEvent.click(button("Submit for review"));
+  await waitFor(() => {
+    expect(onSubmitted).toHaveBeenCalledOnce();
+  });
+  expect(post).toHaveBeenNthCalledWith(
+    1,
+    "/submissions/submission/edit",
+    expect.objectContaining({ version: 4, ownership_declared: true }),
+    expect.anything(),
+  );
+  expect(post).toHaveBeenNthCalledWith(
+    2,
+    "/submissions/submission/submit",
+    { version: 5, note: "" },
+    expect.anything(),
+  );
+});
+
+it("returns server field problems to their step and keeps the saved revision", async () => {
+  const value = fixture({ media: [profile], ownership_declared: true });
+  const error = new APIError("Complete the highlighted account details.");
+  error.status = 422;
+  error.issues = [{ path: "region", message: "Select the account region." }];
+  vi.mocked(post).mockRejectedValueOnce(error);
+  open({ value, initialStep: "review" });
+  fireEvent.click(button("Submit for review"));
+  const region = await screen.findByLabelText("Region (required)");
+  await waitFor(() => expect(region).toHaveFocus());
+  expect(region).toHaveAttribute("aria-invalid", "true");
+  expect(region).toHaveAccessibleDescription("Select the account region.");
+  expect(screen.getByRole("heading", { name: "Account" })).toBeVisible();
+  const missing = new APIError("Add a profile picture before submitting.");
+  missing.status = 422;
+  missing.issues = [
+    {
+      path: "media.profile",
+      message: "Add a profile picture before submitting.",
+    },
+  ];
+  vi.mocked(post).mockRejectedValueOnce(missing);
+  fireEvent.click(button("Continue"));
+  await screen.findByRole("heading", { name: "Photos & video" });
+  fireEvent.click(button("Continue"));
+  await screen.findByRole("heading", { name: "Review" });
+  fireEvent.click(button("Submit for review"));
+  expect(
+    await screen.findByRole("link", { name: "Add a profile picture." }),
+  ).toBeInTheDocument();
+});
+
+it("shows requested changes and resubmits while keeping the profile picture", async () => {
+  open({
+    value: fixture({
+      submission: { ...fixture().submission, state: "needs_information" },
+      note: "Please add your current rank.",
+      media: [profile],
+    }),
+  });
+  expect(
+    screen.getByRole("region", { name: "Requested changes" }),
+  ).toHaveTextContent("Please add your current rank.");
+  expect(
+    within(
+      screen.getByRole("article", { name: "Profile", hidden: true }),
+    ).getByText("Not removable"),
+  ).toBeInTheDocument();
+  fireEvent.click(button("Continue"));
+  await screen.findByRole("heading", { name: "Photos & video" });
+  expect(
+    screen.getByText("Requested changes", { selector: "strong" }),
+  ).toBeVisible();
+  fireEvent.click(button("Continue"));
+  expect(
+    await screen.findByRole("button", { name: "Resubmit for review" }),
+  ).toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("asks before discarding unsaved edits", async () => {
+  const { onClose } = open();
+  fireEvent.change(screen.getByLabelText("Account title (required)"), {
+    target: { value: "Edited" },
+  });
+  fireEvent.click(button("Close form"));
+  const prompt = await screen.findByRole("heading", {
+    name: "Discard unsaved changes?",
+  });
+  await waitFor(() => expect(prompt).toHaveFocus());
+  expect(screen.getByText("Your saved draft stays.")).toBeInTheDocument();
+  fireEvent.click(button("Return to form"));
+  expect(screen.getByLabelText("Account title (required)")).toHaveValue(
+    "Edited",
+  );
+  fireEvent.click(button("Close form"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Discard changes" }),
+  );
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("asks before stopping a running upload but closes while only checking", async () => {
+  const { onClose } = open({ initialStep: "media" });
+  fireEvent.click(button("Upload Any other"));
+  fireEvent.click(button("Close form"));
+  expect(
+    await screen.findByRole("heading", { name: "Upload in progress" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "Closing stops it. You can continue later by choosing the same file.",
+    ),
+  ).toBeInTheDocument();
+  fireEvent.click(button("Keep uploading"));
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(button("Check Any other"));
+  fireEvent.click(button("Close form"));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("stops a running upload on request", async () => {
+  const { onClose } = open({ initialStep: "media" });
+  fireEvent.click(button("Upload Video of Elite and higher skins"));
+  fireEvent.click(button("Close form"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Stop and close" }),
+  );
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("notes earlier message screenshots on the photos step", async () => {
+  vi.mocked(get).mockResolvedValue({
+    messages: [
+      {
+        purpose: "message",
+        id: "m",
+        sequence: 1,
+        sender_label: "You",
+        sender_role: "customer",
+        visibility: "public",
+        body: "Account screenshots submitted for private staff review.",
+        attachments: ["image"],
+        created_at: "2026-09-10T00:00:00Z",
+      },
+    ],
+    next: 0,
+    latest: 1,
+  });
+  open({ initialStep: "media" });
+  expect(
+    await screen.findByText("Earlier screenshots stay in Messages."),
+  ).toBeInTheDocument();
+  expect(get).toHaveBeenCalledWith(
+    "/conversations/thread/messages?after=0",
+    expect.anything(),
+  );
+});
+
+it("moves between steps with the stepper and the text form", async () => {
+  await act(async () => {
+    open({ value: fixture({ media: [profile] }), initialStep: "review" });
+    await Promise.resolve();
+  });
+  expect(screen.getByText("Step 3 of 3 · Review")).toBeInTheDocument();
+  const steps = screen.getByRole("navigation", { name: "Sell steps" });
+  fireEvent.click(within(steps).getByRole("button", { name: "Account" }));
+  expect(await screen.findByRole("heading", { name: "Account" })).toBeVisible();
+  fireEvent.click(
+    within(steps).getByRole("button", { name: "Photos & video" }),
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Photos & video" }),
+  ).toBeVisible();
+  fireEvent.click(button("Back"));
+  expect(await screen.findByRole("heading", { name: "Account" })).toBeVisible();
+});
+
+function optionalSkins(): Submission {
+  const value = fixture();
+  value.offer.configuration.intake = {
+    name: "Account details",
+    description: "",
+    rules: [],
+    fields: [
+      {
+        ...emptyField("skins"),
+        key: "skins",
+        label: "Skin collection (optional)",
+        type: "cosmetics",
+        stage: "order",
+        required: false,
+        options: [{ key: "Collector", label: "Collector", units: 0 }],
+      },
+    ],
+  };
+  return value;
+}
+it("offers skin groups directly and preserves an omitted optional collection", async () => {
+  const value = optionalSkins();
+  vi.mocked(post).mockResolvedValue(value);
+  open({ value });
+  expect(button("Add skin group")).toBeEnabled();
+  expect(screen.queryByLabelText("Skin category 1")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Account title (required)"), {
+    target: { value: "Skins account" },
+  });
+  fireEvent.click(button("Continue"));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/submissions/submission/edit",
+      expect.objectContaining({ answers: {} }),
+      expect.anything(),
+    );
+  });
+});
+it("edits saved skin groups and can remove the final optional group", async () => {
+  const value = optionalSkins();
+  value.answers = {
+    skins: {
+      groups: [
+        { category: "Collector", count: "2", names: ["Aldous", "Yu Zhong"] },
+      ],
+    },
+  };
+  vi.mocked(post).mockResolvedValue({
+    ...value,
+    answers: { skins: { groups: [] } },
+  });
+  open({ value });
+  expect(screen.getByLabelText("Quantity in group 1")).toHaveValue("2");
+  fireEvent.click(button("Remove skin group 1"));
+  expect(screen.queryByLabelText("Skin category 1")).not.toBeInTheDocument();
+  fireEvent.click(button("Continue"));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/submissions/submission/edit",
+      expect.objectContaining({ answers: { skins: { groups: [] } } }),
+      expect.anything(),
+    );
+  });
+});
+
+it("reopens a draft on its first incomplete step", () => {
+  // Details incomplete (required Region unanswered): Account.
+  expect(draftStep(fixture({ media: [profile] }))).toBe("account");
+  const answered = { answers: { region: "Europe" } };
+  // Details complete, Profile missing: Photos & video.
+  expect(draftStep(fixture(answered))).toBe("media");
+  // Details complete, an upload still being checked: Photos & video.
+  expect(
+    draftStep(
+      fixture({
+        ...answered,
+        media: [
+          profile,
+          { ...profile, slot: "other", id: "other", state: "processing" },
+        ],
+      }),
+    ),
+  ).toBe("media");
+  // Complete: Review.
+  expect(draftStep(fixture({ ...answered, media: [profile] }))).toBe("review");
+  // An unfinished video upload on this device: Photos & video.
+  const key = resumeKey("submission", "video");
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      request_key: "resume",
+      size: 10,
+      lastModified: 1,
+      saved_at: Date.now(),
+    }),
+  );
+  try {
+    expect(draftStep(fixture({ ...answered, media: [profile] }))).toBe("media");
+  } finally {
+    localStorage.removeItem(key);
+  }
+  // Requested changes always start on Account (the note is there).
+  expect(
+    draftStep(
+      fixture({
+        ...answered,
+        media: [profile],
+        submission: { ...fixture().submission, state: "needs_information" },
+      }),
+    ),
+  ).toBe("account");
+});
+
+it("shows the ready file chosen in this session on the review strip", () => {
+  open({
+    value: fixture({ media: [profile], answers: { region: "Europe" } }),
+    initialStep: "review",
+  });
+  // Slots stay mounted (hidden) on Review.
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview Profile", hidden: true }),
+  );
+  const strip = screen.getByRole("region", { name: "Photos & video" });
+  const items = within(strip).getAllByRole("listitem");
+  expect(items).toHaveLength(4);
+  const thumb = items[0]?.querySelector("img");
+  expect(thumb).toHaveAttribute("src", "data:image/png;base64,bG9jYWw=");
+  expect(items[0]).toHaveTextContent("Ready ✓");
+  // Slots without a ready file keep the glyph and their state.
+  expect(items[1]).toHaveTextContent("Not added");
+  expect(items[1]?.querySelector("img")).toBeNull();
+});
+
+it("puts the actions first in the footer and the save status after them", () => {
+  open({ value: fixture({ media: [profile] }), initialStep: "media" });
+  const footer = document.querySelector(".sell-footer");
+  expect(footer?.firstElementChild).toHaveClass("sell-actions");
+  expect(footer?.lastElementChild).toHaveClass("sell-save-status");
+  const actions = footer?.querySelector(".sell-actions");
+  expect(actions?.children.item(0)).toHaveTextContent("Back");
+  expect(actions?.children.item(1)).toHaveTextContent("Continue");
+});
+
+it("focuses the current step heading when it opens, not Close", async () => {
+  open({ value: fixture({ media: [profile] }), initialStep: "media" });
+  await waitFor(() => {
+    expect(
+      screen.getByRole("heading", { name: "Photos & video" }),
+    ).toHaveFocus();
+  });
+  expect(screen.getByRole("button", { name: "Close form" })).not.toHaveFocus();
+});
+
+it("never takes focus from a field or prompt that already has it", async () => {
+  open();
+  const title = screen.getByLabelText("Account title (required)");
+  title.focus();
+  // Two frames: the opening focus frame has run by then.
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  expect(title).toHaveFocus();
+});

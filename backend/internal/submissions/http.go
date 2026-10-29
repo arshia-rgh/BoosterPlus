@@ -11,6 +11,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 )
 
 func read(r *http.Request, value any) error {
@@ -38,11 +39,11 @@ func failure(w http.ResponseWriter, err error) error {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return write(w, map[string]any{"code": "submission_invalid", "issues": invalid.Issues})
 	}
-	if errors.Is(err, ErrInvalid) {
+	if errors.Is(err, ErrInvalid) || errors.Is(err, media.ErrInvalid) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return write(w, map[string]string{"code": "submission_invalid"})
 	}
-	if errors.Is(err, ErrConflict) {
+	if errors.Is(err, ErrConflict) || errors.Is(err, media.ErrConflict) {
 		w.WriteHeader(http.StatusConflict)
 		return write(w, map[string]string{"code": "submission_conflict"})
 	}
@@ -109,6 +110,17 @@ func (s *Store) Register(mux *http.ServeMux) {
 					return err
 				}
 				value, err := s.Create(r.Context(), p, input)
+				if err != nil {
+					return err
+				}
+				return write(w, value)
+			})
+			register("POST "+prefix+"/{id}/media", func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+				var input MediaInput
+				if err := read(r, &input); err != nil {
+					return err
+				}
+				value, err := s.BindMedia(r.Context(), p, r.PathValue("id"), input)
 				if err != nil {
 					return err
 				}

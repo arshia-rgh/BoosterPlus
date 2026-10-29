@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 )
 
 // ErrConflict requires reloading the observed submission or current intake catalog.
@@ -82,13 +83,20 @@ type CreateInput struct {
 	Title      string `json:"title"`
 }
 
-// Edit contains ordinary private data; screenshots belong to the scanned review conversation.
+// Edit contains ordinary private data; pictures and the video are bound to fixed
+// media slots through MediaInput, never through this versioned form.
 type Edit struct {
 	Version           int             `json:"version"`
 	Title             string          `json:"title"`
 	Answers           catalog.Answers `json:"answers"`
 	OwnershipNotes    string          `json:"ownership_notes"`
 	OwnershipDeclared bool            `json:"ownership_declared"`
+}
+
+// MediaInput binds, replaces or (with an empty media ID) clears one fixed seller slot.
+type MediaInput struct {
+	Slot    string `json:"slot"`
+	MediaID string `json:"media_id"`
 }
 
 // Action cannot issue or accept commercial offers, mark ownership transferred or create payouts.
@@ -117,12 +125,15 @@ type View struct {
 	OwnershipDeclared bool            `json:"ownership_declared"`
 	Note              string          `json:"note"`
 	ConversationID    string          `json:"conversation_id"`
+	// Media lists bound slot files: the seller sees current files, administrators
+	// see every bound file once the submission has left draft.
+	Media []media.SlotMedia `json:"media"`
 }
 
 func summary(row *ent.AccountSubmission) Summary {
 	return Summary{row.ID, row.Version, row.Title, row.GameName, string(row.State), row.CreatedAt, row.UpdatedAt}
 }
-func view(ctx context.Context, c *ent.Client, row *ent.AccountSubmission) (View, error) {
+func view(ctx context.Context, c *ent.Client, row *ent.AccountSubmission, admin bool) (View, error) {
 	release, err := decode[catalog.Release](row.Snapshot)
 	if err != nil {
 		return View{}, err
@@ -135,7 +146,14 @@ func view(ctx context.Context, c *ent.Client, row *ent.AccountSubmission) (View,
 	if err != nil {
 		return View{}, err
 	}
-	return View{summary(row), release, answers, row.OwnershipNotes, row.OwnershipDeclared, row.CurrentNote, thread.ID}, nil
+	files, err := media.SubmissionMedia(ctx, c, row.ID, string(row.State), admin)
+	if err != nil {
+		return View{}, err
+	}
+	if files == nil {
+		files = []media.SlotMedia{}
+	}
+	return View{summary(row), release, answers, row.OwnershipNotes, row.OwnershipDeclared, row.CurrentNote, thread.ID, files}, nil
 }
 
 // Get rechecks current account authority inside the read transaction.
@@ -146,7 +164,7 @@ func (s *Store) Get(ctx context.Context, p *identity.Principal, id string, admin
 		if err != nil {
 			return err
 		}
-		result, err = view(ctx, tx.Client(), row)
+		result, err = view(ctx, tx.Client(), row, admin)
 		return err
 	})
 	return result, err

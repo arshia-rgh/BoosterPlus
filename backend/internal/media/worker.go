@@ -11,6 +11,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 )
 
@@ -75,7 +76,7 @@ func (s *Store) reject(ctx context.Context, id string) error {
 // an hour, covering bounded writes that started before revocation/cleanup.
 func (s *Store) Cleanup(ctx context.Context) error {
 	now := s.now()
-	_, err := s.client.MediaFile.Update().Where(mediafile.MessageIDIsNil(), mediafile.IntakeOrderIDIsNil(), mediafile.ExpiresAtLTE(now), mediafile.StateNEQ(mediafile.StateDeleted)).SetState(mediafile.StateDeleted).SetUpdatedAt(now).Save(ctx)
+	_, err := s.client.MediaFile.Update().Where(mediafile.MessageIDIsNil(), mediafile.IntakeOrderIDIsNil(), mediafile.SubmissionIDIsNil(), mediafile.ExpiresAtLTE(now), mediafile.StateNEQ(mediafile.StateDeleted)).SetState(mediafile.StateDeleted).SetUpdatedAt(now).Save(ctx)
 	if err != nil {
 		return err
 	}
@@ -112,8 +113,39 @@ func (s *Store) Cleanup(ctx context.Context) error {
 		if _, err = s.client.MediaFile.UpdateOneID(row.ID).SetUpdatedAt(now).Save(ctx); err != nil {
 			return err
 		}
-		if row.ExpiresAt.Before(now.Add(-time.Hour)) {
+		// Slot-bound pictures keep a far-future expiry; their bind time ends the sweep.
+		if row.ExpiresAt.Before(now.Add(-time.Hour)) || row.BoundAt != nil && row.BoundAt.Before(now.Add(-time.Hour)) {
 			if _, err = s.client.MediaFile.UpdateOneID(row.ID).SetPurgedAt(now).Save(ctx); err != nil {
+				return err
+			}
+		}
+	}
+	return s.cleanupVideos(ctx, now)
+}
+
+// cleanupVideos revokes unbound expired videos and abandoned uploads (a draft may
+// reference a staff video that never finished), then deletes every chunk key of
+// rejected/deleted videos (four per run). purged_at waits five minutes after the
+// last state change so an in-flight bounded step cannot leave objects behind.
+func (s *Store) cleanupVideos(ctx context.Context, now time.Time) error {
+	_, err := s.client.MediaVideo.Update().Where(mediavideo.Or(mediavideo.BoundAtIsNil(), mediavideo.StateEQ(mediavideo.StatePending)), mediavideo.ExpiresAtLTE(now), mediavideo.StateNEQ(mediavideo.StateDeleted)).SetState(mediavideo.StateDeleted).SetUpdatedAt(now).Save(ctx)
+	if err != nil {
+		return err
+	}
+	rows, err := s.client.MediaVideo.Query().Where(mediavideo.StateIn(mediavideo.StateRejected, mediavideo.StateDeleted), mediavideo.PurgedAtIsNil()).Order(ent.Asc(mediavideo.FieldUpdatedAt)).Limit(4).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		for i := range int64(row.ChunkCount) {
+			for _, space := range []string{"quarantine", "clean"} {
+				if err = s.objects.Delete(ctx, videoKey(space, row.ID, i)); err != nil {
+					return err
+				}
+			}
+		}
+		if row.UpdatedAt.Before(now.Add(-5 * time.Minute)) {
+			if _, err = s.client.MediaVideo.Update().Where(mediavideo.IDEQ(row.ID), mediavideo.StateIn(mediavideo.StateRejected, mediavideo.StateDeleted)).SetPurgedAt(now).Save(ctx); err != nil {
 				return err
 			}
 		}

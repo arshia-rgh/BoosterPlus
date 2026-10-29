@@ -177,6 +177,7 @@ func TestSellerSubmissionOptionalNotesStillRequiresAuthority(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	bindSubmissionProfile(t, f.auth, f.intake, f.buyer, v)
 	v, err = f.intake.Transition(ctx, f.buyer, v.Submission.ID, false, "submit", submissions.Action{Version: v.Submission.Version})
 	if err != nil || v.Submission.State != "submitted" {
 		t.Fatal("optional notes blocked completed intake", err)

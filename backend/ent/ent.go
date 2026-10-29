@@ -52,6 +52,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/manualpayout"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
@@ -211,6 +212,7 @@ func checkColumn(t, c string) error {
 			game.Table:                     game.ValidColumn,
 			manualpayout.Table:             manualpayout.ValidColumn,
 			mediafile.Table:                mediafile.ValidColumn,
+			mediavideo.Table:               mediavideo.ValidColumn,
 			moneytransfer.Table:            moneytransfer.ValidColumn,
 			notification.Table:             notification.ValidColumn,
 			order.Table:                    order.ValidColumn,

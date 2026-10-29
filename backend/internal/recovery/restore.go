@@ -110,7 +110,7 @@ func decode(raw []byte) (Manifest, error) {
 	after := ""
 	var total int64
 	for _, entry := range manifest.Entries {
-		if !valid(entry) || entry.ID <= after || total+entry.Size > 32<<30 {
+		if !valid(entry) || entry.ID <= after || total+entry.Size > 64<<30 {
 			return Manifest{}, errors.New("invalid recovery manifest entry")
 		}
 		after = entry.ID

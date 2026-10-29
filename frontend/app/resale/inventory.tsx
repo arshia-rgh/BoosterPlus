@@ -13,7 +13,6 @@ import {
 import { Loading } from "../ui/loading";
 import { AgreementTemplate } from "./agreement-template";
 import { BuyerPriceInput } from "./commission-fields";
-import CoverEditor, { ReviewedImage } from "./cover-editor";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { useActionValidation } from "../ui/action-validation";
 import { productIssues } from "./validation";
@@ -43,7 +42,6 @@ import { RecordShell } from "../ui/record-shell";
 import "../orders/admin-workspace.css";
 import { StatusBadge } from "../ui/primitives";
 import { minorDisplay } from "../catalog/price-estimate";
-import ArtworkUpload from "../artwork/upload";
 import {
   CreatePlayoraListing,
   OwnershipChip,
@@ -54,8 +52,11 @@ import {
 import { post } from "../identity/api";
 import ListingPreview from "./listing-preview";
 import { useResource } from "../orders/resource";
-import { submissionSchema, type Submission } from "../submissions/model";
-import { messagesSchema } from "../support/model";
+import { submissionSchema } from "../submissions/model";
+import { z } from "../validation";
+import { slotMediaSchema } from "../media/video-model";
+import { useMediaActivity } from "../media/slot";
+import { ListingMediaEditor } from "./listing-media";
 import {
   inventorySchema,
   listingSchema,
@@ -63,73 +64,11 @@ import {
   type Product,
 } from "./model";
 
-function Images({
-  conversation,
-  selected,
-  change,
-}: {
-  conversation: string;
-  selected: string[];
-  change: (ids: string[]) => void;
-}) {
-  const [before, setBefore] = useState(0),
-    resource = useResource(
-      `/admin/conversations/${conversation}/messages?before=${String(before)}`,
-      messagesSchema,
-    );
-  return (
-    <section>
-      <h3>Reviewed public images</h3>
-      <p>
-        Select only images cleared for public publication. Check for email
-        addresses, player identifiers, recovery information and private chat.
-        Maximum eight images.
-      </p>
-      <ErrorNotice error={resource.error} />
-      {resource.data?.messages
-        .filter((m) => m.visibility === "public")
-        .map((m) => (
-          <div key={m.id}>
-            {m.attachments?.map((id, i) => (
-              <div key={id}>
-                <ReviewedImage
-                  id={id}
-                  label={`Source image ${String(i + 1)} from message ${String(m.sequence)}`}
-                />
-                <Check
-                  label={`Publish image ${String(i + 1)} from message ${String(m.sequence)}`}
-                  value={selected.includes(id)}
-                  change={(on) => {
-                    change(
-                      on ? [...selected, id] : selected.filter((v) => v !== id),
-                    );
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-        ))}
-      {resource.data?.next !== undefined && resource.data.next > 0 && (
-        <Action
-          onClick={() => {
-            setBefore(resource.data?.next ?? 0);
-          }}
-        >
-          Older review images
-        </Action>
-      )}
-      {before > 0 && (
-        <Action
-          onClick={() => {
-            setBefore(0);
-          }}
-        >
-          Latest review images
-        </Action>
-      )}
-    </section>
-  );
-}
+/** The submission read also carries the seller's slot uploads (MEDIA202). */
+const sellerSubmissionSchema = submissionSchema.extend({
+  media: z.array(slotMediaSchema).default([]),
+});
+type SellerSubmission = z.infer<typeof sellerSubmissionSchema>;
 const textFields = [
   ["title", "Public account title"],
   ["description", "Public account description"],
@@ -172,7 +111,7 @@ type EditorProps = {
 function SellerEditor(props: EditorProps) {
   const submission = useResource(
     `/admin/submissions/${props.row.submission_id}`,
-    submissionSchema,
+    sellerSubmissionSchema,
   );
   const progress = useSellingProgress(
     props.row.submission_id,
@@ -203,7 +142,7 @@ function Editor({
   submission,
   progress,
 }: EditorProps & {
-  submission: ReturnType<typeof useResource<Submission>> | null;
+  submission: ReturnType<typeof useResource<SellerSubmission>> | null;
   progress: ReadinessResource;
 }) {
   const owned = row.origin === "playora",
@@ -238,9 +177,12 @@ function Editor({
   });
   const lock = useRef(false);
   const leavePrompt = useRef<HTMLElement>(null);
+  // Listing media uploads keep running across sections; leaving stops them.
+  const media = useMediaActivity({ guardUnload: true });
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      (dirty || busy) && currentLocation.pathname !== nextLocation.pathname,
+      (dirty || busy || media.sending) &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
   useEffect(() => {
     if (!dirty && !busy) return;
@@ -269,6 +211,28 @@ function Editor({
     validation.clear();
   }
   if (stale && !dirty && !busy) reset(row);
+  const updateMedia = useCallback((change: (p: Product) => Product) => {
+    setProduct(change);
+    setReviewed(false);
+    setPreview(false);
+    setDirty(true);
+  }, []);
+  function mediaIssues() {
+    const busyKey = [...media.activity].find(
+      ([, activity]) => activity === "sending" || activity === "checking",
+    )?.[0];
+    if (!busyKey) return [];
+    return [
+      {
+        path: busyKey.startsWith("video")
+          ? "product.video_id"
+          : busyKey.startsWith("thumbnail")
+            ? "product.thumbnail_id"
+            : "product.picture_ids",
+        message: "Wait for uploads to finish.",
+      },
+    ];
+  }
   function edit<K extends keyof Product>(key: K, value: Product[K]) {
     setProduct((p) => ({ ...p, [key]: value }));
     setReviewed(false);
@@ -279,7 +243,10 @@ function Editor({
     if (lock.current || stale || loading || suspended) return;
     if (
       action !== "withdraw" &&
-      !validation.check(productIssues(product, action === "publish"))
+      !validation.check([
+        ...productIssues(product, action === "publish"),
+        ...(action === "publish" ? mediaIssues() : []),
+      ])
     )
       return;
     lock.current = true;
@@ -355,7 +322,7 @@ function Editor({
           }}
           sections={[
             { id: "details", label: "Listing details" },
-            { id: "images", label: owned ? "Account images" : "Public images" },
+            { id: "images", label: "Listing media" },
             { id: "terms", label: "Buyer terms" },
             { id: "publication", label: "Preview & publication" },
           ]}
@@ -630,67 +597,25 @@ function Editor({
                   </Action>
                 </div>
                 <div hidden={section !== "images"} data-editor-section="images">
-                  <CoverEditor
-                    uploads={owned}
+                  <ListingMediaEditor
+                    listingId={row.id}
                     product={product}
-                    change={(patch) => {
-                      setProduct((old) => ({ ...old, ...patch }));
-                      setDirty(true);
-                      setReviewed(false);
-                      setPreview(false);
-                    }}
+                    update={updateMedia}
+                    video={row.video}
+                    owned={owned}
+                    visible={section === "images"}
+                    report={media.report}
+                    seller={
+                      submission
+                        ? {
+                            media: submission.data?.media ?? [],
+                            error: submission.error,
+                            reload: submission.reload,
+                          }
+                        : undefined
+                    }
                   />
                 </div>
-                {section === "images" && owned && (
-                  <div className="account-uploads">
-                    <ArtworkUpload
-                      purpose="account"
-                      value=""
-                      pathEntry={false}
-                      pathLabel="Account image"
-                      disabled={product.media_ids.length >= 8}
-                      disabledHint="8 images added. Remove one to add another."
-                      change={(asset) => {
-                        const id = /\/artwork\/([0-9a-f-]{36})\/wide$/.exec(
-                          asset,
-                        )?.[1];
-                        if (
-                          id &&
-                          !product.media_ids.includes(id) &&
-                          product.media_ids.length < 8
-                        )
-                          edit("media_ids", [...product.media_ids, id]);
-                      }}
-                    />
-                  </div>
-                )}
-                {section === "images" && submission && (
-                  <>
-                    <h3>Public image selection</h3>
-                    <ErrorNotice error={submission.error} />
-                    {!!submission.error && (
-                      <Action onClick={submission.reload}>
-                        Retry source images
-                      </Action>
-                    )}
-                  </>
-                )}
-                {section === "images" && submission?.data && (
-                  <Images
-                    conversation={submission.data.conversation_id}
-                    selected={product.media_ids}
-                    change={(ids) => {
-                      if (ids.length <= 8) {
-                        edit("media_ids", ids);
-                        if (
-                          product.cover_media_id &&
-                          !ids.includes(product.cover_media_id)
-                        )
-                          edit("cover_media_id", "");
-                      }
-                    }}
-                  />
-                )}
                 <div hidden={section !== "publication"}>
                   <h3>Preview & publication</h3>
                   <ListingReadiness
@@ -779,7 +704,7 @@ function Editor({
                   >
                     Continue to{" "}
                     {section === "details"
-                      ? "images"
+                      ? "listing media"
                       : section === "images"
                         ? "buyer terms"
                         : "preview & publication"}
@@ -799,7 +724,16 @@ function Editor({
                   key={JSON.stringify([
                     product.media_ids,
                     product.cover_media_id,
+                    product.thumbnail_id,
+                    product.picture_ids,
+                    product.video_id,
                   ])}
+                  artwork={owned}
+                  videoDurationMs={
+                    row.video?.id === product.video_id
+                      ? (row.video?.duration_ms ?? 0)
+                      : 0
+                  }
                   listing={{
                     id: row.id,
                     release_id: row.release_id,

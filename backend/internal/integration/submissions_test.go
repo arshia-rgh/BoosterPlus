@@ -61,6 +61,8 @@ func (f *submissionFixture) submit(t *testing.T, v submissions.View) submissions
 	if err != nil {
 		t.Fatal(err)
 	}
+	// MEDIA202: submission requires a current profile picture.
+	bindSubmissionProfile(t, f.auth, f.intake, f.buyer, v)
 	v, err = f.intake.Transition(t.Context(), f.buyer, v.Submission.ID, false, "submit", submissions.Action{Version: v.Submission.Version})
 	if err != nil {
 		t.Fatal(err)
@@ -458,6 +460,7 @@ func TestSellerCosmeticsPinnedPrivateRoundTrip(t *testing.T) {
 	}
 	c.Intake.Fields[1].Options = []catalog.Option{{Key: "Epic", Label: "Epic"}}
 	saveArtworkGame(t, f.orderFixture, c, true)
+	bindSubmissionProfile(t, f.auth, f.intake, f.buyer, saved)
 	if _, err = f.intake.Transition(ctx, f.buyer, row.Submission.ID, false, "submit", submissions.Action{Version: saved.Submission.Version}); err != nil {
 		t.Fatal("later categories rewrote pinned submission", err)
 	}

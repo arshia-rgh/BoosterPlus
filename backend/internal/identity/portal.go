@@ -121,7 +121,7 @@ func requestPortal(r *http.Request) (Portal, error) {
 		// Query selection exists only for native read-only streams/downloads; no CSRF
 		// credential ever appears in this URL. Mutations must use the header.
 		nativeRead := strings.HasPrefix(path, "/api/v1/conversations/") && strings.HasSuffix(path, "/stream") || strings.HasPrefix(path, "/api/v1/media/") && strings.HasSuffix(path, "/content")
-		if r.Method != http.MethodGet || !nativeRead {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead || !nativeRead {
 			return "", ErrInvalid
 		}
 		if selected != "" && selected != query[0] {

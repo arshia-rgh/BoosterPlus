@@ -219,8 +219,30 @@ export function portalReturn(
     }
     if (portal === "customer" && path === "/sell/new") {
       const slug = url.searchParams.get("slug");
-      if (slug && /^[a-z][a-z0-9-]{0,79}$/.test(slug)) params.set("slug", slug);
+      if (slug && /^[a-z][a-z0-9-]{0,79}$/.test(slug)) {
+        params.set("slug", slug);
+        // MEDIA202: a reload or sign-in resumes the same draft and step.
+        const draft = url.searchParams.get("draft");
+        if (
+          draft &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+            draft,
+          )
+        ) {
+          params.set("draft", draft);
+          const step = url.searchParams.get("step");
+          if (step && /^(account|media|review)$/.test(step))
+            params.set("step", step);
+        }
+      }
     }
+    if (
+      portal === "customer" &&
+      /^\/sell\/[^/]+$/.test(path) &&
+      params.get("section") === "details" &&
+      url.searchParams.get("edit") === "1"
+    )
+      params.set("edit", "1");
     const query = params.toString();
     return path + (query ? `?${query}` : "");
   } catch {

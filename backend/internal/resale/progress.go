@@ -120,7 +120,7 @@ func (s *Store) Progress(ctx context.Context, p *identity.Principal, id string, 
 			}
 			result.Blockers = append(result.Blockers, listingAgreementBlocker(invalid))
 		}
-		if e = s.reviewedImages(ctx, tx, row, product); e != nil {
+		if e = s.reviewedMedia(ctx, tx, row, product, false); e != nil {
 			if !errors.Is(e, ErrConflict) && !errors.Is(e, identity.ErrForbidden) && !ent.IsNotFound(e) {
 				return e
 			}
@@ -151,7 +151,7 @@ func listingFieldBlockers(product Product) []string {
 		switch field {
 		case "sale_terms", "transfer_requirements", "dispute_terms", "acknowledgement_terms", "dispute_hours", "delivery_max_hours":
 			key = "listing_terms"
-		case "media_ids", "cover_media_id":
+		case "media_ids", "cover_media_id", "thumbnail_id", "picture_ids", "video_id":
 			key = "listing_images"
 		case "currency", "amount_minor":
 			key = "listing_price"

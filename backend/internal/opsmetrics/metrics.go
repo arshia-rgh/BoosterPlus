@@ -22,6 +22,7 @@ var queries = []struct{ name, sql string }{
 	{"auth_mail_oldest_seconds", "SELECT COALESCE(GREATEST(0,TIMESTAMPDIFF(SECOND,MIN(created_at),UTC_TIMESTAMP(6))),0) FROM auth_messages WHERE sent_at IS NULL AND expires_at>UTC_TIMESTAMP(6)"},
 	{"notification_mail_oldest_seconds", "SELECT COALESCE(GREATEST(0,TIMESTAMPDIFF(SECOND,MIN(created_at),UTC_TIMESTAMP(6))),0) FROM notifications WHERE email_state='pending'"},
 	{"media_scan_oldest_seconds", "SELECT COALESCE(GREATEST(0,TIMESTAMPDIFF(SECOND,MIN(created_at),UTC_TIMESTAMP(6))),0) FROM media_files WHERE state='queued'"},
+	{"media_video_oldest_seconds", "SELECT COALESCE(GREATEST(0,TIMESTAMPDIFF(SECOND,MIN(updated_at),UTC_TIMESTAMP(6))),0) FROM media_videos WHERE state='queued'"},
 	{"media_purge_oldest_seconds", "SELECT COALESCE(GREATEST(0,TIMESTAMPDIFF(SECOND,MIN(expires_at),UTC_TIMESTAMP(6))),0) FROM media_files WHERE state='deleted' AND purged_at IS NULL AND expires_at<UTC_TIMESTAMP(6)"},
 	{"payment_exceptions", "SELECT COUNT(*) FROM payment_attempts WHERE state IN ('uncertain','exception')"},
 	{"payment_reconciliation_oldest_seconds", "SELECT COALESCE(GREATEST(0,TIMESTAMPDIFF(SECOND,MIN(checked_at),UTC_TIMESTAMP(6))),0) FROM payment_records WHERE state IN ('unknown','detected')"},

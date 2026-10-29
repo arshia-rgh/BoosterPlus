@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 55
+const SchemaVersion = 56
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -53,6 +53,8 @@ func Ready(ctx context.Context, db *sql.DB) error {
 
 func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"media_videos.chunk_checksums": "json", "media_videos.received": "varchar", "media_videos.state": "enum", "media_videos.stage": "enum", "media_videos.clean_checksums": "json", "media_videos.edits": "json", "media_videos.bound_at": "datetime",
+		"media_files.submission_id": "varchar", "media_files.current_slot": "varchar", "media_files.bound_at": "datetime",
 		"shop_automation_rules.templates": "json", "shop_automation_rules.version": "bigint", "shop_automation_rules.enabled": "tinyint", "shop_automation_rules.lease_until": "datetime", "shop_automation_products.shop_product_id": "varchar",
 		"supplier_native_attempts.request_secret_id": "varchar", "supplier_native_attempts.request_digest": "varchar", "supplier_native_attempts.scan": "json", "supplier_read_slots.next_at": "datetime",
 		"shop_products.sourcing_mode": "varchar", "supplier_offer_links.merchant_id": "varchar", "supplier_offer_links.current_revision": "varchar", "supplier_offer_links.enabled": "tinyint",
@@ -135,6 +137,7 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 
 func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"media_files.media_submission_slot": "submission_id,current_slot", "media_videos.media_video_request": "user_id,request_key", "media_videos.media_video_slot": "submission_id,current_slot",
 		"shop_automation_products.shop_automation_product_listing": "shop_product_id",
 		"supplier_offer_links.supplier_offer_link_source":          "connection_id,merchant_id,product_id,offer_id", "supplier_offer_revisions.supplier_offer_revision_version": "link_id,version",
 		"supplier_routing_bindings.supplier_routing_binding_release": "release_id", "supplier_routing_quotes.supplier_routing_quote_order": "order_id",

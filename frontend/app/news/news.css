@@ -224,3 +224,42 @@
 .news-block-actions {
   gap: 0.4rem;
 }
+
+/* MEDIA202 article video (UX §6.2): 16:9 letterboxed frame like images. */
+.news-video-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  background: #04100b;
+}
+.news-video-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #04100b;
+}
+.news-video-failure {
+  margin: 0;
+  padding: 1rem;
+  color: var(--muted, #bed1c1);
+  text-align: center;
+}
+
+/* MEDIA202 R1-04: the editor video slot keeps the article measure, 16:9, and
+   a shorter empty state. */
+.news-video-slot {
+  max-width: 76ch;
+}
+.news-video-slot .media-slot[data-phase="empty"] .media-slot-drop,
+.news-video-slot .media-slot[data-phase="invalid"] .media-slot-drop {
+  max-height: 14rem;
+}
+.news-video-slot:focus-visible {
+  outline: 3px solid var(--accent, #89efb0);
+  outline-offset: 2px;
+}

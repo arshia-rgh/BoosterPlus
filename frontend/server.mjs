@@ -106,7 +106,7 @@ app.use((req, res, next) => {
   const nonce = randomBytes(24).toString("base64");
   req.headers["x-csp-nonce"] = nonce;
   res.set({
-    "Content-Security-Policy": `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
+    "Content-Security-Policy": `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
@@ -200,12 +200,33 @@ app.use("/api", (req, res) => {
   for (const name of forwardedHeaders) {
     if (req.headers[name]) headers[name] = req.headers[name];
   }
+  // Video seeking and Safari playback need byte ranges; the backend validates
+  // them (multi-range requests are answered in full). Reads only.
+  if (!supplierCallback && ["GET", "HEAD"].includes(req.method)) {
+    for (const name of ["range", "if-range"]) {
+      if (req.headers[name]) headers[name] = req.headers[name];
+    }
+  }
   headers["x-booster-proxy-key"] = proxyKey;
   if (origins) {
     const portal = req.headers["x-playora-frontend-portal"];
     headers["x-playora-request-origin"] = origins[portal];
   }
   headers["x-booster-client-ip"] = req.ip;
+  // One video chunk (4 MiB, the same body limit as other /bytes uploads) may
+  // take up to the client's 90 s budget. Streams get a longer idle allowance
+  // so a paused player is not cut before the backend's own write deadline.
+  const videoChunk =
+    req.method === "PUT" &&
+    /^\/v1\/(?:admin\/)?media\/videos\/[a-f0-9-]{36}\/chunks\/\d{1,2}\/bytes$/.test(
+      req.path,
+    );
+  const videoStream =
+    ["GET", "HEAD"].includes(req.method) &&
+    (/^\/v1\/videos\/[a-f0-9-]{36}$/.test(req.path) ||
+      /^\/v1\/(?:admin\/)?media\/videos\/[a-f0-9-]{36}\/content$/.test(
+        req.path,
+      ));
   // Authority and headers are selected by the server. The request path cannot replace API_ORIGIN.
   const upstream = (api.protocol === "https:" ? https : http).request(
     {
@@ -219,7 +240,11 @@ app.use("/api", (req, res) => {
         req.method === "PUT" &&
         /^\/v1\/admin\/artwork\/[a-f0-9-]{36}\/bytes$/.test(req.path)
           ? 65000
-          : 12000,
+          : videoChunk
+            ? 90000
+            : videoStream
+              ? 60000
+              : 12000,
     },
     (response) => {
       res.status(response.statusCode ?? 502);
@@ -233,6 +258,10 @@ app.use("/api", (req, res) => {
         "cache-control",
         "vary",
         "x-request-id",
+        // The body is piped unchanged, so its length and ranges stay exact.
+        "content-length",
+        "content-range",
+        "accept-ranges",
       ]) {
         if (response.headers[name]) res.setHeader(name, response.headers[name]);
       }
@@ -281,6 +310,13 @@ app.use("/api", (req, res) => {
     }
   });
   req.on("aborted", () => upstream.destroy());
+  // A player cancelling a range read must release the backend stream at once.
+  // Only video reads: other requests (checkout, payouts, suppliers) must finish
+  // on the backend even when the client disconnects.
+  if (videoStream)
+    res.on("close", () => {
+      if (!res.writableFinished) upstream.destroy();
+    });
   req.pipe(upstream);
 });
 const staticOptions = {
@@ -360,7 +396,9 @@ const server = app.listen(
   Number(process.env.PORT ?? 3000),
   process.env.HOST ?? "127.0.0.1",
 );
-server.requestTimeout = 20000;
+// Video chunks (4 MiB) may take up to 90 s on slow uplinks; header and body
+// size limits are unchanged, and the backend keeps its own read deadlines.
+server.requestTimeout = 95000;
 server.headersTimeout = 15000;
 server.keepAliveTimeout = 5000;
 for (const signal of ["SIGTERM", "SIGINT"])

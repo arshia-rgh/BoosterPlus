@@ -1,5 +1,6 @@
 import { z } from "../validation";
 import { answersSchema, releaseSchema } from "../catalog/model";
+import { slotMediaSchema } from "../media/video-model";
 
 export const stateSchema = z.enum([
   "draft",
@@ -31,6 +32,8 @@ export const submissionSchema = z.object({
   ownership_declared: z.boolean(),
   note: z.string(),
   conversation_id: z.string(),
+  /** MEDIA202 seller slot files (current only for sellers; all bound for staff). */
+  media: z.array(slotMediaSchema).default([]),
 });
 export const historySchema = z.object({
   events: z.array(

@@ -32,14 +32,57 @@ export function useFormGuard(dirty: boolean, busy: boolean, uncertain = false) {
     return () => guard?.({ dirty: false, busy: false, uncertain: false });
   }, [guard, dirty, busy, uncertain]);
 }
+
+/** Close-confirmation copy for one guard reason. */
+export type DialogConfirmCopy = {
+  title: string;
+  body: string;
+  /** Primary action that returns to the form. */
+  stay: string;
+  /** Secondary action that closes the dialog. */
+  leave: string;
+};
+type Reason = "dirty" | "uncertain" | "busy";
+const defaults: Record<"dirty" | "uncertain", DialogConfirmCopy> = {
+  dirty: {
+    title: "Discard this draft?",
+    body: "Your unsent entries will be cleared.",
+    stay: "Return to form",
+    leave: "Discard draft",
+  },
+  uncertain: {
+    title: "Delivery is still uncertain",
+    body: "The form may already have been saved. Return to retry the same request safely; closing does not cancel a saved form.",
+    stay: "Return to form",
+    leave: "Close and check conversation",
+  },
+};
+
+/**
+ * Native modal form dialog. Optional props keep existing chat-form behavior
+ * unchanged when omitted:
+ * - `className` adds a size/variant class.
+ * - `confirm` overrides the close prompt per reason; supplying `busy` lets a
+ *   running action ask before closing instead of disabling Close.
+ * - `header`/`footer` switch to the sticky layout: sticky header (title,
+ *   close, extra header content), scrolling body and sticky footer.
+ */
 export function FormDialog({
   title,
   close,
   children,
+  className,
+  confirm: copy,
+  header,
+  footer,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  className?: string | undefined;
+  confirm?: Partial<Record<Reason, DialogConfirmCopy>> | undefined;
+  header?: ReactNode;
+  footer?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     label = useId();
@@ -48,10 +91,12 @@ export function FormDialog({
       busy: false,
       uncertain: false,
     }),
-    [confirm, setConfirm] = useState(false);
+    [confirm, setConfirm] = useState<Reason | null>(null);
   const confirmHeading = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null),
     returnFocus = useRef<HTMLElement | null>(null);
+  const sticky = header !== undefined || footer !== undefined;
+  const busyPrompts = !!copy?.busy;
   useEffect(() => {
     if (confirm) confirmHeading.current?.focus();
   }, [confirm]);
@@ -67,74 +112,133 @@ export function FormDialog({
     };
   }, []);
   const requestClose = () => {
-    if (guard.busy) return;
-    if (guard.dirty || guard.uncertain) {
-      const active = document.activeElement;
-      returnFocus.current =
-        active instanceof HTMLElement && content.current?.contains(active)
-          ? active
-          : (content.current?.querySelector<HTMLElement>(
-              "input:not([type=hidden]),textarea,select,button,h3[tabindex]",
-            ) ?? null);
-      setConfirm(true);
-    } else close();
+    if (confirm) return;
+    if (guard.busy && !busyPrompts) return;
+    const reason: Reason | null =
+      guard.busy && busyPrompts
+        ? "busy"
+        : guard.uncertain
+          ? "uncertain"
+          : guard.dirty
+            ? "dirty"
+            : null;
+    if (!reason) {
+      close();
+      return;
+    }
+    const active = document.activeElement;
+    returnFocus.current =
+      active instanceof HTMLElement && content.current?.contains(active)
+        ? active
+        : (content.current?.querySelector<HTMLElement>(
+            "input:not([type=hidden]),textarea,select,button,h3[tabindex]",
+          ) ?? null);
+    setConfirm(reason);
   };
+  const override =
+    confirm === "busy"
+      ? copy?.busy
+      : confirm === "uncertain"
+        ? copy?.uncertain
+        : copy?.dirty;
+  const text = confirm
+    ? {
+        ...(confirm === "uncertain" ? defaults.uncertain : defaults.dirty),
+        ...override,
+      }
+    : null;
+  const prompt = text ? (
+    <section role="alert" className="form-dialog-confirm">
+      <h3 ref={confirmHeading} tabIndex={-1}>
+        {text.title}
+      </h3>
+      <p>{text.body}</p>
+      <div className="form-actions">
+        <button
+          type="button"
+          className="button"
+          onClick={() => {
+            setConfirm(null);
+            requestAnimationFrame(() => returnFocus.current?.focus());
+          }}
+        >
+          {text.stay}
+        </button>
+        <button type="button" className="chat-text-button" onClick={close}>
+          {text.leave}
+        </button>
+      </div>
+    </section>
+  ) : null;
+  const closeButton = (
+    <button
+      type="button"
+      className="chat-text-button"
+      onClick={requestClose}
+      disabled={guard.busy && !busyPrompts}
+      aria-label="Close form"
+    >
+      Close ×
+    </button>
+  );
   return createPortal(
     <Guard value={update}>
       <dialog
         ref={dialog}
-        className="chat-form-dialog"
+        className={[
+          "chat-form-dialog",
+          sticky ? "form-dialog-sticky" : "",
+          className ?? "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         aria-labelledby={label}
         onCancel={(event) => {
           event.preventDefault();
           requestClose();
         }}
       >
-        <header>
-          <h2 id={label}>{title}</h2>
-          <button
-            type="button"
-            className="chat-text-button"
-            onClick={requestClose}
-            disabled={guard.busy}
-            aria-label="Close form"
-          >
-            Close ×
-          </button>
-        </header>
-        {confirm ? (
-          <section role="alert">
-            <h3 ref={confirmHeading} tabIndex={-1}>
-              {guard.uncertain
-                ? "Delivery is still uncertain"
-                : "Discard this draft?"}
-            </h3>
-            <p>
-              {guard.uncertain
-                ? "The form may already have been saved. Return to retry the same request safely; closing does not cancel a saved form."
-                : "Your unsent entries will be cleared."}
-            </p>
-            <div className="form-actions">
-              <button
-                className="button"
-                onClick={() => {
-                  setConfirm(false);
-                  requestAnimationFrame(() => returnFocus.current?.focus());
-                }}
-              >
-                Return to form
-              </button>
-              <button className="chat-text-button" onClick={close}>
-                {guard.uncertain
-                  ? "Close and check conversation"
-                  : "Discard draft"}
-              </button>
+        {sticky ? (
+          <>
+            <header className="form-dialog-head">
+              <div className="form-dialog-title">
+                <h2 id={label}>{title}</h2>
+                {closeButton}
+              </div>
+              {header !== undefined && (
+                <div hidden={!!confirm} inert={!!confirm}>
+                  {header}
+                </div>
+              )}
+            </header>
+            <div className="form-dialog-body">
+              {prompt}
+              <div ref={content} hidden={!!confirm} inert={!!confirm}>
+                {children}
+              </div>
             </div>
-          </section>
-        ) : null}
-        <div ref={content} hidden={confirm} inert={confirm}>
-          {children}
-        </div>
+            {footer !== undefined && (
+              <footer
+                className="form-dialog-foot"
+                hidden={!!confirm}
+                inert={!!confirm}
+              >
+                {footer}
+              </footer>
+            )}
+          </>
+        ) : (
+          <>
+            <header>
+              <h2 id={label}>{title}</h2>
+              {closeButton}
+            </header>
+            {prompt}
+            <div ref={content} hidden={!!confirm} inert={!!confirm}>
+              {children}
+            </div>
+          </>
+        )}
       </dialog>
     </Guard>,
     document.body,

@@ -185,6 +185,7 @@ test(
   async (t) => {
     const secret = randomBytes(32).toString("hex");
     const supplierSecret = randomBytes(32);
+    const probe = { cut: false, finished: false };
     const backend = createServer((req, res) => {
       res.setHeader("Content-Type", "application/json");
       if (
@@ -212,6 +213,49 @@ test(
               selector: req.headers["x-playora-portal"] ?? null,
             }),
           );
+        });
+        return;
+      }
+      if (req.url === "/api/v1/orders/disconnect-probe") {
+        // A non-video operation must finish on the backend after the client leaves.
+        let cut = false;
+        res.on("close", () => {
+          if (!res.writableFinished) cut = true;
+        });
+        req.resume();
+        req.on("end", () =>
+          setTimeout(() => {
+            probe.cut = cut;
+            probe.finished = !cut;
+            res.end("{}");
+          }, 400),
+        );
+        return;
+      }
+      if (req.url?.startsWith("/api/v1/videos/")) {
+        const body = Buffer.from("0123456789");
+        res.setHeader("Content-Type", "video/mp4");
+        res.setHeader("Accept-Ranges", "bytes");
+        if (req.headers.range === "bytes=2-5") {
+          res.statusCode = 206;
+          res.setHeader("Content-Range", "bytes 2-5/10");
+          res.setHeader("Content-Length", "4");
+          res.end(body.subarray(2, 6));
+          return;
+        }
+        res.setHeader("Content-Length", "10");
+        res.end(body);
+        return;
+      }
+      if (
+        /^\/api\/v1\/media\/videos\/[^/]+\/chunks\/\d+\/bytes$/.test(req.url)
+      ) {
+        let size = 0;
+        req.on("data", (chunk) => {
+          size += chunk.length;
+        });
+        req.on("end", () => {
+          res.end(JSON.stringify({ size, range: req.headers.range ?? null }));
         });
         return;
       }
@@ -525,6 +569,51 @@ test(
       size: 3 << 20,
       conditional: '"previous-artwork"',
     });
+    // MEDIA202: byte ranges reach the backend and its range headers return.
+    const video = url + "/api/v1/videos/11111111-1111-4111-8111-111111111111";
+    const ranged = await fetch(video, { headers: { Range: "bytes=2-5" } });
+    assert.equal(ranged.status, 206);
+    assert.equal(ranged.headers.get("content-range"), "bytes 2-5/10");
+    assert.equal(ranged.headers.get("accept-ranges"), "bytes");
+    assert.equal(ranged.headers.get("content-length"), "4");
+    assert.equal(await ranged.text(), "2345");
+    assert.match(
+      ranged.headers.get("content-security-policy"),
+      /media-src 'self' blob:/,
+    );
+    const whole = await fetch(video);
+    assert.equal(whole.status, 200);
+    assert.equal(await whole.text(), "0123456789");
+    // A full 4 MiB video chunk fits the existing /bytes body limit; a write
+    // never forwards a Range header.
+    const chunk = await fetch(
+      url +
+        "/api/v1/media/videos/11111111-1111-4111-8111-111111111111/chunks/0/bytes",
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          Range: "bytes=0-1",
+        },
+        body: Buffer.alloc(4 << 20),
+      },
+    );
+    assert.equal(chunk.status, 200);
+    assert.deepEqual(await chunk.json(), { size: 4 << 20, range: null });
+    // Disconnect cancellation is limited to video reads: a client that leaves
+    // during another API operation does not cancel it on the backend.
+    const leaving = new AbortController();
+    const pending = fetch(url + "/api/v1/orders/disconnect-probe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+      signal: leaving.signal,
+    }).catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    leaving.abort();
+    await pending;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    assert.deepEqual(probe, { cut: false, finished: true });
     for (const path of [
       "/login",
       "/account",

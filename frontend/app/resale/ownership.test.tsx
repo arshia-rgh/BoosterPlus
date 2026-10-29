@@ -266,8 +266,11 @@ it("edits a PLAYORA listing without seller agreement, selling progress or chat i
   expect(paths.some((path) => path.startsWith("/admin/submissions/"))).toBe(
     false,
   );
-  fireEvent.click(screen.getByRole("link", { name: "Account images" }));
-  expect(await screen.findByText("Add an account image")).toBeVisible();
+  fireEvent.click(screen.getByRole("link", { name: "Listing media" }));
+  expect(await screen.findByText("Shown on account cards.")).toBeVisible();
+  expect(screen.getByLabelText("Thumbnail: Add picture")).toBeInTheDocument();
+  // PLAYORA-owned listings have no seller originals.
+  expect(screen.queryByText(/Seller originals/)).toBeNull();
   expect(screen.queryByText("Existing artwork path")).toBeNull();
   expect(paths.some((path) => path.includes("/conversations/"))).toBe(false);
   fireEvent.click(screen.getByRole("link", { name: "Preview & publication" }));

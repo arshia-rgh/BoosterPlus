@@ -497,6 +497,7 @@ function Editor({
                     />
                     <BlocksEditor
                       key={saved.revision_id}
+                      scope={row.id}
                       value={value.blocks}
                       change={(blocks) => {
                         update({ blocks });
@@ -700,7 +701,7 @@ function SavedPreview({
       {r.data && (
         <>
           {!onReady && <ArticleIssues issues={r.data.issues} />}
-          <ArticleContent value={r.data.definition} />
+          <ArticleContent value={r.data.definition} privateVideos />
         </>
       )}
     </>

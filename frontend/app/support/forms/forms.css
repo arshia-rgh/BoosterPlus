@@ -187,3 +187,44 @@ html .form-secure-badge {
   color: var(--champagne-detail);
   border-color: var(--champagne-detail);
 }
+
+/* Sticky dialog layout (MEDIA202): header and footer stay visible while the
+   body scrolls. Opt-in through FormDialog `header`/`footer`. */
+.chat-form-dialog.form-dialog-sticky {
+  padding: 0;
+  overflow: hidden;
+}
+.chat-form-dialog.form-dialog-sticky[open] {
+  display: flex;
+  flex-direction: column;
+}
+.form-dialog-sticky > .form-dialog-head {
+  display: grid;
+  gap: 0.75rem;
+  flex: none;
+  padding: clamp(0.85rem, 2.5vw, 1.25rem) clamp(1rem, 3vw, 1.5rem) 0.75rem;
+  border-bottom: 1px solid #2f5646;
+}
+.form-dialog-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+.form-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+}
+.form-dialog-foot {
+  flex: none;
+  padding: 0.75rem clamp(1rem, 3vw, 1.5rem);
+  border-top: 1px solid #2f5646;
+  background: #10281f;
+}
+.form-dialog-confirm h3:focus {
+  outline: none;
+}

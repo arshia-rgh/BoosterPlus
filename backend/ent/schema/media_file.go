@@ -31,10 +31,16 @@ func (MediaFile) Fields() []ent.Field {
 		field.String("clean_content_type").MaxLen(32).Default(""),
 		field.String("clean_checksum").MaxLen(64).Default(""),
 		field.Int64("clean_size").Default(0),
-		field.Time("expires_at").Immutable(),
+		// Slot binding moves expires_at to a far-future sentinel so the schema-55
+		// reaper never deletes submission evidence; no other code changes it.
+		field.Time("expires_at"),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now),
 		field.Time("purged_at").Optional().Nillable(),
+		field.String("submission_id").MaxLen(36).Optional().Nillable(),
+		field.String("slot").MaxLen(16).Optional().Nillable(),
+		field.String("current_slot").MaxLen(16).Optional().Nillable(),
+		field.Time("bound_at").Optional().Nillable(),
 	}
 }
 
@@ -47,5 +53,6 @@ func (MediaFile) Indexes() []ent.Index {
 		index.Fields("message_id").StorageKey("media_message"),
 		index.Fields("user_id", "intake_key").StorageKey("media_intake_scope"),
 		index.Fields("intake_order_id").StorageKey("media_intake_order"),
+		index.Fields("submission_id", "current_slot").Unique().StorageKey("media_submission_slot"),
 	}
 }

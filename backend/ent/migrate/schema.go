@@ -1255,6 +1255,10 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "purged_at", Type: field.TypeTime, Nullable: true},
+		{Name: "submission_id", Type: field.TypeString, Nullable: true, Size: 36},
+		{Name: "slot", Type: field.TypeString, Nullable: true, Size: 16},
+		{Name: "current_slot", Type: field.TypeString, Nullable: true, Size: 16},
+		{Name: "bound_at", Type: field.TypeTime, Nullable: true},
 	}
 	// MediaFilesTable holds the schema information for the "media_files" table.
 	MediaFilesTable = &schema.Table{
@@ -1291,6 +1295,79 @@ var (
 				Name:    "media_intake_order",
 				Unique:  false,
 				Columns: []*schema.Column{MediaFilesColumns[4]},
+			},
+			{
+				Name:    "media_submission_slot",
+				Unique:  true,
+				Columns: []*schema.Column{MediaFilesColumns[20], MediaFilesColumns[22]},
+			},
+		},
+	}
+	// MediaVideosColumns holds the columns for the "media_videos" table.
+	MediaVideosColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "user_id", Type: field.TypeString, Size: 36},
+		{Name: "purpose", Type: field.TypeEnum, Enums: []string{"seller", "listing", "news"}},
+		{Name: "submission_id", Type: field.TypeString, Nullable: true, Size: 36},
+		{Name: "current_slot", Type: field.TypeString, Nullable: true, Size: 16},
+		{Name: "request_key", Type: field.TypeString, Size: 36},
+		{Name: "request_hash", Type: field.TypeString, Size: 64},
+		{Name: "declared_type", Type: field.TypeString, Size: 32},
+		{Name: "size", Type: field.TypeInt64},
+		{Name: "chunk_count", Type: field.TypeInt},
+		{Name: "chunk_checksums", Type: field.TypeJSON},
+		{Name: "received", Type: field.TypeString, Size: 64},
+		{Name: "state", Type: field.TypeEnum, Enums: []string{"pending", "queued", "ready", "rejected", "deleted"}, Default: "pending"},
+		{Name: "stage", Type: field.TypeEnum, Enums: []string{"validate", "scan", "clean", "finish"}, Default: "validate"},
+		{Name: "scan_offset", Type: field.TypeInt64, Default: 0},
+		{Name: "cleaned_chunks", Type: field.TypeInt, Default: 0},
+		{Name: "clean_checksums", Type: field.TypeJSON},
+		{Name: "clean_manifest", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "edits", Type: field.TypeJSON, Nullable: true},
+		{Name: "job_key", Type: field.TypeString, Size: 160, Default: ""},
+		{Name: "reject_code", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "container", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "duration_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "width", Type: field.TypeInt, Default: 0},
+		{Name: "height", Type: field.TypeInt, Default: 0},
+		{Name: "video_codec", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "audio_codec", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "bound_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "purged_at", Type: field.TypeTime, Nullable: true},
+	}
+	// MediaVideosTable holds the schema information for the "media_videos" table.
+	MediaVideosTable = &schema.Table{
+		Name:       "media_videos",
+		Columns:    MediaVideosColumns,
+		PrimaryKey: []*schema.Column{MediaVideosColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "media_video_request",
+				Unique:  true,
+				Columns: []*schema.Column{MediaVideosColumns[1], MediaVideosColumns[5]},
+			},
+			{
+				Name:    "media_video_slot",
+				Unique:  true,
+				Columns: []*schema.Column{MediaVideosColumns[3], MediaVideosColumns[4]},
+			},
+			{
+				Name:    "media_video_owner",
+				Unique:  false,
+				Columns: []*schema.Column{MediaVideosColumns[1], MediaVideosColumns[12]},
+			},
+			{
+				Name:    "media_video_unbound",
+				Unique:  false,
+				Columns: []*schema.Column{MediaVideosColumns[28], MediaVideosColumns[27]},
+			},
+			{
+				Name:    "media_video_purge",
+				Unique:  false,
+				Columns: []*schema.Column{MediaVideosColumns[12], MediaVideosColumns[31], MediaVideosColumns[30]},
 			},
 		},
 	}
@@ -3281,6 +3358,7 @@ var (
 		GamesTable,
 		ManualPayoutsTable,
 		MediaFilesTable,
+		MediaVideosTable,
 		MoneyTransfersTable,
 		NotificationsTable,
 		OrdersTable,

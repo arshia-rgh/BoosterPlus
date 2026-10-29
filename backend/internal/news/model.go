@@ -22,6 +22,9 @@ var ErrInvalid = errors.New("article input invalid")
 var ErrConflict = errors.New("article revision or publication changed")
 var slugPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,99}$`)
 
+// maxVideos bounds playable videos per article.
+const maxVideos = 4
+
 // Definition contains public editorial content, never arbitrary markup.
 type Definition struct {
 	Title       string  `json:"title"`
@@ -146,13 +149,25 @@ func Validate(d Definition, publish bool) []Issue {
 	if len(d.Blocks) > 100 || publish && len(d.Blocks) == 0 {
 		add("blocks", "Use between 1 and 100 structured blocks for publication.")
 	}
+	videos := 0
 	for i, b := range d.Blocks {
 		if i >= 100 {
 			break
 		}
 		validateBlock(b, fmt.Sprintf("blocks.%d", i), add)
+		if b.Kind == "video" {
+			if videos++; videos > maxVideos {
+				add(fmt.Sprintf("blocks.%d", i), "Use at most 4 videos in one article.")
+			}
+		}
 	}
 	return out
+}
+
+// videoID returns the staff video referenced by a video block's public path.
+func videoID(path string) (string, bool) {
+	id, found := strings.CutPrefix(path, "/api/v1/videos/")
+	return id, found && validID(id)
 }
 func validateBlock(b Block, path string, add func(string, string)) {
 	if !text(b.Text, 0, 10000) || !text(b.Alt, 0, 300) || !text(b.Source, 0, 1000) || len(b.Items) > 50 || len(b.Headers) > 10 || len(b.Rows) > 100 || len(b.Images) > 4 {
@@ -162,7 +177,7 @@ func validateBlock(b Block, path string, add func(string, string)) {
 	if b.Kind != "gallery" && len(b.Images) > 0 {
 		add(path+".images", "Image rows belong to gallery blocks only.")
 	}
-	if b.Kind != "heading" && b.Level != 0 || b.Kind != "link" && b.Kind != "image" && b.URL != "" || b.Kind != "image" && (b.Alt != "" || b.Source != "") || b.Kind != "list" && len(b.Items) > 0 || b.Kind != "table" && (len(b.Headers) > 0 || len(b.Rows) > 0) {
+	if b.Kind != "heading" && b.Level != 0 || b.Kind != "link" && b.Kind != "image" && b.Kind != "video" && b.URL != "" || b.Kind != "image" && b.Kind != "video" && (b.Alt != "" || b.Source != "") || b.Kind != "list" && len(b.Items) > 0 || b.Kind != "table" && (len(b.Headers) > 0 || len(b.Rows) > 0) {
 		add(path, "Remove fields that do not belong to this block type.")
 	}
 	switch b.Kind {
@@ -181,6 +196,19 @@ func validateBlock(b Block, path string, add func(string, string)) {
 	case "image":
 		if !artwork.ValidPath(b.URL) || !text(b.Alt, 1, 300) || !text(b.Source, 1, 1000) {
 			add(path, "Images need bundled or checked uploaded artwork, alt text and attribution.")
+		}
+	case "video":
+		if _, ok := videoID(b.URL); !ok {
+			add(path+".url", "Upload a video for this block.")
+		}
+		if !text(b.Alt, 1, 300) {
+			add(path+".alt", "Describe this video in 1–300 characters.")
+		}
+		if !text(b.Source, 1, 1000) {
+			add(path+".source", "State the video attribution and rights within 1,000 characters.")
+		}
+		if !text(b.Text, 0, 1000) {
+			add(path+".text", "Keep the caption within 1,000 characters.")
 		}
 	case "gallery":
 		if len(b.Images) == 0 {

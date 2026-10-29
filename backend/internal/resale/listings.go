@@ -2,6 +2,7 @@ package resale
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availabilityevents"
@@ -11,10 +12,12 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlistingrelease"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 )
 
 // ListingInput explicitly confirms review of public content and images before publication.
@@ -44,6 +47,35 @@ type ListingView struct {
 	// Blockers are listing-scoped readiness facts for PLAYORA-created rows,
 	// which have no seller selling progress.
 	Blockers []string `json:"blockers,omitempty"`
+	// Video is the processing state of the draft's listing video, if any.
+	Video *VideoSummary `json:"video,omitempty"`
+}
+
+// VideoSummary is the staff editing state of a referenced listing video; it
+// never carries storage keys, checksums or scanner details.
+type VideoSummary struct {
+	ID         string `json:"id"`
+	State      string `json:"state"`
+	DurationMS int64  `json:"duration_ms"`
+	Width      int    `json:"width"`
+	Height     int    `json:"height"`
+	VideoCodec string `json:"video_codec"`
+}
+
+// draftVideo reads the draft video's processing facts without applying media rules.
+// A reference without a row is reported as "missing" so staff can replace it.
+func draftVideo(ctx context.Context, tx *ent.Tx, id string) (*VideoSummary, error) {
+	if id == "" {
+		return nil, nil
+	}
+	row, err := tx.MediaVideo.Query().Where(mediavideo.IDEQ(id)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return &VideoSummary{ID: id, State: "missing"}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &VideoSummary{ID: row.ID, State: string(row.State), DurationMS: row.DurationMs, Width: row.Width, Height: row.Height, VideoCodec: row.VideoCodec}, nil
 }
 
 func listingView(row *ent.AccountListing) (ListingView, error) {
@@ -110,9 +142,35 @@ func (s *Store) CreateListing(ctx context.Context, p *identity.Principal, offerI
 	})
 	return result, err
 }
-func (s *Store) reviewedImages(ctx context.Context, tx *ent.Tx, row *ent.AccountListing, data Product) error {
+
+// reviewedMedia checks publication media. Listings on the earlier gallery keep
+// their original rule; staff-built media must be ready account artwork and a
+// ready listing video for every origin. Only publication (bind) records the
+// video reference; blocker and progress reads stay read-only.
+func (s *Store) reviewedMedia(ctx context.Context, tx *ent.Tx, row *ent.AccountListing, data Product, bind bool) error {
+	if !newMedia(data) {
+		return reviewedImages(ctx, tx, row, data)
+	}
+	if err := playoraImages(ctx, tx, append([]string{data.ThumbnailID}, data.PictureIDs...)); err != nil {
+		return err
+	}
+	if data.VideoID == "" {
+		return nil
+	}
+	var err error
+	if bind {
+		_, err = media.ReferenceStaffVideo(ctx, tx, data.VideoID, media.PurposeListing, true, s.instant())
+	} else {
+		err = media.CheckStaffVideo(ctx, tx.Client(), data.VideoID, media.PurposeListing)
+	}
+	if errors.Is(err, media.ErrInvalid) || errors.Is(err, media.ErrConflict) {
+		return ErrConflict
+	}
+	return err
+}
+func reviewedImages(ctx context.Context, tx *ent.Tx, row *ent.AccountListing, data Product) error {
 	if row.Origin == accountlisting.OriginPlayora {
-		return playoraImages(ctx, tx, data)
+		return playoraImages(ctx, tx, data.MediaIDs)
 	}
 	for _, id := range data.MediaIDs {
 		image, err := tx.MediaFile.Get(ctx, id)
@@ -193,6 +251,12 @@ func (s *Store) ChangeListing(ctx context.Context, p *identity.Principal, id, ac
 				return dataErr
 			}
 			update.SetDraft(data)
+			if action == "save" && input.Product.VideoID != "" {
+				// Publication checks readiness through reviewedMedia below.
+				if _, e = media.ReferenceStaffVideo(ctx, tx, input.Product.VideoID, media.PurposeListing, false, s.instant()); e != nil {
+					return e
+				}
+			}
 			if action == "publish" {
 				game, gameErr := tx.Game.Get(ctx, row.GameID)
 				if gameErr != nil {
@@ -220,7 +284,7 @@ func (s *Store) ChangeListing(ctx context.Context, p *identity.Principal, id, ac
 				if !input.PublicReviewed {
 					return ErrInvalid
 				}
-				if e = s.reviewedImages(ctx, tx, row, input.Product); e != nil {
+				if e = s.reviewedMedia(ctx, tx, row, input.Product, true); e != nil {
 					return e
 				}
 				release, releaseErr := tx.AccountListingRelease.Create().SetListingID(id).SetVersion(row.Version + 1).SetData(data).SetCreatedBy(current.User.ID).SetCreatedAt(s.instant()).Save(ctx)
@@ -266,8 +330,11 @@ func (s *Store) detailView(ctx context.Context, tx *ent.Tx, row *ent.AccountList
 	}
 	result = views[0]
 	if row.Origin == accountlisting.OriginPlayora {
-		result.Blockers, err = s.playoraBlockers(ctx, tx, row)
+		if result.Blockers, err = s.playoraBlockers(ctx, tx, row); err != nil {
+			return result, err
+		}
 	}
+	result.Video, err = draftVideo(ctx, tx, result.Draft.VideoID)
 	return result, err
 }
 
@@ -353,6 +420,12 @@ type PublicListing struct {
 	State     string   `json:"state"`
 	Product   Product  `json:"product"`
 	Images    []string `json:"images"`
+	// Thumbnail is true when Images[0] is the card-only thumbnail of
+	// staff-built listing media; the pictures follow it.
+	Thumbnail bool `json:"thumbnail,omitempty"`
+	// Video is the published listing video. Lists carry only its URL; the
+	// detail read adds its playback metadata.
+	Video *media.PublicVideo `json:"video,omitempty"`
 	// Price is the server customer price; product.amount_minor stays the release fact.
 	Price *discounts.PriceView `json:"price,omitempty"`
 	// PriceBreakdown shows the base, buyer commission and any discount.
@@ -360,40 +433,85 @@ type PublicListing struct {
 }
 
 func publicListing(ctx context.Context, client *ent.Client, row *ent.AccountListing) (PublicListing, error) {
+	value, _, err := projectListing(ctx, client, row)
+	return value, err
+}
+
+// projectListing also returns the release's private video ID for the detail read.
+func projectListing(ctx context.Context, client *ent.Client, row *ent.AccountListing) (PublicListing, string, error) {
 	release, err := client.AccountListingRelease.Query().Where(accountlistingrelease.IDEQ(row.CurrentRelease), accountlistingrelease.ListingIDEQ(row.ID)).Only(ctx)
 	if err != nil {
-		return PublicListing{}, err
+		return PublicListing{}, "", err
 	}
 	data, err := decode[Product](release.Data)
 	if err != nil {
-		return PublicListing{}, err
+		return PublicListing{}, "", err
+	}
+	slot := func(i int) string {
+		return "/api/v1/accounts/" + row.ID + "/images/" + strconv.Itoa(i) + "?release=" + release.ID
 	}
 	images := []string{}
-	for i, id := range data.MediaIDs {
-		path := "/api/v1/accounts/" + row.ID + "/images/" + strconv.Itoa(i) + "?release=" + release.ID
-		if id == data.CoverMediaID {
-			images = append([]string{path}, images...)
-		} else {
-			images = append(images, path)
+	thumbnail := false
+	var video *media.PublicVideo
+	if newMedia(data) {
+		// Slots follow the release order: thumbnail 0, then pictures 1..n.
+		if data.ThumbnailID != "" {
+			thumbnail = true
+			images = append(images, slot(0))
+			for i := range data.PictureIDs {
+				images = append(images, slot(i+1))
+			}
+		}
+		if data.VideoID != "" {
+			video = &media.PublicVideo{URL: media.VideoPath(data.VideoID)}
+		}
+	} else {
+		for i, id := range data.MediaIDs {
+			if id == data.CoverMediaID {
+				images = append([]string{slot(i)}, images...)
+			} else {
+				images = append(images, slot(i))
+			}
 		}
 	}
+	videoID := data.VideoID
+	// Private media IDs never leave the reviewed public projection.
 	data.MediaIDs = []string{}
-	data.CoverMediaID = "" // Private media IDs never leave the reviewed public projection.
+	data.CoverMediaID, data.ThumbnailID, data.PictureIDs, data.VideoID = "", "", nil, ""
 	state := row.State
 	if state == "published" {
 		game, e := client.Game.Get(ctx, row.GameID)
 		if e != nil {
-			return PublicListing{}, e
+			return PublicListing{}, "", e
 		}
 		available, e := catalog.GameAvailable(ctx, client, game, "accounts")
 		if e != nil {
-			return PublicListing{}, e
+			return PublicListing{}, "", e
 		}
 		if !available {
 			state = "unavailable"
 		}
 	}
-	return PublicListing{ID: row.ID, ReleaseID: release.ID, Game: row.GameName, Slug: row.Slug, State: state, Product: data, Images: images}, nil
+	return PublicListing{ID: row.ID, ReleaseID: release.ID, Game: row.GameName, Slug: row.Slug, State: state, Product: data, Images: images, Thumbnail: thumbnail, Video: video}, videoID, nil
+}
+
+// videoDetails adds playback metadata to the published video. A video that is
+// no longer playable is omitted so the pictures stay readable; database
+// failures still fail the read.
+func videoDetails(ctx context.Context, client *ent.Client, id string, value PublicListing) (PublicListing, error) {
+	if id == "" || value.Video == nil {
+		return value, nil
+	}
+	info, err := media.VideoInfo(ctx, client, id)
+	if errors.Is(err, media.ErrInvalid) || errors.Is(err, media.ErrConflict) || ent.IsNotFound(err) {
+		value.Video = nil
+		return value, nil
+	}
+	if err != nil {
+		return value, err
+	}
+	value.Video = &info
+	return value, nil
 }
 
 // Published provides the same explicit public projection for available, reserved and sold items.
@@ -405,8 +523,11 @@ func (s *Store) Published(ctx context.Context, id string) (PublicListing, error)
 	if err != nil {
 		return PublicListing{}, err
 	}
-	value, err := publicListing(ctx, s.client, row)
+	value, videoID, err := projectListing(ctx, s.client, row)
 	if err != nil {
+		return value, err
+	}
+	if value, err = videoDetails(ctx, s.client, videoID, value); err != nil {
 		return value, err
 	}
 	set, err := discounts.Load(ctx, s.client, s.instant())

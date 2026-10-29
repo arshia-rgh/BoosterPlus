@@ -1,5 +1,6 @@
 import { requestAccessForm, sendBuyerAccess } from "./chat-form-journey";
 import { hostedCheckout } from "./hosted-checkout";
+import { addProfilePicture } from "./seller-media";
 import { authURL } from "./identity-fixtures";
 import { createHmac, randomUUID } from "node:crypto";
 import {
@@ -119,6 +120,7 @@ export async function resaleJourney(
         ownership_declared: true,
       }),
     );
+    await addProfilePicture(seller, id, submission.conversation_id);
     submission = submissionSchema.parse(
       await api(seller, `/submissions/${id}/submit`, {
         version: submission.submission.version,
@@ -378,14 +380,14 @@ export async function resaleJourney(
     await expect(
       buyer.getByText("Reviewed screenshot 2 of 2", { exact: true }),
     ).toBeVisible();
-    await buyer.getByRole("button", { name: "Enlarge screenshot" }).click();
+    await buyer.getByRole("button", { name: "View full screen" }).click();
     await expect(
-      buyer.getByRole("dialog", { name: "Enlarged account screenshot" }),
+      buyer.getByRole("dialog", { name: "Account media" }),
     ).toBeVisible();
     await accessible(buyer);
     await buyer.keyboard.press("Escape");
     await expect(
-      buyer.getByRole("button", { name: "Enlarge screenshot" }),
+      buyer.getByRole("button", { name: "View full screen" }),
     ).toBeFocused();
     await buyer
       .getByRole("button", { name: "Save to favorites", exact: true })

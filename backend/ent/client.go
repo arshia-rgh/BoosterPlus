@@ -54,6 +54,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/manualpayout"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
@@ -202,6 +203,8 @@ type Client struct {
 	ManualPayout *ManualPayoutClient
 	// MediaFile is the client for interacting with the MediaFile builders.
 	MediaFile *MediaFileClient
+	// MediaVideo is the client for interacting with the MediaVideo builders.
+	MediaVideo *MediaVideoClient
 	// MoneyTransfer is the client for interacting with the MoneyTransfer builders.
 	MoneyTransfer *MoneyTransferClient
 	// Notification is the client for interacting with the Notification builders.
@@ -371,6 +374,7 @@ func (c *Client) init() {
 	c.Game = NewGameClient(c.config)
 	c.ManualPayout = NewManualPayoutClient(c.config)
 	c.MediaFile = NewMediaFileClient(c.config)
+	c.MediaVideo = NewMediaVideoClient(c.config)
 	c.MoneyTransfer = NewMoneyTransferClient(c.config)
 	c.Notification = NewNotificationClient(c.config)
 	c.Order = NewOrderClient(c.config)
@@ -562,6 +566,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Game:                     NewGameClient(cfg),
 		ManualPayout:             NewManualPayoutClient(cfg),
 		MediaFile:                NewMediaFileClient(cfg),
+		MediaVideo:               NewMediaVideoClient(cfg),
 		MoneyTransfer:            NewMoneyTransferClient(cfg),
 		Notification:             NewNotificationClient(cfg),
 		Order:                    NewOrderClient(cfg),
@@ -680,6 +685,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Game:                     NewGameClient(cfg),
 		ManualPayout:             NewManualPayoutClient(cfg),
 		MediaFile:                NewMediaFileClient(cfg),
+		MediaVideo:               NewMediaVideoClient(cfg),
 		MoneyTransfer:            NewMoneyTransferClient(cfg),
 		Notification:             NewNotificationClient(cfg),
 		Order:                    NewOrderClient(cfg),
@@ -777,12 +783,12 @@ func (c *Client) Use(hooks ...Hook) {
 		c.CaseEvent, c.CatalogRelease, c.Conversation, c.ConversationForm,
 		c.ConversationMessage, c.ConversationRead, c.Coupon, c.CouponClaim,
 		c.CouponRevision, c.Discount, c.DiscountRevision, c.Favorite, c.Fulfillment,
-		c.Game, c.ManualPayout, c.MediaFile, c.MoneyTransfer, c.Notification, c.Order,
-		c.OrderContract, c.OrderEvent, c.OrderQuote, c.PaymentAllocation,
-		c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy, c.PaymentReceipt,
-		c.PaymentRecord, c.PaymentSettings, c.PaymentSignal, c.PrivacyRequest,
-		c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount, c.SellerOffer,
-		c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
+		c.Game, c.ManualPayout, c.MediaFile, c.MediaVideo, c.MoneyTransfer,
+		c.Notification, c.Order, c.OrderContract, c.OrderEvent, c.OrderQuote,
+		c.PaymentAllocation, c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy,
+		c.PaymentReceipt, c.PaymentRecord, c.PaymentSettings, c.PaymentSignal,
+		c.PrivacyRequest, c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount,
+		c.SellerOffer, c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
 		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductEvent,
 		c.ShopProductRelease, c.ShopRecipient, c.ShopReservation, c.ShopStock,
 		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
@@ -811,12 +817,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.CaseEvent, c.CatalogRelease, c.Conversation, c.ConversationForm,
 		c.ConversationMessage, c.ConversationRead, c.Coupon, c.CouponClaim,
 		c.CouponRevision, c.Discount, c.DiscountRevision, c.Favorite, c.Fulfillment,
-		c.Game, c.ManualPayout, c.MediaFile, c.MoneyTransfer, c.Notification, c.Order,
-		c.OrderContract, c.OrderEvent, c.OrderQuote, c.PaymentAllocation,
-		c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy, c.PaymentReceipt,
-		c.PaymentRecord, c.PaymentSettings, c.PaymentSignal, c.PrivacyRequest,
-		c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount, c.SellerOffer,
-		c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
+		c.Game, c.ManualPayout, c.MediaFile, c.MediaVideo, c.MoneyTransfer,
+		c.Notification, c.Order, c.OrderContract, c.OrderEvent, c.OrderQuote,
+		c.PaymentAllocation, c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy,
+		c.PaymentReceipt, c.PaymentRecord, c.PaymentSettings, c.PaymentSignal,
+		c.PrivacyRequest, c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount,
+		c.SellerOffer, c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
 		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductEvent,
 		c.ShopProductRelease, c.ShopRecipient, c.ShopReservation, c.ShopStock,
 		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
@@ -915,6 +921,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ManualPayout.mutate(ctx, m)
 	case *MediaFileMutation:
 		return c.MediaFile.mutate(ctx, m)
+	case *MediaVideoMutation:
+		return c.MediaVideo.mutate(ctx, m)
 	case *MoneyTransferMutation:
 		return c.MoneyTransfer.mutate(ctx, m)
 	case *NotificationMutation:
@@ -6355,6 +6363,139 @@ func (c *MediaFileClient) mutate(ctx context.Context, m *MediaFileMutation) (Val
 		return (&MediaFileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown MediaFile mutation op: %q", m.Op())
+	}
+}
+
+// MediaVideoClient is a client for the MediaVideo schema.
+type MediaVideoClient struct {
+	config
+}
+
+// NewMediaVideoClient returns a client for the MediaVideo from the given config.
+func NewMediaVideoClient(c config) *MediaVideoClient {
+	return &MediaVideoClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `mediavideo.Hooks(f(g(h())))`.
+func (c *MediaVideoClient) Use(hooks ...Hook) {
+	c.hooks.MediaVideo = append(c.hooks.MediaVideo, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `mediavideo.Intercept(f(g(h())))`.
+func (c *MediaVideoClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MediaVideo = append(c.inters.MediaVideo, interceptors...)
+}
+
+// Create returns a builder for creating a MediaVideo entity.
+func (c *MediaVideoClient) Create() *MediaVideoCreate {
+	mutation := newMediaVideoMutation(c.config, OpCreate)
+	return &MediaVideoCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of MediaVideo entities.
+func (c *MediaVideoClient) CreateBulk(builders ...*MediaVideoCreate) *MediaVideoCreateBulk {
+	return &MediaVideoCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MediaVideoClient) MapCreateBulk(slice any, setFunc func(*MediaVideoCreate, int)) *MediaVideoCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MediaVideoCreateBulk{err: fmt.Errorf("calling to MediaVideoClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MediaVideoCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MediaVideoCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for MediaVideo.
+func (c *MediaVideoClient) Update() *MediaVideoUpdate {
+	mutation := newMediaVideoMutation(c.config, OpUpdate)
+	return &MediaVideoUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MediaVideoClient) UpdateOne(_m *MediaVideo) *MediaVideoUpdateOne {
+	mutation := newMediaVideoMutation(c.config, OpUpdateOne, withMediaVideo(_m))
+	return &MediaVideoUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MediaVideoClient) UpdateOneID(id string) *MediaVideoUpdateOne {
+	mutation := newMediaVideoMutation(c.config, OpUpdateOne, withMediaVideoID(id))
+	return &MediaVideoUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for MediaVideo.
+func (c *MediaVideoClient) Delete() *MediaVideoDelete {
+	mutation := newMediaVideoMutation(c.config, OpDelete)
+	return &MediaVideoDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MediaVideoClient) DeleteOne(_m *MediaVideo) *MediaVideoDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MediaVideoClient) DeleteOneID(id string) *MediaVideoDeleteOne {
+	builder := c.Delete().Where(mediavideo.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MediaVideoDeleteOne{builder}
+}
+
+// Query returns a query builder for MediaVideo.
+func (c *MediaVideoClient) Query() *MediaVideoQuery {
+	return &MediaVideoQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMediaVideo},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a MediaVideo entity by its id.
+func (c *MediaVideoClient) Get(ctx context.Context, id string) (*MediaVideo, error) {
+	return c.Query().Where(mediavideo.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MediaVideoClient) GetX(ctx context.Context, id string) *MediaVideo {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *MediaVideoClient) Hooks() []Hook {
+	return c.hooks.MediaVideo
+}
+
+// Interceptors returns the client interceptors.
+func (c *MediaVideoClient) Interceptors() []Interceptor {
+	return c.inters.MediaVideo
+}
+
+func (c *MediaVideoClient) mutate(ctx context.Context, m *MediaVideoMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MediaVideoCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MediaVideoUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MediaVideoUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MediaVideoDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown MediaVideo mutation op: %q", m.Op())
 	}
 }
 
@@ -14216,8 +14357,8 @@ type (
 		BookingEvent, CaseEvent, CatalogRelease, Conversation, ConversationForm,
 		ConversationMessage, ConversationRead, Coupon, CouponClaim, CouponRevision,
 		Discount, DiscountRevision, Favorite, Fulfillment, Game, ManualPayout,
-		MediaFile, MoneyTransfer, Notification, Order, OrderContract, OrderEvent,
-		OrderQuote, PaymentAllocation, PaymentAttempt, PaymentObservation,
+		MediaFile, MediaVideo, MoneyTransfer, Notification, Order, OrderContract,
+		OrderEvent, OrderQuote, PaymentAllocation, PaymentAttempt, PaymentObservation,
 		PaymentPolicy, PaymentReceipt, PaymentRecord, PaymentSettings, PaymentSignal,
 		PrivacyRequest, Review, ReviewRevision, SecretBundle, SellerDiscount,
 		SellerOffer, SellerOfferEvent, ServiceCase, ShopAutomationProduct,
@@ -14240,8 +14381,8 @@ type (
 		BookingEvent, CaseEvent, CatalogRelease, Conversation, ConversationForm,
 		ConversationMessage, ConversationRead, Coupon, CouponClaim, CouponRevision,
 		Discount, DiscountRevision, Favorite, Fulfillment, Game, ManualPayout,
-		MediaFile, MoneyTransfer, Notification, Order, OrderContract, OrderEvent,
-		OrderQuote, PaymentAllocation, PaymentAttempt, PaymentObservation,
+		MediaFile, MediaVideo, MoneyTransfer, Notification, Order, OrderContract,
+		OrderEvent, OrderQuote, PaymentAllocation, PaymentAttempt, PaymentObservation,
 		PaymentPolicy, PaymentReceipt, PaymentRecord, PaymentSettings, PaymentSignal,
 		PrivacyRequest, Review, ReviewRevision, SecretBundle, SellerDiscount,
 		SellerOffer, SellerOfferEvent, ServiceCase, ShopAutomationProduct,

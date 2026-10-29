@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -26,11 +27,29 @@ type Store struct {
 	objects Objects
 	scanner Scanner
 	now     func() time.Time
+	// chunk is the fixed video chunk size; only tests use a smaller value.
+	chunk  int64
+	logger *slog.Logger
 }
 
 // New requires private storage and a fail-closed scanner.
 func New(client *ent.Client, auth *identity.Service, objects Objects, scanner Scanner) *Store {
-	return &Store{client, auth, objects, scanner, time.Now}
+	return &Store{client, auth, objects, scanner, time.Now, MaxBytes, slog.New(slog.DiscardHandler)}
+}
+
+// WithLogger records generic, identifier-free video serving failures.
+func (s *Store) WithLogger(logger *slog.Logger) *Store {
+	s.logger = logger
+	return s
+}
+
+// WithChunkSize is for isolated qualification only: it shrinks the fixed video
+// chunk size so persisted scenarios stay small. Production uses MaxBytes.
+func (s *Store) WithChunkSize(size int64) *Store {
+	if size >= 1<<10 && size <= MaxBytes {
+		s.chunk = size
+	}
+	return s
 }
 func capFor(admin bool) string {
 	if admin {
@@ -94,7 +113,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, admin bool, i
 		if !ent.IsNotFound(e) {
 			return e
 		}
-		rows, e := tx.MediaFile.Query().Where(mediafile.UserIDEQ(current.User.ID), mediafile.StateNEQ(mediafile.StateDeleted)).Select(mediafile.FieldSize, mediafile.FieldMessageID, mediafile.FieldIntakeOrderID).All(ctx)
+		rows, e := tx.MediaFile.Query().Where(mediafile.UserIDEQ(current.User.ID), mediafile.StateNEQ(mediafile.StateDeleted)).Select(mediafile.FieldSize, mediafile.FieldMessageID, mediafile.FieldIntakeOrderID, mediafile.FieldSubmissionID).All(ctx)
 		if e != nil {
 			return e
 		}
@@ -102,7 +121,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, admin bool, i
 		pending := 0
 		for _, r := range rows {
 			total += r.Size
-			if r.MessageID == nil && r.IntakeOrderID == nil {
+			if r.MessageID == nil && r.IntakeOrderID == nil && r.SubmissionID == nil {
 				pending++
 			}
 		}
@@ -229,7 +248,15 @@ func (s *Store) allowed(ctx context.Context, p *identity.Principal, id string, a
 	if err != nil {
 		return nil, err
 	}
-	if row.MessageID == nil && row.IntakeOrderID == nil && row.UserID != current.User.ID {
+	bound := row.MessageID != nil || row.IntakeOrderID != nil
+	// Submission slot pictures become staff evidence only after first submission.
+	if admin && row.SubmissionID != nil {
+		if err = submitted(ctx, s.client, *row.SubmissionID); err != nil {
+			return nil, err
+		}
+		bound = true
+	}
+	if !bound && row.UserID != current.User.ID {
 		return nil, &ent.NotFoundError{}
 	}
 	if err = fileMember(ctx, s.client, current, row, admin); err != nil {
@@ -326,7 +353,7 @@ func Bind(ctx context.Context, tx *ent.Tx, p *identity.Principal, conversationID
 		if err != nil {
 			return err
 		}
-		if row.IntakeKey != "" || row.IntakeOrderID != nil || row.ConversationID != conversationID || string(row.Visibility) != visibility || row.State != mediafile.StateReady || row.MessageID != nil || !row.ExpiresAt.After(time.Now()) {
+		if row.SubmissionID != nil || row.IntakeKey != "" || row.IntakeOrderID != nil || row.ConversationID != conversationID || string(row.Visibility) != visibility || row.State != mediafile.StateReady || row.MessageID != nil || !row.ExpiresAt.After(time.Now()) {
 			return ErrConflict
 		}
 		if _, err = tx.MediaFile.UpdateOneID(id).SetMessageID(messageID).Save(ctx); err != nil {

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/app"
@@ -15,6 +16,11 @@ import (
 func main() { os.Exit(run()) }
 
 func run() int {
+	// Video chunk uploads and streams hold bounded 4 MiB buffers; a soft limit
+	// keeps the Go heap inside the container allowance unless GOMEMLIMIT is set.
+	if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(320 << 20)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))

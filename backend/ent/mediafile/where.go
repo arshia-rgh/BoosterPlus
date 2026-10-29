@@ -149,6 +149,26 @@ func PurgedAt(v time.Time) predicate.MediaFile {
 	return predicate.MediaFile(sql.FieldEQ(FieldPurgedAt, v))
 }
 
+// SubmissionID applies equality check predicate on the "submission_id" field. It's identical to SubmissionIDEQ.
+func SubmissionID(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEQ(FieldSubmissionID, v))
+}
+
+// Slot applies equality check predicate on the "slot" field. It's identical to SlotEQ.
+func Slot(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEQ(FieldSlot, v))
+}
+
+// CurrentSlot applies equality check predicate on the "current_slot" field. It's identical to CurrentSlotEQ.
+func CurrentSlot(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEQ(FieldCurrentSlot, v))
+}
+
+// BoundAt applies equality check predicate on the "bound_at" field. It's identical to BoundAtEQ.
+func BoundAt(v time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEQ(FieldBoundAt, v))
+}
+
 // UserIDEQ applies the EQ predicate on the "user_id" field.
 func UserIDEQ(v string) predicate.MediaFile {
 	return predicate.MediaFile(sql.FieldEQ(FieldUserID, v))
@@ -1172,6 +1192,281 @@ func PurgedAtIsNil() predicate.MediaFile {
 // PurgedAtNotNil applies the NotNil predicate on the "purged_at" field.
 func PurgedAtNotNil() predicate.MediaFile {
 	return predicate.MediaFile(sql.FieldNotNull(FieldPurgedAt))
+}
+
+// SubmissionIDEQ applies the EQ predicate on the "submission_id" field.
+func SubmissionIDEQ(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEQ(FieldSubmissionID, v))
+}
+
+// SubmissionIDNEQ applies the NEQ predicate on the "submission_id" field.
+func SubmissionIDNEQ(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNEQ(FieldSubmissionID, v))
+}
+
+// SubmissionIDIn applies the In predicate on the "submission_id" field.
+func SubmissionIDIn(vs ...string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldIn(FieldSubmissionID, vs...))
+}
+
+// SubmissionIDNotIn applies the NotIn predicate on the "submission_id" field.
+func SubmissionIDNotIn(vs ...string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNotIn(FieldSubmissionID, vs...))
+}
+
+// SubmissionIDGT applies the GT predicate on the "submission_id" field.
+func SubmissionIDGT(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldGT(FieldSubmissionID, v))
+}
+
+// SubmissionIDGTE applies the GTE predicate on the "submission_id" field.
+func SubmissionIDGTE(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldGTE(FieldSubmissionID, v))
+}
+
+// SubmissionIDLT applies the LT predicate on the "submission_id" field.
+func SubmissionIDLT(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldLT(FieldSubmissionID, v))
+}
+
+// SubmissionIDLTE applies the LTE predicate on the "submission_id" field.
+func SubmissionIDLTE(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldLTE(FieldSubmissionID, v))
+}
+
+// SubmissionIDContains applies the Contains predicate on the "submission_id" field.
+func SubmissionIDContains(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldContains(FieldSubmissionID, v))
+}
+
+// SubmissionIDHasPrefix applies the HasPrefix predicate on the "submission_id" field.
+func SubmissionIDHasPrefix(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldHasPrefix(FieldSubmissionID, v))
+}
+
+// SubmissionIDHasSuffix applies the HasSuffix predicate on the "submission_id" field.
+func SubmissionIDHasSuffix(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldHasSuffix(FieldSubmissionID, v))
+}
+
+// SubmissionIDIsNil applies the IsNil predicate on the "submission_id" field.
+func SubmissionIDIsNil() predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldIsNull(FieldSubmissionID))
+}
+
+// SubmissionIDNotNil applies the NotNil predicate on the "submission_id" field.
+func SubmissionIDNotNil() predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNotNull(FieldSubmissionID))
+}
+
+// SubmissionIDEqualFold applies the EqualFold predicate on the "submission_id" field.
+func SubmissionIDEqualFold(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEqualFold(FieldSubmissionID, v))
+}
+
+// SubmissionIDContainsFold applies the ContainsFold predicate on the "submission_id" field.
+func SubmissionIDContainsFold(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldContainsFold(FieldSubmissionID, v))
+}
+
+// SlotEQ applies the EQ predicate on the "slot" field.
+func SlotEQ(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEQ(FieldSlot, v))
+}
+
+// SlotNEQ applies the NEQ predicate on the "slot" field.
+func SlotNEQ(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNEQ(FieldSlot, v))
+}
+
+// SlotIn applies the In predicate on the "slot" field.
+func SlotIn(vs ...string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldIn(FieldSlot, vs...))
+}
+
+// SlotNotIn applies the NotIn predicate on the "slot" field.
+func SlotNotIn(vs ...string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNotIn(FieldSlot, vs...))
+}
+
+// SlotGT applies the GT predicate on the "slot" field.
+func SlotGT(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldGT(FieldSlot, v))
+}
+
+// SlotGTE applies the GTE predicate on the "slot" field.
+func SlotGTE(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldGTE(FieldSlot, v))
+}
+
+// SlotLT applies the LT predicate on the "slot" field.
+func SlotLT(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldLT(FieldSlot, v))
+}
+
+// SlotLTE applies the LTE predicate on the "slot" field.
+func SlotLTE(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldLTE(FieldSlot, v))
+}
+
+// SlotContains applies the Contains predicate on the "slot" field.
+func SlotContains(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldContains(FieldSlot, v))
+}
+
+// SlotHasPrefix applies the HasPrefix predicate on the "slot" field.
+func SlotHasPrefix(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldHasPrefix(FieldSlot, v))
+}
+
+// SlotHasSuffix applies the HasSuffix predicate on the "slot" field.
+func SlotHasSuffix(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldHasSuffix(FieldSlot, v))
+}
+
+// SlotIsNil applies the IsNil predicate on the "slot" field.
+func SlotIsNil() predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldIsNull(FieldSlot))
+}
+
+// SlotNotNil applies the NotNil predicate on the "slot" field.
+func SlotNotNil() predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNotNull(FieldSlot))
+}
+
+// SlotEqualFold applies the EqualFold predicate on the "slot" field.
+func SlotEqualFold(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEqualFold(FieldSlot, v))
+}
+
+// SlotContainsFold applies the ContainsFold predicate on the "slot" field.
+func SlotContainsFold(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldContainsFold(FieldSlot, v))
+}
+
+// CurrentSlotEQ applies the EQ predicate on the "current_slot" field.
+func CurrentSlotEQ(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEQ(FieldCurrentSlot, v))
+}
+
+// CurrentSlotNEQ applies the NEQ predicate on the "current_slot" field.
+func CurrentSlotNEQ(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNEQ(FieldCurrentSlot, v))
+}
+
+// CurrentSlotIn applies the In predicate on the "current_slot" field.
+func CurrentSlotIn(vs ...string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldIn(FieldCurrentSlot, vs...))
+}
+
+// CurrentSlotNotIn applies the NotIn predicate on the "current_slot" field.
+func CurrentSlotNotIn(vs ...string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNotIn(FieldCurrentSlot, vs...))
+}
+
+// CurrentSlotGT applies the GT predicate on the "current_slot" field.
+func CurrentSlotGT(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldGT(FieldCurrentSlot, v))
+}
+
+// CurrentSlotGTE applies the GTE predicate on the "current_slot" field.
+func CurrentSlotGTE(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldGTE(FieldCurrentSlot, v))
+}
+
+// CurrentSlotLT applies the LT predicate on the "current_slot" field.
+func CurrentSlotLT(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldLT(FieldCurrentSlot, v))
+}
+
+// CurrentSlotLTE applies the LTE predicate on the "current_slot" field.
+func CurrentSlotLTE(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldLTE(FieldCurrentSlot, v))
+}
+
+// CurrentSlotContains applies the Contains predicate on the "current_slot" field.
+func CurrentSlotContains(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldContains(FieldCurrentSlot, v))
+}
+
+// CurrentSlotHasPrefix applies the HasPrefix predicate on the "current_slot" field.
+func CurrentSlotHasPrefix(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldHasPrefix(FieldCurrentSlot, v))
+}
+
+// CurrentSlotHasSuffix applies the HasSuffix predicate on the "current_slot" field.
+func CurrentSlotHasSuffix(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldHasSuffix(FieldCurrentSlot, v))
+}
+
+// CurrentSlotIsNil applies the IsNil predicate on the "current_slot" field.
+func CurrentSlotIsNil() predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldIsNull(FieldCurrentSlot))
+}
+
+// CurrentSlotNotNil applies the NotNil predicate on the "current_slot" field.
+func CurrentSlotNotNil() predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNotNull(FieldCurrentSlot))
+}
+
+// CurrentSlotEqualFold applies the EqualFold predicate on the "current_slot" field.
+func CurrentSlotEqualFold(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEqualFold(FieldCurrentSlot, v))
+}
+
+// CurrentSlotContainsFold applies the ContainsFold predicate on the "current_slot" field.
+func CurrentSlotContainsFold(v string) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldContainsFold(FieldCurrentSlot, v))
+}
+
+// BoundAtEQ applies the EQ predicate on the "bound_at" field.
+func BoundAtEQ(v time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldEQ(FieldBoundAt, v))
+}
+
+// BoundAtNEQ applies the NEQ predicate on the "bound_at" field.
+func BoundAtNEQ(v time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNEQ(FieldBoundAt, v))
+}
+
+// BoundAtIn applies the In predicate on the "bound_at" field.
+func BoundAtIn(vs ...time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldIn(FieldBoundAt, vs...))
+}
+
+// BoundAtNotIn applies the NotIn predicate on the "bound_at" field.
+func BoundAtNotIn(vs ...time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNotIn(FieldBoundAt, vs...))
+}
+
+// BoundAtGT applies the GT predicate on the "bound_at" field.
+func BoundAtGT(v time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldGT(FieldBoundAt, v))
+}
+
+// BoundAtGTE applies the GTE predicate on the "bound_at" field.
+func BoundAtGTE(v time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldGTE(FieldBoundAt, v))
+}
+
+// BoundAtLT applies the LT predicate on the "bound_at" field.
+func BoundAtLT(v time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldLT(FieldBoundAt, v))
+}
+
+// BoundAtLTE applies the LTE predicate on the "bound_at" field.
+func BoundAtLTE(v time.Time) predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldLTE(FieldBoundAt, v))
+}
+
+// BoundAtIsNil applies the IsNil predicate on the "bound_at" field.
+func BoundAtIsNil() predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldIsNull(FieldBoundAt))
+}
+
+// BoundAtNotNil applies the NotNil predicate on the "bound_at" field.
+func BoundAtNotNil() predicate.MediaFile {
+	return predicate.MediaFile(sql.FieldNotNull(FieldBoundAt))
 }
 
 // And groups predicates with the AND operator between them.

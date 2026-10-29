@@ -98,25 +98,19 @@ test("seller drafts, clarification and review stay private and create no commerc
       .getByRole("link", { name: "Sell an account", exact: true })
       .click();
     await seller
-      .getByRole("button", {
-        name: `Choose Intake ${info.project.name}`,
-        exact: true,
-      })
+      .getByRole("button", { name: `Intake ${info.project.name}`, exact: true })
       .click();
-    await seller.getByLabel("Account title").fill(privateTitle);
-    await accessible(seller);
-    await seller
-      .getByRole("button", { name: "Continue to account details" })
-      .click();
-    await expect(seller).toHaveURL(/\/sell\/[a-f0-9-]+\?section=details$/);
-    const id = new URL(seller.url()).pathname.split("/").at(-1);
-    if (!id) throw new Error("Missing submission ID");
-    await seller
-      .getByRole("link", { name: "Account details", exact: true })
-      .click();
-    const submit = seller.getByRole("button", {
-      name: "Save and submit for review",
+    const dialog = seller.getByRole("dialog", {
+      name: `Sell your Intake ${info.project.name} account`,
     });
+    await dialog.getByLabel("Account title").fill(privateTitle);
+    await accessible(seller);
+    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(seller).toHaveURL(
+      /\/sell\/new\?slug=[^&]+&draft=[a-f0-9-]+&step=media$/,
+    );
+    const id = new URL(seller.url()).searchParams.get("draft");
+    if (!id) throw new Error("Missing submission ID");
     const submitRequests: string[] = [];
     seller.on("request", (request) => {
       if (
@@ -125,23 +119,38 @@ test("seller drafts, clarification and review stay private and create no commerc
       )
         submitRequests.push(request.url());
     });
+    const continueButton = dialog.getByRole("button", {
+      name: "Continue",
+      exact: true,
+    });
+    // MEDIA202: the profile picture is required before review.
+    await continueButton.click();
+    const profileInput = dialog.getByLabel("Profile: Add picture");
+    await expect(profileInput).toBeFocused();
+    await profileInput.setInputFiles("tests/fixtures/proof.png");
+    await expect(
+      dialog
+        .getByRole("article", { name: "Profile", exact: true })
+        .getByText("Ready ✓", { exact: true }),
+    ).toBeVisible({ timeout: 60000 });
+    await continueButton.click();
+    const submit = dialog.getByRole("button", {
+      name: "Submit for review",
+      exact: true,
+    });
     await submit.click();
-    const ownership = seller.getByLabel("Account notes (optional)");
-    const authority = seller.getByLabel(
+    const authority = dialog.getByLabel(
       "I control this account and have authority to submit it for review",
     );
-    await expect(authority).toBeFocused();
-    await expect(authority).toBeInViewport();
-    await expect(authority).toHaveAttribute("aria-invalid", "true");
-    await expect(authority).toHaveAccessibleDescription(
-      "Confirm your authority to submit this account for review.",
+    await expect(dialog.locator(".sell-blockers")).toBeFocused();
+    await expect(dialog.locator(".sell-blockers")).toHaveText(
+      /Confirm you control this account\./,
     );
-    await expect(ownership).not.toHaveAttribute("aria-invalid", "true");
+    await expect(authority).toHaveAttribute("aria-invalid", "true");
     expect(submitRequests).toHaveLength(0);
-    // Notes are optional; submitting saves current details before checking the
-    // game's required fields. No separate save-and-submit choreography is needed.
+    // Submitting saves current details before the game's required fields are
+    // checked; the reported field reopens its step.
     await authority.check();
-    await expect(submit).toBeEnabled();
     const requiredRegion = seller.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
@@ -149,19 +158,16 @@ test("seller drafts, clarification and review stay private and create no commerc
     );
     await submit.click();
     expect((await requiredRegion).status()).toBe(422);
-    const region = seller.getByLabel("Account region (required)");
+    const region = dialog.getByLabel("Account region (required)");
     await expect(region).toBeFocused();
     await expect(region).toBeInViewport();
     await expect(region).toHaveAttribute("aria-invalid", "true");
     await expect(region).toHaveAccessibleDescription("This field is required.");
     await expect(
-      seller.getByRole("link", {
+      dialog.getByRole("link", {
         name: "Account region: This field is required.",
         exact: true,
       }),
-    ).toBeVisible();
-    await expect(
-      seller.getByText("This field is required.", { exact: true }),
     ).toBeVisible();
     expect(submitRequests).toHaveLength(1);
     await region.fill("Synthetic region");
@@ -170,15 +176,15 @@ test("seller drafts, clarification and review stay private and create no commerc
       path: `.cache/seller-intake-${info.project.name}.png`,
       fullPage: true,
     });
-    await expect(submit).toBeEnabled();
-    await action(
-      seller,
-      "Save and submit for review",
-      `/submissions/${id}/submit`,
-    );
+    await continueButton.click();
+    await continueButton.click();
+    await action(seller, "Submit for review", `/submissions/${id}/submit`);
     await expect(seller).toHaveURL(
       new RegExp(`/sell/${id}\\?section=overview$`),
     );
+    await expect(
+      seller.getByText("Submitted for review.", { exact: true }),
+    ).toBeFocused();
     await expect(seller.locator(".record-status .status")).toHaveText(
       "Awaiting review",
     );
@@ -197,6 +203,18 @@ test("seller drafts, clarification and review stay private and create no commerc
     await expect(
       page.getByRole("button", { name: "Request account information" }),
     ).toHaveCount(0);
+    // MEDIA202: staff see the seller's slot uploads at the top of the details.
+    await page.goto(`/admin/submissions/${id}?section=details`);
+    await expect(
+      page.getByRole("heading", { name: "Seller media", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("article", { name: "Profile", exact: true })
+        .first()
+        .getByRole("button", { name: "Download Profile", exact: true }),
+    ).toBeVisible();
+    await accessible(page);
     await seller
       .getByRole("button", { name: "Refresh submission", exact: true })
       .click();
@@ -204,14 +222,17 @@ test("seller drafts, clarification and review stay private and create no commerc
       .getByRole("link", { name: "Account details", exact: true })
       .click();
     await seller
-      .getByLabel("Account notes (optional)")
+      .getByRole("button", { name: "Edit and resubmit", exact: true })
+      .click();
+    await expect(
+      dialog.getByRole("region", { name: "Requested changes" }),
+    ).toContainText("Please explain account restrictions.");
+    await dialog
+      .getByLabel("Notes (optional)")
       .fill("Synthetic account has no restrictions.");
-    await expect(submit).toBeEnabled();
-    await action(
-      seller,
-      "Save and submit for review",
-      `/submissions/${id}/submit`,
-    );
+    await continueButton.click();
+    await continueButton.click();
+    await action(seller, "Resubmit for review", `/submissions/${id}/submit`);
     await expect(seller).toHaveURL(
       new RegExp(`/sell/${id}\\?section=overview$`),
     );
@@ -247,9 +268,7 @@ test("seller drafts, clarification and review stay private and create no commerc
       path: `test-results/intake-${info.project.name}.png`,
       fullPage: true,
     });
-    await seller
-      .getByRole("link", { name: "Messages & photos", exact: true })
-      .click();
+    await seller.getByRole("link", { name: "Messages", exact: true }).click();
     await expect(seller.locator(".chat-title")).toContainText(
       "Private seller review · Needs staff reply",
     );

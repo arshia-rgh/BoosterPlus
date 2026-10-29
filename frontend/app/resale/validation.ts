@@ -220,6 +220,11 @@ export function productIssues(product: Product, publish = false): FieldIssue[] {
   });
   if (product.attributes.length > 30)
     add("attributes", "Keep at most 30 characteristics.");
+  issues.push(...listingMediaIssues(product));
+  // MEDIA202: a new revision shows at most four pictures; an earlier larger
+  // gallery stays public until staff remove extras or add listing media.
+  if (publish && !hasListingMedia(product) && product.media_ids.length > 4)
+    add("media_ids", "Keep up to 4 pictures.");
   if (
     product.media_ids.length > 8 ||
     new Set(product.media_ids).size !== product.media_ids.length
@@ -234,5 +239,39 @@ export function productIssues(product: Product, publish = false): FieldIssue[] {
       "cover_media_id",
       "Choose a title image from the reviewed public images before publishing.",
     );
+  return issues;
+}
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Staff-built listing media (MEDIA202). Mirrors the server's shape checks. */
+export function hasListingMedia(product: Product): boolean {
+  return (
+    !!product.thumbnail_id ||
+    !!product.picture_ids?.length ||
+    !!product.video_id
+  );
+}
+export function listingMediaIssues(product: Product): FieldIssue[] {
+  const issues: FieldIssue[] = [];
+  if (!hasListingMedia(product)) return issues;
+  const add = (path: string, message: string) => {
+    issues.push({ path: `product.${path}`, message });
+  };
+  const pictures = product.picture_ids ?? [];
+  if (product.media_ids.length > 0 || product.cover_media_id)
+    add("media_ids", "Remove the earlier gallery before adding listing media.");
+  if (!product.thumbnail_id) add("thumbnail_id", "Add a thumbnail.");
+  if (pictures.length > 4) add("picture_ids", "Keep up to 4 pictures.");
+  const ids = [product.thumbnail_id, ...pictures].filter(
+    (id): id is string => !!id,
+  );
+  if (ids.some((id) => !uuid.test(id)) || new Set(ids).size !== ids.length)
+    add(
+      "picture_ids",
+      "Choose valid pictures that differ from each other and the thumbnail.",
+    );
+  if (product.video_id && !uuid.test(product.video_id))
+    add("video_id", "Choose a valid uploaded video.");
   return issues;
 }

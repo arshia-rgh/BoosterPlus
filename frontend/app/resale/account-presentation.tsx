@@ -7,6 +7,7 @@ import AccountGallery, {
   AccountImagePlaceholder,
 } from "./gallery";
 import type { PublicListing } from "./model";
+import { MediaGlyph } from "../media/glyph";
 import "./account-presentation.css";
 import "../ui/immersive-card.css";
 import { accountCount, supersededCount } from "./account-summary";
@@ -80,6 +81,12 @@ export function AccountCard({
   return (
     <article className="account-card immersive-card" aria-labelledby={titleID}>
       <div className="account-card-media immersive-media">
+        {listing.video && (
+          <span className="account-video-chip">
+            <MediaGlyph kind="play" />
+            Video
+          </span>
+        )}
         {image ? (
           <AccountImage
             key={image}
@@ -90,7 +97,8 @@ export function AccountCard({
           <AccountImagePlaceholder
             game={listing.game}
             message={
-              preview && listing.product.media_ids.length
+              preview &&
+              (listing.product.media_ids.length || listing.product.thumbnail_id)
                 ? "Preview image not loaded"
                 : "No account screenshot"
             }
@@ -261,6 +269,8 @@ export function ProductTerms({
             <AccountGallery
               images={listing.images}
               title={listing.product.title}
+              thumbnail={listing.thumbnail}
+              video={listing.video}
             />
           )}
           <AccountDescription listing={listing} />

@@ -285,32 +285,71 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("staff uploads account images into the gallery and stops at eight", async ({
+// Staff picture uploads use XMLHttpRequest for byte progress; answer them here.
+async function artworkUploads(page: Page) {
+  await page.route("**/api/v1/admin/artwork/*/bytes*", async (route) => {
+    const artwork =
+      new URL(route.request().url()).pathname.split("/").at(5) ?? id(650);
+    await route.fulfill({
+      json: {
+        id: artwork,
+        asset: `/api/v1/artwork/${artwork}/wide`,
+        purpose: "account",
+        width: 1600,
+        height: 900,
+        focus_x: 50,
+        focus_y: 50,
+        variants: {},
+      },
+    });
+  });
+}
+
+test("staff builds listing media from uploads and keeps the earlier gallery remove-only", async ({
   page,
 }, info) => {
+  await artworkUploads(page);
   await page.goto(`${origin}/admin/accounts/${id(1)}?section=images`);
-  await expect(page.getByText("Add an account image")).toBeVisible();
+  await expect(page.getByText("Shown on account cards.")).toBeVisible();
   await expect(page.getByText("Existing artwork path")).toHaveCount(0);
   await page
-    .getByLabel("Choose an image")
+    .getByLabel("Thumbnail: Add picture")
     .setInputFiles(`${fixture}/sample.png`);
-  await page.getByRole("button", { name: "Prepare image versions" }).click();
-  await page.getByRole("button", { name: "Use this image" }).click();
   await expect(
-    page.getByRole("group", { name: "Reviewed image 1" }),
+    page.getByRole("article", { name: "Thumbnail" }).getByText("Ready ✓"),
   ).toBeVisible();
+  for (const n of [1, 2]) {
+    await page
+      .getByLabel(`Picture ${String(n)}: Add picture`)
+      .setInputFiles(`${fixture}/sample.png`);
+    await expect(
+      page
+        .getByRole("article", { name: `Picture ${String(n)}` })
+        .getByText("Ready ✓"),
+    ).toBeVisible();
+  }
   await expect(page.getByText("You have unsaved changes")).toBeVisible();
-  await page
-    .getByLabel("Account title image")
-    .selectOption({ label: "Reviewed image 1" });
+  await page.getByRole("button", { name: "Move picture 2 up" }).click();
+  await expect(
+    page.getByRole("button", { name: "Move picture 1 down" }),
+  ).toBeFocused();
   await capture(page, `editor-images-${info.project.name}`);
   await page.goto(
     `${origin}/admin/accounts/${id(1)}?section=images&stage=full`,
   );
+  const earlier = page.getByRole("region", { name: "Earlier pictures (8)" });
+  await expect(earlier.getByText("Keep up to 4 pictures.")).toBeVisible();
   await expect(
-    page.getByText("8 images added. Remove one to add another."),
+    earlier.getByRole("button", { name: /^Remove earlier picture/ }),
+  ).toHaveCount(8);
+  await expect(earlier.getByRole("button", { name: /Move/ })).toHaveCount(0);
+  await earlier
+    .getByRole("button", { name: "Remove earlier picture 1" })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Earlier pictures (7)" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Choose an image")).toBeDisabled();
+  expect(await noOverflow(page)).toBe(true);
   await capture(page, `editor-images-full-${info.project.name}`);
 });
 
@@ -448,25 +487,81 @@ test("record line, card summary and uploader use listing-specific wording", asyn
     ),
   ).toBeVisible();
   await capture(page, `editor-staff-new-draft-${info.project.name}`);
+  await artworkUploads(page);
   await page.goto(`${origin}/admin/accounts/${id(1)}?section=images`);
   await expect(
-    page.getByText("Images stay private until the listing is published."),
+    page.getByText("Uploads stay private until the listing is published."),
   ).toBeVisible();
-  await page
-    .getByLabel("Choose an image")
-    .setInputFiles(`${fixture}/sample.png`);
-  await page.getByRole("button", { name: "Prepare image versions" }).click();
-  await page.getByRole("button", { name: "Use this image" }).click();
+  const thumbnail = page.getByLabel("Thumbnail: Add picture");
+  await expect(thumbnail).toHaveAccessibleDescription(
+    /Shown on account cards\./,
+  );
+  await thumbnail.setInputFiles(`${fixture}/sample.png`);
+  await expect(page.getByLabel("Replace Thumbnail")).toBeEnabled();
   await expect(
-    page.getByText("Image added. Save the listing to keep it."),
+    page.getByText("You have unsaved changes. Save them before publication."),
   ).toBeVisible();
   await capture(page, `editor-images-added-${info.project.name}`);
-  await page.goto(
-    `${origin}/admin/accounts/${id(1)}?section=images&stage=full`,
-  );
-  const input = page.getByLabel("Choose an image");
-  await expect(input).toHaveAccessibleDescription(
-    /8 images added\. Remove one to add another\./,
-  );
-  await expect(input).toHaveCSS("opacity", "0.45");
 });
+
+/* MEDIA202 round 2 (B3): a PLAYORA-owned listing's media inside the real
+   inventory editor shell, its card preview and the readiness blocker. */
+function media202Path(name: string, width: number) {
+  const file = `${name}-${String(width)}.png`;
+  const directory = process.env.MEDIA202_CAPTURE_DIR;
+  return directory ? `${directory}/${file}` : test.info().outputPath(file);
+}
+for (const width of [390, 1280] as const)
+  test(`PLAYORA listing media, card preview and readiness at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "desktop widths");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      `${origin}/admin/accounts/${id(1)}?section=images&stage=media`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Listing media", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(/Seller originals/)).toHaveCount(0);
+    await expect(
+      page.locator("ol.listing-media-pictures > li[data-picture-id]"),
+    ).toHaveCount(4);
+    await expect(page.getByLabel("Replace Thumbnail")).toBeAttached();
+    expect(await noOverflow(page)).toBe(true);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: media202Path("admin-listing-media-playora", width),
+      fullPage: true,
+    });
+
+    await page.goto(
+      `${origin}/admin/accounts/${id(1)}?section=publication&stage=media`,
+    );
+    await page.getByRole("button", { name: "Show listing preview" }).click();
+    const preview = page.getByRole("region", {
+      name: "Private staff listing preview",
+    });
+    await expect(preview.locator(".account-video-chip")).toHaveText("Video");
+    await preview.scrollIntoViewIfNeeded();
+    await preview.screenshot({
+      path: media202Path("admin-listing-card-preview-playora", width),
+    });
+
+    await page.goto(
+      `${origin}/admin/accounts/${id(1)}?section=publication&stage=media_blocked`,
+    );
+    await expect(
+      page.getByRole("link", {
+        name: "Add a thumbnail and listing media",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Publish account listing" }),
+    ).toBeDisabled();
+    await page.screenshot({
+      path: media202Path("admin-listing-readiness-blocked-playora", width),
+      fullPage: true,
+    });
+  });

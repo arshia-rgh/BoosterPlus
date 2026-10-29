@@ -1,0 +1,1245 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Check, ErrorNotice, Issues, Text } from "../catalog/controls";
+import { Input } from "../catalog/dynamic-form";
+import {
+  changeLinkedChoice,
+  linkedChoiceState,
+  restoredAutomaticParents,
+} from "../catalog/linked-choices";
+import {
+  intakeService,
+  matches,
+  optionsFor,
+  visibleAnswers,
+  type Answers,
+  type Release,
+} from "../catalog/model";
+import { selectedLabel } from "../experience/selection-summary";
+import { APIError, post } from "../identity/api";
+import {
+  MediaSlot,
+  MediaSlotGrid,
+  useMediaActivity,
+  type MediaActivity,
+  type MediaSlotItem,
+  type SlotPhase,
+} from "../media/slot";
+import { PIC_MB, type SlotKey, type SlotMedia } from "../media/video-model";
+import { readResume, resumeHours, videoResumeKey } from "../media/video-upload";
+import { MediaGlyph } from "../media/glyph";
+import { uncertain } from "../support/chat-state";
+import { FormDialog, useFormGuard } from "../support/forms/dialog";
+import {
+  FieldValidation,
+  useFormValidation,
+  type FieldIssue,
+} from "../ui/form-validation";
+import { submissionSchema, type Submission } from "./model";
+import {
+  GrantedPicture,
+  cachedImageGrant,
+  currentMedia,
+  sellSlots,
+  useLegacyScreenshots,
+} from "./sell-media";
+import "../support/forms/forms.css";
+import "./sell.css";
+
+export type SellStep = "account" | "media" | "review";
+const steps: readonly { id: SellStep; label: string }[] = [
+  { id: "account", label: "Account" },
+  { id: "media", label: "Photos & video" },
+  { id: "review", label: "Review" },
+];
+const order = (step: SellStep) => steps.findIndex((s) => s.id === step);
+export function sellStep(value: string | null): SellStep | null {
+  return value === "account" || value === "media" || value === "review"
+    ? value
+    : null;
+}
+function answered(value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value === "string") return value.trim() !== "";
+  if (Array.isArray(value)) return value.length > 0;
+  return true;
+}
+
+/**
+ * Where a reopened draft continues (UX §2.6, MEDIA202 R1-15): Account when
+ * its details are incomplete or staff requested changes; Photos & video when
+ * Profile is missing or an upload is unfinished; otherwise Review.
+ */
+export function draftStep(value: Submission): SellStep {
+  if (value.submission.state !== "draft") return "account";
+  const intake = value.offer.configuration.intake;
+  if (!value.submission.title.trim() || !intake) return "account";
+  const service = intakeService(intake);
+  const values = visibleAnswers(service, value.answers, "order");
+  const incomplete = service.fields.some(
+    (field) =>
+      matches(field.visible_when, values, service.fields) &&
+      (field.required ||
+        (!!field.required_when &&
+          matches(field.required_when, values, service.fields))) &&
+      !answered(values[field.key]),
+  );
+  if (incomplete) return "account";
+  const profile = currentMedia(value.media, "profile");
+  const unfinished =
+    value.media.some(
+      (item) => item.current && !["ready", "rejected"].includes(item.state),
+    ) ||
+    !!readResume(
+      videoResumeKey({
+        purpose: "seller",
+        submissionId: value.submission.id,
+        slot: "video",
+      }),
+      resumeHours("seller"),
+    );
+  return profile?.state !== "ready" || unfinished ? "media" : "review";
+}
+
+const PERMISSION =
+  "I control this account and have authority to submit it for review";
+const choicesRestored =
+  "Categories match your saved choices. Use Limit choices to narrow them.";
+
+function newest(a: Submission | null, b: Submission | null) {
+  if (!a) return b;
+  if (!b) return a;
+  return a.submission.version > b.submission.version ? a : b;
+}
+function slotItem(item: SlotMedia | undefined): MediaSlotItem | null {
+  return item
+    ? {
+        id: item.id,
+        kind: item.kind,
+        state: item.state,
+        size: item.size,
+        contentType: item.content_type,
+        durationMs: item.duration_ms,
+      }
+    : null;
+}
+const sellerPreview = (item: MediaSlotItem) => cachedImageGrant(item.id, false);
+
+/** Reports the dialog's close/leave guards from inside FormDialog. */
+function GuardReporter({
+  dirty,
+  sending,
+  uncertain: unknown,
+}: {
+  dirty: boolean;
+  sending: boolean;
+  uncertain: boolean;
+}) {
+  useFormGuard(dirty, sending, unknown);
+  return null;
+}
+
+function Stepper({
+  step,
+  furthest,
+  reachable,
+  go,
+}: {
+  step: SellStep;
+  furthest: number;
+  reachable: (step: SellStep) => boolean;
+  go: (step: SellStep) => void;
+}) {
+  const index = order(step);
+  return (
+    <nav className="sell-stepper" aria-label="Sell steps">
+      <ol className="sell-stepper-list">
+        {steps.map((item, i) => {
+          const current = item.id === step;
+          const done = !current && i < Math.max(furthest, index);
+          const content = (
+            <>
+              <span className="sell-step-mark" aria-hidden="true">
+                {done ? "✓" : String(i + 1)}
+              </span>
+              <span>{item.label}</span>
+            </>
+          );
+          return (
+            <li
+              key={item.id}
+              aria-current={current ? "step" : undefined}
+              data-done={done || undefined}
+            >
+              {!current && reachable(item.id) ? (
+                <button
+                  type="button"
+                  className="sell-step"
+                  onClick={() => {
+                    go(item.id);
+                  }}
+                >
+                  {content}
+                </button>
+              ) : (
+                <span className="sell-step">{content}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="sell-stepper-compact">
+        <p>
+          Step {String(index + 1)} of {String(steps.length)} ·{" "}
+          {steps.at(index)?.label}
+        </p>
+        <span className="sell-stepper-bar" aria-hidden="true">
+          {steps.map((item, i) => (
+            <span key={item.id} data-on={i <= index || undefined} />
+          ))}
+        </span>
+      </div>
+    </nav>
+  );
+}
+
+/** Review strip: one thumbnail, label and state per slot. */
+function ReviewMedia({
+  value,
+  phases,
+  previews,
+  visible,
+}: {
+  value: Submission;
+  phases: Partial<Record<SlotKey, SlotPhase>>;
+  /** Local previews of files chosen in this session (blob or data URLs). */
+  previews: Partial<Record<SlotKey, string>>;
+  visible: boolean;
+}) {
+  return (
+    <ul className="sell-review-media">
+      {sellSlots.map((slot) => {
+        const item = currentMedia(value.media, slot.key);
+        const phase = phases[slot.key];
+        const ready = item?.state === "ready";
+        const state =
+          phase === "rejected"
+            ? "Not accepted."
+            : phase === "stopped" || phase === "removal_uncertain"
+              ? "Upload stopped"
+              : phase === "preparing" ||
+                  phase === "uploading" ||
+                  phase === "paused" ||
+                  phase === "waiting"
+                ? "Uploading"
+                : phase === "checking" || phase === "delayed"
+                  ? "Checking file"
+                  : ready
+                    ? "Ready ✓"
+                    : slot.required
+                      ? "Required"
+                      : "Not added";
+        return (
+          <li key={slot.key} data-ready={ready || undefined}>
+            <span className="sell-review-thumb">
+              <ReviewThumb
+                kind={slot.kind}
+                id={ready ? item.id : ""}
+                local={ready ? previews[slot.key] : undefined}
+                visible={visible}
+              />
+            </span>
+            <span className="sell-review-label">{slot.title}</span>
+            <span className="sell-review-state">{state}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * A ready item's real thumbnail (R1-03): the local file from this session,
+ * otherwise the seller's own preview grant; the glyph only when neither exists.
+ */
+function ReviewThumb({
+  kind,
+  id,
+  local,
+  visible,
+}: {
+  kind: "image" | "video";
+  id: string;
+  local: string | undefined;
+  visible: boolean;
+}) {
+  const [failed, setFailed] = useState("");
+  if (id && local && failed !== local)
+    return kind === "image" ? (
+      <img
+        src={local}
+        alt=""
+        onError={() => {
+          setFailed(local);
+        }}
+      />
+    ) : (
+      <video
+        src={local}
+        muted
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
+        tabIndex={-1}
+        onError={() => {
+          setFailed(local);
+        }}
+      />
+    );
+  if (id && kind === "image" && visible)
+    return <GrantedPicture id={id} admin={false} alt="" />;
+  return <MediaGlyph kind={kind} />;
+}
+
+export type SellAccountDialogProps = {
+  /** Release to pin a new draft to (the game's current public release). */
+  release: Release | null;
+  /** Latest known submission; null before the draft exists. */
+  value: Submission | null;
+  initialStep?: SellStep;
+  /** The draft was created (end of step 1). */
+  onCreated?: ((value: Submission) => void) | undefined;
+  onStep?: ((step: SellStep) => void) | undefined;
+  /** A save or media change was stored. */
+  onSaved?: ((value: Submission) => void) | undefined;
+  /** Closed; `value` is the draft when one exists. */
+  onClose: (value: Submission | null) => void;
+  onSubmitted: (value: Submission) => void;
+};
+
+/** "Sell your account" stepped modal (MEDIA202 UX §2). */
+export function SellAccountDialog({
+  release,
+  value: given,
+  initialStep = "account",
+  onCreated,
+  onStep,
+  onSaved,
+  onClose,
+  onSubmitted,
+}: SellAccountDialogProps) {
+  const callbacks = useRef({ onCreated, onStep, onSaved, onSubmitted });
+  useLayoutEffect(() => {
+    callbacks.current = { onCreated, onStep, onSaved, onSubmitted };
+  });
+  const [saved, setSaved] = useState<Submission | null>(given);
+  const current = newest(given, saved);
+  const offer = current?.offer ?? release;
+  const form = offer?.configuration.intake;
+  const restoreParents = (value: Submission | null) =>
+    value?.offer.configuration.intake
+      ? restoredAutomaticParents(
+          intakeService(value.offer.configuration.intake),
+          value.answers,
+        )
+      : new Set<string>();
+  const [title, setTitle] = useState(given?.submission.title ?? ""),
+    [answers, setAnswers] = useState<Answers>(given?.answers ?? {}),
+    [notes, setNotes] = useState(given?.ownership_notes ?? ""),
+    [declared, setDeclared] = useState(given?.ownership_declared ?? false),
+    [dirty, setDirty] = useState(false),
+    [baseVersion, setBaseVersion] = useState(given?.submission.version ?? 0),
+    [automaticParents, setAutomaticParents] = useState<ReadonlySet<string>>(
+      () => restoreParents(given),
+    ),
+    [choiceNotice, setChoiceNotice] = useState(() =>
+      restoreParents(given).size ? choicesRestored : "",
+    );
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState<unknown>(null),
+    [unknown, setUnknown] = useState(false),
+    [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">(
+      "idle",
+    ),
+    [issues, setIssues] = useState<FieldIssue[]>([]),
+    [attempted, setAttempted] = useState(false),
+    [extra, setExtra] = useState<FieldIssue[]>([]),
+    [profileAsked, setProfileAsked] = useState(false),
+    [phases, setPhases] = useState<Partial<Record<SlotKey, SlotPhase>>>({}),
+    [previews, setPreviews] = useState<Partial<Record<SlotKey, string>>>({}),
+    [live, setLive] = useState("");
+  const start = current ? initialStep : "account";
+  const [step, setStep] = useState<SellStep>(start);
+  const [furthest, setFurthest] = useState(order(start));
+  const [requestKey] = useState(() => crypto.randomUUID());
+  const lock = useRef(false),
+    last = useRef<"account" | "submit">("account"),
+    headings = useRef(new Map<SellStep, HTMLHeadingElement>()),
+    summary = useRef<HTMLDivElement>(null),
+    focusSummary = useRef(false);
+  const generated = useId();
+  const profileInput = generated + "-profile";
+  const media = useMediaActivity();
+  const legacy = useLegacyScreenshots(current?.conversation_id ?? "", false);
+  const id = current?.submission.id ?? "";
+  const state = current?.submission.state ?? "draft";
+  const announce = useCallback((message: string) => {
+    setLive(message);
+  }, []);
+
+  function reset(value: Submission) {
+    setTitle(value.submission.title);
+    setAnswers(value.answers);
+    setAutomaticParents(restoreParents(value));
+    setChoiceNotice(restoreParents(value).size ? choicesRestored : "");
+    setNotes(value.ownership_notes);
+    setDeclared(value.ownership_declared);
+    setBaseVersion(value.submission.version);
+    setDirty(false);
+    setIssues([]);
+  }
+  const stale = !!current && current.submission.version > baseVersion;
+  if (stale && !dirty && !busy) reset(current);
+
+  /* Validation: step-1 fields reveal their step before focusing. */
+  const shown = useRef(step);
+  const revealing = useRef(false);
+  const validation = useFormValidation(
+    issues,
+    (name) => {
+      setIssues((old) => {
+        const next = old.filter((issue) => issue.path !== name);
+        return next.length === old.length ? old : next;
+      });
+    },
+    (target) => {
+      const owner = sellStep(
+        target.closest("[data-sell-step]")?.getAttribute("data-sell-step") ??
+          null,
+      );
+      if (owner && owner !== shown.current) {
+        // The validator focuses the invalid field; the step change must not
+        // move focus back to its heading.
+        revealing.current = true;
+        setStep(owner);
+      }
+    },
+    !busy,
+  );
+
+  /* Step change: scroll the body to the top and focus the step heading. */
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    if (revealing.current) {
+      revealing.current = false;
+      callbacks.current.onStep?.(step);
+      return;
+    }
+    const heading = headings.current.get(step);
+    const body = heading?.closest(".form-dialog-body");
+    if (body) body.scrollTop = 0;
+    heading?.focus({ preventScroll: true });
+    callbacks.current.onStep?.(step);
+  }, [step]);
+  /* R2-08: on open, focus the current step heading (after the native modal
+     has run its own initial focus, which would land on Close). */
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const heading = headings.current.get(shown.current);
+      const dialog = heading?.closest("dialog");
+      const active = document.activeElement;
+      // Only replace the native initial focus (Close, the dialog itself or
+      // nothing). A close prompt, a field or any other control that already
+      // has focus keeps it.
+      const initial =
+        !active ||
+        active === document.body ||
+        active === dialog ||
+        (active instanceof HTMLElement &&
+          active.matches(".form-dialog-title > button"));
+      if (heading && initial) heading.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  useEffect(() => {
+    if (!focusSummary.current) return;
+    focusSummary.current = false;
+    const frame = requestAnimationFrame(() => {
+      summary.current?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  });
+
+  /* Media slot reporters and binders, stable per slot. */
+  const report = media.report;
+  const reporters = useMemo(() => {
+    const result = {} as Record<
+      SlotKey,
+      (activity: MediaActivity, phase: SlotPhase) => void
+    >;
+    for (const slot of sellSlots)
+      result[slot.key] = (activity, phase) => {
+        report(slot.key)(activity);
+        setPhases((old) =>
+          old[slot.key] === phase ? old : { ...old, [slot.key]: phase },
+        );
+      };
+    return result;
+  }, [report]);
+  const previewReporters = useMemo(() => {
+    const result = {} as Record<SlotKey, (src: string | undefined) => void>;
+    for (const slot of sellSlots)
+      result[slot.key] = (src) => {
+        setPreviews((old) =>
+          old[slot.key] === src ? old : { ...old, [slot.key]: src },
+        );
+      };
+    return result;
+  }, []);
+  const binders = useMemo(() => {
+    const result = {} as Record<SlotKey, (media: string) => Promise<void>>;
+    for (const slot of sellSlots)
+      result[slot.key] = async (mediaID) => {
+        const view = await post(
+          `/submissions/${encodeURIComponent(id)}/media`,
+          { slot: slot.key, media_id: mediaID },
+          submissionSchema,
+        );
+        setSaved((old) =>
+          old && old.submission.version > view.submission.version
+            ? { ...old, media: view.media }
+            : view,
+        );
+        setStatus("saved");
+        callbacks.current.onSaved?.(view);
+      };
+    return result;
+  }, [id]);
+
+  const profileReady =
+    currentMedia(current?.media ?? [], "profile")?.state === "ready";
+  const profileActivity = media.activity.get("profile") ?? "idle";
+  const profileMissing =
+    !profileReady &&
+    profileActivity !== "sending" &&
+    profileActivity !== "checking";
+  const unaccepted = Object.values(phases).some(
+    (phase) =>
+      phase === "rejected" ||
+      phase === "stopped" ||
+      phase === "removal_uncertain",
+  );
+  const blockers: FieldIssue[] = attempted
+    ? [
+        ...(profileMissing
+          ? [{ path: "media.profile", message: "Add a profile picture." }]
+          : []),
+        ...(media.sending || media.checking
+          ? [{ path: "media.uploads", message: "Wait for uploads to finish." }]
+          : []),
+        ...(unaccepted
+          ? [
+              {
+                path: "media.files",
+                message: "Remove or replace files that weren’t accepted.",
+              },
+            ]
+          : []),
+        ...(!declared
+          ? [
+              {
+                path: "ownership_declared",
+                message: "Confirm you control this account.",
+              },
+            ]
+          : []),
+        ...extra.filter(
+          (issue) =>
+            issue.path !== "ownership_declared" &&
+            (issue.path !== "media.server" || !profileMissing),
+        ),
+      ]
+    : [];
+  const reviewIssues = blockers.filter(
+    (issue) => issue.path === "ownership_declared",
+  );
+  const review = useFormValidation(
+    reviewIssues,
+    () => undefined,
+    undefined,
+    false,
+  );
+  const profileError =
+    (profileAsked || attempted) && profileMissing
+      ? "Add a profile picture."
+      : undefined;
+
+  if (!offer || !form)
+    return (
+      <FormDialog
+        title="Sell your account"
+        close={() => {
+          onClose(current);
+        }}
+      >
+        <p>The pinned intake form is unavailable; contact support.</p>
+      </FormDialog>
+    );
+  const config = offer.configuration;
+  const service = intakeService(form),
+    values = visibleAnswers(service, answers, "order");
+  const game = current?.submission.game || config.name;
+
+  function validateAccount() {
+    const invalid: FieldIssue[] = [];
+    if (!title.trim() || Array.from(title).length > 120 || title.includes("\0"))
+      invalid.push({
+        path: "title",
+        message: "Enter an account title of 1–120 characters.",
+      });
+    if (Array.from(notes).length > 2000 || notes.includes("\0"))
+      invalid.push({
+        path: "ownership_notes",
+        message: "Keep account notes within 2,000 characters.",
+      });
+    return invalid;
+  }
+  function failed(cause: unknown) {
+    setError(cause);
+    setStatus("failed");
+    announce("Not saved");
+  }
+  /** Step 1: create the draft once, then store changed details. */
+  async function saveAccount(): Promise<boolean> {
+    if (lock.current || (stale && dirty)) return false;
+    const invalid = validateAccount();
+    setIssues(invalid);
+    if (invalid.length) return false;
+    if (current && !dirty) return true;
+    if (!current && (!release || release.paused)) return false;
+    lock.current = true;
+    last.current = "account";
+    setBusy(true);
+    setError(null);
+    setStatus("saving");
+    let created = current;
+    try {
+      if (!created && release) {
+        created = await post(
+          "/submissions",
+          {
+            request_key: requestKey,
+            slug: release.slug,
+            release_id: release.id,
+            title,
+          },
+          submissionSchema,
+        );
+        setUnknown(false);
+        setSaved(created);
+        setBaseVersion(created.submission.version);
+        callbacks.current.onCreated?.(created);
+        if (!Object.keys(values).length && !notes && !declared) {
+          setDirty(false);
+          setStatus("saved");
+          announce("Draft saved");
+          return true;
+        }
+      }
+      if (!created) return false;
+      const edited = await post(
+        `/submissions/${encodeURIComponent(created.submission.id)}/edit`,
+        {
+          version:
+            created === current ? baseVersion : created.submission.version,
+          title,
+          answers: values,
+          ownership_notes: notes,
+          ownership_declared: declared,
+        },
+        submissionSchema,
+      );
+      setSaved(edited);
+      reset(edited);
+      setStatus("saved");
+      announce("Draft saved");
+      callbacks.current.onSaved?.(edited);
+      return true;
+    } catch (cause) {
+      failed(cause);
+      if (cause instanceof APIError) setIssues([...cause.issues]);
+      if (!created) setUnknown((previous) => previous || uncertain(cause));
+      return false;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  function moveTo(target: SellStep) {
+    setStep(target);
+    setFurthest((old) => Math.max(old, order(target)));
+  }
+  function askProfile() {
+    setProfileAsked(true);
+    moveTo("media");
+    requestAnimationFrame(() => {
+      document.getElementById(profileInput)?.focus();
+    });
+  }
+  async function go(target: SellStep) {
+    if (target === step || busy) return;
+    if (step === "account" && order(target) > 0 && !(await saveAccount()))
+      return;
+    if (step === "media" && target === "review" && profileMissing) {
+      askProfile();
+      return;
+    }
+    moveTo(target);
+  }
+  async function submit() {
+    if (lock.current || !current) return;
+    setAttempted(true);
+    setExtra([]);
+    const blocked =
+      profileMissing ||
+      media.sending ||
+      media.checking ||
+      unaccepted ||
+      !declared;
+    if (blocked) {
+      focusSummary.current = true;
+      setLive("Check the highlighted details before continuing.");
+      return;
+    }
+    if (stale && dirty) return;
+    lock.current = true;
+    last.current = "submit";
+    setBusy(true);
+    setError(null);
+    setStatus("saving");
+    try {
+      let view = current;
+      let version = baseVersion;
+      if (dirty) {
+        view = await post(
+          `/submissions/${encodeURIComponent(id)}/edit`,
+          {
+            version,
+            title,
+            answers: values,
+            ownership_notes: notes,
+            ownership_declared: declared,
+          },
+          submissionSchema,
+        );
+        version = view.submission.version;
+        setSaved(view);
+        reset(view);
+      }
+      view = await post(
+        `/submissions/${encodeURIComponent(id)}/submit`,
+        { version, note: "" },
+        submissionSchema,
+      );
+      setSaved(view);
+      reset(view);
+      setAttempted(false);
+      setStatus("saved");
+      callbacks.current.onSubmitted(view);
+    } catch (cause) {
+      setStatus("failed");
+      announce("Not saved");
+      const all = cause instanceof APIError ? cause.issues : [];
+      const local = all.filter(
+        (issue) =>
+          issue.path.startsWith("media") || issue.path === "ownership_declared",
+      );
+      const others = all.filter((issue) => !local.includes(issue));
+      if (local.length) {
+        setExtra(
+          local.map((issue) =>
+            issue.path === "media.profile"
+              ? { path: "media.server", message: "Add a profile picture." }
+              : issue,
+          ),
+        );
+        focusSummary.current = true;
+      }
+      if (others.length || !local.length) setError(cause);
+      setIssues([...others]);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  function retry() {
+    if (last.current === "submit") void submit();
+    else void go(step === "account" ? "media" : step);
+  }
+  function focusBlocker(issue: FieldIssue) {
+    if (issue.path === "media.profile" || issue.path === "media.server") {
+      askProfile();
+      return;
+    }
+    if (issue.path.startsWith("media")) {
+      moveTo("media");
+      return;
+    }
+    const field = review.fields.find((item) => item.name === issue.path);
+    if (field) review.focus(field);
+  }
+
+  const primary =
+    step === "account"
+      ? unknown
+        ? "Check the same submission request"
+        : "Continue"
+      : step === "media"
+        ? "Continue"
+        : state === "needs_information"
+          ? "Resubmit for review"
+          : "Submit for review";
+  const blockedCreate = !current && (!release || release.paused);
+  const requested = state === "needs_information" && !!current?.note;
+  const footer = (
+    <div className="sell-footer">
+      <div className="form-actions sell-actions">
+        {step !== "account" && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={() => {
+              setStep(step === "review" ? "media" : "account");
+            }}
+          >
+            Back
+          </button>
+        )}
+        <button
+          type="button"
+          className="button"
+          disabled={busy || blockedCreate || (stale && dirty)}
+          onClick={() => {
+            if (step === "account") void go("media");
+            else if (step === "media") void go("review");
+            else void submit();
+          }}
+        >
+          {primary}
+        </button>
+      </div>
+      <p className="sell-save-status">
+        {status === "saving" && "Saving…"}
+        {status === "saved" && "Draft saved"}
+        {status === "failed" && (
+          <>
+            Not saved ·{" "}
+            <button
+              type="button"
+              className="chat-text-button"
+              disabled={busy}
+              onClick={retry}
+            >
+              Retry
+            </button>
+          </>
+        )}
+      </p>
+    </div>
+  );
+  return (
+    <FormDialog
+      title={`Sell your ${game} account`}
+      className="sell-dialog"
+      close={() => {
+        onClose(current);
+      }}
+      confirm={{
+        dirty: {
+          title: "Discard unsaved changes?",
+          body: "Your saved draft stays.",
+          stay: "Return to form",
+          leave: "Discard changes",
+        },
+        busy: {
+          title: "Upload in progress",
+          body: "Closing stops it. You can continue later by choosing the same file.",
+          stay: "Keep uploading",
+          leave: "Stop and close",
+        },
+        uncertain: {
+          title: "Creation was not confirmed",
+          body: "Keep this page open and retry to recover the same submission.",
+          stay: "Return to form",
+          leave: "Close anyway",
+        },
+      }}
+      header={
+        <Stepper
+          step={step}
+          furthest={furthest}
+          reachable={(target) =>
+            target === "account" || (!!current && order(target) <= furthest)
+          }
+          go={(target) => {
+            void go(target);
+          }}
+        />
+      }
+      footer={footer}
+    >
+      <GuardReporter
+        dirty={dirty}
+        sending={media.sending}
+        uncertain={unknown}
+      />
+      <p className="sr-only" role="status">
+        {live}
+      </p>
+      <FieldValidation value={validation}>
+        <ErrorNotice error={error} hideIssues />
+        <Issues issues={issues} />
+
+        <section
+          className="sell-step-panel"
+          data-sell-step="account"
+          hidden={step !== "account"}
+          aria-labelledby={generated + "-account"}
+        >
+          <h3
+            id={generated + "-account"}
+            tabIndex={-1}
+            ref={(node) => {
+              if (node) headings.current.set("account", node);
+              else headings.current.delete("account");
+            }}
+          >
+            Account
+          </h3>
+          {requested && (
+            <section className="sell-requested" aria-label="Requested changes">
+              <h4>Requested changes</h4>
+              <p>{current.note}</p>
+            </section>
+          )}
+          {form.description && (
+            <details className="sell-help media-disclosure">
+              <summary>Selling help</summary>
+              <p>{form.description}</p>
+            </details>
+          )}
+          {stale && dirty && (
+            <section role="alert">
+              <p>
+                This submission changed since you started editing. Your draft is
+                still here; compare it with the latest record before continuing.
+              </p>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  reset(current);
+                }}
+              >
+                Discard this draft and load current details
+              </button>
+            </section>
+          )}
+          {choiceNotice && <p role="status">{choiceNotice}</p>}
+          <fieldset disabled={busy || unknown || (stale && dirty)}>
+            <legend className="sr-only">Account details</legend>
+            <div className="seller-intake-fields form-grid">
+              <Text
+                name="title"
+                label="Account title (required)"
+                value={title}
+                help="Only you and our team see this."
+                change={(next) => {
+                  setTitle(next);
+                  setDirty(true);
+                }}
+              />
+              {service.fields
+                .filter((field) =>
+                  matches(field.visible_when, values, service.fields),
+                )
+                .map((field) => (
+                  <Input
+                    key={field.key}
+                    config={config}
+                    field={field}
+                    value={values[field.key]}
+                    required={
+                      field.required ||
+                      (!!field.required_when &&
+                        matches(field.required_when, values, service.fields))
+                    }
+                    error={undefined}
+                    choiceState={linkedChoiceState(
+                      service,
+                      config,
+                      field,
+                      values,
+                      automaticParents,
+                    )}
+                    change={(next) => {
+                      const changed = changeLinkedChoice(
+                        service,
+                        answers,
+                        field.key,
+                        next,
+                        automaticParents,
+                      );
+                      setAnswers(
+                        visibleAnswers(service, changed.answers, "order"),
+                      );
+                      setAutomaticParents(changed.automatic);
+                      setChoiceNotice(changed.notice);
+                      validation.correct(field.key);
+                      setDirty(true);
+                    }}
+                  />
+                ))}
+              <Text
+                name="ownership_notes"
+                label="Notes (optional)"
+                multiline
+                value={notes}
+                help="Anything a buyer should know. No login details."
+                change={(next) => {
+                  setNotes(next);
+                  setDirty(true);
+                }}
+              />
+            </div>
+          </fieldset>
+          {unknown && (
+            <p role="status">
+              Creation was not confirmed. Keep this page open and retry to
+              recover the same submission. Game selection is locked until the
+              request is recovered.
+            </p>
+          )}
+          {blockedCreate && release?.paused && (
+            <p>This game is not accepting new submissions right now.</p>
+          )}
+        </section>
+
+        <section
+          className="sell-step-panel"
+          data-sell-step="media"
+          hidden={step !== "media"}
+          aria-labelledby={generated + "-media"}
+        >
+          <h3
+            id={generated + "-media"}
+            tabIndex={-1}
+            ref={(node) => {
+              if (node) headings.current.set("media", node);
+              else headings.current.delete("media");
+            }}
+          >
+            Photos &amp; video
+          </h3>
+          {requested && (
+            <details className="sell-requested sell-requested-compact">
+              <summary>
+                <strong>Requested changes</strong>{" "}
+                <span className="sell-requested-line">{current.note}</span>{" "}
+                <span className="sell-requested-show">Show</span>
+              </summary>
+              <p>{current.note}</p>
+            </details>
+          )}
+          <p>Hide your login, email and recovery details.</p>
+          <p className="quiet">
+            Pictures: JPEG, PNG or WebP, up to {String(PIC_MB)} MB.
+          </p>
+          {legacy && (
+            <p className="quiet">Earlier screenshots stay in Messages.</p>
+          )}
+          {current && (
+            <MediaSlotGrid label="Photos & video">
+              {sellSlots.map((slot) => (
+                <MediaSlot
+                  key={slot.key}
+                  title={slot.title}
+                  help={slot.help}
+                  tag={slot.required ? "Required" : undefined}
+                  adapter={
+                    slot.kind === "video"
+                      ? { kind: "video", purpose: "seller", submissionId: id }
+                      : {
+                          kind: "seller-picture",
+                          conversationId: current.conversation_id,
+                        }
+                  }
+                  value={slotItem(currentMedia(current.media, slot.key))}
+                  bind={binders[slot.key]}
+                  announce={announce}
+                  onActivity={reporters[slot.key]}
+                  onPreview={previewReporters[slot.key]}
+                  error={slot.key === "profile" ? profileError : undefined}
+                  inputId={slot.key === "profile" ? profileInput : undefined}
+                  resolvePreview={
+                    slot.kind === "image" ? sellerPreview : undefined
+                  }
+                  removable={
+                    !(slot.key === "profile" && state === "needs_information")
+                  }
+                />
+              ))}
+            </MediaSlotGrid>
+          )}
+        </section>
+
+        <section
+          className="sell-step-panel"
+          data-sell-step="review"
+          hidden={step !== "review"}
+          aria-labelledby={generated + "-review"}
+        >
+          <h3
+            id={generated + "-review"}
+            tabIndex={-1}
+            ref={(node) => {
+              if (node) headings.current.set("review", node);
+              else headings.current.delete("review");
+            }}
+          >
+            Review
+          </h3>
+          {blockers.length > 0 && (
+            <div
+              ref={summary}
+              tabIndex={-1}
+              role="alert"
+              className="catalog-issues sell-blockers"
+            >
+              <p>Check the highlighted details before continuing:</p>
+              <ul className="ui-validation-summary">
+                {blockers.map((issue, index) => (
+                  <li key={`${issue.path}:${String(index)}`}>
+                    {issue.path === "media.uploads" ? (
+                      issue.message
+                    ) : (
+                      <a
+                        href={`#${
+                          issue.path === "ownership_declared"
+                            ? (review.fields.find(
+                                (field) => field.name === issue.path,
+                              )?.id ?? generated + "-review")
+                            : issue.path === "media.profile" ||
+                                issue.path === "media.server"
+                              ? profileInput
+                              : generated + "-media"
+                        }`}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          focusBlocker(issue);
+                        }}
+                      >
+                        {issue.message}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {current && (
+            <>
+              <section className="sell-review-block" aria-label="Account">
+                <div className="sell-review-head">
+                  <h4>Account</h4>
+                  <button
+                    type="button"
+                    className="chat-text-button"
+                    aria-label="Edit account"
+                    onClick={() => {
+                      setStep("account");
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Account title</dt>
+                    <dd>{title}</dd>
+                  </div>
+                  {service.fields
+                    .filter((field) => values[field.key] !== undefined)
+                    .map((field) => (
+                      <div key={field.key}>
+                        <dt>{field.label}</dt>
+                        <dd>
+                          {selectedLabel(
+                            values[field.key],
+                            optionsFor(field, config),
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                  <div>
+                    <dt>Notes</dt>
+                    <dd>{notes || "Not provided"}</dd>
+                  </div>
+                </dl>
+              </section>
+              <section
+                className="sell-review-block"
+                aria-label="Photos & video"
+              >
+                <div className="sell-review-head">
+                  <h4>Photos &amp; video</h4>
+                  <button
+                    type="button"
+                    className="chat-text-button"
+                    aria-label="Edit photos & video"
+                    onClick={() => {
+                      setStep("media");
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+                <ReviewMedia
+                  value={current}
+                  phases={phases}
+                  previews={previews}
+                  visible={step === "review"}
+                />
+              </section>
+              <FieldValidation value={review}>
+                <Check
+                  name="ownership_declared"
+                  label={PERMISSION}
+                  value={declared}
+                  disabled={busy}
+                  change={(next) => {
+                    setDeclared(next);
+                    setDirty(true);
+                  }}
+                />
+              </FieldValidation>
+            </>
+          )}
+        </section>
+      </FieldValidation>
+    </FormDialog>
+  );
+}

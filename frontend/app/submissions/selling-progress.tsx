@@ -106,7 +106,7 @@ export const publicationBlocker = (
       };
     case "listing_images":
       return {
-        label: "Review public images and choose a cover",
+        label: "Add a thumbnail and listing media",
         section: "images",
         actor: admin ? "Admin" : "PLAYORA",
       };
@@ -576,7 +576,7 @@ export function ListingReadiness({
                   }
                 >
                   {owned && code === "listing_images"
-                    ? "Add account images and choose a cover"
+                    ? "Add a thumbnail and listing media"
                     : b.label}
                 </Link>
                 <small>

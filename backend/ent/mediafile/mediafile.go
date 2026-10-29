@@ -52,6 +52,14 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldPurgedAt holds the string denoting the purged_at field in the database.
 	FieldPurgedAt = "purged_at"
+	// FieldSubmissionID holds the string denoting the submission_id field in the database.
+	FieldSubmissionID = "submission_id"
+	// FieldSlot holds the string denoting the slot field in the database.
+	FieldSlot = "slot"
+	// FieldCurrentSlot holds the string denoting the current_slot field in the database.
+	FieldCurrentSlot = "current_slot"
+	// FieldBoundAt holds the string denoting the bound_at field in the database.
+	FieldBoundAt = "bound_at"
 	// Table holds the table name of the mediafile in the database.
 	Table = "media_files"
 )
@@ -78,6 +86,10 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldPurgedAt,
+	FieldSubmissionID,
+	FieldSlot,
+	FieldCurrentSlot,
+	FieldBoundAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -125,6 +137,12 @@ var (
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
+	// SubmissionIDValidator is a validator for the "submission_id" field. It is called by the builders before save.
+	SubmissionIDValidator func(string) error
+	// SlotValidator is a validator for the "slot" field. It is called by the builders before save.
+	SlotValidator func(string) error
+	// CurrentSlotValidator is a validator for the "current_slot" field. It is called by the builders before save.
+	CurrentSlotValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -285,4 +303,24 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByPurgedAt orders the results by the purged_at field.
 func ByPurgedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPurgedAt, opts...).ToFunc()
+}
+
+// BySubmissionID orders the results by the submission_id field.
+func BySubmissionID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSubmissionID, opts...).ToFunc()
+}
+
+// BySlot orders the results by the slot field.
+func BySlot(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSlot, opts...).ToFunc()
+}
+
+// ByCurrentSlot orders the results by the current_slot field.
+func ByCurrentSlot(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCurrentSlot, opts...).ToFunc()
+}
+
+// ByBoundAt orders the results by the bound_at field.
+func ByBoundAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBoundAt, opts...).ToFunc()
 }

@@ -214,6 +214,62 @@ func (_c *MediaFileCreate) SetNillablePurgedAt(v *time.Time) *MediaFileCreate {
 	return _c
 }
 
+// SetSubmissionID sets the "submission_id" field.
+func (_c *MediaFileCreate) SetSubmissionID(v string) *MediaFileCreate {
+	_c.mutation.SetSubmissionID(v)
+	return _c
+}
+
+// SetNillableSubmissionID sets the "submission_id" field if the given value is not nil.
+func (_c *MediaFileCreate) SetNillableSubmissionID(v *string) *MediaFileCreate {
+	if v != nil {
+		_c.SetSubmissionID(*v)
+	}
+	return _c
+}
+
+// SetSlot sets the "slot" field.
+func (_c *MediaFileCreate) SetSlot(v string) *MediaFileCreate {
+	_c.mutation.SetSlot(v)
+	return _c
+}
+
+// SetNillableSlot sets the "slot" field if the given value is not nil.
+func (_c *MediaFileCreate) SetNillableSlot(v *string) *MediaFileCreate {
+	if v != nil {
+		_c.SetSlot(*v)
+	}
+	return _c
+}
+
+// SetCurrentSlot sets the "current_slot" field.
+func (_c *MediaFileCreate) SetCurrentSlot(v string) *MediaFileCreate {
+	_c.mutation.SetCurrentSlot(v)
+	return _c
+}
+
+// SetNillableCurrentSlot sets the "current_slot" field if the given value is not nil.
+func (_c *MediaFileCreate) SetNillableCurrentSlot(v *string) *MediaFileCreate {
+	if v != nil {
+		_c.SetCurrentSlot(*v)
+	}
+	return _c
+}
+
+// SetBoundAt sets the "bound_at" field.
+func (_c *MediaFileCreate) SetBoundAt(v time.Time) *MediaFileCreate {
+	_c.mutation.SetBoundAt(v)
+	return _c
+}
+
+// SetNillableBoundAt sets the "bound_at" field if the given value is not nil.
+func (_c *MediaFileCreate) SetNillableBoundAt(v *time.Time) *MediaFileCreate {
+	if v != nil {
+		_c.SetBoundAt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *MediaFileCreate) SetID(v string) *MediaFileCreate {
 	_c.mutation.SetID(v)
@@ -412,6 +468,21 @@ func (_c *MediaFileCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "MediaFile.updated_at"`)}
 	}
+	if v, ok := _c.mutation.SubmissionID(); ok {
+		if err := mediafile.SubmissionIDValidator(v); err != nil {
+			return &ValidationError{Name: "submission_id", err: fmt.Errorf(`ent: validator failed for field "MediaFile.submission_id": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.Slot(); ok {
+		if err := mediafile.SlotValidator(v); err != nil {
+			return &ValidationError{Name: "slot", err: fmt.Errorf(`ent: validator failed for field "MediaFile.slot": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.CurrentSlot(); ok {
+		if err := mediafile.CurrentSlotValidator(v); err != nil {
+			return &ValidationError{Name: "current_slot", err: fmt.Errorf(`ent: validator failed for field "MediaFile.current_slot": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := mediafile.IDValidator(v); err != nil {
 			return &ValidationError{Name: "id", err: fmt.Errorf(`ent: validator failed for field "MediaFile.id": %w`, err)}
@@ -527,6 +598,22 @@ func (_c *MediaFileCreate) createSpec() (*MediaFile, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.PurgedAt(); ok {
 		_spec.SetField(mediafile.FieldPurgedAt, field.TypeTime, value)
 		_node.PurgedAt = &value
+	}
+	if value, ok := _c.mutation.SubmissionID(); ok {
+		_spec.SetField(mediafile.FieldSubmissionID, field.TypeString, value)
+		_node.SubmissionID = &value
+	}
+	if value, ok := _c.mutation.Slot(); ok {
+		_spec.SetField(mediafile.FieldSlot, field.TypeString, value)
+		_node.Slot = &value
+	}
+	if value, ok := _c.mutation.CurrentSlot(); ok {
+		_spec.SetField(mediafile.FieldCurrentSlot, field.TypeString, value)
+		_node.CurrentSlot = &value
+	}
+	if value, ok := _c.mutation.BoundAt(); ok {
+		_spec.SetField(mediafile.FieldBoundAt, field.TypeTime, value)
+		_node.BoundAt = &value
 	}
 	return _node, _spec
 }

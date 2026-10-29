@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
-import SubmissionEditor from "../../../app/submissions/form";
+import { SellAccountDialog } from "../../../app/submissions/sell-dialog";
 import {
   configurationSchema,
   emptyConfiguration,
@@ -38,6 +38,7 @@ const value: Submission = {
   ownership_declared: false,
   note: "",
   conversation_id: "synthetic-thread",
+  media: [],
 };
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
@@ -48,9 +49,12 @@ createRoot(root).render(
       style={{ maxWidth: 960, margin: "auto", padding: "1rem" }}
     >
       <h1>Sell your account</h1>
-      <h2>My Mobile Legends account</h2>
-      <h3>Private account details</h3>
-      <SubmissionEditor value={value} reload={() => {}} />
+      <SellAccountDialog
+        release={null}
+        value={value}
+        onClose={() => {}}
+        onSubmitted={() => {}}
+      />
     </main>
   </BrowserRouter>,
 );

@@ -136,3 +136,25 @@ func TestArtworkCaptureAndManifestValidation(t *testing.T) {
 		}
 	}
 }
+
+// Ready video chunks are captured under their own nested private directory and
+// only with the octet-stream type their worker stored.
+func TestCaptureVideoChunks(t *testing.T) {
+	t.Parallel()
+	data := []byte("verified clean video chunk")
+	row := entry(data)
+	row.ID, row.Namespace, row.ContentType = "00000001-0000-4000-8000-000000000000/002", "video/clean", "application/octet-stream"
+	directory := filepath.Join(t.TempDir(), "capture")
+	if got, err := capture(t.Context(), "1234567890", fixtureObjects{data: data}, directory, pages(row)); err != nil || len(got.Entries) != 1 {
+		t.Fatal("video chunk capture failed", err)
+	}
+	if info, err := os.Stat(filepath.Join(directory, "video/clean/"+row.ID)); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatal("video chunk was not stored privately", err)
+	}
+	for _, bad := range []Entry{{ID: row.ID, Namespace: "video/clean", ContentType: "video/mp4"}, {ID: strings.TrimSuffix(row.ID, "/002") + "/064", Namespace: "video/clean", ContentType: "application/octet-stream"}, {ID: strings.TrimSuffix(row.ID, "/002") + "/2", Namespace: "video/clean", ContentType: "application/octet-stream"}} {
+		bad.Checksum, bad.Size = row.Checksum, row.Size
+		if valid(bad) {
+			t.Fatal("invalid video chunk entry accepted", bad.ID, bad.ContentType)
+		}
+	}
+}

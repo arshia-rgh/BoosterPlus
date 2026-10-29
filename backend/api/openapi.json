@@ -8066,6 +8066,1922 @@
         ]
       }
     },
+    "/api/v1/media/videos": {
+      "post": {
+        "operationId": "customerCreateVideoIntent",
+        "summary": "Reserve quota and fix size and every SHA-256 chunk checksum for an idempotent MP4/MOV upload. 256 MiB and 64 chunks of 4 MiB maximum. Customers (customer portal) create seller videos for an owned draft or needs_information submission only.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideo"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoIntent"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/videos/{id}/chunks/{n}/bytes": {
+      "put": {
+        "operationId": "customerUploadVideoChunk",
+        "summary": "Upload one declared chunk (exactly 4 MiB except the last) into quarantine. Re-uploading identical bytes is accepted; 409 after finalize. Uses the separate media-video-chunks throttle.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operation completed."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 63
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 4194304
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/videos/{id}/status": {
+      "get": {
+        "operationId": "customerGetVideo",
+        "summary": "Read resumable upload/processing state. missing lists unreceived chunks while pending; scan_failed means the current processing step is exhausted and may be retried.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideo"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ]
+      }
+    },
+    "/api/v1/media/videos/{id}/finalize": {
+      "post": {
+        "operationId": "customerFinalizeVideo",
+        "summary": "Queue bounded validation, metadata neutralization, windowed malware scanning and clean-chunk processing once every chunk is received. Repeating returns the current view.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideo"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ]
+      }
+    },
+    "/api/v1/media/videos/{id}/preview": {
+      "post": {
+        "operationId": "customerPreviewVideo",
+        "summary": "Issue a 15-minute, session-bound inline playback URL for a ready video after checking current access.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoGrant"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ]
+      }
+    },
+    "/api/v1/media/videos/{id}/download": {
+      "post": {
+        "operationId": "customerDownloadVideo",
+        "summary": "Issue a 15-minute, session-bound attachment download URL for a ready video after checking current access.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoGrant"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ]
+      }
+    },
+    "/api/v1/media/videos/{id}/retry": {
+      "post": {
+        "operationId": "customerRetryVideo",
+        "summary": "Restart only an exhausted processing step; it resumes from the persisted stage and progress.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operation completed."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ]
+      }
+    },
+    "/api/v1/media/videos/{id}/remove": {
+      "post": {
+        "operationId": "customerRemoveVideo",
+        "summary": "Discard an unbound video; bound slot or published staff videos return 409. Cleanup purges private storage.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operation completed."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ]
+      }
+    },
+    "/api/v1/media/videos/{id}/content": {
+      "get": {
+        "operationId": "customerStreamVideo",
+        "summary": "Validate the session- and disposition-bound signature and live access, then stream checksum-verified clean chunks with single-range support (200/206/304/416, HEAD, If-Range). Sellers: their own seller videos.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private clean video; no-store, nosniff, sandbox CSP and strong ETag.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/quicktime": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Requested single byte range.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/quicktime": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Unchanged bytes; current access was verified."
+          },
+          "416": {
+            "description": "Range not satisfiable."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "disposition",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["inline", "attachment"]
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          },
+          {
+            "name": "portal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Native media-element audience selection. Must agree with any header; never an authentication credential."
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/media/videos": {
+      "post": {
+        "operationId": "staffCreateVideoIntent",
+        "summary": "Reserve quota and fix size and every SHA-256 chunk checksum for an idempotent MP4/MOV upload. 256 MiB and 64 chunks of 4 MiB maximum. Administrators create listing/news videos only.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideo"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoIntent"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/media/videos/{id}/chunks/{n}/bytes": {
+      "put": {
+        "operationId": "staffUploadVideoChunk",
+        "summary": "Upload one declared chunk (exactly 4 MiB except the last) into quarantine. Re-uploading identical bytes is accepted; 409 after finalize. Uses the separate media-video-chunks throttle.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operation completed."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 63
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 4194304
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/media/videos/{id}/status": {
+      "get": {
+        "operationId": "staffGetVideo",
+        "summary": "Read resumable upload/processing state. missing lists unreceived chunks while pending; scan_failed means the current processing step is exhausted and may be retried.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideo"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/media/videos/{id}/finalize": {
+      "post": {
+        "operationId": "staffFinalizeVideo",
+        "summary": "Queue bounded validation, metadata neutralization, windowed malware scanning and clean-chunk processing once every chunk is received. Repeating returns the current view.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideo"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/media/videos/{id}/preview": {
+      "post": {
+        "operationId": "staffPreviewVideo",
+        "summary": "Issue a 15-minute, session-bound inline playback URL for a ready video after checking current access.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoGrant"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/media/videos/{id}/download": {
+      "post": {
+        "operationId": "staffDownloadVideo",
+        "summary": "Issue a 15-minute, session-bound attachment download URL for a ready video after checking current access.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoGrant"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/media/videos/{id}/retry": {
+      "post": {
+        "operationId": "staffRetryVideo",
+        "summary": "Restart only an exhausted processing step; it resumes from the persisted stage and progress.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operation completed."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/media/videos/{id}/remove": {
+      "post": {
+        "operationId": "staffRemoveVideo",
+        "summary": "Discard an unbound video; bound slot or published staff videos return 409. Cleanup purges private storage.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operation completed."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/media/videos/{id}/content": {
+      "get": {
+        "operationId": "staffStreamVideo",
+        "summary": "Validate the session- and disposition-bound signature and live access, then stream checksum-verified clean chunks with single-range support (200/206/304/416, HEAD, If-Range). Administrators: staff videos and slot-bound seller videos of submitted submissions.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private clean video; no-store, nosniff, sandbox CSP and strong ETag.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/quicktime": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Requested single byte range.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/quicktime": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Unchanged bytes; current access was verified."
+          },
+          "416": {
+            "description": "Range not satisfiable."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "disposition",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["inline", "attachment"]
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/fulfillment/{id}": {
       "get": {
         "operationId": "accountFulfillmentget_id",
@@ -13185,6 +15101,96 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SubmissionEdit"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{id}/media": {
+      "post": {
+        "operationId": "sellerSubmissionpost_id_media",
+        "summary": "Bind, replace or clear one fixed seller media slot (profile, seasons, other, video) on an owned draft or needs_information submission; no version change",
+        "description": "media_id is a ready picture uploaded into this submission's review thread (profile, seasons, other) or a ready seller video for this submission (video). An empty media_id clears the slot; clearing profile while information is requested is refused. Replacing a slot deletes the earlier draft file or keeps it as superseded evidence for staff once submitted. Per-submission media caps return 429 rate_limited.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful private order response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Reload changed state or correct validation issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Reload changed state or correct validation issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionMediaInput"
               }
             }
           }
@@ -18466,6 +20472,84 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos/{id}": {
+      "get": {
+        "operationId": "getPublishedVideo",
+        "summary": "Stream a ready, metadata-neutralized staff video referenced by the current release of a published/reserved/sold account listing or by the current revision of a public article. Rechecks publication before reading chunks; seller videos are never public.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified clean video; public, no-cache with a strong ETag, nosniff and sandbox CSP.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Requested single byte range.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Unchanged bytes; current publication was verified."
+          },
+          "404": {
+            "description": "Video is missing, not ready or not currently published."
+          },
+          "416": {
+            "description": "Range not satisfiable."
+          },
+          "503": {
+            "description": "Streaming capacity busy; retry after Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -31575,6 +33659,179 @@
           }
         }
       },
+      "VideoIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_key",
+          "purpose",
+          "size",
+          "content_type",
+          "chunks"
+        ],
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": ["seller", "listing", "news"],
+            "description": "seller (customer portal, requires submission_id) or listing/news (admin portal)."
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owned submission in draft or needs_information; seller purpose only."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 268435456
+          },
+          "content_type": {
+            "type": "string",
+            "enum": ["video/mp4", "video/quicktime"],
+            "description": "Informational; the server derives the container."
+          },
+          "chunks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "description": "Lowercase SHA-256 of each 4 MiB chunk in order; length is ceil(size / 4 MiB).",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        }
+      },
+      "MediaVideo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "purpose",
+          "state",
+          "progress",
+          "reject_code",
+          "size",
+          "content_type",
+          "container",
+          "duration_ms",
+          "width",
+          "height",
+          "video_codec",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": ["seller", "listing", "news"]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "processing",
+              "ready",
+              "rejected",
+              "scan_failed"
+            ]
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Unreceived chunk indexes; present only while pending (omitted when none are missing)."
+          },
+          "reject_code": {
+            "type": "string",
+            "enum": [
+              "",
+              "format",
+              "tracks",
+              "encrypted",
+              "duration",
+              "integrity",
+              "rejected",
+              "expired"
+            ]
+          },
+          "size": {
+            "type": "integer"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "container": {
+            "type": "string",
+            "enum": ["", "mp4", "mov"]
+          },
+          "duration_ms": {
+            "type": "integer",
+            "description": "0 when not determinable."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "video_codec": {
+            "type": "string",
+            "description": "avc1/avc3 play everywhere; hvc1/hev1/av01/vp09 may not."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaVideoGrant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url"],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Same-origin private URL; expires after 15 minutes, bound to the active session and disposition. Request a new grant and resume at the current time when it expires."
+          }
+        }
+      },
+      "MediaVideoProblem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "media_invalid",
+              "media_conflict",
+              "media_limited",
+              "media_capacity",
+              "media_busy"
+            ]
+          },
+          "reject_code": {
+            "type": "string",
+            "enum": ["format"],
+            "description": "Present when the first chunk is not a supported MP4/MOV."
+          }
+        }
+      },
       "FulfillmentPolicy": {
         "type": "object",
         "additionalProperties": false,
@@ -32626,6 +34883,13 @@
           },
           "conversation_id": {
             "type": "string"
+          },
+          "media": {
+            "type": "array",
+            "description": "Bound seller media. Sellers receive current slot files; administrators receive every bound file, including superseded ones, and none while the submission is a draft.",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionMediaFile"
+            }
           }
         },
         "required": [
@@ -32635,7 +34899,77 @@
           "ownership_notes",
           "ownership_declared",
           "note",
-          "conversation_id"
+          "conversation_id",
+          "media"
+        ]
+      },
+      "SubmissionMediaInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slot": {
+            "type": "string",
+            "enum": ["profile", "seasons", "other", "video"]
+          },
+          "media_id": {
+            "type": "string",
+            "description": "Canonical lowercase UUID of a ready upload, or an empty string to clear the slot."
+          }
+        },
+        "required": ["slot", "media_id"]
+      },
+      "SubmissionMediaFile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slot": {
+            "type": "string",
+            "enum": ["profile", "seasons", "other", "video"]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["image", "video"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "False for a superseded file retained as review evidence (administrators only)."
+          },
+          "state": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "bound_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "description": "Videos only; omitted when unknown."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot",
+          "kind",
+          "id",
+          "current",
+          "state",
+          "size",
+          "content_type",
+          "bound_at"
         ]
       },
       "SubmissionListing": {
@@ -35014,6 +37348,22 @@
           },
           "skin_collection": {
             "$ref": "#/components/schemas/AccountSkinCollection"
+          },
+          "thumbnail_id": {
+            "type": "string",
+            "description": "Staff-built listing media: ready account artwork shown on cards. Required when pictures or a video are set; mutually exclusive with media_ids/cover_media_id. Blank in public projections."
+          },
+          "picture_ids": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Up to four ready account artwork pictures in display order, distinct from each other and the thumbnail. Omitted in public projections.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "video_id": {
+            "type": "string",
+            "description": "A listing-purpose staff video; it must be ready to publish. Blank in public projections, which expose the video object instead."
           }
         },
         "required": [
@@ -35067,6 +37417,13 @@
           },
           "price_breakdown": {
             "$ref": "#/components/schemas/AccountPriceBreakdown"
+          },
+          "thumbnail": {
+            "type": "boolean",
+            "description": "True when images[0] is the card-only thumbnail of staff-built media and the remaining images are the pictures (release slots thumbnail 0, pictures 1..4)."
+          },
+          "video": {
+            "$ref": "#/components/schemas/PublicVideo"
           }
         },
         "required": [
@@ -35078,6 +37435,27 @@
           "product",
           "images"
         ]
+      },
+      "PublicVideo": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A published staff video served with Range support. Lists carry the URL with zero metadata; the listing detail adds duration and dimensions (0 = unknown).",
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^/api/v1/videos/[a-f0-9-]{36}$"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "required": ["url", "duration_ms", "width", "height"]
       },
       "AccountListings": {
         "type": "object",
@@ -35142,6 +37520,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "video": {
+            "$ref": "#/components/schemas/ListingVideoSummary"
           }
         },
         "required": [
@@ -35156,6 +37537,47 @@
           "draft",
           "origin",
           "ownership"
+        ]
+      },
+      "ListingVideoSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Processing state of the draft's listing video, returned by single-listing reads and changes. state is missing when the referenced video no longer exists.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "queued",
+              "ready",
+              "rejected",
+              "deleted",
+              "missing"
+            ]
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "video_codec": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "duration_ms",
+          "width",
+          "height",
+          "video_codec"
         ]
       },
       "AccountInventory": {
@@ -38199,8 +40621,10 @@
               "image",
               "list",
               "table",
-              "gallery"
-            ]
+              "gallery",
+              "video"
+            ],
+            "description": "A video block has url /api/v1/videos/{id} (a ready news-purpose staff video to publish), alt as the required 1-300 character description, source as the required attribution/rights and text as an optional caption of up to 1,000 characters. At most four video blocks per article."
           },
           "text": {
             "type": "string",

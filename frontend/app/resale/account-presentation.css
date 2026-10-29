@@ -21,6 +21,32 @@
   border-bottom: 1px solid #365447;
   overflow: hidden;
 }
+/* MEDIA202 UX §5.1: readable video indicator, built like the shop region badge. */
+.account-video-chip {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.875rem;
+  padding: 0.3rem 0.55rem;
+  box-sizing: border-box;
+  border: 1px solid #6d9c8270;
+  border-radius: 0.5rem;
+  background: #0b2118cc;
+  box-shadow: 0 2px 8px #0003;
+  color: #f1f7f2;
+  font-size: 0.8rem;
+  font-weight: 650;
+  pointer-events: none;
+}
+.account-video-chip .media-glyph {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: #e7c78a;
+}
 .account-card-media > :is(img, .account-image-placeholder) {
   display: flex;
   width: 100%;

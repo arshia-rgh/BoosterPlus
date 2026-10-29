@@ -67,7 +67,10 @@ func Capture(ctx context.Context, db *sql.DB, objects media.Objects, destination
 }
 
 func page(ctx context.Context, tx *sql.Tx, after string) (entries []Entry, result error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, namespace, checksum, content_type, size FROM (SELECT id,
+	// Ready videos are captured as their verified clean chunks. Unfinished uploads
+	// are transient (their quarantine is deleted at finish) and are re-uploaded.
+	rows, err := tx.QueryContext(ctx, `WITH RECURSIVE chunk(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM chunk WHERE i<63)
+SELECT id, namespace, checksum, content_type, size FROM (SELECT id,
 CASE WHEN state='ready' THEN 'clean' ELSE 'quarantine' END AS namespace,
 CASE WHEN state='ready' THEN clean_checksum ELSE checksum END AS checksum,
 CASE WHEN state='ready' THEN clean_content_type ELSE content_type END AS content_type,
@@ -80,7 +83,12 @@ JSON_UNQUOTE(JSON_EXTRACT(a.variants,CONCAT('$."',v.name,'".content_type'))),
 CAST(JSON_UNQUOTE(JSON_EXTRACT(a.variants,CONCAT('$."',v.name,'".size'))) AS SIGNED)
 FROM artworks a CROSS JOIN (SELECT 'wide' AS name UNION ALL SELECT 'wide-small' UNION ALL SELECT 'mobile' UNION ALL SELECT 'mobile-small' UNION ALL SELECT 'card' UNION ALL SELECT 'thumb') v
 WHERE a.state='ready' AND JSON_EXTRACT(a.variants,CONCAT('$."',v.name,'"')) IS NOT NULL
-) objects WHERE id>? ORDER BY id LIMIT 100`, after)
+UNION ALL
+SELECT CONCAT(v.id,'/',LPAD(c.i,3,'0')), 'video/clean',
+JSON_UNQUOTE(JSON_EXTRACT(v.clean_checksums,CONCAT('$[',c.i,']'))), 'application/octet-stream',
+LEAST(?, v.size-c.i*?)
+FROM media_videos v JOIN chunk c ON c.i<v.chunk_count WHERE v.state='ready'
+) objects WHERE id>? ORDER BY id LIMIT 100`, media.MaxBytes, media.MaxBytes, after)
 	if err != nil {
 		return nil, errors.New("recovery media snapshot unavailable")
 	}
@@ -100,13 +108,22 @@ WHERE a.state='ready' AND JSON_EXTRACT(a.variants,CONCAT('$."',v.name,'"')) IS N
 
 func valid(entry Entry) bool {
 	identifier := entry.ID
-	if entry.Namespace == "artwork" {
+	switch entry.Namespace {
+	case "artwork":
 		parts := strings.Split(entry.ID, "/")
 		if len(parts) != 2 || !slices.Contains([]string{"wide", "wide-small", "mobile", "mobile-small", "card", "thumb"}, parts[1]) {
 			return false
 		}
 		identifier = parts[0]
-	} else if entry.Namespace != "clean" && entry.Namespace != "quarantine" {
+	case "video/clean":
+		parts := strings.Split(entry.ID, "/")
+		n, err := strconv.Atoi(parts[len(parts)-1])
+		if len(parts) != 2 || len(parts[1]) != 3 || err != nil || n < 0 || n > 63 || entry.ContentType != "application/octet-stream" {
+			return false
+		}
+		identifier = parts[0]
+	case "clean", "quarantine":
+	default:
 		return false
 	}
 	id, err := uuid.Parse(identifier)
@@ -114,7 +131,7 @@ func valid(entry Entry) bool {
 		return false
 	}
 	hash, err := hex.DecodeString(entry.Checksum)
-	return err == nil && len(hash) == sha256.Size && hex.EncodeToString(hash) == entry.Checksum && (entry.ContentType == "image/jpeg" || entry.ContentType == "image/png" || entry.ContentType == "image/webp")
+	return err == nil && len(hash) == sha256.Size && hex.EncodeToString(hash) == entry.Checksum && (entry.ContentType == "image/jpeg" || entry.ContentType == "image/png" || entry.ContentType == "image/webp" || entry.Namespace == "video/clean")
 }
 
 func capture(ctx context.Context, tso string, objects media.Objects, destination string, next func(string) ([]Entry, error)) (manifest Manifest, result error) {
@@ -129,7 +146,7 @@ func capture(ctx context.Context, tso string, objects media.Objects, destination
 		return manifest, errors.New("recovery directory unavailable")
 	}
 	defer func() { result = errors.Join(result, root.Close()) }()
-	for _, name := range []string{"clean", "quarantine", "artwork"} {
+	for _, name := range []string{"clean", "quarantine", "artwork", "video", "video/clean"} {
 		if err = root.Mkdir(name, 0o700); err != nil {
 			return manifest, errors.New("recovery directory preparation failed")
 		}
@@ -149,7 +166,7 @@ func capture(ctx context.Context, tso string, objects media.Objects, destination
 			break
 		}
 		for _, entry := range entries {
-			if !valid(entry) || entry.ID <= after || len(manifest.Entries) >= 100000 || total+entry.Size > 32<<30 {
+			if !valid(entry) || entry.ID <= after || len(manifest.Entries) >= 100000 || total+entry.Size > 64<<30 {
 				return Manifest{}, errors.New("recovery metadata invalid or exceeds qualified capacity")
 			}
 			data, e := objects.Get(ctx, entry.Namespace+"/"+entry.ID)
@@ -160,9 +177,9 @@ func capture(ctx context.Context, tso string, objects media.Objects, destination
 			if int64(len(data)) != entry.Size || hex.EncodeToString(hash[:]) != entry.Checksum {
 				return Manifest{}, errors.New("historical recovery object does not match database evidence")
 			}
-			if entry.Namespace == "artwork" {
-				if e = root.Mkdir("artwork/"+strings.Split(entry.ID, "/")[0], 0700); e != nil && !errors.Is(e, os.ErrExist) {
-					return Manifest{}, errors.New("artwork recovery directory preparation failed")
+			if entry.Namespace == "artwork" || entry.Namespace == "video/clean" {
+				if e = root.Mkdir(entry.Namespace+"/"+strings.Split(entry.ID, "/")[0], 0700); e != nil && !errors.Is(e, os.ErrExist) {
+					return Manifest{}, errors.New("media recovery directory preparation failed")
 				}
 			}
 			if e = write(root, entry.Namespace+"/"+entry.ID, data); e != nil {

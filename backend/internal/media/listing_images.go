@@ -43,10 +43,22 @@ func (s *Store) listingImage(ctx context.Context, id string, slot int) (listingS
 		return listingSource{}, "", err
 	}
 	var content struct {
-		MediaIDs []string `json:"media_ids"`
+		MediaIDs    []string `json:"media_ids"`
+		ThumbnailID string   `json:"thumbnail_id"`
+		PictureIDs  []string `json:"picture_ids"`
 	}
 	if err = json.Unmarshal(raw, &content); err != nil {
 		return listingSource{}, "", err
+	}
+	// MEDIA202 listings use staff account artwork for every origin: slot 0 is
+	// the thumbnail, then up to four pictures. Legacy releases continue below.
+	if content.ThumbnailID != "" {
+		slots := append([]string{content.ThumbnailID}, content.PictureIDs...)
+		if slot >= len(slots) || len(slots) > 5 {
+			return listingSource{}, "", &ent.NotFoundError{}
+		}
+		source, e := s.accountArtwork(ctx, slots[slot])
+		return source, release.ID, e
 	}
 	if slot >= len(content.MediaIDs) {
 		return listingSource{}, "", &ent.NotFoundError{}

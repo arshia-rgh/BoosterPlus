@@ -54,7 +54,15 @@ type MediaFile struct {
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// PurgedAt holds the value of the "purged_at" field.
-	PurgedAt     *time.Time `json:"purged_at,omitempty"`
+	PurgedAt *time.Time `json:"purged_at,omitempty"`
+	// SubmissionID holds the value of the "submission_id" field.
+	SubmissionID *string `json:"submission_id,omitempty"`
+	// Slot holds the value of the "slot" field.
+	Slot *string `json:"slot,omitempty"`
+	// CurrentSlot holds the value of the "current_slot" field.
+	CurrentSlot *string `json:"current_slot,omitempty"`
+	// BoundAt holds the value of the "bound_at" field.
+	BoundAt      *time.Time `json:"bound_at,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -65,9 +73,9 @@ func (*MediaFile) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case mediafile.FieldSize, mediafile.FieldCleanSize:
 			values[i] = new(sql.NullInt64)
-		case mediafile.FieldID, mediafile.FieldUserID, mediafile.FieldConversationID, mediafile.FieldIntakeKey, mediafile.FieldIntakeOrderID, mediafile.FieldVisibility, mediafile.FieldRequestKey, mediafile.FieldRequestHash, mediafile.FieldChecksum, mediafile.FieldContentType, mediafile.FieldState, mediafile.FieldMessageID, mediafile.FieldCleanContentType, mediafile.FieldCleanChecksum:
+		case mediafile.FieldID, mediafile.FieldUserID, mediafile.FieldConversationID, mediafile.FieldIntakeKey, mediafile.FieldIntakeOrderID, mediafile.FieldVisibility, mediafile.FieldRequestKey, mediafile.FieldRequestHash, mediafile.FieldChecksum, mediafile.FieldContentType, mediafile.FieldState, mediafile.FieldMessageID, mediafile.FieldCleanContentType, mediafile.FieldCleanChecksum, mediafile.FieldSubmissionID, mediafile.FieldSlot, mediafile.FieldCurrentSlot:
 			values[i] = new(sql.NullString)
-		case mediafile.FieldExpiresAt, mediafile.FieldCreatedAt, mediafile.FieldUpdatedAt, mediafile.FieldPurgedAt:
+		case mediafile.FieldExpiresAt, mediafile.FieldCreatedAt, mediafile.FieldUpdatedAt, mediafile.FieldPurgedAt, mediafile.FieldBoundAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -207,6 +215,34 @@ func (_m *MediaFile) assignValues(columns []string, values []any) error {
 				_m.PurgedAt = new(time.Time)
 				*_m.PurgedAt = value.Time
 			}
+		case mediafile.FieldSubmissionID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field submission_id", values[i])
+			} else if value.Valid {
+				_m.SubmissionID = new(string)
+				*_m.SubmissionID = value.String
+			}
+		case mediafile.FieldSlot:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field slot", values[i])
+			} else if value.Valid {
+				_m.Slot = new(string)
+				*_m.Slot = value.String
+			}
+		case mediafile.FieldCurrentSlot:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field current_slot", values[i])
+			} else if value.Valid {
+				_m.CurrentSlot = new(string)
+				*_m.CurrentSlot = value.String
+			}
+		case mediafile.FieldBoundAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field bound_at", values[i])
+			} else if value.Valid {
+				_m.BoundAt = new(time.Time)
+				*_m.BoundAt = value.Time
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -303,6 +339,26 @@ func (_m *MediaFile) String() string {
 	builder.WriteString(", ")
 	if v := _m.PurgedAt; v != nil {
 		builder.WriteString("purged_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.SubmissionID; v != nil {
+		builder.WriteString("submission_id=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Slot; v != nil {
+		builder.WriteString("slot=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.CurrentSlot; v != nil {
+		builder.WriteString("current_slot=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.BoundAt; v != nil {
+		builder.WriteString("bound_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteByte(')')

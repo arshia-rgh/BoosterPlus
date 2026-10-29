@@ -71,7 +71,7 @@ func Server(ctx context.Context, cfg config.Config, logger *slog.Logger) (result
 	if noticeErr != nil {
 		return noticeErr
 	}
-	files := media.New(client, auth, media.NewS3(cfg.Media.Endpoint, cfg.Media.Region, cfg.Media.Bucket, cfg.Media.Access, cfg.Media.Secret, "media/"), media.Clamd{Network: cfg.Media.ScannerNetwork, Address: cfg.Media.ScannerAddress})
+	files := media.New(client, auth, media.NewS3(cfg.Media.Endpoint, cfg.Media.Region, cfg.Media.Bucket, cfg.Media.Access, cfg.Media.Secret, "media/"), media.Clamd{Network: cfg.Media.ScannerNetwork, Address: cfg.Media.ScannerAddress}).WithLogger(logger)
 	work, workErr := fulfillment.New(client, auth, cfg.Vault, nil)
 	if workErr != nil {
 		return workErr

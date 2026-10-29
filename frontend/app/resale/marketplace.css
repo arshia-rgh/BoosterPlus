@@ -86,26 +86,86 @@
   background: #b4e8cb;
   color: #14231b;
 }
-.account-image-dialog {
-  border: 1px solid #496852;
-  padding: 1rem;
-  border-radius: 1rem;
-  max-width: min(95vw, 75rem);
-  max-height: 90svh;
-  background: #0d1e15;
-  color: #eeeae0;
+/* MEDIA202: the main figure opens the shared viewer (UX §5.2). */
+.account-gallery-picture {
+  position: relative;
 }
-.account-image-dialog::backdrop {
-  background: #000c;
+.account-gallery-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.8rem;
+  background: transparent;
+  cursor: zoom-in;
 }
-.account-image-dialog img {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 75svh;
-  object-fit: contain;
-  margin: 1rem auto 0;
+.account-gallery-open:hover {
+  box-shadow: inset 0 0 0 2px #89efb080;
+}
+.account-gallery-open:focus-visible {
+  outline: 3px solid #89efb0;
+  outline-offset: 2px;
+}
+.account-gallery-video {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  max-height: 32rem;
+  border-radius: 0.8rem;
+  background: #04100b;
+}
+.account-gallery-play {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  padding: 0 0 0 0.25rem;
+  border: 1px solid #6d9c82;
+  border-radius: 999px;
+  background: #0b2118cc;
+  color: #e7c78a;
+  cursor: pointer;
+}
+.account-gallery-play:hover {
+  border-color: #89efb0;
+}
+.account-gallery-play:focus-visible {
+  outline: 3px solid #89efb0;
+  outline-offset: 3px;
+}
+.account-gallery-play .media-glyph {
+  width: 28px;
+  height: 28px;
+}
+.account-gallery-duration {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #6d9c8270;
+  border-radius: 0.5rem;
+  background: #0b2118cc;
+  color: #f1f7f2;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.gallery-thumbnails .gallery-video-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+}
+.gallery-video-button .media-glyph {
+  width: 1rem;
+  height: 1rem;
+  color: #e7c78a;
+}
+.gallery-thumbnails .gallery-video-button[aria-pressed="true"] .media-glyph {
+  color: currentColor;
 }
 .account-attributes {
   display: grid;
@@ -311,9 +371,6 @@
   max-height: 24rem;
   height: auto;
   object-fit: contain;
-}
-.account-cover-editor .catalog-item {
-  min-width: 0;
 }
 .seller-image-step > fieldset {
   display: grid;

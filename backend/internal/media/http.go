@@ -20,6 +20,26 @@ func write(w http.ResponseWriter, v any) error {
 func problem(next endpoint) endpoint {
 	return func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 		err := next(w, r, p)
+		var refused rejection
+		switch {
+		case errors.As(err, &refused):
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			return write(w, map[string]string{"code": "media_invalid", "reject_code": refused.code})
+		case errors.Is(err, errQuota), errors.Is(err, errCapacity):
+			code := "media_limited"
+			if errors.Is(err, errCapacity) {
+				code = "media_capacity"
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			return write(w, map[string]string{"code": code})
+		case errors.Is(err, errBusy):
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Retry-After", "2")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return write(w, map[string]string{"code": "media_busy"})
+		}
 		if errors.Is(err, ErrInvalid) || errors.Is(err, ErrConflict) {
 			code, status := "media_invalid", http.StatusUnprocessableEntity
 			if errors.Is(err, ErrConflict) {
@@ -37,6 +57,7 @@ func problem(next endpoint) endpoint {
 func (s *Store) Register(mux *http.ServeMux) {
 	s.registerListingImages(mux)
 	s.registerDirectory(mux)
+	s.registerVideos(mux)
 	for _, admin := range []bool{false, true} {
 		base := "/api/v1/media"
 		if admin {

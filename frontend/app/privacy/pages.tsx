@@ -53,6 +53,7 @@ const sections = [
   "case_events",
   "bookings",
   "media",
+  "videos",
   "fulfillment",
 ] as const;
 function Export() {

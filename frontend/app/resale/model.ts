@@ -2,6 +2,7 @@ import { z } from "../validation";
 import { priceViewSchema } from "../discounts/price-model";
 import { buyerCommissionSchema, sellerCommissionSchema } from "./commissions";
 import { cosmeticsSchema } from "../catalog/model";
+import { publicVideoSchema } from "../media/video-model";
 
 export const sellerTermsSchema = z.object({
   commission: sellerCommissionSchema.optional(),
@@ -41,6 +42,10 @@ export const productSchema = z.object({
   attributes: z.array(z.object({ label: z.string(), value: z.string() })),
   media_ids: z.array(z.string()),
   cover_media_id: z.string().optional(),
+  /** Staff-built listing media (MEDIA202); exclusive with media_ids/cover_media_id. */
+  thumbnail_id: z.string().optional(),
+  picture_ids: z.array(z.string()).optional(),
+  video_id: z.string().optional(),
   currency: z.string(),
   amount_minor: z.string(),
   sale_terms: z.string(),
@@ -79,6 +84,9 @@ export const publicListingSchema = z.object({
         /^\/api\/v1\/accounts\/[a-f0-9-]+\/images\/[0-7]\?release=[a-f0-9-]{36}$/,
       ),
   ),
+  /** images[0] is the card-only thumbnail; the rest are the detail pictures. */
+  thumbnail: z.boolean().optional(),
+  video: publicVideoSchema.optional(),
 });
 export const publicListingsSchema = z.object({
   items: z.array(publicListingSchema),
@@ -94,6 +102,24 @@ export const listingSchema = z.object({
   ownership: ownershipSchema,
   seller_payout_confirmed: z.boolean().optional(),
   blockers: z.array(z.string()).optional(),
+  /** Processing state of the draft's listing video (single reads and changes). */
+  video: z
+    .object({
+      id: z.string(),
+      state: z.enum([
+        "pending",
+        "queued",
+        "ready",
+        "rejected",
+        "deleted",
+        "missing",
+      ]),
+      duration_ms: z.number().int().nonnegative().default(0),
+      width: z.number().int().nonnegative().default(0),
+      height: z.number().int().nonnegative().default(0),
+      video_codec: z.string().default(""),
+    })
+    .optional(),
   version: z.number().int(),
   state: z.string(),
   game: z.string(),

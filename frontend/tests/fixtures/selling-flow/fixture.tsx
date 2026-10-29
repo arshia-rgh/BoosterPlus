@@ -25,7 +25,11 @@ import "../../../app/ui/workspace.css";
 const params = new URLSearchParams(location.search),
   stage = params.get("stage") ?? "accepted",
   admin = location.pathname.startsWith("/admin"),
-  owner = params.get("role") !== "staff";
+  owner = params.get("role") !== "staff",
+  /** MEDIA202: "full" seller and listing media; "blocked" lacks a thumbnail. */
+  mediaMode = params.get("media") ?? "",
+  /** MEDIA202: the first draft request's outcome is unknown (503). */
+  createFails = params.get("create") === "fail";
 document.body.dataset.portal = admin ? "admin" : "customer";
 document.body.className = admin ? "admin-app" : "storefront-app";
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -50,7 +54,7 @@ config.intake = {
   rules: [],
 };
 const initialState: Submission["submission"]["state"] =
-  stage === "draft"
+  stage === "draft" || stage === "draft_photos"
     ? "draft"
     : stage === "needs_information"
       ? "needs_information"
@@ -88,7 +92,62 @@ const submission: Submission = {
       ? "Please add your current rank and a screenshot of the skins."
       : "",
   conversation_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+  // MEDIA202: submitted fixtures carry the required profile picture.
+  media:
+    stage === "draft_photos"
+      ? []
+      : mediaMode === "full"
+        ? fullSellerMedia()
+        : [
+            {
+              slot: "profile",
+              kind: "image",
+              id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+              current: true,
+              state: "ready",
+              size: 1258291,
+              content_type: "image/png",
+              bound_at: new Date().toISOString(),
+              width: 1080,
+              height: 2400,
+            },
+          ],
 };
+/** Every seller slot plus two superseded files (one still being checked). */
+function fullSellerMedia(): Submission["media"] {
+  const at = new Date().toISOString();
+  const item = (
+    slot: Submission["media"][number]["slot"],
+    n: number,
+    extra: Partial<Submission["media"][number]> = {},
+  ): Submission["media"][number] => ({
+    slot,
+    kind: slot === "video" ? "video" : "image",
+    id: `f0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    current: true,
+    state: "ready",
+    size: 1258291,
+    content_type: "image/png",
+    bound_at: at,
+    width: 1080,
+    height: 2400,
+    ...extra,
+  });
+  return [
+    item("profile", 1),
+    item("seasons", 2, { content_type: "image/jpeg", size: 845000 }),
+    item("other", 3, { content_type: "image/webp", size: 512000 }),
+    item("video", 4, {
+      content_type: "video/mp4",
+      size: 190840832,
+      duration_ms: 161000,
+      width: 1920,
+      height: 1080,
+    }),
+    item("profile", 5, { current: false, size: 990000 }),
+    item("other", 6, { current: false, state: "processing" }),
+  ];
+}
 const accepted = initialState === "accepted";
 const received = [
   "received",
@@ -155,6 +214,11 @@ if (stage === "ready") {
   progress.blockers = ["publication"];
   progress.handover = { state: "missing", locked: false, received_at: null };
 }
+if (mediaMode === "blocked" && hasListing)
+  progress.blockers = [
+    "listing_images",
+    ...progress.blockers.filter((code) => code !== "listing_images"),
+  ];
 const offer: Offer = {
   id: offerID,
   submission_id: id,
@@ -182,7 +246,22 @@ const offer: Offer = {
     Date.now() + (stage === "expired" ? -1 : 1) * 86400000,
   ).toISOString(),
 };
+const artwork = (n: number) =>
+  `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const listingVideo = "a1000000-0000-4000-8000-000000000001";
 const listing: Listing = {
+  ...(mediaMode === "full"
+    ? {
+        video: {
+          id: listingVideo,
+          state: "ready",
+          duration_ms: 161000,
+          width: 1920,
+          height: 1080,
+          video_codec: "avc1",
+        },
+      }
+    : {}),
   id: listingID,
   submission_id: id,
   offer_id: offerID,
@@ -209,6 +288,16 @@ const listing: Listing = {
     acknowledgement_terms: "Check access before acknowledging receipt.",
     delivery_min_hours: 1,
     delivery_max_hours: 24,
+    // MEDIA202: staff-built listing media (thumbnail, pictures, video).
+    ...(mediaMode === "full"
+      ? {
+          thumbnail_id: artwork(1),
+          picture_ids: [2, 3, 4, 5].map(artwork),
+          video_id: listingVideo,
+        }
+      : mediaMode === "blocked"
+        ? { picture_ids: [2, 3].map(artwork) }
+        : {}),
     amount_minor: "10500",
     commission: {
       version: "account_commission_v1",
@@ -334,6 +423,29 @@ window.fetch = async (input, init) => {
     }
     return send(listing);
   }
+  const videoGrant =
+    /^\/api\/v1\/(admin\/)?media\/videos\/([^/]+)\/(preview|download)$/.exec(
+      path,
+    );
+  if (videoGrant && method === "POST")
+    return send({
+      url: `/api/v1/${videoGrant[1] ?? ""}media/videos/${videoGrant[2] ?? ""}/content?expires=1&signature=fixture`,
+    });
+  if (
+    path.endsWith("/grant") &&
+    (path.startsWith("/api/v1/media/") ||
+      path.startsWith("/api/v1/admin/media/"))
+  )
+    return send({
+      url: `${path.slice(0, -"/grant".length)}/content?expires=1&signature=fixture`,
+    });
+  if (path === `/api/v1/submissions/${id}/media` && method === "POST") {
+    const bind = body as { slot?: string; media_id?: string };
+    submission.media = submission.media.filter(
+      (item) => item.slot !== bind.slot,
+    );
+    return send(submission);
+  }
   if (path.endsWith("/edit")) {
     Object.assign(submission, body);
     if (body.title !== undefined) submission.submission.title = body.title;
@@ -347,6 +459,8 @@ window.fetch = async (input, init) => {
     return send(submission);
   }
   if (path.endsWith("/submissions")) {
+    if (method === "POST" && createFails)
+      return send({ code: "internal_error" }, 503);
     if (method === "POST") {
       submission.submission.state = "draft";
       submission.submission.title = body.title ?? "New account";

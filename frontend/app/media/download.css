@@ -1,0 +1,84 @@
+/* MEDIA202 one-click downloads and private inline video. */
+.media-download {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+.media-download-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  margin: 0;
+  padding: 0 0.35rem;
+  border: 0;
+  background: transparent;
+  color: var(--accent, #89efb0);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.media-download-button:disabled {
+  color: var(--muted, #b2c7ba);
+  text-decoration: none;
+  cursor: progress;
+}
+.media-download-button:focus-visible {
+  outline: 3px solid var(--accent, #89efb0);
+  outline-offset: 2px;
+}
+.media-download-error {
+  color: var(--danger, #ffb7b1);
+  font-size: 0.85rem;
+}
+.private-video {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: #04100b;
+}
+.private-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: contain;
+}
+.private-video-loading {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #122c21, #1a382c, #122c21);
+}
+.private-video-duration {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid #6d9c8270;
+  border-radius: 0.5rem;
+  background: #0b2118cc;
+  font-size: 0.75rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.private-video-failure {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.5rem;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.6rem;
+  background: #04100b;
+  color: var(--muted, #b2c7ba);
+  text-align: center;
+}
+.private-video-failure p {
+  margin: 0;
+}

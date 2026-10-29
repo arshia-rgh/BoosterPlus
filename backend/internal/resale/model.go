@@ -150,26 +150,32 @@ func offerView(row *ent.SellerOffer) (OfferView, error) {
 
 // Product contains only material explicitly reviewed for public account resale.
 type Product struct {
-	HeroCount            *int                        `json:"hero_count,omitempty"`
-	SkinCollection       *catalog.CosmeticCollection `json:"skin_collection,omitempty"`
-	SellingPoint         string                      `json:"selling_point,omitempty"`
-	Commission           *accountpricing.Buyer       `json:"commission,omitempty"`
-	Title                string                      `json:"title"`
-	Description          string                      `json:"description"`
-	Region               string                      `json:"region"`
-	Rank                 string                      `json:"rank"`
-	Attributes           []Attribute                 `json:"attributes"`
-	MediaIDs             []string                    `json:"media_ids"`
-	CoverMediaID         string                      `json:"cover_media_id,omitempty"`
-	Currency             string                      `json:"currency"`
-	AmountMinor          string                      `json:"amount_minor"`
-	SaleTerms            string                      `json:"sale_terms"`
-	TransferRequirements string                      `json:"transfer_requirements"`
-	DisputeTerms         string                      `json:"dispute_terms"`
-	AcknowledgementTerms string                      `json:"acknowledgement_terms"`
-	DisputeHours         int                         `json:"dispute_hours"`
-	DeliveryMinHours     int                         `json:"delivery_min_hours"`
-	DeliveryMaxHours     int                         `json:"delivery_max_hours"`
+	HeroCount      *int                        `json:"hero_count,omitempty"`
+	SkinCollection *catalog.CosmeticCollection `json:"skin_collection,omitempty"`
+	SellingPoint   string                      `json:"selling_point,omitempty"`
+	Commission     *accountpricing.Buyer       `json:"commission,omitempty"`
+	Title          string                      `json:"title"`
+	Description    string                      `json:"description"`
+	Region         string                      `json:"region"`
+	Rank           string                      `json:"rank"`
+	Attributes     []Attribute                 `json:"attributes"`
+	MediaIDs       []string                    `json:"media_ids"`
+	CoverMediaID   string                      `json:"cover_media_id,omitempty"`
+	// ThumbnailID, PictureIDs and VideoID are the staff-built listing media
+	// (account artwork and a listing video) for both origins. They are mutually
+	// exclusive with the earlier MediaIDs/CoverMediaID gallery.
+	ThumbnailID          string   `json:"thumbnail_id,omitempty"`
+	PictureIDs           []string `json:"picture_ids,omitempty"`
+	VideoID              string   `json:"video_id,omitempty"`
+	Currency             string   `json:"currency"`
+	AmountMinor          string   `json:"amount_minor"`
+	SaleTerms            string   `json:"sale_terms"`
+	TransferRequirements string   `json:"transfer_requirements"`
+	DisputeTerms         string   `json:"dispute_terms"`
+	AcknowledgementTerms string   `json:"acknowledgement_terms"`
+	DisputeHours         int      `json:"dispute_hours"`
+	DeliveryMinHours     int      `json:"delivery_min_hours"`
+	DeliveryMaxHours     int      `json:"delivery_max_hours"`
 }
 
 // Attribute is an explicitly published account characteristic.
@@ -242,5 +248,48 @@ func productIssues(v Product) []catalog.Issue {
 	if v.CoverMediaID != "" && !media[v.CoverMediaID] {
 		add("cover_media_id", "Choose a title image from the selected gallery.")
 	}
+	return append(issues, listingMediaIssues(v)...)
+}
+
+// listingMediaIssues checks the staff-built thumbnail, pictures and video. A
+// listing without any media remains valid, as before.
+func listingMediaIssues(v Product) []catalog.Issue {
+	issues := []catalog.Issue{}
+	add := func(field, message string) {
+		issues = append(issues, catalog.Issue{Path: "product." + field, Message: message})
+	}
+	if v.ThumbnailID == "" && len(v.PictureIDs) == 0 && v.VideoID == "" {
+		return issues
+	}
+	if len(v.MediaIDs) > 0 || v.CoverMediaID != "" {
+		add("media_ids", "Remove the earlier gallery before adding listing media.")
+	}
+	if len(v.PictureIDs) > 4 {
+		add("picture_ids", "Keep up to 4 pictures.")
+	}
+	seen := map[string]bool{}
+	switch {
+	case v.ThumbnailID == "":
+		add("thumbnail_id", "Add a thumbnail.")
+	case !validID(v.ThumbnailID):
+		add("thumbnail_id", "Choose a valid uploaded thumbnail.")
+	default:
+		seen[v.ThumbnailID] = true
+	}
+	for _, id := range v.PictureIDs {
+		if !validID(id) || seen[id] {
+			add("picture_ids", "Choose valid pictures that differ from each other and the thumbnail.")
+			break
+		}
+		seen[id] = true
+	}
+	if v.VideoID != "" && !validID(v.VideoID) {
+		add("video_id", "Choose a valid uploaded video.")
+	}
 	return issues
+}
+
+// newMedia reports whether a product uses staff-built listing media.
+func newMedia(v Product) bool {
+	return v.ThumbnailID != "" || len(v.PictureIDs) > 0 || v.VideoID != ""
 }

@@ -28,6 +28,8 @@ func TestPortalSelection(t *testing.T) {
 		{"POST", "/api/v1/me/profile", "admin", PortalAdmin, nil},
 		{"GET", "/api/v1/conversations/id/stream?portal=booster", "", PortalBooster, nil},
 		{"GET", "/api/v1/media/id/content?portal=booster", "", PortalBooster, nil},
+		{"HEAD", "/api/v1/media/videos/id/content?portal=customer", "", PortalCustomer, nil},
+		{"POST", "/api/v1/media/videos/id/content?portal=customer", "", "", ErrInvalid},
 		{"POST", "/api/v1/conversations/id/messages?portal=booster", "", "", ErrInvalid},
 		{"GET", "/api/v1/me?portal=admin", "booster", "", ErrInvalid},
 		{"GET", "/api/v1/me?portal=admin&portal=admin", "", "", ErrInvalid},

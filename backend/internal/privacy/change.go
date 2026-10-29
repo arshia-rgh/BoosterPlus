@@ -7,6 +7,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -108,6 +109,12 @@ func (s *Store) Update(ctx context.Context, p *identity.Principal, id string, ad
 				pending, readErr := tx.MediaFile.Query().Where(personalMedia(row.UserID), mediafile.Or(mediafile.StateNEQ(mediafile.StateDeleted), mediafile.PurgedAtIsNil())).Exist(ctx)
 				if readErr != nil {
 					return readErr
+				}
+				if !pending {
+					pending, readErr = tx.MediaVideo.Query().Where(personalVideos(row.UserID), mediavideo.Or(mediavideo.StateNEQ(mediavideo.StateDeleted), mediavideo.PurgedAtIsNil())).Exist(ctx)
+					if readErr != nil {
+						return readErr
+					}
 				}
 				if pending {
 					return ErrConflict

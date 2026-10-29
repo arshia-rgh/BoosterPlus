@@ -126,6 +126,9 @@ type ManualPayout func(*sql.Selector)
 // MediaFile is the predicate function for mediafile builders.
 type MediaFile func(*sql.Selector)
 
+// MediaVideo is the predicate function for mediavideo builders.
+type MediaVideo func(*sql.Selector)
+
 // MoneyTransfer is the predicate function for moneytransfer builders.
 type MoneyTransfer func(*sql.Selector)
 

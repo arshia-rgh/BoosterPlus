@@ -12,6 +12,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
@@ -45,10 +46,10 @@ func problem(w http.ResponseWriter, err error) error {
 	case errors.Is(err, ErrGameUnavailable):
 		w.WriteHeader(http.StatusConflict)
 		return write(w, map[string]string{"code": "resale_game_unavailable"})
-	case errors.Is(err, ErrInvalid), errors.Is(err, vault.ErrInvalid):
+	case errors.Is(err, ErrInvalid), errors.Is(err, vault.ErrInvalid), errors.Is(err, media.ErrInvalid):
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return write(w, map[string]string{"code": "resale_invalid"})
-	case errors.Is(err, ErrConflict), errors.Is(err, vault.ErrConflict):
+	case errors.Is(err, ErrConflict), errors.Is(err, vault.ErrConflict), errors.Is(err, media.ErrConflict):
 		w.WriteHeader(http.StatusConflict)
 		return write(w, map[string]string{"code": "resale_conflict"})
 	case errors.Is(err, vault.ErrUnavailable):

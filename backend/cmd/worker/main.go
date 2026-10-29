@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 
 	"entgo.io/ent/dialect"
@@ -33,6 +34,11 @@ import (
 func main() { os.Exit(run()) }
 
 func run() int {
+	// Video processing holds a few 4 MiB buffers; a soft limit keeps the Go heap
+	// inside the container allowance unless operators set GOMEMLIMIT themselves.
+	if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(320 << 20)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -156,6 +162,7 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	}
 	handlers["activity.email"] = notices.EmailHandler(sender)
 	handlers["media.scan"] = files.ScanHandler()
+	handlers["media.video"] = files.VideoHandler()
 	handlers["availability.changed"] = alerts.ChangedHandler()
 	handlers["availability.fanout"] = alerts.FanoutHandler()
 	handlers["availability.email"] = alerts.EmailHandler(sender)

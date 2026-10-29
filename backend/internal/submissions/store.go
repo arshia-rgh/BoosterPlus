@@ -3,6 +3,7 @@ package submissions
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 )
 
@@ -36,7 +38,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 			if existing.RequestHash != digest {
 				return ErrConflict
 			}
-			result, e = view(ctx, tx.Client(), existing)
+			result, e = view(ctx, tx.Client(), existing, false)
 			return e
 		}
 		if !ent.IsNotFound(e) {
@@ -76,7 +78,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 		if e = s.event(ctx, tx, current, row, "created", row.CurrentNote, now); e != nil {
 			return e
 		}
-		result, e = view(ctx, tx.Client(), row)
+		result, e = view(ctx, tx.Client(), row, false)
 		return e
 	})
 	return result, err
@@ -119,7 +121,7 @@ func (s *Store) Edit(ctx context.Context, p *identity.Principal, id string, inpu
 		if e = s.event(ctx, tx, current, row, "edited", "Private draft information updated; submit it when ready for review.", now); e != nil {
 			return e
 		}
-		result, e = view(ctx, tx.Client(), row)
+		result, e = view(ctx, tx.Client(), row, false)
 		return e
 	})
 	return result, err
@@ -185,6 +187,13 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id string
 				if !row.OwnershipDeclared {
 					return &catalog.Invalid{Issues: []catalog.Issue{{Path: "ownership_declared", Message: "Confirm your authority to submit this account for sale."}}}
 				}
+				profile, profileErr := media.HasProfile(ctx, tx.Client(), row.ID)
+				if profileErr != nil {
+					return profileErr
+				}
+				if !profile {
+					return &catalog.Invalid{Issues: []catalog.Issue{{Path: "media.profile", Message: "Add a profile picture before submitting."}}}
+				}
 				next, note = accountsubmission.StateSubmitted, "Account submitted for private review. No purchase or payout agreement exists yet."
 			case "withdraw":
 				if row.State == accountsubmission.StateRejected || row.State == accountsubmission.StateWithdrawn || row.State == accountsubmission.StateAccepted {
@@ -206,10 +215,64 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id string
 		if e = s.event(ctx, tx, current, row, action, note, now); e != nil {
 			return e
 		}
-		result, e = view(ctx, tx.Client(), row)
+		result, e = view(ctx, tx.Client(), row, admin)
 		return e
 	})
 	return result, err
+}
+
+// BindMedia binds, replaces or clears one fixed seller media slot. It holds the
+// submission row lock so binding serializes with review transitions, and it
+// deliberately leaves the details form version unchanged.
+func (s *Store) BindMedia(ctx context.Context, p *identity.Principal, id string, input MediaInput) (View, error) {
+	if !validMediaInput(input) {
+		return View{}, ErrInvalid
+	}
+	var result View
+	err := s.auth.AuthorizedTransaction(ctx, p, "account", false, func(tx *ent.Tx, current *identity.Principal) error {
+		if e := lockOwned(ctx, tx, id, current.User.ID); e != nil {
+			return e
+		}
+		row, e := owned(ctx, tx.Client(), current, id, false)
+		if e != nil {
+			return e
+		}
+		if row.State != accountsubmission.StateDraft && row.State != accountsubmission.StateNeedsInformation {
+			return ErrConflict
+		}
+		if input.MediaID == "" && input.Slot == media.SlotProfile && row.State == accountsubmission.StateNeedsInformation {
+			return &catalog.Invalid{Issues: []catalog.Issue{{Path: "media.profile", Message: "Replace the profile picture instead of removing it."}}}
+		}
+		thread, e := tx.Conversation.Query().Where(conversation.SubmissionIDEQ(row.ID), conversation.UserIDEQ(row.UserID), conversation.KindEQ(conversation.KindSubmission)).Only(ctx)
+		if e != nil {
+			return e
+		}
+		now := s.now().UTC()
+		if e = media.BindSlot(ctx, tx, current.User.ID, row.ID, string(row.State), thread.ID, input.Slot, input.MediaID, now); e != nil {
+			return e
+		}
+		action := "submission_media_bound"
+		if input.MediaID == "" {
+			action = "submission_media_cleared"
+		}
+		if _, e = tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID(current.User.ID).SetAction(action).SetTargetID(row.ID).SetMetadata(map[string]string{"slot": input.Slot}).SetCreatedAt(now).Save(ctx); e != nil {
+			return e
+		}
+		result, e = view(ctx, tx.Client(), row, false)
+		return e
+	})
+	return result, err
+}
+
+// lockOwned takes the seller's submission row lock before any media rule reads.
+func lockOwned(ctx context.Context, tx *ent.Tx, id, userID string) (result error) {
+	rows, err := tx.QueryContext(ctx, "SELECT id FROM account_submissions WHERE id=? AND user_id=? FOR UPDATE", id, userID)
+	if err != nil {
+		return err
+	}
+	defer func() { result = errors.Join(result, rows.Close()) }()
+	rows.Next() // Missing rows are reported by the following ownership read.
+	return rows.Err()
 }
 
 func (s *Store) event(ctx context.Context, tx *ent.Tx, p *identity.Principal, row *ent.AccountSubmission, action, note string, now time.Time) error {

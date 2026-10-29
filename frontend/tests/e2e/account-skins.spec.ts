@@ -69,7 +69,7 @@ for (const width of [390, 1280])
       .selectOption({ label: "Collector" });
     await page.getByLabel("Quantity in group 1").fill("2");
     await page.getByLabel("Skin or hero names in group 1").fill("Aldous");
-    await page.getByRole("button", { name: "Save account draft" }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByLabel("Quantity in group 1")).toBeFocused();
     await expect(page.getByLabel("Quantity in group 1")).toHaveAttribute(
       "aria-invalid",

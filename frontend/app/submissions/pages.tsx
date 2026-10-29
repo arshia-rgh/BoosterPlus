@@ -1,22 +1,26 @@
 import "../resale/marketplace.css";
-import { useRef, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
-import { Action, ErrorNotice, Issues, Select, Text } from "../catalog/controls";
-import { listingSchema as gamesSchema, releaseSchema } from "../catalog/model";
-import { uncertain } from "../support/chat-state";
-import { APIError, post } from "../identity/api";
+import { Action, ErrorNotice, Select } from "../catalog/controls";
 import {
-  FieldValidation,
-  useFormValidation,
-  type FieldIssue,
-} from "../ui/form-validation";
+  listingSchema as gamesSchema,
+  releaseSchema,
+  type Release,
+} from "../catalog/model";
+import { APIError } from "../identity/api";
+import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
+import { LoadingImage } from "../ui/loading-image";
+import { RecordDraftBoundary } from "../ui/record-drafts";
 import {
   listingSchema,
   stateLabel,
   stateSchema,
   submissionSchema,
+  type Submission,
 } from "./model";
+import { SellAccountDialog, sellStep, type SellStep } from "./sell-dialog";
+import "./sell.css";
 
 export function SubmissionList({ admin = false }: { admin?: boolean }) {
   const [params, setParams] = useSearchParams();
@@ -66,7 +70,7 @@ export function SubmissionList({ admin = false }: { admin?: boolean }) {
             {resource.data.items.map((row) => (
               <li key={row.id}>
                 <Link
-                  to={`${admin ? "/admin/submissions" : "/sell"}/${row.id}?section=${["draft", "needs_information"].includes(row.state) ? "details" : "overview"}`}
+                  to={`${admin ? "/admin/submissions" : "/sell"}/${row.id}?section=${["draft", "needs_information"].includes(row.state) ? (admin ? "details" : "details&edit=1") : "overview"}`}
                   state={{ submissionListSearch: params.toString() }}
                 >
                   {row.title}
@@ -106,162 +110,216 @@ export function SubmissionList({ admin = false }: { admin?: boolean }) {
   );
 }
 
-function DraftStart({
+const SELL_PENDING =
+  "An upload is still running. Stay to let it finish, or stop it and continue later.";
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Loads the game's current release for a new draft. */
+function ReleaseLoader({
   slug,
-  lockGame,
+  children,
 }: {
   slug: string;
-  lockGame: (locked: boolean) => void;
+  children: (release: Release) => ReactNode;
 }) {
   const resource = useResource(
-      `/catalog/games/${encodeURIComponent(slug)}`,
-      releaseSchema,
-    ),
-    [title, setTitle] = useState(""),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState<unknown>(null),
-    [requestKey] = useState(() => crypto.randomUUID()),
-    [unknown, setUnknown] = useState(false),
-    navigate = useNavigate();
-  const lock = useRef(false);
-  const [issues, setIssues] = useState<FieldIssue[]>([]);
-  const validation = useFormValidation(
-    issues,
-    (name) => {
-      setIssues((old) => old.filter((issue) => issue.path !== name));
-    },
-    undefined,
-    !busy && !unknown,
+    `/catalog/games/${encodeURIComponent(slug)}`,
+    releaseSchema,
   );
-  async function create() {
-    if (!resource.data || lock.current) return;
-    setError(null);
-    const invalid: FieldIssue[] = [];
-    if (!title.trim() || Array.from(title).length > 120 || title.includes("\0"))
-      invalid.push({
-        path: "title",
-        message: "Enter an account title of 1–120 characters.",
-      });
-    setIssues(invalid);
-    if (invalid.length) return;
-    lock.current = true;
-    lockGame(true);
-    setBusy(true);
-    setError(null);
-    try {
-      const value = await post(
-        "/submissions",
-        { request_key: requestKey, slug, release_id: resource.data.id, title },
-        submissionSchema,
-      );
-      void navigate(`/sell/${value.submission.id}?section=details`);
-    } catch (cause) {
-      setError(cause);
-      if (cause instanceof APIError) setIssues([...cause.issues]);
-      setUnknown((previous) => previous || uncertain(cause));
-      if (!unknown && !uncertain(cause)) lockGame(false);
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
-  return (
-    <FieldValidation value={validation}>
+  if (resource.error)
+    return resource.error instanceof APIError &&
+      resource.error.status === 404 ? null : (
       <section className="catalog-section">
-        <ErrorNotice error={resource.error ?? error} hideIssues />
-        <Issues issues={issues} />
-        {resource.loading && <p role="status">Loading intake form…</p>}
-        {!!resource.error && (
-          <Action onClick={resource.reload}>Retry account intake</Action>
-        )}
-        {resource.data && !resource.error && (
-          <>
-            <h3>
-              {resource.data.configuration.intake?.name ??
-                "Account intake unavailable"}
-            </h3>
-            <p>{resource.data.configuration.intake?.description}</p>
-            <fieldset disabled={busy || unknown}>
-              <legend>Private draft title</legend>
-              <Text
-                name="title"
-                label="Account title"
-                value={title}
-                change={setTitle}
-                help="Only you and staff see this. No login details."
-              />
-            </fieldset>
-            {unknown && (
-              <p role="status">
-                Creation was not confirmed. Keep this page open and retry to
-                recover the same submission. Game selection is locked until the
-                request is recovered.
-              </p>
-            )}
-            <Action
-              disabled={
-                busy ||
-                resource.loading ||
-                resource.data.paused ||
-                !resource.data.configuration.intake
-              }
-              onClick={() => {
-                void create();
-              }}
-            >
-              {unknown
-                ? "Check the same submission request"
-                : "Continue to account details"}
-            </Action>
-            {resource.data.paused && (
-              <p>This game is not accepting new submissions right now.</p>
-            )}
-          </>
-        )}
+        <ErrorNotice error={resource.error} />
+        <Action onClick={resource.reload}>Retry account intake</Action>
       </section>
-    </FieldValidation>
+    );
+  if (!resource.data)
+    return resource.loading ? <p role="status">Loading intake form…</p> : null;
+  if (resource.data.paused || !resource.data.configuration.intake)
+    return <p>This game is not accepting new submissions right now.</p>;
+  return children(resource.data);
+}
+
+/** Loads a draft named in the address so a reload resumes the dialog. */
+function DraftLoader({
+  id,
+  children,
+}: {
+  id: string;
+  children: (value: Submission) => ReactNode;
+}) {
+  const resource = useResource(
+    `/submissions/${encodeURIComponent(id)}`,
+    submissionSchema,
+  );
+  const navigate = useNavigate();
+  const value = resource.data;
+  const editable =
+    !!value && ["draft", "needs_information"].includes(value.submission.state);
+  useEffect(() => {
+    if (value && !editable)
+      void navigate(`/sell/${value.submission.id}?section=overview`, {
+        replace: true,
+      });
+  }, [value, editable, navigate]);
+  if (resource.error)
+    return (
+      <section className="catalog-section">
+        <ErrorNotice error={resource.error} />
+        <Action onClick={resource.reload}>Retry submission</Action>
+      </section>
+    );
+  if (!value)
+    return resource.loading ? <p role="status">Loading intake form…</p> : null;
+  return editable ? children(value) : null;
+}
+
+/** Hosts one sell dialog for a game; it stays mounted across address updates. */
+function SellHost({
+  slug,
+  draft,
+  step,
+}: {
+  slug: string;
+  draft: string;
+  step: SellStep;
+}) {
+  const navigate = useNavigate();
+  const [created, setCreated] = useState("");
+  const [leaving, setLeaving] = useState<{
+    to: string;
+    state?: unknown;
+  } | null>(null);
+  const draftID = created || draft;
+  useEffect(() => {
+    if (!leaving) return;
+    // Wait until the closed dialog has released its leave guard.
+    const timer = setTimeout(() => {
+      void navigate(leaving.to, { state: leaving.state });
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [leaving, navigate]);
+  if (leaving) return null;
+  const address = (id: string, next: SellStep) =>
+    `/sell/new?${new URLSearchParams({ slug, draft: id, step: next }).toString()}`;
+  const dialog = (release: Release | null, value: Submission | null) => (
+    <SellAccountDialog
+      release={release}
+      value={value}
+      initialStep={value ? step : "account"}
+      onCreated={(view) => {
+        const id = view.submission.id;
+        setCreated(id);
+        void navigate(address(id, "media"), {
+          replace: true,
+          preventScrollReset: true,
+        });
+      }}
+      onStep={(next) => {
+        if (draftID)
+          void navigate(address(draftID, next), {
+            replace: true,
+            preventScrollReset: true,
+          });
+      }}
+      onClose={(view) => {
+        if (view)
+          setLeaving({ to: `/sell/${view.submission.id}?section=details` });
+        else void navigate("/sell/new", { replace: true });
+      }}
+      onSubmitted={(view) => {
+        setLeaving({
+          to: `/sell/${view.submission.id}?section=overview`,
+          state: { sellSubmitted: true },
+        });
+      }}
+    />
+  );
+  return draft && draft !== created ? (
+    <DraftLoader id={draft}>{(value) => dialog(null, value)}</DraftLoader>
+  ) : (
+    <ReleaseLoader slug={slug}>
+      {(release) => dialog(release, null)}
+    </ReleaseLoader>
   );
 }
-export function NewSubmission() {
-  const [gameLocked, setGameLocked] = useState(false);
-  const [params] = useSearchParams();
+
+function SellStart() {
+  const [params, setParams] = useSearchParams();
   const requested = params.get("slug") ?? "";
+  const slug = /^[a-z][a-z0-9-]{0,79}$/.test(requested) ? requested : "";
+  const draftParam = params.get("draft") ?? "";
+  const draft = uuid.test(draftParam) ? draftParam : "";
+  const step = sellStep(params.get("step")) ?? "account";
   const [after, setAfter] = useState(""),
-    [slug, setSlug] = useState(() =>
-      /^[a-z][a-z0-9-]{0,79}$/.test(requested) ? requested : "",
-    ),
+    [lost, setLost] = useState(false),
     resource = useResource(
       `/catalog/games?after=${encodeURIComponent(after)}`,
       gamesSchema,
     );
+  useEffect(() => {
+    const changed = (event: Event) => {
+      if (sessionEventMatches(event, "customer")) setLost(true);
+    };
+    window.addEventListener("boosterplus:session-changed", changed);
+    return () => {
+      window.removeEventListener("boosterplus:session-changed", changed);
+    };
+  }, []);
+  const games =
+    resource.data?.games.filter((g) => g.intake_enabled && !g.paused) ?? [];
   return (
-    <section>
+    <section className="sell-start">
       <Link to="/sell">← Your account sales</Link>
       <h2>Sell your account</h2>
-      <p>
-        Choose your game to get started. Your details stay private during
-        review.
-      </p>
+      <p>Choose your game.</p>
+      {lost && (
+        <section aria-label="Submission access removed">
+          <p role="alert">
+            Access changed. Private details and unsent drafts have been cleared.
+          </p>
+          <div className="sell-recovery-actions">
+            <Link className="button" to="/login">
+              Sign in to this workspace
+            </Link>
+            <Action
+              variant="secondary"
+              onClick={() => {
+                setLost(false);
+              }}
+            >
+              Check submission access
+            </Action>
+          </div>
+        </section>
+      )}
       <ErrorNotice error={resource.error} />
       {!resource.error && resource.data && (
         <>
-          <ul>
-            {resource.data.games
-              .filter((g) => g.intake_enabled && !g.paused)
-              .map((game) => (
-                <li key={game.id}>
-                  <Action
-                    disabled={gameLocked}
-                    onClick={() => {
-                      setSlug(game.slug);
-                    }}
-                  >
-                    Choose {game.name}
-                  </Action>
-                </li>
-              ))}
+          <ul className="sell-games">
+            {games.map((game) => (
+              <li key={game.id}>
+                <button
+                  type="button"
+                  className="sell-game"
+                  onClick={() => {
+                    setParams({ slug: game.slug }, { replace: true });
+                  }}
+                >
+                  {game.asset ? (
+                    <LoadingImage frame src={game.asset} alt="" />
+                  ) : (
+                    <span className="sell-game-art" aria-hidden="true" />
+                  )}
+                  <span>{game.name}</span>
+                </button>
+              </li>
+            ))}
           </ul>
-          {!resource.data.games.some((g) => g.intake_enabled && !g.paused) && (
+          {!games.length && (
             <p>No games on this page are accepting accounts.</p>
           )}
           {resource.data.next && (
@@ -284,8 +342,22 @@ export function NewSubmission() {
           First games
         </Action>
       )}
-      {slug && <DraftStart key={slug} slug={slug} lockGame={setGameLocked} />}
+      {!lost && slug && (
+        <SellHost key={slug} slug={slug} draft={draft} step={step} />
+      )}
     </section>
+  );
+}
+
+export function NewSubmission() {
+  return (
+    <RecordDraftBoundary
+      record="submission"
+      description="Your saved draft stays. Leaving discards unsaved account details."
+      pendingDescription={SELL_PENDING}
+    >
+      <SellStart />
+    </RecordDraftBoundary>
   );
 }
 

@@ -4,7 +4,7 @@ import { Loading } from "../ui/loading";
 import { RecordDraftBoundary } from "../ui/record-drafts";
 import { selectedLabel } from "../experience/selection-summary";
 import { optionsFor } from "../catalog/model";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   Link,
   useLocation,
@@ -23,17 +23,37 @@ import { financeReturn, relatedRecord } from "../payments/finance-context";
 import SellerOffers from "../resale/offers";
 import { useResource } from "../orders/resource";
 import { submissionSchema, stateLabel, type Submission } from "./model";
-import SubmissionEditor from "./form";
 import { History, ReviewActions } from "./record-parts";
+import { SellAccountDialog, draftStep } from "./sell-dialog";
+import { AdminSellerMedia, SellerMediaSummary } from "./sell-media";
 import "../orders/admin-workspace.css";
+import "./sell.css";
 const sections = [
   { id: "overview", label: "Overview" },
   { id: "details", label: "Account details" },
-  { id: "messages", label: "Messages & photos" },
+  { id: "messages", label: "Messages" },
   { id: "agreement", label: "Sale agreement" },
   { id: "payout", label: "Payout" },
   { id: "activity", label: "Activity" },
 ];
+/** Focused once the overview shows after a successful submission. */
+function SubmittedNotice() {
+  const notice = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // After the section change and dialog focus return have settled.
+    const frame = requestAnimationFrame(() => {
+      notice.current?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return (
+    <p ref={notice} tabIndex={-1} role="status" className="sell-submitted">
+      Submitted for review.
+    </p>
+  );
+}
 function Workspace({
   value,
   admin,
@@ -69,6 +89,29 @@ function Workspace({
     reload();
     progress.reload();
   };
+  const search = new URLSearchParams(location.search);
+  const editable = !admin && ["draft", "needs_information"].includes(row.state);
+  const [editing, setEditing] = useState(
+    () => editable && search.get("edit") === "1",
+  );
+  const [submittedNotice, setSubmittedNotice] = useState(
+    () =>
+      z.object({ sellSubmitted: z.literal(true) }).safeParse(location.state)
+        .success,
+  );
+  function closeEditor(submitted: boolean) {
+    setEditing(false);
+    const next = new URLSearchParams(location.search);
+    next.delete("edit");
+    if (submitted) next.set("section", "overview");
+    setSubmittedNotice(submitted);
+    void navigate("?" + next.toString(), {
+      replace: !submitted,
+      state: location.state,
+      preventScrollReset: true,
+    });
+    refresh();
+  }
   return (
     <div className="sale-workspace admin-order-workspace">
       <RecordShell
@@ -116,6 +159,7 @@ function Workspace({
             </legend>
             {section === "overview" && (
               <>
+                {submittedNotice && visible && <SubmittedNotice />}
                 <SaleProgress
                   id={row.id}
                   admin={admin}
@@ -136,6 +180,7 @@ function Workspace({
             )}
             {section === "details" && (
               <>
+                {admin && <AdminSellerMedia value={value} />}
                 <h3>Private account details</h3>
                 {row.state === "needs_information" && value.note && (
                   <section className="catalog-section">
@@ -143,19 +188,22 @@ function Workspace({
                     <p>{value.note}</p>
                   </section>
                 )}
-                {!admin &&
-                ["draft", "needs_information"].includes(row.state) ? (
-                  <SubmissionEditor
-                    value={value}
-                    reload={refresh}
-                    submitted={() => {
-                      void navigate("?section=overview", {
-                        state: location.state,
-                        preventScrollReset: true,
-                      });
-                    }}
-                  />
-                ) : (
+                {editable && (
+                  <div className="sell-seller-actions">
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => {
+                        setEditing(true);
+                      }}
+                    >
+                      {row.state === "needs_information"
+                        ? "Edit and resubmit"
+                        : "Continue selling"}
+                    </button>
+                  </div>
+                )}
+                {
                   <section>
                     <dl>
                       {value.offer.configuration.intake?.fields.map((field) => {
@@ -175,12 +223,30 @@ function Workspace({
                     </dl>
                     <h4>Seller notes</h4>
                     <p>{value.ownership_notes || "Not provided"}</p>
-                    <p>
-                      {value.ownership_declared
-                        ? "Seller declared authority to submit this account."
-                        : "Authority has not been declared."}
-                    </p>
+                    {/* R1-13: a seller filling a draft is not told about
+                        authority before the confirmation step. */}
+                    {(admin || row.state !== "draft") && (
+                      <p>
+                        {value.ownership_declared
+                          ? "Seller declared authority to submit this account."
+                          : "Authority has not been declared."}
+                      </p>
+                    )}
                   </section>
+                }
+                {!admin && <SellerMediaSummary value={value} />}
+                {editing && editable && (
+                  <SellAccountDialog
+                    release={null}
+                    value={value}
+                    initialStep={draftStep(value)}
+                    onClose={() => {
+                      closeEditor(false);
+                    }}
+                    onSubmitted={() => {
+                      closeEditor(true);
+                    }}
+                  />
                 )}
                 {admin && (
                   <ReviewActions value={value} admin reload={refresh} />
@@ -279,13 +345,20 @@ function Session({ admin }: { admin: boolean }) {
         <p role="alert">
           Access changed. Private details and unsent drafts have been cleared.
         </p>
-        <Link to={admin ? "/admin/login" : "/login"}>
-          Sign in to this workspace
-        </Link>
-        <Action disabled={resource.loading} onClick={reload}>
-          Check submission access
-        </Action>
-        <Link to={back}>Return to submissions</Link>
+        {/* R2-07: stacked, Sign in first as the primary action. */}
+        <div className="sell-recovery-actions">
+          <Link className="button" to={admin ? "/admin/login" : "/login"}>
+            Sign in to this workspace
+          </Link>
+          <Action
+            variant="secondary"
+            disabled={resource.loading}
+            onClick={reload}
+          >
+            Check submission access
+          </Action>
+          <Link to={back}>Return to submissions</Link>
+        </div>
       </section>
     );
   const value = resource.data ?? saved;
@@ -328,10 +401,10 @@ export default function SubmissionWorkspace({
   const { id } = useParams();
   return (
     <RecordDraftBoundary
-      pendingDescription="An upload, safety check or send is still pending. Stay on this account sale to check the result. For an uncertain screenshot send, use Retry sending these screenshots; for an unfinished image upload, retry or remove that attachment when its controls become available."
+      pendingDescription="An upload is still running. Stay to let it finish, or stop it and continue later."
       key={(admin ? "admin:" : "customer:") + (id ?? "")}
       record="submission"
-      description="Submission sections keep your account details and unsent screenshots. Leaving discards unsaved work."
+      description="Submission sections keep unsent messages and account details. Leaving discards unsaved work."
     >
       <Session admin={admin} />
     </RecordDraftBoundary>

@@ -14,6 +14,7 @@ export const blockKinds = [
   "gallery",
   "list",
   "table",
+  "video",
 ] as const;
 export const blockSchema = z.object({
   kind: z.enum(blockKinds),
@@ -166,6 +167,11 @@ export function emptyBlock(kind: Block["kind"]): Block {
       ? { images: [{ url: "", alt: "", source: "", caption: "" }] }
       : {}),
   };
+}
+/** A news video block references a ready staff video by its public stream. */
+export const videoPath = (id: string) => `/api/v1/videos/${id}`;
+export function videoBlockID(url: string): string {
+  return /^\/api\/v1\/videos\/([0-9a-f-]{36})$/.exec(url)?.[1] ?? "";
 }
 export function articlePath(game: string, slug: string) {
   return `/games/${encodeURIComponent(game)}/news/${encodeURIComponent(slug)}`;

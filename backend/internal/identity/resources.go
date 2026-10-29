@@ -124,6 +124,30 @@ func (s *Service) ProtectUpload(capability string, next func(http.ResponseWriter
 	}, 4<<20, false)
 }
 
+// ProtectChunk is ProtectUpload for video chunk bodies: the same 4 MiB body and
+// session, proxy, Origin and CSRF checks, but a separate bucket so video chunks
+// never consume the image media-bytes budget.
+func (s *Service) ProtectChunk(capability string, next func(http.ResponseWriter, *http.Request, *Principal) error) http.HandlerFunc {
+	return s.handleLimit(func(w http.ResponseWriter, r *http.Request, state requestState) error {
+		if err := Require(state.principal, capability); err != nil {
+			return err
+		}
+		for _, bucket := range []struct {
+			key   string
+			limit int
+		}{{"ip:" + state.ip, 300}, {"user:" + state.principal.User.ID, 200}} {
+			allowed, err := s.Throttle(r.Context(), "media-video-chunks", bucket.key, bucket.limit, time.Hour)
+			if err != nil {
+				return err
+			}
+			if !allowed {
+				return ErrLimited
+			}
+		}
+		return next(w, r, state.principal)
+	}, 4<<20, false)
+}
+
 // RecentAccountTransaction requires completed sign-in and one recent factor for personal-data operations.
 func (s *Service) RecentAccountTransaction(ctx context.Context, p *Principal, fn func(*ent.Tx, *Principal) error) error {
 	return s.AuthorizedTransaction(ctx, p, "self", false, func(tx *ent.Tx, current *Principal) error {

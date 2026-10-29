@@ -1,5 +1,6 @@
 import ArtworkUpload from "../artwork/upload";
 import ImageRowEditor from "./image-row-editor";
+import { VideoBlockFields } from "./video-block";
 import { useState, useRef, useContext } from "react";
 import { FieldValidation } from "../ui/form-validation";
 import { Action, Select, Text } from "../catalog/controls";
@@ -7,9 +8,12 @@ import { blockKinds, emptyBlock, type Block } from "./model";
 export function BlocksEditor({
   value,
   change,
+  scope,
 }: {
   value: Block[];
   change: (blocks: Block[]) => void;
+  /** Article id: video uploads resume per article and block. */
+  scope?: string | undefined;
 }) {
   const [keys, setKeys] = useState(() => value.map((_, i) => String(i)));
   const nextKey = useRef(value.length);
@@ -45,7 +49,7 @@ export function BlocksEditor({
       tabIndex={-1}
     >
       <h3>Article body</h3>
-      <p>Add text, images or other content blocks.</p>
+      <p>Add text, images, videos or other content blocks.</p>
       <Select
         name="new_block_kind"
         label="New block type"
@@ -77,7 +81,7 @@ export function BlocksEditor({
           <legend>
             Block {i + 1} · {b.kind}
           </legend>
-          {!["list", "image"].includes(b.kind) && (
+          {!["list", "image", "video"].includes(b.kind) && (
             <Text
               name={`blocks.${String(i)}.text`}
               label={
@@ -156,6 +160,17 @@ export function BlocksEditor({
                 }}
               />
             </>
+          )}
+          {b.kind === "video" && (
+            <VideoBlockFields
+              block={b}
+              index={i}
+              scope={scope}
+              slot={`video-${keys.at(i) ?? String(i)}`}
+              update={(patch) => {
+                update(i, patch);
+              }}
+            />
           )}
           {b.kind === "gallery" && (
             <ImageRowEditor

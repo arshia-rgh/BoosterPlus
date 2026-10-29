@@ -89,6 +89,9 @@ test(
         return send({ items: [account, sparse], next: "" });
       if (path === `/api/v1/accounts/${account.id}`) return send(account);
       if (path === `/api/v1/accounts/${sparse.id}`) return send(sparse);
+      // The Accounts page has read staff-authored wanted accounts since WANTED173.
+      if (path === "/api/v1/games/mobile-legends/wanted-accounts")
+        return send({ items: [] });
       if (account.images.some((image) => image === url.pathname + url.search)) {
         res.writeHead(200, { "Content-Type": "image/svg+xml" });
         return res.end(screenshot);
@@ -201,11 +204,11 @@ test(
       ).toBeVisible();
       await page.getByRole("button", { name: "View screenshot 2" }).click();
       await expect(page.getByText("Reviewed screenshot 2 of 2")).toBeVisible();
-      const enlarge = page.getByRole("button", { name: "Enlarge screenshot" });
+      const enlarge = page.getByRole("button", { name: "View full screen" });
       await enlarge.click();
-      await expect(
-        page.getByRole("dialog", { name: "Enlarged account screenshot" }),
-      ).toBeVisible();
+      const viewer = page.getByRole("dialog", { name: "Account media" });
+      await expect(viewer).toBeVisible();
+      await expect(viewer.getByText("2 / 2")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(enlarge).toBeFocused();
       await local
@@ -282,7 +285,7 @@ test(
       await page.goto(`${origin}/games/mobile-legends/accounts/${sparse.id}`);
       await expect(page.getByText("No screenshots provided")).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Enlarge screenshot" }),
+        page.getByRole("button", { name: "View full screen" }),
       ).toHaveCount(0);
       assert.equal(
         await page.evaluate(

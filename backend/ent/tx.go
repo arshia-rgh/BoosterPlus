@@ -94,6 +94,8 @@ type Tx struct {
 	ManualPayout *ManualPayoutClient
 	// MediaFile is the client for interacting with the MediaFile builders.
 	MediaFile *MediaFileClient
+	// MediaVideo is the client for interacting with the MediaVideo builders.
+	MediaVideo *MediaVideoClient
 	// MoneyTransfer is the client for interacting with the MoneyTransfer builders.
 	MoneyTransfer *MoneyTransferClient
 	// Notification is the client for interacting with the Notification builders.
@@ -383,6 +385,7 @@ func (tx *Tx) init() {
 	tx.Game = NewGameClient(tx.config)
 	tx.ManualPayout = NewManualPayoutClient(tx.config)
 	tx.MediaFile = NewMediaFileClient(tx.config)
+	tx.MediaVideo = NewMediaVideoClient(tx.config)
 	tx.MoneyTransfer = NewMoneyTransferClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
 	tx.Order = NewOrderClient(tx.config)

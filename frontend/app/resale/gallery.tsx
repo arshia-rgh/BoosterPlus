@@ -1,7 +1,9 @@
 import { LoadingImage } from "../ui/loading-image";
-import { useRef, useState } from "react";
-import { Action } from "../catalog/controls";
+import { useState } from "react";
 import { ServiceIcon } from "../ui/service-icon";
+import { MediaGlyph } from "../media/glyph";
+import { MediaViewer, useMediaViewer, type ViewerItem } from "../media/viewer";
+import { formatDuration, type PublicVideo } from "../media/video-model";
 import "./marketplace.css";
 export function AccountImagePlaceholder({
   game,
@@ -39,18 +41,36 @@ export function AccountImage({ src, title }: { src: string; title: string }) {
     />
   );
 }
+
+/** Gallery video: a public stream or a private staff grant with renewal. */
+export type GalleryVideo = Pick<PublicVideo, "url" | "duration_ms"> & {
+  renew?: (() => Promise<string>) | undefined;
+};
+
+/**
+ * Detail pictures: with a card-only thumbnail (`thumbnail`), images[0] is
+ * shown only when there are no other pictures (UX §4.2/§5.2).
+ */
+export function galleryPictures(images: readonly string[], thumbnail = false) {
+  return thumbnail && images.length > 1 ? images.slice(1) : [...images];
+}
+
 export default function AccountGallery({
   images,
   title,
+  thumbnail = false,
+  video,
 }: {
   images: string[];
   title: string;
+  thumbnail?: boolean | undefined;
+  video?: GalleryVideo | undefined;
 }) {
-  const [index, setIndex] = useState(0),
-    dialog = useRef<HTMLDialogElement>(null);
-  const activeIndex = Math.min(index, images.length - 1);
-  const src = images.at(activeIndex);
-  if (!src)
+  const [index, setIndex] = useState(0);
+  const viewer = useMediaViewer();
+  const pictures = galleryPictures(images, thumbnail);
+  const count = pictures.length + (video ? 1 : 0);
+  if (!count)
     return (
       <div className="account-gallery-empty">
         <AccountImagePlaceholder message="No screenshots provided" />
@@ -59,16 +79,73 @@ export default function AccountGallery({
         </p>
       </div>
     );
+  const activeIndex = Math.min(index, count - 1);
+  const src = pictures.at(activeIndex);
+  const duration = video?.duration_ms ? formatDuration(video.duration_ms) : "";
+  const items: ViewerItem[] = [
+    ...pictures.map((image, i): ViewerItem => ({
+      kind: "image",
+      src: image,
+      alt: `${title} — picture ${String(i + 1)}`,
+    })),
+    ...(video
+      ? [
+          {
+            kind: "video",
+            src: video.url,
+            alt: `${title} — video`,
+            durationMs: video.duration_ms || undefined,
+            renew: video.renew,
+          } satisfies ViewerItem,
+        ]
+      : []),
+  ];
   return (
     <section className="account-gallery" aria-label="Account screenshots">
       <figure>
-        <AccountImage
-          key={src}
-          src={src}
-          title={`${title} — reviewed view ${String(activeIndex + 1)}`}
-        />
+        {src ? (
+          <div className="account-gallery-picture">
+            <AccountImage
+              key={src}
+              src={src}
+              title={`${title} — reviewed view ${String(activeIndex + 1)}`}
+            />
+            {/* An overlay button keeps the image (and its failure frame) out of the button content. */}
+            <button
+              type="button"
+              className="account-gallery-open"
+              aria-label={`Open picture ${String(activeIndex + 1)} in viewer`}
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                viewer.open(activeIndex, { opener: event.currentTarget });
+              }}
+            />
+          </div>
+        ) : (
+          <div className="account-gallery-video">
+            <button
+              type="button"
+              className="account-gallery-play"
+              aria-label="Play video"
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                viewer.open(activeIndex, {
+                  autoplay: true,
+                  opener: event.currentTarget,
+                });
+              }}
+            >
+              <MediaGlyph kind="play" />
+            </button>
+            {duration && (
+              <span className="account-gallery-duration">{duration}</span>
+            )}
+          </div>
+        )}
         <figcaption>
-          Reviewed screenshot {activeIndex + 1} of {images.length}
+          {src
+            ? `Reviewed screenshot ${String(activeIndex + 1)} of ${String(count)}`
+            : `Video${duration ? ` · ${duration}` : ""}`}
         </figcaption>
       </figure>
       <div className="gallery-controls">
@@ -77,7 +154,7 @@ export default function AccountGallery({
           aria-label="Choose screenshot"
           className="gallery-thumbnails"
         >
-          {images.map((image, i) => (
+          {pictures.map((image, i) => (
             <button
               type="button"
               key={image}
@@ -90,38 +167,33 @@ export default function AccountGallery({
               {i + 1}
             </button>
           ))}
+          {video && (
+            <button
+              type="button"
+              className="gallery-video-button"
+              aria-label="Video"
+              aria-pressed={activeIndex === pictures.length}
+              onClick={() => {
+                setIndex(pictures.length);
+              }}
+            >
+              <MediaGlyph kind="play" />
+              <span aria-hidden="true">Video</span>
+            </button>
+          )}
         </div>
         <button
           className="button compact"
           type="button"
           aria-haspopup="dialog"
           onClick={(event) => {
-            // Safari does not focus a button on pointer click; establish the native dialog return target.
-            event.currentTarget.focus();
-            dialog.current?.showModal();
+            viewer.open(activeIndex, { opener: event.currentTarget });
           }}
         >
-          Enlarge screenshot
+          View full screen
         </button>
       </div>
-      <dialog
-        ref={dialog}
-        className="account-image-dialog"
-        aria-label="Enlarged account screenshot"
-      >
-        <Action
-          onClick={() => {
-            dialog.current?.close();
-          }}
-        >
-          Close screenshot
-        </Action>
-        <AccountImage
-          key={src}
-          src={src}
-          title={`${title} — reviewed view ${String(activeIndex + 1)}`}
-        />
-      </dialog>
+      <MediaViewer {...viewer.props} items={items} label="Account media" />
     </section>
   );
 }

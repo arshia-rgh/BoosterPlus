@@ -1,9 +1,18 @@
+import { useEffect, useState } from "react";
 import type { Definition, Block } from "./model";
-import { safeLink } from "./model";
+import { safeLink, videoBlockID } from "./model";
+import { videoGrant } from "../media/download";
 import ShopArtwork from "../shop/artwork";
 import "../shop/shop.css";
 import "./news.css";
-export function ArticleContent({ value }: { value: Definition }) {
+export function ArticleContent({
+  value,
+  privateVideos = false,
+}: {
+  value: Definition;
+  /** Staff preview: unpublished videos play through private grants. */
+  privateVideos?: boolean;
+}) {
   const headings = value.blocks
     .map((block, index) => ({ block, index }))
     .filter(({ block }) => block.kind === "heading");
@@ -38,7 +47,12 @@ export function ArticleContent({ value }: { value: Definition }) {
       )}
       <div className="news-body">
         {value.blocks.map((block, index) => (
-          <ContentBlock key={index} value={block} index={index} />
+          <ContentBlock
+            key={index}
+            value={block}
+            index={index}
+            privateVideos={privateVideos}
+          />
         ))}
       </div>
       <aside className="news-attribution">
@@ -53,7 +67,15 @@ export function ArticleContent({ value }: { value: Definition }) {
     </article>
   );
 }
-function ContentBlock({ value: b, index }: { value: Block; index: number }) {
+function ContentBlock({
+  value: b,
+  index,
+  privateVideos,
+}: {
+  value: Block;
+  index: number;
+  privateVideos: boolean;
+}) {
   switch (b.kind) {
     case "heading":
       return b.level === 3 ? (
@@ -100,6 +122,17 @@ function ContentBlock({ value: b, index }: { value: Block; index: number }) {
           <figcaption>
             {b.text}
             {b.source && ` · ${b.source}`}
+          </figcaption>
+        </figure>
+      );
+    case "video":
+      return (
+        <figure className="news-video">
+          <ArticleVideo url={b.url} label={b.alt} grant={privateVideos} />
+          <figcaption>
+            {b.text}
+            {b.text && b.source ? " · " : ""}
+            {b.source}
           </figcaption>
         </figure>
       );
@@ -154,4 +187,54 @@ function ContentBlock({ value: b, index }: { value: Block; index: number }) {
         </div>
       );
   }
+}
+
+/** 16:9 article video (UX §6.2); no autoplay, loop or mute. */
+function ArticleVideo({
+  url,
+  label,
+  grant,
+}: {
+  url: string;
+  label: string;
+  grant: boolean;
+}) {
+  const id = videoBlockID(url);
+  const [failed, setFailed] = useState("");
+  const [granted, setGranted] = useState<{ id: string; url: string }>();
+  useEffect(() => {
+    if (!grant || !id) return;
+    let active = true;
+    videoGrant(id, "preview", "admin")
+      .then((value) => {
+        if (active) setGranted({ id, url: value });
+      })
+      .catch(() => {
+        if (active) setFailed(url);
+      });
+    return () => {
+      active = false;
+    };
+  }, [grant, id, url]);
+  const src = grant ? (granted?.id === id ? granted.url : "") : url;
+  return (
+    <div className="news-video-frame">
+      {!id || failed === url ? (
+        <p className="news-video-failure">Video unavailable.</p>
+      ) : src ? (
+        // eslint-disable-next-line jsx-a11y/media-has-caption -- MEDIA202 UX §10: uploaded videos have no captions; the required video description is the text alternative.
+        <video
+          key={src}
+          src={src}
+          aria-label={label}
+          controls
+          playsInline
+          preload="metadata"
+          onError={() => {
+            setFailed(url);
+          }}
+        />
+      ) : null}
+    </div>
+  );
 }

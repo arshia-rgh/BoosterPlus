@@ -168,3 +168,48 @@ it("distinguishes unknown legacy counts from confirmed zero", () => {
   expect(screen.getByText("Heroes").nextElementSibling).toHaveTextContent("0");
   expect(screen.getByText("Skins").nextElementSibling).toHaveTextContent("0");
 });
+
+it("marks cards with a video using readable text and passes staff media to the detail gallery", () => {
+  const account = structuredClone(listing);
+  const view = render(
+    <MemoryRouter>
+      <AccountCard listing={account} />
+    </MemoryRouter>,
+  );
+  expect(screen.queryByText("Video")).not.toBeInTheDocument();
+  account.images = [
+    "/api/v1/accounts/account/images/0?release=11111111-1111-4111-8111-111111111111",
+    "/api/v1/accounts/account/images/1?release=11111111-1111-4111-8111-111111111111",
+  ];
+  account.thumbnail = true;
+  account.video = {
+    url: "/api/v1/videos/22222222-2222-4222-8222-222222222222",
+    duration_ms: 0,
+    width: 0,
+    height: 0,
+  };
+  view.rerender(
+    <MemoryRouter>
+      <AccountCard listing={account} />
+    </MemoryRouter>,
+  );
+  const card = screen.getByRole("article", { name: "Collector account" });
+  // The chip is part of the card's readable text, not decoration.
+  expect(within(card).getByText("Video")).toBeVisible();
+  expect(
+    within(card).getByRole("img", { name: /listing preview/ }),
+  ).toHaveAttribute("src", account.images[0]);
+  view.unmount();
+  render(<ProductTerms listing={account} />);
+  expect(
+    screen.getByRole("img", { name: "Collector account — reviewed view 1" }),
+  ).toHaveAttribute("src", account.images[1]);
+  expect(screen.getByRole("button", { name: "Video" })).toBeVisible();
+});
+
+it("keeps the private card preview truthful for staff-built media", () => {
+  const draft = structuredClone(listing);
+  draft.product.thumbnail_id = "33333333-3333-4333-8333-333333333333";
+  render(<AccountCard listing={draft} heading="h4" preview />);
+  expect(screen.getByText("Preview image not loaded")).toBeVisible();
+});

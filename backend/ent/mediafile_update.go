@@ -131,6 +131,20 @@ func (_u *MediaFileUpdate) AddCleanSize(v int64) *MediaFileUpdate {
 	return _u
 }
 
+// SetExpiresAt sets the "expires_at" field.
+func (_u *MediaFileUpdate) SetExpiresAt(v time.Time) *MediaFileUpdate {
+	_u.mutation.SetExpiresAt(v)
+	return _u
+}
+
+// SetNillableExpiresAt sets the "expires_at" field if the given value is not nil.
+func (_u *MediaFileUpdate) SetNillableExpiresAt(v *time.Time) *MediaFileUpdate {
+	if v != nil {
+		_u.SetExpiresAt(*v)
+	}
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *MediaFileUpdate) SetUpdatedAt(v time.Time) *MediaFileUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -162,6 +176,86 @@ func (_u *MediaFileUpdate) SetNillablePurgedAt(v *time.Time) *MediaFileUpdate {
 // ClearPurgedAt clears the value of the "purged_at" field.
 func (_u *MediaFileUpdate) ClearPurgedAt() *MediaFileUpdate {
 	_u.mutation.ClearPurgedAt()
+	return _u
+}
+
+// SetSubmissionID sets the "submission_id" field.
+func (_u *MediaFileUpdate) SetSubmissionID(v string) *MediaFileUpdate {
+	_u.mutation.SetSubmissionID(v)
+	return _u
+}
+
+// SetNillableSubmissionID sets the "submission_id" field if the given value is not nil.
+func (_u *MediaFileUpdate) SetNillableSubmissionID(v *string) *MediaFileUpdate {
+	if v != nil {
+		_u.SetSubmissionID(*v)
+	}
+	return _u
+}
+
+// ClearSubmissionID clears the value of the "submission_id" field.
+func (_u *MediaFileUpdate) ClearSubmissionID() *MediaFileUpdate {
+	_u.mutation.ClearSubmissionID()
+	return _u
+}
+
+// SetSlot sets the "slot" field.
+func (_u *MediaFileUpdate) SetSlot(v string) *MediaFileUpdate {
+	_u.mutation.SetSlot(v)
+	return _u
+}
+
+// SetNillableSlot sets the "slot" field if the given value is not nil.
+func (_u *MediaFileUpdate) SetNillableSlot(v *string) *MediaFileUpdate {
+	if v != nil {
+		_u.SetSlot(*v)
+	}
+	return _u
+}
+
+// ClearSlot clears the value of the "slot" field.
+func (_u *MediaFileUpdate) ClearSlot() *MediaFileUpdate {
+	_u.mutation.ClearSlot()
+	return _u
+}
+
+// SetCurrentSlot sets the "current_slot" field.
+func (_u *MediaFileUpdate) SetCurrentSlot(v string) *MediaFileUpdate {
+	_u.mutation.SetCurrentSlot(v)
+	return _u
+}
+
+// SetNillableCurrentSlot sets the "current_slot" field if the given value is not nil.
+func (_u *MediaFileUpdate) SetNillableCurrentSlot(v *string) *MediaFileUpdate {
+	if v != nil {
+		_u.SetCurrentSlot(*v)
+	}
+	return _u
+}
+
+// ClearCurrentSlot clears the value of the "current_slot" field.
+func (_u *MediaFileUpdate) ClearCurrentSlot() *MediaFileUpdate {
+	_u.mutation.ClearCurrentSlot()
+	return _u
+}
+
+// SetBoundAt sets the "bound_at" field.
+func (_u *MediaFileUpdate) SetBoundAt(v time.Time) *MediaFileUpdate {
+	_u.mutation.SetBoundAt(v)
+	return _u
+}
+
+// SetNillableBoundAt sets the "bound_at" field if the given value is not nil.
+func (_u *MediaFileUpdate) SetNillableBoundAt(v *time.Time) *MediaFileUpdate {
+	if v != nil {
+		_u.SetBoundAt(*v)
+	}
+	return _u
+}
+
+// ClearBoundAt clears the value of the "bound_at" field.
+func (_u *MediaFileUpdate) ClearBoundAt() *MediaFileUpdate {
+	_u.mutation.ClearBoundAt()
 	return _u
 }
 
@@ -224,6 +318,21 @@ func (_u *MediaFileUpdate) check() error {
 			return &ValidationError{Name: "clean_checksum", err: fmt.Errorf(`ent: validator failed for field "MediaFile.clean_checksum": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SubmissionID(); ok {
+		if err := mediafile.SubmissionIDValidator(v); err != nil {
+			return &ValidationError{Name: "submission_id", err: fmt.Errorf(`ent: validator failed for field "MediaFile.submission_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Slot(); ok {
+		if err := mediafile.SlotValidator(v); err != nil {
+			return &ValidationError{Name: "slot", err: fmt.Errorf(`ent: validator failed for field "MediaFile.slot": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CurrentSlot(); ok {
+		if err := mediafile.CurrentSlotValidator(v); err != nil {
+			return &ValidationError{Name: "current_slot", err: fmt.Errorf(`ent: validator failed for field "MediaFile.current_slot": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -266,6 +375,9 @@ func (_u *MediaFileUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedCleanSize(); ok {
 		_spec.AddField(mediafile.FieldCleanSize, field.TypeInt64, value)
 	}
+	if value, ok := _u.mutation.ExpiresAt(); ok {
+		_spec.SetField(mediafile.FieldExpiresAt, field.TypeTime, value)
+	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(mediafile.FieldUpdatedAt, field.TypeTime, value)
 	}
@@ -274,6 +386,30 @@ func (_u *MediaFileUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.PurgedAtCleared() {
 		_spec.ClearField(mediafile.FieldPurgedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SubmissionID(); ok {
+		_spec.SetField(mediafile.FieldSubmissionID, field.TypeString, value)
+	}
+	if _u.mutation.SubmissionIDCleared() {
+		_spec.ClearField(mediafile.FieldSubmissionID, field.TypeString)
+	}
+	if value, ok := _u.mutation.Slot(); ok {
+		_spec.SetField(mediafile.FieldSlot, field.TypeString, value)
+	}
+	if _u.mutation.SlotCleared() {
+		_spec.ClearField(mediafile.FieldSlot, field.TypeString)
+	}
+	if value, ok := _u.mutation.CurrentSlot(); ok {
+		_spec.SetField(mediafile.FieldCurrentSlot, field.TypeString, value)
+	}
+	if _u.mutation.CurrentSlotCleared() {
+		_spec.ClearField(mediafile.FieldCurrentSlot, field.TypeString)
+	}
+	if value, ok := _u.mutation.BoundAt(); ok {
+		_spec.SetField(mediafile.FieldBoundAt, field.TypeTime, value)
+	}
+	if _u.mutation.BoundAtCleared() {
+		_spec.ClearField(mediafile.FieldBoundAt, field.TypeTime)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -398,6 +534,20 @@ func (_u *MediaFileUpdateOne) AddCleanSize(v int64) *MediaFileUpdateOne {
 	return _u
 }
 
+// SetExpiresAt sets the "expires_at" field.
+func (_u *MediaFileUpdateOne) SetExpiresAt(v time.Time) *MediaFileUpdateOne {
+	_u.mutation.SetExpiresAt(v)
+	return _u
+}
+
+// SetNillableExpiresAt sets the "expires_at" field if the given value is not nil.
+func (_u *MediaFileUpdateOne) SetNillableExpiresAt(v *time.Time) *MediaFileUpdateOne {
+	if v != nil {
+		_u.SetExpiresAt(*v)
+	}
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *MediaFileUpdateOne) SetUpdatedAt(v time.Time) *MediaFileUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
@@ -429,6 +579,86 @@ func (_u *MediaFileUpdateOne) SetNillablePurgedAt(v *time.Time) *MediaFileUpdate
 // ClearPurgedAt clears the value of the "purged_at" field.
 func (_u *MediaFileUpdateOne) ClearPurgedAt() *MediaFileUpdateOne {
 	_u.mutation.ClearPurgedAt()
+	return _u
+}
+
+// SetSubmissionID sets the "submission_id" field.
+func (_u *MediaFileUpdateOne) SetSubmissionID(v string) *MediaFileUpdateOne {
+	_u.mutation.SetSubmissionID(v)
+	return _u
+}
+
+// SetNillableSubmissionID sets the "submission_id" field if the given value is not nil.
+func (_u *MediaFileUpdateOne) SetNillableSubmissionID(v *string) *MediaFileUpdateOne {
+	if v != nil {
+		_u.SetSubmissionID(*v)
+	}
+	return _u
+}
+
+// ClearSubmissionID clears the value of the "submission_id" field.
+func (_u *MediaFileUpdateOne) ClearSubmissionID() *MediaFileUpdateOne {
+	_u.mutation.ClearSubmissionID()
+	return _u
+}
+
+// SetSlot sets the "slot" field.
+func (_u *MediaFileUpdateOne) SetSlot(v string) *MediaFileUpdateOne {
+	_u.mutation.SetSlot(v)
+	return _u
+}
+
+// SetNillableSlot sets the "slot" field if the given value is not nil.
+func (_u *MediaFileUpdateOne) SetNillableSlot(v *string) *MediaFileUpdateOne {
+	if v != nil {
+		_u.SetSlot(*v)
+	}
+	return _u
+}
+
+// ClearSlot clears the value of the "slot" field.
+func (_u *MediaFileUpdateOne) ClearSlot() *MediaFileUpdateOne {
+	_u.mutation.ClearSlot()
+	return _u
+}
+
+// SetCurrentSlot sets the "current_slot" field.
+func (_u *MediaFileUpdateOne) SetCurrentSlot(v string) *MediaFileUpdateOne {
+	_u.mutation.SetCurrentSlot(v)
+	return _u
+}
+
+// SetNillableCurrentSlot sets the "current_slot" field if the given value is not nil.
+func (_u *MediaFileUpdateOne) SetNillableCurrentSlot(v *string) *MediaFileUpdateOne {
+	if v != nil {
+		_u.SetCurrentSlot(*v)
+	}
+	return _u
+}
+
+// ClearCurrentSlot clears the value of the "current_slot" field.
+func (_u *MediaFileUpdateOne) ClearCurrentSlot() *MediaFileUpdateOne {
+	_u.mutation.ClearCurrentSlot()
+	return _u
+}
+
+// SetBoundAt sets the "bound_at" field.
+func (_u *MediaFileUpdateOne) SetBoundAt(v time.Time) *MediaFileUpdateOne {
+	_u.mutation.SetBoundAt(v)
+	return _u
+}
+
+// SetNillableBoundAt sets the "bound_at" field if the given value is not nil.
+func (_u *MediaFileUpdateOne) SetNillableBoundAt(v *time.Time) *MediaFileUpdateOne {
+	if v != nil {
+		_u.SetBoundAt(*v)
+	}
+	return _u
+}
+
+// ClearBoundAt clears the value of the "bound_at" field.
+func (_u *MediaFileUpdateOne) ClearBoundAt() *MediaFileUpdateOne {
+	_u.mutation.ClearBoundAt()
 	return _u
 }
 
@@ -504,6 +734,21 @@ func (_u *MediaFileUpdateOne) check() error {
 			return &ValidationError{Name: "clean_checksum", err: fmt.Errorf(`ent: validator failed for field "MediaFile.clean_checksum": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SubmissionID(); ok {
+		if err := mediafile.SubmissionIDValidator(v); err != nil {
+			return &ValidationError{Name: "submission_id", err: fmt.Errorf(`ent: validator failed for field "MediaFile.submission_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Slot(); ok {
+		if err := mediafile.SlotValidator(v); err != nil {
+			return &ValidationError{Name: "slot", err: fmt.Errorf(`ent: validator failed for field "MediaFile.slot": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CurrentSlot(); ok {
+		if err := mediafile.CurrentSlotValidator(v); err != nil {
+			return &ValidationError{Name: "current_slot", err: fmt.Errorf(`ent: validator failed for field "MediaFile.current_slot": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -563,6 +808,9 @@ func (_u *MediaFileUpdateOne) sqlSave(ctx context.Context) (_node *MediaFile, er
 	if value, ok := _u.mutation.AddedCleanSize(); ok {
 		_spec.AddField(mediafile.FieldCleanSize, field.TypeInt64, value)
 	}
+	if value, ok := _u.mutation.ExpiresAt(); ok {
+		_spec.SetField(mediafile.FieldExpiresAt, field.TypeTime, value)
+	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(mediafile.FieldUpdatedAt, field.TypeTime, value)
 	}
@@ -571,6 +819,30 @@ func (_u *MediaFileUpdateOne) sqlSave(ctx context.Context) (_node *MediaFile, er
 	}
 	if _u.mutation.PurgedAtCleared() {
 		_spec.ClearField(mediafile.FieldPurgedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SubmissionID(); ok {
+		_spec.SetField(mediafile.FieldSubmissionID, field.TypeString, value)
+	}
+	if _u.mutation.SubmissionIDCleared() {
+		_spec.ClearField(mediafile.FieldSubmissionID, field.TypeString)
+	}
+	if value, ok := _u.mutation.Slot(); ok {
+		_spec.SetField(mediafile.FieldSlot, field.TypeString, value)
+	}
+	if _u.mutation.SlotCleared() {
+		_spec.ClearField(mediafile.FieldSlot, field.TypeString)
+	}
+	if value, ok := _u.mutation.CurrentSlot(); ok {
+		_spec.SetField(mediafile.FieldCurrentSlot, field.TypeString, value)
+	}
+	if _u.mutation.CurrentSlotCleared() {
+		_spec.ClearField(mediafile.FieldCurrentSlot, field.TypeString)
+	}
+	if value, ok := _u.mutation.BoundAt(); ok {
+		_spec.SetField(mediafile.FieldBoundAt, field.TypeTime, value)
+	}
+	if _u.mutation.BoundAtCleared() {
+		_spec.ClearField(mediafile.FieldBoundAt, field.TypeTime)
 	}
 	_node = &MediaFile{config: _u.config}
 	_spec.Assign = _node.assignValues

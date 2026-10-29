@@ -489,6 +489,18 @@ func (f MediaFileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MediaFileMutation", m)
 }
 
+// The MediaVideoFunc type is an adapter to allow the use of ordinary
+// function as MediaVideo mutator.
+type MediaVideoFunc func(context.Context, *ent.MediaVideoMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f MediaVideoFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.MediaVideoMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MediaVideoMutation", m)
+}
+
 // The MoneyTransferFunc type is an adapter to allow the use of ordinary
 // function as MoneyTransfer mutator.
 type MoneyTransferFunc func(context.Context, *ent.MoneyTransferMutation) (ent.Value, error)

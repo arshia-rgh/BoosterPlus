@@ -22,7 +22,7 @@ type Change struct {
 	At         string `json:"at"`
 }
 
-func checkedRevision(ctx context.Context, tx *ent.Tx, row *ent.Article, id string) (*ent.ArticleRevision, Definition, error) {
+func checkedRevision(ctx context.Context, tx *ent.Tx, row *ent.Article, id string, now time.Time) (*ent.ArticleRevision, Definition, error) {
 	r, e := tx.ArticleRevision.Get(ctx, id)
 	if e != nil {
 		return nil, Definition{}, e
@@ -37,7 +37,7 @@ func checkedRevision(ctx context.Context, tx *ent.Tx, row *ent.Article, id strin
 	if issues := Validate(d, true); len(issues) > 0 {
 		return nil, d, &Invalid{issues}
 	}
-	if artworkErr := checkArtwork(ctx, tx.Client(), d); artworkErr != nil {
+	if artworkErr := checkArtwork(ctx, tx, d, true, now); artworkErr != nil {
 		return nil, d, artworkErr
 	}
 	g, e := tx.Game.Get(ctx, row.GameID)
@@ -50,7 +50,7 @@ func checkedRevision(ctx context.Context, tx *ent.Tx, row *ent.Article, id strin
 	return r, d, nil
 }
 func publish(ctx context.Context, tx *ent.Tx, row *ent.Article, revisionID, actor, action string, now time.Time) (*ent.Article, error) {
-	_, d, e := checkedRevision(ctx, tx, row, revisionID)
+	_, d, e := checkedRevision(ctx, tx, row, revisionID, now)
 	if e != nil {
 		return nil, e
 	}
@@ -107,7 +107,7 @@ func (s *Store) Change(ctx context.Context, p *identity.Principal, id, action st
 			if row.State == "archived" || input.RevisionID != row.DraftRevision {
 				return ErrConflict
 			}
-			if _, _, e = checkedRevision(ctx, tx, row, input.RevisionID); e != nil {
+			if _, _, e = checkedRevision(ctx, tx, row, input.RevisionID, now); e != nil {
 				return e
 			}
 		}

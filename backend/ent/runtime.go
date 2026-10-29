@@ -45,6 +45,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/manualpayout"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
@@ -1807,12 +1808,124 @@ func init() {
 	mediafileDescUpdatedAt := mediafileFields[18].Descriptor()
 	// mediafile.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	mediafile.DefaultUpdatedAt = mediafileDescUpdatedAt.Default.(func() time.Time)
+	// mediafileDescSubmissionID is the schema descriptor for submission_id field.
+	mediafileDescSubmissionID := mediafileFields[20].Descriptor()
+	// mediafile.SubmissionIDValidator is a validator for the "submission_id" field. It is called by the builders before save.
+	mediafile.SubmissionIDValidator = mediafileDescSubmissionID.Validators[0].(func(string) error)
+	// mediafileDescSlot is the schema descriptor for slot field.
+	mediafileDescSlot := mediafileFields[21].Descriptor()
+	// mediafile.SlotValidator is a validator for the "slot" field. It is called by the builders before save.
+	mediafile.SlotValidator = mediafileDescSlot.Validators[0].(func(string) error)
+	// mediafileDescCurrentSlot is the schema descriptor for current_slot field.
+	mediafileDescCurrentSlot := mediafileFields[22].Descriptor()
+	// mediafile.CurrentSlotValidator is a validator for the "current_slot" field. It is called by the builders before save.
+	mediafile.CurrentSlotValidator = mediafileDescCurrentSlot.Validators[0].(func(string) error)
 	// mediafileDescID is the schema descriptor for id field.
 	mediafileDescID := mediafileFields[0].Descriptor()
 	// mediafile.DefaultID holds the default value on creation for the id field.
 	mediafile.DefaultID = mediafileDescID.Default.(func() string)
 	// mediafile.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	mediafile.IDValidator = mediafileDescID.Validators[0].(func(string) error)
+	mediavideoFields := schema.MediaVideo{}.Fields()
+	_ = mediavideoFields
+	// mediavideoDescUserID is the schema descriptor for user_id field.
+	mediavideoDescUserID := mediavideoFields[1].Descriptor()
+	// mediavideo.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	mediavideo.UserIDValidator = mediavideoDescUserID.Validators[0].(func(string) error)
+	// mediavideoDescSubmissionID is the schema descriptor for submission_id field.
+	mediavideoDescSubmissionID := mediavideoFields[3].Descriptor()
+	// mediavideo.SubmissionIDValidator is a validator for the "submission_id" field. It is called by the builders before save.
+	mediavideo.SubmissionIDValidator = mediavideoDescSubmissionID.Validators[0].(func(string) error)
+	// mediavideoDescCurrentSlot is the schema descriptor for current_slot field.
+	mediavideoDescCurrentSlot := mediavideoFields[4].Descriptor()
+	// mediavideo.CurrentSlotValidator is a validator for the "current_slot" field. It is called by the builders before save.
+	mediavideo.CurrentSlotValidator = mediavideoDescCurrentSlot.Validators[0].(func(string) error)
+	// mediavideoDescRequestKey is the schema descriptor for request_key field.
+	mediavideoDescRequestKey := mediavideoFields[5].Descriptor()
+	// mediavideo.RequestKeyValidator is a validator for the "request_key" field. It is called by the builders before save.
+	mediavideo.RequestKeyValidator = mediavideoDescRequestKey.Validators[0].(func(string) error)
+	// mediavideoDescRequestHash is the schema descriptor for request_hash field.
+	mediavideoDescRequestHash := mediavideoFields[6].Descriptor()
+	// mediavideo.RequestHashValidator is a validator for the "request_hash" field. It is called by the builders before save.
+	mediavideo.RequestHashValidator = mediavideoDescRequestHash.Validators[0].(func(string) error)
+	// mediavideoDescDeclaredType is the schema descriptor for declared_type field.
+	mediavideoDescDeclaredType := mediavideoFields[7].Descriptor()
+	// mediavideo.DeclaredTypeValidator is a validator for the "declared_type" field. It is called by the builders before save.
+	mediavideo.DeclaredTypeValidator = mediavideoDescDeclaredType.Validators[0].(func(string) error)
+	// mediavideoDescReceived is the schema descriptor for received field.
+	mediavideoDescReceived := mediavideoFields[11].Descriptor()
+	// mediavideo.ReceivedValidator is a validator for the "received" field. It is called by the builders before save.
+	mediavideo.ReceivedValidator = mediavideoDescReceived.Validators[0].(func(string) error)
+	// mediavideoDescScanOffset is the schema descriptor for scan_offset field.
+	mediavideoDescScanOffset := mediavideoFields[14].Descriptor()
+	// mediavideo.DefaultScanOffset holds the default value on creation for the scan_offset field.
+	mediavideo.DefaultScanOffset = mediavideoDescScanOffset.Default.(int64)
+	// mediavideoDescCleanedChunks is the schema descriptor for cleaned_chunks field.
+	mediavideoDescCleanedChunks := mediavideoFields[15].Descriptor()
+	// mediavideo.DefaultCleanedChunks holds the default value on creation for the cleaned_chunks field.
+	mediavideo.DefaultCleanedChunks = mediavideoDescCleanedChunks.Default.(int)
+	// mediavideoDescCleanManifest is the schema descriptor for clean_manifest field.
+	mediavideoDescCleanManifest := mediavideoFields[17].Descriptor()
+	// mediavideo.DefaultCleanManifest holds the default value on creation for the clean_manifest field.
+	mediavideo.DefaultCleanManifest = mediavideoDescCleanManifest.Default.(string)
+	// mediavideo.CleanManifestValidator is a validator for the "clean_manifest" field. It is called by the builders before save.
+	mediavideo.CleanManifestValidator = mediavideoDescCleanManifest.Validators[0].(func(string) error)
+	// mediavideoDescJobKey is the schema descriptor for job_key field.
+	mediavideoDescJobKey := mediavideoFields[19].Descriptor()
+	// mediavideo.DefaultJobKey holds the default value on creation for the job_key field.
+	mediavideo.DefaultJobKey = mediavideoDescJobKey.Default.(string)
+	// mediavideo.JobKeyValidator is a validator for the "job_key" field. It is called by the builders before save.
+	mediavideo.JobKeyValidator = mediavideoDescJobKey.Validators[0].(func(string) error)
+	// mediavideoDescRejectCode is the schema descriptor for reject_code field.
+	mediavideoDescRejectCode := mediavideoFields[20].Descriptor()
+	// mediavideo.DefaultRejectCode holds the default value on creation for the reject_code field.
+	mediavideo.DefaultRejectCode = mediavideoDescRejectCode.Default.(string)
+	// mediavideo.RejectCodeValidator is a validator for the "reject_code" field. It is called by the builders before save.
+	mediavideo.RejectCodeValidator = mediavideoDescRejectCode.Validators[0].(func(string) error)
+	// mediavideoDescContainer is the schema descriptor for container field.
+	mediavideoDescContainer := mediavideoFields[21].Descriptor()
+	// mediavideo.DefaultContainer holds the default value on creation for the container field.
+	mediavideo.DefaultContainer = mediavideoDescContainer.Default.(string)
+	// mediavideo.ContainerValidator is a validator for the "container" field. It is called by the builders before save.
+	mediavideo.ContainerValidator = mediavideoDescContainer.Validators[0].(func(string) error)
+	// mediavideoDescDurationMs is the schema descriptor for duration_ms field.
+	mediavideoDescDurationMs := mediavideoFields[22].Descriptor()
+	// mediavideo.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	mediavideo.DefaultDurationMs = mediavideoDescDurationMs.Default.(int64)
+	// mediavideoDescWidth is the schema descriptor for width field.
+	mediavideoDescWidth := mediavideoFields[23].Descriptor()
+	// mediavideo.DefaultWidth holds the default value on creation for the width field.
+	mediavideo.DefaultWidth = mediavideoDescWidth.Default.(int)
+	// mediavideoDescHeight is the schema descriptor for height field.
+	mediavideoDescHeight := mediavideoFields[24].Descriptor()
+	// mediavideo.DefaultHeight holds the default value on creation for the height field.
+	mediavideo.DefaultHeight = mediavideoDescHeight.Default.(int)
+	// mediavideoDescVideoCodec is the schema descriptor for video_codec field.
+	mediavideoDescVideoCodec := mediavideoFields[25].Descriptor()
+	// mediavideo.DefaultVideoCodec holds the default value on creation for the video_codec field.
+	mediavideo.DefaultVideoCodec = mediavideoDescVideoCodec.Default.(string)
+	// mediavideo.VideoCodecValidator is a validator for the "video_codec" field. It is called by the builders before save.
+	mediavideo.VideoCodecValidator = mediavideoDescVideoCodec.Validators[0].(func(string) error)
+	// mediavideoDescAudioCodec is the schema descriptor for audio_codec field.
+	mediavideoDescAudioCodec := mediavideoFields[26].Descriptor()
+	// mediavideo.DefaultAudioCodec holds the default value on creation for the audio_codec field.
+	mediavideo.DefaultAudioCodec = mediavideoDescAudioCodec.Default.(string)
+	// mediavideo.AudioCodecValidator is a validator for the "audio_codec" field. It is called by the builders before save.
+	mediavideo.AudioCodecValidator = mediavideoDescAudioCodec.Validators[0].(func(string) error)
+	// mediavideoDescCreatedAt is the schema descriptor for created_at field.
+	mediavideoDescCreatedAt := mediavideoFields[29].Descriptor()
+	// mediavideo.DefaultCreatedAt holds the default value on creation for the created_at field.
+	mediavideo.DefaultCreatedAt = mediavideoDescCreatedAt.Default.(func() time.Time)
+	// mediavideoDescUpdatedAt is the schema descriptor for updated_at field.
+	mediavideoDescUpdatedAt := mediavideoFields[30].Descriptor()
+	// mediavideo.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	mediavideo.DefaultUpdatedAt = mediavideoDescUpdatedAt.Default.(func() time.Time)
+	// mediavideoDescID is the schema descriptor for id field.
+	mediavideoDescID := mediavideoFields[0].Descriptor()
+	// mediavideo.DefaultID holds the default value on creation for the id field.
+	mediavideo.DefaultID = mediavideoDescID.Default.(func() string)
+	// mediavideo.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	mediavideo.IDValidator = mediavideoDescID.Validators[0].(func(string) error)
 	moneytransferFields := schema.MoneyTransfer{}.Fields()
 	_ = moneytransferFields
 	// moneytransferDescRequestHash is the schema descriptor for request_hash field.

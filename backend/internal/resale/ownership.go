@@ -172,8 +172,8 @@ func playoraDraft(title string) Product {
 
 // playoraImages accepts only ready account-purpose staff uploads. Seller
 // conversation media and other artwork purposes are never cross-resolved.
-func playoraImages(ctx context.Context, tx *ent.Tx, data Product) error {
-	for _, id := range data.MediaIDs {
+func playoraImages(ctx context.Context, tx *ent.Tx, ids []string) error {
+	for _, id := range ids {
 		found, err := tx.Artwork.Query().Where(artwork.IDEQ(id), artwork.StateEQ("ready"), artwork.PurposeEQ("account")).Exist(ctx)
 		if err != nil {
 			return err
@@ -218,7 +218,7 @@ func (s *Store) playoraBlockers(ctx context.Context, tx *ent.Tx, row *ent.Accoun
 		}
 		result = appendMissing(result, listingAgreementBlocker(invalid))
 	}
-	if err = playoraImages(ctx, tx, product); err != nil {
+	if err = s.reviewedMedia(ctx, tx, row, product, false); err != nil {
 		if !errors.Is(err, ErrConflict) {
 			return result, err
 		}

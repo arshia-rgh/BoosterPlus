@@ -51,6 +51,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/manualpayout"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
@@ -164,6 +165,7 @@ const (
 	TypeGame                     = "Game"
 	TypeManualPayout             = "ManualPayout"
 	TypeMediaFile                = "MediaFile"
+	TypeMediaVideo               = "MediaVideo"
 	TypeMoneyTransfer            = "MoneyTransfer"
 	TypeNotification             = "Notification"
 	TypeOrder                    = "Order"
@@ -33667,6 +33669,10 @@ type MediaFileMutation struct {
 	created_at         *time.Time
 	updated_at         *time.Time
 	purged_at          *time.Time
+	submission_id      *string
+	slot               *string
+	current_slot       *string
+	bound_at           *time.Time
 	clearedFields      map[string]struct{}
 	done               bool
 	oldValue           func(context.Context) (*MediaFile, error)
@@ -34540,6 +34546,202 @@ func (m *MediaFileMutation) ResetPurgedAt() {
 	delete(m.clearedFields, mediafile.FieldPurgedAt)
 }
 
+// SetSubmissionID sets the "submission_id" field.
+func (m *MediaFileMutation) SetSubmissionID(s string) {
+	m.submission_id = &s
+}
+
+// SubmissionID returns the value of the "submission_id" field in the mutation.
+func (m *MediaFileMutation) SubmissionID() (r string, exists bool) {
+	v := m.submission_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubmissionID returns the old "submission_id" field's value of the MediaFile entity.
+// If the MediaFile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaFileMutation) OldSubmissionID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubmissionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubmissionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubmissionID: %w", err)
+	}
+	return oldValue.SubmissionID, nil
+}
+
+// ClearSubmissionID clears the value of the "submission_id" field.
+func (m *MediaFileMutation) ClearSubmissionID() {
+	m.submission_id = nil
+	m.clearedFields[mediafile.FieldSubmissionID] = struct{}{}
+}
+
+// SubmissionIDCleared returns if the "submission_id" field was cleared in this mutation.
+func (m *MediaFileMutation) SubmissionIDCleared() bool {
+	_, ok := m.clearedFields[mediafile.FieldSubmissionID]
+	return ok
+}
+
+// ResetSubmissionID resets all changes to the "submission_id" field.
+func (m *MediaFileMutation) ResetSubmissionID() {
+	m.submission_id = nil
+	delete(m.clearedFields, mediafile.FieldSubmissionID)
+}
+
+// SetSlot sets the "slot" field.
+func (m *MediaFileMutation) SetSlot(s string) {
+	m.slot = &s
+}
+
+// Slot returns the value of the "slot" field in the mutation.
+func (m *MediaFileMutation) Slot() (r string, exists bool) {
+	v := m.slot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlot returns the old "slot" field's value of the MediaFile entity.
+// If the MediaFile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaFileMutation) OldSlot(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlot: %w", err)
+	}
+	return oldValue.Slot, nil
+}
+
+// ClearSlot clears the value of the "slot" field.
+func (m *MediaFileMutation) ClearSlot() {
+	m.slot = nil
+	m.clearedFields[mediafile.FieldSlot] = struct{}{}
+}
+
+// SlotCleared returns if the "slot" field was cleared in this mutation.
+func (m *MediaFileMutation) SlotCleared() bool {
+	_, ok := m.clearedFields[mediafile.FieldSlot]
+	return ok
+}
+
+// ResetSlot resets all changes to the "slot" field.
+func (m *MediaFileMutation) ResetSlot() {
+	m.slot = nil
+	delete(m.clearedFields, mediafile.FieldSlot)
+}
+
+// SetCurrentSlot sets the "current_slot" field.
+func (m *MediaFileMutation) SetCurrentSlot(s string) {
+	m.current_slot = &s
+}
+
+// CurrentSlot returns the value of the "current_slot" field in the mutation.
+func (m *MediaFileMutation) CurrentSlot() (r string, exists bool) {
+	v := m.current_slot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCurrentSlot returns the old "current_slot" field's value of the MediaFile entity.
+// If the MediaFile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaFileMutation) OldCurrentSlot(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCurrentSlot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCurrentSlot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCurrentSlot: %w", err)
+	}
+	return oldValue.CurrentSlot, nil
+}
+
+// ClearCurrentSlot clears the value of the "current_slot" field.
+func (m *MediaFileMutation) ClearCurrentSlot() {
+	m.current_slot = nil
+	m.clearedFields[mediafile.FieldCurrentSlot] = struct{}{}
+}
+
+// CurrentSlotCleared returns if the "current_slot" field was cleared in this mutation.
+func (m *MediaFileMutation) CurrentSlotCleared() bool {
+	_, ok := m.clearedFields[mediafile.FieldCurrentSlot]
+	return ok
+}
+
+// ResetCurrentSlot resets all changes to the "current_slot" field.
+func (m *MediaFileMutation) ResetCurrentSlot() {
+	m.current_slot = nil
+	delete(m.clearedFields, mediafile.FieldCurrentSlot)
+}
+
+// SetBoundAt sets the "bound_at" field.
+func (m *MediaFileMutation) SetBoundAt(t time.Time) {
+	m.bound_at = &t
+}
+
+// BoundAt returns the value of the "bound_at" field in the mutation.
+func (m *MediaFileMutation) BoundAt() (r time.Time, exists bool) {
+	v := m.bound_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBoundAt returns the old "bound_at" field's value of the MediaFile entity.
+// If the MediaFile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaFileMutation) OldBoundAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBoundAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBoundAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBoundAt: %w", err)
+	}
+	return oldValue.BoundAt, nil
+}
+
+// ClearBoundAt clears the value of the "bound_at" field.
+func (m *MediaFileMutation) ClearBoundAt() {
+	m.bound_at = nil
+	m.clearedFields[mediafile.FieldBoundAt] = struct{}{}
+}
+
+// BoundAtCleared returns if the "bound_at" field was cleared in this mutation.
+func (m *MediaFileMutation) BoundAtCleared() bool {
+	_, ok := m.clearedFields[mediafile.FieldBoundAt]
+	return ok
+}
+
+// ResetBoundAt resets all changes to the "bound_at" field.
+func (m *MediaFileMutation) ResetBoundAt() {
+	m.bound_at = nil
+	delete(m.clearedFields, mediafile.FieldBoundAt)
+}
+
 // Where appends a list predicates to the MediaFileMutation builder.
 func (m *MediaFileMutation) Where(ps ...predicate.MediaFile) {
 	m.predicates = append(m.predicates, ps...)
@@ -34574,7 +34776,7 @@ func (m *MediaFileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MediaFileMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 23)
 	if m.user_id != nil {
 		fields = append(fields, mediafile.FieldUserID)
 	}
@@ -34632,6 +34834,18 @@ func (m *MediaFileMutation) Fields() []string {
 	if m.purged_at != nil {
 		fields = append(fields, mediafile.FieldPurgedAt)
 	}
+	if m.submission_id != nil {
+		fields = append(fields, mediafile.FieldSubmissionID)
+	}
+	if m.slot != nil {
+		fields = append(fields, mediafile.FieldSlot)
+	}
+	if m.current_slot != nil {
+		fields = append(fields, mediafile.FieldCurrentSlot)
+	}
+	if m.bound_at != nil {
+		fields = append(fields, mediafile.FieldBoundAt)
+	}
 	return fields
 }
 
@@ -34678,6 +34892,14 @@ func (m *MediaFileMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case mediafile.FieldPurgedAt:
 		return m.PurgedAt()
+	case mediafile.FieldSubmissionID:
+		return m.SubmissionID()
+	case mediafile.FieldSlot:
+		return m.Slot()
+	case mediafile.FieldCurrentSlot:
+		return m.CurrentSlot()
+	case mediafile.FieldBoundAt:
+		return m.BoundAt()
 	}
 	return nil, false
 }
@@ -34725,6 +34947,14 @@ func (m *MediaFileMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldUpdatedAt(ctx)
 	case mediafile.FieldPurgedAt:
 		return m.OldPurgedAt(ctx)
+	case mediafile.FieldSubmissionID:
+		return m.OldSubmissionID(ctx)
+	case mediafile.FieldSlot:
+		return m.OldSlot(ctx)
+	case mediafile.FieldCurrentSlot:
+		return m.OldCurrentSlot(ctx)
+	case mediafile.FieldBoundAt:
+		return m.OldBoundAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown MediaFile field %s", name)
 }
@@ -34867,6 +35097,34 @@ func (m *MediaFileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetPurgedAt(v)
 		return nil
+	case mediafile.FieldSubmissionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubmissionID(v)
+		return nil
+	case mediafile.FieldSlot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlot(v)
+		return nil
+	case mediafile.FieldCurrentSlot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCurrentSlot(v)
+		return nil
+	case mediafile.FieldBoundAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBoundAt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown MediaFile field %s", name)
 }
@@ -34933,6 +35191,18 @@ func (m *MediaFileMutation) ClearedFields() []string {
 	if m.FieldCleared(mediafile.FieldPurgedAt) {
 		fields = append(fields, mediafile.FieldPurgedAt)
 	}
+	if m.FieldCleared(mediafile.FieldSubmissionID) {
+		fields = append(fields, mediafile.FieldSubmissionID)
+	}
+	if m.FieldCleared(mediafile.FieldSlot) {
+		fields = append(fields, mediafile.FieldSlot)
+	}
+	if m.FieldCleared(mediafile.FieldCurrentSlot) {
+		fields = append(fields, mediafile.FieldCurrentSlot)
+	}
+	if m.FieldCleared(mediafile.FieldBoundAt) {
+		fields = append(fields, mediafile.FieldBoundAt)
+	}
 	return fields
 }
 
@@ -34955,6 +35225,18 @@ func (m *MediaFileMutation) ClearField(name string) error {
 		return nil
 	case mediafile.FieldPurgedAt:
 		m.ClearPurgedAt()
+		return nil
+	case mediafile.FieldSubmissionID:
+		m.ClearSubmissionID()
+		return nil
+	case mediafile.FieldSlot:
+		m.ClearSlot()
+		return nil
+	case mediafile.FieldCurrentSlot:
+		m.ClearCurrentSlot()
+		return nil
+	case mediafile.FieldBoundAt:
+		m.ClearBoundAt()
 		return nil
 	}
 	return fmt.Errorf("unknown MediaFile nullable field %s", name)
@@ -35021,6 +35303,18 @@ func (m *MediaFileMutation) ResetField(name string) error {
 	case mediafile.FieldPurgedAt:
 		m.ResetPurgedAt()
 		return nil
+	case mediafile.FieldSubmissionID:
+		m.ResetSubmissionID()
+		return nil
+	case mediafile.FieldSlot:
+		m.ResetSlot()
+		return nil
+	case mediafile.FieldCurrentSlot:
+		m.ResetCurrentSlot()
+		return nil
+	case mediafile.FieldBoundAt:
+		m.ResetBoundAt()
+		return nil
 	}
 	return fmt.Errorf("unknown MediaFile field %s", name)
 }
@@ -35071,6 +35365,2339 @@ func (m *MediaFileMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *MediaFileMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown MediaFile edge %s", name)
+}
+
+// MediaVideoMutation represents an operation that mutates the MediaVideo nodes in the graph.
+type MediaVideoMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *string
+	user_id               *string
+	purpose               *mediavideo.Purpose
+	submission_id         *string
+	current_slot          *string
+	request_key           *string
+	request_hash          *string
+	declared_type         *string
+	size                  *int64
+	addsize               *int64
+	chunk_count           *int
+	addchunk_count        *int
+	chunk_checksums       *[]string
+	appendchunk_checksums []string
+	received              *string
+	state                 *mediavideo.State
+	stage                 *mediavideo.Stage
+	scan_offset           *int64
+	addscan_offset        *int64
+	cleaned_chunks        *int
+	addcleaned_chunks     *int
+	clean_checksums       *[]string
+	appendclean_checksums []string
+	clean_manifest        *string
+	edits                 *[][]int64
+	appendedits           [][]int64
+	job_key               *string
+	reject_code           *string
+	container             *string
+	duration_ms           *int64
+	addduration_ms        *int64
+	width                 *int
+	addwidth              *int
+	height                *int
+	addheight             *int
+	video_codec           *string
+	audio_codec           *string
+	expires_at            *time.Time
+	bound_at              *time.Time
+	created_at            *time.Time
+	updated_at            *time.Time
+	purged_at             *time.Time
+	clearedFields         map[string]struct{}
+	done                  bool
+	oldValue              func(context.Context) (*MediaVideo, error)
+	predicates            []predicate.MediaVideo
+}
+
+var _ ent.Mutation = (*MediaVideoMutation)(nil)
+
+// mediavideoOption allows management of the mutation configuration using functional options.
+type mediavideoOption func(*MediaVideoMutation)
+
+// newMediaVideoMutation creates new mutation for the MediaVideo entity.
+func newMediaVideoMutation(c config, op Op, opts ...mediavideoOption) *MediaVideoMutation {
+	m := &MediaVideoMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeMediaVideo,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withMediaVideoID sets the ID field of the mutation.
+func withMediaVideoID(id string) mediavideoOption {
+	return func(m *MediaVideoMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *MediaVideo
+		)
+		m.oldValue = func(ctx context.Context) (*MediaVideo, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().MediaVideo.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withMediaVideo sets the old MediaVideo of the mutation.
+func withMediaVideo(node *MediaVideo) mediavideoOption {
+	return func(m *MediaVideoMutation) {
+		m.oldValue = func(context.Context) (*MediaVideo, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m MediaVideoMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m MediaVideoMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of MediaVideo entities.
+func (m *MediaVideoMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *MediaVideoMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *MediaVideoMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().MediaVideo.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserID sets the "user_id" field.
+func (m *MediaVideoMutation) SetUserID(s string) {
+	m.user_id = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *MediaVideoMutation) UserID() (r string, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *MediaVideoMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetPurpose sets the "purpose" field.
+func (m *MediaVideoMutation) SetPurpose(value mediavideo.Purpose) {
+	m.purpose = &value
+}
+
+// Purpose returns the value of the "purpose" field in the mutation.
+func (m *MediaVideoMutation) Purpose() (r mediavideo.Purpose, exists bool) {
+	v := m.purpose
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPurpose returns the old "purpose" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldPurpose(ctx context.Context) (v mediavideo.Purpose, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPurpose is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPurpose requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPurpose: %w", err)
+	}
+	return oldValue.Purpose, nil
+}
+
+// ResetPurpose resets all changes to the "purpose" field.
+func (m *MediaVideoMutation) ResetPurpose() {
+	m.purpose = nil
+}
+
+// SetSubmissionID sets the "submission_id" field.
+func (m *MediaVideoMutation) SetSubmissionID(s string) {
+	m.submission_id = &s
+}
+
+// SubmissionID returns the value of the "submission_id" field in the mutation.
+func (m *MediaVideoMutation) SubmissionID() (r string, exists bool) {
+	v := m.submission_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubmissionID returns the old "submission_id" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldSubmissionID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubmissionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubmissionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubmissionID: %w", err)
+	}
+	return oldValue.SubmissionID, nil
+}
+
+// ClearSubmissionID clears the value of the "submission_id" field.
+func (m *MediaVideoMutation) ClearSubmissionID() {
+	m.submission_id = nil
+	m.clearedFields[mediavideo.FieldSubmissionID] = struct{}{}
+}
+
+// SubmissionIDCleared returns if the "submission_id" field was cleared in this mutation.
+func (m *MediaVideoMutation) SubmissionIDCleared() bool {
+	_, ok := m.clearedFields[mediavideo.FieldSubmissionID]
+	return ok
+}
+
+// ResetSubmissionID resets all changes to the "submission_id" field.
+func (m *MediaVideoMutation) ResetSubmissionID() {
+	m.submission_id = nil
+	delete(m.clearedFields, mediavideo.FieldSubmissionID)
+}
+
+// SetCurrentSlot sets the "current_slot" field.
+func (m *MediaVideoMutation) SetCurrentSlot(s string) {
+	m.current_slot = &s
+}
+
+// CurrentSlot returns the value of the "current_slot" field in the mutation.
+func (m *MediaVideoMutation) CurrentSlot() (r string, exists bool) {
+	v := m.current_slot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCurrentSlot returns the old "current_slot" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldCurrentSlot(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCurrentSlot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCurrentSlot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCurrentSlot: %w", err)
+	}
+	return oldValue.CurrentSlot, nil
+}
+
+// ClearCurrentSlot clears the value of the "current_slot" field.
+func (m *MediaVideoMutation) ClearCurrentSlot() {
+	m.current_slot = nil
+	m.clearedFields[mediavideo.FieldCurrentSlot] = struct{}{}
+}
+
+// CurrentSlotCleared returns if the "current_slot" field was cleared in this mutation.
+func (m *MediaVideoMutation) CurrentSlotCleared() bool {
+	_, ok := m.clearedFields[mediavideo.FieldCurrentSlot]
+	return ok
+}
+
+// ResetCurrentSlot resets all changes to the "current_slot" field.
+func (m *MediaVideoMutation) ResetCurrentSlot() {
+	m.current_slot = nil
+	delete(m.clearedFields, mediavideo.FieldCurrentSlot)
+}
+
+// SetRequestKey sets the "request_key" field.
+func (m *MediaVideoMutation) SetRequestKey(s string) {
+	m.request_key = &s
+}
+
+// RequestKey returns the value of the "request_key" field in the mutation.
+func (m *MediaVideoMutation) RequestKey() (r string, exists bool) {
+	v := m.request_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestKey returns the old "request_key" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldRequestKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestKey: %w", err)
+	}
+	return oldValue.RequestKey, nil
+}
+
+// ResetRequestKey resets all changes to the "request_key" field.
+func (m *MediaVideoMutation) ResetRequestKey() {
+	m.request_key = nil
+}
+
+// SetRequestHash sets the "request_hash" field.
+func (m *MediaVideoMutation) SetRequestHash(s string) {
+	m.request_hash = &s
+}
+
+// RequestHash returns the value of the "request_hash" field in the mutation.
+func (m *MediaVideoMutation) RequestHash() (r string, exists bool) {
+	v := m.request_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestHash returns the old "request_hash" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldRequestHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestHash: %w", err)
+	}
+	return oldValue.RequestHash, nil
+}
+
+// ResetRequestHash resets all changes to the "request_hash" field.
+func (m *MediaVideoMutation) ResetRequestHash() {
+	m.request_hash = nil
+}
+
+// SetDeclaredType sets the "declared_type" field.
+func (m *MediaVideoMutation) SetDeclaredType(s string) {
+	m.declared_type = &s
+}
+
+// DeclaredType returns the value of the "declared_type" field in the mutation.
+func (m *MediaVideoMutation) DeclaredType() (r string, exists bool) {
+	v := m.declared_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeclaredType returns the old "declared_type" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldDeclaredType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeclaredType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeclaredType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeclaredType: %w", err)
+	}
+	return oldValue.DeclaredType, nil
+}
+
+// ResetDeclaredType resets all changes to the "declared_type" field.
+func (m *MediaVideoMutation) ResetDeclaredType() {
+	m.declared_type = nil
+}
+
+// SetSize sets the "size" field.
+func (m *MediaVideoMutation) SetSize(i int64) {
+	m.size = &i
+	m.addsize = nil
+}
+
+// Size returns the value of the "size" field in the mutation.
+func (m *MediaVideoMutation) Size() (r int64, exists bool) {
+	v := m.size
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSize returns the old "size" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldSize(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSize is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSize requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSize: %w", err)
+	}
+	return oldValue.Size, nil
+}
+
+// AddSize adds i to the "size" field.
+func (m *MediaVideoMutation) AddSize(i int64) {
+	if m.addsize != nil {
+		*m.addsize += i
+	} else {
+		m.addsize = &i
+	}
+}
+
+// AddedSize returns the value that was added to the "size" field in this mutation.
+func (m *MediaVideoMutation) AddedSize() (r int64, exists bool) {
+	v := m.addsize
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSize resets all changes to the "size" field.
+func (m *MediaVideoMutation) ResetSize() {
+	m.size = nil
+	m.addsize = nil
+}
+
+// SetChunkCount sets the "chunk_count" field.
+func (m *MediaVideoMutation) SetChunkCount(i int) {
+	m.chunk_count = &i
+	m.addchunk_count = nil
+}
+
+// ChunkCount returns the value of the "chunk_count" field in the mutation.
+func (m *MediaVideoMutation) ChunkCount() (r int, exists bool) {
+	v := m.chunk_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChunkCount returns the old "chunk_count" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldChunkCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChunkCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChunkCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChunkCount: %w", err)
+	}
+	return oldValue.ChunkCount, nil
+}
+
+// AddChunkCount adds i to the "chunk_count" field.
+func (m *MediaVideoMutation) AddChunkCount(i int) {
+	if m.addchunk_count != nil {
+		*m.addchunk_count += i
+	} else {
+		m.addchunk_count = &i
+	}
+}
+
+// AddedChunkCount returns the value that was added to the "chunk_count" field in this mutation.
+func (m *MediaVideoMutation) AddedChunkCount() (r int, exists bool) {
+	v := m.addchunk_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetChunkCount resets all changes to the "chunk_count" field.
+func (m *MediaVideoMutation) ResetChunkCount() {
+	m.chunk_count = nil
+	m.addchunk_count = nil
+}
+
+// SetChunkChecksums sets the "chunk_checksums" field.
+func (m *MediaVideoMutation) SetChunkChecksums(s []string) {
+	m.chunk_checksums = &s
+	m.appendchunk_checksums = nil
+}
+
+// ChunkChecksums returns the value of the "chunk_checksums" field in the mutation.
+func (m *MediaVideoMutation) ChunkChecksums() (r []string, exists bool) {
+	v := m.chunk_checksums
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChunkChecksums returns the old "chunk_checksums" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldChunkChecksums(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChunkChecksums is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChunkChecksums requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChunkChecksums: %w", err)
+	}
+	return oldValue.ChunkChecksums, nil
+}
+
+// AppendChunkChecksums adds s to the "chunk_checksums" field.
+func (m *MediaVideoMutation) AppendChunkChecksums(s []string) {
+	m.appendchunk_checksums = append(m.appendchunk_checksums, s...)
+}
+
+// AppendedChunkChecksums returns the list of values that were appended to the "chunk_checksums" field in this mutation.
+func (m *MediaVideoMutation) AppendedChunkChecksums() ([]string, bool) {
+	if len(m.appendchunk_checksums) == 0 {
+		return nil, false
+	}
+	return m.appendchunk_checksums, true
+}
+
+// ResetChunkChecksums resets all changes to the "chunk_checksums" field.
+func (m *MediaVideoMutation) ResetChunkChecksums() {
+	m.chunk_checksums = nil
+	m.appendchunk_checksums = nil
+}
+
+// SetReceived sets the "received" field.
+func (m *MediaVideoMutation) SetReceived(s string) {
+	m.received = &s
+}
+
+// Received returns the value of the "received" field in the mutation.
+func (m *MediaVideoMutation) Received() (r string, exists bool) {
+	v := m.received
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReceived returns the old "received" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldReceived(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReceived is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReceived requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReceived: %w", err)
+	}
+	return oldValue.Received, nil
+}
+
+// ResetReceived resets all changes to the "received" field.
+func (m *MediaVideoMutation) ResetReceived() {
+	m.received = nil
+}
+
+// SetState sets the "state" field.
+func (m *MediaVideoMutation) SetState(value mediavideo.State) {
+	m.state = &value
+}
+
+// State returns the value of the "state" field in the mutation.
+func (m *MediaVideoMutation) State() (r mediavideo.State, exists bool) {
+	v := m.state
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldState returns the old "state" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldState(ctx context.Context) (v mediavideo.State, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldState is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldState requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldState: %w", err)
+	}
+	return oldValue.State, nil
+}
+
+// ResetState resets all changes to the "state" field.
+func (m *MediaVideoMutation) ResetState() {
+	m.state = nil
+}
+
+// SetStage sets the "stage" field.
+func (m *MediaVideoMutation) SetStage(value mediavideo.Stage) {
+	m.stage = &value
+}
+
+// Stage returns the value of the "stage" field in the mutation.
+func (m *MediaVideoMutation) Stage() (r mediavideo.Stage, exists bool) {
+	v := m.stage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStage returns the old "stage" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldStage(ctx context.Context) (v mediavideo.Stage, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStage: %w", err)
+	}
+	return oldValue.Stage, nil
+}
+
+// ResetStage resets all changes to the "stage" field.
+func (m *MediaVideoMutation) ResetStage() {
+	m.stage = nil
+}
+
+// SetScanOffset sets the "scan_offset" field.
+func (m *MediaVideoMutation) SetScanOffset(i int64) {
+	m.scan_offset = &i
+	m.addscan_offset = nil
+}
+
+// ScanOffset returns the value of the "scan_offset" field in the mutation.
+func (m *MediaVideoMutation) ScanOffset() (r int64, exists bool) {
+	v := m.scan_offset
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScanOffset returns the old "scan_offset" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldScanOffset(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScanOffset is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScanOffset requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScanOffset: %w", err)
+	}
+	return oldValue.ScanOffset, nil
+}
+
+// AddScanOffset adds i to the "scan_offset" field.
+func (m *MediaVideoMutation) AddScanOffset(i int64) {
+	if m.addscan_offset != nil {
+		*m.addscan_offset += i
+	} else {
+		m.addscan_offset = &i
+	}
+}
+
+// AddedScanOffset returns the value that was added to the "scan_offset" field in this mutation.
+func (m *MediaVideoMutation) AddedScanOffset() (r int64, exists bool) {
+	v := m.addscan_offset
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetScanOffset resets all changes to the "scan_offset" field.
+func (m *MediaVideoMutation) ResetScanOffset() {
+	m.scan_offset = nil
+	m.addscan_offset = nil
+}
+
+// SetCleanedChunks sets the "cleaned_chunks" field.
+func (m *MediaVideoMutation) SetCleanedChunks(i int) {
+	m.cleaned_chunks = &i
+	m.addcleaned_chunks = nil
+}
+
+// CleanedChunks returns the value of the "cleaned_chunks" field in the mutation.
+func (m *MediaVideoMutation) CleanedChunks() (r int, exists bool) {
+	v := m.cleaned_chunks
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCleanedChunks returns the old "cleaned_chunks" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldCleanedChunks(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCleanedChunks is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCleanedChunks requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCleanedChunks: %w", err)
+	}
+	return oldValue.CleanedChunks, nil
+}
+
+// AddCleanedChunks adds i to the "cleaned_chunks" field.
+func (m *MediaVideoMutation) AddCleanedChunks(i int) {
+	if m.addcleaned_chunks != nil {
+		*m.addcleaned_chunks += i
+	} else {
+		m.addcleaned_chunks = &i
+	}
+}
+
+// AddedCleanedChunks returns the value that was added to the "cleaned_chunks" field in this mutation.
+func (m *MediaVideoMutation) AddedCleanedChunks() (r int, exists bool) {
+	v := m.addcleaned_chunks
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCleanedChunks resets all changes to the "cleaned_chunks" field.
+func (m *MediaVideoMutation) ResetCleanedChunks() {
+	m.cleaned_chunks = nil
+	m.addcleaned_chunks = nil
+}
+
+// SetCleanChecksums sets the "clean_checksums" field.
+func (m *MediaVideoMutation) SetCleanChecksums(s []string) {
+	m.clean_checksums = &s
+	m.appendclean_checksums = nil
+}
+
+// CleanChecksums returns the value of the "clean_checksums" field in the mutation.
+func (m *MediaVideoMutation) CleanChecksums() (r []string, exists bool) {
+	v := m.clean_checksums
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCleanChecksums returns the old "clean_checksums" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldCleanChecksums(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCleanChecksums is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCleanChecksums requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCleanChecksums: %w", err)
+	}
+	return oldValue.CleanChecksums, nil
+}
+
+// AppendCleanChecksums adds s to the "clean_checksums" field.
+func (m *MediaVideoMutation) AppendCleanChecksums(s []string) {
+	m.appendclean_checksums = append(m.appendclean_checksums, s...)
+}
+
+// AppendedCleanChecksums returns the list of values that were appended to the "clean_checksums" field in this mutation.
+func (m *MediaVideoMutation) AppendedCleanChecksums() ([]string, bool) {
+	if len(m.appendclean_checksums) == 0 {
+		return nil, false
+	}
+	return m.appendclean_checksums, true
+}
+
+// ResetCleanChecksums resets all changes to the "clean_checksums" field.
+func (m *MediaVideoMutation) ResetCleanChecksums() {
+	m.clean_checksums = nil
+	m.appendclean_checksums = nil
+}
+
+// SetCleanManifest sets the "clean_manifest" field.
+func (m *MediaVideoMutation) SetCleanManifest(s string) {
+	m.clean_manifest = &s
+}
+
+// CleanManifest returns the value of the "clean_manifest" field in the mutation.
+func (m *MediaVideoMutation) CleanManifest() (r string, exists bool) {
+	v := m.clean_manifest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCleanManifest returns the old "clean_manifest" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldCleanManifest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCleanManifest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCleanManifest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCleanManifest: %w", err)
+	}
+	return oldValue.CleanManifest, nil
+}
+
+// ResetCleanManifest resets all changes to the "clean_manifest" field.
+func (m *MediaVideoMutation) ResetCleanManifest() {
+	m.clean_manifest = nil
+}
+
+// SetEdits sets the "edits" field.
+func (m *MediaVideoMutation) SetEdits(i [][]int64) {
+	m.edits = &i
+	m.appendedits = nil
+}
+
+// Edits returns the value of the "edits" field in the mutation.
+func (m *MediaVideoMutation) Edits() (r [][]int64, exists bool) {
+	v := m.edits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEdits returns the old "edits" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldEdits(ctx context.Context) (v [][]int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEdits is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEdits requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEdits: %w", err)
+	}
+	return oldValue.Edits, nil
+}
+
+// AppendEdits adds i to the "edits" field.
+func (m *MediaVideoMutation) AppendEdits(i [][]int64) {
+	m.appendedits = append(m.appendedits, i...)
+}
+
+// AppendedEdits returns the list of values that were appended to the "edits" field in this mutation.
+func (m *MediaVideoMutation) AppendedEdits() ([][]int64, bool) {
+	if len(m.appendedits) == 0 {
+		return nil, false
+	}
+	return m.appendedits, true
+}
+
+// ClearEdits clears the value of the "edits" field.
+func (m *MediaVideoMutation) ClearEdits() {
+	m.edits = nil
+	m.appendedits = nil
+	m.clearedFields[mediavideo.FieldEdits] = struct{}{}
+}
+
+// EditsCleared returns if the "edits" field was cleared in this mutation.
+func (m *MediaVideoMutation) EditsCleared() bool {
+	_, ok := m.clearedFields[mediavideo.FieldEdits]
+	return ok
+}
+
+// ResetEdits resets all changes to the "edits" field.
+func (m *MediaVideoMutation) ResetEdits() {
+	m.edits = nil
+	m.appendedits = nil
+	delete(m.clearedFields, mediavideo.FieldEdits)
+}
+
+// SetJobKey sets the "job_key" field.
+func (m *MediaVideoMutation) SetJobKey(s string) {
+	m.job_key = &s
+}
+
+// JobKey returns the value of the "job_key" field in the mutation.
+func (m *MediaVideoMutation) JobKey() (r string, exists bool) {
+	v := m.job_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJobKey returns the old "job_key" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldJobKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJobKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJobKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJobKey: %w", err)
+	}
+	return oldValue.JobKey, nil
+}
+
+// ResetJobKey resets all changes to the "job_key" field.
+func (m *MediaVideoMutation) ResetJobKey() {
+	m.job_key = nil
+}
+
+// SetRejectCode sets the "reject_code" field.
+func (m *MediaVideoMutation) SetRejectCode(s string) {
+	m.reject_code = &s
+}
+
+// RejectCode returns the value of the "reject_code" field in the mutation.
+func (m *MediaVideoMutation) RejectCode() (r string, exists bool) {
+	v := m.reject_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRejectCode returns the old "reject_code" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldRejectCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRejectCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRejectCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRejectCode: %w", err)
+	}
+	return oldValue.RejectCode, nil
+}
+
+// ResetRejectCode resets all changes to the "reject_code" field.
+func (m *MediaVideoMutation) ResetRejectCode() {
+	m.reject_code = nil
+}
+
+// SetContainer sets the "container" field.
+func (m *MediaVideoMutation) SetContainer(s string) {
+	m.container = &s
+}
+
+// Container returns the value of the "container" field in the mutation.
+func (m *MediaVideoMutation) Container() (r string, exists bool) {
+	v := m.container
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContainer returns the old "container" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldContainer(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContainer is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContainer requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContainer: %w", err)
+	}
+	return oldValue.Container, nil
+}
+
+// ResetContainer resets all changes to the "container" field.
+func (m *MediaVideoMutation) ResetContainer() {
+	m.container = nil
+}
+
+// SetDurationMs sets the "duration_ms" field.
+func (m *MediaVideoMutation) SetDurationMs(i int64) {
+	m.duration_ms = &i
+	m.addduration_ms = nil
+}
+
+// DurationMs returns the value of the "duration_ms" field in the mutation.
+func (m *MediaVideoMutation) DurationMs() (r int64, exists bool) {
+	v := m.duration_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDurationMs returns the old "duration_ms" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldDurationMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDurationMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDurationMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDurationMs: %w", err)
+	}
+	return oldValue.DurationMs, nil
+}
+
+// AddDurationMs adds i to the "duration_ms" field.
+func (m *MediaVideoMutation) AddDurationMs(i int64) {
+	if m.addduration_ms != nil {
+		*m.addduration_ms += i
+	} else {
+		m.addduration_ms = &i
+	}
+}
+
+// AddedDurationMs returns the value that was added to the "duration_ms" field in this mutation.
+func (m *MediaVideoMutation) AddedDurationMs() (r int64, exists bool) {
+	v := m.addduration_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDurationMs resets all changes to the "duration_ms" field.
+func (m *MediaVideoMutation) ResetDurationMs() {
+	m.duration_ms = nil
+	m.addduration_ms = nil
+}
+
+// SetWidth sets the "width" field.
+func (m *MediaVideoMutation) SetWidth(i int) {
+	m.width = &i
+	m.addwidth = nil
+}
+
+// Width returns the value of the "width" field in the mutation.
+func (m *MediaVideoMutation) Width() (r int, exists bool) {
+	v := m.width
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWidth returns the old "width" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldWidth(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWidth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWidth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWidth: %w", err)
+	}
+	return oldValue.Width, nil
+}
+
+// AddWidth adds i to the "width" field.
+func (m *MediaVideoMutation) AddWidth(i int) {
+	if m.addwidth != nil {
+		*m.addwidth += i
+	} else {
+		m.addwidth = &i
+	}
+}
+
+// AddedWidth returns the value that was added to the "width" field in this mutation.
+func (m *MediaVideoMutation) AddedWidth() (r int, exists bool) {
+	v := m.addwidth
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWidth resets all changes to the "width" field.
+func (m *MediaVideoMutation) ResetWidth() {
+	m.width = nil
+	m.addwidth = nil
+}
+
+// SetHeight sets the "height" field.
+func (m *MediaVideoMutation) SetHeight(i int) {
+	m.height = &i
+	m.addheight = nil
+}
+
+// Height returns the value of the "height" field in the mutation.
+func (m *MediaVideoMutation) Height() (r int, exists bool) {
+	v := m.height
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeight returns the old "height" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldHeight(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeight is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeight requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeight: %w", err)
+	}
+	return oldValue.Height, nil
+}
+
+// AddHeight adds i to the "height" field.
+func (m *MediaVideoMutation) AddHeight(i int) {
+	if m.addheight != nil {
+		*m.addheight += i
+	} else {
+		m.addheight = &i
+	}
+}
+
+// AddedHeight returns the value that was added to the "height" field in this mutation.
+func (m *MediaVideoMutation) AddedHeight() (r int, exists bool) {
+	v := m.addheight
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHeight resets all changes to the "height" field.
+func (m *MediaVideoMutation) ResetHeight() {
+	m.height = nil
+	m.addheight = nil
+}
+
+// SetVideoCodec sets the "video_codec" field.
+func (m *MediaVideoMutation) SetVideoCodec(s string) {
+	m.video_codec = &s
+}
+
+// VideoCodec returns the value of the "video_codec" field in the mutation.
+func (m *MediaVideoMutation) VideoCodec() (r string, exists bool) {
+	v := m.video_codec
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVideoCodec returns the old "video_codec" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldVideoCodec(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVideoCodec is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVideoCodec requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVideoCodec: %w", err)
+	}
+	return oldValue.VideoCodec, nil
+}
+
+// ResetVideoCodec resets all changes to the "video_codec" field.
+func (m *MediaVideoMutation) ResetVideoCodec() {
+	m.video_codec = nil
+}
+
+// SetAudioCodec sets the "audio_codec" field.
+func (m *MediaVideoMutation) SetAudioCodec(s string) {
+	m.audio_codec = &s
+}
+
+// AudioCodec returns the value of the "audio_codec" field in the mutation.
+func (m *MediaVideoMutation) AudioCodec() (r string, exists bool) {
+	v := m.audio_codec
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAudioCodec returns the old "audio_codec" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldAudioCodec(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAudioCodec is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAudioCodec requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAudioCodec: %w", err)
+	}
+	return oldValue.AudioCodec, nil
+}
+
+// ResetAudioCodec resets all changes to the "audio_codec" field.
+func (m *MediaVideoMutation) ResetAudioCodec() {
+	m.audio_codec = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *MediaVideoMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *MediaVideoMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *MediaVideoMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// SetBoundAt sets the "bound_at" field.
+func (m *MediaVideoMutation) SetBoundAt(t time.Time) {
+	m.bound_at = &t
+}
+
+// BoundAt returns the value of the "bound_at" field in the mutation.
+func (m *MediaVideoMutation) BoundAt() (r time.Time, exists bool) {
+	v := m.bound_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBoundAt returns the old "bound_at" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldBoundAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBoundAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBoundAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBoundAt: %w", err)
+	}
+	return oldValue.BoundAt, nil
+}
+
+// ClearBoundAt clears the value of the "bound_at" field.
+func (m *MediaVideoMutation) ClearBoundAt() {
+	m.bound_at = nil
+	m.clearedFields[mediavideo.FieldBoundAt] = struct{}{}
+}
+
+// BoundAtCleared returns if the "bound_at" field was cleared in this mutation.
+func (m *MediaVideoMutation) BoundAtCleared() bool {
+	_, ok := m.clearedFields[mediavideo.FieldBoundAt]
+	return ok
+}
+
+// ResetBoundAt resets all changes to the "bound_at" field.
+func (m *MediaVideoMutation) ResetBoundAt() {
+	m.bound_at = nil
+	delete(m.clearedFields, mediavideo.FieldBoundAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *MediaVideoMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *MediaVideoMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *MediaVideoMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *MediaVideoMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *MediaVideoMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *MediaVideoMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetPurgedAt sets the "purged_at" field.
+func (m *MediaVideoMutation) SetPurgedAt(t time.Time) {
+	m.purged_at = &t
+}
+
+// PurgedAt returns the value of the "purged_at" field in the mutation.
+func (m *MediaVideoMutation) PurgedAt() (r time.Time, exists bool) {
+	v := m.purged_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPurgedAt returns the old "purged_at" field's value of the MediaVideo entity.
+// If the MediaVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MediaVideoMutation) OldPurgedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPurgedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPurgedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPurgedAt: %w", err)
+	}
+	return oldValue.PurgedAt, nil
+}
+
+// ClearPurgedAt clears the value of the "purged_at" field.
+func (m *MediaVideoMutation) ClearPurgedAt() {
+	m.purged_at = nil
+	m.clearedFields[mediavideo.FieldPurgedAt] = struct{}{}
+}
+
+// PurgedAtCleared returns if the "purged_at" field was cleared in this mutation.
+func (m *MediaVideoMutation) PurgedAtCleared() bool {
+	_, ok := m.clearedFields[mediavideo.FieldPurgedAt]
+	return ok
+}
+
+// ResetPurgedAt resets all changes to the "purged_at" field.
+func (m *MediaVideoMutation) ResetPurgedAt() {
+	m.purged_at = nil
+	delete(m.clearedFields, mediavideo.FieldPurgedAt)
+}
+
+// Where appends a list predicates to the MediaVideoMutation builder.
+func (m *MediaVideoMutation) Where(ps ...predicate.MediaVideo) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the MediaVideoMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *MediaVideoMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.MediaVideo, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *MediaVideoMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *MediaVideoMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (MediaVideo).
+func (m *MediaVideoMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *MediaVideoMutation) Fields() []string {
+	fields := make([]string, 0, 31)
+	if m.user_id != nil {
+		fields = append(fields, mediavideo.FieldUserID)
+	}
+	if m.purpose != nil {
+		fields = append(fields, mediavideo.FieldPurpose)
+	}
+	if m.submission_id != nil {
+		fields = append(fields, mediavideo.FieldSubmissionID)
+	}
+	if m.current_slot != nil {
+		fields = append(fields, mediavideo.FieldCurrentSlot)
+	}
+	if m.request_key != nil {
+		fields = append(fields, mediavideo.FieldRequestKey)
+	}
+	if m.request_hash != nil {
+		fields = append(fields, mediavideo.FieldRequestHash)
+	}
+	if m.declared_type != nil {
+		fields = append(fields, mediavideo.FieldDeclaredType)
+	}
+	if m.size != nil {
+		fields = append(fields, mediavideo.FieldSize)
+	}
+	if m.chunk_count != nil {
+		fields = append(fields, mediavideo.FieldChunkCount)
+	}
+	if m.chunk_checksums != nil {
+		fields = append(fields, mediavideo.FieldChunkChecksums)
+	}
+	if m.received != nil {
+		fields = append(fields, mediavideo.FieldReceived)
+	}
+	if m.state != nil {
+		fields = append(fields, mediavideo.FieldState)
+	}
+	if m.stage != nil {
+		fields = append(fields, mediavideo.FieldStage)
+	}
+	if m.scan_offset != nil {
+		fields = append(fields, mediavideo.FieldScanOffset)
+	}
+	if m.cleaned_chunks != nil {
+		fields = append(fields, mediavideo.FieldCleanedChunks)
+	}
+	if m.clean_checksums != nil {
+		fields = append(fields, mediavideo.FieldCleanChecksums)
+	}
+	if m.clean_manifest != nil {
+		fields = append(fields, mediavideo.FieldCleanManifest)
+	}
+	if m.edits != nil {
+		fields = append(fields, mediavideo.FieldEdits)
+	}
+	if m.job_key != nil {
+		fields = append(fields, mediavideo.FieldJobKey)
+	}
+	if m.reject_code != nil {
+		fields = append(fields, mediavideo.FieldRejectCode)
+	}
+	if m.container != nil {
+		fields = append(fields, mediavideo.FieldContainer)
+	}
+	if m.duration_ms != nil {
+		fields = append(fields, mediavideo.FieldDurationMs)
+	}
+	if m.width != nil {
+		fields = append(fields, mediavideo.FieldWidth)
+	}
+	if m.height != nil {
+		fields = append(fields, mediavideo.FieldHeight)
+	}
+	if m.video_codec != nil {
+		fields = append(fields, mediavideo.FieldVideoCodec)
+	}
+	if m.audio_codec != nil {
+		fields = append(fields, mediavideo.FieldAudioCodec)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, mediavideo.FieldExpiresAt)
+	}
+	if m.bound_at != nil {
+		fields = append(fields, mediavideo.FieldBoundAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, mediavideo.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, mediavideo.FieldUpdatedAt)
+	}
+	if m.purged_at != nil {
+		fields = append(fields, mediavideo.FieldPurgedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *MediaVideoMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case mediavideo.FieldUserID:
+		return m.UserID()
+	case mediavideo.FieldPurpose:
+		return m.Purpose()
+	case mediavideo.FieldSubmissionID:
+		return m.SubmissionID()
+	case mediavideo.FieldCurrentSlot:
+		return m.CurrentSlot()
+	case mediavideo.FieldRequestKey:
+		return m.RequestKey()
+	case mediavideo.FieldRequestHash:
+		return m.RequestHash()
+	case mediavideo.FieldDeclaredType:
+		return m.DeclaredType()
+	case mediavideo.FieldSize:
+		return m.Size()
+	case mediavideo.FieldChunkCount:
+		return m.ChunkCount()
+	case mediavideo.FieldChunkChecksums:
+		return m.ChunkChecksums()
+	case mediavideo.FieldReceived:
+		return m.Received()
+	case mediavideo.FieldState:
+		return m.State()
+	case mediavideo.FieldStage:
+		return m.Stage()
+	case mediavideo.FieldScanOffset:
+		return m.ScanOffset()
+	case mediavideo.FieldCleanedChunks:
+		return m.CleanedChunks()
+	case mediavideo.FieldCleanChecksums:
+		return m.CleanChecksums()
+	case mediavideo.FieldCleanManifest:
+		return m.CleanManifest()
+	case mediavideo.FieldEdits:
+		return m.Edits()
+	case mediavideo.FieldJobKey:
+		return m.JobKey()
+	case mediavideo.FieldRejectCode:
+		return m.RejectCode()
+	case mediavideo.FieldContainer:
+		return m.Container()
+	case mediavideo.FieldDurationMs:
+		return m.DurationMs()
+	case mediavideo.FieldWidth:
+		return m.Width()
+	case mediavideo.FieldHeight:
+		return m.Height()
+	case mediavideo.FieldVideoCodec:
+		return m.VideoCodec()
+	case mediavideo.FieldAudioCodec:
+		return m.AudioCodec()
+	case mediavideo.FieldExpiresAt:
+		return m.ExpiresAt()
+	case mediavideo.FieldBoundAt:
+		return m.BoundAt()
+	case mediavideo.FieldCreatedAt:
+		return m.CreatedAt()
+	case mediavideo.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case mediavideo.FieldPurgedAt:
+		return m.PurgedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *MediaVideoMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case mediavideo.FieldUserID:
+		return m.OldUserID(ctx)
+	case mediavideo.FieldPurpose:
+		return m.OldPurpose(ctx)
+	case mediavideo.FieldSubmissionID:
+		return m.OldSubmissionID(ctx)
+	case mediavideo.FieldCurrentSlot:
+		return m.OldCurrentSlot(ctx)
+	case mediavideo.FieldRequestKey:
+		return m.OldRequestKey(ctx)
+	case mediavideo.FieldRequestHash:
+		return m.OldRequestHash(ctx)
+	case mediavideo.FieldDeclaredType:
+		return m.OldDeclaredType(ctx)
+	case mediavideo.FieldSize:
+		return m.OldSize(ctx)
+	case mediavideo.FieldChunkCount:
+		return m.OldChunkCount(ctx)
+	case mediavideo.FieldChunkChecksums:
+		return m.OldChunkChecksums(ctx)
+	case mediavideo.FieldReceived:
+		return m.OldReceived(ctx)
+	case mediavideo.FieldState:
+		return m.OldState(ctx)
+	case mediavideo.FieldStage:
+		return m.OldStage(ctx)
+	case mediavideo.FieldScanOffset:
+		return m.OldScanOffset(ctx)
+	case mediavideo.FieldCleanedChunks:
+		return m.OldCleanedChunks(ctx)
+	case mediavideo.FieldCleanChecksums:
+		return m.OldCleanChecksums(ctx)
+	case mediavideo.FieldCleanManifest:
+		return m.OldCleanManifest(ctx)
+	case mediavideo.FieldEdits:
+		return m.OldEdits(ctx)
+	case mediavideo.FieldJobKey:
+		return m.OldJobKey(ctx)
+	case mediavideo.FieldRejectCode:
+		return m.OldRejectCode(ctx)
+	case mediavideo.FieldContainer:
+		return m.OldContainer(ctx)
+	case mediavideo.FieldDurationMs:
+		return m.OldDurationMs(ctx)
+	case mediavideo.FieldWidth:
+		return m.OldWidth(ctx)
+	case mediavideo.FieldHeight:
+		return m.OldHeight(ctx)
+	case mediavideo.FieldVideoCodec:
+		return m.OldVideoCodec(ctx)
+	case mediavideo.FieldAudioCodec:
+		return m.OldAudioCodec(ctx)
+	case mediavideo.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case mediavideo.FieldBoundAt:
+		return m.OldBoundAt(ctx)
+	case mediavideo.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case mediavideo.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case mediavideo.FieldPurgedAt:
+		return m.OldPurgedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown MediaVideo field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MediaVideoMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case mediavideo.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case mediavideo.FieldPurpose:
+		v, ok := value.(mediavideo.Purpose)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPurpose(v)
+		return nil
+	case mediavideo.FieldSubmissionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubmissionID(v)
+		return nil
+	case mediavideo.FieldCurrentSlot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCurrentSlot(v)
+		return nil
+	case mediavideo.FieldRequestKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestKey(v)
+		return nil
+	case mediavideo.FieldRequestHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestHash(v)
+		return nil
+	case mediavideo.FieldDeclaredType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeclaredType(v)
+		return nil
+	case mediavideo.FieldSize:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSize(v)
+		return nil
+	case mediavideo.FieldChunkCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChunkCount(v)
+		return nil
+	case mediavideo.FieldChunkChecksums:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChunkChecksums(v)
+		return nil
+	case mediavideo.FieldReceived:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReceived(v)
+		return nil
+	case mediavideo.FieldState:
+		v, ok := value.(mediavideo.State)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetState(v)
+		return nil
+	case mediavideo.FieldStage:
+		v, ok := value.(mediavideo.Stage)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStage(v)
+		return nil
+	case mediavideo.FieldScanOffset:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScanOffset(v)
+		return nil
+	case mediavideo.FieldCleanedChunks:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCleanedChunks(v)
+		return nil
+	case mediavideo.FieldCleanChecksums:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCleanChecksums(v)
+		return nil
+	case mediavideo.FieldCleanManifest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCleanManifest(v)
+		return nil
+	case mediavideo.FieldEdits:
+		v, ok := value.([][]int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEdits(v)
+		return nil
+	case mediavideo.FieldJobKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJobKey(v)
+		return nil
+	case mediavideo.FieldRejectCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRejectCode(v)
+		return nil
+	case mediavideo.FieldContainer:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContainer(v)
+		return nil
+	case mediavideo.FieldDurationMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDurationMs(v)
+		return nil
+	case mediavideo.FieldWidth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWidth(v)
+		return nil
+	case mediavideo.FieldHeight:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeight(v)
+		return nil
+	case mediavideo.FieldVideoCodec:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVideoCodec(v)
+		return nil
+	case mediavideo.FieldAudioCodec:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAudioCodec(v)
+		return nil
+	case mediavideo.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case mediavideo.FieldBoundAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBoundAt(v)
+		return nil
+	case mediavideo.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case mediavideo.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case mediavideo.FieldPurgedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPurgedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MediaVideo field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *MediaVideoMutation) AddedFields() []string {
+	var fields []string
+	if m.addsize != nil {
+		fields = append(fields, mediavideo.FieldSize)
+	}
+	if m.addchunk_count != nil {
+		fields = append(fields, mediavideo.FieldChunkCount)
+	}
+	if m.addscan_offset != nil {
+		fields = append(fields, mediavideo.FieldScanOffset)
+	}
+	if m.addcleaned_chunks != nil {
+		fields = append(fields, mediavideo.FieldCleanedChunks)
+	}
+	if m.addduration_ms != nil {
+		fields = append(fields, mediavideo.FieldDurationMs)
+	}
+	if m.addwidth != nil {
+		fields = append(fields, mediavideo.FieldWidth)
+	}
+	if m.addheight != nil {
+		fields = append(fields, mediavideo.FieldHeight)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *MediaVideoMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case mediavideo.FieldSize:
+		return m.AddedSize()
+	case mediavideo.FieldChunkCount:
+		return m.AddedChunkCount()
+	case mediavideo.FieldScanOffset:
+		return m.AddedScanOffset()
+	case mediavideo.FieldCleanedChunks:
+		return m.AddedCleanedChunks()
+	case mediavideo.FieldDurationMs:
+		return m.AddedDurationMs()
+	case mediavideo.FieldWidth:
+		return m.AddedWidth()
+	case mediavideo.FieldHeight:
+		return m.AddedHeight()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MediaVideoMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case mediavideo.FieldSize:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSize(v)
+		return nil
+	case mediavideo.FieldChunkCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChunkCount(v)
+		return nil
+	case mediavideo.FieldScanOffset:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddScanOffset(v)
+		return nil
+	case mediavideo.FieldCleanedChunks:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCleanedChunks(v)
+		return nil
+	case mediavideo.FieldDurationMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDurationMs(v)
+		return nil
+	case mediavideo.FieldWidth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWidth(v)
+		return nil
+	case mediavideo.FieldHeight:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHeight(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MediaVideo numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *MediaVideoMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(mediavideo.FieldSubmissionID) {
+		fields = append(fields, mediavideo.FieldSubmissionID)
+	}
+	if m.FieldCleared(mediavideo.FieldCurrentSlot) {
+		fields = append(fields, mediavideo.FieldCurrentSlot)
+	}
+	if m.FieldCleared(mediavideo.FieldEdits) {
+		fields = append(fields, mediavideo.FieldEdits)
+	}
+	if m.FieldCleared(mediavideo.FieldBoundAt) {
+		fields = append(fields, mediavideo.FieldBoundAt)
+	}
+	if m.FieldCleared(mediavideo.FieldPurgedAt) {
+		fields = append(fields, mediavideo.FieldPurgedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *MediaVideoMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *MediaVideoMutation) ClearField(name string) error {
+	switch name {
+	case mediavideo.FieldSubmissionID:
+		m.ClearSubmissionID()
+		return nil
+	case mediavideo.FieldCurrentSlot:
+		m.ClearCurrentSlot()
+		return nil
+	case mediavideo.FieldEdits:
+		m.ClearEdits()
+		return nil
+	case mediavideo.FieldBoundAt:
+		m.ClearBoundAt()
+		return nil
+	case mediavideo.FieldPurgedAt:
+		m.ClearPurgedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown MediaVideo nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *MediaVideoMutation) ResetField(name string) error {
+	switch name {
+	case mediavideo.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case mediavideo.FieldPurpose:
+		m.ResetPurpose()
+		return nil
+	case mediavideo.FieldSubmissionID:
+		m.ResetSubmissionID()
+		return nil
+	case mediavideo.FieldCurrentSlot:
+		m.ResetCurrentSlot()
+		return nil
+	case mediavideo.FieldRequestKey:
+		m.ResetRequestKey()
+		return nil
+	case mediavideo.FieldRequestHash:
+		m.ResetRequestHash()
+		return nil
+	case mediavideo.FieldDeclaredType:
+		m.ResetDeclaredType()
+		return nil
+	case mediavideo.FieldSize:
+		m.ResetSize()
+		return nil
+	case mediavideo.FieldChunkCount:
+		m.ResetChunkCount()
+		return nil
+	case mediavideo.FieldChunkChecksums:
+		m.ResetChunkChecksums()
+		return nil
+	case mediavideo.FieldReceived:
+		m.ResetReceived()
+		return nil
+	case mediavideo.FieldState:
+		m.ResetState()
+		return nil
+	case mediavideo.FieldStage:
+		m.ResetStage()
+		return nil
+	case mediavideo.FieldScanOffset:
+		m.ResetScanOffset()
+		return nil
+	case mediavideo.FieldCleanedChunks:
+		m.ResetCleanedChunks()
+		return nil
+	case mediavideo.FieldCleanChecksums:
+		m.ResetCleanChecksums()
+		return nil
+	case mediavideo.FieldCleanManifest:
+		m.ResetCleanManifest()
+		return nil
+	case mediavideo.FieldEdits:
+		m.ResetEdits()
+		return nil
+	case mediavideo.FieldJobKey:
+		m.ResetJobKey()
+		return nil
+	case mediavideo.FieldRejectCode:
+		m.ResetRejectCode()
+		return nil
+	case mediavideo.FieldContainer:
+		m.ResetContainer()
+		return nil
+	case mediavideo.FieldDurationMs:
+		m.ResetDurationMs()
+		return nil
+	case mediavideo.FieldWidth:
+		m.ResetWidth()
+		return nil
+	case mediavideo.FieldHeight:
+		m.ResetHeight()
+		return nil
+	case mediavideo.FieldVideoCodec:
+		m.ResetVideoCodec()
+		return nil
+	case mediavideo.FieldAudioCodec:
+		m.ResetAudioCodec()
+		return nil
+	case mediavideo.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case mediavideo.FieldBoundAt:
+		m.ResetBoundAt()
+		return nil
+	case mediavideo.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case mediavideo.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case mediavideo.FieldPurgedAt:
+		m.ResetPurgedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown MediaVideo field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *MediaVideoMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *MediaVideoMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *MediaVideoMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *MediaVideoMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *MediaVideoMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *MediaVideoMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *MediaVideoMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown MediaVideo unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *MediaVideoMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown MediaVideo edge %s", name)
 }
 
 // MoneyTransferMutation represents an operation that mutates the MoneyTransfer nodes in the graph.

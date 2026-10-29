@@ -1,164 +1,276 @@
+import "../../tests/dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
-import { APIError, post } from "../identity/api";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { APIError, get, post } from "../identity/api";
+import { emptyConfiguration, emptyField } from "../catalog/model";
 import { useResource } from "../orders/resource";
-import { NewSubmission } from "./pages";
+import { NewSubmission, SubmissionList } from "./pages";
+import type { Submission } from "./model";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
+  get: vi.fn(),
   post: vi.fn(),
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
+beforeEach(() => {
+  vi.mocked(get).mockResolvedValue({ messages: [], next: 0, latest: 0 });
+});
 afterEach(() => vi.clearAllMocks());
-it("retains the selected game and identical draft request after an uncertain response", async () => {
-  const reload = vi.fn();
+
+const draftID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+function release(paused = false) {
+  const configuration = emptyConfiguration("Review game");
+  configuration.intake = {
+    name: "Review game intake",
+    description: "Private review",
+    fields: [
+      {
+        ...emptyField("region"),
+        key: "region",
+        label: "Region",
+        stage: "order",
+      },
+    ],
+    rules: [],
+  };
+  return {
+    id: "release",
+    game_id: "game",
+    slug: "review-game",
+    version: 1,
+    paused,
+    created_at: "2026-09-10T00:00:00Z",
+    configuration,
+  };
+}
+function submission(state: Submission["submission"]["state"] = "draft") {
+  return {
+    submission: {
+      id: draftID,
+      version: 1,
+      title: "Private review title",
+      game: "Review game",
+      state,
+      created_at: "2026-09-10T00:00:00Z",
+      updated_at: "2026-09-10T00:00:00Z",
+    },
+    offer: release(),
+    answers: {},
+    ownership_notes: "",
+    ownership_declared: false,
+    note: "",
+    conversation_id: "thread",
+    media: [],
+  } satisfies Submission;
+}
+function resources({
+  paused = false,
+  draft = submission(),
+}: { paused?: boolean; draft?: Submission } = {}) {
   vi.mocked(useResource).mockImplementation((path) => ({
-    data: path.includes("?")
+    data: path.startsWith("/catalog/games?")
       ? {
           games: [
             {
-              id: "other",
-              slug: "other-game",
-              name: "Other game",
+              id: "review",
+              slug: "review-game",
+              name: "Review game",
+              asset: "",
+              asset_alt: "",
               intake_enabled: true,
               paused: false,
+            },
+            {
+              id: "closed",
+              slug: "closed-game",
+              name: "Closed game",
+              asset: "",
+              asset_alt: "",
+              intake_enabled: true,
+              paused: true,
             },
           ],
           next: "",
         }
-      : {
-          id: "release",
-          paused: false,
-          configuration: {
-            intake: {
-              name: "Review game intake",
-              description: "Private review",
-            },
-          },
-        },
-    loading: false,
-    error: null,
-    reload,
-  }));
-  vi.mocked(post)
-    .mockRejectedValueOnce(new Error("Lost response"))
-    .mockRejectedValueOnce(
-      Object.assign(new APIError("Request needs review"), { status: 409 }),
-    )
-    .mockResolvedValueOnce({ submission: { id: "saved" } });
-  render(
-    <MemoryRouter initialEntries={["/sell/new?slug=review-game"]}>
-      <Routes>
-        <Route path="/sell/new" element={<NewSubmission />} />
-        <Route path="/sell/:id" element={<h1>Saved private submission</h1>} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  expect(useResource).toHaveBeenCalledWith(
-    "/catalog/games/review-game",
-    expect.anything(),
-  );
-  fireEvent.change(screen.getByLabelText("Account title"), {
-    target: { value: "Private review title" },
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Continue to account details" }),
-  );
-  const retry = await screen.findByRole("button", {
-    name: "Check the same submission request",
-  });
-  expect(screen.getByLabelText("Account title")).toBeDisabled();
-  expect(
-    screen.getByRole("button", { name: "Choose Other game" }),
-  ).toBeDisabled();
-  fireEvent.click(retry);
-  await waitFor(() => {
-    expect(post).toHaveBeenCalledTimes(2);
-  });
-  await waitFor(() => expect(retry).toBeEnabled());
-  expect(screen.getByLabelText("Account title")).toBeDisabled();
-  fireEvent.click(retry);
-  await screen.findByRole("heading", { name: "Saved private submission" });
-  expect(vi.mocked(post).mock.calls.map((call) => call[1])).toEqual(
-    Array(3).fill(vi.mocked(post).mock.calls[0]?.[1]),
-  );
-});
-
-function renderDraft() {
-  vi.mocked(useResource).mockImplementation((path) => ({
-    data: path.includes("?")
-      ? { games: [], next: "" }
-      : {
-          id: "release",
-          paused: false,
-          configuration: {
-            intake: { name: "Account intake", description: "Private review" },
-          },
-        },
+      : path.startsWith("/submissions/")
+        ? draft
+        : release(paused),
     loading: false,
     error: null,
     reload: vi.fn(),
   }));
-  return render(
-    <MemoryRouter initialEntries={["/sell/new?slug=review-game"]}>
-      <NewSubmission />
-    </MemoryRouter>,
+}
+function renderAt(entry: string) {
+  const router = createMemoryRouter(
+    [
+      { path: "/sell/new", element: <NewSubmission /> },
+      { path: "/sell/:id", element: <h1>Saved private submission</h1> },
+    ],
+    { initialEntries: [entry] },
   );
+  render(<RouterProvider router={router} />);
+  return router;
 }
 
-it("focuses an invalid draft title, retains it, and permits correction before creating", async () => {
-  renderDraft();
-  const title = screen.getByLabelText("Account title");
-  const create = screen.getByRole("button", {
-    name: "Continue to account details",
-  });
-  fireEvent.click(create);
-  await waitFor(() => expect(title).toHaveFocus());
-  expect(title).toHaveAttribute("aria-invalid", "true");
-  expect(title).toHaveAccessibleDescription(
-    expect.stringContaining("1–120 characters"),
+it("shows open games as tiles and opens the sell dialog for the chosen game", async () => {
+  resources();
+  const router = renderAt("/sell/new");
+  expect(screen.getByText("Choose your game.")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Closed game" }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Review game" }));
+  expect(
+    await screen.findByRole("heading", {
+      name: "Sell your Review game account",
+    }),
+  ).toBeInTheDocument();
+  expect(router.state.location.search).toBe("?slug=review-game");
+  expect(useResource).toHaveBeenCalledWith(
+    "/catalog/games/review-game",
+    expect.anything(),
   );
-  fireEvent.change(title, { target: { value: "x".repeat(130) } });
-  expect(title).not.toHaveAttribute("aria-invalid");
-  create.focus();
-  fireEvent.click(create);
-  await waitFor(() => expect(title).toHaveFocus());
-  expect(title).toHaveValue("x".repeat(130));
-  expect(post).not.toHaveBeenCalled();
-  vi.mocked(post).mockRejectedValueOnce(new APIError("Unavailable"));
-  fireEvent.change(title, { target: { value: "🎮".repeat(120) } });
-  fireEvent.click(create);
-  await waitFor(() => {
-    expect(post).toHaveBeenCalledTimes(1);
-  });
-  expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
-    title: "🎮".repeat(120),
-  });
 });
 
-it("associates server draft errors with their field and refocuses on an identical retry", async () => {
-  vi.mocked(post).mockRejectedValue(
-    Object.assign(new APIError("Review title"), {
-      status: 422,
-      issues: [{ path: "title", message: "Choose another private title." }],
+it("creates the draft, records it in the address and resumes it after closing", async () => {
+  resources();
+  vi.mocked(post).mockResolvedValueOnce(submission());
+  const router = renderAt("/sell/new?slug=review-game");
+  fireEvent.change(await screen.findByLabelText("Account title (required)"), {
+    target: { value: "Private review title" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("heading", { name: "Photos & video" });
+  await waitFor(() => {
+    expect(router.state.location.search).toBe(
+      `?slug=review-game&draft=${draftID}&step=media`,
+    );
+  });
+  expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
+    slug: "review-game",
+    release_id: "release",
+    title: "Private review title",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  expect(
+    await screen.findByRole("heading", { name: "Saved private submission" }),
+  ).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe(`/sell/${draftID}`);
+  expect(router.state.location.search).toBe("?section=details");
+});
+
+it("returns to the game tiles when closed before a draft exists", async () => {
+  resources();
+  const router = renderAt("/sell/new?slug=review-game");
+  await screen.findByRole("heading", {
+    name: "Sell your Review game account",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(router.state.location.search).toBe("");
+  expect(screen.getByRole("button", { name: "Review game" })).toBeEnabled();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("does not open a paused game and keeps the tiles", () => {
+  resources({ paused: true });
+  renderAt("/sell/new?slug=review-game");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(
+    screen.getByText("This game is not accepting new submissions right now."),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Review game" })).toBeEnabled();
+});
+
+it("ignores an unknown game slug", () => {
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.startsWith("/catalog/games?") ? { games: [], next: "" } : null,
+    loading: false,
+    error: path.startsWith("/catalog/games?")
+      ? null
+      : Object.assign(new APIError("Not found"), { status: 404 }),
+    reload: vi.fn(),
+  }));
+  renderAt("/sell/new?slug=missing-game");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(
+    screen.getByText("No games on this page are accepting accounts."),
+  ).toBeInTheDocument();
+});
+
+it("reopens a saved draft on the step named in the address", async () => {
+  resources();
+  renderAt(`/sell/new?slug=review-game&draft=${draftID}&step=media`);
+  expect(
+    await screen.findByRole("heading", { name: "Photos & video" }),
+  ).toBeVisible();
+  expect(useResource).toHaveBeenCalledWith(
+    `/submissions/${draftID}`,
+    expect.anything(),
+  );
+});
+
+it("sends an already submitted draft address to its overview", async () => {
+  resources({ draft: submission("submitted") });
+  const router = renderAt(
+    `/sell/new?slug=review-game&draft=${draftID}&step=review`,
+  );
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe(`/sell/${draftID}`);
+  });
+  expect(router.state.location.search).toBe("?section=overview");
+});
+
+it("closes the dialog when the customer session changes", async () => {
+  resources();
+  renderAt("/sell/new?slug=review-game");
+  await screen.findByRole("heading", {
+    name: "Sell your Review game account",
+  });
+  window.dispatchEvent(
+    new CustomEvent("boosterplus:session-changed", {
+      detail: { portal: "customer" },
     }),
   );
-  renderDraft();
-  const title = screen.getByLabelText("Account title");
-  fireEvent.change(title, { target: { value: "My account" } });
-  const create = screen.getByRole("button", {
-    name: "Continue to account details",
+  expect(
+    await screen.findByText(
+      "Access changed. Private details and unsent drafts have been cleared.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  // R2-07: stacked actions, Sign in first as the primary action.
+  const signIn = screen.getByRole("link", {
+    name: "Sign in to this workspace",
   });
-  fireEvent.click(create);
-  await waitFor(() => expect(title).toHaveFocus());
-  expect(title).toHaveAccessibleDescription(
-    expect.stringContaining("Choose another private title."),
+  expect(signIn).toHaveClass("button");
+  expect(signIn.parentElement).toHaveClass("sell-recovery-actions");
+  expect(signIn.parentElement?.firstElementChild).toBe(signIn);
+  expect(signIn.parentElement).toContainElement(
+    screen.getByRole("button", { name: "Check submission access" }),
   );
-  expect(title).toHaveValue("My account");
-  create.focus();
-  fireEvent.click(create);
-  await waitFor(() => {
-    expect(post).toHaveBeenCalledTimes(2);
+});
+
+it("opens seller drafts in the editor from the sales list", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      items: [submission().submission],
+      next: "",
+    },
+    loading: false,
+    error: null,
+    reload: vi.fn(),
   });
-  await waitFor(() => expect(title).toHaveFocus());
+  const router = createMemoryRouter(
+    [{ path: "/sell", element: <SubmissionList /> }],
+    { initialEntries: ["/sell"] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(
+    screen.getByRole("link", { name: "Private review title" }),
+  ).toHaveAttribute("href", `/sell/${draftID}?section=details&edit=1`);
 });

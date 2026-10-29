@@ -555,6 +555,8 @@ export function AccountProduct({
                 <AccountGallery
                   images={resource.data.images}
                   title={resource.data.product.title}
+                  thumbnail={resource.data.thumbnail}
+                  video={resource.data.video}
                 />
                 <AccountDescription listing={resource.data} />
               </div>

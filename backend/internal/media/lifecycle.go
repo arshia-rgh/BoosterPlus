@@ -65,7 +65,7 @@ func (s *Store) Remove(ctx context.Context, p *identity.Principal, id string, ad
 		if err = fileMember(ctx, tx.Client(), current, row, admin); err != nil {
 			return err
 		}
-		if row.MessageID != nil || row.IntakeOrderID != nil {
+		if row.MessageID != nil || row.IntakeOrderID != nil || row.SubmissionID != nil {
 			return ErrConflict
 		}
 		if row.State == mediafile.StateDeleted {

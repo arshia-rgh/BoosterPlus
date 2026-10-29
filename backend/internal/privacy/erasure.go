@@ -11,6 +11,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitysubscription"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/favorite"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/predicate"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
@@ -47,6 +48,10 @@ func (s *Store) erase(ctx context.Context, tx *ent.Tx, target *ent.User) error {
 	if _, e := tx.MediaFile.Update().Where(personalMedia(id)).SetState(mediafile.StateDeleted).ClearPurgedAt().SetUpdatedAt(s.now()).Save(ctx); e != nil {
 		return e
 	}
+	// Seller videos are never proof or case evidence; staff uploads are not personal.
+	if _, e := tx.MediaVideo.Update().Where(personalVideos(id)).SetState(mediavideo.StateDeleted).ClearPurgedAt().SetUpdatedAt(s.now()).Save(ctx); e != nil {
+		return e
+	}
 	// Reviewed privacy erasure is the sole deliberate redaction path for these normally immutable personal fields.
 	// Financial agreements, receipts, transfer routes, case evidence and audit history are preserved by the accepted policy.
 	commands := []struct {
@@ -72,6 +77,10 @@ func (s *Store) erase(ctx context.Context, tx *ent.Tx, target *ent.User) error {
 		}
 	}
 	return nil
+}
+
+func personalVideos(id string) predicate.MediaVideo {
+	return mediavideo.And(mediavideo.UserIDEQ(id), mediavideo.PurposeEQ(mediavideo.PurposeSeller))
 }
 
 // personalMedia excludes immutable proof and explicit case evidence. Its retained

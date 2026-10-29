@@ -125,6 +125,8 @@ window.fetch = async (input, init) => {
   const path = url.pathname.slice("/api/v1".length);
   if (path.endsWith("/session")) return send(session);
   if (path === "/admin/catalog/games") return send({ games, next: "" });
+  // The staff navigation has read waiting seller discounts since DISCOUNT190.
+  if (path === "/admin/seller-discounts") return send({ pending_count: 0 });
   if (
     path === "/admin/wanted-accounts" &&
     (!init?.method || init.method === "GET")
@@ -135,7 +137,8 @@ window.fetch = async (input, init) => {
   const body = JSON.parse(
     typeof init?.body === "string" ? init.body : "{}",
   ) as Partial<Entry> & { direction?: string; game_id?: string };
-  if (conflictPending) {
+  // Only a save can meet the simulated concurrent edit; reads never do.
+  if (conflictPending && init?.method && init.method !== "GET") {
     conflictPending = false;
     const first = entries[0];
     if (first) {

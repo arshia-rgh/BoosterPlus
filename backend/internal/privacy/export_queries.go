@@ -17,6 +17,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/favorite"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/fulfillment"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediavideo"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
@@ -86,6 +87,8 @@ func exportRows(ctx context.Context, tx *ent.Tx, userID, section, after string) 
 		return exportBooking(ctx, tx, userID, after)
 	case "media":
 		return exportMediaFile(ctx, tx, userID, after)
+	case "videos":
+		return exportMediaVideo(ctx, tx, userID, after)
 	case "case_events":
 		return exportCaseEvent(ctx, tx, userID, after)
 	case "submission_events":
@@ -488,11 +491,34 @@ func exportBooking(ctx context.Context, tx *ent.Tx, userID, after string) ([]map
 	return out, nil
 }
 func exportMediaFile(ctx context.Context, tx *ent.Tx, userID, after string) ([]map[string]any, error) {
-	fields := []string{"id", "conversation_id", "intake_order_id", "state", "content_type", "size", "created_at", "updated_at", "purged_at"}
+	fields := []string{"id", "conversation_id", "intake_order_id", "submission_id", "slot", "state", "content_type", "size", "created_at", "updated_at", "purged_at"}
 	q := tx.MediaFile.Query().Order(ent.Asc(mediafile.FieldID)).Limit(101)
 	q.Where(mediafile.UserIDEQ(userID))
 	if after != "" {
 		q.Where(mediafile.IDGT(after))
+	}
+	rows, e := q.Select(fields...).All(ctx)
+	if e != nil {
+		return nil, e
+	}
+	out := []map[string]any{}
+	for _, v := range rows {
+		record, readErr := exportRecord(v, fields)
+		if readErr != nil {
+			return nil, readErr
+		}
+		out = append(out, record)
+	}
+	return out, nil
+}
+
+// exportMediaVideo lists the customer's own seller videos; staff uploads are not personal data.
+func exportMediaVideo(ctx context.Context, tx *ent.Tx, userID, after string) ([]map[string]any, error) {
+	fields := []string{"id", "submission_id", "current_slot", "state", "declared_type", "size", "duration_ms", "created_at", "updated_at", "purged_at"}
+	q := tx.MediaVideo.Query().Order(ent.Asc(mediavideo.FieldID)).Limit(101)
+	q.Where(mediavideo.UserIDEQ(userID), mediavideo.PurposeEQ(mediavideo.PurposeSeller))
+	if after != "" {
+		q.Where(mediavideo.IDGT(after))
 	}
 	rows, e := q.Select(fields...).All(ctx)
 	if e != nil {

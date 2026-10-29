@@ -156,3 +156,16 @@
   color: #f2d9a0;
   font-weight: 400;
 }
+
+/* MEDIA202 staff codec warning (champagne note, not an error). */
+.media-codec-warning {
+  margin: 0.5rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e7c78a80;
+  border-left-width: 3px;
+  border-radius: 0.5rem;
+  background: #10241b;
+  color: #ece0c8;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}

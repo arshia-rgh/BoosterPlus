@@ -78,7 +78,7 @@ func BindIntake(ctx context.Context, tx *ent.Tx, p *identity.Principal, row *ent
 		if err != nil {
 			return err
 		}
-		if file.IntakeKey == "" || file.ConversationID != "" || file.MessageID != nil || file.State != mediafile.StateReady || file.Visibility != mediafile.VisibilityPublic {
+		if file.SubmissionID != nil || file.IntakeKey == "" || file.ConversationID != "" || file.MessageID != nil || file.State != mediafile.StateReady || file.Visibility != mediafile.VisibilityPublic {
 			return ErrConflict
 		}
 		if file.IntakeOrderID != nil {

@@ -1,17 +1,188 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { post } from "../identity/api";
 import { z } from "../validation";
 import { ErrorNotice } from "../catalog/controls";
-import AccountGallery from "./gallery";
+import { videoGrant } from "../media/download";
+import AccountGallery, { type GalleryVideo } from "./gallery";
 import { AccountCard, ProductTerms } from "./account-presentation";
+import { hasListingMedia } from "./validation";
 import type { PublicListing } from "./model";
 
-/** Uses the same gallery/card presentation but only short-lived staff grants. */
+/** Private staff artwork rendition; never public until a release references it. */
+export function adminArtwork(
+  id: string,
+  variant: "wide" | "card" | "thumb" = "wide",
+) {
+  return `/api/v1/admin/artwork/${encodeURIComponent(id)}/${variant}`;
+}
+
+/**
+ * Uses the same gallery/card presentation as customers. Staff artwork (listing
+ * media and earlier PLAYORA uploads) loads through the admin artwork route;
+ * earlier seller gallery images use short-lived staff grants.
+ */
 export default function ListingPreview({
   listing,
+  artwork = false,
+  videoDurationMs = 0,
 }: {
   listing: PublicListing;
+  /** The earlier media_ids are PLAYORA artwork ids, not seller media. */
+  artwork?: boolean;
+  videoDurationMs?: number;
 }) {
+  if (hasListingMedia(listing.product))
+    return <MediaPreview listing={listing} durationMs={videoDurationMs} />;
+  if (artwork) return <ArtworkPreview listing={listing} />;
+  return <GrantPreview listing={listing} />;
+}
+
+function PreviewFrame({
+  listing,
+  cardImage,
+  gallery,
+  intro,
+  children,
+}: {
+  listing: PublicListing;
+  cardImage: string | undefined;
+  gallery: ReactNode;
+  intro: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section aria-label="Private staff listing preview">
+      <h3>Customer preview · private draft</h3>
+      <p>{intro}</p>
+      {children}
+      <div className="account-card-grid private-account-card-preview">
+        <AccountCard
+          listing={listing}
+          heading="h4"
+          preview
+          previewImage={cardImage}
+        />
+      </div>
+      <ProductTerms listing={listing} gallery={gallery} />
+    </section>
+  );
+}
+
+function MediaPreview({
+  listing,
+  durationMs,
+}: {
+  listing: PublicListing;
+  durationMs: number;
+}) {
+  const p = listing.product;
+  const thumbnail = p.thumbnail_id ?? "";
+  const videoID = p.video_id ?? "";
+  const images = [thumbnail, ...(p.picture_ids ?? [])]
+    .filter(Boolean)
+    .map((id) => adminArtwork(id));
+  const [grant, setGrant] = useState<{ id: string; url: string }>();
+  const [error, setError] = useState<unknown>(null);
+  const renew = useCallback(
+    () => videoGrant(videoID, "preview", "admin"),
+    [videoID],
+  );
+  useEffect(() => {
+    if (!videoID) return;
+    let active = true;
+    renew()
+      .then((url) => {
+        if (active) setGrant({ id: videoID, url });
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause);
+      });
+    return () => {
+      active = false;
+    };
+  }, [videoID, renew]);
+  const video: GalleryVideo | undefined =
+    grant?.id === videoID && videoID
+      ? { url: grant.url, duration_ms: durationMs, renew }
+      : undefined;
+  const shown: PublicListing = {
+    ...listing,
+    images,
+    thumbnail: !!thumbnail,
+    ...(videoID
+      ? {
+          video: {
+            url: video?.url ?? "",
+            duration_ms: durationMs,
+            width: 0,
+            height: 0,
+          },
+        }
+      : {}),
+  };
+  return (
+    <PreviewFrame
+      listing={shown}
+      cardImage={thumbnail ? adminArtwork(thumbnail, "card") : undefined}
+      intro="Check the thumbnail, picture order and video before publication. Loading this preview does not publish the listing."
+      gallery={
+        <AccountGallery
+          images={images}
+          title={p.title}
+          thumbnail={!!thumbnail}
+          video={video}
+        />
+      }
+    >
+      <ErrorNotice error={error} />
+      {videoID && !video && !error && (
+        <p role="status">Loading the private video preview…</p>
+      )}
+    </PreviewFrame>
+  );
+}
+
+function ordered(listing: PublicListing) {
+  const ids = listing.product.media_ids,
+    cover = listing.product.cover_media_id ?? "";
+  return cover && ids.includes(cover)
+    ? [cover, ...ids.filter((id) => id !== cover)]
+    : ids;
+}
+
+function ArtworkPreview({ listing }: { listing: PublicListing }) {
+  const ids = ordered(listing);
+  const cover = listing.product.cover_media_id ?? "";
+  const images = ids.map((id) => adminArtwork(id));
+  return (
+    <PreviewFrame
+      listing={{ ...listing, images }}
+      cardImage={cover ? adminArtwork(cover, "card") : undefined}
+      intro="Review the cover and gallery order before publication. Loading this preview does not publish the listing."
+      gallery={<AccountGallery images={images} title={listing.product.title} />}
+    >
+      {!!ids.length && !cover && <MissingCover />}
+    </PreviewFrame>
+  );
+}
+
+function MissingCover() {
+  return (
+    <p role="alert">
+      Choose an account title image before publication. The gallery below keeps
+      its selected order.
+    </p>
+  );
+}
+
+/** Earlier seller gallery images: private grants that expire after 45 seconds. */
+function GrantPreview({ listing }: { listing: PublicListing }) {
   const [images, setImages] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
@@ -20,10 +191,7 @@ export default function ListingPreview({
     restoreExpiredFocus = useRef(false);
   const ids = listing.product.media_ids,
     cover = listing.product.cover_media_id ?? "",
-    ordered =
-      cover && ids.includes(cover)
-        ? [cover, ...ids.filter((id) => id !== cover)]
-        : ids;
+    sorted = ordered(listing);
   useEffect(() => {
     if (!images.length) {
       if (
@@ -50,7 +218,7 @@ export default function ListingPreview({
     setError(null);
     try {
       const grants = await Promise.all(
-        ordered.map((id) =>
+        sorted.map((id) =>
           post(
             `/admin/media/${id}/grant`,
             {},
@@ -67,15 +235,24 @@ export default function ListingPreview({
       setBusy(false);
     }
   }
-  const coverURL = cover ? images[0] : undefined;
   return (
-    <section aria-label="Private staff listing preview">
-      <h3>Customer preview · private draft</h3>
-      <p>
-        Review the cover and gallery order before publication. Preview images
-        require staff access and expire after 45 seconds; loading them does not
-        publish this listing.
-      </p>
+    <PreviewFrame
+      listing={{ ...listing, images }}
+      cardImage={cover ? images[0] : undefined}
+      intro="Review the cover and gallery order before publication. Preview images require staff access and expire after 45 seconds; loading them does not publish this listing."
+      gallery={
+        <div ref={gallery}>
+          {ids.length && !images.length ? (
+            <p>
+              Load the private preview images above to check the selected
+              gallery.
+            </p>
+          ) : (
+            <AccountGallery images={images} title={listing.product.title} />
+          )}
+        </div>
+      }
+    >
       {!!ids.length && (
         <button
           ref={loadButton}
@@ -92,35 +269,7 @@ export default function ListingPreview({
         </button>
       )}
       <ErrorNotice error={error} />
-      {!!ids.length && !cover && (
-        <p role="alert">
-          Choose an account title image before publication. The gallery below
-          keeps its selected order.
-        </p>
-      )}
-      <div className="account-card-grid private-account-card-preview">
-        <AccountCard
-          listing={listing}
-          heading="h4"
-          preview
-          previewImage={coverURL}
-        />
-      </div>
-      <ProductTerms
-        listing={{ ...listing, images }}
-        gallery={
-          <div ref={gallery}>
-            {ids.length && !images.length ? (
-              <p>
-                Load the private preview images above to check the selected
-                gallery.
-              </p>
-            ) : (
-              <AccountGallery images={images} title={listing.product.title} />
-            )}
-          </div>
-        }
-      />
-    </section>
+      {!!ids.length && !cover && <MissingCover />}
+    </PreviewFrame>
   );
 }

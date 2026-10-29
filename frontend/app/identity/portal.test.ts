@@ -39,6 +39,33 @@ it("keeps a bounded game selection for seller intake without private query data"
     "/sell/new",
   );
 });
+it("resumes a sell draft and step, and the open editor, after sign-in", () => {
+  const draft = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  expect(
+    portalReturn(
+      `/sell/new?slug=mobile-legends&draft=${draft}&step=media&title=private`,
+      "customer",
+    ),
+  ).toBe(`/sell/new?slug=mobile-legends&draft=${draft}&step=media`);
+  expect(
+    portalReturn(
+      "/sell/new?slug=mobile-legends&draft=not-a-draft&step=media",
+      "customer",
+    ),
+  ).toBe("/sell/new?slug=mobile-legends");
+  expect(
+    portalReturn(
+      `/sell/new?slug=mobile-legends&draft=${draft}&step=other`,
+      "customer",
+    ),
+  ).toBe(`/sell/new?slug=mobile-legends&draft=${draft}`);
+  expect(
+    portalReturn(`/sell/${draft}?section=details&edit=1`, "customer"),
+  ).toBe(`/sell/${draft}?section=details&edit=1`);
+  expect(
+    portalReturn(`/sell/${draft}?section=overview&edit=1`, "customer"),
+  ).toBe(`/sell/${draft}?section=overview`);
+});
 it("rejects cross-portal routes, normalized traversal and secret query data", () => {
   for (const path of [
     "//evil.test",

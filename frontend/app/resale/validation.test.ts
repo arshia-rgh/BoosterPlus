@@ -103,3 +103,70 @@ it("validates listing bounds, duplicate labels and Unicode using server code-poi
     ]),
   );
 });
+
+const uuid = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+it("checks staff-built listing media like the server: thumbnail, four pictures, exclusivity", () => {
+  const paths = (value: Product, publish = false) =>
+    productIssues(value, publish).map((issue) => [issue.path, issue.message]);
+  // No media remains valid, as before.
+  expect(paths(product, true)).toEqual([]);
+  expect(paths({ ...product, picture_ids: [uuid(1)] })).toContainEqual([
+    "product.thumbnail_id",
+    "Add a thumbnail.",
+  ]);
+  expect(paths({ ...product, video_id: uuid(9) })).toContainEqual([
+    "product.thumbnail_id",
+    "Add a thumbnail.",
+  ]);
+  expect(
+    paths({
+      ...product,
+      thumbnail_id: uuid(1),
+      picture_ids: [2, 3, 4, 5, 6].map(uuid),
+    }),
+  ).toContainEqual(["product.picture_ids", "Keep up to 4 pictures."]);
+  expect(
+    paths({ ...product, thumbnail_id: uuid(1), picture_ids: [uuid(1)] }),
+  ).toContainEqual([
+    "product.picture_ids",
+    "Choose valid pictures that differ from each other and the thumbnail.",
+  ]);
+  expect(
+    paths({
+      ...product,
+      thumbnail_id: uuid(1),
+      media_ids: [uuid(7)],
+      cover_media_id: uuid(7),
+    }),
+  ).toContainEqual([
+    "product.media_ids",
+    "Remove the earlier gallery before adding listing media.",
+  ]);
+  expect(
+    paths(
+      {
+        ...product,
+        thumbnail_id: uuid(1),
+        picture_ids: [2, 3, 4, 5].map(uuid),
+        video_id: uuid(9),
+      },
+      true,
+    ),
+  ).toEqual([]);
+});
+
+it("blocks publishing an earlier gallery with more than four pictures", () => {
+  const earlier = { ...product, media_ids: [1, 2, 3, 4, 5].map(uuid) };
+  earlier.cover_media_id = uuid(1);
+  expect(productIssues(earlier)).toEqual([]);
+  expect(productIssues(earlier, true)).toEqual([
+    { path: "product.media_ids", message: "Keep up to 4 pictures." },
+  ]);
+  expect(
+    productIssues(
+      { ...earlier, media_ids: earlier.media_ids.slice(0, 4) },
+      true,
+    ),
+  ).toEqual([]);
+});
