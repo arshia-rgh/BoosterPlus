@@ -37,7 +37,7 @@ describe("prelaunch catalog", () => {
       screen.getByRole("button", { name: "Explore Crypto payment" }),
     ).toHaveAttribute("type", "button");
     expect(homeMeta()[0]).toEqual({
-      title: "PLAYORA — Game boosting & accounts",
+      title: "PLAYORA Games | Game Top-Ups, Boosting & Accounts",
     });
   });
   it("shows an unavailable catalog without invented prices", () => {
@@ -75,7 +75,7 @@ it("loads published homepage content through the server boundary", async () => {
           version: 0,
           release_id: "",
           label: "",
-          data: {},
+          loaderData: {},
           updated_at: "2026-01-01T00:00:00Z",
         }),
       ),
@@ -87,7 +87,7 @@ it("loads published homepage content through the server boundary", async () => {
 it("renders homepage share metadata only with configured public origin", async () => {
   vi.stubEnv("PUBLIC_SITE_ORIGIN", "https://playora.example");
   try {
-    expect(homeMeta({ data: await homeLoader() })).toContainEqual({
+    expect(homeMeta({ loaderData: await homeLoader() })).toContainEqual({
       property: "og:url",
       content: "https://playora.example/",
     });

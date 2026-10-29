@@ -5,9 +5,9 @@ export function headers() {
   return { "Cache-Control": "no-store" };
 }
 export function meta({
-  data,
+  loaderData: data,
 }: {
-  data: Awaited<ReturnType<typeof loadNews>> | undefined;
+  loaderData: Awaited<ReturnType<typeof loadNews>> | undefined;
 }) {
   return [
     { title: "News & guides — PLAYORA" },

@@ -2530,4 +2530,4 @@ SHOP201 follow-up: the first enabled refresh exposed the unrelated-catalog size 
 
 ## SEO204 — 30 October 2026
 
-Implementing search favicon exports from the existing logo, homepage metadata, trusted brand identity and public sitemap. Independent senior reviews and server-only focused qualification in progress; no deployment or local application tests. See [tracking](search-appearance-2026-10-30.md).
+Search favicon exports from the existing logo, clearer homepage metadata, trusted brand identity and public sitemap are implemented. Corrected the existing Router8 metadata binding that omitted canonical URLs and incorrectly selected unavailable/noindex metadata on public game/news reads. Senior rendered design and final engineering PASS; final focused server run passed32 component cases,13 server cases and all3 built SEO HTTP/browser groups. Initial type/lint/runtime failures remain recorded. Normal focused hook, exact signed release and preflight preparation follow; no deployment or local application tests. See [tracking](search-appearance-2026-10-30.md).

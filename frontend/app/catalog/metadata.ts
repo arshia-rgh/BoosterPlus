@@ -1,7 +1,7 @@
 import type { Release } from "./model";
 export function gameMetadata({
-  data,
-}: { data?: Release & { public_origin: string | null } } = {}) {
+  loaderData: data,
+}: { loaderData?: Release & { public_origin: string | null } } = {}) {
   if (!data)
     return [
       { title: "Game services — PLAYORA" },

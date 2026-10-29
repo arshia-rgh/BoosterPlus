@@ -2,7 +2,7 @@ import { publicAPIHeaders } from "../portal/routing.server";
 import { redirect } from "react-router";
 import { z } from "../validation";
 import { articlePath, publicPageSchema, publicSchema } from "./model";
-import { publicOrigin } from "../brand/share";
+import { configuredPublicOrigin } from "../brand/origin.server";
 export async function readNews<T>(
   path: string,
   schema: z.ZodType<T>,
@@ -60,7 +60,7 @@ export async function loadNews({
       publicPageSchema,
     ),
     slug,
-    origin: publicOrigin(process.env.PUBLIC_SITE_ORIGIN),
+    origin: configuredPublicOrigin(),
   };
 }
 export async function loadArticle({
@@ -107,6 +107,6 @@ export async function loadArticle({
     article: value,
     related,
     relatedUnavailable,
-    origin: publicOrigin(process.env.PUBLIC_SITE_ORIGIN),
+    origin: configuredPublicOrigin(),
   };
 }

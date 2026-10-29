@@ -6,9 +6,9 @@ export function headers() {
   return { "Cache-Control": "no-store" };
 }
 export function meta({
-  data,
+  loaderData: data,
 }: {
-  data: Awaited<ReturnType<typeof loadArticle>> | undefined;
+  loaderData: Awaited<ReturnType<typeof loadArticle>> | undefined;
 }) {
   if (!data)
     return [

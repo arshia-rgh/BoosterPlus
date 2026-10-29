@@ -115,8 +115,16 @@ app.use((req, res, next) => {
   });
   // Discovery pages may be indexed. Every workspace, identity/API endpoint and
   // unknown path is excluded; this is crawl guidance, never authorization.
+  const publicBrandAsset = new Set([
+    "/favicon.ico",
+    "/brand/playora-icon-96.png",
+    "/brand/playora-logo-512.png",
+    "/brand/playora-symbol.svg",
+    "/brand/playora-share.jpg",
+  ]).has(req.path);
   const publicPath =
-    /^\/(?:$|games(?:\/|$)|accounts(?:\/|$)|terms$|policies\/|how-it-works$|sitemap\.xml$|robots\.txt$)/.test(
+    publicBrandAsset ||
+    /^\/(?:$|games(?:\/|$)|accounts(?:\/|$)|terms$|policies\/|how-it-works$|sitemap\.xml$|sitemap-pages\.xml$|robots\.txt$)/.test(
       req.path,
     );
   if (!publicPath || req.path.startsWith("/availability/unsubscribe"))

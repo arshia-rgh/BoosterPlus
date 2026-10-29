@@ -6,6 +6,7 @@ afterEach(() => {
 });
 it("does not guess a public hostname and emits only released canonical URLs without caching", async () => {
   vi.stubEnv("PUBLIC_SITE_ORIGIN", "");
+  vi.stubEnv("PUBLIC_ORIGIN", "");
   expect((await loader({ params: { slug: "fixture-game" } })).status).toBe(503);
   vi.stubEnv("PUBLIC_SITE_ORIGIN", "https://playora.example");
   vi.stubGlobal(

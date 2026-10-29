@@ -6,6 +6,9 @@ import {
 } from "@react-router/dev/routes";
 export default [
   index("routes/home.tsx"),
+  route("sitemap.xml", "routes/sitemap.ts"),
+  route("sitemap-pages.xml", "routes/sitemap-pages.ts"),
+  route("robots.txt", "routes/robots.ts"),
   route("games/:slug/news/sitemap.xml", "routes/news-sitemap.ts"),
   layout("routes/browse.tsx", [
     route("accounts", "routes/accounts.tsx"),

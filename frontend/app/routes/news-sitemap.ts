@@ -1,4 +1,4 @@
-import { publicOrigin } from "../brand/share";
+import { configuredPublicOrigin } from "../brand/origin.server";
 import { readNews } from "../news/loaders.server";
 import { z } from "../validation";
 import { articlePath } from "../news/model";
@@ -24,7 +24,7 @@ export async function loader({
 }: {
   params: Record<string, string | undefined>;
 }) {
-  const origin = publicOrigin(process.env.PUBLIC_SITE_ORIGIN),
+  const origin = configuredPublicOrigin(),
     slug = params.slug;
   if (!origin)
     return new Response("Public site origin is not configured", {

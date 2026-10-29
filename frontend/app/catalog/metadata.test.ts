@@ -14,13 +14,13 @@ it("uses only configured canonical origin and published game metadata", () => {
     }),
     public_origin: "https://example.test",
   };
-  expect(gameMetadata({ data })).toContainEqual({
+  expect(gameMetadata({ loaderData: data })).toContainEqual({
     tagName: "link",
     rel: "canonical",
     href: "https://example.test/games/game",
   });
   expect(
-    gameMetadata({ data: { ...data, public_origin: null } }).some(
+    gameMetadata({ loaderData: { ...data, public_origin: null } }).some(
       (v) => "rel" in v,
     ),
   ).toBe(false);

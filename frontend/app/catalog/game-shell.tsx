@@ -224,6 +224,7 @@ export function GameContentError() {
       className="game-content-error"
       aria-labelledby="game-content-error-title"
     >
+      <meta name="robots" content="noindex,nofollow" />
       <h2 id="game-content-error-title">
         {missing ? "This option is unavailable" : "This section could not load"}
       </h2>
@@ -263,6 +264,7 @@ export function GameUnavailable() {
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
     <main id="main" className="page catalog-page">
+      <meta name="robots" content="noindex,nofollow" />
       <title>
         {missing
           ? "Game unavailable | PLAYORA"

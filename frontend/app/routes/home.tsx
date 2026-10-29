@@ -1,18 +1,21 @@
-import { publicOrigin, shareMetadata } from "../brand/share";
+import { homeTitle, homeDescription, shareMetadata } from "../brand/share";
+import { configuredPublicOrigin } from "../brand/origin.server";
 import { loadHome } from "../site/loaders.server";
 import { loadCatalog } from "../catalog/loaders.server";
 import { HomePage } from "../home/page";
 
 export function meta({
-  data,
-}: { data?: Awaited<ReturnType<typeof loader>> } = {}) {
+  loaderData: data,
+}: { loaderData?: Awaited<ReturnType<typeof loader>> } = {}) {
   return [
-    { title: "PLAYORA — Game boosting & accounts" },
+    { title: homeTitle },
     ...shareMetadata(data?.shareOrigin ?? null),
+    ...(data?.shareOrigin
+      ? [{ tagName: "link", rel: "canonical", href: data.shareOrigin + "/" }]
+      : []),
     {
       name: "description",
-      content:
-        "Explore PLAYORA game services, custom boosting, fixed packages and reviewed accounts. Choose your game and discover what is available.",
+      content: homeDescription,
     },
   ];
 }
@@ -24,7 +27,7 @@ export async function loader() {
   return {
     ...content,
     catalog,
-    shareOrigin: publicOrigin(process.env.PUBLIC_SITE_ORIGIN),
+    shareOrigin: configuredPublicOrigin(),
   };
 }
 export default HomePage;

@@ -20,6 +20,7 @@ export function NewsError() {
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
     <section className="news-index">
+      <meta name="robots" content="noindex,nofollow" />
       <h2>
         {missing ? "This article is unavailable" : "News could not be loaded"}
       </h2>

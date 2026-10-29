@@ -20,6 +20,8 @@ afterEach(() => {
 });
 it("keeps the reader available when related discovery fails and never uses request origin for API fetch", async () => {
   vi.stubEnv("API_ORIGIN", "http://127.0.0.1:8080");
+  vi.stubEnv("PUBLIC_SITE_ORIGIN", "");
+  vi.stubEnv("PUBLIC_ORIGIN", "https://playora.example");
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce(Response.json(value))
@@ -33,6 +35,7 @@ it("keeps the reader available when related discovery fails and never uses reque
   });
   expect(data.article.definition.title).toBe("Published title");
   expect(data.relatedUnavailable).toBe(true);
+  expect(data.origin).toBe("https://playora.example");
   expect(String(fetcher.mock.calls[0]?.[0])).toBe(
     "http://127.0.0.1:8080/api/v1/games/fixture-game/news/published-title",
   );

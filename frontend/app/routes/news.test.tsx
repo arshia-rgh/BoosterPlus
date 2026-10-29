@@ -46,11 +46,11 @@ it("mounts separate protected editorial routes and public game-local readers", (
   expect(articleHeaders()["Cache-Control"]).toBe("no-store");
 });
 it("provides canonical published metadata only from the configured origin and excludes unavailable articles", () => {
-  expect(articleMeta({ data: undefined })).toContainEqual({
+  expect(articleMeta({ loaderData: undefined })).toContainEqual({
     name: "robots",
     content: "noindex",
   });
-  expect(indexMeta({ data: undefined })).toContainEqual({
+  expect(indexMeta({ loaderData: undefined })).toContainEqual({
     name: "robots",
     content: "noindex",
   });
@@ -73,13 +73,13 @@ it("provides canonical published metadata only from the configured origin and ex
     relatedUnavailable: false,
     origin: "https://playora.example",
   };
-  const meta = articleMeta({ data });
-  expect(articleMeta({ data: { ...data, origin: null } })).not.toContainEqual(
-    expect.objectContaining({ rel: "canonical" }),
-  );
+  const meta = articleMeta({ loaderData: data });
+  expect(
+    articleMeta({ loaderData: { ...data, origin: null } }),
+  ).not.toContainEqual(expect.objectContaining({ rel: "canonical" }));
   expect(
     articleMeta({
-      data: {
+      loaderData: {
         ...data,
         article: {
           ...data.article,
@@ -96,7 +96,7 @@ it("provides canonical published metadata only from the configured origin and ex
   });
   expect(
     indexMeta({
-      data: {
+      loaderData: {
         page: { items: [], next: "" },
         slug: "fixture-game",
         origin: "https://playora.example",
@@ -109,7 +109,7 @@ it("provides canonical published metadata only from the configured origin and ex
   });
   expect(
     indexMeta({
-      data: {
+      loaderData: {
         page: { items: [], next: "" },
         slug: "fixture-game",
         origin: null,

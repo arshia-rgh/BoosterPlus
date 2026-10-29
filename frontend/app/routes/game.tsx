@@ -1,4 +1,4 @@
-import { publicOrigin } from "../brand/share";
+import { configuredPublicOrigin } from "../brand/origin.server";
 export { gameMetadata as meta } from "../catalog/metadata";
 import { loadGame } from "../catalog/loaders.server";
 import { GamePage } from "../catalog/public";
@@ -9,7 +9,7 @@ export async function loader({
 }) {
   return {
     ...(await loadGame(params.slug)),
-    public_origin: publicOrigin(process.env.PUBLIC_SITE_ORIGIN),
+    public_origin: configuredPublicOrigin(),
   };
 }
 export default GamePage;

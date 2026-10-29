@@ -1,3 +1,4 @@
+import { BrandIdentity } from "./brand/identity";
 import { ActionVerificationDialog } from "./identity/action-verification-dialog";
 import CustomerActivity from "./account/activity";
 import ErrorPage from "./ui/error-page";
@@ -31,6 +32,9 @@ export function shouldRevalidate() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
+  const home = useRouteLoaderData<{ shareOrigin: string | null }>(
+    "routes/home",
+  );
   const workspace = useMatches().some(
     (match) => match.id === "routes/workspace",
   );
@@ -41,9 +45,17 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link
           rel="icon"
-          type="image/svg+xml"
-          href="/brand/playora-symbol.svg"
+          type="image/png"
+          sizes="96x96"
+          href="/brand/playora-icon-96.png"
         />
+        <link
+          rel="icon"
+          type="image/x-icon"
+          sizes="16x16 32x32 48x48"
+          href="/favicon.ico"
+        />
+        <BrandIdentity origin={home?.shareOrigin ?? null} nonce={data?.nonce} />
         <Meta />
         {workspace && <meta name="robots" content="noindex,nofollow" />}
         <Links />
