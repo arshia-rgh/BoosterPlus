@@ -1,6 +1,6 @@
 # MEDIA202 — account and news videos, stepped sell modal, listing media and lightbox
 
-Status: implemented and qualified with server-only focused checks; both senior reviews PASS (29 October 2026). Not yet released; signed release, preflight and a fresh exact recovery decision remain.
+Status: **delivered** — signed `55218188f81af56a5407bd82210c9af13ddd6386` deployed and verified at schema 56 on 29 October 2026.
 
 ## Owner request — 29 October 2026
 
@@ -65,3 +65,11 @@ Server-only focused runs on isolated checkouts under `/srv/playora-qualification
 ## Known operational limitation (pre-existing)
 
 Forward-only migration `Down` files (52–56) fail in TiDB with a 1064 parse error before any DDL; the schema is untouched, but the migration runner leaves the journal row `running`, so `database.Ready` then refuses startup until the row is reset manually. This already applies to production at schema 55. **Never run `db migrate down` on production.** A separate scoped fix should refuse forward-only versions before writing the journal and stop the ownership test from stepping down across them.
+
+## Delivery — 29 October 2026
+
+- The normal focused hook first ran as `release1` and failed only on `TestPackagedMigrations` (packaged migration count still 55); the test-only correction to 56 was qualified by `release2`, which passed (258 frontend files / 1,389 component cases plus backend security/race/build and repository checks). Commit `5521818` was adopted unchanged and pushed.
+- Exact CI `40919197582`, signed image workflow `40921571426` (five images, scans), local signature verification and preflight passed. The first passed preflight expired before approval; it is archived as `preflight-attempt1` and the inspection was refreshed and passed again.
+- The owner explicitly approved deploying this exact release with its recovery risk; the verbatim reply is kept in the private authorization receipt. Activation applied migration 56 once under the release lock, verified schema 56, dependencies and readiness, and reported eight healthy services with public listings preserved. Twenty-one live GET/HEAD-only browser cases passed.
+- Manifest `/srv/playora/releases/5521818/deployment.env`; receipts `.cache/media202/` and `/srv/playora-qualification/media202/`. Previous signed `29691cb` is retained but must not be restarted against schema 56; recovery is a forward fix.
+- Owner follow-up: try uploading and playing a video on Safari/iPhone (no WebKit evidence exists).
