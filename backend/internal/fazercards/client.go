@@ -32,6 +32,7 @@ const maxResponse = 8 << 20
 
 // Config contains private API credentials, never a dashboard password.
 type Config struct {
+	Now func() time.Time `json:"-"`
 	// LivePurchases is a process capability, not saved owner authorization.
 	LivePurchases bool   `json:"-"`
 	APIKey        string `json:"-"`
@@ -48,6 +49,7 @@ type Client struct {
 	webhookSecret string
 	origin        string
 	http          *http.Client
+	now           func() time.Time
 }
 
 // New creates a bounded, nonredirecting production reader. The trial is live.
@@ -68,7 +70,10 @@ func New(cfg Config) (*Client, error) {
 	if !validWebhookSecret(cfg.WebhookSecret) || cfg.WebhookSecret != "" && cfg.WebhookSecret == cfg.APIKey {
 		return nil, ErrInvalid
 	}
-	return &Client{key: cfg.APIKey, accountPin: cfg.ExpectedAccountPin, webhookSecret: cfg.WebhookSecret, origin: "https://api.fzr.cards", http: &http.Client{
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	return &Client{now: cfg.Now, key: cfg.APIKey, accountPin: cfg.ExpectedAccountPin, webhookSecret: cfg.WebhookSecret, origin: "https://api.fzr.cards", http: &http.Client{
 		Timeout:       30 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil

@@ -25,6 +25,9 @@ func (SupplierNativeAttempt) Fields() []ent.Field {
 		field.String("provider_id").MaxLen(80).Optional().Nillable(),
 		field.String("public_id").MaxLen(80).Optional().Nillable(),
 		field.JSON("scan", &fazercards.OrderScanCursor{}).Optional().Sensitive(),
+		field.Bool("replay_allowed").Default(false),
+		field.Int("replay_count").Default(0).NonNegative(),
+		field.Time("last_replay_at").Optional().Nillable(),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now),
 	}

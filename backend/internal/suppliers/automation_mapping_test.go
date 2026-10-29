@@ -187,3 +187,17 @@ func TestAutomaticMLBBCountryPolicyRequiresCompleteMeaning(t *testing.T) {
 		}
 	}
 }
+
+func TestAutomaticFazerVoucherExclusionsDoNotApplyToDirectTopups(t *testing.T) {
+	note := "Region: Global\nMobile Legends: Bang Bang diamond vouchers (codes).\nNot a direct top-up — redeem the code in the in-game shop."
+	p := Product{Source: &SourceEvidence{Family: "gift_card", CategoryID: "mobile_legends_voucher_global"}, Description: note}
+	conditions, err := automaticFazerConditions(p, Offer{Instruction: note}, "GLOBAL", "56 Diamonds")
+	if err != nil || !slices.Equal(conditions, []string{"excluded-countries:BR,ID,MY,PH,RU,SG", "redemption:mlbb-official-redeem"}) {
+		t.Fatal("confirmed voucher restrictions lost", err)
+	}
+	direct := automaticFazerFixture()
+	conditions, err = automaticFazerConditions(direct, direct.Offers[0], "ID", "86 Diamonds")
+	if err != nil || len(conditions) != 0 {
+		t.Fatal("voucher restrictions applied to direct topup", err)
+	}
+}

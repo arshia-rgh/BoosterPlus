@@ -234,7 +234,10 @@ func automaticFazerConditions(product Product, offer Offer, region, title string
 		if note != "Region: Global\nMobile Legends: Bang Bang diamond vouchers (codes).\nNot a direct top-up — redeem the code in the in-game shop." {
 			return nil, ErrEvidence
 		}
-		return []string{"redemption:mlbb-in-game-shop"}, nil
+		// Supplier support corrected this category's catalog note after the
+		// controlled Brazil voucher was rejected (30 October 2026). These are
+		// account-registration exclusions, not direct top-up restrictions.
+		return []string{"excluded-countries:BR,ID,MY,PH,RU,SG", "redemption:mlbb-official-redeem"}, nil
 	}
 	if region == "GLOBAL" {
 		if note != automaticFazerGlobalNote {

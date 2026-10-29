@@ -67,52 +67,32 @@ func TestSupplierFazerDispatchAndGETCompletionPreservePaidPrice(t *testing.T) {
 	}
 }
 
-func TestSupplierFazerLostPOSTUsesPacedHistoryAndNeverResends(t *testing.T) {
+func TestSupplierFazerLostPOSTUsesBoundedSameKeyRecovery(t *testing.T) {
 	f, native := nativeFazerSetup(t)
+	native.nativeWire = true
 	purchase := selectedNative(t, f)
 	ctx, client := t.Context(), f.base.auth.client
-	native.loseResponse, native.noOrder = true, true
+	native.loseResponse = true
 	if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {
 		t.Fatal(err)
 	}
+	native.loseResponse = false
 	nativeAdvance(f)
-	if err := f.worker.Reconcile(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
-	}
-	if native.lists != 1 {
-		t.Fatal("history not queried")
-	}
-	if err := f.worker.Reconcile(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
-	}
-	if native.lists != 1 {
-		t.Fatal("merchant read pacing bypassed")
-	}
-	// Seven-day provider retention cannot reset our permanent claim.
-	f.base.auth.clock.Add(8 * 24 * 3600)
 	if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
-	}
-	if native.posts != 1 {
-		t.Fatal("absence or idempotency expiry replayed POST")
-	}
-	native.noOrder = false
-	nativeAdvance(f)
-	if err := f.worker.Reconcile(ctx, purchase.ID); err != nil {
 		t.Fatal(err)
 	}
 	entry, err := client.SupplierNativeAttempt.Get(ctx, purchase.AttemptID)
-	if err != nil || entry.PublicID == nil {
-		t.Fatal("found history not retained", err)
+	if err != nil || entry.PublicID == nil || entry.ReplayCount != 1 || entry.ReplayAllowed || native.posts != 2 || native.charges != 1 || native.lists != 0 {
+		t.Fatal("same-key recovery did not preserve one charge", err)
 	}
 	native.status = "completed"
 	nativeAdvance(f)
-	if err = f.worker.Reconcile(ctx, purchase.ID); err != nil {
+	if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
 		t.Fatal(err)
 	}
 	row, err := client.SupplierPurchase.Get(ctx, purchase.ID)
-	if err != nil || row.State != "completed" || native.posts != 1 || native.details != 1 {
-		t.Fatal("full GET reconciliation failed", err)
+	if err != nil || row.State != "completed" || native.posts != 2 || native.details != 1 || native.charges != 1 || f.provider.calls.Load() != 0 {
+		t.Fatal("recovered order failed exact GET", err)
 	}
 }
 
@@ -128,23 +108,19 @@ func TestSupplierFazerHTTPFailureAndTerminalFailureNeverSwitchSupplier(t *testin
 	if err != nil || row.State != "unresolved" || row.ProviderID != nil {
 		t.Fatal("HTTP status became safe retry", err)
 	}
-	native.status, native.fail = "failed", "Private supplier account/region mismatch"
 	nativeAdvance(f)
-	if err = f.worker.Reconcile(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
-	}
-	nativeAdvance(f)
-	if err = f.worker.Reconcile(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
+	if err = f.worker.Reconcile(ctx, purchase.ID); !errors.Is(err, supply.ErrConflict) {
+		t.Fatal("HTTP rejection lost review hold", err)
 	}
 	row, err = client.SupplierPurchase.Get(ctx, purchase.ID)
-	if err != nil || row.State != "failed" || row.Issue != "" || native.posts != 1 || f.provider.calls.Load() != 0 {
-		t.Fatal("terminal failure retried/fell back", err)
+	if err != nil || row.Issue != "recovery_review" || native.posts != 1 || native.lists != 0 || native.details != 0 || f.provider.calls.Load() != 0 {
+		t.Fatal("HTTP rejection purchased or fabricated identity", err)
 	}
 	entry, err := client.SupplierAttempt.Get(ctx, purchase.AttemptID)
-	if err != nil || entry.Disposition != "terminal" || entry.ErrorSecretID == "" || entry.ObservationSecretID != entry.ErrorSecretID {
-		t.Fatal("private diagnostic history lost", err)
+	if err != nil || entry.Disposition != "unknown" || entry.ErrorSecretID == "" {
+		t.Fatal("private diagnostics lost", err)
 	}
+
 	staff, err := f.worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, 0)
 	if err != nil || staff.CanRetry {
 		t.Fatal("uncertified native retry enabled", err)

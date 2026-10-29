@@ -81,6 +81,61 @@ func (_u *SupplierNativeAttemptUpdate) ClearScan() *SupplierNativeAttemptUpdate 
 	return _u
 }
 
+// SetReplayAllowed sets the "replay_allowed" field.
+func (_u *SupplierNativeAttemptUpdate) SetReplayAllowed(v bool) *SupplierNativeAttemptUpdate {
+	_u.mutation.SetReplayAllowed(v)
+	return _u
+}
+
+// SetNillableReplayAllowed sets the "replay_allowed" field if the given value is not nil.
+func (_u *SupplierNativeAttemptUpdate) SetNillableReplayAllowed(v *bool) *SupplierNativeAttemptUpdate {
+	if v != nil {
+		_u.SetReplayAllowed(*v)
+	}
+	return _u
+}
+
+// SetReplayCount sets the "replay_count" field.
+func (_u *SupplierNativeAttemptUpdate) SetReplayCount(v int) *SupplierNativeAttemptUpdate {
+	_u.mutation.ResetReplayCount()
+	_u.mutation.SetReplayCount(v)
+	return _u
+}
+
+// SetNillableReplayCount sets the "replay_count" field if the given value is not nil.
+func (_u *SupplierNativeAttemptUpdate) SetNillableReplayCount(v *int) *SupplierNativeAttemptUpdate {
+	if v != nil {
+		_u.SetReplayCount(*v)
+	}
+	return _u
+}
+
+// AddReplayCount adds value to the "replay_count" field.
+func (_u *SupplierNativeAttemptUpdate) AddReplayCount(v int) *SupplierNativeAttemptUpdate {
+	_u.mutation.AddReplayCount(v)
+	return _u
+}
+
+// SetLastReplayAt sets the "last_replay_at" field.
+func (_u *SupplierNativeAttemptUpdate) SetLastReplayAt(v time.Time) *SupplierNativeAttemptUpdate {
+	_u.mutation.SetLastReplayAt(v)
+	return _u
+}
+
+// SetNillableLastReplayAt sets the "last_replay_at" field if the given value is not nil.
+func (_u *SupplierNativeAttemptUpdate) SetNillableLastReplayAt(v *time.Time) *SupplierNativeAttemptUpdate {
+	if v != nil {
+		_u.SetLastReplayAt(*v)
+	}
+	return _u
+}
+
+// ClearLastReplayAt clears the value of the "last_replay_at" field.
+func (_u *SupplierNativeAttemptUpdate) ClearLastReplayAt() *SupplierNativeAttemptUpdate {
+	_u.mutation.ClearLastReplayAt()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *SupplierNativeAttemptUpdate) SetUpdatedAt(v time.Time) *SupplierNativeAttemptUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -139,6 +194,11 @@ func (_u *SupplierNativeAttemptUpdate) check() error {
 			return &ValidationError{Name: "public_id", err: fmt.Errorf(`ent: validator failed for field "SupplierNativeAttempt.public_id": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ReplayCount(); ok {
+		if err := suppliernativeattempt.ReplayCountValidator(v); err != nil {
+			return &ValidationError{Name: "replay_count", err: fmt.Errorf(`ent: validator failed for field "SupplierNativeAttempt.replay_count": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -171,6 +231,21 @@ func (_u *SupplierNativeAttemptUpdate) sqlSave(ctx context.Context) (_node int, 
 	}
 	if _u.mutation.ScanCleared() {
 		_spec.ClearField(suppliernativeattempt.FieldScan, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ReplayAllowed(); ok {
+		_spec.SetField(suppliernativeattempt.FieldReplayAllowed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ReplayCount(); ok {
+		_spec.SetField(suppliernativeattempt.FieldReplayCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReplayCount(); ok {
+		_spec.AddField(suppliernativeattempt.FieldReplayCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LastReplayAt(); ok {
+		_spec.SetField(suppliernativeattempt.FieldLastReplayAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastReplayAtCleared() {
+		_spec.ClearField(suppliernativeattempt.FieldLastReplayAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(suppliernativeattempt.FieldUpdatedAt, field.TypeTime, value)
@@ -247,6 +322,61 @@ func (_u *SupplierNativeAttemptUpdateOne) ClearScan() *SupplierNativeAttemptUpda
 	return _u
 }
 
+// SetReplayAllowed sets the "replay_allowed" field.
+func (_u *SupplierNativeAttemptUpdateOne) SetReplayAllowed(v bool) *SupplierNativeAttemptUpdateOne {
+	_u.mutation.SetReplayAllowed(v)
+	return _u
+}
+
+// SetNillableReplayAllowed sets the "replay_allowed" field if the given value is not nil.
+func (_u *SupplierNativeAttemptUpdateOne) SetNillableReplayAllowed(v *bool) *SupplierNativeAttemptUpdateOne {
+	if v != nil {
+		_u.SetReplayAllowed(*v)
+	}
+	return _u
+}
+
+// SetReplayCount sets the "replay_count" field.
+func (_u *SupplierNativeAttemptUpdateOne) SetReplayCount(v int) *SupplierNativeAttemptUpdateOne {
+	_u.mutation.ResetReplayCount()
+	_u.mutation.SetReplayCount(v)
+	return _u
+}
+
+// SetNillableReplayCount sets the "replay_count" field if the given value is not nil.
+func (_u *SupplierNativeAttemptUpdateOne) SetNillableReplayCount(v *int) *SupplierNativeAttemptUpdateOne {
+	if v != nil {
+		_u.SetReplayCount(*v)
+	}
+	return _u
+}
+
+// AddReplayCount adds value to the "replay_count" field.
+func (_u *SupplierNativeAttemptUpdateOne) AddReplayCount(v int) *SupplierNativeAttemptUpdateOne {
+	_u.mutation.AddReplayCount(v)
+	return _u
+}
+
+// SetLastReplayAt sets the "last_replay_at" field.
+func (_u *SupplierNativeAttemptUpdateOne) SetLastReplayAt(v time.Time) *SupplierNativeAttemptUpdateOne {
+	_u.mutation.SetLastReplayAt(v)
+	return _u
+}
+
+// SetNillableLastReplayAt sets the "last_replay_at" field if the given value is not nil.
+func (_u *SupplierNativeAttemptUpdateOne) SetNillableLastReplayAt(v *time.Time) *SupplierNativeAttemptUpdateOne {
+	if v != nil {
+		_u.SetLastReplayAt(*v)
+	}
+	return _u
+}
+
+// ClearLastReplayAt clears the value of the "last_replay_at" field.
+func (_u *SupplierNativeAttemptUpdateOne) ClearLastReplayAt() *SupplierNativeAttemptUpdateOne {
+	_u.mutation.ClearLastReplayAt()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *SupplierNativeAttemptUpdateOne) SetUpdatedAt(v time.Time) *SupplierNativeAttemptUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
@@ -318,6 +448,11 @@ func (_u *SupplierNativeAttemptUpdateOne) check() error {
 			return &ValidationError{Name: "public_id", err: fmt.Errorf(`ent: validator failed for field "SupplierNativeAttempt.public_id": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ReplayCount(); ok {
+		if err := suppliernativeattempt.ReplayCountValidator(v); err != nil {
+			return &ValidationError{Name: "replay_count", err: fmt.Errorf(`ent: validator failed for field "SupplierNativeAttempt.replay_count": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -367,6 +502,21 @@ func (_u *SupplierNativeAttemptUpdateOne) sqlSave(ctx context.Context) (_node *S
 	}
 	if _u.mutation.ScanCleared() {
 		_spec.ClearField(suppliernativeattempt.FieldScan, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ReplayAllowed(); ok {
+		_spec.SetField(suppliernativeattempt.FieldReplayAllowed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ReplayCount(); ok {
+		_spec.SetField(suppliernativeattempt.FieldReplayCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReplayCount(); ok {
+		_spec.AddField(suppliernativeattempt.FieldReplayCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LastReplayAt(); ok {
+		_spec.SetField(suppliernativeattempt.FieldLastReplayAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastReplayAtCleared() {
+		_spec.ClearField(suppliernativeattempt.FieldLastReplayAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(suppliernativeattempt.FieldUpdatedAt, field.TypeTime, value)

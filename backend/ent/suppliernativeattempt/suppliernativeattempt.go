@@ -27,6 +27,12 @@ const (
 	FieldPublicID = "public_id"
 	// FieldScan holds the string denoting the scan field in the database.
 	FieldScan = "scan"
+	// FieldReplayAllowed holds the string denoting the replay_allowed field in the database.
+	FieldReplayAllowed = "replay_allowed"
+	// FieldReplayCount holds the string denoting the replay_count field in the database.
+	FieldReplayCount = "replay_count"
+	// FieldLastReplayAt holds the string denoting the last_replay_at field in the database.
+	FieldLastReplayAt = "last_replay_at"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -45,6 +51,9 @@ var Columns = []string{
 	FieldProviderID,
 	FieldPublicID,
 	FieldScan,
+	FieldReplayAllowed,
+	FieldReplayCount,
+	FieldLastReplayAt,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -72,6 +81,12 @@ var (
 	ProviderIDValidator func(string) error
 	// PublicIDValidator is a validator for the "public_id" field. It is called by the builders before save.
 	PublicIDValidator func(string) error
+	// DefaultReplayAllowed holds the default value on creation for the "replay_allowed" field.
+	DefaultReplayAllowed bool
+	// DefaultReplayCount holds the default value on creation for the "replay_count" field.
+	DefaultReplayCount int
+	// ReplayCountValidator is a validator for the "replay_count" field. It is called by the builders before save.
+	ReplayCountValidator func(int) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -116,6 +131,21 @@ func ByProviderID(opts ...sql.OrderTermOption) OrderOption {
 // ByPublicID orders the results by the public_id field.
 func ByPublicID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPublicID, opts...).ToFunc()
+}
+
+// ByReplayAllowed orders the results by the replay_allowed field.
+func ByReplayAllowed(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReplayAllowed, opts...).ToFunc()
+}
+
+// ByReplayCount orders the results by the replay_count field.
+func ByReplayCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReplayCount, opts...).ToFunc()
+}
+
+// ByLastReplayAt orders the results by the last_replay_at field.
+func ByLastReplayAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastReplayAt, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

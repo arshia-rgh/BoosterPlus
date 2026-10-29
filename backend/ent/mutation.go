@@ -73845,6 +73845,10 @@ type SupplierNativeAttemptMutation struct {
 	provider_id       *string
 	public_id         *string
 	scan              **fazercards.OrderScanCursor
+	replay_allowed    *bool
+	replay_count      *int
+	addreplay_count   *int
+	last_replay_at    *time.Time
 	created_at        *time.Time
 	updated_at        *time.Time
 	clearedFields     map[string]struct{}
@@ -74248,6 +74252,147 @@ func (m *SupplierNativeAttemptMutation) ResetScan() {
 	delete(m.clearedFields, suppliernativeattempt.FieldScan)
 }
 
+// SetReplayAllowed sets the "replay_allowed" field.
+func (m *SupplierNativeAttemptMutation) SetReplayAllowed(b bool) {
+	m.replay_allowed = &b
+}
+
+// ReplayAllowed returns the value of the "replay_allowed" field in the mutation.
+func (m *SupplierNativeAttemptMutation) ReplayAllowed() (r bool, exists bool) {
+	v := m.replay_allowed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReplayAllowed returns the old "replay_allowed" field's value of the SupplierNativeAttempt entity.
+// If the SupplierNativeAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierNativeAttemptMutation) OldReplayAllowed(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReplayAllowed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReplayAllowed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReplayAllowed: %w", err)
+	}
+	return oldValue.ReplayAllowed, nil
+}
+
+// ResetReplayAllowed resets all changes to the "replay_allowed" field.
+func (m *SupplierNativeAttemptMutation) ResetReplayAllowed() {
+	m.replay_allowed = nil
+}
+
+// SetReplayCount sets the "replay_count" field.
+func (m *SupplierNativeAttemptMutation) SetReplayCount(i int) {
+	m.replay_count = &i
+	m.addreplay_count = nil
+}
+
+// ReplayCount returns the value of the "replay_count" field in the mutation.
+func (m *SupplierNativeAttemptMutation) ReplayCount() (r int, exists bool) {
+	v := m.replay_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReplayCount returns the old "replay_count" field's value of the SupplierNativeAttempt entity.
+// If the SupplierNativeAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierNativeAttemptMutation) OldReplayCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReplayCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReplayCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReplayCount: %w", err)
+	}
+	return oldValue.ReplayCount, nil
+}
+
+// AddReplayCount adds i to the "replay_count" field.
+func (m *SupplierNativeAttemptMutation) AddReplayCount(i int) {
+	if m.addreplay_count != nil {
+		*m.addreplay_count += i
+	} else {
+		m.addreplay_count = &i
+	}
+}
+
+// AddedReplayCount returns the value that was added to the "replay_count" field in this mutation.
+func (m *SupplierNativeAttemptMutation) AddedReplayCount() (r int, exists bool) {
+	v := m.addreplay_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetReplayCount resets all changes to the "replay_count" field.
+func (m *SupplierNativeAttemptMutation) ResetReplayCount() {
+	m.replay_count = nil
+	m.addreplay_count = nil
+}
+
+// SetLastReplayAt sets the "last_replay_at" field.
+func (m *SupplierNativeAttemptMutation) SetLastReplayAt(t time.Time) {
+	m.last_replay_at = &t
+}
+
+// LastReplayAt returns the value of the "last_replay_at" field in the mutation.
+func (m *SupplierNativeAttemptMutation) LastReplayAt() (r time.Time, exists bool) {
+	v := m.last_replay_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastReplayAt returns the old "last_replay_at" field's value of the SupplierNativeAttempt entity.
+// If the SupplierNativeAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierNativeAttemptMutation) OldLastReplayAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastReplayAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastReplayAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastReplayAt: %w", err)
+	}
+	return oldValue.LastReplayAt, nil
+}
+
+// ClearLastReplayAt clears the value of the "last_replay_at" field.
+func (m *SupplierNativeAttemptMutation) ClearLastReplayAt() {
+	m.last_replay_at = nil
+	m.clearedFields[suppliernativeattempt.FieldLastReplayAt] = struct{}{}
+}
+
+// LastReplayAtCleared returns if the "last_replay_at" field was cleared in this mutation.
+func (m *SupplierNativeAttemptMutation) LastReplayAtCleared() bool {
+	_, ok := m.clearedFields[suppliernativeattempt.FieldLastReplayAt]
+	return ok
+}
+
+// ResetLastReplayAt resets all changes to the "last_replay_at" field.
+func (m *SupplierNativeAttemptMutation) ResetLastReplayAt() {
+	m.last_replay_at = nil
+	delete(m.clearedFields, suppliernativeattempt.FieldLastReplayAt)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *SupplierNativeAttemptMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -74354,7 +74499,7 @@ func (m *SupplierNativeAttemptMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SupplierNativeAttemptMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 12)
 	if m.purchase_id != nil {
 		fields = append(fields, suppliernativeattempt.FieldPurchaseID)
 	}
@@ -74375,6 +74520,15 @@ func (m *SupplierNativeAttemptMutation) Fields() []string {
 	}
 	if m.scan != nil {
 		fields = append(fields, suppliernativeattempt.FieldScan)
+	}
+	if m.replay_allowed != nil {
+		fields = append(fields, suppliernativeattempt.FieldReplayAllowed)
+	}
+	if m.replay_count != nil {
+		fields = append(fields, suppliernativeattempt.FieldReplayCount)
+	}
+	if m.last_replay_at != nil {
+		fields = append(fields, suppliernativeattempt.FieldLastReplayAt)
 	}
 	if m.created_at != nil {
 		fields = append(fields, suppliernativeattempt.FieldCreatedAt)
@@ -74404,6 +74558,12 @@ func (m *SupplierNativeAttemptMutation) Field(name string) (ent.Value, bool) {
 		return m.PublicID()
 	case suppliernativeattempt.FieldScan:
 		return m.Scan()
+	case suppliernativeattempt.FieldReplayAllowed:
+		return m.ReplayAllowed()
+	case suppliernativeattempt.FieldReplayCount:
+		return m.ReplayCount()
+	case suppliernativeattempt.FieldLastReplayAt:
+		return m.LastReplayAt()
 	case suppliernativeattempt.FieldCreatedAt:
 		return m.CreatedAt()
 	case suppliernativeattempt.FieldUpdatedAt:
@@ -74431,6 +74591,12 @@ func (m *SupplierNativeAttemptMutation) OldField(ctx context.Context, name strin
 		return m.OldPublicID(ctx)
 	case suppliernativeattempt.FieldScan:
 		return m.OldScan(ctx)
+	case suppliernativeattempt.FieldReplayAllowed:
+		return m.OldReplayAllowed(ctx)
+	case suppliernativeattempt.FieldReplayCount:
+		return m.OldReplayCount(ctx)
+	case suppliernativeattempt.FieldLastReplayAt:
+		return m.OldLastReplayAt(ctx)
 	case suppliernativeattempt.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case suppliernativeattempt.FieldUpdatedAt:
@@ -74493,6 +74659,27 @@ func (m *SupplierNativeAttemptMutation) SetField(name string, value ent.Value) e
 		}
 		m.SetScan(v)
 		return nil
+	case suppliernativeattempt.FieldReplayAllowed:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReplayAllowed(v)
+		return nil
+	case suppliernativeattempt.FieldReplayCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReplayCount(v)
+		return nil
+	case suppliernativeattempt.FieldLastReplayAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastReplayAt(v)
+		return nil
 	case suppliernativeattempt.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -74514,13 +74701,21 @@ func (m *SupplierNativeAttemptMutation) SetField(name string, value ent.Value) e
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *SupplierNativeAttemptMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addreplay_count != nil {
+		fields = append(fields, suppliernativeattempt.FieldReplayCount)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *SupplierNativeAttemptMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case suppliernativeattempt.FieldReplayCount:
+		return m.AddedReplayCount()
+	}
 	return nil, false
 }
 
@@ -74529,6 +74724,13 @@ func (m *SupplierNativeAttemptMutation) AddedField(name string) (ent.Value, bool
 // type.
 func (m *SupplierNativeAttemptMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case suppliernativeattempt.FieldReplayCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReplayCount(v)
+		return nil
 	}
 	return fmt.Errorf("unknown SupplierNativeAttempt numeric field %s", name)
 }
@@ -74545,6 +74747,9 @@ func (m *SupplierNativeAttemptMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(suppliernativeattempt.FieldScan) {
 		fields = append(fields, suppliernativeattempt.FieldScan)
+	}
+	if m.FieldCleared(suppliernativeattempt.FieldLastReplayAt) {
+		fields = append(fields, suppliernativeattempt.FieldLastReplayAt)
 	}
 	return fields
 }
@@ -74568,6 +74773,9 @@ func (m *SupplierNativeAttemptMutation) ClearField(name string) error {
 		return nil
 	case suppliernativeattempt.FieldScan:
 		m.ClearScan()
+		return nil
+	case suppliernativeattempt.FieldLastReplayAt:
+		m.ClearLastReplayAt()
 		return nil
 	}
 	return fmt.Errorf("unknown SupplierNativeAttempt nullable field %s", name)
@@ -74597,6 +74805,15 @@ func (m *SupplierNativeAttemptMutation) ResetField(name string) error {
 		return nil
 	case suppliernativeattempt.FieldScan:
 		m.ResetScan()
+		return nil
+	case suppliernativeattempt.FieldReplayAllowed:
+		m.ResetReplayAllowed()
+		return nil
+	case suppliernativeattempt.FieldReplayCount:
+		m.ResetReplayCount()
+		return nil
+	case suppliernativeattempt.FieldLastReplayAt:
+		m.ResetLastReplayAt()
 		return nil
 	case suppliernativeattempt.FieldCreatedAt:
 		m.ResetCreatedAt()

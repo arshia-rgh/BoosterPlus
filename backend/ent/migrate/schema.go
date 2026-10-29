@@ -2680,6 +2680,9 @@ var (
 		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 80},
 		{Name: "public_id", Type: field.TypeString, Nullable: true, Size: 80},
 		{Name: "scan", Type: field.TypeJSON, Nullable: true},
+		{Name: "replay_allowed", Type: field.TypeBool, Default: false},
+		{Name: "replay_count", Type: field.TypeInt, Default: 0},
+		{Name: "last_replay_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}

@@ -29,6 +29,9 @@ const (
 type OrderEvidence struct {
 	verified       bool
 	fullDetail     bool
+	native         bool
+	requestKey     string
+	codes          []string
 	AccountPin     string            `json:"-"`
 	ID             string            `json:"-"`
 	PublicID       string            `json:"-"`
@@ -122,6 +125,18 @@ func decodeOrderReference(raw json.RawMessage) (orderReference, string, string, 
 }
 
 func decodeOrder(raw json.RawMessage, accountPin string, fullDetail bool) (OrderEvidence, error) {
+	var shape map[string]json.RawMessage
+	if suppliers.DecodeEvidenceJSON(raw, &shape) != nil {
+		return OrderEvidence{}, ErrEvidence
+	}
+	if _, native := shape["kind"]; native {
+		return decodeNativeOrder(raw, accountPin, fullDetail)
+	}
+	for _, key := range []string{"fields", "total_usd", "price_usd", "price_usd_per_unit", "status_history", "completed_at", "cards"} {
+		if _, exists := shape[key]; exists {
+			return OrderEvidence{}, ErrEvidence
+		}
+	}
 	ref, id, key, err := decodeOrderReference(raw)
 	if err != nil || key == "" {
 		return OrderEvidence{}, ErrEvidence

@@ -79,6 +79,48 @@ func (_c *SupplierNativeAttemptCreate) SetScan(v *fazercards.OrderScanCursor) *S
 	return _c
 }
 
+// SetReplayAllowed sets the "replay_allowed" field.
+func (_c *SupplierNativeAttemptCreate) SetReplayAllowed(v bool) *SupplierNativeAttemptCreate {
+	_c.mutation.SetReplayAllowed(v)
+	return _c
+}
+
+// SetNillableReplayAllowed sets the "replay_allowed" field if the given value is not nil.
+func (_c *SupplierNativeAttemptCreate) SetNillableReplayAllowed(v *bool) *SupplierNativeAttemptCreate {
+	if v != nil {
+		_c.SetReplayAllowed(*v)
+	}
+	return _c
+}
+
+// SetReplayCount sets the "replay_count" field.
+func (_c *SupplierNativeAttemptCreate) SetReplayCount(v int) *SupplierNativeAttemptCreate {
+	_c.mutation.SetReplayCount(v)
+	return _c
+}
+
+// SetNillableReplayCount sets the "replay_count" field if the given value is not nil.
+func (_c *SupplierNativeAttemptCreate) SetNillableReplayCount(v *int) *SupplierNativeAttemptCreate {
+	if v != nil {
+		_c.SetReplayCount(*v)
+	}
+	return _c
+}
+
+// SetLastReplayAt sets the "last_replay_at" field.
+func (_c *SupplierNativeAttemptCreate) SetLastReplayAt(v time.Time) *SupplierNativeAttemptCreate {
+	_c.mutation.SetLastReplayAt(v)
+	return _c
+}
+
+// SetNillableLastReplayAt sets the "last_replay_at" field if the given value is not nil.
+func (_c *SupplierNativeAttemptCreate) SetNillableLastReplayAt(v *time.Time) *SupplierNativeAttemptCreate {
+	if v != nil {
+		_c.SetLastReplayAt(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *SupplierNativeAttemptCreate) SetCreatedAt(v time.Time) *SupplierNativeAttemptCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -148,6 +190,14 @@ func (_c *SupplierNativeAttemptCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *SupplierNativeAttemptCreate) defaults() {
+	if _, ok := _c.mutation.ReplayAllowed(); !ok {
+		v := suppliernativeattempt.DefaultReplayAllowed
+		_c.mutation.SetReplayAllowed(v)
+	}
+	if _, ok := _c.mutation.ReplayCount(); !ok {
+		v := suppliernativeattempt.DefaultReplayCount
+		_c.mutation.SetReplayCount(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := suppliernativeattempt.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -200,6 +250,17 @@ func (_c *SupplierNativeAttemptCreate) check() error {
 	if v, ok := _c.mutation.PublicID(); ok {
 		if err := suppliernativeattempt.PublicIDValidator(v); err != nil {
 			return &ValidationError{Name: "public_id", err: fmt.Errorf(`ent: validator failed for field "SupplierNativeAttempt.public_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ReplayAllowed(); !ok {
+		return &ValidationError{Name: "replay_allowed", err: errors.New(`ent: missing required field "SupplierNativeAttempt.replay_allowed"`)}
+	}
+	if _, ok := _c.mutation.ReplayCount(); !ok {
+		return &ValidationError{Name: "replay_count", err: errors.New(`ent: missing required field "SupplierNativeAttempt.replay_count"`)}
+	}
+	if v, ok := _c.mutation.ReplayCount(); ok {
+		if err := suppliernativeattempt.ReplayCountValidator(v); err != nil {
+			return &ValidationError{Name: "replay_count", err: fmt.Errorf(`ent: validator failed for field "SupplierNativeAttempt.replay_count": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
@@ -275,6 +336,18 @@ func (_c *SupplierNativeAttemptCreate) createSpec() (*SupplierNativeAttempt, *sq
 	if value, ok := _c.mutation.Scan(); ok {
 		_spec.SetField(suppliernativeattempt.FieldScan, field.TypeJSON, value)
 		_node.Scan = value
+	}
+	if value, ok := _c.mutation.ReplayAllowed(); ok {
+		_spec.SetField(suppliernativeattempt.FieldReplayAllowed, field.TypeBool, value)
+		_node.ReplayAllowed = value
+	}
+	if value, ok := _c.mutation.ReplayCount(); ok {
+		_spec.SetField(suppliernativeattempt.FieldReplayCount, field.TypeInt, value)
+		_node.ReplayCount = value
+	}
+	if value, ok := _c.mutation.LastReplayAt(); ok {
+		_spec.SetField(suppliernativeattempt.FieldLastReplayAt, field.TypeTime, value)
+		_node.LastReplayAt = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(suppliernativeattempt.FieldCreatedAt, field.TypeTime, value)

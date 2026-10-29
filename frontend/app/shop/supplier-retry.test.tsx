@@ -221,3 +221,33 @@ it("cancelled verification keeps the retry available without an uncertain purcha
     ),
   ).not.toBeInTheDocument();
 });
+
+it("explains stopped native recovery without offering a blocked status check", () => {
+  data = {
+    ...initial(),
+    state: "unresolved",
+    connection: "fazercards-production",
+    can_retry: false,
+    disposition: "unknown",
+    error_code: "",
+    issue: "recovery_review",
+  };
+  mount();
+  expect(screen.getByText("Automatic recovery stopped")).toBeVisible();
+  expect(screen.getByText(/Review the saved supplier responses/)).toBeVisible();
+  expect(screen.getByText(/Do not place a replacement purchase/)).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Check delivery status" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/previous attempt is being checked/),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Refresh delivery controls" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByText("Supplier diagnostics and history"));
+  expect(
+    screen.getByRole("button", { name: "Show response for attempt 1" }),
+  ).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+});

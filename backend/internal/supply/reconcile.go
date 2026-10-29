@@ -11,13 +11,17 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
-// Reconcile performs GETs only, including when a create response was lost. It
-// never equates an empty paginated result with a failed or safe-to-retry POST.
+// Reconcile is read-only at the supplier, including staff-requested checks.
+// Only the paid dispatch/maintenance worker may recover a lost native response.
 func (s *Purchaser) Reconcile(ctx context.Context, id string) error {
 	return s.reconcile(ctx, id, "")
 }
 
 func (s *Purchaser) reconcile(ctx context.Context, id, expectedAttempt string) error {
+	return s.reconcileMode(ctx, id, expectedAttempt, false)
+}
+
+func (s *Purchaser) reconcileMode(ctx context.Context, id, expectedAttempt string, recoverMissing bool) error {
 	if !validID(id) {
 		return ErrInvalid
 	}
@@ -59,7 +63,7 @@ func (s *Purchaser) reconcile(ctx context.Context, id, expectedAttempt string) e
 		return nil
 	}
 	if row.ConnectionID == string(suppliers.FazerProduction) {
-		return s.reconcileFazer(ctx, row, lease)
+		return s.reconcileFazer(ctx, row, lease, recoverMissing)
 	}
 	provider := s.providers[suppliers.Connection(row.ConnectionID)]
 	if provider == nil {
@@ -121,7 +125,7 @@ func terminal(status string) bool {
 	return slices.Contains([]string{"completed", "failed", "cancelled", "partially_completed"}, status)
 }
 
-var manualReviewIssues = []string{"duplicate_provider_orders", "identity_mismatch", "terminal_state_changed", "search_limit_review", "previous_attempt_changed", "previous_attempt_pending", "request_evidence_review", "delivery_evidence_review"}
+var manualReviewIssues = []string{"duplicate_provider_orders", "identity_mismatch", "terminal_state_changed", "search_limit_review", "previous_attempt_changed", "previous_attempt_pending", "request_evidence_review", "delivery_evidence_review", "recovery_review"}
 
 func needsManualReview(issue string) bool { return slices.Contains(manualReviewIssues, issue) }
 

@@ -195,7 +195,7 @@ func TestSupplierFazerRecipientMismatchCannotCompleteOrRetry(t *testing.T) {
 }
 
 func TestSupplierFazerDiagnosticEnvelopeKeepsPOSTAndLatestGET(t *testing.T) {
-	for _, status := range []int{0, 422} {
+	for _, status := range []int{0, 503} {
 		name := "accepted POST"
 		if status != 0 {
 			name = "uncertain POST"
@@ -213,8 +213,9 @@ func TestSupplierFazerDiagnosticEnvelopeKeepsPOSTAndLatestGET(t *testing.T) {
 				t.Fatal("POST diagnostic missing", err)
 			}
 			if status != 0 {
+				native.HTTPError = 0
 				nativeAdvance(f)
-				if err = f.worker.Reconcile(ctx, purchase.ID); err != nil {
+				if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -233,7 +234,11 @@ func TestSupplierFazerDiagnosticEnvelopeKeepsPOSTAndLatestGET(t *testing.T) {
 				t.Fatal("diagnostic scope duplicated", count, countErr)
 			}
 			secret, err := client.SecretBundle.Get(ctx, entry.ErrorSecretID)
-			if err != nil || secret.Version != 3 || strings.Contains(string(secret.EncryptedPayload), "synthetic-private-player") {
+			wantVersion := 3
+			if status != 0 {
+				wantVersion = 4
+			}
+			if err != nil || secret.Version != wantVersion || strings.Contains(string(secret.EncryptedPayload), "synthetic-private-player") {
 				t.Fatal("diagnostic ciphertext or revision invalid", err)
 			}
 			raw, err := f.keys.Open(secret.ID, vault.Scope{Purpose: "supplier_error", ResourceID: entry.ID, OwnerID: purchase.UserID}, vault.Envelope{KeyID: secret.KeyVersion, WrappedKey: secret.WrappedKey, Payload: secret.EncryptedPayload})
@@ -271,7 +276,6 @@ func TestSupplierFazerRateLimitSurvivesWorkerReplacement(t *testing.T) {
 	f, native := nativeFazerSetup(t)
 	purchase := selectedNative(t, f)
 	ctx, client := t.Context(), f.base.auth.client
-	native.loseResponse, native.noOrder = true, true
 	if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +285,7 @@ func TestSupplierFazerRateLimitSurvivesWorkerReplacement(t *testing.T) {
 		t.Fatal(err)
 	}
 	slot, err := client.SupplierReadSlot.Get(ctx, purchase.MerchantID)
-	if err != nil || !slot.NextAt.Equal(time.Unix(f.base.auth.clock.Load(), 0).Add(10*time.Minute)) || native.lists != 1 {
+	if err != nil || !slot.NextAt.Equal(time.Unix(f.base.auth.clock.Load(), 0).Add(10*time.Minute)) || native.details != 1 {
 		t.Fatal("merchant cooldown not persisted", err)
 	}
 	restarted, err := supply.NewPurchaser(client, f.keys, []supply.PurchaseProvider{f.provider}, true, func() time.Time { return time.Unix(f.base.auth.clock.Load(), 0) })
@@ -296,14 +300,14 @@ func TestSupplierFazerRateLimitSurvivesWorkerReplacement(t *testing.T) {
 	if err = restarted.Reconcile(ctx, purchase.ID); err != nil {
 		t.Fatal(err)
 	}
-	if native.lists != 1 || native.posts != 1 {
+	if native.details != 1 || native.posts != 1 {
 		t.Fatal("replacement worker or paused buying bypassed cooldown")
 	}
 	f.base.auth.clock.Add(1)
 	if err = restarted.Reconcile(ctx, purchase.ID); err != nil {
 		t.Fatal(err)
 	}
-	if native.lists != 2 || native.posts != 1 || f.provider.calls.Load() != 0 {
+	if native.details != 2 || native.posts != 1 || f.provider.calls.Load() != 0 {
 		t.Fatal("read-only recovery did not honor durable cooldown")
 	}
 }

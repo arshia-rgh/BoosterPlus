@@ -54,7 +54,7 @@ func (s *Purchaser) Dispatch(ctx context.Context, id string) error {
 		return err
 	}
 	if row.PostClaimed {
-		return s.Reconcile(ctx, id)
+		return s.reconcileMode(ctx, id, "", true)
 	}
 	if !claimed {
 		return nil
@@ -192,7 +192,7 @@ func (s *Purchaser) Handler() jobs.Handler {
 	}
 }
 
-// Maintain bounds read-only reconciliation. Disabled purchasing never prevents
+// Maintain bounds reconciliation. Disabled purchasing never prevents
 // checking an already submitted obligation. Missing results remain unresolved.
 func (s *Purchaser) Maintain(ctx context.Context) error {
 	rows, err := s.client.SupplierPurchase.Query().Where(supplierpurchase.PostClaimedEQ(true), supplierpurchase.IssueNotIn(manualReviewIssues...), supplierpurchase.NextCheckLTE(s.now()), supplierpurchase.StateIn("sending", "unresolved", "pending", "held")).Order(ent.Asc(supplierpurchase.FieldNextCheck), ent.Asc(supplierpurchase.FieldID)).Limit(20).All(ctx)
@@ -201,7 +201,7 @@ func (s *Purchaser) Maintain(ctx context.Context) error {
 	}
 	var result error
 	for _, row := range rows {
-		if e := s.Reconcile(ctx, row.ID); e != nil && !errors.Is(e, ErrConflict) {
+		if e := s.reconcileMode(ctx, row.ID, "", true); e != nil && !errors.Is(e, ErrConflict) {
 			result = errors.Join(result, e)
 		}
 	}

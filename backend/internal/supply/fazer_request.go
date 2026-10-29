@@ -36,7 +36,7 @@ func (s *Purchaser) saveFazerRequest(ctx context.Context, tx *ent.Tx, row *ent.S
 	if err != nil {
 		return fazercards.PreparedCreate{}, err
 	}
-	_, err = tx.SupplierNativeAttempt.Create().SetID(attemptID(row)).SetPurchaseID(row.ID).SetMerchantID(row.MerchantID).SetRequestSecretID(secret).SetRequestDigest(value.Digest).SetCreatedAt(s.now()).SetUpdatedAt(s.now()).Save(ctx)
+	_, err = tx.SupplierNativeAttempt.Create().SetID(attemptID(row)).SetPurchaseID(row.ID).SetMerchantID(row.MerchantID).SetRequestSecretID(secret).SetRequestDigest(value.Digest).SetReplayAllowed(true).SetCreatedAt(s.now()).SetUpdatedAt(s.now()).Save(ctx)
 	return prepared, err
 }
 

@@ -288,21 +288,25 @@ export function SupplierRetry({
                 delivery.
               </p>
               <strong>
-                {reasons.get(state.error_code) ??
-                  (state.state === "unresolved"
-                    ? "Purchase outcome unconfirmed"
-                    : "Review delivery details")}
+                {state.issue === "recovery_review"
+                  ? "Automatic recovery stopped"
+                  : (reasons.get(state.error_code) ??
+                    (state.state === "unresolved"
+                      ? "Purchase outcome unconfirmed"
+                      : "Review delivery details"))}
               </strong>
               <p>
-                {state.can_retry
-                  ? funding
-                    ? `Fund ${supplierName(state.connection)}, then retry this paid order. The customer will not be charged again.`
-                    : "A retry is available for this paid order. The customer will not be charged again."
-                  : (blockedReasons.get(state.retry_blocked) ??
-                    (state.state === "unresolved" ||
-                    state.disposition === "unknown"
-                      ? "A retry is unavailable while the previous attempt is being checked."
-                      : "Retry unavailable. Open Messages to resolve this order with the customer."))}
+                {state.issue === "recovery_review"
+                  ? "Review the saved supplier responses in Diagnostics before resolving this delivery. Do not place a replacement purchase."
+                  : state.can_retry
+                    ? funding
+                      ? `Fund ${supplierName(state.connection)}, then retry this paid order. The customer will not be charged again.`
+                      : "A retry is available for this paid order. The customer will not be charged again."
+                    : (blockedReasons.get(state.retry_blocked) ??
+                      (state.state === "unresolved" ||
+                      state.disposition === "unknown"
+                        ? "A retry is unavailable while the previous attempt is being checked."
+                        : "Retry unavailable. Open Messages to resolve this order with the customer."))}
               </p>
               {state.can_retry && !confirming && (
                 <button
@@ -392,15 +396,16 @@ export function SupplierRetry({
             >
               Refresh delivery controls
             </Button>
-            {state.state === "unresolved" && (
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void perform("check")}
-              >
-                Check delivery status
-              </Button>
-            )}
+            {state.state === "unresolved" &&
+              state.issue !== "recovery_review" && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => void perform("check")}
+                >
+                  Check delivery status
+                </Button>
+              )}
           </div>
           <details className="supplier-diagnostics">
             <summary>Supplier diagnostics and history</summary>

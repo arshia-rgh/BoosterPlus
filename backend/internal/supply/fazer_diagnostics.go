@@ -2,6 +2,8 @@ package supply
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"time"
 
@@ -10,19 +12,79 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
-// The vault has one purpose/resource/owner scope. Preserve a prior POST response
-// and replace the latest authoritative observation inside that same envelope.
+type fazerDispatchEvidence struct {
+	Claim    int             `json:"claim"`
+	At       time.Time       `json:"received_at"`
+	Response json.RawMessage `json:"response"`
+}
+
+type fazerDiagnosticEnvelope struct {
+	Version     int                     `json:"version"`
+	Creation    json.RawMessage         `json:"creation,omitempty"`
+	Dispatches  []fazerDispatchEvidence `json:"dispatches,omitempty"`
+	Observation json.RawMessage         `json:"observation,omitempty"`
+}
+
+func boundedFazerReceipt(raw []byte) json.RawMessage {
+	if len(raw) <= 32<<10 && json.Valid(raw) {
+		return append(json.RawMessage(nil), raw...)
+	}
+	sum := sha256.Sum256(raw)
+	value, err := json.Marshal(struct {
+		Truncated bool   `json:"truncated"`
+		Bytes     int    `json:"response_bytes"`
+		SHA256    string `json:"sha256"`
+		Excerpt   string `json:"excerpt"`
+	}{true, len(raw), hex.EncodeToString(sum[:]), string(raw[:min(len(raw), 4096)])})
+	if err != nil {
+		return json.RawMessage(`{"response_unavailable":true}`)
+	}
+	return value
+}
+
+// One encrypted scope retains the initial response, each bounded recovery
+// receipt and the latest GET. Receipt retention never grants delivery/spending.
 func (s *Purchaser) fazerDiagnostic(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, entry *ent.SupplierAttempt, observation any) (string, error) {
-	value := struct {
-		Version     int             `json:"version"`
-		Creation    json.RawMessage `json:"creation,omitempty"`
-		Observation any             `json:"observation"`
-	}{Version: 1, Observation: observation}
+	raw, err := json.Marshal(observation)
+	if err != nil {
+		return "", err
+	}
+	defer clear(raw)
+	return s.updateFazerDiagnostic(ctx, tx, row, entry, func(value *fazerDiagnosticEnvelope) error { value.Observation = raw; return nil })
+}
+
+func (s *Purchaser) fazerDispatchDiagnostic(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, entry *ent.SupplierAttempt, claim int, raw []byte) (string, error) {
+	if claim < 0 || claim > fazerRecoveryLimit {
+		return "", ErrInvalid
+	}
+	return s.updateFazerDiagnostic(ctx, tx, row, entry, func(value *fazerDiagnosticEnvelope) error {
+		for _, saved := range value.Dispatches {
+			if saved.Claim == claim {
+				return nil
+			}
+		}
+		if len(value.Dispatches) >= fazerRecoveryLimit+1 {
+			return ErrConflict
+		}
+		receipt := boundedFazerReceipt(raw)
+		if len(value.Creation) == 0 {
+			value.Creation = receipt
+		}
+		value.Dispatches = append(value.Dispatches, fazerDispatchEvidence{Claim: claim, At: s.now(), Response: receipt})
+		return nil
+	})
+}
+
+func (s *Purchaser) updateFazerDiagnostic(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, entry *ent.SupplierAttempt, change func(*fazerDiagnosticEnvelope) error) (string, error) {
+	value := fazerDiagnosticEnvelope{Version: 1}
 	secretID := entry.ObservationSecretID
 	if secretID == "" {
 		secretID = entry.ErrorSecretID
 	}
 	if secretID == "" {
+		if err := change(&value); err != nil {
+			return "", err
+		}
 		return s.seal(ctx, tx, entry.ID, row.UserID, "supplier_error", value, s.now().Add(30*24*time.Hour))
 	}
 	secret, err := tx.SecretBundle.Get(ctx, secretID)
@@ -41,17 +103,23 @@ func (s *Purchaser) fazerDiagnostic(ctx context.Context, tx *ent.Tx, row *ent.Su
 	if !json.Valid(previous) {
 		return "", ErrUnavailable
 	}
-	if entry.ObservationSecretID != "" {
-		var saved struct {
-			Version  int             `json:"version"`
-			Creation json.RawMessage `json:"creation"`
-		}
-		if json.Unmarshal(previous, &saved) != nil || saved.Version != 1 {
-			return "", ErrUnavailable
-		}
-		value.Creation = saved.Creation
-	} else {
-		value.Creation = previous
+	var saved fazerDiagnosticEnvelope
+	if json.Unmarshal(previous, &saved) != nil {
+		return "", ErrUnavailable
+	}
+	switch {
+	case saved.Version == 1:
+		value = saved
+	case entry.ObservationSecretID == "" && saved.Version == 0:
+		value.Creation = boundedFazerReceipt(previous)
+	default:
+		return "", ErrUnavailable
+	}
+	if len(value.Dispatches) > fazerRecoveryLimit+1 {
+		return "", ErrUnavailable
+	}
+	if err = change(&value); err != nil {
+		return "", err
 	}
 	combined, err := json.Marshal(value)
 	if err != nil {

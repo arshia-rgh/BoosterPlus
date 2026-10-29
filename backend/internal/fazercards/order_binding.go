@@ -81,7 +81,7 @@ func BindOrder(expected OrderExpectation, order OrderEvidence) (BoundOrder, erro
 	if !order.verified || !order.fullDetail {
 		return BoundOrder{}, ErrEvidence
 	}
-	if order.AccountPin != expected.AccountPin || order.IdempotencyKey != expected.IdempotencyKey || order.Kind != expected.Kind || order.CategoryID != expected.CategoryID || order.OfferID != expected.OfferID || !suppliers.Equal(order.Quantity, expected.Quantity) || expected.KnownID != "" && order.ID != expected.KnownID || expected.KnownPublicID != "" && order.PublicID != expected.KnownPublicID || len(order.Recipients) != len(expected.Recipients) {
+	if order.AccountPin != expected.AccountPin || !orderCorrelation(expected, order) || order.Kind != expected.Kind || order.CategoryID != expected.CategoryID || order.OfferID != expected.OfferID || !suppliers.Equal(order.Quantity, expected.Quantity) || expected.KnownID != "" && order.ID != expected.KnownID || expected.KnownPublicID != "" && order.PublicID != expected.KnownPublicID || len(order.Recipients) != len(expected.Recipients) {
 		return BoundOrder{}, ErrEvidence
 	}
 	for key, text := range expected.Recipients {
@@ -98,4 +98,27 @@ func BindOrder(expected OrderExpectation, order OrderEvidence) (BoundOrder, erro
 		return BoundOrder{}, ErrInvalid
 	}
 	return BoundOrder{Status: order.Status, ActualCost: order.Amount, CostIncreased: actual.Cmp(cost) > 0}, nil
+}
+
+func orderCorrelation(expected OrderExpectation, order OrderEvidence) bool {
+	if !order.native {
+		return order.IdempotencyKey == expected.IdempotencyKey
+	}
+	if order.requestKey != "" {
+		return order.requestKey == expected.IdempotencyKey
+	}
+	// A GET cannot discover its own authority. Both IDs must have been saved
+	// from this attempt's authenticated original/replayed POST response.
+	return expected.KnownID != "" && expected.KnownPublicID != "" && order.ID == expected.KnownID && order.PublicID == expected.KnownPublicID
+}
+
+// MatchesCreation validates an adapter-issued receipt against independently
+// persisted intent. It never interprets a GET or an echoed key as a new POST.
+func (o OrderEvidence) MatchesCreation(expected OrderExpectation) bool {
+	if o.fullDetail || o.requestKey != expected.IdempotencyKey || expected.KnownID != "" || expected.KnownPublicID != "" {
+		return false
+	}
+	o.fullDetail = true
+	_, err := BindOrder(expected, o)
+	return err == nil
 }

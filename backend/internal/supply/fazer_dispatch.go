@@ -2,7 +2,6 @@ package supply
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -68,11 +67,29 @@ func (s *Purchaser) dispatchFazer(ctx context.Context, row *ent.SupplierPurchase
 	}
 	// A possibly committed fence is never retried. Even a process crash before
 	// this one POST leaves reconciliation, not replacement, as the next action.
-	result, createErr := s.fazer.Create(ctx, prepared)
-	return s.recordFazerCreation(ctx, row.ID, lease, result, createErr)
+	result, createErr := s.fazer.CreateAuthorized(ctx, prepared, func(ctx context.Context) error {
+		return s.transaction(ctx, func(tx *ent.Tx) error {
+			current, e := s.fazerLeased(ctx, tx, row.ID, lease)
+			if e != nil {
+				return e
+			}
+			native, e := tx.SupplierNativeAttempt.Get(ctx, attemptID(current))
+			if e != nil {
+				return e
+			}
+			if current.Version != row.Version+1 || current.State != "sending" || current.Issue != "" || native.ReplayCount != 0 || native.PublicID != nil || native.ProviderID != nil || native.RequestDigest != prepared.Digest() || s.now().Before(checkedAt) || s.now().Sub(checkedAt) >= time.Minute || !fazercards.RecoveryAllowed(native.CreatedAt, s.now()) {
+				return ErrConflict
+			}
+			if e = s.purchaseConnection(ctx, tx, current, true); e != nil {
+				return e
+			}
+			return paid(ctx, tx, current)
+		})
+	})
+	return s.recordFazerCreation(ctx, row.ID, lease, 0, result, createErr)
 }
 
-func (s *Purchaser) recordFazerCreation(ctx context.Context, id, lease string, result fazercards.CreateOutcome, createErr error) error {
+func (s *Purchaser) recordFazerCreation(ctx context.Context, id, lease string, claim int, result fazercards.CreateOutcome, createErr error) error {
 	diagnostic := result.Diagnostic()
 	defer clear(diagnostic)
 	return s.transaction(ctx, func(tx *ent.Tx) error {
@@ -80,9 +97,7 @@ func (s *Purchaser) recordFazerCreation(ctx context.Context, id, lease string, r
 		if err != nil {
 			return err
 		}
-		if !row.PostClaimed || row.LeaseOwner != lease || row.ConnectionID != string(suppliers.FazerProduction) {
-			return ErrConflict
-		}
+
 		native, request, err := s.loadFazerRequest(ctx, tx, row)
 		if err != nil {
 			return err
@@ -93,25 +108,58 @@ func (s *Purchaser) recordFazerCreation(ctx context.Context, id, lease string, r
 		if err != nil {
 			return err
 		}
+		if claim < 0 || claim > fazerRecoveryLimit || claim > native.ReplayCount {
+			return ErrConflict
+		}
+		if len(diagnostic) > 0 {
+			secret, e := s.fazerDispatchDiagnostic(ctx, tx, row, entry, claim, diagnostic)
+			if e != nil {
+				return e
+			}
+			entry, e = tx.SupplierAttempt.UpdateOne(entry).SetErrorSecretID(secret).Save(ctx)
+			if e != nil {
+				return e
+			}
+		}
+		if !row.PostClaimed || row.LeaseOwner != lease || row.LeaseUntil == nil || !row.LeaseUntil.After(s.now()) || row.ConnectionID != string(suppliers.FazerProduction) || needsManualReview(row.Issue) || (row.State != "sending" && row.State != "unresolved") || row.ProviderStatus != "" || row.ProviderID != nil {
+			return nil
+		}
 		state, issue := "unresolved", "create_uncertain"
-		if createErr == nil && result.State == fazercards.CreationAccepted && result.Order.AccountPin == row.MerchantID && result.Order.IdempotencyKey == entry.ID && result.Order.ID != "" && result.Order.PublicID != "" {
+		if native.ProviderID != nil || native.PublicID != nil || native.ReplayCount != claim {
+			return nil
+		}
+		recovery := result.Recoverable()
+		if createErr == nil && result.State == fazercards.CreationAccepted && result.Order.AccountPin == row.MerchantID && result.Order.MatchesCreation(request.Expected) && result.Order.ID != "" && result.Order.PublicID != "" {
 			if _, err = tx.SupplierNativeAttempt.UpdateOne(native).SetProviderID(result.Order.ID).SetPublicID(result.Order.PublicID).SetUpdatedAt(s.now()).Save(ctx); err != nil {
 				return err
 			}
 			state, issue = "pending", ""
+			recovery = false
+		} else if !recovery || native.ReplayCount >= fazerRecoveryLimit || !fazercards.RecoveryAllowed(native.CreatedAt, s.now()) {
+			issue = "recovery_review"
+			recovery = false
+		}
+		if _, err = tx.SupplierNativeAttempt.UpdateOne(native).SetReplayAllowed(recovery).SetUpdatedAt(s.now()).Save(ctx); err != nil {
+			return err
 		}
 		update := tx.SupplierAttempt.UpdateOne(entry).SetState(state).SetHTTPStatus(result.HTTPStatus).SetDisposition("unknown").SetUpdatedAt(s.now())
-		if len(diagnostic) > 0 && entry.ErrorSecretID == "" {
-			secret, e := s.seal(ctx, tx, entry.ID, row.UserID, "supplier_error", json.RawMessage(diagnosticJSON(diagnostic)), s.now().Add(30*24*time.Hour))
-			if e != nil {
-				return e
-			}
-			update.SetErrorSecretID(secret)
-		}
+
 		if _, err = update.Save(ctx); err != nil {
 			return err
 		}
 		delay := max(time.Minute, result.RetryAfter)
+		if result.RetryAfter > 0 {
+			slot, e := tx.SupplierReadSlot.Get(ctx, row.MerchantID)
+			if ent.IsNotFound(e) {
+				slot, e = tx.SupplierReadSlot.Create().SetID(row.MerchantID).SetNextAt(s.now()).Save(ctx)
+			}
+			if e != nil {
+				return e
+			}
+			if _, e = tx.SupplierReadSlot.UpdateOne(slot).SetNextAt(maxTime(slot.NextAt, s.now().Add(delay))).Save(ctx); e != nil {
+				return e
+			}
+		}
 		if _, err = tx.SupplierPurchase.UpdateOne(row).SetState(state).SetIssue(issue).SetLeaseOwner("").ClearLeaseUntil().SetNextCheck(s.now().Add(delay)).AddVersion(1).SetUpdatedAt(s.now()).Save(ctx); err != nil {
 			return err
 		}

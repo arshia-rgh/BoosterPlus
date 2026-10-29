@@ -15,6 +15,7 @@ import "../../../app/shop/shop.css";
 
 const params = new URLSearchParams(location.search);
 const mode = params.get("state") ?? "balance";
+const recovery = mode === "source-recovery";
 const admin = location.pathname.startsWith("/admin");
 const sourceMode = mode.startsWith("source-");
 const sourceOverrun = mode === "source-overrun";
@@ -31,7 +32,7 @@ const code =
           ? ""
           : "NOT_ENOUGH_SHOP_BALANCE";
 const terminal = mode === "region" || mode === "owned";
-const unknown = mode === "unknown" || mode === "source-unknown";
+const unknown = mode === "unknown" || mode === "source-unknown" || recovery;
 const data = supplierDelivery(
   sourceOverrun
     ? "completed"
@@ -59,7 +60,7 @@ if (data.supplier) {
   data.supplier.delayed =
     !sourceMode && !terminal && !unknown && mode !== "closed";
   if (sourceMode) data.supplier.testing = false;
-  data.supplier.needs_review = terminal;
+  data.supplier.needs_review = terminal || recovery;
   data.supplier.failure_message = terminal
     ? (mode === "region"
         ? "This product isn’t available for the account’s region."
@@ -77,7 +78,7 @@ const procurement = sourceOverrun
       actual_usd: "2.234567890123456789",
       variance_usd: "0.234567890123456789",
     }
-  : mode === "source-unknown"
+  : mode === "source-unknown" || recovery
     ? {
         stage: "selected",
         offer_id: "synthetic-legacy-pack-86",
@@ -90,11 +91,12 @@ const details = {
   procurement,
   version: 3,
   state: data.state,
-  connection: sourceOverrun
-    ? "fazercards-production"
-    : sourceUnselected
-      ? ""
-      : "nexus-production",
+  connection:
+    sourceOverrun || recovery
+      ? "fazercards-production"
+      : sourceUnselected
+        ? ""
+        : "nexus-production",
   can_retry: !sourceMode && !terminal && !unknown && mode !== "closed",
   retry_blocked:
     mode === "closed"
@@ -110,7 +112,7 @@ const details = {
         ? ""
         : "retry_balance",
   error_code: code,
-  issue: unknown ? "create_uncertain" : "",
+  issue: recovery ? "recovery_review" : unknown ? "create_uncertain" : "",
   next_before: 0,
   attempts: [
     {
@@ -133,7 +135,7 @@ if (sourceMode && !sourceUnselected) {
     state: sourceOverrun ? "completed" : "unresolved",
     http_status: sourceOverrun ? 200 : 0,
     disposition: sourceOverrun ? "complete" : "unknown",
-    has_details: false,
+    has_details: recovery,
   }));
 }
 declare global {

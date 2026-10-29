@@ -44,9 +44,8 @@ type PurchaseProvider interface {
 // identifiers and fulfillment semantics. All list reads are durably paced.
 type NativeFazerProvider interface {
 	QuoteProvider
-	Create(context.Context, fazercards.PreparedCreate) (fazercards.CreateOutcome, error)
-	NewOrderScan(string, int) (fazercards.OrderScanCursor, error)
-	FindOrderPage(context.Context, string, fazercards.OrderScanCursor) (fazercards.OrderSearchPage, error)
+	CreateAuthorized(context.Context, fazercards.PreparedCreate, func(context.Context) error) (fazercards.CreateOutcome, error)
+	Recover(context.Context, fazercards.PreparedCreate, time.Time, func(context.Context) error) (fazercards.CreateOutcome, error)
 	Order(context.Context, string) (fazercards.OrderEvidence, error)
 }
 

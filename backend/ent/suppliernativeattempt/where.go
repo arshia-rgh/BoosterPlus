@@ -94,6 +94,21 @@ func PublicID(v string) predicate.SupplierNativeAttempt {
 	return predicate.SupplierNativeAttempt(sql.FieldEQ(FieldPublicID, v))
 }
 
+// ReplayAllowed applies equality check predicate on the "replay_allowed" field. It's identical to ReplayAllowedEQ.
+func ReplayAllowed(v bool) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldEQ(FieldReplayAllowed, v))
+}
+
+// ReplayCount applies equality check predicate on the "replay_count" field. It's identical to ReplayCountEQ.
+func ReplayCount(v int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldEQ(FieldReplayCount, v))
+}
+
+// LastReplayAt applies equality check predicate on the "last_replay_at" field. It's identical to LastReplayAtEQ.
+func LastReplayAt(v time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldEQ(FieldLastReplayAt, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.SupplierNativeAttempt {
 	return predicate.SupplierNativeAttempt(sql.FieldEQ(FieldCreatedAt, v))
@@ -522,6 +537,106 @@ func ScanIsNil() predicate.SupplierNativeAttempt {
 // ScanNotNil applies the NotNil predicate on the "scan" field.
 func ScanNotNil() predicate.SupplierNativeAttempt {
 	return predicate.SupplierNativeAttempt(sql.FieldNotNull(FieldScan))
+}
+
+// ReplayAllowedEQ applies the EQ predicate on the "replay_allowed" field.
+func ReplayAllowedEQ(v bool) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldEQ(FieldReplayAllowed, v))
+}
+
+// ReplayAllowedNEQ applies the NEQ predicate on the "replay_allowed" field.
+func ReplayAllowedNEQ(v bool) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldNEQ(FieldReplayAllowed, v))
+}
+
+// ReplayCountEQ applies the EQ predicate on the "replay_count" field.
+func ReplayCountEQ(v int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldEQ(FieldReplayCount, v))
+}
+
+// ReplayCountNEQ applies the NEQ predicate on the "replay_count" field.
+func ReplayCountNEQ(v int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldNEQ(FieldReplayCount, v))
+}
+
+// ReplayCountIn applies the In predicate on the "replay_count" field.
+func ReplayCountIn(vs ...int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldIn(FieldReplayCount, vs...))
+}
+
+// ReplayCountNotIn applies the NotIn predicate on the "replay_count" field.
+func ReplayCountNotIn(vs ...int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldNotIn(FieldReplayCount, vs...))
+}
+
+// ReplayCountGT applies the GT predicate on the "replay_count" field.
+func ReplayCountGT(v int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldGT(FieldReplayCount, v))
+}
+
+// ReplayCountGTE applies the GTE predicate on the "replay_count" field.
+func ReplayCountGTE(v int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldGTE(FieldReplayCount, v))
+}
+
+// ReplayCountLT applies the LT predicate on the "replay_count" field.
+func ReplayCountLT(v int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldLT(FieldReplayCount, v))
+}
+
+// ReplayCountLTE applies the LTE predicate on the "replay_count" field.
+func ReplayCountLTE(v int) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldLTE(FieldReplayCount, v))
+}
+
+// LastReplayAtEQ applies the EQ predicate on the "last_replay_at" field.
+func LastReplayAtEQ(v time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldEQ(FieldLastReplayAt, v))
+}
+
+// LastReplayAtNEQ applies the NEQ predicate on the "last_replay_at" field.
+func LastReplayAtNEQ(v time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldNEQ(FieldLastReplayAt, v))
+}
+
+// LastReplayAtIn applies the In predicate on the "last_replay_at" field.
+func LastReplayAtIn(vs ...time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldIn(FieldLastReplayAt, vs...))
+}
+
+// LastReplayAtNotIn applies the NotIn predicate on the "last_replay_at" field.
+func LastReplayAtNotIn(vs ...time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldNotIn(FieldLastReplayAt, vs...))
+}
+
+// LastReplayAtGT applies the GT predicate on the "last_replay_at" field.
+func LastReplayAtGT(v time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldGT(FieldLastReplayAt, v))
+}
+
+// LastReplayAtGTE applies the GTE predicate on the "last_replay_at" field.
+func LastReplayAtGTE(v time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldGTE(FieldLastReplayAt, v))
+}
+
+// LastReplayAtLT applies the LT predicate on the "last_replay_at" field.
+func LastReplayAtLT(v time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldLT(FieldLastReplayAt, v))
+}
+
+// LastReplayAtLTE applies the LTE predicate on the "last_replay_at" field.
+func LastReplayAtLTE(v time.Time) predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldLTE(FieldLastReplayAt, v))
+}
+
+// LastReplayAtIsNil applies the IsNil predicate on the "last_replay_at" field.
+func LastReplayAtIsNil() predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldIsNull(FieldLastReplayAt))
+}
+
+// LastReplayAtNotNil applies the NotNil predicate on the "last_replay_at" field.
+func LastReplayAtNotNil() predicate.SupplierNativeAttempt {
+	return predicate.SupplierNativeAttempt(sql.FieldNotNull(FieldLastReplayAt))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

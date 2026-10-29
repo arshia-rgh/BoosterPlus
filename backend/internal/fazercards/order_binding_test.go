@@ -40,6 +40,9 @@ func TestOrderBindingRequiresExactImmutableSourceAndEveryRecipient(t *testing.T)
 			change(body)
 			observed, err := decodeOrder(json.RawMessage(jsonFixture(t, body)), expected.AccountPin, true)
 			if err != nil {
+				if name == "nested server is not authoritative" && errors.Is(err, ErrEvidence) {
+					return
+				}
 				t.Fatal(err)
 			}
 			if _, err = BindOrder(expected, observed); !errors.Is(err, ErrEvidence) {

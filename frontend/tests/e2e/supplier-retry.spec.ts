@@ -436,3 +436,81 @@ test("repeated failure history and queue have clear staff next steps", async ({
     fullPage: true,
   });
 });
+
+for (const width of [390, 1440]) {
+  test(`FazerCards stopped recovery has a clear staff next step at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto(origin + "/admin/delivery?state=source-recovery");
+    await expect(
+      page.getByText("Automatic recovery stopped", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Do not place a replacement purchase/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Check delivery status", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /Retry after funding|Retry delivery/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", {
+        name: "Refresh delivery controls",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page
+      .getByText("Supplier diagnostics and history", { exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Show response for attempt 1" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include(".supplier-staff-review")
+          .withTags(["wcag2a", "wcag2aa"])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    expect(
+      await page.evaluate(() =>
+        window.retryReviewRequests.some((request) => request.method !== "GET"),
+      ),
+    ).toBe(false);
+    await expect(
+      page.getByRole("heading", {
+        name: "Delivery needs support review",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "Checking delivery status",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText(/We are checking your delivery status/),
+    ).toHaveCount(0);
+    await page.screenshot({
+      path: info.outputPath(`fazer-recovery-${String(width)}.png`),
+      fullPage: true,
+    });
+    await page.goto(origin + "/delivery?state=source-recovery");
+    await expect(page.locator(".supplier-delivery")).toBeVisible();
+    expect(await page.locator("body").innerText()).not.toMatch(
+      /FazerCards|supplier|recovery_review|Automatic recovery stopped|replacement purchase/i,
+    );
+    await expect(
+      page.getByRole("button", { name: "Refresh delivery", exact: true }),
+    ).toBeVisible();
+  });
+}

@@ -9,10 +9,11 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 )
 
-func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchase, lease string) error {
+func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchase, lease string, recoverMissing bool) error {
 	var native *ent.SupplierNativeAttempt
 	var stored fazerRequest
 	reserved := false
+	var reservedUntil time.Time
 	err := s.transaction(ctx, func(tx *ent.Tx) error {
 		current, e := s.fazerLeased(ctx, tx, row.ID, lease)
 		if e != nil {
@@ -22,7 +23,7 @@ func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchas
 		if e != nil {
 			return e
 		}
-		// Both list and detail reads share the durable merchant slot. Failed
+		// Order reads and recovery share the durable merchant slot. Failed
 		// reads still consume it; key rotation and multiple workers cannot reset it.
 		slot, e := tx.SupplierReadSlot.Get(ctx, current.MerchantID)
 		if ent.IsNotFound(e) {
@@ -32,9 +33,10 @@ func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchas
 			return e
 		}
 		if slot.NextAt.After(s.now()) {
-			return s.deferFazer(ctx, tx, current, slot.NextAt, "")
+			return s.deferFazer(ctx, tx, current, maxTime(current.NextCheck, slot.NextAt), current.Issue)
 		}
-		_, e = tx.SupplierReadSlot.UpdateOne(slot).SetNextAt(s.now().Add(fazercards.OrderListInterval)).Save(ctx)
+		reservedUntil = s.now().Add(fazercards.OrderListInterval)
+		_, e = tx.SupplierReadSlot.UpdateOne(slot).SetNextAt(reservedUntil).Save(ctx)
 		reserved = e == nil
 		return e
 	})
@@ -72,61 +74,10 @@ func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchas
 		}
 		return s.applyFazer(ctx, row.ID, lease, stored.Expected, observed, bound)
 	}
-	cursor := native.Scan
-	if cursor == nil {
-		value, e := s.fazer.NewOrderScan(attemptID(row), 100)
-		if e != nil {
-			return s.afterSendFailure(ctx, row.ID, lease, "request_evidence_review")
-		}
-		cursor = &value
+	if !recoverMissing {
+		return s.deferFazerRecovery(ctx, row.ID, lease)
 	}
-	page, err := s.fazer.FindOrderPage(ctx, attemptID(row), *cursor)
-	if err != nil {
-		return s.fazerReadFailure(ctx, row.ID, lease, err)
-	}
-	return s.transaction(ctx, func(tx *ent.Tx) error {
-		current, e := s.fazerLeased(ctx, tx, row.ID, lease)
-		if e != nil {
-			return e
-		}
-		entry, e := tx.SupplierNativeAttempt.Get(ctx, attemptID(current))
-		if e != nil {
-			return e
-		}
-		if entry.PublicID != nil || !routingEqual(entry.Scan, native.Scan) {
-			return ErrConflict
-		}
-		next, issue := s.now().Add(time.Minute), "not_visible_yet"
-		update := tx.SupplierNativeAttempt.UpdateOne(entry).SetUpdatedAt(s.now())
-		switch page.State {
-		case fazercards.OrderSearchFound:
-			if page.Match == nil || page.Match.ID == "" || page.Match.PublicID == "" || page.Next != nil {
-				return ErrConflict
-			}
-			update.SetProviderID(page.Match.ID).SetPublicID(page.Match.PublicID).ClearScan()
-			next, issue = s.now().Add(fazercards.OrderListInterval), ""
-		case fazercards.OrderSearchIncomplete:
-			if page.Match != nil {
-				return ErrConflict
-			}
-			if page.Next == nil {
-				issue = "search_limit_review"
-			} else {
-				update.SetScan(page.Next)
-			}
-		case fazercards.OrderSearchNotObserved:
-			if page.Match != nil || page.Next != nil {
-				return ErrConflict
-			}
-			update.ClearScan() // Next maintenance starts a new scan, never a POST.
-		default:
-			return ErrConflict
-		}
-		if _, e = update.Save(ctx); e != nil {
-			return e
-		}
-		return s.deferFazer(ctx, tx, current, next, issue)
-	})
+	return s.recoverFazer(ctx, row, lease, native, stored, reservedUntil)
 }
 
 func (s *Purchaser) fazerLeased(ctx context.Context, tx *ent.Tx, id, lease string) (*ent.SupplierPurchase, error) {

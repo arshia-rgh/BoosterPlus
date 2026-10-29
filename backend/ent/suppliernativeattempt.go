@@ -33,6 +33,12 @@ type SupplierNativeAttempt struct {
 	PublicID *string `json:"public_id,omitempty"`
 	// Scan holds the value of the "scan" field.
 	Scan *fazercards.OrderScanCursor `json:"-"`
+	// ReplayAllowed holds the value of the "replay_allowed" field.
+	ReplayAllowed bool `json:"replay_allowed,omitempty"`
+	// ReplayCount holds the value of the "replay_count" field.
+	ReplayCount int `json:"replay_count,omitempty"`
+	// LastReplayAt holds the value of the "last_replay_at" field.
+	LastReplayAt *time.Time `json:"last_replay_at,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -47,9 +53,13 @@ func (*SupplierNativeAttempt) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case suppliernativeattempt.FieldScan:
 			values[i] = new([]byte)
+		case suppliernativeattempt.FieldReplayAllowed:
+			values[i] = new(sql.NullBool)
+		case suppliernativeattempt.FieldReplayCount:
+			values[i] = new(sql.NullInt64)
 		case suppliernativeattempt.FieldID, suppliernativeattempt.FieldPurchaseID, suppliernativeattempt.FieldMerchantID, suppliernativeattempt.FieldRequestSecretID, suppliernativeattempt.FieldRequestDigest, suppliernativeattempt.FieldProviderID, suppliernativeattempt.FieldPublicID:
 			values[i] = new(sql.NullString)
-		case suppliernativeattempt.FieldCreatedAt, suppliernativeattempt.FieldUpdatedAt:
+		case suppliernativeattempt.FieldLastReplayAt, suppliernativeattempt.FieldCreatedAt, suppliernativeattempt.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -117,6 +127,25 @@ func (_m *SupplierNativeAttempt) assignValues(columns []string, values []any) er
 				if err := json.Unmarshal(*value, &_m.Scan); err != nil {
 					return fmt.Errorf("unmarshal field scan: %w", err)
 				}
+			}
+		case suppliernativeattempt.FieldReplayAllowed:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field replay_allowed", values[i])
+			} else if value.Valid {
+				_m.ReplayAllowed = value.Bool
+			}
+		case suppliernativeattempt.FieldReplayCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field replay_count", values[i])
+			} else if value.Valid {
+				_m.ReplayCount = int(value.Int64)
+			}
+		case suppliernativeattempt.FieldLastReplayAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field last_replay_at", values[i])
+			} else if value.Valid {
+				_m.LastReplayAt = new(time.Time)
+				*_m.LastReplayAt = value.Time
 			}
 		case suppliernativeattempt.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -189,6 +218,17 @@ func (_m *SupplierNativeAttempt) String() string {
 	}
 	builder.WriteString(", ")
 	builder.WriteString("scan=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("replay_allowed=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReplayAllowed))
+	builder.WriteString(", ")
+	builder.WriteString("replay_count=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReplayCount))
+	builder.WriteString(", ")
+	if v := _m.LastReplayAt; v != nil {
+		builder.WriteString("last_replay_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

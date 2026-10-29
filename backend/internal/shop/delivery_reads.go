@@ -117,7 +117,7 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 		}
 		out.Version, out.State, out.UpdatedAt = delivery.Version, delivery.State, delivery.UpdatedAt
 		out.RecipientProvided = delivery.InputSecretID != ""
-		out.Supplier = &SupplierDeliveryView{State: delivery.State, Requested: delivery.Quantity, Delivered: delivery.Delivered, NeedsReview: delivery.State == "held" || delivery.State == "cancelled" || delivery.State == "partial" || delivery.Issue == "duplicate_provider_orders" || delivery.Issue == "identity_mismatch" || delivery.Issue == "terminal_state_changed" || delivery.Issue == "search_limit_review", CodesAvailable: delivery.DeliverySecretID != "" && delivery.State == "completed", Testing: purchase.Product.Supplier.Testing}
+		out.Supplier = &SupplierDeliveryView{State: delivery.State, Requested: delivery.Quantity, Delivered: delivery.Delivered, NeedsReview: delivery.State == "held" || delivery.State == "cancelled" || delivery.State == "partial" || delivery.Issue == "duplicate_provider_orders" || delivery.Issue == "identity_mismatch" || delivery.Issue == "terminal_state_changed" || delivery.Issue == "search_limit_review" || delivery.Issue == "recovery_review", CodesAvailable: delivery.DeliverySecretID != "" && delivery.State == "completed", Testing: purchase.Product.Supplier.Testing}
 		blocked := row.State != order.StateAwaitingPayment && row.State != order.StateQueued && row.State != order.StateInProgress && row.State != order.StateCompleted
 		activeCase, e := tx.ServiceCase.Query().Where(servicecase.ActiveOrderIDEQ(row.ID)).Exist(ctx)
 		if e != nil {

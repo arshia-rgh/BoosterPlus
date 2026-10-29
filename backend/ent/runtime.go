@@ -3650,12 +3650,22 @@ func init() {
 	suppliernativeattemptDescPublicID := suppliernativeattemptFields[6].Descriptor()
 	// suppliernativeattempt.PublicIDValidator is a validator for the "public_id" field. It is called by the builders before save.
 	suppliernativeattempt.PublicIDValidator = suppliernativeattemptDescPublicID.Validators[0].(func(string) error)
+	// suppliernativeattemptDescReplayAllowed is the schema descriptor for replay_allowed field.
+	suppliernativeattemptDescReplayAllowed := suppliernativeattemptFields[8].Descriptor()
+	// suppliernativeattempt.DefaultReplayAllowed holds the default value on creation for the replay_allowed field.
+	suppliernativeattempt.DefaultReplayAllowed = suppliernativeattemptDescReplayAllowed.Default.(bool)
+	// suppliernativeattemptDescReplayCount is the schema descriptor for replay_count field.
+	suppliernativeattemptDescReplayCount := suppliernativeattemptFields[9].Descriptor()
+	// suppliernativeattempt.DefaultReplayCount holds the default value on creation for the replay_count field.
+	suppliernativeattempt.DefaultReplayCount = suppliernativeattemptDescReplayCount.Default.(int)
+	// suppliernativeattempt.ReplayCountValidator is a validator for the "replay_count" field. It is called by the builders before save.
+	suppliernativeattempt.ReplayCountValidator = suppliernativeattemptDescReplayCount.Validators[0].(func(int) error)
 	// suppliernativeattemptDescCreatedAt is the schema descriptor for created_at field.
-	suppliernativeattemptDescCreatedAt := suppliernativeattemptFields[8].Descriptor()
+	suppliernativeattemptDescCreatedAt := suppliernativeattemptFields[11].Descriptor()
 	// suppliernativeattempt.DefaultCreatedAt holds the default value on creation for the created_at field.
 	suppliernativeattempt.DefaultCreatedAt = suppliernativeattemptDescCreatedAt.Default.(func() time.Time)
 	// suppliernativeattemptDescUpdatedAt is the schema descriptor for updated_at field.
-	suppliernativeattemptDescUpdatedAt := suppliernativeattemptFields[9].Descriptor()
+	suppliernativeattemptDescUpdatedAt := suppliernativeattemptFields[12].Descriptor()
 	// suppliernativeattempt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	suppliernativeattempt.DefaultUpdatedAt = suppliernativeattemptDescUpdatedAt.Default.(func() time.Time)
 	// suppliernativeattemptDescID is the schema descriptor for id field.
