@@ -1,5 +1,9 @@
 # Implementation progress
 
+## SEO204 delivered — 30 October 2026
+
+Signed `7203335` is deployed and verified at unchanged schema56 after the owner's exact recovery approval. Existing-logo search icons, clearer homepage title/description, truthful brand identity, canonical URLs, robots and public sitemaps are live. The existing game/news metadata binding defect is corrected. Both senior reviews, server-only focused checks, normal focused hook, exact CI40957780172, image40959368348, signatures/preflight, eight healthy services and20 live read-only cases passed. Live article metadata is unavailable because no articles are published; fixture coverage passed. Original failures are preserved, including the live harness's duplicate-header parsing correction. No full gate, local application tests or live financial/message/upload tests. The one-release recovery exception is consumed; off-host backup/application rollback remain unqualified. See [SEO204 delivery and discovery limits](search-appearance-2026-10-30.md).
+
 ## MEDIA203 delivered — 30 October 2026
 
 The sell-account dialog shows a small red note under each missing required answer, outlines invalid text inputs/selects, focuses the first wrong field and clears notes for fields that become hidden or optional. Signed `50cd50c` is deployed and verified at unchanged schema 56; senior design PASS, focused server checks (86 component / 185 browser cases), normal focused hook, CI40948636107, image40950282694, preflight, eight healthy services and 15 live read-only cases passed. See [MEDIA203](account-news-media-2026-10-29.md).
