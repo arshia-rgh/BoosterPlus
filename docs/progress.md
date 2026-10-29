@@ -1,5 +1,9 @@
 # Implementation progress
 
+## MEDIA203 delivered — 30 October 2026
+
+The sell-account dialog shows a small red note under each missing required answer, outlines invalid text inputs/selects, focuses the first wrong field and clears notes for fields that become hidden or optional. Signed `50cd50c` is deployed and verified at unchanged schema 56; senior design PASS, focused server checks (86 component / 185 browser cases), normal focused hook, CI40948636107, image40950282694, preflight, eight healthy services and 15 live read-only cases passed. See [MEDIA203](account-news-media-2026-10-29.md).
+
 ## MEDIA202 delivered — 29 October 2026
 
 Video uploads for account sales and news, the stepped sell dialog (Profile required; seasons/other pictures; Elite-and-higher skins video), admin Seller media with view/download, independent listing media (thumbnail, four pictures, one video) for seller and PLAYORA listings, a public viewer with zoom, previous/next and video, and news video blocks are implemented. Migration 000056 is forward-only. Videos are 4 MiB checksummed chunks within existing gateway/storage/scanner limits, validated as MP4/MOV, metadata-neutralized and scanned in overlapping windows; the residual window-straddle gap is recorded. Senior engineering PASS (round 3) and senior design PASS (round 3). Server-only focused checks: backend static/security/race/fuzz and 69+ persisted scenarios with isolated TiDB/SeaweedFS/clamd; frontend 127 files/705 component cases and all MEDIA202 Chromium browser cases. Pre-existing failures reproduced on the unchanged parent are retained (two persisted, ten browser). Signed `5521818` is deployed and verified at schema 56 after the owner's explicit approval; CI40919197582, image40921571426, refreshed preflight, eight healthy services and 21 live read-only browser cases passed. Never run `db migrate down` on production (pre-existing migration-journal defect). See [MEDIA202](account-news-media-2026-10-29.md).
@@ -2522,3 +2526,8 @@ Both independent senior designer reviews passed. Retained focused evidence cover
 Manifest: `/srv/playora/releases/ea2e310/deployment.env`. Final evidence: `.cache/rank198-news199-security5/` and `/srv/playora-qualification/rank198-news199-security5/`, alongside the preserved original rank, article and intermediate release evidence. Keep every initial failure, interruption and storage stop, including failed image scans and the corrected test-clock assertion; no failure was relabeled passed or security/storage threshold relaxed. The signed previous `3523988` release is retained. Off-host recovery remains absent and application rollback unqualified; recovery may require a forward fix. Checkout and Nexus buying remain enabled; payouts and deletion remain disabled; Vendoria is absent. Unrelated supplier/prototype/cameo/proposal changes were preserved and excluded.
 
 SHOP201 follow-up: the first enabled refresh exposed the unrelated-catalog size cap. The provider/game-scoped correction passed six focused persisted server scenarios plus lint/race/gosec and independent engineering review; prepare the normal signed hotfix, then obtain fresh recovery approval. Schema55, owner rule15% and purchase controls are unchanged. No automatic publication success is claimed before the correction runs live.
+
+
+## SEO204 — 30 October 2026
+
+Implementing search favicon exports from the existing logo, homepage metadata, trusted brand identity and public sitemap. Independent senior reviews and server-only focused qualification in progress; no deployment or local application tests. See [tracking](search-appearance-2026-10-30.md).
