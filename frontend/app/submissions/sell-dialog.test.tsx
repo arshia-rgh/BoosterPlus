@@ -87,6 +87,11 @@ vi.mock("../media/slot", async (original) => {
 });
 
 beforeEach(() => {
+  // Every test starts from fresh request mocks. `clearAllMocks` (afterEach)
+  // only clears calls; queued `mock*Once` values that a test did not consume
+  // would otherwise answer the next test's requests.
+  vi.mocked(post).mockReset();
+  vi.mocked(get).mockReset();
   vi.mocked(get).mockResolvedValue({ messages: [], next: 0, latest: 0 });
   forgetGrants();
 });
@@ -144,7 +149,7 @@ function fixture(changes: Partial<Submission> = {}): Submission {
       updated_at: "2026-09-10T00:00:00Z",
     },
     offer: release(),
-    answers: {},
+    answers: { region: "Europe" },
     ownership_notes: "",
     ownership_declared: false,
     note: "",
@@ -251,7 +256,11 @@ it("retains the identical create request after an uncertain response", async () 
       Object.assign(new APIError("Request needs review"), { status: 409 }),
     )
     .mockResolvedValueOnce(fixture());
-  const { onCreated } = open({ value: null, release: release() });
+  // Only the create request is under test: no required answers, so no edit follows.
+  const optional = release();
+  for (const field of optional.configuration.intake?.fields ?? [])
+    field.required = false;
+  const { onCreated } = open({ value: null, release: optional });
   fireEvent.change(screen.getByLabelText("Account title (required)"), {
     target: { value: "Private review title" },
   });
@@ -292,6 +301,9 @@ it("focuses an invalid title and permits correction before creating", async () =
   await waitFor(() => expect(title).toHaveFocus());
   expect(post).not.toHaveBeenCalled();
   vi.mocked(post).mockRejectedValueOnce(new APIError("Unavailable"));
+  fireEvent.change(screen.getByLabelText("Region (required)"), {
+    target: { value: "Europe" },
+  });
   fireEvent.change(title, { target: { value: "🎮".repeat(120) } });
   fireEvent.click(button("Continue"));
   await waitFor(() => {
@@ -300,6 +312,26 @@ it("focuses an invalid title and permits correction before creating", async () =
   expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
     title: "🎮".repeat(120),
   });
+});
+
+it("notes each missing required answer beside it and focuses the first", async () => {
+  open({ value: null, release: release() });
+  fireEvent.change(screen.getByLabelText("Account title (required)"), {
+    target: { value: "My account" },
+  });
+  fireEvent.click(button("Continue"));
+  const region = screen.getByLabelText("Region (required)");
+  await waitFor(() => expect(region).toHaveFocus());
+  expect(region).toHaveAttribute("aria-invalid", "true");
+  expect(region).toHaveAccessibleDescription(
+    expect.stringContaining("This field is required."),
+  );
+  expect(post).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole("heading", { name: "Account", level: 3 }),
+  ).toBeVisible();
+  fireEvent.change(region, { target: { value: "Europe" } });
+  expect(region).not.toHaveAttribute("aria-invalid");
 });
 
 it("associates server errors with their field and keeps the input", async () => {
@@ -312,6 +344,9 @@ it("associates server errors with their field and keeps the input", async () => 
   open({ value: null, release: release() });
   const title = screen.getByLabelText("Account title (required)");
   fireEvent.change(title, { target: { value: "My account" } });
+  fireEvent.change(screen.getByLabelText("Region (required)"), {
+    target: { value: "Europe" },
+  });
   fireEvent.click(button("Continue"));
   await waitFor(() => expect(title).toHaveFocus());
   expect(title).toHaveAccessibleDescription(
@@ -819,7 +854,7 @@ it("edits saved skin groups and can remove the final optional group", async () =
 
 it("reopens a draft on its first incomplete step", () => {
   // Details incomplete (required Region unanswered): Account.
-  expect(draftStep(fixture({ media: [profile] }))).toBe("account");
+  expect(draftStep(fixture({ answers: {}, media: [profile] }))).toBe("account");
   const answered = { answers: { region: "Europe" } };
   // Details complete, Profile missing: Photos & video.
   expect(draftStep(fixture(answered))).toBe("media");
@@ -913,4 +948,85 @@ it("never takes focus from a field or prompt that already has it", async () => {
   await new Promise((resolve) => requestAnimationFrame(resolve));
   await new Promise((resolve) => requestAnimationFrame(resolve));
   expect(title).toHaveFocus();
+});
+
+it("drops problems for fields that become hidden or no longer required", async () => {
+  const dependent = release();
+  dependent.configuration.intake = {
+    name: "Account details",
+    description: "",
+    fields: [
+      {
+        ...emptyField("platform"),
+        key: "platform",
+        label: "Platform",
+        type: "radio",
+        stage: "order",
+        required: true,
+        options: [
+          { key: "mobile", label: "Mobile", units: 0 },
+          { key: "pc", label: "PC", units: 0 },
+        ],
+      },
+      {
+        ...emptyField("server"),
+        key: "server",
+        label: "Server",
+        type: "short_text",
+        stage: "order",
+        required: true,
+        max_length: 40,
+        visible_when: {
+          op: "eq",
+          field: "platform",
+          values: ["mobile"],
+          children: [],
+        },
+      },
+      {
+        ...emptyField("device"),
+        key: "device",
+        label: "Device",
+        type: "short_text",
+        stage: "order",
+        required: false,
+        max_length: 40,
+        required_when: {
+          op: "eq",
+          field: "platform",
+          values: ["mobile"],
+          children: [],
+        },
+      },
+    ],
+    rules: [],
+  };
+  open({ value: null, release: dependent });
+  fireEvent.change(screen.getByLabelText("Account title (required)"), {
+    target: { value: "My account" },
+  });
+  fireEvent.click(screen.getByRole("radio", { name: "Mobile" }));
+  fireEvent.click(button("Continue"));
+  const server = await screen.findByLabelText(/^Server/);
+  await waitFor(() => expect(server).toHaveFocus());
+  expect(server).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByLabelText(/^Device/)).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  expect(screen.getAllByText("This field is required.").length).toBeGreaterThan(
+    0,
+  );
+  // Switching the parent hides Server and makes Device optional: neither the
+  // summary nor the fields keep a problem the customer cannot see or fix.
+  fireEvent.click(screen.getByRole("radio", { name: "PC" }));
+  await waitFor(() => {
+    expect(screen.queryByText("This field is required.")).toBeNull();
+  });
+  expect(screen.queryByLabelText(/^Server/)).toBeNull();
+  expect(screen.getByLabelText(/^Device/)).not.toHaveAttribute("aria-invalid");
+  expect(
+    screen.queryByText("Check the highlighted details before continuing:"),
+  ).toBeNull();
+  expect(post).not.toHaveBeenCalled();
 });

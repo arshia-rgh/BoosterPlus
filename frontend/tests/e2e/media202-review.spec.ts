@@ -2133,3 +2133,218 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
     320,
   );
 });
+
+/* ------------------------------------------------------------------------ */
+/* MEDIA203: required answers on step 1 (DESIGN_REVIEW_MEDIA203 states 1–8). */
+
+const DANGER = "255, 183, 177";
+/** The note linked to a control through aria-describedby, if shown. */
+const noteFor = (control: Locator) =>
+  control.evaluate((element) => {
+    const ids = (element.getAttribute("aria-describedby") ?? "").split(/\s+/);
+    for (const id of ids) {
+      const node = id ? document.getElementById(id) : null;
+      if (node?.textContent.includes("This field is required.")) {
+        const rect = node.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, text: node.textContent };
+      }
+    }
+    return null;
+  });
+const ringed = (control: Locator) =>
+  control.evaluate(
+    (element, danger) => getComputedStyle(element).boxShadow.includes(danger),
+    DANGER,
+  );
+
+for (const width of [320, 1280] as const)
+  test(`MEDIA203 required answers on step 1 at ${String(width)}px`, async ({
+    page,
+    browserName,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "desktop widths");
+    test.setTimeout(120000);
+    await page.setViewportSize({ width, height: 800 });
+    await load(page, "sell-dialog", "&scene=required");
+    const dialog = page.getByRole("dialog", {
+      name: "Sell your Mobile Legends account",
+    });
+    const head = dialog.locator(".form-dialog-head");
+    const summary = dialog.getByRole("list", { name: "Fields to check" });
+    const next = dialog
+      .locator(".form-dialog-foot")
+      .getByRole("button", { name: "Continue", exact: true });
+    const title = dialog.getByLabel("Account title (required)");
+    const region = dialog.getByLabel("Region (required)");
+    // The choice group itself (the step's outer "Account details" fieldset
+    // contains the same radios).
+    const platform = dialog.getByRole("group", { name: /^Platform/ });
+    const serverId = dialog.getByLabel("Server ID (required)");
+    const modes = dialog.getByRole("group", { name: /^Modes you play/ });
+    const take = (name: string) =>
+      shot(page, info, browserName, name, width, { fullPage: false });
+    const belowHeader = async (target: Locator) => {
+      const [bar, box] = await Promise.all([
+        head.boundingBox(),
+        target.boundingBox(),
+      ]);
+      if (!bar || !box) throw new Error("Missing header or field");
+      expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(800);
+    };
+
+    // 5: several problems at once — all listed, focus on the first, visible.
+    await title.fill("");
+    await next.click();
+    await expect(title).toBeFocused();
+    await expect(summary.getByRole("listitem")).toHaveCount(5);
+    for (const label of [
+      "Account title",
+      "Region",
+      "Platform",
+      "Server ID",
+      "Modes you play",
+    ])
+      await expect(summary).toContainText(label);
+    await belowHeader(title);
+    await expect(
+      dialog.getByRole("heading", { name: "Account", exact: true }),
+    ).toBeVisible();
+    await take("m203-5-several-problems");
+
+    // 1: a missing select — note under it, red border and ring, focus on it.
+    await title.fill("My Mythic account");
+    await next.click();
+    await expect(region).toBeFocused();
+    await expect(region).toHaveAttribute("aria-invalid", "true");
+    expect(await ringed(region)).toBe(true);
+    const regionNote = await noteFor(region);
+    const regionBox = await region.boundingBox();
+    if (!regionNote || !regionBox) throw new Error("Missing region note");
+    expect(regionNote.top).toBeGreaterThanOrEqual(
+      regionBox.y + regionBox.height - 1,
+    );
+    await belowHeader(region);
+    await take("m203-1-missing-select");
+
+    // 6: right after fixing it — note and outline gone, summary updated.
+    await region.selectOption({ label: "Europe" });
+    await expect(region).not.toHaveAttribute("aria-invalid", /.*/);
+    expect(await ringed(region)).toBe(false);
+    expect(await noteFor(region)).toBeNull();
+    await expect(summary).not.toContainText("Region");
+    await expect(summary.getByRole("listitem")).toHaveCount(3);
+    await take("m203-6-field-fixed");
+
+    // 2: a missing radio group — note under the group, no per-option boxes.
+    await next.click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.activeElement instanceof HTMLInputElement &&
+            document.activeElement.type === "radio",
+        ),
+      )
+      .toBe(true);
+    expect(
+      await platform.evaluate((group) =>
+        group.contains(document.activeElement),
+      ),
+    ).toBe(true);
+    for (const option of await platform.getByRole("radio").all()) {
+      await expect(option).toHaveAttribute("aria-invalid", "true");
+      expect(await ringed(option)).toBe(false);
+    }
+    const platformNote = await noteFor(platform);
+    const platformBox = await platform.boundingBox();
+    if (!platformNote || !platformBox) throw new Error("Missing radio note");
+    expect(platformNote.top).toBeGreaterThanOrEqual(platformBox.y);
+    await take("m203-2-missing-radio");
+
+    // 7: a dependent field hidden after its parent changes — no orphan item.
+    await page.getByRole("radio", { name: "Mobile" }).check();
+    const phone = dialog.getByLabel("Phone model (required)");
+    await expect(phone).toBeVisible();
+    await next.click();
+    await expect(phone).toBeFocused();
+    await expect(summary).toContainText("Phone model");
+    await page.getByRole("radio", { name: "PC emulator" }).check();
+    await expect(phone).toHaveCount(0);
+    await expect(summary).not.toContainText("Phone model");
+    await expect(summary.getByRole("listitem")).toHaveCount(2);
+    await take("m203-7-dependent-hidden");
+
+    // 3: a missing text field with a help line — note right after the help.
+    await next.click();
+    await expect(serverId).toBeFocused();
+    expect(await ringed(serverId)).toBe(true);
+    const help = await serverId.evaluate((element) => {
+      for (const id of (element.getAttribute("aria-describedby") ?? "").split(
+        /\s+/,
+      )) {
+        const node = id ? document.getElementById(id) : null;
+        if (node?.textContent.includes("Shown under your profile name"))
+          return node.getBoundingClientRect().bottom;
+      }
+      return null;
+    });
+    const serverNote = await noteFor(serverId);
+    if (help === null || !serverNote) throw new Error("Missing help or note");
+    // The note follows the help line, within about 0.8 rem.
+    expect(serverNote.top).toBeGreaterThanOrEqual(help - 1);
+    expect(serverNote.top - help).toBeLessThanOrEqual(13.8);
+    await take("m203-3-missing-text-with-help");
+
+    // 4: a missing checkbox group — note under the group, no per-option boxes.
+    await serverId.fill("1234");
+    await next.click();
+    await expect
+      .poll(() =>
+        modes.evaluate((group) => group.contains(document.activeElement)),
+      )
+      .toBe(true);
+    for (const option of await modes.getByRole("checkbox").all())
+      expect(await ringed(option)).toBe(false);
+    expect(await noteFor(modes)).not.toBeNull();
+    await expect(summary.getByRole("listitem")).toHaveCount(1);
+    expect(await noOverflow(page)).toBe(true);
+    await accessible(page);
+    await take("m203-4-missing-checkbox-group");
+  });
+
+test("MEDIA203 several problems at 200% text size at 1280px", async ({
+  page,
+  browserName,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "desktop width");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await load(page, "sell-dialog", "&scene=required");
+  const dialog = page.getByRole("dialog", {
+    name: "Sell your Mobile Legends account",
+  });
+  // Text zoom (root font size), not page zoom.
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const title = dialog.getByLabel("Account title (required)");
+  await title.fill("");
+  await dialog
+    .locator(".form-dialog-foot")
+    .getByRole("button", { name: "Continue", exact: true })
+    .click();
+  await expect(title).toBeFocused();
+  await expect(
+    dialog.getByRole("list", { name: "Fields to check" }).getByRole("listitem"),
+  ).toHaveCount(5);
+  const [bar, box] = await Promise.all([
+    dialog.locator(".form-dialog-head").boundingBox(),
+    title.boundingBox(),
+  ]);
+  if (!bar || !box) throw new Error("Missing header or field");
+  expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  expect(await noOverflow(page)).toBe(true);
+  await shot(page, info, browserName, "m203-8-several-problems-zoom200", 1280, {
+    fullPage: false,
+  });
+});

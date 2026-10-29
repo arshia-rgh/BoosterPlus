@@ -108,6 +108,7 @@ export function draftStep(value: Submission): SellStep {
   return profile?.state !== "ready" || unfinished ? "media" : "review";
 }
 
+const REQUIRED = "This field is required.";
 const PERMISSION =
   "I control this account and have authority to submit it for review";
 const choicesRestored =
@@ -609,12 +610,35 @@ export function SellAccountDialog({
         path: "title",
         message: "Enter an account title of 1–120 characters.",
       });
+    // Drafts save without required answers, so Continue checks them here: each
+    // missing answer gets its inline note and the first one receives focus.
+    for (const field of service.fields)
+      if (
+        matches(field.visible_when, values, service.fields) &&
+        (field.required ||
+          (!!field.required_when &&
+            matches(field.required_when, values, service.fields))) &&
+        !answered(values[field.key])
+      )
+        invalid.push({ path: field.key, message: REQUIRED });
     if (Array.from(notes).length > 2000 || notes.includes("\0"))
       invalid.push({
         path: "ownership_notes",
         message: "Keep account notes within 2,000 characters.",
       });
     return invalid;
+  }
+  /** Whether an intake issue still applies to the current answers. */
+  function stillApplies(issue: FieldIssue, current: Answers): boolean {
+    const field = service.fields.find((item) => item.key === issue.path);
+    if (!field) return true;
+    if (!matches(field.visible_when, current, service.fields)) return false;
+    if (issue.message !== REQUIRED) return true;
+    const required =
+      field.required ||
+      (!!field.required_when &&
+        matches(field.required_when, current, service.fields));
+    return required && !answered(current[field.key]);
   }
   function failed(cause: unknown) {
     setError(cause);
@@ -1003,12 +1027,24 @@ export function SellAccountDialog({
                         next,
                         automaticParents,
                       );
-                      setAnswers(
-                        visibleAnswers(service, changed.answers, "order"),
+                      const nextValues = visibleAnswers(
+                        service,
+                        changed.answers,
+                        "order",
                       );
+                      setAnswers(nextValues);
                       setAutomaticParents(changed.automatic);
                       setChoiceNotice(changed.notice);
                       validation.correct(field.key);
+                      // M203-02: the summary never keeps a problem for a
+                      // field that is now hidden, or a missing-answer note
+                      // for a field that is no longer required.
+                      setIssues((old) => {
+                        const next = old.filter((issue) =>
+                          stillApplies(issue, nextValues),
+                        );
+                        return next.length === old.length ? old : next;
+                      });
                       setDirty(true);
                     }}
                   />

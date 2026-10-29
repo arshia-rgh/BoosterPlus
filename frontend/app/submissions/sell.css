@@ -659,3 +659,25 @@ button.sell-step:focus-visible {
 .sell-recovery-actions > * + * {
   margin-inline-start: 0;
 }
+
+/* Missing or invalid answers: a small red note under the field and a red
+   outline on the control itself, inside the sell dialog only. */
+.sell-dialog .sell-step-panel .field-error {
+  margin: 0.3rem 0 0;
+  color: var(--danger, #ffb7b1);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+/* M203-01: text-like controls only. Choice options (radio/checkbox) carry
+   aria-invalid too, but rely on the note under their group; a ring on each
+   option would draw a red box around every choice. */
+.sell-dialog
+  .sell-step-panel
+  :is(
+    input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),
+    select,
+    textarea
+  )[aria-invalid="true"] {
+  border-color: var(--danger, #ffb7b1);
+  box-shadow: 0 0 0 1px var(--danger, #ffb7b1);
+}

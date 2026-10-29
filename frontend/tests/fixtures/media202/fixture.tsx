@@ -650,7 +650,7 @@ function SellDialogView() {
           <SellAccountDialog
             release={null}
             value={value}
-            initialStep="media"
+            initialStep={scene === "required" ? "account" : "media"}
             onClose={() => {
               setOpen(false);
             }}

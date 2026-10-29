@@ -389,6 +389,8 @@ test("new listing and new submission return to an explicit next step", async ({
     name: "Sell your Mobile Legends account",
   });
   await dialog.getByLabel("Account title").fill("New synthetic account");
+  // MEDIA203: the required game question is answered before Continue.
+  await dialog.getByLabel(/^Region/).fill("Europe");
   await dialog.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page).toHaveURL(
     new RegExp(`/sell/new\\?slug=mobile-legends&draft=${id}&step=media$`),
@@ -416,6 +418,8 @@ for (const width of [320, 1280]) {
     });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel("Account title").fill("Profile check account");
+    // MEDIA203: the required game question is answered before Continue.
+    await dialog.getByLabel(/^Region/).fill("Europe");
     await dialog.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(
       dialog.getByRole("heading", { name: "Photos & video", exact: true }),
@@ -698,6 +702,8 @@ for (const width of [320, 1280] as const) {
       name: "Sell your Mobile Legends account",
     });
     await dialog.getByLabel("Account title").fill("Uncertain account");
+    // MEDIA203: the required game question is answered before Continue.
+    await dialog.getByLabel(/^Region/).fill("Europe");
     await dialog.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(
       dialog.getByRole("button", {
@@ -757,6 +763,8 @@ for (const width of [320, 1280] as const) {
     expect(await noOverflow(page)).toBe(true);
     await capture(page, info, "sell-zoom200-step1", width);
     await dialog.getByLabel("Account title").fill("Large text account");
+    // MEDIA203: the required game question is answered before Continue.
+    await dialog.getByLabel(/^Region/).fill("Europe");
     await footer.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(
       dialog.getByRole("heading", { name: "Photos & video", exact: true }),

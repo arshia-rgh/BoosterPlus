@@ -69,6 +69,15 @@ for (const width of [390, 1280])
       .selectOption({ label: "Collector" });
     await page.getByLabel("Quantity in group 1").fill("2");
     await page.getByLabel("Skin or hero names in group 1").fill("Aldous");
+    // MEDIA203: Continue stops on unanswered required questions, so answer
+    // them as a seller would; the server then rejects the skin quantity.
+    await page.getByLabel(/^Hero count/).fill("120");
+    await page.getByLabel(/^Highest rank/).selectOption({ index: 1 });
+    await page.getByLabel(/^Collector rank/).selectOption({ index: 1 });
+    await page.getByLabel(/^Matches/).fill("1500");
+    await page
+      .getByLabel(/^Why choose this account\?/)
+      .fill("Two Collector skins and a strong ranked record.");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByLabel("Quantity in group 1")).toBeFocused();
     await expect(page.getByLabel("Quantity in group 1")).toHaveAttribute(

@@ -335,6 +335,79 @@ export function dialogSubmission(scene: string): Submission {
     },
   };
   value.answers = { region: "Europe" };
+  if (scene === "required") {
+    // MEDIA203: every required-answer kind, nothing answered yet.
+    const intake = value.offer.configuration.intake;
+    if (intake)
+      intake.fields = [
+        {
+          ...emptyField("region"),
+          key: "region",
+          label: "Region",
+          type: "select",
+          stage: "order",
+          required: true,
+          options: [
+            { key: "europe", label: "Europe", units: 0 },
+            { key: "asia", label: "Asia", units: 0 },
+            { key: "americas", label: "Americas", units: 0 },
+          ],
+        },
+        {
+          ...emptyField("platform"),
+          key: "platform",
+          label: "Platform",
+          type: "radio",
+          stage: "order",
+          required: true,
+          options: [
+            { key: "mobile", label: "Mobile", units: 0 },
+            { key: "pc", label: "PC emulator", units: 0 },
+          ],
+        },
+        {
+          ...emptyField("mobile_device"),
+          key: "mobile_device",
+          label: "Phone model",
+          type: "short_text",
+          stage: "order",
+          required: true,
+          max_length: 60,
+          visible_when: {
+            op: "eq",
+            field: "platform",
+            values: ["mobile"],
+            children: [],
+          },
+        },
+        {
+          ...emptyField("server_id"),
+          key: "server_id",
+          label: "Server ID",
+          help: "Shown under your profile name in the game.",
+          type: "short_text",
+          stage: "order",
+          required: true,
+          max_length: 20,
+        },
+        {
+          ...emptyField("modes"),
+          key: "modes",
+          label: "Modes you play",
+          type: "multiselect",
+          stage: "order",
+          required: true,
+          min_selections: 1,
+          max_selections: 3,
+          options: [
+            { key: "ranked", label: "Ranked", units: 0 },
+            { key: "classic", label: "Classic", units: 0 },
+            { key: "brawl", label: "Brawl", units: 0 },
+          ],
+        },
+      ];
+    value.answers = {};
+  }
   value.ownership_declared = false;
   value.note =
     scene === "needs-information"
