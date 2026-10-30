@@ -1,6 +1,20 @@
 # FazerCards native qualification — 30 October 2026
 
-## Current activation request — FAZER209
+## FAZER209 deployed — saved purchasing control pending
+
+Signed `4b8e0643e17b3c018b417ad7514a3c24a7245e0a` is deployed and verified at unchanged schema57 after the exact owner approval **“Deploy 4b8e064 FazerCards top-up enablement, catalog fix and shop minimum removal with this recovery risk”**. This one-release recovery exception is consumed. The active manifest is `/srv/playora/releases/4b8e064/deployment.env` and backend configuration is `/srv/playora/releases/4b8e064/backend.env`; STORAGE208 external S3 media settings are preserved and the operations media pointer names this release. Previous signed445ecff is retained, but off-host recovery/application rollback remain unqualified and a forward fix may be required. Never run production migrations down.
+
+Runtime capability for FazerCards top-ups is enabled, but its **saved owner purchasing switch remains paused** until a complete catalog import succeeds and the normal owner control is saved. Every FazerCards voucher/code capability remains disabled. Checkout and Nexus buying stay enabled; payouts/deletion remain disabled and Vendoria is absent. No new live test purchase, replay, invoice, funds, subscription renewal or message was performed.
+
+Independent senior engineering and scoped design reviews passed. Server-only focused qualification retained backend1, the explicit passing backend2 stages and corrected backend3 results (ten distinct persisted scenarios in total), frontend1's47 scoped component cases, and the normal focused commit hook (260 frontend files/1,414 cases plus backend/security/build checks). Exact CI41048619151 and image41050473954 passed, with scans, signature verification, current preflight, eight healthy services and12 live GET/HEAD-only browser cases. No full gate or local application tests ran. Keep all earlier failures, including backend2's incorrect synthetic price expectation and the original import/diagnostic failures; deployment does not replace their evidence. Receipts remain in `.cache/fazer209/` and `/srv/playora-qualification/fazer209/`.
+
+Fresh public reads after automatic refresh confirm the three formerly floor-blocked Indonesia products available at normal15% prices:19 Diamonds USD0.40,28 Diamonds USD0.58 and44 Diamonds USD0.88. The USD1 shop floor is removed consistently, while positive whole-cent amounts, maximum-discount rounding, actual supplier costs, fixed overrides, accepted snapshots and account/boost minima remain protected.
+
+The import correction handles the exact sold-out Kinguin US gift-card shape (stock/min/max0/1/0), preserving its unavailable/private status. A later full import stopped at NetEase Pay(COP) with saved `supplier_unavailable`; a fresh read of that exact category succeeded with five normalized products, as did the original Kinguin category. This supports retrying the private catalog read, not inventing a precise original HTTP failure or declaring the incomplete import complete. The subsequent normal owner-UI import is in progress; FazerCards activation is not yet claimed.
+
+## Activation request and qualification history — FAZER209
+
+The following paragraphs record the pre-deployment investigation and qualification; the deployed status above supersedes their pending-release statements.
 
 The owner now explicitly requests live FazerCards purchases for top-ups, with FazerCards vouchers disabled, and investigation of Nexus availability. This supersedes the earlier activation deferral below. Existing top-up-only capability checks already exclude every FazerCards voucher, including shared-source routing and recovery POSTs. This request does not authorize another live test purchase, replay, funding, subscription renewal or message.
 

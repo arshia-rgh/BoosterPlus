@@ -23,7 +23,7 @@ Requests expire after 72 hours of reviewable time. Time while the account is res
 ## Pricing behavior
 
 - Discounts never stack. The best eligible price wins after applicable floors. A competing coupon is claimed only when it wins and the purchase is accepted.
-- Discounted customer totals do not fall below USD 1.00. New supplier purchases cannot fall below proven supplier cost; new bought-first account reservations cannot fall below the amount PLAYORA paid. Previously captured quotes and agreements retain their accepted figures.
+- Boost and account discounts retain the USD 1.00 minimum. Shop products have no USD 1.00 floor: prices may be below one dollar but must remain positive whole cents, respect the percentage limit and cover proven supplier cost. A 90% discount on 19 cents therefore stops at 2 cents (or the higher supplier-cost floor). Hosted checkout may impose its own payment limits. New bought-first account reservations cannot fall below the amount PLAYORA paid. Previously captured quotes and agreements retain their accepted figures. The shop exception was approved and deployed in FAZER209 on 30 October 2026.
 - Public prices show the actual saving: new price, crossed-out original and percentage. A positive saving below one whole percent reads **<1% off**. Ranges retain each option's own figures.
 - A custom request can retain its discount for quotes issued within 30 days of the original request. Revisions do not restart that period.
 - Seller discounts use the original agreement's commission and payout rate. Buyer settlement stays independent of a payout inconsistency: an inconsistent payout is held for review rather than preventing the buyer's paid order from progressing.
