@@ -93,7 +93,7 @@ test("shop availability and reviewed product offers preserve named catalog retur
     .getByLabel("Ends at (UTC)", { exact: true })
     .fill(new Date(Date.now() + 3600000).toISOString());
   await page
-    .getByLabel("Show remaining quantity from real inventory", { exact: true })
+    .getByLabel("Also show stock left from real inventory", { exact: true })
     .check();
   await page
     .getByLabel("Include this offer when the catalog is published", {

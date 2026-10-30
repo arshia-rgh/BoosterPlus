@@ -1,6 +1,6 @@
 import { DiscountedPrice } from "../ui/price";
 import { isPlaceholderGame } from "./placeholder";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { minorDisplay } from "./dynamic-form";
@@ -11,7 +11,13 @@ import {
   serviceNames,
   serviceLabel,
 } from "./public-discovery";
-import PublicMetrics, { publicTime, useEvidenceClock } from "./public-metrics";
+import PublicMetrics, { publicTime } from "./public-metrics";
+import {
+  endLabel,
+  endsWithinDay,
+  relativeEnd,
+  useFeaturedClock,
+} from "./featured-time";
 
 type GameDiscoveryProps = {
   release: Release;
@@ -51,7 +57,7 @@ function AvailableGameDiscovery({
   );
   // The shell and offers must describe the same immutable release.
   const data = resource.data?.release_id === release.id ? resource.data : null;
-  const now = useEvidenceClock(
+  const now = useFeaturedClock(
     data?.promotions.map((item) => item.ends_at) ?? [],
   );
   const offers =
@@ -59,7 +65,8 @@ function AvailableGameDiscovery({
       (item) =>
         (!selected || item.service === selected) &&
         Date.parse(item.starts_at) <= now &&
-        Date.parse(item.ends_at) > now,
+        Date.parse(item.ends_at) > now &&
+        item.remaining !== 0,
     ) ?? [];
   return (
     <>
@@ -107,7 +114,8 @@ function AvailableGameDiscovery({
                   : "Featured for your game"}
               </h2>
               <div className="featured-offer-grid">
-                {offers.map((offer) => {
+                {offers.map((offer, index) => {
+                  const news = offer.target === "news";
                   const query = new URLSearchParams();
                   if (offer.variant) query.set("variant", offer.variant);
                   if (offer.quantity)
@@ -116,26 +124,52 @@ function AvailableGameDiscovery({
                   const target =
                     offer.target === "package"
                       ? `/games/${release.slug}/packages/${encodeURIComponent(offer.package ?? "")}?${query.toString()}`
-                      : offer.target === "news"
+                      : news
                         ? `/games/${release.slug}/news/${encodeURIComponent(offer.article_slug ?? "")}`
                         : offer.target === "shop"
                           ? `/games/${release.slug}/shop/${encodeURIComponent(offer.product_id ?? "")}?${query.toString()}`
                           : `/games/${release.slug}/accounts/${encodeURIComponent(offer.listing_id ?? "")}`;
                   return (
-                    <article className="featured-offer" key={offer.key}>
-                      <span className="status">
-                        {serviceNames[offer.service]} ·{" "}
-                        {offer.target === "news"
-                          ? "Featured reading"
-                          : "Limited offer"}
-                      </span>
+                    <article
+                      className={
+                        news
+                          ? "featured-offer featured-offer-news"
+                          : "featured-offer"
+                      }
+                      style={{ "--featured-index": index } as CSSProperties}
+                      key={offer.key}
+                    >
                       <h3>{offer.title}</h3>
-                      <p>{offer.description}</p>
-                      {offer.target !== "news" && offer.discount && (
+                      <div className="featured-offer-head">
+                        <span className="featured-offer-eyebrow">
+                          <span aria-hidden="true">✦</span>{" "}
+                          {serviceNames[offer.service]} ·{" "}
+                          {news ? "Featured reading" : "Limited offer"}
+                        </span>
+                        <span className="featured-offer-chips">
+                          <EndChip
+                            endsAt={offer.ends_at}
+                            now={now}
+                            news={news}
+                          />
+                          {!news && offer.remaining != null && (
+                            <span
+                              className={
+                                offer.remaining <= 3
+                                  ? "featured-chip featured-chip-urgent"
+                                  : "featured-chip"
+                              }
+                            >
+                              {offer.remaining} remaining
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      {offer.description && <p>{offer.description}</p>}
+                      {!news && offer.discount && (
                         <div className="featured-price">
                           <DiscountedPrice
                             size="card"
-                            showEnds
                             price={{
                               currency: offer.currency,
                               amount_minor: offer.amount_minor,
@@ -145,15 +179,19 @@ function AvailableGameDiscovery({
                           />
                         </div>
                       )}
-                      {offer.target !== "news" && !offer.discount && (
+                      {!news && !offer.discount && (
                         <p className="featured-price">
-                          {offer.original_minor && (
-                            <del>
-                              {offer.currency}{" "}
-                              {minorDisplay(offer.original_minor)}
-                            </del>
-                          )}{" "}
                           {offer.currency} {minorDisplay(offer.amount_minor)}
+                          {offer.original_minor && (
+                            <>
+                              {" "}
+                              <del>
+                                <span className="sr-only">Original price </span>
+                                {offer.currency}{" "}
+                                {minorDisplay(offer.original_minor)}
+                              </del>
+                            </>
+                          )}
                         </p>
                       )}
                       {offer.target === "shop" && (
@@ -162,34 +200,28 @@ function AvailableGameDiscovery({
                           {offer.quantity === 1 ? "" : "s"} · Staff delivery
                         </p>
                       )}
-                      <p className="quiet">
-                        {offer.target === "news" || offer.discount?.ends_at
-                          ? "Featured until"
-                          : "Ends"}{" "}
-                        {publicTime(offer.ends_at)}
-                        {offer.remaining != null
-                          ? ` · ${String(offer.remaining)} available at last check`
-                          : ""}
-                      </p>
                       {offer.coupon_code && (
                         <p>
-                          Use code <strong>{offer.coupon_code}</strong>.
-                          Eligibility is checked before ordering.
+                          Code{" "}
+                          <strong className="featured-code">
+                            {offer.coupon_code}
+                          </strong>{" "}
+                          is added when you continue.
                         </p>
                       )}
-                      {offer.target !== "news" && (
-                        <p className="quiet">
-                          Availability and final price are checked when you
-                          continue. This does not reserve an offer.
+                      {!news && (
+                        <p className="quiet featured-footnote">
+                          Not reserved. Price and availability are confirmed
+                          when you continue.
                         </p>
                       )}
                       <Link
                         preventScrollReset
-                        className="button compact"
+                        className="button compact featured-offer-action"
                         to={target}
                       >
-                        {offer.target === "news" ? "Read" : "Review"}{" "}
-                        {offer.target === "news"
+                        {news ? "Read" : "Review"}{" "}
+                        {news
                           ? "article"
                           : offer.target === "shop"
                             ? "shop item"
@@ -207,5 +239,33 @@ function AvailableGameDiscovery({
         {children}
       </div>
     </>
+  );
+}
+
+function EndChip({
+  endsAt,
+  now,
+  news,
+}: {
+  endsAt: string;
+  now: number;
+  news: boolean;
+}) {
+  const left = relativeEnd(endsAt, now);
+  if (!left) return null;
+  const exact = publicTime(endsAt);
+  return (
+    <time
+      className={
+        !news && endsWithinDay(endsAt, now)
+          ? "featured-chip featured-chip-urgent"
+          : "featured-chip"
+      }
+      dateTime={new Date(endsAt).toISOString()}
+      title={exact}
+    >
+      {endLabel(left, news)}
+      <span className="sr-only">, until {exact}</span>
+    </time>
   );
 }

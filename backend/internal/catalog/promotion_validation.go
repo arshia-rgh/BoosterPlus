@@ -35,6 +35,16 @@ func validatePromotionTargets(ctx context.Context, client *ent.Client, release R
 			issues = append(issues, Issue{path, "The target is unavailable, exhausted or has changed release. Review it before publication."})
 			continue
 		}
+		if p.CountLimit != nil && !now.Before(p.StartsAt) {
+			counted, countErr := featuredPurchases(ctx, client, release, p)
+			if countErr != nil {
+				return countErr
+			}
+			if counted >= *p.CountLimit {
+				issues = append(issues, Issue{path + ".count_limit", "This offer already reached its purchase limit. Raise the limit, set a new start time or disable this offer."})
+				continue
+			}
+		}
 		if p.CouponCode != "" {
 			// Future offers must be valid at their start. Do not require a coupon
 			// to be currently active when approving a scheduled promotion.

@@ -36,6 +36,9 @@ type Promotion struct {
 	EndsAt        time.Time `json:"ends_at"`
 	Priority      int       `json:"priority"`
 	ShowQuantity  bool      `json:"show_quantity"`
+	// CountLimit hides the offer once this many paid purchases of the item
+	// happened inside its window. It never limits checkout.
+	CountLimit *int `json:"count_limit,omitempty"`
 }
 
 // PromotionView is indicative anonymous discovery. Customer eligibility and
@@ -65,7 +68,9 @@ type PromotionView struct {
 	EndsAt        time.Time         `json:"ends_at"`
 	Priority      int               `json:"priority"`
 	Remaining     *int              `json:"remaining,omitempty"`
-	Indicative    bool              `json:"indicative"`
+	// RemainingBasis is "limit" or "inventory", present only with Remaining.
+	RemainingBasis string `json:"remaining_basis,omitempty"`
+	Indicative     bool   `json:"indicative"`
 }
 
 func validPublicID(value string) bool {
@@ -89,6 +94,12 @@ func validatePromotions(c Configuration, publish bool, add func(string, string))
 			add(path, "Use a unique stable key, a title and a bounded description.")
 		}
 		seen[p.Key] = true
+		if p.CountLimit != nil && (*p.CountLimit < 1 || *p.CountLimit > MaxCountLimit) {
+			add(path+".count_limit", "Enter a whole number from 1 to 10,000, or leave it empty.")
+		}
+		if p.CountLimit != nil && !countLimitTarget(p.Target) {
+			add(path+".count_limit", "Purchase limits apply to packages and shop products.")
+		}
 		if p.Priority < 0 || p.Priority > 100 {
 			add(path+".priority", "Priority must be from 0 through 100.")
 		}

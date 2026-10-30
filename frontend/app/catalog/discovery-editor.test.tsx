@@ -1,9 +1,18 @@
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import DiscoveryEditor from "./discovery-editor";
 import { emptyConfiguration, type Configuration } from "./model";
 import { discoverySchema } from "./discovery-model";
+// Target pickers read published items; these tests only edit the draft.
+vi.mock("../orders/resource", () => ({
+  useResource: () => ({
+    data: null,
+    error: null,
+    loading: true,
+    reload: () => undefined,
+  }),
+}));
 function Editor() {
   const [config, setConfig] = useState<Configuration>(
     emptyConfiguration("Example"),
@@ -99,4 +108,46 @@ it("keeps an offer private by default and preserves other edits when choosing a 
   expect(
     screen.getByText("No featured offers configured."),
   ).toBeInTheDocument();
+});
+it("records an optional purchase limit for packages and shop items only", () => {
+  render(<Editor />);
+  fireEvent.click(screen.getByRole("button", { name: "Add featured offer" }));
+  const read = () =>
+    discoverySchema.parse(
+      JSON.parse(
+        screen.getByLabelText("Saved discovery").textContent,
+      ) as unknown,
+    ).promotions?.[0];
+  const field = () => screen.getByLabelText("Purchase limit (optional)");
+  expect(field()).toHaveValue("");
+  expect(read()?.count_limit).toBeUndefined();
+  fireEvent.change(field(), { target: { value: "10" } });
+  expect(read()?.count_limit).toBe(10);
+  for (const bad of ["0", "10001", "2.5", "ten"]) {
+    fireEvent.change(field(), { target: { value: bad } });
+    expect(
+      screen.getByText(
+        "Enter a whole number from 1 to 10,000, or leave it empty.",
+      ),
+    ).toBeVisible();
+    // Kept as an out-of-range value so the server rejects it on this field.
+    expect(read()?.count_limit).toBe(0);
+  }
+  fireEvent.change(field(), { target: { value: "" } });
+  expect(read()?.count_limit).toBeUndefined();
+  fireEvent.change(field(), { target: { value: "5" } });
+  for (const [target, shown] of [
+    ["shop", true],
+    ["account", false],
+    ["news", false],
+  ] as const) {
+    fireEvent.change(screen.getByLabelText("Offer type"), {
+      target: { value: target },
+    });
+    // Changing the target clears the previous limit.
+    expect(read()?.count_limit).toBeUndefined();
+    expect(screen.queryByLabelText("Purchase limit (optional)") !== null).toBe(
+      shown,
+    );
+  }
 });

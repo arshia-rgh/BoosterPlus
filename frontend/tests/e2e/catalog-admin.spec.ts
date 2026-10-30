@@ -492,7 +492,7 @@ test("staff builds, previews, publishes and archives another game through the ge
   await promotion.getByLabel("Coupon code", { exact: true }).fill(couponCode);
   await promotion.getByLabel("Reviewed coupon version").fill("2");
   await promotion
-    .getByLabel("Show remaining quantity from real inventory")
+    .getByLabel("Also show stock left from real inventory")
     .check();
   await promotion
     .getByLabel("Include this offer when the catalog is published")

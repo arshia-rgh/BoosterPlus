@@ -38641,6 +38641,11 @@
           "show_quantity": {
             "type": "boolean"
           },
+          "count_limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
           "product_id": {
             "type": "string",
             "maxLength": 36
@@ -38778,6 +38783,10 @@
                 "minimum": 0,
                 "maximum": 1000000000
               },
+              "remaining_basis": {
+                "type": "string",
+                "enum": ["limit", "inventory"]
+              },
               "indicative": {
                 "type": "boolean",
                 "const": true
@@ -38896,6 +38905,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 1000000000
+              },
+              "remaining_basis": {
+                "type": "string",
+                "enum": ["limit", "inventory"]
               },
               "indicative": {
                 "type": "boolean",

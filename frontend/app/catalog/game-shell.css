@@ -273,13 +273,188 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
 }
+/* FEATURED207: featured offers shine. Champagne-to-green gradient border,
+   a breathing glow (opacity only) and a slow staggered sheen (transform
+   only). OS reduced motion keeps the static glow; forced colours fall back
+   to a plain bordered card. */
 .featured-offer {
-  border: 1px solid #89e75955;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px solid transparent;
   border-radius: 1.25rem;
-  background: linear-gradient(135deg, #193c27eb, #0d211cf5);
+  background:
+    linear-gradient(135deg, #193c27eb, #0d211cf5) padding-box,
+    linear-gradient(135deg, #e7c78acc, #89e75955 40%, #89e75933 60%, #e7c78a99)
+      border-box;
+  box-shadow:
+    0 0 0 1px #e7c78a1f,
+    0 14px 40px -18px #e7c78a59;
   padding: clamp(1.25rem, 3vw, 2rem);
   min-width: 0;
   overflow-wrap: anywhere;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.featured-offer > * {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+.featured-offer::before,
+.featured-offer::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.featured-offer::before {
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    #f4deb410 48%,
+    #ffffff08 50%,
+    #f4deb410 52%,
+    transparent 62%
+  );
+  transform: translateX(-120%);
+  animation: featured-sheen 7s ease-in-out infinite;
+  animation-delay: calc(var(--featured-index, 0) * 1.6s);
+}
+.featured-offer::after {
+  inset: 0;
+  z-index: 0;
+  box-shadow: inset 0 0 28px -6px #e7c78a66;
+  opacity: 0.35;
+  animation: featured-glow 6s ease-in-out infinite;
+}
+.featured-offer:is(:hover, :focus-within) {
+  transform: translateY(-2px);
+  background:
+    linear-gradient(135deg, #193c27eb, #0d211cf5) padding-box,
+    linear-gradient(135deg, #e7c78a, #89e75977 40%, #89e75955 60%, #e7c78a)
+      border-box;
+  box-shadow:
+    0 0 0 1px #e7c78a33,
+    0 18px 44px -18px #e7c78a80;
+}
+.featured-offer:is(:hover, :focus-within)::after {
+  opacity: 1;
+}
+.featured-offer-news::before {
+  display: none;
+}
+.featured-offer-news:is(:hover, :focus-within)::after {
+  opacity: 0.7;
+}
+.featured-offer-news::after {
+  animation: none;
+  opacity: 0.45;
+}
+@keyframes featured-sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  18%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+@keyframes featured-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+.featured-offer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  /* Rendered after the heading for screen readers, shown first. */
+  order: -1;
+}
+.featured-offer-eyebrow {
+  color: var(--champagne-detail, #e7c78a);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.featured-offer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.featured-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.75rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #e7c78a66;
+  border-radius: 999px;
+  background: #e7c78a14;
+  color: var(--champagne-detail, #e7c78a);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.featured-chip-urgent {
+  border-color: transparent;
+  background: var(--offer-fill, #e7c78a);
+  color: var(--offer-ink, #1d1608);
+}
+.featured-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.featured-footnote {
+  font-size: 0.8rem;
+}
+.featured-offer .featured-offer-action {
+  margin-top: auto;
+  align-self: flex-start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .featured-offer {
+    transition: none;
+  }
+  .featured-offer::before {
+    display: none;
+  }
+  .featured-offer::after {
+    animation: none;
+    opacity: 0.6;
+  }
+  .featured-offer-news::after {
+    opacity: 0.45;
+  }
+  .featured-offer:is(:hover, :focus-within) {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .featured-offer {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .featured-offer::before,
+  .featured-offer::after {
+    display: none;
+  }
+  .featured-chip {
+    border: 1px solid CanvasText;
+  }
 }
 .featured-price {
   font-size: 1.5rem;
@@ -289,7 +464,7 @@
   font-size: 0.95rem;
   color: var(--muted);
   font-weight: 400;
-  margin-right: 0.5rem;
+  margin-left: 0.5rem;
 }
 .game-service-card {
   display: block;

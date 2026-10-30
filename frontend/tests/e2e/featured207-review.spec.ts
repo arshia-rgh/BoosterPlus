@@ -1,0 +1,364 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { createServer, type ViteDevServer } from "vite";
+import { fileURLToPath } from "node:url";
+
+// FEATURED207 rendered review states: synthetic offers on the real game page
+// (live-estimate fixture app) and the real promotion editor in the staff
+// shell. The page clock is paused so every label is deterministic.
+const NOW = Date.parse("2026-10-30T12:00:00Z");
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+// The clock pauses one second after NOW; times are relative to that instant.
+const PAUSED = NOW + 1000;
+const at = (ms: number) => new Date(PAUSED + ms).toISOString();
+const servers: ViteDevServer[] = [];
+let game: string;
+let editor: string;
+
+async function serve(root: string, cache: string) {
+  const server = await createServer({
+    configFile: false,
+    envDir: false,
+    // Separate dependency caches: concurrent optimizers for different roots
+    // would otherwise reload each other's pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(`../../node_modules/.vite-${cache}`, import.meta.url),
+    ),
+    root: fileURLToPath(new URL(root, import.meta.url)),
+    publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
+    server: {
+      host: "127.0.0.1",
+      port: 0,
+      fs: { allow: [fileURLToPath(new URL("../../../", import.meta.url))] },
+    },
+    logLevel: "error",
+  });
+  await server.listen();
+  servers.push(server);
+  const address = server.httpServer?.address();
+  if (!address || typeof address === "string")
+    throw new Error("Missing isolated preview address");
+  return `http://127.0.0.1:${String(address.port)}`;
+}
+test.beforeAll(async () => {
+  game = await serve("../fixtures/live-estimate", "featured207-game");
+  editor = await serve("../fixtures/featured207", "featured207-editor");
+});
+test.afterAll(async () => {
+  await Promise.all(servers.map((server) => server.close()));
+});
+
+function offer(fields: Record<string, unknown>) {
+  return {
+    key: "deal",
+    title: "Weekend rank push",
+    description: "Two ranks with a reviewed booster.",
+    service: "boost",
+    target: "package",
+    package: "pack",
+    variant: "basic",
+    release_id: "ui149",
+    currency: "USD",
+    amount_minor: "2500",
+    starts_at: at(-HOUR),
+    ends_at: at(3 * DAY + HOUR),
+    priority: 5,
+    indicative: true,
+    ...fields,
+  };
+}
+const variants = [
+  offer({
+    key: "sale",
+    title: "Discounted rank push",
+    amount_minor: "2000",
+    original_minor: "2500",
+    discount: {
+      percent_off: 20,
+      amount_off_minor: "500",
+      ends_at: at(5 * HOUR),
+      token: "token",
+    },
+    ends_at: at(5 * HOUR),
+    remaining: 1,
+    remaining_basis: "limit",
+  }),
+  offer({
+    key: "coupon",
+    title: "Coupon rank push",
+    amount_minor: "2000",
+    original_minor: "2500",
+    coupon_code: "SPRINGWEEKEND2026",
+    coupon_version: 1,
+    ends_at: at(45_000),
+  }),
+  offer({ key: "time_only", title: "Time-only offer", ends_at: at(2 * DAY) }),
+  offer({
+    key: "read",
+    title: "Patch notes",
+    service: "news",
+    target: "news",
+    article_slug: "patch",
+    ends_at: at(40_000),
+  }),
+];
+
+async function gamePage(page: Page, width: number, promotions = variants) {
+  await page.setViewportSize({ width, height: 1000 });
+  await page.clock.install({ time: NOW });
+  await page.clock.pauseAt(PAUSED);
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const send = (json: unknown, status = 200) =>
+      route.fulfill({ status, json });
+    if (path.endsWith("/session"))
+      return send({
+        portal: "customer",
+        user: null,
+        csrf_token: "x".repeat(48),
+        google_enabled: false,
+        google_linked: false,
+        mfa_required: false,
+        capabilities: [],
+        terms_version: "fixture",
+        terms_url: "/terms",
+      });
+    if (path.endsWith("/discovery"))
+      return send({
+        game_id: "synthetic-game",
+        release_id: "ui149",
+        capabilities: ["boost", "accounts", "shop", "news"].map((service) => ({
+          service,
+          state: "active",
+          description: "Isolated fixture",
+          reason: "",
+        })),
+        promotions,
+        metrics: [],
+      });
+    if (path.endsWith("/accounts") || path.endsWith("/shop"))
+      return send({ items: [], next: "" });
+    return send({ code: "not_found" }, 404);
+  });
+  await page.goto(`${game}/games/mobile-legends`);
+  const section = page.getByRole("region", { name: "Featured for your game" });
+  await expect(section.locator(".featured-offer")).toHaveCount(
+    promotions.length,
+  );
+  await section.scrollIntoViewIfNeeded();
+  return section;
+}
+
+for (const width of [320, 768, 1280]) {
+  test(`chip and price variants at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    const section = await gamePage(page, width);
+    await expect(section).toContainText("1 remaining");
+    await expect(section).toContainText("Ends in 5 hours");
+    await expect(section).toContainText("Ends in under a minute");
+    await expect(section).toContainText("Featured for under a minute more");
+    await expect(section).toContainText("Ends in 2 days");
+    await expect(section).not.toContainText("Discount ends");
+    await expect(section.getByText("SPRINGWEEKEND2026")).toBeVisible();
+    const head = section.locator(".featured-offer-head").first();
+    const title = section.locator(".featured-offer h3").first();
+    // Shown above the heading, read after it.
+    expect((await head.boundingBox())?.y ?? 0).toBeLessThan(
+      (await title.boundingBox())?.y ?? 0,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await section.screenshot({
+      path: info.outputPath(`variants-${String(width)}.png`),
+    });
+    // Axe schedules timers, so let the paused clock run for the scan.
+    await page.clock.resume();
+    expect(
+      (await new AxeBuilder({ page }).include(".featured-offers").analyze())
+        .violations,
+    ).toEqual([]);
+  });
+}
+
+test("hover and keyboard focus on priced and news cards", async ({
+  page,
+}, info) => {
+  const section = await gamePage(page, 1280);
+  const priced = section.locator(".featured-offer").first();
+  const news = section.locator(".featured-offer-news");
+  await priced.hover();
+  await page.waitForTimeout(300);
+  await section.screenshot({ path: info.outputPath("hover-priced.png") });
+  await news.hover();
+  await page.waitForTimeout(300);
+  expect(
+    await news.evaluate((card) => getComputedStyle(card, "::after").opacity),
+  ).toBe("0.7");
+  await section.screenshot({ path: info.outputPath("hover-news.png") });
+  await page.mouse.move(0, 0);
+  await priced.getByRole("link").focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(300);
+  await section.screenshot({ path: info.outputPath("focus-priced.png") });
+  await news.getByRole("link").focus();
+  await page.waitForTimeout(300);
+  await section.screenshot({ path: info.outputPath("focus-news.png") });
+});
+
+test("sheen frozen at its brightest sweep over body text", async ({
+  page,
+}, info) => {
+  const section = await gamePage(page, 1280, [
+    offer({ remaining: 3, remaining_basis: "limit" }),
+  ]);
+  await page.addStyleTag({
+    content:
+      ".featured-offer::before{animation-play-state:paused!important;animation-delay:-0.63s!important}",
+  });
+  await page.waitForTimeout(200);
+  const card = section.locator(".featured-offer").first();
+  await card.screenshot({ path: info.outputPath("sheen-9pct.png") });
+  await card
+    .locator(".featured-footnote")
+    .screenshot({ path: info.outputPath("sheen-9pct-footnote.png") });
+});
+
+test("reduced motion and forced colours", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let section = await gamePage(page, 1280);
+  await section.screenshot({ path: info.outputPath("reduced-motion.png") });
+  await page.emulateMedia({
+    reducedMotion: "no-preference",
+    forcedColors: "active",
+  });
+  await page.reload();
+  section = page.getByRole("region", { name: "Featured for your game" });
+  await expect(section.locator(".featured-offer")).toHaveCount(variants.length);
+  await section.screenshot({ path: info.outputPath("forced-colors.png") });
+});
+
+test("purchase limit field in the promotion editor", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.route("**/api/v1/**", (route) =>
+    route.fulfill({ status: 200, json: { items: [], next: "" } }),
+  );
+  await page.goto(`${editor}/`);
+  const editorSection = page.getByRole("region", { name: "Featured offers" });
+  const limit = editorSection.getByLabel("Purchase limit (optional)");
+  await expect(limit).toHaveValue("");
+  await editorSection.screenshot({
+    path: info.outputPath("editor-package.png"),
+  });
+  await limit.fill("0");
+  await limit.focus();
+  await expect(
+    editorSection.getByText(
+      "Enter a whole number from 1 to 10,000, or leave it empty.",
+    ),
+  ).toBeVisible();
+  await editorSection.screenshot({
+    path: info.outputPath("editor-package-error.png"),
+  });
+  await limit.fill("10");
+  const type = editorSection.getByLabel("Offer type");
+  await type.selectOption("shop");
+  await expect(
+    editorSection.getByLabel("Purchase limit (optional)"),
+  ).toHaveValue("");
+  await editorSection.screenshot({ path: info.outputPath("editor-shop.png") });
+  await type.selectOption("account");
+  await expect(
+    editorSection.getByLabel("Purchase limit (optional)"),
+  ).toHaveCount(0);
+  await expect(
+    editorSection.getByLabel("Show stock left from real inventory", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await editorSection.screenshot({
+    path: info.outputPath("editor-account.png"),
+  });
+  await type.selectOption("news");
+  await expect(
+    editorSection.getByLabel("Purchase limit (optional)"),
+  ).toHaveCount(0);
+  await expect(editorSection.getByLabel(/stock left/)).toHaveCount(0);
+  await editorSection.screenshot({ path: info.outputPath("editor-news.png") });
+});
+
+// Gaps between the stock checkbox's last label line, its hint and the next
+// checkbox, measured from the rendered text so wrapped labels are covered.
+async function hintGaps(page: Page) {
+  return page.evaluate(() => {
+    const hint = [
+      ...document.querySelectorAll(".featured-promotion-editor .check-hint"),
+    ].find((node) => node.textContent.startsWith("Customers see one"));
+    // Check renders <div><label class="catalog-check"/><p class="check-hint"/></div>.
+    const label = hint?.previousElementSibling;
+    const next = hint
+      ?.closest("div")
+      ?.nextElementSibling?.querySelector("label");
+    if (!hint || !label || !next) throw new Error("Missing stock hint layout");
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const lines = [...range.getClientRects()];
+    const textBottom = Math.max(...lines.map((rect) => rect.bottom));
+    const tops = new Set(lines.map((rect) => Math.round(rect.top)));
+    const hintBox = hint.getBoundingClientRect();
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(next);
+    const nextTop = Math.min(
+      ...[...nextRange.getClientRects()].map((rect) => rect.top),
+    );
+    return {
+      textGap: hintBox.top - textBottom,
+      nextGap: nextTop - hintBox.bottom,
+      lines: tops.size,
+    };
+  });
+}
+
+for (const [width, scale] of [
+  [1280, 1],
+  [320, 1],
+  [1280, 2],
+  [320, 2],
+] as const) {
+  test(`stock hint stays with its checkbox at ${String(width)}px and ${String(scale * 100)}% text`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 1400 });
+    await page.route("**/api/v1/**", (route) =>
+      route.fulfill({ status: 200, json: { items: [], next: "" } }),
+    );
+    await page.goto(`${editor}/`);
+    if (scale !== 1)
+      await page.addStyleTag({
+        content: `html{font-size:${String(scale * 100)}%}`,
+      });
+    const editorSection = page.getByRole("region", { name: "Featured offers" });
+    const hint = editorSection.getByText(/Customers see one/);
+    await expect(hint).toBeVisible();
+    const gaps = await hintGaps(page);
+    await info.attach("hint-gaps", {
+      body: JSON.stringify(gaps),
+      contentType: "application/json",
+    });
+    if (width === 320 && scale === 2) expect(gaps.lines).toBeGreaterThan(1);
+    // Spacing is in rem, so the bounds scale with the text size.
+    expect(gaps.textGap).toBeGreaterThanOrEqual(2);
+    expect(gaps.textGap).toBeLessThanOrEqual(12 * scale);
+    expect(gaps.nextGap).toBeGreaterThanOrEqual(14 * scale);
+    await hint.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: info.outputPath(
+        `editor-hint-${String(width)}-${String(scale * 100)}.png`,
+      ),
+    });
+  });
+}

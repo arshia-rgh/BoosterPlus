@@ -31,6 +31,8 @@ export const promotionSchema = z.object({
   ends_at: z.string(),
   priority: z.number().int(),
   show_quantity: z.boolean(),
+  /** Paid purchases of the item after which the offer hides; absent = none. */
+  count_limit: z.number().int().optional(),
 });
 export type Promotion = z.infer<typeof promotionSchema>;
 export const discoverySchema = z.object({

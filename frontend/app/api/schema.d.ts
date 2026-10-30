@@ -9283,6 +9283,7 @@ export interface components {
       ends_at: string;
       priority: number;
       show_quantity: boolean;
+      count_limit?: number;
       product_id?: string;
       article_id?: string;
       article_slug?: string;
@@ -9317,6 +9318,8 @@ export interface components {
           ends_at: string;
           priority: number;
           remaining?: number;
+          /** @enum {string} */
+          remaining_basis?: "limit" | "inventory";
           /** @constant */
           indicative: true;
           product_id?: string;
@@ -9350,6 +9353,8 @@ export interface components {
           ends_at: string;
           priority: number;
           remaining?: number;
+          /** @enum {string} */
+          remaining_basis?: "limit" | "inventory";
           /** @constant */
           indicative: false;
           product_id?: string;

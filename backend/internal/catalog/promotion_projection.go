@@ -36,6 +36,21 @@ func promotionViews(ctx context.Context, client *ent.Client, release Release, no
 		if !ok {
 			continue
 		}
+		if definition.CountLimit != nil {
+			counted, countErr := featuredPurchases(ctx, client, release, definition)
+			if countErr != nil {
+				return result, countErr
+			}
+			// Shop stock is in units; one purchase takes at least the minimum quantity.
+			inventory := purchasesFromStock(view.Target, view.Remaining, view.Quantity)
+			remaining, basis, visible := featuredRemaining(definition.CountLimit, counted, inventory)
+			if !visible {
+				continue
+			}
+			view.Remaining, view.RemainingBasis = remaining, basis
+		} else if view.Remaining != nil {
+			view.RemainingBasis = RemainingInventory
+		}
 		sale, readErr := promotionSale(ctx, client, set, release, definition, view)
 		if readErr != nil {
 			return result, readErr

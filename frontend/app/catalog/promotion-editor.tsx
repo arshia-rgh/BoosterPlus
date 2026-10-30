@@ -14,6 +14,56 @@ import type { Promotion } from "./discovery-model";
 import { useResource } from "../orders/resource";
 import { publicListingsSchema } from "../resale/model";
 
+const LIMIT_ERROR = "Enter a whole number from 1 to 10,000, or leave it empty.";
+
+/** Optional purchase limit. Empty means no limit; an invalid entry is kept
+ *  as 0 so the server rejects it on this field instead of dropping it. */
+function PurchaseLimit({
+  name,
+  value,
+  change,
+}: {
+  name: string;
+  value: number | undefined;
+  change: (value: number | undefined) => void;
+}) {
+  const [draft, setDraft] = useState({
+    value,
+    text: value == null ? "" : String(value),
+  });
+  if (!Object.is(value, draft.value))
+    setDraft({ value, text: value == null ? "" : String(value) });
+  const trimmed = draft.text.trim();
+  const invalid =
+    trimmed !== "" &&
+    !(
+      /^\d+$/.test(trimmed) &&
+      Number(trimmed) >= 1 &&
+      Number(trimmed) <= 10000
+    );
+  return (
+    <Text
+      name={name}
+      label="Purchase limit (optional)"
+      inputMode="numeric"
+      value={draft.text}
+      help="Paid purchases of this item count from the offer's start time. The offer disappears from the game page when the limit is reached. Leave empty for no limit."
+      error={invalid ? LIMIT_ERROR : undefined}
+      change={(text) => {
+        const next = text.trim();
+        const parsed =
+          next === ""
+            ? undefined
+            : /^\d+$/.test(next) && Number(next) >= 1 && Number(next) <= 10000
+              ? Number(next)
+              : 0;
+        setDraft({ value: parsed, text });
+        change(parsed);
+      }}
+    />
+  );
+}
+
 function AccountTarget({
   slug,
   value,
@@ -121,7 +171,7 @@ export default function PromotionEditor({
     change(value.map((p) => (p.key === key ? { ...p, ...fields } : p)));
   };
   return (
-    <section aria-label="Featured offers">
+    <section className="featured-promotion-editor" aria-label="Featured offers">
       <h3>Featured offers</h3>
       <p>
         Pin reviewed packages, accounts, shop products or editorial updates.
@@ -184,6 +234,7 @@ export default function PromotionEditor({
                 coupon_code: "",
                 coupon_version: 0,
                 show_quantity: false,
+                count_limit: undefined,
               });
             }}
           />
@@ -296,6 +347,15 @@ export default function PromotionEditor({
                 patch(p.key, { ends_at });
               }}
             />
+            {(p.target === "package" || p.target === "shop") && (
+              <PurchaseLimit
+                name={`discovery.promotions.${String(i)}.count_limit`}
+                value={p.count_limit}
+                change={(count_limit) => {
+                  patch(p.key, { count_limit });
+                }}
+              />
+            )}
             <NumberInput
               label="Priority (0–100, highest first)"
               name={`discovery.promotions.${String(i)}.priority`}
@@ -307,7 +367,16 @@ export default function PromotionEditor({
           </div>
           {p.target !== "news" && (
             <Check
-              label="Show remaining quantity from real inventory"
+              label={
+                p.target === "account"
+                  ? "Show stock left from real inventory"
+                  : "Also show stock left from real inventory"
+              }
+              hint={
+                p.target === "package" || p.target === "shop"
+                  ? "Customers see one “N remaining” count — the lower of stock and purchase limit."
+                  : undefined
+              }
               name={`discovery.promotions.${String(i)}.show_quantity`}
               value={p.show_quantity}
               change={(show_quantity) => {
