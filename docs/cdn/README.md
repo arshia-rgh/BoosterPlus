@@ -6,7 +6,7 @@
 
 Delegation remains `ajay.ns.cloudflare.com` and `raina.ns.cloudflare.com`. The signed-in dashboard identifies the zone as Free. All 11 existing DNS records remain unchanged: root/admin/pro/mail A records, MX, SPF, DKIM, DMARC, Google verification and two CAA records. All four A records are DNS-only. No new `www`, wildcard, media or custom-nameserver records were added to Cloudflare.
 
-**The Cloudflare HTTP proxy is not active.** Saved settings are preparation, not evidence of live caching, WAF/DDoS mitigation or better speed. Zero dashboard requests describe traffic through Cloudflare, not the site's total users.
+**Update (MEDIA211, 30 October 2026): the proxy is active for `playoragames.com` only**; admin, pro, mail and the new `media` host stay DNS-only. Cache rules, Email Address Obfuscation (now off) and measured edge behaviour are recorded in [media delivery — release and activation](../media-delivery-2026-10-30.md#release-and-activation-30-october-2026). The text below is the earlier preparation record: at that time the proxy was not active and the saved settings were preparation only.
 
 | Setting | Verified result |
 | --- | --- |

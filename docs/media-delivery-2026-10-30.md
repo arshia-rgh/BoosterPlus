@@ -1,6 +1,6 @@
 # MEDIA211 — customer video playback, storage coverage and Cloudflare Free delivery
 
-30 October 2026. Status: **implementation, both independent reviews (engineering round 4, design round 3) and focused server qualification passed; commit, signed release, preflight and activation pending.** This record is updated with actual results only.
+30 October 2026. Status: **delivered.** Signed `7b00cce` is deployed and verified, the DNS-only media host is live and the Cloudflare proxy is active for `playoragames.com` only (see [Release and activation](#release-and-activation-30-october-2026)). The owner's archived video still has to be uploaded again and republished before customer playback of that video can be confirmed. This record is updated with actual results only.
 
 ## Owner request and decisions
 
@@ -90,3 +90,36 @@ Fresh SELECT-only inventory (TiDB snapshot `470119412570259475`, rolled back) wi
 - Diagnostic probes (not tests): exact production bytes decoded in Chromium and Safari; throttled measurement; conversion of portrait and 90°-rotated inputs both produced upright 720×1280, identity matrix, fast start, ≈2 Mbit/s; the article frame measured 774×1376 inside a 774×435 frame before the CSS fix and 774×435 after.
 
 No full gate, no local application suites (one pure host-validation unit file ran locally once during development; the server reruns it), no load/stress tests, no live purchases, invoices, messages, supplier calls or test publications.
+
+## Release and activation (30 October 2026)
+
+**Release.** Commit `7b00cce` (normal server hook `delivery2`, focused gate; the runner's banner post-check stop is retained), exact CI 41090980478, release/image workflow 41093407276 (all five images rebuilt), signed bundle `089f0275…` verified against the trusted key. Preflight passed at unchanged schema 57 with an empty migration plan, `backend/migration` and `backend/deploy` byte-identical to `4b8e064`, fresh signed scanner controls (clean accepted, control rejected) and gateway build info (go-jose replaced with v4.1.6, as in the active release).
+
+**Release helpers.** An independent release/operations review of the activation and media-host helpers: round 1 FAIL (13 findings, mainly restore paths, authorization binding, locking and detached execution of the media-host step); round 2 FAIL (High: the container secret check matched ordinary values such as `production`, so the step would always roll back; a correct restore was reported failed; signal window); round 3 **PASS** with 5 Lows, four applied before use (single-shot signal handling, frontend secret checks before patching, an extra secret name, guarded restore evidence). The round-1 helper is retained as evidence.
+
+**Decision.** The owner answered “Deploy it” to the exact decision “Deploy 7b00cce video streaming fix and enable Cloudflare with this recovery risk”, covering phase 1 (images), phase 2 (media host) and phase 3 (Cloudflare proxy). The authorization is bound to the helper, runner and preflight hashes. This one-release exception is consumed.
+
+**Phase 1 — application (deployed_verified).** Images only; backend, frontend and migration configuration and installed tooling unchanged. Eight services healthy on the pinned images; public listings unchanged and game discovery served; private admin/customer endpoints refuse anonymous access (401/403), the stream route refuses an unsigned request (403) and an unknown public video returns 404; API and worker carry the same ParsPack settings (`c922654.parspack.net`, bucket `c922654`). Manifest `/srv/playora/releases/7b00cce/deployment.env`.
+
+**Phase 2 — DNS-only media host (media_host_verified).** Cloudflare A record `media` → `195.248.241.192`, DNS only, no AAAA. Under the normal operations lock the installed tooling files `gateway/Caddyfile`, `compose.production.yaml` and `deploy/manage.py` moved from their `4b8e064` bytes to the hook-qualified `7b00cce` bytes (originals and modes kept in `media-host/before/`); full model validation and an isolated `caddy validate` passed; only storefront, admin and gateway were recreated (the other ten services kept the same containers). Verified: media certificate valid to 28 January 2027; the media host refuses its root, other API paths, POST and unknown videos (404) and unsigned streams (403), always without cookies and with `noindex`; the customer page names the media origin and its CSP allows it. **The active manifest is now `/srv/playora/releases/7b00cce/media-host/deployment.env`** (operations media pointer `MEDIA211-media-host`); the next release's baseline is `media-host/release-state.json` (manifest and runtime hashes), not the phase-1 receipt.
+
+**Phase 3 — Cloudflare Free proxy.**
+
+- Proxied: the root A record only (now resolves to Cloudflare, IPv4 and IPv6). `admin`, `pro`, `mail` and `media` stay DNS-only; MX/SPF/DKIM/DMARC/CAA unchanged.
+- Cache rule 1 (bypass) now excludes, besides the fingerprinted `/assets/` namespaces, the bundled image directories (`/artwork/`, `/brand/`, `/catalog-assets/`, `/characters/`, `/region-flags/`, `/scenes/`) and the two public image routes. New rule 2 `PLAYORA - public images respect origin`: those two routes are cache-eligible with Edge TTL “use cache-control header if present, bypass cache if not”; browser TTL respects origin.
+- **Email Address Obfuscation turned off**: through the proxy it would rewrite the support e-mail links and inject a decoder script that the site CSP blocks. Bot Fight Mode stays off; SSL Full (strict) unchanged.
+- **Browser Integrity Check is still on**: turning it off was declined by this session's permission policy. It does not block machine callbacks: unsigned requests without a User-Agent to the NOWPayments, Nexus and FazerCards callback routes reach the application through the edge and are rejected by it (`payment_signature_invalid` / `forbidden` JSON), not by Cloudflare.
+
+**Measured through the edge (bounded GET/HEAD and unsigned callback probes; no load tests).**
+
+- TLS: edge certificate Let's Encrypt (Universal SSL) valid to 2 January 2027; HSTS present (still duplicated by the origin, unchanged).
+- Pages and APIs: `cf-cache-status: DYNAMIC`, `Cache-Control: no-store`; `robots.txt` served; checkout, session and account APIs never stored.
+- Bundled images: `MISS`, then `REVALIDATED` (the edge stores them and revalidates with the origin on every request because of `max-age=0`).
+- Public artwork and listing images: **`BYPASS`** — the storefront proxy sets the anonymous `__Host-bp-customer-browser` cookie on every response, and Cloudflare never stores responses with `Set-Cookie`. Safe (withdrawn images can never be served from the edge), but these images get no edge caching until a follow-up omits that cookie on public image routes. Conditional requests return 304 for strong and weak validators.
+- Timing from this client (US exit, Atlanta edge): 358–368 KB images took 2.8–3.5 s through the edge and 2.8–3.1 s direct. **No measurable speed-up for this client**; its own path (~1 Mbit/s) is the bottleneck, which is why the converted ~2 Mbit/s uploads and the direct media host are the actual repair.
+- ACME: plain-HTTP challenge paths on the proxied root are redirected to HTTPS by Cloudflare (308) and the HTTPS request reaches the origin; an actual HTTP-01 renewal behind the proxy has not happened yet (first due around December).
+- Client IPs: the live adapted gateway configuration applies the 22 published Cloudflare ranges and `CF-Connecting-IP` on every server, matching the isolated runtime test (12/12). The origin keeps no access log for ordinary paths, so a live end-to-end client-IP observation was not made.
+
+**Customer video.** No video is published right now (the owner's article is archived and no listing has a video). The owner should upload the video again in the news editor (it converts automatically to ~720p, ~2 Mbit/s, fast start) and republish; then confirm playback in desktop Firefox and Android Firefox/Chrome. No test content was published.
+
+**Recovery and remaining limits.** Signed `4b8e064` is retained; off-host recovery is absent (backup paused) and application rollback is unqualified — recovery may require a forward fix; never run production migrations down. To undo only the CDN, turn the root record back to DNS only; the media host can stay. Cloudflare protects only the root web host; admin, pro, media and mail reach the origin directly and the origin IP stays public. Deferred, unpurchased: Stream, Images paid, Pro, R2 and any other paid feature. Evidence: `.cache/media211/release/`, `/srv/playora-qualification/media211/release/`, `/srv/playora/releases/7b00cce/` (including `media-host/`).
