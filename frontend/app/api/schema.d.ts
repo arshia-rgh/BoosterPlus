@@ -9619,6 +9619,8 @@ export interface components {
       available: number;
     };
     ShopProductDraft: {
+      /** @description Current customer-safe restrictions for this exact product; not part of immutable order or release history. */
+      notices?: string[];
       /** Format: uuid */
       id: string;
       /** Format: uuid */
@@ -9721,6 +9723,8 @@ export interface components {
       issues?: components["schemas"]["ShopValidationIssue"][];
     };
     ShopPublicProduct: {
+      /** @description Current customer-safe restrictions for this exact product; not part of immutable order or release history. */
+      notices?: string[];
       id: string;
       game_id: string;
       game_slug: string;
@@ -10359,6 +10363,8 @@ export interface components {
       game_exit: boolean;
     };
     SupplierProduct: {
+      /** @description Current customer-safe restrictions for this exact product; not part of immutable order or release history. */
+      notices?: string[];
       /**
        * @deprecated
        * @description Inert compatibility value for old admin clients. Not supplier availability evidence.

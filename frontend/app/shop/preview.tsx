@@ -2,13 +2,21 @@ import ShopArtwork from "./artwork";
 import { price } from "../catalog/model";
 import type { Definition } from "./model";
 import { productDeliveryLabel } from "./delivery-method";
-export function ProductPreview({ value }: { value: Definition }) {
+import { ProductNotices } from "./product-notices";
+export function ProductPreview({
+  value,
+  notices,
+}: {
+  value: Definition;
+  notices?: string[] | undefined;
+}) {
   return (
     <article className="shop-preview" aria-label="Private customer preview">
       <p className="eyebrow">Staff preview · not a live offer</p>
       <ShopArtwork source={value.asset} alt={value.asset_alt} />
       <h3>{value.title || "Untitled product"}</h3>
       <p>{value.description}</p>
+      <ProductNotices notices={notices} />
       <p>{value.category}</p>
       <ul>
         {value.variants.map((variant) => (

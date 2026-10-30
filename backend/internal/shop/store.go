@@ -13,6 +13,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
 
@@ -61,6 +62,7 @@ type Stock struct {
 
 // Draft is a private staff projection, never the public catalog response.
 type Draft struct {
+	Notices        []string   `json:"notices,omitempty"`
 	ID             string     `json:"id"`
 	GameID         string     `json:"game_id"`
 	Slug           string     `json:"slug"`
@@ -147,6 +149,20 @@ func draft(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct) (Draft, error)
 		out.Stocks = append(out.Stocks, Stock{stock.VariantKey, stock.Version, stock.Total, stock.Reserved, stock.Committed, available})
 	}
 	if value.Supplier != nil {
+		binding, bindingErr := tx.SupplierRoutingBinding.Get(ctx, row.ID)
+		if bindingErr != nil && !ent.IsNotFound(bindingErr) {
+			return Draft{}, bindingErr
+		}
+		if binding != nil {
+			if binding.ShopProductID != row.ID || binding.ReleaseID != nil || binding.Data == nil || binding.Data.Identity.GameID != row.GameID {
+				return Draft{}, ErrConflict
+			}
+			// A prepared routing change may not yet have been adopted into this
+			// saved draft. Only project conditions for the draft being previewed.
+			if row.SourcingMode == "shared" && RoutingPublicMatches(value, *binding.Data) {
+				out.Notices = suppliers.RoutingNotices(binding.Data)
+			}
+		}
 		review, e := tx.SupplierPriceReview.Get(ctx, row.ID)
 		if e != nil && !ent.IsNotFound(e) {
 			return Draft{}, e

@@ -24,6 +24,7 @@ import {
 import { deliverySchema, type PublicProduct } from "./model";
 import ShopArtwork from "./artwork";
 import { productDeliveryLabel } from "./delivery-method";
+import { ProductNotices } from "./product-notices";
 
 type Acceptance = {
   request_key: string;
@@ -324,6 +325,7 @@ export function SupplierPurchase({
           <PublishedPrice product={product} detail />
           <p>{product.definition.description}</p>
           <p>{product.definition.variants[0]?.region}</p>
+          <ProductNotices notices={product.notices} />
           {source.testing && (
             <p className="supplier-badge">
               Sandbox product · simulated delivery
@@ -490,6 +492,7 @@ export function SupplierPurchase({
                 <Link to="/terms">Terms</Link> ·{" "}
                 <Link to="/privacy">Privacy</Link>
               </p>
+              {!pending && <ProductNotices notices={product.notices} />}
               {!pending && (
                 <Check
                   label="I confirm the delivery details, region, price and product terms"

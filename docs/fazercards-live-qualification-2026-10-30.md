@@ -33,3 +33,18 @@ Server frontend2 passed formatting/types/lint,41 component cases and32 Chromium 
 No full gate or local application tests. Migration57 is forward-only; production activation requires a new exact recovery decision. Never run migrations down on production.
 
 Preserve every initial failure and blocked database-start record. The normal focused commit hook is required before committing this checkpoint; no signed release, production deployment, live replay qualification or FazerCards activation is claimed.
+
+
+## Global voucher notice follow-up (FAZER206)
+
+The owner clarified that the six-country restriction applies only to FazerCards Global MLBB vouchers; currently that is their only MLBB voucher region. The exact category, provider connection and gift-card type identify the notice. Do not infer it from a title or apply it to future regional vouchers, other games, direct top-ups or Nexus-only products.
+
+Current product details and pre-payment review show: “Redemption is blocked by the game on accounts registered in Russia, Singapore, Philippines, Brazil, Malaysia and Indonesia.” Staff see the same notice in the imported catalog, offer editor, draft terms and current preview. Historical release previews and accepted orders remain unchanged. This is an additive response projection, with no availability change or source-evidence mutation.
+
+The owner also tried the existing voucher on an account described as India-region and received “Please check the information you entered and try again”. Original registration country and use of the official redemption route are unconfirmed. This does not prove a new India restriction or successful voucher qualification. No further live purchase or replay is authorized. FazerCards buying remains off; Nexus remains unchanged.
+
+The requested combined deployment includes FAZER205's forward-only migration57 and this notice. Normal signed qualification and a fresh exact recovery decision remain required before activation.
+
+FAZER206 focused server checks passed: formatting, contracts, types, lint, standalone gosec, affected race checks, 47 scoped component cases and five Chromium browser cases. Three distinct persisted scenarios passed: public/private notice scope and immutable history, bounded public reads, and private catalog permissions/source preservation. The private-import scenario initially failed in its test setup; only that failed case was rerun, preserving the other two passes. The final static rerun covered the corrected test fixture; unchanged application race results were retained.
+
+Preserve frontend1's lint failure, frontend2's duplicate-landmark failures, the pre-test database1 cancellation, database2's fixture failure and the initial collection guard stop. No full gate, local application tests or live financial/message tests ran. Independent senior engineering and rendered design reviews passed after the draft-authority, heading-size and release-helper corrections. Review records are `docs/redesign/reviews/FAZER206_ENGINEERING.md` and `FAZER206_DESIGN.md`. The normal server focused commit hook and signed release/preflight remain the next steps; deployment is not yet claimed.

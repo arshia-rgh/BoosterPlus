@@ -477,3 +477,41 @@ it("does not suggest a customer delivery action while staff are resolving the de
   ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
+
+const voucherRestriction =
+  "Redemption is blocked by the game on accounts registered in Russia, Singapore, Philippines, Brazil, Malaysia and Indonesia.";
+it("shows the Global voucher restriction before quote and again before payment consent", async () => {
+  product = supplierProduct("code");
+  product.notices = [voucherRestriction];
+  mount();
+  expect(
+    screen.getByRole("note", { name: "Account restrictions" }),
+  ).toHaveTextContent(voucherRestriction);
+  fireEvent.click(screen.getByRole("button", { name: "Review current price" }));
+  await screen.findByRole("heading", { name: "Review your order" });
+  expect(
+    screen.getAllByRole("note", { name: "Account restrictions" }),
+  ).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "Go to payment" })).toBeDisabled();
+  expect(post).toHaveBeenCalledTimes(1);
+});
+it("keeps restrictions visible when buying is unavailable", () => {
+  product = supplierProduct("code");
+  product.notices = [voucherRestriction];
+  product.supplier_available = false;
+  mount();
+  expect(
+    screen.getByRole("note", { name: "Account restrictions" }),
+  ).toHaveTextContent(voucherRestriction);
+  expect(
+    screen.getByRole("button", { name: "Review current price" }),
+  ).toBeDisabled();
+  expect(post).not.toHaveBeenCalled();
+});
+it("does not invent restrictions for other or historical products", () => {
+  product = supplierProduct("code");
+  mount();
+  expect(
+    screen.queryByRole("note", { name: "Account restrictions" }),
+  ).not.toBeInTheDocument();
+});

@@ -99,6 +99,7 @@ func libraryPage(ctx context.Context, tx *ent.Tx, id suppliers.Connection, impor
 				return nil, "", ErrConflict
 			}
 			view := filterListingOffers(productView(row.Data, markup, index[row.ProductID]), filter.Listing)
+			view.Notices = suppliers.ProductNotices(id, *row.Data)
 			for _, offer := range view.Offers {
 				if check := checks[offer.Pricing.ShopProductID]; check != nil && check.Automation != nil {
 					applyAvailability(&view, check)

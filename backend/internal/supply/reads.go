@@ -25,6 +25,7 @@ type Library struct {
 
 // ProductView uses strings for monetary and fractional numeric API fields.
 type ProductView struct {
+	Notices []string `json:"notices,omitempty"`
 	// Deprecated: constant compatibility value for already-open admin clients.
 	LegacyReleaseStatus  string           `json:"release_status"`
 	Availability         string           `json:"availability"`

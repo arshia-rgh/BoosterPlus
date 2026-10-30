@@ -39946,6 +39946,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "notices": {
+            "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
+            "type": "array",
+            "maxItems": 10,
+            "items": { "type": "string", "maxLength": 1000 }
+          },
           "id": {
             "type": "string",
             "maxLength": 36,
@@ -40300,6 +40306,12 @@
       "ShopPublicProduct": {
         "type": "object",
         "properties": {
+          "notices": {
+            "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
+            "type": "array",
+            "maxItems": 10,
+            "items": { "type": "string", "maxLength": 1000 }
+          },
           "id": {
             "type": "string",
             "maxLength": 36
@@ -42768,6 +42780,12 @@
           "checked_at"
         ],
         "properties": {
+          "notices": {
+            "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
+            "type": "array",
+            "maxItems": 10,
+            "items": { "type": "string", "maxLength": 1000 }
+          },
           "release_status": {
             "type": "string",
             "enum": ["unknown"],

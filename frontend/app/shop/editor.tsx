@@ -25,6 +25,7 @@ import { FieldValidation } from "../ui/form-validation";
 import { ShopIssues, fieldIssues, registerField } from "./validation";
 import { ProductFields } from "./fields";
 import { ProductPreview } from "./preview";
+import { ProductNotices } from "./product-notices";
 import {
   draftSchema,
   historySchema,
@@ -373,7 +374,7 @@ function Editor({
                         Your draft has not been overwritten. Review the current
                         saved product before replacing your edits.
                       </p>
-                      <ProductPreview value={row.draft} />
+                      <ProductPreview value={row.draft} notices={row.notices} />
                       <Action
                         onClick={() => {
                           reset(row);
@@ -429,6 +430,9 @@ function Editor({
                     correct: () => {},
                   }}
                 >
+                  {section === "terms" && (
+                    <ProductNotices notices={row.notices} />
+                  )}
                   <ProductFields
                     section={section}
                     value={value}
@@ -482,7 +486,10 @@ function Editor({
                     {preview && (
                       <>
                         <ShopIssues issues={preview.issues} />
-                        <ProductPreview value={preview.draft.draft} />
+                        <ProductPreview
+                          value={preview.draft.draft}
+                          notices={preview.draft.notices}
+                        />
                         <Action
                           disabled={
                             dirty ||

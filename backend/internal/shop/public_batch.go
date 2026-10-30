@@ -10,6 +10,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierconnection"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpricereview"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingbinding"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
 // publicProducts reads one bounded page together. No cross-request stock, price,
@@ -104,6 +105,9 @@ func (s *Store) publicProducts(ctx context.Context, rows []*ent.ShopProduct, g *
 			continue
 		}
 		product := PublicProduct{ID: row.ID, GameID: g.ID, GameSlug: g.Slug, ReleaseID: release.ID, Version: release.Version, Definition: value, Available: map[string]int{}}
+		if source.shared != nil {
+			product.Notices = suppliers.RoutingNotices(source.shared.Data)
+		}
 		if source.legacy != nil || source.shared != nil {
 			product.SupplierAvailable = s.sourceAvailable(source, byConnection, byReview[row.ID], release.ID)
 		} else {

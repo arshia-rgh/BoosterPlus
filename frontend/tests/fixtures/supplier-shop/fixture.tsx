@@ -40,6 +40,26 @@ const method =
       ? "id"
       : "account";
 const product = supplierProduct(method);
+if (params.get("restriction") === "mlbb-global-voucher") {
+  product.notices = [
+    "Redemption is blocked by the game on accounts registered in Russia, Singapore, Philippines, Brazil, Malaysia and Indonesia.",
+  ];
+  product.definition.title = "56 Diamonds · Global";
+  product.definition.description =
+    "Mobile Legends diamond voucher. Redeem your code after payment.";
+  const variant = product.definition.variants[0];
+  const supplier = product.definition.supplier;
+  if (!variant || !supplier) throw new Error("Missing voucher fixture");
+  variant.region = "Global";
+  supplier.eligibility = {
+    global: true,
+    regions: ["Global"],
+    countries: [],
+    excluded_countries: [],
+    policy_kind: "",
+    policy_countries: [],
+  };
+}
 if (stage === "unavailable") product.supplier_available = false;
 if (stage === "fixed-price" && product.definition.supplier)
   product.definition.supplier.quantity = {
@@ -101,6 +121,8 @@ manualDelivery.purchase.product_id = manual.id;
 manualDelivery.purchase.quantity = 1;
 manualDelivery.purchase.amount_minor = "575";
 const catalog = supplierLibrary();
+if (product.notices && catalog.items[0])
+  catalog.items[0].notices = product.notices;
 const firstOffer = catalog.items[0]?.offers[0];
 if (!firstOffer) throw new Error("Missing fixture offer");
 for (const item of catalog.items)
@@ -128,6 +150,7 @@ const draft: Draft = {
   version: 1,
   state: "draft",
   draft: product.definition,
+  notices: product.notices,
   current_release: "",
   stocks: [],
   updated_at: "2026-10-20T10:00:00Z",

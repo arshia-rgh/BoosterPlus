@@ -1,4 +1,5 @@
 import { SupplierStatus } from "./status";
+import { ProductNotices } from "../shop/product-notices";
 import { useEffect, useRef, useState } from "react";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
 import { listingSchema } from "../catalog/model";
@@ -175,6 +176,7 @@ export function OfferEditor({
       <h2 ref={heading} tabIndex={-1}>
         {product.name}
       </h2>
+      <ProductNotices notices={product.notices} />
       <p>
         {offer.name} ·{" "}
         {deliveryLabels.get(offer.suggested_delivery) ?? "Needs method review"}

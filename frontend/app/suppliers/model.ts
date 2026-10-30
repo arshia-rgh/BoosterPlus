@@ -60,6 +60,7 @@ const offerSchema = z.object({
   game_exit: z.boolean(),
 });
 const productSchema = z.object({
+  notices: z.array(z.string()).optional(),
   availability: z
     .enum(["unknown", "available", "unavailable"])
     .default("unknown"),

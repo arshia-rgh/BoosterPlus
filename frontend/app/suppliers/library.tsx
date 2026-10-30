@@ -1,5 +1,6 @@
 import { ShopAutomation } from "./automation";
 import { SupplierStatus } from "./status";
+import { ProductNotices } from "../shop/product-notices";
 import { PurchasingControl } from "./purchasing";
 import { PrepareListing } from "./prepare";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -394,6 +395,7 @@ function ConnectionLibrary({
                   </p>
                 </div>
                 <SupplierStatus product={product} />
+                <ProductNotices notices={product.notices} />
                 {!product.offers.length && (
                   <p>
                     No available pricing methods. This product stays private.

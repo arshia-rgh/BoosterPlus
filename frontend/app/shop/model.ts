@@ -129,6 +129,7 @@ export const priceSyncSchema = z.object({
 });
 export type PriceSync = z.infer<typeof priceSyncSchema>;
 export const draftSchema = z.object({
+  notices: z.array(z.string()).optional(),
   id: z.string(),
   game_id: z.string(),
   slug: z.string(),
@@ -226,6 +227,7 @@ export const productStates = [
 ] satisfies [string, string][];
 
 export const publicProductSchema = z.object({
+  notices: z.array(z.string()).optional(),
   supplier_available: z.boolean().default(false),
   id: z.string(),
   game_id: z.string(),

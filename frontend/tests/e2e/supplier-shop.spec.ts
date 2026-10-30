@@ -767,3 +767,115 @@ test("manual option price ranges remain readable", async ({ page }, info) => {
     });
   }
 });
+
+for (const width of [320, 390, 1440]) {
+  test(`Global voucher restriction stays readable before payment at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      origin +
+        "/games/example/shop/synthetic-product?method=code&restriction=mlbb-global-voucher",
+    );
+    const notice = page.getByRole("note", { name: "Account restrictions" });
+    await expect(notice).toContainText(
+      "accounts registered in Russia, Singapore, Philippines, Brazil, Malaysia and Indonesia.",
+    );
+    await expect(notice).toBeVisible();
+    await page.getByRole("button", { name: "Review current price" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Review your order" }),
+    ).toBeVisible();
+    await expect(notice).toHaveCount(2);
+    const titleSizes = await notice
+      .locator("strong")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).fontSize),
+      );
+    expect(titleSizes).toHaveLength(2);
+    expect(titleSizes[0]).toBe(titleSizes[1]);
+    expect(Number.parseFloat(titleSizes[1] ?? "99")).toBeLessThanOrEqual(16);
+    const consent = page.getByLabel(
+      "I confirm the delivery details, region, price and product terms",
+    );
+    const box = await notice.last().boundingBox();
+    const check = await consent.boundingBox();
+    expect(box && check && box.y + box.height <= check.y).toBeTruthy();
+    await expect(
+      page.getByRole("button", { name: "Go to payment" }),
+    ).toBeDisabled();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    const accessibility = await new AxeBuilder({ page })
+      .include(".shop-product-notices")
+      .analyze();
+    expect(accessibility.violations).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath("global-voucher-review.png"),
+      fullPage: true,
+    });
+  });
+}
+test("Global voucher restriction remains visible while purchases are disabled", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    origin +
+      "/games/example/shop/synthetic-product?method=code&restriction=mlbb-global-voucher&stage=unavailable",
+  );
+  await expect(
+    page.getByRole("note", { name: "Account restrictions" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Review current price" }),
+  ).toBeDisabled();
+  expect(
+    await page.evaluate(
+      () =>
+        window.nexusUIRequests.filter(
+          (r) => r.path.endsWith("/reserve") || r.path.endsWith("/quote"),
+        ).length,
+    ),
+  ).toBe(0);
+  await page.screenshot({
+    path: info.outputPath("global-voucher-disabled.png"),
+    fullPage: true,
+  });
+});
+test("Global voucher restriction appears in staff terms and current preview", async ({
+  page,
+}, info) => {
+  await page.goto(
+    origin +
+      "/admin/shop/synthetic-product?section=terms&method=code&restriction=mlbb-global-voucher",
+  );
+  await expect(
+    page.getByRole("note", { name: "Account restrictions" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("global-voucher-admin-terms.png"),
+    fullPage: true,
+  });
+  await page.goto(
+    origin +
+      "/admin/shop/synthetic-product?section=publication&method=code&restriction=mlbb-global-voucher",
+  );
+  await page.getByRole("button", { name: "Preview saved revision" }).click();
+  const preview = page.getByRole("article", {
+    name: "Private customer preview",
+  });
+  await expect(
+    preview.getByRole("note", { name: "Account restrictions" }),
+  ).toBeVisible();
+  await expect(preview).toContainText(
+    "accounts registered in Russia, Singapore, Philippines, Brazil, Malaysia and Indonesia.",
+  );
+  await page.screenshot({
+    path: info.outputPath("global-voucher-admin-preview.png"),
+    fullPage: true,
+  });
+});

@@ -15,10 +15,12 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
 // PublicProduct contains only published terms and indicative available capacity.
 type PublicProduct struct {
+	Notices           []string       `json:"notices,omitempty"`
 	ID                string         `json:"id"`
 	GameID            string         `json:"game_id"`
 	GameSlug          string         `json:"game_slug"`
@@ -87,6 +89,7 @@ func publicProduct(ctx context.Context, c *ent.Client, row *ent.ShopProduct, g *
 		return out, nil
 	}
 	if source.shared != nil {
+		out.Notices = suppliers.RoutingNotices(source.shared.Data)
 		// Transactional callers must use the separate shared quote/reserve
 		// authority. This helper never grants shared purchase permission.
 		return out, nil
