@@ -135,7 +135,7 @@ func (s *Store) ListingImageContent(ctx context.Context, id string, slot int, ex
 	return data, image.contentType, nil
 }
 func (s *Store) registerListingImages(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/v1/accounts/{id}/images/{slot}", s.auth.ProtectRate("", "listing-images", 1800, time.Hour, problem(func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
+	mux.HandleFunc("GET /api/v1/accounts/{id}/images/{slot}", s.auth.ProtectPublicAsset("listing-images", 1800, time.Hour, problem(func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
 		slot, err := strconv.Atoi(r.PathValue("slot"))
 		if err != nil {
 			return ErrInvalid

@@ -43,8 +43,16 @@ func TestListingImagesRevalidateAgainstCurrentPublication(t *testing.T) {
 	if first.status != http.StatusOK || string(first.body) != string(thumbData) || first.header.Get("ETag") != tag || first.header.Get("Cache-Control") != "public, max-age=0, must-revalidate" {
 		t.Fatal("public listing image validator and cache policy", first.status, first.header)
 	}
+	// MEDIA211 follow-up: no Set-Cookie on public bytes or revalidations, so a
+	// shared edge may keep them.
+	if cookies := first.header.Values("Set-Cookie"); len(cookies) != 0 {
+		t.Fatal("public listing image must not set cookies", cookies)
+	}
+	if head := anonymous(t, server, http.MethodHead, path, nil); head.status != http.StatusOK || len(head.header.Values("Set-Cookie")) != 0 {
+		t.Fatal("public listing image HEAD", head.status, head.header.Values("Set-Cookie"))
+	}
 	for _, validator := range []string{tag, "W/" + tag} {
-		if got := get(path, validator); got.status != http.StatusNotModified || len(got.body) != 0 || got.header.Get("ETag") != tag {
+		if got := get(path, validator); got.status != http.StatusNotModified || len(got.body) != 0 || got.header.Get("ETag") != tag || len(got.header.Values("Set-Cookie")) != 0 {
 			t.Fatal("unchanged listing image must revalidate cheaply", validator, got.status)
 		}
 	}
@@ -59,8 +67,8 @@ func TestListingImagesRevalidateAgainstCurrentPublication(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, validator := range []string{"", tag, "W/" + tag} {
-		if got := get(path, validator); got.status == http.StatusNotModified || got.status == http.StatusOK {
-			t.Fatal("a withdrawn listing image was revalidated or served", validator, got.status)
+		if got := get(path, validator); got.status == http.StatusNotModified || got.status == http.StatusOK || got.header.Get("Cache-Control") != "no-store" {
+			t.Fatal("a withdrawn listing image was revalidated or served", validator, got.status, got.header.Get("Cache-Control"))
 		}
 	}
 }

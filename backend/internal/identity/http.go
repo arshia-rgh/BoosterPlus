@@ -103,6 +103,14 @@ func (s *Service) handle(next endpoint) http.HandlerFunc {
 }
 
 func (s *Service) handleLimit(next endpoint, bodyLimit int64, publicRead bool) http.HandlerFunc {
+	return s.handleWith(next, bodyLimit, publicRead, true)
+}
+
+// handleWith is handleLimit with control over the anonymous browser binding.
+// Without mintBrowser a request lacking the cookie gets no new one: only for
+// read-only public assets, whose bytes must not carry Set-Cookie so a shared
+// edge may keep them (MEDIA211 follow-up). Such reads never use the binding.
+func (s *Service) handleWith(next endpoint, bodyLimit int64, publicRead, mintBrowser bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Vary", "Cookie, Origin, X-Playora-Portal")
@@ -118,7 +126,7 @@ func (s *Service) handleLimit(next endpoint, bodyLimit int64, publicRead bool) h
 		state := requestState{portal: portal}
 		if cookie, cookieErr := r.Cookie(s.cookieName(state.portal, "browser")); cookieErr == nil && len(cookie.Value) >= 40 && len(cookie.Value) <= 128 {
 			state.browser = cookie.Value
-		} else {
+		} else if mintBrowser {
 			state.browser = randomToken()
 			s.cookie(w, state.portal, "browser", state.browser, 30*24*3600)
 		}
@@ -129,7 +137,11 @@ func (s *Service) handleLimit(next endpoint, bodyLimit int64, publicRead bool) h
 				state.principal = principal
 				state.token = cookie.Value
 			case errors.Is(authErr, ErrUnauthenticated):
-				s.cookie(w, state.portal, "session", "", -1)
+				// Public assets stay cookie-free (a shared edge may keep or
+				// revalidate them); the next identity route clears the cookie.
+				if mintBrowser {
+					s.cookie(w, state.portal, "session", "", -1)
+				}
 			default:
 				respondError(w, authErr)
 				return

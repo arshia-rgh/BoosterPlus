@@ -46,7 +46,7 @@ func (s *Store) Register(mux *http.ServeMux) {
 		if admin {
 			base, capability = "/api/v1/admin/artwork/", "admin"
 		}
-		mux.HandleFunc("GET "+base+"{id}/{variant}", s.auth.ProtectRate(capability, "artwork-read", 1800, time.Hour, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+		read := func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 			// Shared caches may weaken the validator; the checksum stays exact.
 			match := strings.TrimPrefix(r.Header.Get("If-None-Match"), "W/")
 			data, v, e := s.content(r.Context(), p, r.PathValue("id"), r.PathValue("variant"), admin, match)
@@ -78,7 +78,13 @@ func (s *Store) Register(mux *http.ServeMux) {
 			// #nosec G705 -- Content only returns checksum-verified, scanned and re-encoded JPEG/PNG; nosniff and sandbox prevent active content.
 			_, e = w.Write(data)
 			return e
-		}))
+		}
+		// Public artwork carries no Set-Cookie so a shared edge may keep it.
+		protected := s.auth.ProtectPublicAsset("artwork-read", 1800, time.Hour, read)
+		if admin {
+			protected = s.auth.ProtectRate(capability, "artwork-read", 1800, time.Hour, read)
+		}
+		mux.HandleFunc("GET "+base+"{id}/{variant}", protected)
 	}
 }
 func problem(w http.ResponseWriter, err error) error {

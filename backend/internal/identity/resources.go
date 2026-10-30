@@ -63,7 +63,25 @@ func (s *Service) RequestDigest(scope string, data []byte) string {
 // authenticated proxy, session, Origin and CSRF checks. Client headers cannot
 // select the bucket identity without the configured proxy authentication key.
 func (s *Service) ProtectRate(capability, scope string, limit int, window time.Duration, next func(http.ResponseWriter, *http.Request, *Principal) error) http.HandlerFunc {
-	return s.handleLimit(func(w http.ResponseWriter, r *http.Request, state requestState) error {
+	return s.handleLimit(s.rated(capability, scope, limit, window, next), 256<<10, capability == "")
+}
+
+// ProtectPublicAsset rate-limits an anonymous, read-only public asset (GET/HEAD)
+// without minting the browser-binding cookie, so identical public bytes carry
+// no Set-Cookie and a shared edge may keep them. Sessions are still read for
+// per-user limits; the handler must not depend on who is asking.
+func (s *Service) ProtectPublicAsset(scope string, limit int, window time.Duration, next func(http.ResponseWriter, *http.Request, *Principal) error) http.HandlerFunc {
+	rated := s.rated("", scope, limit, window, next)
+	return s.handleWith(func(w http.ResponseWriter, r *http.Request, state requestState) error {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			return ErrForbidden
+		}
+		return rated(w, r, state)
+	}, 0, true, false)
+}
+
+func (s *Service) rated(capability, scope string, limit int, window time.Duration, next func(http.ResponseWriter, *http.Request, *Principal) error) endpoint {
+	return func(w http.ResponseWriter, r *http.Request, state requestState) error {
 		if capability != "" {
 			if err := Require(state.principal, capability); err != nil {
 				return err
@@ -83,7 +101,7 @@ func (s *Service) ProtectRate(capability, scope string, limit int, window time.D
 			}
 		}
 		return next(w, r, state.principal)
-	}, 256<<10, capability == "")
+	}
 }
 
 // Recheck refreshes a read-only long-lived operation's session/role without
