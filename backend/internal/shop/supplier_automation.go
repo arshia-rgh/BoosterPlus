@@ -166,6 +166,10 @@ func (s *Store) publishApprovedDraft(ctx context.Context, tx *ent.Tx, row *ent.S
 	if !seen.Draft || row.State != "draft" || row.CurrentRelease != "" || row.Version != seen.Version || !approvedDraft(a, row, &seen.Binding) || outcome.Quote == nil || outcome.Status != priceCurrent && outcome.Status != priceRepriced || a.Hold != "" {
 		return row, "", nil
 	}
+	// Owner (30 October 2026): only FazerCards products are published
+	// automatically. This path is inert for Nexus: it only accepts the eight
+	// owner-approved, never-released draft revisions (all published since),
+	// and edits or any release revoke that approval.
 	value, err := definition(row.Draft)
 	if err != nil {
 		return nil, "", err
@@ -211,6 +215,16 @@ func (s *Store) publishApprovedDraft(ctx context.Context, tx *ent.Tx, row *ent.S
 		return nil, "", err
 	}
 	now := s.now()
+	// An approved draft never becomes a second listing for a product that
+	// another active listing already sells; it waits for staff instead.
+	if err = claimIdentity(ctx, tx, row, nil, &binding, now); err != nil {
+		var duplicate *Invalid
+		if errors.As(err, &duplicate) {
+			a.Hold, a.Issue = priceRefresh, "duplicate_listing"
+			return row, "", nil
+		}
+		return nil, "", err
+	}
 	release, err := tx.ShopProductRelease.Create().SetProductID(row.ID).SetVersion(row.Version + 1).SetData(data).SetCreatedAt(now).Save(ctx)
 	if ent.IsConstraintError(err) {
 		return nil, "", ErrConflict

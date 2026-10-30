@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductalias"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
@@ -67,7 +69,9 @@ func (s *Store) Change(ctx context.Context, p *identity.Principal, id string, ve
 			return e
 		}
 		now := s.now()
-		update := tx.ShopProduct.UpdateOne(row).AddVersion(1).SetState(state).SetUpdatedAt(now)
+		// Conditional on the observed version: a concurrent catalog merge or
+		// staff change makes this action fail instead of overwriting it.
+		update := tx.ShopProduct.UpdateOne(row).Where(shopproduct.VersionEQ(version)).AddVersion(1).SetState(state).SetUpdatedAt(now)
 		if action == "publish" {
 			value, decodeErr := definition(row.Draft)
 			if decodeErr != nil {
@@ -118,9 +122,30 @@ func (s *Store) Change(ctx context.Context, p *identity.Principal, id string, ve
 			if e != nil {
 				return e
 			}
-
+			if e = publicationClaim(ctx, tx, row, release.ID, now); e != nil {
+				return e
+			}
+		}
+		switch action {
+		case "resume":
+			// A resumed listing must not reappear beside another active listing
+			// for the same product.
+			if e = publicationClaim(ctx, tx, row, row.CurrentRelease, now); e != nil {
+				return e
+			}
+		case "restore":
+			// A merged duplicate stays retired; its old URL opens the survivor.
+			if merged, aliasErr := tx.ShopProductAlias.Query().Where(shopproductalias.IDEQ(row.ID)).Exist(ctx); aliasErr != nil || merged {
+				if aliasErr != nil {
+					return aliasErr
+				}
+				return &Invalid{[]Issue{{"state", "This listing was merged into another listing for the same product and cannot be restored."}}}
+			}
 		}
 		row, e = update.Save(ctx)
+		if ent.IsNotFound(e) {
+			return ErrConflict
+		}
 		if e != nil {
 			return e
 		}

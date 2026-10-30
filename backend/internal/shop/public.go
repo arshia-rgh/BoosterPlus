@@ -133,6 +133,15 @@ func (s *Store) Published(ctx context.Context, slug, id string) (PublicProduct, 
 		return PublicProduct{}, err
 	}
 	row, err := s.client.ShopProduct.Query().Where(shopproduct.IDEQ(id), shopproduct.GameIDEQ(g.ID), shopproduct.StateEQ("published")).Only(ctx)
+	if ent.IsNotFound(err) {
+		// A merged duplicate's old link serves the single surviving listing; its
+		// own ID in the response tells the client the canonical URL.
+		canonical, aliasErr := canonicalAlias(ctx, s.client, g.ID, id)
+		if aliasErr != nil {
+			return PublicProduct{}, err
+		}
+		row, err = s.client.ShopProduct.Query().Where(shopproduct.IDEQ(canonical), shopproduct.GameIDEQ(g.ID), shopproduct.StateEQ("published")).Only(ctx)
+	}
 	if err != nil {
 		return PublicProduct{}, err
 	}

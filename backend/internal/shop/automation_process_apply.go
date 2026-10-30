@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierofferlink"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
@@ -50,11 +51,17 @@ func (s *Store) automationApply(ctx context.Context, ruleID string, version int,
 		if e = s.automationSourcesCurrent(ctx, tx, group); e != nil {
 			return e
 		}
-		row, registry, e := automationExisting(ctx, tx, group)
+		row, retired, registry, e := automationExisting(ctx, tx, rule, group)
 		if e != nil {
 			return e
 		}
 		if e = s.automationApplyFence(ctx, tx, seen, row, registry); e != nil {
+			return e
+		}
+		if !automationSameOwners(seen.retired, retired) {
+			return errSkipped
+		}
+		if e = s.automationMergeReady(ctx, tx, group, row, retired); e != nil {
 			return e
 		}
 		currentLinks, currentPrices, e := automationPrepareLinks(ctx, tx, rule, group, seen)
@@ -75,7 +82,12 @@ func (s *Store) automationApply(ctx context.Context, ruleID string, version int,
 		if e != nil || !sameDocument(fresh, retail) {
 			return errSkipped
 		}
-		value, e := automationPublicValue(seen.value, seen.prepared.definition, retail.AmountMinor, group.mapping.RegionLabel)
+		base := seen.value
+		if !seen.newProduct && seen.oldShared != nil && base.Description == automationDescription(suppliers.AutomaticMapping{Identity: seen.oldShared.Identity, Title: group.mapping.Title, RegionLabel: group.mapping.RegionLabel}) {
+			// Generated wording follows the public restrictions; staff-edited copy is kept.
+			base.Description = automationDescription(group.mapping)
+		}
+		value, e := automationPublicValue(base, seen.prepared.definition, retail.AmountMinor, group.mapping.RegionLabel)
 		if e != nil {
 			return e
 		}
@@ -93,12 +105,15 @@ func (s *Store) automationApply(ctx context.Context, ruleID string, version int,
 				return e
 			}
 		}
-		if e = s.automationPersistLinks(ctx, tx, row.ID, group.digest, rule.UpdatedBy, seen.prepared); e != nil {
+		if e = retireDuplicates(ctx, tx, row, retired, group.digest, rule.UpdatedBy, now); e != nil {
+			return e
+		}
+		if e = s.automationPersistLinks(ctx, tx, row.ID, rule.UpdatedBy, seen.prepared); e != nil {
 			return e
 		}
 		next := seen.prepared.definition
 		next.Pricing = &suppliers.RoutingPublicationEvidence{Quantity: retail.Quantity, ObservedAt: now, Observations: append([]suppliers.Observation{}, observations...)}
-		if suppliers.ValidateRoutingDefinition(next) != nil {
+		if suppliers.ValidateRoutingDefinition(next) != nil || suppliers.SingleSource(next) != nil {
 			return ErrInvalid
 		}
 		release, e := tx.ShopProductRelease.Create().SetProductID(row.ID).SetVersion(row.Version + 1).SetData(data).SetCreatedAt(now).Save(ctx)
@@ -108,7 +123,13 @@ func (s *Store) automationApply(ctx context.Context, ruleID string, version int,
 		if _, e = tx.SupplierRoutingBinding.Create().SetID(release.ID).SetReleaseID(release.ID).SetShopProductID(row.ID).SetData(&next).SetCreatedAt(now).Save(ctx); e != nil {
 			return e
 		}
-		update := tx.ShopProduct.UpdateOne(row).AddVersion(1).SetState("published").SetCurrentRelease(release.ID).SetUpdatedAt(now)
+		// Conditional on the fenced version and state: a staff pause or archive
+		// committed after this transaction's snapshot is never overwritten.
+		expected := "published"
+		if seen.newProduct {
+			expected = "draft"
+		}
+		update := tx.ShopProduct.UpdateOne(row).Where(shopproduct.VersionEQ(row.Version), shopproduct.StateEQ(expected)).AddVersion(1).SetState("published").SetCurrentRelease(release.ID).SetUpdatedAt(now)
 		if seen.copyPrivateDraft {
 			update.SetSourcingMode("shared").SetDraft(data).SetTitle(value.Title)
 			if e = automationPrivateBinding(ctx, tx, row.ID, seen.prepared.definition, now); e != nil {
@@ -116,13 +137,14 @@ func (s *Store) automationApply(ctx context.Context, ruleID string, version int,
 			}
 		}
 		row, e = update.Save(ctx)
+		if ent.IsNotFound(e) {
+			return errSkipped
+		}
 		if e != nil {
 			return e
 		}
-		if registry == nil {
-			if _, e = tx.ShopAutomationProduct.Create().SetID(group.digest).SetGameID(rule.ID).SetRuleID(rule.ID).SetShopProductID(row.ID).SetCreatedAt(now).Save(ctx); e != nil {
-				return e
-			}
+		if e = claimPublicIdentity(ctx, tx, group.digest, rule.ID, row.ID, now); e != nil {
+			return e
 		}
 		if e = s.automationReview(ctx, tx, row, release.ID, lease, next, retail); e != nil {
 			return e
@@ -131,16 +153,25 @@ func (s *Store) automationApply(ctx context.Context, ruleID string, version int,
 		if seen.newProduct {
 			status = "published"
 		}
+		if len(retired) > 0 {
+			status = "merged"
+		}
 		if _, e = tx.ShopProductEvent.Create().SetProductID(row.ID).SetVersion(row.Version).SetAction("catalog_automated").SetActorID("").SetNote("Published under the saved game catalog rule.").SetCreatedAt(now).Save(ctx); e != nil {
 			return e
 		}
-		_, e = tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID("").SetActorReference("system:shop-catalog-automation").SetAction("shop_product_automated").SetTargetID(row.ID).SetMetadata(map[string]string{"rule": rule.ID, "rule_version": strconv.Itoa(rule.Version), "identity": group.digest, "release": release.ID, "result": status}).SetCreatedAt(now).Save(ctx)
+		_, e = tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID("").SetActorReference("system:shop-catalog-automation").SetAction("shop_product_automated").SetTargetID(row.ID).SetMetadata(map[string]string{"rule": rule.ID, "rule_version": strconv.Itoa(rule.Version), "identity": group.digest, "release": release.ID, "result": status, "retired": strconv.Itoa(len(retired))}).SetCreatedAt(now).Save(ctx)
 		return e
 	})
 	return status, err
 }
 
-func (s *Store) automationApplyFence(ctx context.Context, tx *ent.Tx, seen automationRead, row *ent.ShopProduct, registry *ent.ShopAutomationProduct) error {
+func automationSameOwners(a, b []*ent.ShopProduct) bool {
+	return slices.EqualFunc(a, b, func(x, y *ent.ShopProduct) bool {
+		return x.ID == y.ID && x.Version == y.Version && x.CurrentRelease == y.CurrentRelease && x.State == y.State
+	})
+}
+
+func (s *Store) automationApplyFence(ctx context.Context, tx *ent.Tx, seen automationRead, row *ent.ShopProduct, registry *ent.ShopPublicIdentity) error {
 	for id, version := range seen.priceVersions {
 		price, err := tx.SupplierPrice.Get(ctx, id)
 		if err != nil {
@@ -172,7 +203,7 @@ func (s *Store) automationApplyFence(ctx context.Context, tx *ent.Tx, seen autom
 	return nil
 }
 
-func (s *Store) automationPersistLinks(ctx context.Context, tx *ent.Tx, productID, digest, author string, prepared preparedRouting) error {
+func (s *Store) automationPersistLinks(ctx context.Context, tx *ent.Tx, productID, author string, prepared preparedRouting) error {
 	all, err := tx.SupplierOfferLink.Query().Where(supplierofferlink.ShopProductIDEQ(productID)).Limit(257).All(ctx)
 	if err != nil {
 		return err
@@ -202,6 +233,11 @@ func (s *Store) automationPersistLinks(ctx context.Context, tx *ent.Tx, productI
 		} else {
 			_, e = tx.SupplierOfferLink.UpdateOne(current).SetVersion(candidate.Revision).SetCurrentRevision(item.revisionID).SetUpdatedBy(author).SetUpdatedAt(now).Save(ctx)
 		}
+		if e != nil {
+			return e
+		}
+		// The revision records the offer's own exact identity and restrictions.
+		digest, e := suppliers.IdentityDigest(candidate.Mapping.Identity)
 		if e != nil {
 			return e
 		}

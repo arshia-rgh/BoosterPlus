@@ -68,26 +68,41 @@ func applyFilters(q *ent.OrderQuery, admin bool, f Filters) error {
 	}
 	if f.Delivery != "" {
 		switch f.Delivery {
-		case "processing", "held", "submitted", "completed", "cancelled", "supplier":
+		case "processing", "held", "submitted", "completed", "cancelled", "supplier", "attention":
 		default:
 			return ErrConflict
 		}
-		q.Where(order.KindEQ(order.KindShop), func(s *sql.Selector) {
-			t := sql.Table("shop_deliveries")
-			manual := sql.In(s.C(order.FieldID), sql.Select(t.C("order_id")).From(t).Where(sql.EQ(t.C("state"), f.Delivery)))
-			provider := sql.Table("supplier_purchases")
-			q := sql.Select(provider.C("order_id")).From(provider)
-			switch f.Delivery {
-			case "processing":
-				q.Where(sql.In(provider.C("state"), "checking", "sending", "pending", "unresolved"))
-			case "held":
-				q.Where(sql.In(provider.C("state"), "held", "partial", "cancelled"))
-			case "supplier":
-			default:
-				q.Where(sql.EQ(provider.C("state"), f.Delivery))
-			}
-			s.Where(sql.Or(manual, sql.In(s.C(order.FieldID), q)))
-		})
+		if f.Delivery == "attention" {
+			// Supplier obligations needing a staff decision: every non-success
+			// outcome, held routing and taken-over deliveries not yet resolved.
+			q.Where(order.KindEQ(order.KindShop), func(s *sql.Selector) {
+				provider, plan, done := sql.Table("supplier_purchases"), sql.Table("supplier_routing_plans"), sql.Table("shop_deliveries")
+				problems := sql.Select(provider.C("order_id")).From(provider).Where(sql.Or(sql.In(provider.C("state"), "held", "partial", "cancelled", "failed", "retryable", "unresolved"), sql.NEQ(provider.C("issue"), "")))
+				held := sql.Select(plan.C("order_id")).From(plan).Where(sql.And(sql.EQ(plan.C("state"), "held"), sql.IsNull(plan.C("selected_purchase_id"))))
+				taken := sql.Select(done.C("order_id")).From(done).Where(sql.EQ(done.C("state"), "processing"))
+				resolved := sql.Select(done.C("order_id")).From(done).Where(sql.In(done.C("state"), "completed", "failed"))
+				late := sql.Select(provider.C("order_id")).From(provider).Where(sql.EQ(provider.C("issue"), "after_staff_resolution"))
+				open := sql.And(sql.Or(sql.In(s.C(order.FieldID), problems), sql.In(s.C(order.FieldID), held), sql.In(s.C(order.FieldID), taken)), sql.NotIn(s.C(order.FieldID), resolved))
+				s.Where(sql.Or(open, sql.In(s.C(order.FieldID), late)))
+			})
+		} else {
+			q.Where(order.KindEQ(order.KindShop), func(s *sql.Selector) {
+				t := sql.Table("shop_deliveries")
+				manual := sql.In(s.C(order.FieldID), sql.Select(t.C("order_id")).From(t).Where(sql.EQ(t.C("state"), f.Delivery)))
+				provider := sql.Table("supplier_purchases")
+				q := sql.Select(provider.C("order_id")).From(provider)
+				switch f.Delivery {
+				case "processing":
+					q.Where(sql.In(provider.C("state"), "checking", "sending", "pending", "unresolved"))
+				case "held":
+					q.Where(sql.In(provider.C("state"), "held", "partial", "cancelled"))
+				case "supplier":
+				default:
+					q.Where(sql.EQ(provider.C("state"), f.Delivery))
+				}
+				s.Where(sql.Or(manual, sql.In(s.C(order.FieldID), q)))
+			})
+		}
 	}
 	var from, to time.Time
 	if f.From != "" {

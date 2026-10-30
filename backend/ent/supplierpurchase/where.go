@@ -129,6 +129,11 @@ func PostClaimed(v bool) predicate.SupplierPurchase {
 	return predicate.SupplierPurchase(sql.FieldEQ(FieldPostClaimed, v))
 }
 
+// CreateClaimedAt applies equality check predicate on the "create_claimed_at" field. It's identical to CreateClaimedAtEQ.
+func CreateClaimedAt(v time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldEQ(FieldCreateClaimedAt, v))
+}
+
 // AttemptID applies equality check predicate on the "attempt_id" field. It's identical to AttemptIDEQ.
 func AttemptID(v string) predicate.SupplierPurchase {
 	return predicate.SupplierPurchase(sql.FieldEQ(FieldAttemptID, v))
@@ -962,6 +967,56 @@ func PostClaimedEQ(v bool) predicate.SupplierPurchase {
 // PostClaimedNEQ applies the NEQ predicate on the "post_claimed" field.
 func PostClaimedNEQ(v bool) predicate.SupplierPurchase {
 	return predicate.SupplierPurchase(sql.FieldNEQ(FieldPostClaimed, v))
+}
+
+// CreateClaimedAtEQ applies the EQ predicate on the "create_claimed_at" field.
+func CreateClaimedAtEQ(v time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldEQ(FieldCreateClaimedAt, v))
+}
+
+// CreateClaimedAtNEQ applies the NEQ predicate on the "create_claimed_at" field.
+func CreateClaimedAtNEQ(v time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldNEQ(FieldCreateClaimedAt, v))
+}
+
+// CreateClaimedAtIn applies the In predicate on the "create_claimed_at" field.
+func CreateClaimedAtIn(vs ...time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldIn(FieldCreateClaimedAt, vs...))
+}
+
+// CreateClaimedAtNotIn applies the NotIn predicate on the "create_claimed_at" field.
+func CreateClaimedAtNotIn(vs ...time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldNotIn(FieldCreateClaimedAt, vs...))
+}
+
+// CreateClaimedAtGT applies the GT predicate on the "create_claimed_at" field.
+func CreateClaimedAtGT(v time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldGT(FieldCreateClaimedAt, v))
+}
+
+// CreateClaimedAtGTE applies the GTE predicate on the "create_claimed_at" field.
+func CreateClaimedAtGTE(v time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldGTE(FieldCreateClaimedAt, v))
+}
+
+// CreateClaimedAtLT applies the LT predicate on the "create_claimed_at" field.
+func CreateClaimedAtLT(v time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldLT(FieldCreateClaimedAt, v))
+}
+
+// CreateClaimedAtLTE applies the LTE predicate on the "create_claimed_at" field.
+func CreateClaimedAtLTE(v time.Time) predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldLTE(FieldCreateClaimedAt, v))
+}
+
+// CreateClaimedAtIsNil applies the IsNil predicate on the "create_claimed_at" field.
+func CreateClaimedAtIsNil() predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldIsNull(FieldCreateClaimedAt))
+}
+
+// CreateClaimedAtNotNil applies the NotNil predicate on the "create_claimed_at" field.
+func CreateClaimedAtNotNil() predicate.SupplierPurchase {
+	return predicate.SupplierPurchase(sql.FieldNotNull(FieldCreateClaimedAt))
 }
 
 // AttemptIDEQ applies the EQ predicate on the "attempt_id" field.

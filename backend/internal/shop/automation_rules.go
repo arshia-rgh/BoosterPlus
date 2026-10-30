@@ -43,7 +43,11 @@ func (s *Store) automationRuleView(ctx context.Context, tx *ent.Tx, g *ent.Game,
 	if row == nil {
 		return out, nil
 	}
-	out.Version, out.Enabled, out.MarkupBPS, out.Templates, out.UpdatedAt, out.LastRunAt, out.Summary, out.Issue = row.Version, row.Enabled, row.MarkupBps, row.Templates, row.UpdatedAt, row.LastRunAt, row.Summary, row.Issue
+	out.Version, out.Enabled, out.MarkupBPS, out.Templates, out.UpdatedAt, out.LastRunAt, out.Issue = row.Version, row.Enabled, row.MarkupBps, row.Templates, row.UpdatedAt, row.LastRunAt, row.Issue
+	if row.Summary != nil {
+		// Only the published counts; internal pass counters stay private.
+		out.Summary = map[string]int{"published": row.Summary["published"], "updated": row.Summary["updated"], "exceptions": row.Summary["exceptions"], "nexus_updated": row.Summary["nexus_updated"]}
+	}
 	for family, id := range row.Templates {
 		p, e := tx.ShopProduct.Get(ctx, id)
 		if ent.IsNotFound(e) {

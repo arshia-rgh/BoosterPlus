@@ -58,9 +58,9 @@ export function ShopAutomation({ accessLost }: { accessLost: () => void }) {
         </Action>
       </header>
       <p>
-        Reuse your artwork and terms for matching products. Prices use the
-        highest eligible cost plus your markup; paid orders select the lowest
-        available cost once.
+        Publishes FazerCards products automatically with your artwork, terms and
+        markup. Nexus products are published by staff. Nexus listings at the
+        default markup are updated separately.
       </p>
       <ErrorNotice error={resource.error} />
       {resource.loading && !resource.data && (
@@ -211,17 +211,23 @@ function AutomationGame({
           {rule.summary && (
             <dl className="shop-automation-counts">
               <div>
-                <dt>Published</dt>
+                <dt>FazerCards published</dt>
                 <dd>{rule.summary.published}</dd>
               </div>
               <div>
-                <dt>Updated</dt>
+                <dt>FazerCards updated</dt>
                 <dd>{rule.summary.updated}</dd>
               </div>
               <div>
                 <dt>Needs attention</dt>
                 <dd>{rule.summary.exceptions}</dd>
               </div>
+              {rule.summary.nexus_updated !== undefined && (
+                <div>
+                  <dt>Nexus listings updated</dt>
+                  <dd>{rule.summary.nexus_updated}</dd>
+                </div>
+              )}
             </dl>
           )}
           {!!rule.issue && (

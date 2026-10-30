@@ -18,7 +18,7 @@ var automaticDiamondSKU = regexp.MustCompile(`^[1-9][0-9]{0,6}$`)
 var automaticMLBBRegions = map[string][2]string{
 	"global": {"GLOBAL", "Global"}, "indonesia": {"ID", "Indonesia"},
 	"brazil": {"BR", "Brazil"}, "russia": {"RU", "Russia"},
-	"ru": {"RU", "Russia"}, "turkey": {"TR", "Turkey"},
+	"ru": {"RU", "Russia"}, "turkey": {"TR", "Turkey"}, "turkiye": {"TR", "Turkey"}, "türkiye": {"TR", "Turkey"},
 	"united-states": {"US", "United States"}, "united_states": {"US", "United States"},
 	"philippines": {"PH", "Philippines"}, "sgmy": {"MY,SG", "Singapore / Malaysia"},
 	"singapore": {"SG", "Singapore"}, "malaysia": {"MY", "Malaysia"},
@@ -155,6 +155,12 @@ func automaticMLBBBenefit(connection Connection, product Product, sku string) (f
 	case "weekly", "weekly pass", "weekly diamond pass":
 		if !slices.Contains([]string{"weekly", "weekly-pass", "weekly-diamond", "weekly-diamond-pass"}, native) {
 			return "", "", "", ErrEvidence
+		}
+		// Owner (30 October 2026): Nexus sells two different weekly products,
+		// `weekly-diamond` (Weekly Diamond Pass) and `weekly` (Weekly Pass).
+		// FazerCards' Weekly Pass is the Weekly Diamond Pass.
+		if connection != FazerProduction && (native == "weekly" || native == "weekly-pass") {
+			return "weekly-pass", "Weekly Pass", "1", nil
 		}
 		return "weekly-diamond-pass", "Weekly Diamond Pass", "1", nil
 	case "twilight", "twilight pass":

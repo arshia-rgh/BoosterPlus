@@ -63,15 +63,23 @@ func TestSupplierRoutingAdoptionPreservesAuthoredAndPublishedHistory(t *testing.
 		t.Fatal(err)
 	}
 	input := routingAdoptInput(t, f)
-	input.Sources = append(input.Sources, routingFazerSource(t, base))
 	input.Pricing = &shop.RoutingPricing{MarkupBPS: 1500}
+	// One product sells one supplier offer; a second equivalent offer is refused.
+	both := input
+	both.Sources = append(append([]shop.RoutingSourceReview{}, input.Sources...), routingFazerSource(t, base))
+	if _, err = f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, both); !oneSupplierOfferRefused(err) {
+		t.Fatal("second supplier offer accepted", err)
+	}
+	if count, countErr := client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 0 {
+		t.Fatal("refused review left revisions", countErr)
+	}
 	view, request := saveRoutingAdoption(t, f, input)
 	privateBefore := routingPrepareJSON(t, view.Definition)
 	adopted, err := f.shop.AdoptRoutingDraft(ctx, base.admin, f.product.ID, request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if adopted.Version != request.Version+1 || adopted.State != f.product.State || adopted.CurrentRelease != f.product.CurrentRelease || adopted.Definition.Reviewed || adopted.Definition.Supplier == nil || len(adopted.Definition.Variants) != 1 || adopted.Definition.Variants[0].UnitAmountMinor != "374" || adopted.Definition.Variants[0].Region != input.Identity.Region || len(adopted.Definition.Recipient) != 0 {
+	if adopted.Version != request.Version+1 || adopted.State != f.product.State || adopted.CurrentRelease != f.product.CurrentRelease || adopted.Definition.Reviewed || adopted.Definition.Supplier == nil || len(adopted.Definition.Variants) != 1 || adopted.Definition.Variants[0].UnitAmountMinor != "116" || adopted.Definition.Variants[0].Region != input.Identity.Region || len(adopted.Definition.Recipient) != 0 {
 		t.Fatal("adoption did not create the private canonical draft")
 	}
 	want, got := f.product.Definition, adopted.Definition
@@ -99,7 +107,7 @@ func TestSupplierRoutingAdoptionPreservesAuthoredAndPublishedHistory(t *testing.
 	if len(adopted.Stocks) != len(f.product.Stocks) {
 		t.Fatal("adoption invented stock")
 	}
-	if count, countErr := client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 2 {
+	if count, countErr := client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 1 {
 		t.Fatal("adoption rewrote source revisions", countErr)
 	}
 	if count, countErr := client.SupplierRoutingPlan.Query().Count(ctx); countErr != nil || count != 0 {
@@ -169,7 +177,11 @@ func TestSupplierRoutingAdoptionRevalidatesCurrentSourceAndRevision(t *testing.T
 	base := f.payment.base
 	client := base.auth.client
 	input := routingAdoptInput(t, f)
-	input.Sources = append(input.Sources, routingFazerSource(t, base))
+	both := input
+	both.Sources = append(append([]shop.RoutingSourceReview{}, input.Sources...), routingFazerSource(t, base))
+	if _, err := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, both); !oneSupplierOfferRefused(err) {
+		t.Fatal("second supplier offer accepted", err)
+	}
 	view, request := saveRoutingAdoption(t, f, input)
 	candidate := view.Definition.Candidates[0]
 	link, err := client.SupplierOfferLink.Get(ctx, candidate.LinkID)
@@ -181,10 +193,6 @@ func TestSupplierRoutingAdoptionRevalidatesCurrentSourceAndRevision(t *testing.T
 		t.Fatal(err)
 	}
 	item, err := client.SupplierItem.Query().Where(supplieritem.ImportIDEQ(input.Sources[0].ImportID), supplieritem.ProductIDEQ(input.Sources[0].ProductID)).Only(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fazer, err := client.SupplierItem.Query().Where(supplieritem.ImportIDEQ(input.Sources[1].ImportID), supplieritem.ProductIDEQ(input.Sources[1].ProductID)).Only(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +213,8 @@ func TestSupplierRoutingAdoptionRevalidatesCurrentSourceAndRevision(t *testing.T
 		{"revision body changed", "UPDATE supplier_offer_revisions SET data=JSON_SET(data,'$.binding.override_minor','9999') WHERE id=?", "UPDATE supplier_offer_revisions SET data=? WHERE id=?", []any{revision.ID}, []any{routingPrepareJSON(t, revision.Data), revision.ID}},
 		{"trusted cost changed", "UPDATE supplier_items SET data=JSON_SET(data,'$.offers[0].cost','99') WHERE id=?", "UPDATE supplier_items SET data=? WHERE id=?", []any{item.ID}, []any{routingPrepareJSON(t, item.Data), item.ID}},
 		{"source input changed", "UPDATE supplier_items SET data=JSON_SET(data,'$.offers[0].fields[0].pattern','^[0-9]+$') WHERE id=?", "UPDATE supplier_items SET data=? WHERE id=?", []any{item.ID}, []any{routingPrepareJSON(t, item.Data), item.ID}},
-		{"unsupported Fazer requirements", "UPDATE supplier_items SET data=JSON_SET(data,'$.review_issues',JSON_ARRAY('unsupported_metadata')) WHERE id=?", "UPDATE supplier_items SET data=? WHERE id=?", []any{fazer.ID}, []any{routingPrepareJSON(t, fazer.Data), fazer.ID}},
+		// The former second-source case (unsupported FazerCards requirements)
+		// no longer applies: the product links only its Nexus offer.
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			if _, changeErr := client.ExecContext(ctx, test.statement, test.args...); changeErr != nil {

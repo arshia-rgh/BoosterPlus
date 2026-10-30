@@ -57,7 +57,7 @@ func (s *Purchaser) dispatchFazer(ctx context.Context, row *ent.SupplierPurchase
 		if _, e = tx.SupplierAttempt.UpdateOne(entry).SetState("sending").SetUpdatedAt(s.now()).Save(ctx); e != nil {
 			return e
 		}
-		if _, e = tx.SupplierPurchase.UpdateOne(current).SetPostClaimed(true).SetState("sending").SetNextCheck(s.now().Add(purchaseLease)).AddVersion(1).SetUpdatedAt(s.now()).Save(ctx); e != nil {
+		if e = claimCreate(ctx, tx, current, s.now()); e != nil {
 			return e
 		}
 		return audit(ctx, tx, "", current.ID, "purchase_claimed", current.Version+1, s.now())
@@ -77,7 +77,7 @@ func (s *Purchaser) dispatchFazer(ctx context.Context, row *ent.SupplierPurchase
 			if e != nil {
 				return e
 			}
-			if current.Version != row.Version+1 || current.State != "sending" || current.Issue != "" || native.ReplayCount != 0 || native.PublicID != nil || native.ProviderID != nil || native.RequestDigest != prepared.Digest() || s.now().Before(checkedAt) || s.now().Sub(checkedAt) >= time.Minute || !fazercards.RecoveryAllowed(native.CreatedAt, s.now()) {
+			if current.Version != row.Version+1 || current.State != "sending" || current.Issue != "" || current.CreateClaimedAt == nil || native.ReplayCount != 0 || native.PublicID != nil || native.ProviderID != nil || native.RequestDigest != prepared.Digest() || s.now().Before(checkedAt) || s.now().Sub(checkedAt) >= time.Minute || native.CreatedAt.After(s.now()) || s.now().Sub(native.CreatedAt) >= time.Minute {
 				return ErrConflict
 			}
 			if e = s.purchaseConnection(ctx, tx, current, true); e != nil {
@@ -86,10 +86,14 @@ func (s *Purchaser) dispatchFazer(ctx context.Context, row *ent.SupplierPurchase
 			return paid(ctx, tx, current)
 		})
 	})
-	return s.recordFazerCreation(ctx, row.ID, lease, 0, result, createErr)
+	return s.recordFazerCreation(ctx, row.ID, lease, result, createErr)
 }
 
-func (s *Purchaser) recordFazerCreation(ctx context.Context, id, lease string, claim int, result fazercards.CreateOutcome, createErr error) error {
+// recordFazerCreation binds the only POST's validated receipt or parks the
+// obligation for staff. Same-key recovery POSTs are retired: a lost or
+// unreadable response is an uncertain outcome that only staff can resolve,
+// because FazerCards offers no lookup by the caller's idempotency key.
+func (s *Purchaser) recordFazerCreation(ctx context.Context, id, lease string, result fazercards.CreateOutcome, createErr error) error {
 	diagnostic := result.Diagnostic()
 	defer clear(diagnostic)
 	return s.transaction(ctx, func(tx *ent.Tx) error {
@@ -108,11 +112,8 @@ func (s *Purchaser) recordFazerCreation(ctx context.Context, id, lease string, c
 		if err != nil {
 			return err
 		}
-		if claim < 0 || claim > fazerRecoveryLimit || claim > native.ReplayCount {
-			return ErrConflict
-		}
 		if len(diagnostic) > 0 {
-			secret, e := s.fazerDispatchDiagnostic(ctx, tx, row, entry, claim, diagnostic)
+			secret, e := s.fazerDispatchDiagnostic(ctx, tx, row, entry, native.ReplayCount, diagnostic)
 			if e != nil {
 				return e
 			}
@@ -124,22 +125,22 @@ func (s *Purchaser) recordFazerCreation(ctx context.Context, id, lease string, c
 		if !row.PostClaimed || row.LeaseOwner != lease || row.LeaseUntil == nil || !row.LeaseUntil.After(s.now()) || row.ConnectionID != string(suppliers.FazerProduction) || needsManualReview(row.Issue) || (row.State != "sending" && row.State != "unresolved") || row.ProviderStatus != "" || row.ProviderID != nil {
 			return nil
 		}
-		state, issue := "unresolved", "create_uncertain"
-		if native.ProviderID != nil || native.PublicID != nil || native.ReplayCount != claim {
+		state, issue := "held", "create_uncertain_review"
+		if native.ProviderID != nil || native.PublicID != nil {
 			return nil
 		}
-		recovery := result.Recoverable()
+		if result.State == fazercards.CreationNotSent {
+			// Stopped before the request left PLAYORA (paused purchasing or a
+			// failed account check). Known: nothing was bought; never sent later.
+			issue = "create_not_sent"
+		}
 		if createErr == nil && result.State == fazercards.CreationAccepted && result.Order.AccountPin == row.MerchantID && result.Order.MatchesCreation(request.Expected) && result.Order.ID != "" && result.Order.PublicID != "" {
 			if _, err = tx.SupplierNativeAttempt.UpdateOne(native).SetProviderID(result.Order.ID).SetPublicID(result.Order.PublicID).SetUpdatedAt(s.now()).Save(ctx); err != nil {
 				return err
 			}
 			state, issue = "pending", ""
-			recovery = false
-		} else if !recovery || native.ReplayCount >= fazerRecoveryLimit || !fazercards.RecoveryAllowed(native.CreatedAt, s.now()) {
-			issue = "recovery_review"
-			recovery = false
 		}
-		if _, err = tx.SupplierNativeAttempt.UpdateOne(native).SetReplayAllowed(recovery).SetUpdatedAt(s.now()).Save(ctx); err != nil {
+		if _, err = tx.SupplierNativeAttempt.UpdateOne(native).SetReplayAllowed(false).SetUpdatedAt(s.now()).Save(ctx); err != nil {
 			return err
 		}
 		update := tx.SupplierAttempt.UpdateOne(entry).SetState(state).SetHTTPStatus(result.HTTPStatus).SetDisposition("unknown").SetUpdatedAt(s.now())

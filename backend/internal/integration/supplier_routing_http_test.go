@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -123,9 +124,27 @@ func TestSupplierRoutingPrivateHTTPBoundaryAndAdoption(t *testing.T) {
 			t.Fatal("invalid body", result.Code)
 		}
 	}
+	// One product sells one supplier offer: the two-offer review is refused
+	// with a field issue and nothing is linked or advanced.
+	refused := call(http.MethodPost, path, body, session.CSRF)
+	var problem struct {
+		Code   string       `json:"code"`
+		Issues []shop.Issue `json:"issues"`
+	}
+	if e := json.Unmarshal(refused.Body.Bytes(), &problem); e != nil || refused.Code != http.StatusUnprocessableEntity || problem.Code != "shop_invalid" || !slices.ContainsFunc(problem.Issues, func(issue shop.Issue) bool { return issue.Path == "routing.sources" }) {
+		t.Fatal("second supplier offer accepted", refused.Code, e)
+	}
+	if count, e := base.auth.client.SupplierOfferRevision.Query().Count(t.Context()); e != nil || count != 0 {
+		t.Fatal("refused review left revisions", e)
+	}
+	if row, e := base.auth.client.ShopProduct.Get(t.Context(), f.product.ID); e != nil || row.Version != f.product.Version {
+		t.Fatal("refused review advanced the product", e)
+	}
+	input.Sources = input.Sources[:1]
+	body = routingPrepareJSON(t, input)
 	saved := call(http.MethodPost, path, body, session.CSRF)
 	check(saved, "RoutingCatalogView")
-	if e := json.Unmarshal(saved.Body.Bytes(), &view); e != nil || !view.Saved || len(view.Sources) != 2 || view.CatalogQuantity != "1" {
+	if e := json.Unmarshal(saved.Body.Bytes(), &view); e != nil || !view.Saved || len(view.Sources) != 1 || view.CatalogQuantity != "1" {
 		t.Fatal("saved projection", e)
 	}
 	if result := call(http.MethodPost, path, body, session.CSRF); result.Code != http.StatusConflict {

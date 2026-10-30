@@ -91,6 +91,20 @@ func (_u *ShopDeliveryUpdate) SetNillableNote(v *string) *ShopDeliveryUpdate {
 	return _u
 }
 
+// SetCustomerMessage sets the "customer_message" field.
+func (_u *ShopDeliveryUpdate) SetCustomerMessage(v string) *ShopDeliveryUpdate {
+	_u.mutation.SetCustomerMessage(v)
+	return _u
+}
+
+// SetNillableCustomerMessage sets the "customer_message" field if the given value is not nil.
+func (_u *ShopDeliveryUpdate) SetNillableCustomerMessage(v *string) *ShopDeliveryUpdate {
+	if v != nil {
+		_u.SetCustomerMessage(*v)
+	}
+	return _u
+}
+
 // SetProofMessageID sets the "proof_message_id" field.
 func (_u *ShopDeliveryUpdate) SetProofMessageID(v string) *ShopDeliveryUpdate {
 	_u.mutation.SetProofMessageID(v)
@@ -173,6 +187,11 @@ func (_u *ShopDeliveryUpdate) check() error {
 			return &ValidationError{Name: "note", err: fmt.Errorf(`ent: validator failed for field "ShopDelivery.note": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.CustomerMessage(); ok {
+		if err := shopdelivery.CustomerMessageValidator(v); err != nil {
+			return &ValidationError{Name: "customer_message", err: fmt.Errorf(`ent: validator failed for field "ShopDelivery.customer_message": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ProofMessageID(); ok {
 		if err := shopdelivery.ProofMessageIDValidator(v); err != nil {
 			return &ValidationError{Name: "proof_message_id", err: fmt.Errorf(`ent: validator failed for field "ShopDelivery.proof_message_id": %w`, err)}
@@ -207,6 +226,9 @@ func (_u *ShopDeliveryUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.Note(); ok {
 		_spec.SetField(shopdelivery.FieldNote, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CustomerMessage(); ok {
+		_spec.SetField(shopdelivery.FieldCustomerMessage, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ProofMessageID(); ok {
 		_spec.SetField(shopdelivery.FieldProofMessageID, field.TypeString, value)
@@ -293,6 +315,20 @@ func (_u *ShopDeliveryUpdateOne) SetNote(v string) *ShopDeliveryUpdateOne {
 func (_u *ShopDeliveryUpdateOne) SetNillableNote(v *string) *ShopDeliveryUpdateOne {
 	if v != nil {
 		_u.SetNote(*v)
+	}
+	return _u
+}
+
+// SetCustomerMessage sets the "customer_message" field.
+func (_u *ShopDeliveryUpdateOne) SetCustomerMessage(v string) *ShopDeliveryUpdateOne {
+	_u.mutation.SetCustomerMessage(v)
+	return _u
+}
+
+// SetNillableCustomerMessage sets the "customer_message" field if the given value is not nil.
+func (_u *ShopDeliveryUpdateOne) SetNillableCustomerMessage(v *string) *ShopDeliveryUpdateOne {
+	if v != nil {
+		_u.SetCustomerMessage(*v)
 	}
 	return _u
 }
@@ -392,6 +428,11 @@ func (_u *ShopDeliveryUpdateOne) check() error {
 			return &ValidationError{Name: "note", err: fmt.Errorf(`ent: validator failed for field "ShopDelivery.note": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.CustomerMessage(); ok {
+		if err := shopdelivery.CustomerMessageValidator(v); err != nil {
+			return &ValidationError{Name: "customer_message", err: fmt.Errorf(`ent: validator failed for field "ShopDelivery.customer_message": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ProofMessageID(); ok {
 		if err := shopdelivery.ProofMessageIDValidator(v); err != nil {
 			return &ValidationError{Name: "proof_message_id", err: fmt.Errorf(`ent: validator failed for field "ShopDelivery.proof_message_id": %w`, err)}
@@ -443,6 +484,9 @@ func (_u *ShopDeliveryUpdateOne) sqlSave(ctx context.Context) (_node *ShopDelive
 	}
 	if value, ok := _u.mutation.Note(); ok {
 		_spec.SetField(shopdelivery.FieldNote, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CustomerMessage(); ok {
+		_spec.SetField(shopdelivery.FieldCustomerMessage, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ProofMessageID(); ok {
 		_spec.SetField(shopdelivery.FieldProofMessageID, field.TypeString, value)

@@ -99,8 +99,8 @@ export function ProcurementSummary({
         </p>
       )}
       <p className="quiet">
-        This source is fixed for this purchase. Status checks and permitted
-        retries stay with it.
+        This source is fixed for this purchase. It receives one purchase request
+        only; later checks are read-only and never switch source.
       </p>
     </section>
   );

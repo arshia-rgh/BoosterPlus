@@ -162,7 +162,7 @@ func TestAutomaticMLBBPassesCodesAndQuantityAreDistinct(t *testing.T) {
 	p := automaticNexusFixture()
 	p.ID, p.CategoryID, p.Name = "mlbb:pass-indonesia:weekly", "mlbb:pass-indonesia", "Weekly"
 	pass, err := AutomaticMLBBMapping(NexusProduction, automaticTestGame, p, "default")
-	if err != nil || pass.Family != "weekly-diamond-pass" || pass.Identity.Units != "1" {
+	if err != nil || pass.Family != "weekly-pass" || pass.Title != "Weekly Pass" || pass.Identity.Units != "1" {
 		t.Fatal("pass identity", err)
 	}
 	p = automaticNexusFixture()

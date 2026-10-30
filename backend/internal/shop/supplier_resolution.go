@@ -9,12 +9,16 @@ import (
 
 // Supplier evidence is not a customer failure decision. Only a deliberate staff
 // resolution supplies failed/completed manual outcomes; upstream details remain private.
+// Customers see only awaiting payment, processing ("pending", optionally
+// delayed) or a verified completion; every internal state maps onto these.
 func supplierCustomerState(state string) (string, bool) {
 	switch state {
-	case "failed", "cancelled", "retryable", "held", "unresolved", "partial":
-		return "pending", true
-	default:
+	case "awaiting_payment", "completed":
 		return state, false
+	case "checking", "sending", "pending":
+		return "pending", false
+	default:
+		return "pending", true
 	}
 }
 
@@ -27,6 +31,9 @@ func supplierResolution(ctx context.Context, tx *ent.Tx, out DeliveryView, admin
 		out.State, out.Supplier.State = state, state
 		out.Supplier.Delayed = out.Supplier.Delayed || delayed
 		out.Supplier.FailureMessage = ""
+		if state != "completed" {
+			out.Supplier.Delivered = "" // Partial supplier progress is staff evidence.
+		}
 	}
 	work, err := tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(out.OrderID)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -35,7 +42,12 @@ func supplierResolution(ctx context.Context, tx *ent.Tx, out DeliveryView, admin
 	if err != nil {
 		return DeliveryView{}, err
 	}
-	out.Note, out.ProofMessageID = work.Note, work.ProofMessageID
+	// The internal note never reaches the customer; only the staff-approved
+	// customer message does.
+	out.Note, out.ProofMessageID = work.CustomerMessage, work.ProofMessageID
+	if admin {
+		out.Note = work.Note
+	}
 	out.Supplier.Resolution = work.State
 	out.Supplier.CodesAvailable = false
 	switch work.State {
@@ -50,7 +62,7 @@ func supplierResolution(ctx context.Context, tx *ent.Tx, out DeliveryView, admin
 		out.State, out.Supplier.State = "failed", "failed"
 		out.Supplier.Delayed = false
 		out.Supplier.NeedsReview = true
-		out.Supplier.FailureMessage = work.Note
+		out.Supplier.FailureMessage = work.CustomerMessage
 	default:
 		return DeliveryView{}, ErrConflict
 	}

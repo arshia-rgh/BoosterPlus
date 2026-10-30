@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
@@ -40,8 +41,12 @@ func TestSupplierResolutionRealCheckoutRetryableRemainsDelayed(t *testing.T) {
 		t.Fatal("supplier funding failure was not projected as a customer delay", err)
 	}
 	staff, err := f.worker.StaffPurchase(ctx, base.auth.service, base.admin, detail.OrderID, 0)
-	if err != nil || staff.State != "retryable" || !staff.CanRetry || !staff.Resolution.CanClaimManual || f.provider.calls.Load() != 1 {
-		t.Fatal("private retry evidence or single-purchase fence changed", err)
+	if err != nil || staff.State != "failed" || staff.Attention.Classification != "insufficient_balance" || !staff.Attention.Needed || staff.Attention.DuplicateRisk || !staff.Resolution.CanClaimManual || f.provider.calls.Load() != 1 {
+		t.Fatal("private funding evidence or single-purchase fence changed", err, staff.Attention)
+	}
+	customer, err := base.auth.client.Order.Get(ctx, detail.OrderID)
+	if err != nil || customer.State != order.StateInProgress {
+		t.Fatal("supplier funding failure did not keep the customer order processing", err)
 	}
 	if count, countErr := base.auth.client.ShopReservation.Query().Where(shopreservation.OrderIDEQ(detail.OrderID)).Count(ctx); countErr != nil || count != 0 {
 		t.Fatal("supplier status invented a manual stock reservation", countErr)
@@ -76,7 +81,7 @@ func TestSupplierResolutionHeldSharedPlanCompletesWithoutSelection(t *testing.T)
 		t.Fatal(err)
 	}
 	view, err := f.worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, detail.OrderID, 0)
-	if err != nil || !view.Resolution.CanClaimManual || view.Resolution.CanComplete {
+	if err != nil || !view.Resolution.CanClaimManual || !view.Resolution.CanFail {
 		t.Fatal("unselected held plan cannot be claimed", err)
 	}
 	input := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "claim_manual", Note: "Our team is arranging this delivery manually."}
@@ -113,7 +118,7 @@ func TestSupplierResolutionHeldSharedPlanCompletesWithoutSelection(t *testing.T)
 	if err != nil || !view.Resolution.CanComplete {
 		t.Fatal("claimed shared delivery not completable", err)
 	}
-	input = supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "complete", Note: "Manual delivery was completed with the published evidence.", ProofMessageID: proof.ID}
+	input = supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "complete", Note: "Manual delivery was completed with the published evidence.", ProofMessageID: proof.ID, ConfirmDelivered: true}
 	if err = f.worker.Resolve(ctx, f.base.auth.service, f.base.admin, detail.OrderID, input); err != nil {
 		t.Fatal(err)
 	}

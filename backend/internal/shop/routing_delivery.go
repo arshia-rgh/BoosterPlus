@@ -57,7 +57,7 @@ func (s *Store) routingDeliveryView(ctx context.Context, tx *ent.Tx, row *ent.Or
 	blocked = blocked || row.State != order.StateAwaitingPayment && row.State != order.StateQueued && row.State != order.StateInProgress
 	out.Version, out.State, out.UpdatedAt = plan.Version, state, plan.UpdatedAt
 	out.RecipientProvided = plan.InputSecretID != ""
-	out.Supplier = &SupplierDeliveryView{State: state, Requested: string(plan.Data.Quantity), Delivered: "0", Testing: out.Purchase.Product.Supplier.Testing, NeedsReview: blocked || plan.State == "held", Delayed: !blocked && plan.State == "held"}
+	out.Supplier = &SupplierDeliveryView{State: state, Requested: string(plan.Data.Quantity), Delivered: "0", Testing: out.Purchase.Product.Supplier.Testing, NeedsReview: blocked || admin && plan.State == "held", Delayed: !blocked && plan.State == "held"}
 	if admin {
 		out.State = plan.State
 	}

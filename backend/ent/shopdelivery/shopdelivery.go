@@ -23,6 +23,8 @@ const (
 	FieldState = "state"
 	// FieldNote holds the string denoting the note field in the database.
 	FieldNote = "note"
+	// FieldCustomerMessage holds the string denoting the customer_message field in the database.
+	FieldCustomerMessage = "customer_message"
 	// FieldProofMessageID holds the string denoting the proof_message_id field in the database.
 	FieldProofMessageID = "proof_message_id"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -41,6 +43,7 @@ var Columns = []string{
 	FieldAssignedID,
 	FieldState,
 	FieldNote,
+	FieldCustomerMessage,
 	FieldProofMessageID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
@@ -71,6 +74,10 @@ var (
 	StateValidator func(string) error
 	// NoteValidator is a validator for the "note" field. It is called by the builders before save.
 	NoteValidator func(string) error
+	// DefaultCustomerMessage holds the default value on creation for the "customer_message" field.
+	DefaultCustomerMessage string
+	// CustomerMessageValidator is a validator for the "customer_message" field. It is called by the builders before save.
+	CustomerMessageValidator func(string) error
 	// DefaultProofMessageID holds the default value on creation for the "proof_message_id" field.
 	DefaultProofMessageID string
 	// ProofMessageIDValidator is a validator for the "proof_message_id" field. It is called by the builders before save.
@@ -116,6 +123,11 @@ func ByState(opts ...sql.OrderTermOption) OrderOption {
 // ByNote orders the results by the note field.
 func ByNote(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNote, opts...).ToFunc()
+}
+
+// ByCustomerMessage orders the results by the customer_message field.
+func ByCustomerMessage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCustomerMessage, opts...).ToFunc()
 }
 
 // ByProofMessageID orders the results by the proof_message_id field.

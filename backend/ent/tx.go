@@ -148,10 +148,14 @@ type Tx struct {
 	ShopDelivery *ShopDeliveryClient
 	// ShopProduct is the client for interacting with the ShopProduct builders.
 	ShopProduct *ShopProductClient
+	// ShopProductAlias is the client for interacting with the ShopProductAlias builders.
+	ShopProductAlias *ShopProductAliasClient
 	// ShopProductEvent is the client for interacting with the ShopProductEvent builders.
 	ShopProductEvent *ShopProductEventClient
 	// ShopProductRelease is the client for interacting with the ShopProductRelease builders.
 	ShopProductRelease *ShopProductReleaseClient
+	// ShopPublicIdentity is the client for interacting with the ShopPublicIdentity builders.
+	ShopPublicIdentity *ShopPublicIdentityClient
 	// ShopRecipient is the client for interacting with the ShopRecipient builders.
 	ShopRecipient *ShopRecipientClient
 	// ShopReservation is the client for interacting with the ShopReservation builders.
@@ -412,8 +416,10 @@ func (tx *Tx) init() {
 	tx.ShopAutomationRule = NewShopAutomationRuleClient(tx.config)
 	tx.ShopDelivery = NewShopDeliveryClient(tx.config)
 	tx.ShopProduct = NewShopProductClient(tx.config)
+	tx.ShopProductAlias = NewShopProductAliasClient(tx.config)
 	tx.ShopProductEvent = NewShopProductEventClient(tx.config)
 	tx.ShopProductRelease = NewShopProductReleaseClient(tx.config)
+	tx.ShopPublicIdentity = NewShopPublicIdentityClient(tx.config)
 	tx.ShopRecipient = NewShopRecipientClient(tx.config)
 	tx.ShopReservation = NewShopReservationClient(tx.config)
 	tx.ShopStock = NewShopStockClient(tx.config)

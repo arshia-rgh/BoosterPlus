@@ -3794,7 +3794,8 @@
                 "submitted",
                 "completed",
                 "cancelled",
-                "supplier"
+                "supplier",
+                "attention"
               ]
             }
           }
@@ -29827,69 +29828,6 @@
         }
       }
     },
-    "/api/v1/admin/orders/{id}/shop/supplier/retry": {
-      "post": {
-        "operationId": "retrySupplierOrder",
-        "summary": "Recent staff verification; queue one retry of a confirmed safe failure using the existing payment",
-        "security": [
-          {
-            "adminSessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 256
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Authenticated staff result; never cached",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupplierActionAccepted"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Authorization, validation, stale state or supplier rejection",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupplierProblem"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SupplierRetryInput"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/admin/orders/{id}/shop/supplier/diagnostics": {
       "post": {
         "operationId": "revealSupplierDiagnostic",
@@ -40114,7 +40052,10 @@
             "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
             "type": "array",
             "maxItems": 10,
-            "items": { "type": "string", "maxLength": 1000 }
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
           },
           "id": {
             "type": "string",
@@ -40474,7 +40415,10 @@
             "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
             "type": "array",
             "maxItems": 10,
-            "items": { "type": "string", "maxLength": 1000 }
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
           },
           "id": {
             "type": "string",
@@ -42948,7 +42892,10 @@
             "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
             "type": "array",
             "maxItems": 10,
-            "items": { "type": "string", "maxLength": 1000 }
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
           },
           "release_status": {
             "type": "string",
@@ -45248,11 +45195,8 @@
           "connection": {
             "type": "string"
           },
-          "can_retry": {
-            "type": "boolean"
-          },
-          "retry_blocked": {
-            "type": "string"
+          "attention": {
+            "$ref": "#/components/schemas/SupplierAttentionView"
           },
           "disposition": {
             "type": "string"
@@ -45284,8 +45228,7 @@
           "version",
           "state",
           "connection",
-          "can_retry",
-          "retry_blocked",
+          "attention",
           "disposition",
           "error_code",
           "issue",
@@ -45293,21 +45236,6 @@
           "next_before",
           "resolution"
         ]
-      },
-      "SupplierRetryInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "request_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": ["version", "request_id"]
       },
       "SupplierDiagnosticInput": {
         "type": "object",
@@ -46100,6 +46028,10 @@
               "exceptions": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "nexus_updated": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": ["published", "updated", "exceptions"]
@@ -46179,6 +46111,97 @@
         },
         "required": ["queued"]
       },
+      "SupplierAttentionView": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Staff-only needs-attention summary. Each obligation sends at most one supplier order-creation request; there is no purchase retry.",
+        "properties": {
+          "needed": {
+            "type": "boolean"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "awaiting_payment",
+              "selecting",
+              "submitting",
+              "in_progress",
+              "delivered",
+              "resolved",
+              "supplier_rejected",
+              "insufficient_balance",
+              "supplier_failed",
+              "outcome_uncertain",
+              "partial_delivery",
+              "delivery_evidence_review",
+              "evidence_conflict",
+              "after_staff_resolution",
+              "price_review",
+              "supplier_cost_review",
+              "product_review",
+              "eligibility_review",
+              "no_eligible_source",
+              "payment_or_case_review",
+              "not_submitted",
+              "internal_error",
+              "submission_already_claimed"
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "customer_status": {
+            "type": "string",
+            "enum": [
+              "awaiting_payment",
+              "processing",
+              "on_hold",
+              "completed",
+              "failed",
+              "closed"
+            ]
+          },
+          "create_claimed": {
+            "type": "boolean"
+          },
+          "create_claimed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome_known": {
+            "type": "boolean"
+          },
+          "duplicate_risk": {
+            "type": "boolean"
+          },
+          "provider_order_id": {
+            "type": "string"
+          },
+          "provider_status": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "http_status": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "needed",
+          "classification",
+          "explanation",
+          "customer_status",
+          "create_claimed",
+          "outcome_known",
+          "duplicate_risk",
+          "updated_at"
+        ]
+      },
       "SupplierResolutionView": {
         "type": "object",
         "additionalProperties": false,
@@ -46213,7 +46236,17 @@
           },
           "note": {
             "type": "string",
-            "maxLength": 2000
+            "maxLength": 2000,
+            "description": "Staff-only internal note."
+          },
+          "customer_message": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The only resolution text the customer sees."
+          },
+          "uncertain_outcome": {
+            "type": "boolean",
+            "description": "A purchase request was sent and the supplier may still deliver."
           }
         },
         "required": [
@@ -46225,7 +46258,9 @@
           "can_fail",
           "blocked",
           "proof_message_id",
-          "note"
+          "note",
+          "customer_message",
+          "uncertain_outcome"
         ]
       },
       "SupplierResolutionInput": {
@@ -46253,7 +46288,20 @@
             "type": "string",
             "minLength": 10,
             "maxLength": 2000,
-            "description": "Customer-visible staff reason without credentials, costs or supplier details."
+            "description": "Staff-only internal note; never shown to the customer."
+          },
+          "customer_message": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "Required for fail (10 to 600 characters): the reason shown to the customer. Must be empty for other actions."
+          },
+          "confirm_delivered": {
+            "type": "boolean",
+            "description": "Required true for complete: staff confirm the customer actually received the item."
+          },
+          "accept_uncertain": {
+            "type": "boolean",
+            "description": "Required true to fail an order whose single purchase request may still be delivered."
           },
           "proof_message_id": {
             "type": "string",

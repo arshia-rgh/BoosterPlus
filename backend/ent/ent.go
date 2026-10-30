@@ -79,8 +79,10 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationrule"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductalias"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductrelease"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shoppublicidentity"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shoprecipient"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
@@ -239,8 +241,10 @@ func checkColumn(t, c string) error {
 			shopautomationrule.Table:       shopautomationrule.ValidColumn,
 			shopdelivery.Table:             shopdelivery.ValidColumn,
 			shopproduct.Table:              shopproduct.ValidColumn,
+			shopproductalias.Table:         shopproductalias.ValidColumn,
 			shopproductevent.Table:         shopproductevent.ValidColumn,
 			shopproductrelease.Table:       shopproductrelease.ValidColumn,
+			shoppublicidentity.Table:       shoppublicidentity.ValidColumn,
 			shoprecipient.Table:            shoprecipient.ValidColumn,
 			shopreservation.Table:          shopreservation.ValidColumn,
 			shopstock.Table:                shopstock.ValidColumn,

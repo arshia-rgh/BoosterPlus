@@ -77,6 +77,26 @@ func (_u *SupplierPurchaseUpdate) SetNillablePostClaimed(v *bool) *SupplierPurch
 	return _u
 }
 
+// SetCreateClaimedAt sets the "create_claimed_at" field.
+func (_u *SupplierPurchaseUpdate) SetCreateClaimedAt(v time.Time) *SupplierPurchaseUpdate {
+	_u.mutation.SetCreateClaimedAt(v)
+	return _u
+}
+
+// SetNillableCreateClaimedAt sets the "create_claimed_at" field if the given value is not nil.
+func (_u *SupplierPurchaseUpdate) SetNillableCreateClaimedAt(v *time.Time) *SupplierPurchaseUpdate {
+	if v != nil {
+		_u.SetCreateClaimedAt(*v)
+	}
+	return _u
+}
+
+// ClearCreateClaimedAt clears the value of the "create_claimed_at" field.
+func (_u *SupplierPurchaseUpdate) ClearCreateClaimedAt() *SupplierPurchaseUpdate {
+	_u.mutation.ClearCreateClaimedAt()
+	return _u
+}
+
 // SetAttemptID sets the "attempt_id" field.
 func (_u *SupplierPurchaseUpdate) SetAttemptID(v string) *SupplierPurchaseUpdate {
 	_u.mutation.SetAttemptID(v)
@@ -394,6 +414,12 @@ func (_u *SupplierPurchaseUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.PostClaimed(); ok {
 		_spec.SetField(supplierpurchase.FieldPostClaimed, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.CreateClaimedAt(); ok {
+		_spec.SetField(supplierpurchase.FieldCreateClaimedAt, field.TypeTime, value)
+	}
+	if _u.mutation.CreateClaimedAtCleared() {
+		_spec.ClearField(supplierpurchase.FieldCreateClaimedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.AttemptID(); ok {
 		_spec.SetField(supplierpurchase.FieldAttemptID, field.TypeString, value)
 	}
@@ -508,6 +534,26 @@ func (_u *SupplierPurchaseUpdateOne) SetNillablePostClaimed(v *bool) *SupplierPu
 	if v != nil {
 		_u.SetPostClaimed(*v)
 	}
+	return _u
+}
+
+// SetCreateClaimedAt sets the "create_claimed_at" field.
+func (_u *SupplierPurchaseUpdateOne) SetCreateClaimedAt(v time.Time) *SupplierPurchaseUpdateOne {
+	_u.mutation.SetCreateClaimedAt(v)
+	return _u
+}
+
+// SetNillableCreateClaimedAt sets the "create_claimed_at" field if the given value is not nil.
+func (_u *SupplierPurchaseUpdateOne) SetNillableCreateClaimedAt(v *time.Time) *SupplierPurchaseUpdateOne {
+	if v != nil {
+		_u.SetCreateClaimedAt(*v)
+	}
+	return _u
+}
+
+// ClearCreateClaimedAt clears the value of the "create_claimed_at" field.
+func (_u *SupplierPurchaseUpdateOne) ClearCreateClaimedAt() *SupplierPurchaseUpdateOne {
+	_u.mutation.ClearCreateClaimedAt()
 	return _u
 }
 
@@ -857,6 +903,12 @@ func (_u *SupplierPurchaseUpdateOne) sqlSave(ctx context.Context) (_node *Suppli
 	}
 	if value, ok := _u.mutation.PostClaimed(); ok {
 		_spec.SetField(supplierpurchase.FieldPostClaimed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.CreateClaimedAt(); ok {
+		_spec.SetField(supplierpurchase.FieldCreateClaimedAt, field.TypeTime, value)
+	}
+	if _u.mutation.CreateClaimedAtCleared() {
+		_spec.ClearField(supplierpurchase.FieldCreateClaimedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.AttemptID(); ok {
 		_spec.SetField(supplierpurchase.FieldAttemptID, field.TypeString, value)

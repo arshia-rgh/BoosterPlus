@@ -81,8 +81,10 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationrule"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductalias"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductrelease"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shoppublicidentity"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shoprecipient"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
@@ -257,10 +259,14 @@ type Client struct {
 	ShopDelivery *ShopDeliveryClient
 	// ShopProduct is the client for interacting with the ShopProduct builders.
 	ShopProduct *ShopProductClient
+	// ShopProductAlias is the client for interacting with the ShopProductAlias builders.
+	ShopProductAlias *ShopProductAliasClient
 	// ShopProductEvent is the client for interacting with the ShopProductEvent builders.
 	ShopProductEvent *ShopProductEventClient
 	// ShopProductRelease is the client for interacting with the ShopProductRelease builders.
 	ShopProductRelease *ShopProductReleaseClient
+	// ShopPublicIdentity is the client for interacting with the ShopPublicIdentity builders.
+	ShopPublicIdentity *ShopPublicIdentityClient
 	// ShopRecipient is the client for interacting with the ShopRecipient builders.
 	ShopRecipient *ShopRecipientClient
 	// ShopReservation is the client for interacting with the ShopReservation builders.
@@ -401,8 +407,10 @@ func (c *Client) init() {
 	c.ShopAutomationRule = NewShopAutomationRuleClient(c.config)
 	c.ShopDelivery = NewShopDeliveryClient(c.config)
 	c.ShopProduct = NewShopProductClient(c.config)
+	c.ShopProductAlias = NewShopProductAliasClient(c.config)
 	c.ShopProductEvent = NewShopProductEventClient(c.config)
 	c.ShopProductRelease = NewShopProductReleaseClient(c.config)
+	c.ShopPublicIdentity = NewShopPublicIdentityClient(c.config)
 	c.ShopRecipient = NewShopRecipientClient(c.config)
 	c.ShopReservation = NewShopReservationClient(c.config)
 	c.ShopStock = NewShopStockClient(c.config)
@@ -593,8 +601,10 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ShopAutomationRule:       NewShopAutomationRuleClient(cfg),
 		ShopDelivery:             NewShopDeliveryClient(cfg),
 		ShopProduct:              NewShopProductClient(cfg),
+		ShopProductAlias:         NewShopProductAliasClient(cfg),
 		ShopProductEvent:         NewShopProductEventClient(cfg),
 		ShopProductRelease:       NewShopProductReleaseClient(cfg),
+		ShopPublicIdentity:       NewShopPublicIdentityClient(cfg),
 		ShopRecipient:            NewShopRecipientClient(cfg),
 		ShopReservation:          NewShopReservationClient(cfg),
 		ShopStock:                NewShopStockClient(cfg),
@@ -712,8 +722,10 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ShopAutomationRule:       NewShopAutomationRuleClient(cfg),
 		ShopDelivery:             NewShopDeliveryClient(cfg),
 		ShopProduct:              NewShopProductClient(cfg),
+		ShopProductAlias:         NewShopProductAliasClient(cfg),
 		ShopProductEvent:         NewShopProductEventClient(cfg),
 		ShopProductRelease:       NewShopProductReleaseClient(cfg),
+		ShopPublicIdentity:       NewShopPublicIdentityClient(cfg),
 		ShopRecipient:            NewShopRecipientClient(cfg),
 		ShopReservation:          NewShopReservationClient(cfg),
 		ShopStock:                NewShopStockClient(cfg),
@@ -789,16 +801,17 @@ func (c *Client) Use(hooks ...Hook) {
 		c.PaymentReceipt, c.PaymentRecord, c.PaymentSettings, c.PaymentSignal,
 		c.PrivacyRequest, c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount,
 		c.SellerOffer, c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
-		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductEvent,
-		c.ShopProductRelease, c.ShopRecipient, c.ShopReservation, c.ShopStock,
-		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
-		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
-		c.SupplierItem, c.SupplierNativeAttempt, c.SupplierOfferLink,
-		c.SupplierOfferRevision, c.SupplierPrice, c.SupplierPriceReview,
-		c.SupplierPriceRun, c.SupplierPurchase, c.SupplierQuote, c.SupplierReadSlot,
-		c.SupplierRoutingBinding, c.SupplierRoutingPlan, c.SupplierRoutingQuote,
-		c.SupplierSignal, c.TransferAttempt, c.TransferEvent, c.TransferObservation,
-		c.TransferRecord, c.User, c.WantedAccount,
+		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductAlias,
+		c.ShopProductEvent, c.ShopProductRelease, c.ShopPublicIdentity,
+		c.ShopRecipient, c.ShopReservation, c.ShopStock, c.SiteRelease, c.SiteSetting,
+		c.StaffProfile, c.SubmissionEvent, c.SupplierAttempt, c.SupplierBinding,
+		c.SupplierConnection, c.SupplierImport, c.SupplierItem,
+		c.SupplierNativeAttempt, c.SupplierOfferLink, c.SupplierOfferRevision,
+		c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun, c.SupplierPurchase,
+		c.SupplierQuote, c.SupplierReadSlot, c.SupplierRoutingBinding,
+		c.SupplierRoutingPlan, c.SupplierRoutingQuote, c.SupplierSignal,
+		c.TransferAttempt, c.TransferEvent, c.TransferObservation, c.TransferRecord,
+		c.User, c.WantedAccount,
 	} {
 		n.Use(hooks...)
 	}
@@ -823,16 +836,17 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.PaymentReceipt, c.PaymentRecord, c.PaymentSettings, c.PaymentSignal,
 		c.PrivacyRequest, c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount,
 		c.SellerOffer, c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
-		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductEvent,
-		c.ShopProductRelease, c.ShopRecipient, c.ShopReservation, c.ShopStock,
-		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
-		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
-		c.SupplierItem, c.SupplierNativeAttempt, c.SupplierOfferLink,
-		c.SupplierOfferRevision, c.SupplierPrice, c.SupplierPriceReview,
-		c.SupplierPriceRun, c.SupplierPurchase, c.SupplierQuote, c.SupplierReadSlot,
-		c.SupplierRoutingBinding, c.SupplierRoutingPlan, c.SupplierRoutingQuote,
-		c.SupplierSignal, c.TransferAttempt, c.TransferEvent, c.TransferObservation,
-		c.TransferRecord, c.User, c.WantedAccount,
+		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductAlias,
+		c.ShopProductEvent, c.ShopProductRelease, c.ShopPublicIdentity,
+		c.ShopRecipient, c.ShopReservation, c.ShopStock, c.SiteRelease, c.SiteSetting,
+		c.StaffProfile, c.SubmissionEvent, c.SupplierAttempt, c.SupplierBinding,
+		c.SupplierConnection, c.SupplierImport, c.SupplierItem,
+		c.SupplierNativeAttempt, c.SupplierOfferLink, c.SupplierOfferRevision,
+		c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun, c.SupplierPurchase,
+		c.SupplierQuote, c.SupplierReadSlot, c.SupplierRoutingBinding,
+		c.SupplierRoutingPlan, c.SupplierRoutingQuote, c.SupplierSignal,
+		c.TransferAttempt, c.TransferEvent, c.TransferObservation, c.TransferRecord,
+		c.User, c.WantedAccount,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -975,10 +989,14 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ShopDelivery.mutate(ctx, m)
 	case *ShopProductMutation:
 		return c.ShopProduct.mutate(ctx, m)
+	case *ShopProductAliasMutation:
+		return c.ShopProductAlias.mutate(ctx, m)
 	case *ShopProductEventMutation:
 		return c.ShopProductEvent.mutate(ctx, m)
 	case *ShopProductReleaseMutation:
 		return c.ShopProductRelease.mutate(ctx, m)
+	case *ShopPublicIdentityMutation:
+		return c.ShopPublicIdentity.mutate(ctx, m)
 	case *ShopRecipientMutation:
 		return c.ShopRecipient.mutate(ctx, m)
 	case *ShopReservationMutation:
@@ -9957,6 +9975,139 @@ func (c *ShopProductClient) mutate(ctx context.Context, m *ShopProductMutation) 
 	}
 }
 
+// ShopProductAliasClient is a client for the ShopProductAlias schema.
+type ShopProductAliasClient struct {
+	config
+}
+
+// NewShopProductAliasClient returns a client for the ShopProductAlias from the given config.
+func NewShopProductAliasClient(c config) *ShopProductAliasClient {
+	return &ShopProductAliasClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `shopproductalias.Hooks(f(g(h())))`.
+func (c *ShopProductAliasClient) Use(hooks ...Hook) {
+	c.hooks.ShopProductAlias = append(c.hooks.ShopProductAlias, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `shopproductalias.Intercept(f(g(h())))`.
+func (c *ShopProductAliasClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ShopProductAlias = append(c.inters.ShopProductAlias, interceptors...)
+}
+
+// Create returns a builder for creating a ShopProductAlias entity.
+func (c *ShopProductAliasClient) Create() *ShopProductAliasCreate {
+	mutation := newShopProductAliasMutation(c.config, OpCreate)
+	return &ShopProductAliasCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ShopProductAlias entities.
+func (c *ShopProductAliasClient) CreateBulk(builders ...*ShopProductAliasCreate) *ShopProductAliasCreateBulk {
+	return &ShopProductAliasCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ShopProductAliasClient) MapCreateBulk(slice any, setFunc func(*ShopProductAliasCreate, int)) *ShopProductAliasCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ShopProductAliasCreateBulk{err: fmt.Errorf("calling to ShopProductAliasClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ShopProductAliasCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ShopProductAliasCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ShopProductAlias.
+func (c *ShopProductAliasClient) Update() *ShopProductAliasUpdate {
+	mutation := newShopProductAliasMutation(c.config, OpUpdate)
+	return &ShopProductAliasUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ShopProductAliasClient) UpdateOne(_m *ShopProductAlias) *ShopProductAliasUpdateOne {
+	mutation := newShopProductAliasMutation(c.config, OpUpdateOne, withShopProductAlias(_m))
+	return &ShopProductAliasUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ShopProductAliasClient) UpdateOneID(id string) *ShopProductAliasUpdateOne {
+	mutation := newShopProductAliasMutation(c.config, OpUpdateOne, withShopProductAliasID(id))
+	return &ShopProductAliasUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ShopProductAlias.
+func (c *ShopProductAliasClient) Delete() *ShopProductAliasDelete {
+	mutation := newShopProductAliasMutation(c.config, OpDelete)
+	return &ShopProductAliasDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ShopProductAliasClient) DeleteOne(_m *ShopProductAlias) *ShopProductAliasDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ShopProductAliasClient) DeleteOneID(id string) *ShopProductAliasDeleteOne {
+	builder := c.Delete().Where(shopproductalias.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ShopProductAliasDeleteOne{builder}
+}
+
+// Query returns a query builder for ShopProductAlias.
+func (c *ShopProductAliasClient) Query() *ShopProductAliasQuery {
+	return &ShopProductAliasQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeShopProductAlias},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ShopProductAlias entity by its id.
+func (c *ShopProductAliasClient) Get(ctx context.Context, id string) (*ShopProductAlias, error) {
+	return c.Query().Where(shopproductalias.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ShopProductAliasClient) GetX(ctx context.Context, id string) *ShopProductAlias {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ShopProductAliasClient) Hooks() []Hook {
+	return c.hooks.ShopProductAlias
+}
+
+// Interceptors returns the client interceptors.
+func (c *ShopProductAliasClient) Interceptors() []Interceptor {
+	return c.inters.ShopProductAlias
+}
+
+func (c *ShopProductAliasClient) mutate(ctx context.Context, m *ShopProductAliasMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ShopProductAliasCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ShopProductAliasUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ShopProductAliasUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ShopProductAliasDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ShopProductAlias mutation op: %q", m.Op())
+	}
+}
+
 // ShopProductEventClient is a client for the ShopProductEvent schema.
 type ShopProductEventClient struct {
 	config
@@ -10220,6 +10371,139 @@ func (c *ShopProductReleaseClient) mutate(ctx context.Context, m *ShopProductRel
 		return (&ShopProductReleaseDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ShopProductRelease mutation op: %q", m.Op())
+	}
+}
+
+// ShopPublicIdentityClient is a client for the ShopPublicIdentity schema.
+type ShopPublicIdentityClient struct {
+	config
+}
+
+// NewShopPublicIdentityClient returns a client for the ShopPublicIdentity from the given config.
+func NewShopPublicIdentityClient(c config) *ShopPublicIdentityClient {
+	return &ShopPublicIdentityClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `shoppublicidentity.Hooks(f(g(h())))`.
+func (c *ShopPublicIdentityClient) Use(hooks ...Hook) {
+	c.hooks.ShopPublicIdentity = append(c.hooks.ShopPublicIdentity, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `shoppublicidentity.Intercept(f(g(h())))`.
+func (c *ShopPublicIdentityClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ShopPublicIdentity = append(c.inters.ShopPublicIdentity, interceptors...)
+}
+
+// Create returns a builder for creating a ShopPublicIdentity entity.
+func (c *ShopPublicIdentityClient) Create() *ShopPublicIdentityCreate {
+	mutation := newShopPublicIdentityMutation(c.config, OpCreate)
+	return &ShopPublicIdentityCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ShopPublicIdentity entities.
+func (c *ShopPublicIdentityClient) CreateBulk(builders ...*ShopPublicIdentityCreate) *ShopPublicIdentityCreateBulk {
+	return &ShopPublicIdentityCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ShopPublicIdentityClient) MapCreateBulk(slice any, setFunc func(*ShopPublicIdentityCreate, int)) *ShopPublicIdentityCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ShopPublicIdentityCreateBulk{err: fmt.Errorf("calling to ShopPublicIdentityClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ShopPublicIdentityCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ShopPublicIdentityCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ShopPublicIdentity.
+func (c *ShopPublicIdentityClient) Update() *ShopPublicIdentityUpdate {
+	mutation := newShopPublicIdentityMutation(c.config, OpUpdate)
+	return &ShopPublicIdentityUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ShopPublicIdentityClient) UpdateOne(_m *ShopPublicIdentity) *ShopPublicIdentityUpdateOne {
+	mutation := newShopPublicIdentityMutation(c.config, OpUpdateOne, withShopPublicIdentity(_m))
+	return &ShopPublicIdentityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ShopPublicIdentityClient) UpdateOneID(id string) *ShopPublicIdentityUpdateOne {
+	mutation := newShopPublicIdentityMutation(c.config, OpUpdateOne, withShopPublicIdentityID(id))
+	return &ShopPublicIdentityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ShopPublicIdentity.
+func (c *ShopPublicIdentityClient) Delete() *ShopPublicIdentityDelete {
+	mutation := newShopPublicIdentityMutation(c.config, OpDelete)
+	return &ShopPublicIdentityDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ShopPublicIdentityClient) DeleteOne(_m *ShopPublicIdentity) *ShopPublicIdentityDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ShopPublicIdentityClient) DeleteOneID(id string) *ShopPublicIdentityDeleteOne {
+	builder := c.Delete().Where(shoppublicidentity.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ShopPublicIdentityDeleteOne{builder}
+}
+
+// Query returns a query builder for ShopPublicIdentity.
+func (c *ShopPublicIdentityClient) Query() *ShopPublicIdentityQuery {
+	return &ShopPublicIdentityQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeShopPublicIdentity},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ShopPublicIdentity entity by its id.
+func (c *ShopPublicIdentityClient) Get(ctx context.Context, id string) (*ShopPublicIdentity, error) {
+	return c.Query().Where(shoppublicidentity.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ShopPublicIdentityClient) GetX(ctx context.Context, id string) *ShopPublicIdentity {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ShopPublicIdentityClient) Hooks() []Hook {
+	return c.hooks.ShopPublicIdentity
+}
+
+// Interceptors returns the client interceptors.
+func (c *ShopPublicIdentityClient) Interceptors() []Interceptor {
+	return c.inters.ShopPublicIdentity
+}
+
+func (c *ShopPublicIdentityClient) mutate(ctx context.Context, m *ShopPublicIdentityMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ShopPublicIdentityCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ShopPublicIdentityUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ShopPublicIdentityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ShopPublicIdentityDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ShopPublicIdentity mutation op: %q", m.Op())
 	}
 }
 
@@ -14362,15 +14646,16 @@ type (
 		PaymentPolicy, PaymentReceipt, PaymentRecord, PaymentSettings, PaymentSignal,
 		PrivacyRequest, Review, ReviewRevision, SecretBundle, SellerDiscount,
 		SellerOffer, SellerOfferEvent, ServiceCase, ShopAutomationProduct,
-		ShopAutomationRule, ShopDelivery, ShopProduct, ShopProductEvent,
-		ShopProductRelease, ShopRecipient, ShopReservation, ShopStock, SiteRelease,
-		SiteSetting, StaffProfile, SubmissionEvent, SupplierAttempt, SupplierBinding,
-		SupplierConnection, SupplierImport, SupplierItem, SupplierNativeAttempt,
-		SupplierOfferLink, SupplierOfferRevision, SupplierPrice, SupplierPriceReview,
-		SupplierPriceRun, SupplierPurchase, SupplierQuote, SupplierReadSlot,
-		SupplierRoutingBinding, SupplierRoutingPlan, SupplierRoutingQuote,
-		SupplierSignal, TransferAttempt, TransferEvent, TransferObservation,
-		TransferRecord, User, WantedAccount []ent.Hook
+		ShopAutomationRule, ShopDelivery, ShopProduct, ShopProductAlias,
+		ShopProductEvent, ShopProductRelease, ShopPublicIdentity, ShopRecipient,
+		ShopReservation, ShopStock, SiteRelease, SiteSetting, StaffProfile,
+		SubmissionEvent, SupplierAttempt, SupplierBinding, SupplierConnection,
+		SupplierImport, SupplierItem, SupplierNativeAttempt, SupplierOfferLink,
+		SupplierOfferRevision, SupplierPrice, SupplierPriceReview, SupplierPriceRun,
+		SupplierPurchase, SupplierQuote, SupplierReadSlot, SupplierRoutingBinding,
+		SupplierRoutingPlan, SupplierRoutingQuote, SupplierSignal, TransferAttempt,
+		TransferEvent, TransferObservation, TransferRecord, User,
+		WantedAccount []ent.Hook
 	}
 	inters struct {
 		AccountDelivery, AccountListing, AccountListingRelease, AccountReservation,
@@ -14386,15 +14671,16 @@ type (
 		PaymentPolicy, PaymentReceipt, PaymentRecord, PaymentSettings, PaymentSignal,
 		PrivacyRequest, Review, ReviewRevision, SecretBundle, SellerDiscount,
 		SellerOffer, SellerOfferEvent, ServiceCase, ShopAutomationProduct,
-		ShopAutomationRule, ShopDelivery, ShopProduct, ShopProductEvent,
-		ShopProductRelease, ShopRecipient, ShopReservation, ShopStock, SiteRelease,
-		SiteSetting, StaffProfile, SubmissionEvent, SupplierAttempt, SupplierBinding,
-		SupplierConnection, SupplierImport, SupplierItem, SupplierNativeAttempt,
-		SupplierOfferLink, SupplierOfferRevision, SupplierPrice, SupplierPriceReview,
-		SupplierPriceRun, SupplierPurchase, SupplierQuote, SupplierReadSlot,
-		SupplierRoutingBinding, SupplierRoutingPlan, SupplierRoutingQuote,
-		SupplierSignal, TransferAttempt, TransferEvent, TransferObservation,
-		TransferRecord, User, WantedAccount []ent.Interceptor
+		ShopAutomationRule, ShopDelivery, ShopProduct, ShopProductAlias,
+		ShopProductEvent, ShopProductRelease, ShopPublicIdentity, ShopRecipient,
+		ShopReservation, ShopStock, SiteRelease, SiteSetting, StaffProfile,
+		SubmissionEvent, SupplierAttempt, SupplierBinding, SupplierConnection,
+		SupplierImport, SupplierItem, SupplierNativeAttempt, SupplierOfferLink,
+		SupplierOfferRevision, SupplierPrice, SupplierPriceReview, SupplierPriceRun,
+		SupplierPurchase, SupplierQuote, SupplierReadSlot, SupplierRoutingBinding,
+		SupplierRoutingPlan, SupplierRoutingQuote, SupplierSignal, TransferAttempt,
+		TransferEvent, TransferObservation, TransferRecord, User,
+		WantedAccount []ent.Interceptor
 	}
 )
 

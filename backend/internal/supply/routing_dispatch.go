@@ -2,11 +2,13 @@ package supply
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
@@ -21,6 +23,7 @@ func (s *Purchaser) RoutePaid(ctx context.Context, id string) error {
 	}
 	var plan *ent.SupplierRoutingPlan
 	var allowed []bool
+	restricted := false
 	lease, claimed := uuid.NewString(), false
 	err := s.transaction(ctx, func(tx *ent.Tx) error {
 		var e error
@@ -44,9 +47,19 @@ func (s *Purchaser) RoutePaid(ctx context.Context, id string) error {
 		if e = paidRouting(ctx, tx, plan); e != nil {
 			return e
 		}
-		allowed, e = s.routingAllowed(ctx, tx, plan.Data.Candidates)
+		allowed, e = s.routingSelectable(ctx, tx, *plan.Data)
 		if e != nil {
 			return e
+		}
+		issue, e := s.routingNoEligibleIssue(ctx, tx, *plan.Data)
+		if e != nil {
+			return e
+		}
+		restricted = issue == "eligibility_review"
+		if !slices.Contains(allowed, true) {
+			// No permitted offer is proven eligible for this customer's accepted
+			// terms. Staff resolve it; nothing is guessed or purchased.
+			return holdRoutingTx(ctx, tx, plan, issue, s.now())
 		}
 		plan, e = tx.SupplierRoutingPlan.UpdateOne(plan).SetState("checking").SetLeaseOwner(lease).SetLeaseUntil(s.now().Add(routingLease)).AddVersion(1).SetUpdatedAt(s.now()).Save(ctx)
 		claimed = e == nil
@@ -63,6 +76,11 @@ func (s *Purchaser) RoutePaid(ctx context.Context, id string) error {
 	}
 	chosen, err := routingChoice(*value, observations, s.now())
 	if err != nil {
+		if restricted {
+			// An offer was skipped only because its restrictions could not be
+			// proven for this customer; staff must review eligibility.
+			return s.holdRouting(ctx, plan.ID, lease, "eligibility_review")
+		}
 		return s.holdRouting(ctx, plan.ID, lease, "source_review")
 	}
 	return s.transaction(ctx, func(tx *ent.Tx) error {
@@ -83,7 +101,7 @@ func (s *Purchaser) RoutePaid(ctx context.Context, id string) error {
 		if e = paidRouting(ctx, tx, current); e != nil {
 			return e
 		}
-		nowAllowed, e := s.routingAllowed(ctx, tx, current.Data.Candidates)
+		nowAllowed, e := s.routingSelectable(ctx, tx, *current.Data)
 		if e != nil {
 			return e
 		}
@@ -98,6 +116,35 @@ func (s *Purchaser) RoutePaid(ctx context.Context, id string) error {
 		}
 		return s.persistRoutingSelection(ctx, tx, current, chosen, observations)
 	})
+}
+
+// routingSelectable combines current purchase permission with offer
+// eligibility: an offer whose restrictions go beyond the public terms the
+// customer accepted is never selected automatically.
+func (s *Purchaser) routingSelectable(ctx context.Context, tx *ent.Tx, value suppliers.RoutingSnapshot) ([]bool, error) {
+	allowed, err := s.routingAllowed(ctx, tx, value.Candidates)
+	if err != nil {
+		return nil, err
+	}
+	for i, candidate := range value.Candidates {
+		allowed[i] = allowed[i] && suppliers.OfferEligible(value.Identity, candidate.Mapping.Identity)
+	}
+	return allowed, nil
+}
+
+// routingNoEligibleIssue reports eligibility_review when a currently
+// permitted offer is excluded only by its restrictions.
+func (s *Purchaser) routingNoEligibleIssue(ctx context.Context, tx *ent.Tx, value suppliers.RoutingSnapshot) (string, error) {
+	permitted, err := s.routingAllowed(ctx, tx, value.Candidates)
+	if err != nil {
+		return "", err
+	}
+	for i, candidate := range value.Candidates {
+		if permitted[i] && !suppliers.OfferEligible(value.Identity, candidate.Mapping.Identity) {
+			return "eligibility_review", nil
+		}
+	}
+	return "no_permitted_source", nil
 }
 
 func routingChoice(value suppliers.RoutingSnapshot, observations []suppliers.Observation, now time.Time) (suppliers.Observation, error) {
@@ -184,8 +231,14 @@ func (s *Purchaser) persistRoutingSelection(ctx context.Context, tx *ent.Tx, pla
 		return err
 	}
 	selection := &suppliers.RouteSelection{CandidateID: chosen.CandidateID, Revision: chosen.Revision, Reason: "lowest_available_cost", Chosen: chosen, Compared: observations}
-	if _, err = tx.SupplierRoutingPlan.UpdateOne(plan).SetState("selected").SetSelectedPurchaseID(id).SetSelection(selection).SetSelectedAt(now).SetLeaseOwner("").ClearLeaseUntil().SetIssue("").AddVersion(1).SetUpdatedAt(now).Save(ctx); err != nil {
+	// Conditional on the version this selection was checked against, so a
+	// concurrent staff resolution of the same plan always wins or aborts this.
+	count, err := tx.SupplierRoutingPlan.Update().Where(supplierroutingplan.IDEQ(plan.ID), supplierroutingplan.VersionEQ(plan.Version)).SetState("selected").SetSelectedPurchaseID(id).SetSelection(selection).SetSelectedAt(now).SetLeaseOwner("").ClearLeaseUntil().SetIssue("").AddVersion(1).SetUpdatedAt(now).Save(ctx)
+	if err != nil {
 		return err
+	}
+	if count != 1 {
+		return ErrConflict
 	}
 	if err = audit(ctx, tx, "", plan.ID, "routing_selected", plan.Version+1, now); err != nil {
 		return err

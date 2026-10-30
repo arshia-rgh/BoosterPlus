@@ -7,6 +7,8 @@ import { ActionVerificationDialog } from "../../../app/identity/action-verificat
 import { supplierDelivery, customerSession } from "../supplier-shop/data";
 import { fixtureSession } from "../seller-offer/data";
 import { PageHeader } from "../../../app/ui/page-header";
+import { AuthorizedIdentity } from "../../../app/identity/frame";
+import type { Session } from "../../../app/identity/api";
 import "../../../app/styles.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
@@ -28,21 +30,29 @@ const code =
       ? "PRODUCT_ALREADY_BOUGHT"
       : mode === "unknown" || mode === "source-unknown"
         ? "DELIVERY_UNCONFIRMED"
-        : sourceMode
+        : sourceMode || mode === "partial"
           ? ""
           : "NOT_ENOUGH_SHOP_BALANCE";
-const terminal = mode === "region" || mode === "owned";
 const unknown = mode === "unknown" || mode === "source-unknown" || recovery;
+// Internal supplier state (staff only). Customers receive the masked
+// projection below, exactly as the backend serves it.
+const internal = sourceOverrun
+  ? "completed"
+  : sourceUnselected
+    ? "awaiting_payment"
+    : recovery
+      ? "held"
+      : unknown
+        ? "unresolved"
+        : mode === "partial"
+          ? "partial"
+          : "failed";
 const data = supplierDelivery(
-  sourceOverrun
-    ? "completed"
-    : sourceUnselected
-      ? "awaiting_payment"
-      : terminal
-        ? "failed"
-        : unknown
-          ? "unresolved"
-          : "retryable",
+  admin
+    ? internal
+    : ["completed", "awaiting_payment"].includes(internal)
+      ? internal
+      : "pending",
   "id",
 );
 data.order_id = "01000000-0000-4000-8000-000000000192";
@@ -51,22 +61,16 @@ data.order_state = sourceOverrun
   ? "completed"
   : sourceUnselected
     ? "awaiting_payment"
-    : terminal
-      ? "on_hold"
-      : mode === "closed"
-        ? "cancelled"
-        : "in_progress";
+    : mode === "closed"
+      ? "cancelled"
+      : "in_progress";
 if (data.supplier) {
   data.supplier.delayed =
-    !sourceMode && !terminal && !unknown && mode !== "closed";
+    !sourceOverrun && !sourceUnselected && mode !== "closed";
   if (sourceMode) data.supplier.testing = false;
-  data.supplier.needs_review = terminal || recovery;
-  data.supplier.failure_message = terminal
-    ? (mode === "region"
-        ? "This product isn’t available for the account’s region."
-        : "This account already has this item.") +
-      " Open Messages so support can review your options. Don’t place or pay for a replacement. Any refund will be recorded separately."
-    : "";
+  data.supplier.needs_review = admin && !sourceOverrun && !sourceUnselected;
+  data.supplier.failure_message = "";
+  if (!admin) data.supplier.delivered = "";
 }
 const procurement = sourceOverrun
   ? {
@@ -87,33 +91,99 @@ const procurement = sourceOverrun
     : sourceUnselected
       ? { stage: "awaiting_payment" }
       : undefined;
+const classification = sourceOverrun
+  ? "supplier_cost_review"
+  : sourceUnselected
+    ? "awaiting_payment"
+    : unknown
+      ? "outcome_uncertain"
+      : mode === "partial"
+        ? "partial_delivery"
+        : mode === "region"
+          ? "supplier_rejected"
+          : mode === "owned"
+            ? "supplier_failed"
+            : "insufficient_balance";
+const explanations: Record<string, string> = {
+  supplier_cost_review:
+    "The supplier charged more than this order’s purchase limit. The customer total is unchanged; the difference is PLAYORA’s cost. Review the charge.",
+  awaiting_payment:
+    "Waiting for verified customer payment. Nothing has been purchased.",
+  outcome_uncertain:
+    "A purchase request was sent but its result is unknown; the supplier may still deliver. Do not deliver again until the supplier confirms the outcome. Status checks are read-only.",
+  partial_delivery:
+    "The supplier delivered only part of the order. Do not buy the remainder again without confirming exactly what was delivered.",
+  supplier_rejected:
+    "The supplier refused the purchase request, so this request bought nothing. It will not be sent again. Deliver manually, or mark the order failed with a reason the customer will see.",
+  supplier_failed:
+    "The supplier reports this order as failed, cancelled or refunded. Confirm with the supplier that nothing was delivered before delivering manually.",
+  insufficient_balance:
+    "The supplier refused the purchase because the supplier account balance was too low. It will not be sent again, even after funding. Deliver manually, or mark the order failed with a reason the customer will see.",
+};
+const claimed = !sourceUnselected;
 const details = {
   procurement,
   version: 3,
-  state: data.state,
+  state: internal,
   connection:
     sourceOverrun || recovery
       ? "fazercards-production"
       : sourceUnselected
         ? ""
         : "nexus-production",
-  can_retry: !sourceMode && !terminal && !unknown && mode !== "closed",
-  retry_blocked:
-    mode === "closed"
-      ? "payment_or_order_hold"
-      : terminal || unknown
-        ? "not_confirmed_safe"
-        : "",
-  disposition: terminal
-    ? "terminal"
-    : unknown
-      ? "unknown"
-      : sourceMode
-        ? ""
-        : "retry_balance",
+  attention: {
+    needed: !sourceUnselected && mode !== "closed",
+    classification,
+    explanation: explanations[classification] ?? "",
+    customer_status:
+      mode === "closed"
+        ? "closed"
+        : sourceOverrun
+          ? "completed"
+          : sourceUnselected
+            ? "awaiting_payment"
+            : "processing",
+    create_claimed: claimed,
+    ...(claimed ? { create_claimed_at: "2026-10-25T08:00:00Z" } : {}),
+    outcome_known: !unknown,
+    duplicate_risk:
+      claimed &&
+      (unknown || ["partial", "owned"].includes(mode) || sourceOverrun),
+    ...(mode === "owned"
+      ? { provider_order_id: "101", provider_status: "failed" }
+      : {}),
+    ...(code
+      ? { error_code: code, http_status: mode === "owned" ? 0 : 400 }
+      : {}),
+    updated_at: "2026-10-25T08:02:00Z",
+  },
+  disposition: unknown ? "unknown" : sourceMode ? "" : "retry_balance",
   error_code: code,
-  issue: recovery ? "recovery_review" : unknown ? "create_uncertain" : "",
+  issue: recovery
+    ? "create_uncertain_review"
+    : unknown
+      ? "create_uncertain"
+      : "",
   next_before: 0,
+  resolution: {
+    state: "",
+    version: 0,
+    order_version: 4,
+    can_claim_manual: ["balance", "region"].includes(mode),
+    can_complete: !sourceUnselected && mode !== "closed",
+    can_fail: !sourceUnselected && mode !== "closed",
+    blocked:
+      mode === "closed"
+        ? "order_closed"
+        : sourceUnselected
+          ? "awaiting_payment"
+          : "",
+    proof_message_id: "",
+    note: "",
+    customer_message: "",
+    uncertain_outcome:
+      claimed && (unknown || ["partial", "owned"].includes(mode)),
+  },
   attempts: [
     {
       id: "02000000-0000-4000-8000-000000000192",
@@ -129,44 +199,42 @@ const details = {
   ],
 };
 if (sourceUnselected) details.attempts = [];
-if (sourceMode && !sourceUnselected) {
+if ((sourceMode || unknown || mode === "partial") && !sourceUnselected) {
   details.attempts = details.attempts.map((attempt) => ({
     ...attempt,
-    state: sourceOverrun ? "completed" : "unresolved",
+    state: sourceOverrun
+      ? "completed"
+      : mode === "partial"
+        ? "partially_completed"
+        : "unresolved",
     http_status: sourceOverrun ? 200 : 0,
     disposition: sourceOverrun ? "complete" : "unknown",
-    has_details: recovery,
+    has_details: recovery || mode === "unknown",
   }));
 }
 declare global {
   interface Window {
-    retryReviewRequests: {
+    attentionRequests: {
       path: string;
       method: string;
       body: Record<string, unknown>;
     }[];
-    finishRetryReview: () => void;
+    finishAttentionRequest: () => void;
   }
 }
 if (mode === "history") {
+  // Obligations from releases before single submission may hold several
+  // historical attempts; they are shown read-only.
   const first = details.attempts[0];
   if (first)
     details.attempts = [
-      { ...first, id: "02000000-0000-4000-8000-000000000194", number: 3 },
-      {
-        ...first,
-        id: "02000000-0000-4000-8000-000000000193",
-        number: 2,
-        error_code: "NOT_ENOUGH_STOCK",
-        disposition: "retry",
-      },
+      { ...first, id: "02000000-0000-4000-8000-000000000193", number: 2 },
       first,
     ];
 }
-window.retryReviewRequests = [];
-window.finishRetryReview = () => {};
+window.attentionRequests = [];
+window.finishAttentionRequest = () => {};
 const originalFetch = window.fetch.bind(window);
-let verified = false;
 window.fetch = async (input, init) => {
   const url = new URL(
     typeof input === "string"
@@ -183,7 +251,7 @@ window.fetch = async (input, init) => {
     body = (
       typeof init?.body === "string" ? JSON.parse(init.body) : {}
     ) as Record<string, unknown>;
-  window.retryReviewRequests.push({
+  window.attentionRequests.push({
     path,
     method: init?.method ?? "GET",
     body,
@@ -195,18 +263,14 @@ window.fetch = async (input, init) => {
     });
   if (path.endsWith("/session"))
     return send(admin ? fixtureSession : customerSession);
-  if (path.endsWith("/mfa/verify")) {
-    verified = true;
-    return send({ recovery_codes: [] });
-  }
   if (path === "/api/v1/admin/orders")
     return send({
       next: "",
-      orders: ["retryable", "failed"].map((state, index) => ({
+      orders: ["failed", "unresolved"].map((state, index) => ({
         id: `01000000-0000-4000-8000-00000000019${String(index)}`,
         version: 1,
         kind: "shop",
-        state: index ? "on_hold" : "in_progress",
+        state: "in_progress",
         slug: "mobile-legends",
         service: "shop",
         package: "",
@@ -221,6 +285,7 @@ window.fetch = async (input, init) => {
           payment_state: "paid",
           delivery_state: state,
           supplier_delivery: true,
+          supplier_attention: true,
         },
       })),
     });
@@ -235,27 +300,6 @@ window.fetch = async (input, init) => {
     return mode === "forbidden"
       ? send({ code: "forbidden" }, 403)
       : send(details);
-  if (path.endsWith("/supplier/retry")) {
-    if (mode === "mfa" && !verified)
-      return send({ code: "recent_auth_required" }, 403);
-    if (mode === "low") return send({ code: "supplier_balance_low" }, 409);
-    if (mode === "conflict") {
-      details.can_retry = false;
-      return send({ code: "supplier_retry_changed" }, 409);
-    }
-    if (mode === "lost") return send({ code: "unavailable" }, 503);
-    if (mode === "submitting")
-      await new Promise<void>((resolve) => {
-        window.finishRetryReview = resolve;
-      });
-    details.state = "checking";
-    details.can_retry = false;
-    details.version++;
-    data.state = "checking";
-    data.version++;
-    if (data.supplier) data.supplier.delayed = false;
-    return send({ accepted: true }, 202);
-  }
   if (path.endsWith("/diagnostics"))
     return send({
       attempt_id: body.attempt_id,
@@ -273,8 +317,34 @@ window.fetch = async (input, init) => {
   if (path.endsWith("/check")) return send({ accepted: true }, 202);
   return send({ code: "unavailable" }, 503);
 };
+const adminSession: Session = {
+  ...fixtureSession,
+  portal: "admin",
+  user: { ...fixtureSession.user, portal: "admin", role: "owner" },
+  capabilities: ["admin", "owner"],
+  mfa_required: false,
+};
 function View() {
   const [visible, setVisible] = useState(true);
+  const content =
+    mode === "queue" ? (
+      <ShopQueue />
+    ) : (
+      <ShopDeliveryPanel
+        id={data.order_id}
+        admin={admin}
+        visible={visible}
+        changed={() => {
+          setVisible(false);
+          setTimeout(
+            () => {
+              setVisible(true);
+            },
+            mode === "refreshing" ? 700 : 100,
+          );
+        }}
+      />
+    );
   return (
     <main
       className="page identity-page"
@@ -290,23 +360,14 @@ function View() {
         }
       />
       <h2>Delivery</h2>
-      {mode === "queue" ? (
-        <ShopQueue />
+      {admin ? (
+        <AuthorizedIdentity
+          value={{ session: adminSession, refresh: async () => {} }}
+        >
+          {content}
+        </AuthorizedIdentity>
       ) : (
-        <ShopDeliveryPanel
-          id={data.order_id}
-          admin={admin}
-          visible={visible}
-          changed={() => {
-            setVisible(false);
-            setTimeout(
-              () => {
-                setVisible(true);
-              },
-              mode === "refreshing" ? 700 : 100,
-            );
-          }}
-        />
+        content
       )}
       <ActionVerificationDialog />
     </main>

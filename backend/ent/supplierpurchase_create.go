@@ -129,6 +129,20 @@ func (_c *SupplierPurchaseCreate) SetNillablePostClaimed(v *bool) *SupplierPurch
 	return _c
 }
 
+// SetCreateClaimedAt sets the "create_claimed_at" field.
+func (_c *SupplierPurchaseCreate) SetCreateClaimedAt(v time.Time) *SupplierPurchaseCreate {
+	_c.mutation.SetCreateClaimedAt(v)
+	return _c
+}
+
+// SetNillableCreateClaimedAt sets the "create_claimed_at" field if the given value is not nil.
+func (_c *SupplierPurchaseCreate) SetNillableCreateClaimedAt(v *time.Time) *SupplierPurchaseCreate {
+	if v != nil {
+		_c.SetCreateClaimedAt(*v)
+	}
+	return _c
+}
+
 // SetAttemptID sets the "attempt_id" field.
 func (_c *SupplierPurchaseCreate) SetAttemptID(v string) *SupplierPurchaseCreate {
 	_c.mutation.SetAttemptID(v)
@@ -708,6 +722,10 @@ func (_c *SupplierPurchaseCreate) createSpec() (*SupplierPurchase, *sqlgraph.Cre
 	if value, ok := _c.mutation.PostClaimed(); ok {
 		_spec.SetField(supplierpurchase.FieldPostClaimed, field.TypeBool, value)
 		_node.PostClaimed = value
+	}
+	if value, ok := _c.mutation.CreateClaimedAt(); ok {
+		_spec.SetField(supplierpurchase.FieldCreateClaimedAt, field.TypeTime, value)
+		_node.CreateClaimedAt = &value
 	}
 	if value, ok := _c.mutation.AttemptID(); ok {
 		_spec.SetField(supplierpurchase.FieldAttemptID, field.TypeString, value)

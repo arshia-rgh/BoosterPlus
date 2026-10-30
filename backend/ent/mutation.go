@@ -79,8 +79,10 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopautomationrule"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproduct"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductalias"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopproductrelease"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shoppublicidentity"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shoprecipient"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
@@ -192,8 +194,10 @@ const (
 	TypeShopAutomationRule       = "ShopAutomationRule"
 	TypeShopDelivery             = "ShopDelivery"
 	TypeShopProduct              = "ShopProduct"
+	TypeShopProductAlias         = "ShopProductAlias"
 	TypeShopProductEvent         = "ShopProductEvent"
 	TypeShopProductRelease       = "ShopProductRelease"
+	TypeShopPublicIdentity       = "ShopPublicIdentity"
 	TypeShopRecipient            = "ShopRecipient"
 	TypeShopReservation          = "ShopReservation"
 	TypeShopStock                = "ShopStock"
@@ -61186,6 +61190,7 @@ type ShopDeliveryMutation struct {
 	assigned_id      *string
 	state            *string
 	note             *string
+	customer_message *string
 	proof_message_id *string
 	created_at       *time.Time
 	updated_at       *time.Time
@@ -61499,6 +61504,42 @@ func (m *ShopDeliveryMutation) ResetNote() {
 	m.note = nil
 }
 
+// SetCustomerMessage sets the "customer_message" field.
+func (m *ShopDeliveryMutation) SetCustomerMessage(s string) {
+	m.customer_message = &s
+}
+
+// CustomerMessage returns the value of the "customer_message" field in the mutation.
+func (m *ShopDeliveryMutation) CustomerMessage() (r string, exists bool) {
+	v := m.customer_message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerMessage returns the old "customer_message" field's value of the ShopDelivery entity.
+// If the ShopDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopDeliveryMutation) OldCustomerMessage(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerMessage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerMessage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerMessage: %w", err)
+	}
+	return oldValue.CustomerMessage, nil
+}
+
+// ResetCustomerMessage resets all changes to the "customer_message" field.
+func (m *ShopDeliveryMutation) ResetCustomerMessage() {
+	m.customer_message = nil
+}
+
 // SetProofMessageID sets the "proof_message_id" field.
 func (m *ShopDeliveryMutation) SetProofMessageID(s string) {
 	m.proof_message_id = &s
@@ -61641,7 +61682,7 @@ func (m *ShopDeliveryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ShopDeliveryMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.order_id != nil {
 		fields = append(fields, shopdelivery.FieldOrderID)
 	}
@@ -61656,6 +61697,9 @@ func (m *ShopDeliveryMutation) Fields() []string {
 	}
 	if m.note != nil {
 		fields = append(fields, shopdelivery.FieldNote)
+	}
+	if m.customer_message != nil {
+		fields = append(fields, shopdelivery.FieldCustomerMessage)
 	}
 	if m.proof_message_id != nil {
 		fields = append(fields, shopdelivery.FieldProofMessageID)
@@ -61684,6 +61728,8 @@ func (m *ShopDeliveryMutation) Field(name string) (ent.Value, bool) {
 		return m.State()
 	case shopdelivery.FieldNote:
 		return m.Note()
+	case shopdelivery.FieldCustomerMessage:
+		return m.CustomerMessage()
 	case shopdelivery.FieldProofMessageID:
 		return m.ProofMessageID()
 	case shopdelivery.FieldCreatedAt:
@@ -61709,6 +61755,8 @@ func (m *ShopDeliveryMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldState(ctx)
 	case shopdelivery.FieldNote:
 		return m.OldNote(ctx)
+	case shopdelivery.FieldCustomerMessage:
+		return m.OldCustomerMessage(ctx)
 	case shopdelivery.FieldProofMessageID:
 		return m.OldProofMessageID(ctx)
 	case shopdelivery.FieldCreatedAt:
@@ -61758,6 +61806,13 @@ func (m *ShopDeliveryMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetNote(v)
+		return nil
+	case shopdelivery.FieldCustomerMessage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerMessage(v)
 		return nil
 	case shopdelivery.FieldProofMessageID:
 		v, ok := value.(string)
@@ -61858,6 +61913,9 @@ func (m *ShopDeliveryMutation) ResetField(name string) error {
 		return nil
 	case shopdelivery.FieldNote:
 		m.ResetNote()
+		return nil
+	case shopdelivery.FieldCustomerMessage:
+		m.ResetCustomerMessage()
 		return nil
 	case shopdelivery.FieldProofMessageID:
 		m.ResetProofMessageID()
@@ -62826,6 +62884,500 @@ func (m *ShopProductMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ShopProductMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ShopProduct edge %s", name)
+}
+
+// ShopProductAliasMutation represents an operation that mutates the ShopProductAlias nodes in the graph.
+type ShopProductAliasMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *string
+	game_id              *string
+	canonical_product_id *string
+	identity_id          *string
+	created_at           *time.Time
+	clearedFields        map[string]struct{}
+	done                 bool
+	oldValue             func(context.Context) (*ShopProductAlias, error)
+	predicates           []predicate.ShopProductAlias
+}
+
+var _ ent.Mutation = (*ShopProductAliasMutation)(nil)
+
+// shopproductaliasOption allows management of the mutation configuration using functional options.
+type shopproductaliasOption func(*ShopProductAliasMutation)
+
+// newShopProductAliasMutation creates new mutation for the ShopProductAlias entity.
+func newShopProductAliasMutation(c config, op Op, opts ...shopproductaliasOption) *ShopProductAliasMutation {
+	m := &ShopProductAliasMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeShopProductAlias,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withShopProductAliasID sets the ID field of the mutation.
+func withShopProductAliasID(id string) shopproductaliasOption {
+	return func(m *ShopProductAliasMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ShopProductAlias
+		)
+		m.oldValue = func(ctx context.Context) (*ShopProductAlias, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ShopProductAlias.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withShopProductAlias sets the old ShopProductAlias of the mutation.
+func withShopProductAlias(node *ShopProductAlias) shopproductaliasOption {
+	return func(m *ShopProductAliasMutation) {
+		m.oldValue = func(context.Context) (*ShopProductAlias, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ShopProductAliasMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ShopProductAliasMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ShopProductAlias entities.
+func (m *ShopProductAliasMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ShopProductAliasMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ShopProductAliasMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ShopProductAlias.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetGameID sets the "game_id" field.
+func (m *ShopProductAliasMutation) SetGameID(s string) {
+	m.game_id = &s
+}
+
+// GameID returns the value of the "game_id" field in the mutation.
+func (m *ShopProductAliasMutation) GameID() (r string, exists bool) {
+	v := m.game_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGameID returns the old "game_id" field's value of the ShopProductAlias entity.
+// If the ShopProductAlias object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopProductAliasMutation) OldGameID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGameID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGameID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGameID: %w", err)
+	}
+	return oldValue.GameID, nil
+}
+
+// ResetGameID resets all changes to the "game_id" field.
+func (m *ShopProductAliasMutation) ResetGameID() {
+	m.game_id = nil
+}
+
+// SetCanonicalProductID sets the "canonical_product_id" field.
+func (m *ShopProductAliasMutation) SetCanonicalProductID(s string) {
+	m.canonical_product_id = &s
+}
+
+// CanonicalProductID returns the value of the "canonical_product_id" field in the mutation.
+func (m *ShopProductAliasMutation) CanonicalProductID() (r string, exists bool) {
+	v := m.canonical_product_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCanonicalProductID returns the old "canonical_product_id" field's value of the ShopProductAlias entity.
+// If the ShopProductAlias object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopProductAliasMutation) OldCanonicalProductID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCanonicalProductID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCanonicalProductID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCanonicalProductID: %w", err)
+	}
+	return oldValue.CanonicalProductID, nil
+}
+
+// ResetCanonicalProductID resets all changes to the "canonical_product_id" field.
+func (m *ShopProductAliasMutation) ResetCanonicalProductID() {
+	m.canonical_product_id = nil
+}
+
+// SetIdentityID sets the "identity_id" field.
+func (m *ShopProductAliasMutation) SetIdentityID(s string) {
+	m.identity_id = &s
+}
+
+// IdentityID returns the value of the "identity_id" field in the mutation.
+func (m *ShopProductAliasMutation) IdentityID() (r string, exists bool) {
+	v := m.identity_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIdentityID returns the old "identity_id" field's value of the ShopProductAlias entity.
+// If the ShopProductAlias object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopProductAliasMutation) OldIdentityID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIdentityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIdentityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIdentityID: %w", err)
+	}
+	return oldValue.IdentityID, nil
+}
+
+// ResetIdentityID resets all changes to the "identity_id" field.
+func (m *ShopProductAliasMutation) ResetIdentityID() {
+	m.identity_id = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ShopProductAliasMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ShopProductAliasMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ShopProductAlias entity.
+// If the ShopProductAlias object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopProductAliasMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ShopProductAliasMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the ShopProductAliasMutation builder.
+func (m *ShopProductAliasMutation) Where(ps ...predicate.ShopProductAlias) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ShopProductAliasMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ShopProductAliasMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ShopProductAlias, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ShopProductAliasMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ShopProductAliasMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ShopProductAlias).
+func (m *ShopProductAliasMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ShopProductAliasMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.game_id != nil {
+		fields = append(fields, shopproductalias.FieldGameID)
+	}
+	if m.canonical_product_id != nil {
+		fields = append(fields, shopproductalias.FieldCanonicalProductID)
+	}
+	if m.identity_id != nil {
+		fields = append(fields, shopproductalias.FieldIdentityID)
+	}
+	if m.created_at != nil {
+		fields = append(fields, shopproductalias.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ShopProductAliasMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case shopproductalias.FieldGameID:
+		return m.GameID()
+	case shopproductalias.FieldCanonicalProductID:
+		return m.CanonicalProductID()
+	case shopproductalias.FieldIdentityID:
+		return m.IdentityID()
+	case shopproductalias.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ShopProductAliasMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case shopproductalias.FieldGameID:
+		return m.OldGameID(ctx)
+	case shopproductalias.FieldCanonicalProductID:
+		return m.OldCanonicalProductID(ctx)
+	case shopproductalias.FieldIdentityID:
+		return m.OldIdentityID(ctx)
+	case shopproductalias.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ShopProductAlias field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShopProductAliasMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case shopproductalias.FieldGameID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGameID(v)
+		return nil
+	case shopproductalias.FieldCanonicalProductID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCanonicalProductID(v)
+		return nil
+	case shopproductalias.FieldIdentityID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIdentityID(v)
+		return nil
+	case shopproductalias.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShopProductAlias field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ShopProductAliasMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ShopProductAliasMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShopProductAliasMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ShopProductAlias numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ShopProductAliasMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ShopProductAliasMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ShopProductAliasMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ShopProductAlias nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ShopProductAliasMutation) ResetField(name string) error {
+	switch name {
+	case shopproductalias.FieldGameID:
+		m.ResetGameID()
+		return nil
+	case shopproductalias.FieldCanonicalProductID:
+		m.ResetCanonicalProductID()
+		return nil
+	case shopproductalias.FieldIdentityID:
+		m.ResetIdentityID()
+		return nil
+	case shopproductalias.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ShopProductAlias field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ShopProductAliasMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ShopProductAliasMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ShopProductAliasMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ShopProductAliasMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ShopProductAliasMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ShopProductAliasMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ShopProductAliasMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown ShopProductAlias unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ShopProductAliasMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown ShopProductAlias edge %s", name)
 }
 
 // ShopProductEventMutation represents an operation that mutates the ShopProductEvent nodes in the graph.
@@ -63994,6 +64546,500 @@ func (m *ShopProductReleaseMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ShopProductReleaseMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ShopProductRelease edge %s", name)
+}
+
+// ShopPublicIdentityMutation represents an operation that mutates the ShopPublicIdentity nodes in the graph.
+type ShopPublicIdentityMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *string
+	game_id         *string
+	shop_product_id *string
+	created_at      *time.Time
+	updated_at      *time.Time
+	clearedFields   map[string]struct{}
+	done            bool
+	oldValue        func(context.Context) (*ShopPublicIdentity, error)
+	predicates      []predicate.ShopPublicIdentity
+}
+
+var _ ent.Mutation = (*ShopPublicIdentityMutation)(nil)
+
+// shoppublicidentityOption allows management of the mutation configuration using functional options.
+type shoppublicidentityOption func(*ShopPublicIdentityMutation)
+
+// newShopPublicIdentityMutation creates new mutation for the ShopPublicIdentity entity.
+func newShopPublicIdentityMutation(c config, op Op, opts ...shoppublicidentityOption) *ShopPublicIdentityMutation {
+	m := &ShopPublicIdentityMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeShopPublicIdentity,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withShopPublicIdentityID sets the ID field of the mutation.
+func withShopPublicIdentityID(id string) shoppublicidentityOption {
+	return func(m *ShopPublicIdentityMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ShopPublicIdentity
+		)
+		m.oldValue = func(ctx context.Context) (*ShopPublicIdentity, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ShopPublicIdentity.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withShopPublicIdentity sets the old ShopPublicIdentity of the mutation.
+func withShopPublicIdentity(node *ShopPublicIdentity) shoppublicidentityOption {
+	return func(m *ShopPublicIdentityMutation) {
+		m.oldValue = func(context.Context) (*ShopPublicIdentity, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ShopPublicIdentityMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ShopPublicIdentityMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ShopPublicIdentity entities.
+func (m *ShopPublicIdentityMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ShopPublicIdentityMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ShopPublicIdentityMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ShopPublicIdentity.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetGameID sets the "game_id" field.
+func (m *ShopPublicIdentityMutation) SetGameID(s string) {
+	m.game_id = &s
+}
+
+// GameID returns the value of the "game_id" field in the mutation.
+func (m *ShopPublicIdentityMutation) GameID() (r string, exists bool) {
+	v := m.game_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGameID returns the old "game_id" field's value of the ShopPublicIdentity entity.
+// If the ShopPublicIdentity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopPublicIdentityMutation) OldGameID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGameID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGameID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGameID: %w", err)
+	}
+	return oldValue.GameID, nil
+}
+
+// ResetGameID resets all changes to the "game_id" field.
+func (m *ShopPublicIdentityMutation) ResetGameID() {
+	m.game_id = nil
+}
+
+// SetShopProductID sets the "shop_product_id" field.
+func (m *ShopPublicIdentityMutation) SetShopProductID(s string) {
+	m.shop_product_id = &s
+}
+
+// ShopProductID returns the value of the "shop_product_id" field in the mutation.
+func (m *ShopPublicIdentityMutation) ShopProductID() (r string, exists bool) {
+	v := m.shop_product_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShopProductID returns the old "shop_product_id" field's value of the ShopPublicIdentity entity.
+// If the ShopPublicIdentity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopPublicIdentityMutation) OldShopProductID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShopProductID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShopProductID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShopProductID: %w", err)
+	}
+	return oldValue.ShopProductID, nil
+}
+
+// ResetShopProductID resets all changes to the "shop_product_id" field.
+func (m *ShopPublicIdentityMutation) ResetShopProductID() {
+	m.shop_product_id = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ShopPublicIdentityMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ShopPublicIdentityMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ShopPublicIdentity entity.
+// If the ShopPublicIdentity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopPublicIdentityMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ShopPublicIdentityMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ShopPublicIdentityMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ShopPublicIdentityMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ShopPublicIdentity entity.
+// If the ShopPublicIdentity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShopPublicIdentityMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ShopPublicIdentityMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the ShopPublicIdentityMutation builder.
+func (m *ShopPublicIdentityMutation) Where(ps ...predicate.ShopPublicIdentity) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ShopPublicIdentityMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ShopPublicIdentityMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ShopPublicIdentity, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ShopPublicIdentityMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ShopPublicIdentityMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ShopPublicIdentity).
+func (m *ShopPublicIdentityMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ShopPublicIdentityMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.game_id != nil {
+		fields = append(fields, shoppublicidentity.FieldGameID)
+	}
+	if m.shop_product_id != nil {
+		fields = append(fields, shoppublicidentity.FieldShopProductID)
+	}
+	if m.created_at != nil {
+		fields = append(fields, shoppublicidentity.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, shoppublicidentity.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ShopPublicIdentityMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case shoppublicidentity.FieldGameID:
+		return m.GameID()
+	case shoppublicidentity.FieldShopProductID:
+		return m.ShopProductID()
+	case shoppublicidentity.FieldCreatedAt:
+		return m.CreatedAt()
+	case shoppublicidentity.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ShopPublicIdentityMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case shoppublicidentity.FieldGameID:
+		return m.OldGameID(ctx)
+	case shoppublicidentity.FieldShopProductID:
+		return m.OldShopProductID(ctx)
+	case shoppublicidentity.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case shoppublicidentity.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ShopPublicIdentity field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShopPublicIdentityMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case shoppublicidentity.FieldGameID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGameID(v)
+		return nil
+	case shoppublicidentity.FieldShopProductID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShopProductID(v)
+		return nil
+	case shoppublicidentity.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case shoppublicidentity.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShopPublicIdentity field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ShopPublicIdentityMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ShopPublicIdentityMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShopPublicIdentityMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ShopPublicIdentity numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ShopPublicIdentityMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ShopPublicIdentityMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ShopPublicIdentityMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ShopPublicIdentity nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ShopPublicIdentityMutation) ResetField(name string) error {
+	switch name {
+	case shoppublicidentity.FieldGameID:
+		m.ResetGameID()
+		return nil
+	case shoppublicidentity.FieldShopProductID:
+		m.ResetShopProductID()
+		return nil
+	case shoppublicidentity.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case shoppublicidentity.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ShopPublicIdentity field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ShopPublicIdentityMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ShopPublicIdentityMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ShopPublicIdentityMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ShopPublicIdentityMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ShopPublicIdentityMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ShopPublicIdentityMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ShopPublicIdentityMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown ShopPublicIdentity unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ShopPublicIdentityMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown ShopPublicIdentity edge %s", name)
 }
 
 // ShopRecipientMutation represents an operation that mutates the ShopRecipient nodes in the graph.
@@ -80602,6 +81648,7 @@ type SupplierPurchaseMutation struct {
 	version               *int
 	addversion            *int
 	post_claimed          *bool
+	create_claimed_at     *time.Time
 	attempt_id            *string
 	provider_id           *string
 	candidate_provider_id *string
@@ -81251,6 +82298,55 @@ func (m *SupplierPurchaseMutation) ResetPostClaimed() {
 	m.post_claimed = nil
 }
 
+// SetCreateClaimedAt sets the "create_claimed_at" field.
+func (m *SupplierPurchaseMutation) SetCreateClaimedAt(t time.Time) {
+	m.create_claimed_at = &t
+}
+
+// CreateClaimedAt returns the value of the "create_claimed_at" field in the mutation.
+func (m *SupplierPurchaseMutation) CreateClaimedAt() (r time.Time, exists bool) {
+	v := m.create_claimed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateClaimedAt returns the old "create_claimed_at" field's value of the SupplierPurchase entity.
+// If the SupplierPurchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SupplierPurchaseMutation) OldCreateClaimedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateClaimedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateClaimedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateClaimedAt: %w", err)
+	}
+	return oldValue.CreateClaimedAt, nil
+}
+
+// ClearCreateClaimedAt clears the value of the "create_claimed_at" field.
+func (m *SupplierPurchaseMutation) ClearCreateClaimedAt() {
+	m.create_claimed_at = nil
+	m.clearedFields[supplierpurchase.FieldCreateClaimedAt] = struct{}{}
+}
+
+// CreateClaimedAtCleared returns if the "create_claimed_at" field was cleared in this mutation.
+func (m *SupplierPurchaseMutation) CreateClaimedAtCleared() bool {
+	_, ok := m.clearedFields[supplierpurchase.FieldCreateClaimedAt]
+	return ok
+}
+
+// ResetCreateClaimedAt resets all changes to the "create_claimed_at" field.
+func (m *SupplierPurchaseMutation) ResetCreateClaimedAt() {
+	m.create_claimed_at = nil
+	delete(m.clearedFields, supplierpurchase.FieldCreateClaimedAt)
+}
+
 // SetAttemptID sets the "attempt_id" field.
 func (m *SupplierPurchaseMutation) SetAttemptID(s string) {
 	m.attempt_id = &s
@@ -81835,7 +82931,7 @@ func (m *SupplierPurchaseMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SupplierPurchaseMutation) Fields() []string {
-	fields := make([]string, 0, 28)
+	fields := make([]string, 0, 29)
 	if m.order_id != nil {
 		fields = append(fields, supplierpurchase.FieldOrderID)
 	}
@@ -81877,6 +82973,9 @@ func (m *SupplierPurchaseMutation) Fields() []string {
 	}
 	if m.post_claimed != nil {
 		fields = append(fields, supplierpurchase.FieldPostClaimed)
+	}
+	if m.create_claimed_at != nil {
+		fields = append(fields, supplierpurchase.FieldCreateClaimedAt)
 	}
 	if m.attempt_id != nil {
 		fields = append(fields, supplierpurchase.FieldAttemptID)
@@ -81956,6 +83055,8 @@ func (m *SupplierPurchaseMutation) Field(name string) (ent.Value, bool) {
 		return m.Version()
 	case supplierpurchase.FieldPostClaimed:
 		return m.PostClaimed()
+	case supplierpurchase.FieldCreateClaimedAt:
+		return m.CreateClaimedAt()
 	case supplierpurchase.FieldAttemptID:
 		return m.AttemptID()
 	case supplierpurchase.FieldProviderID:
@@ -82021,6 +83122,8 @@ func (m *SupplierPurchaseMutation) OldField(ctx context.Context, name string) (e
 		return m.OldVersion(ctx)
 	case supplierpurchase.FieldPostClaimed:
 		return m.OldPostClaimed(ctx)
+	case supplierpurchase.FieldCreateClaimedAt:
+		return m.OldCreateClaimedAt(ctx)
 	case supplierpurchase.FieldAttemptID:
 		return m.OldAttemptID(ctx)
 	case supplierpurchase.FieldProviderID:
@@ -82155,6 +83258,13 @@ func (m *SupplierPurchaseMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPostClaimed(v)
+		return nil
+	case supplierpurchase.FieldCreateClaimedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateClaimedAt(v)
 		return nil
 	case supplierpurchase.FieldAttemptID:
 		v, ok := value.(string)
@@ -82311,6 +83421,9 @@ func (m *SupplierPurchaseMutation) AddField(name string, value ent.Value) error 
 // mutation.
 func (m *SupplierPurchaseMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(supplierpurchase.FieldCreateClaimedAt) {
+		fields = append(fields, supplierpurchase.FieldCreateClaimedAt)
+	}
 	if m.FieldCleared(supplierpurchase.FieldProviderID) {
 		fields = append(fields, supplierpurchase.FieldProviderID)
 	}
@@ -82331,6 +83444,9 @@ func (m *SupplierPurchaseMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *SupplierPurchaseMutation) ClearField(name string) error {
 	switch name {
+	case supplierpurchase.FieldCreateClaimedAt:
+		m.ClearCreateClaimedAt()
+		return nil
 	case supplierpurchase.FieldProviderID:
 		m.ClearProviderID()
 		return nil
@@ -82386,6 +83502,9 @@ func (m *SupplierPurchaseMutation) ResetField(name string) error {
 		return nil
 	case supplierpurchase.FieldPostClaimed:
 		m.ResetPostClaimed()
+		return nil
+	case supplierpurchase.FieldCreateClaimedAt:
+		m.ResetCreateClaimedAt()
 		return nil
 	case supplierpurchase.FieldAttemptID:
 		m.ResetAttemptID()

@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"slices"
 	"strconv"
 
 	"entgo.io/ent/dialect/sql"
@@ -13,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/communication"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
@@ -32,7 +34,7 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 	}
 	assignments := map[string]string{}
 	deliveryStates := map[string]string{}
-	supplierOrders := map[string]bool{}
+	supplierOrders, attention := map[string]bool{}, map[string]bool{}
 	deliveries, err := s.client.ShopDelivery.Query().Where(shopdelivery.OrderIDIn(ids...)).Limit(50).All(ctx)
 	if err != nil {
 		return err
@@ -40,6 +42,10 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 	for _, delivery := range deliveries {
 		assignments[delivery.OrderID] = delivery.AssignedID
 		deliveryStates[delivery.OrderID] = delivery.State
+	}
+	decided := func(id string) bool {
+		state := deliveryStates[id]
+		return state == "completed" || state == "failed"
 	}
 
 	if admin {
@@ -51,14 +57,26 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 			assignments[item.OrderID] = item.AssignedID
 		}
 
-		supplierRows, supplierErr := s.client.SupplierPurchase.Query().Where(supplierpurchase.OrderIDIn(ids...)).Select(supplierpurchase.FieldOrderID, supplierpurchase.FieldState).Limit(50).All(ctx)
+		supplierRows, supplierErr := s.client.SupplierPurchase.Query().Where(supplierpurchase.OrderIDIn(ids...)).Select(supplierpurchase.FieldOrderID, supplierpurchase.FieldState, supplierpurchase.FieldIssue).Limit(50).All(ctx)
 		if supplierErr != nil {
 			return supplierErr
 		}
+		held, heldErr := s.client.SupplierRoutingPlan.Query().Where(supplierroutingplan.OrderIDIn(ids...), supplierroutingplan.StateEQ("held"), supplierroutingplan.SelectedPurchaseIDIsNil()).Select(supplierroutingplan.FieldOrderID).Limit(50).All(ctx)
+		if heldErr != nil {
+			return heldErr
+		}
+		for _, plan := range held {
+			attention[plan.OrderID] = !decided(plan.OrderID)
+		}
 		for _, delivery := range supplierRows {
+			problem := slices.Contains([]string{"held", "partial", "cancelled", "failed", "retryable", "unresolved"}, delivery.State) || delivery.Issue != ""
+			attention[delivery.OrderID] = problem && !decided(delivery.OrderID) || delivery.Issue == "after_staff_resolution"
 			supplierOrders[delivery.OrderID] = true
-			deliveryStates[delivery.OrderID] = delivery.State
-			delete(assignments, delivery.OrderID)
+			// An explicit staff decision outranks the internal supplier state.
+			if _, decided := deliveryStates[delivery.OrderID]; !decided {
+				deliveryStates[delivery.OrderID] = delivery.State
+				delete(assignments, delivery.OrderID)
+			}
 		}
 	}
 	prices := map[string]*ent.OrderContract{}
@@ -98,7 +116,7 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 			}
 		}
 		if admin {
-			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assignments[row.ID], PaymentState: "no_agreement"}
+			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], SupplierAttention: attention[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assignments[row.ID], PaymentState: "no_agreement"}
 		}
 		flag := flags[row.ID]
 		item.Unread = &flag

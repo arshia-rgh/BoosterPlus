@@ -57,7 +57,7 @@ func nativeFazerSetup(t *testing.T) (*routingPrepareFixture, *nativeFazerFixture
 	return nativeFazerSetupKind(t, fazercards.TopUp)
 }
 
-func nativeFazerSetupKind(t *testing.T, kind fazercards.Kind) (*routingPrepareFixture, *nativeFazerFixture) {
+func nativeFazerSetupKind(t *testing.T, kind fazercards.Kind, fazerRestrictions ...string) (*routingPrepareFixture, *nativeFazerFixture) {
 	t.Helper()
 	const account = `{"ok":true,"login":"synthetic-shop","createdAt":"2026-10-26T09:12:52.230Z","plan":"trial","planExpiresAt":"2026-10-31T09:12:52.230Z","subscriptionActive":true}`
 	merchant, err := (fazercards.Account{Login: "synthetic-shop", CreatedAt: "2026-10-26T09:12:52.230Z"}).Fingerprint()
@@ -79,7 +79,7 @@ func nativeFazerSetupKind(t *testing.T, kind fazercards.Kind) (*routingPrepareFi
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := newRoutingPrepareFixtureSource(t, &product, merchant)
+	f := newRoutingPrepareFixtureSource(t, &product, merchant, fazerRestrictions...)
 	// #nosec G101 -- Synthetic fixture credential; the isolated transport rejects all other destinations.
 	client, err := fazercards.NewPurchaseClient(fazercards.Config{APIKey: "fc_synthetic_test_key", ExpectedAccountPin: merchant, Now: func() time.Time { return time.Unix(f.base.auth.clock.Load(), 0) }})
 	if err != nil {

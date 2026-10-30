@@ -213,28 +213,28 @@ func TestSupplierRoutingQuotePricingQuantityAndCostFloor(t *testing.T) {
 	f.reader.quotes[q.Product.ID+"/"+q.Offer.ID] = q
 	f.definition.OverrideMinor = ""
 	f.persistDefinition(t)
+	// Two different offers of one supplier are two products: never quoted
+	// as one listing (owner, 30 October 2026), and nothing is read.
+	reads := f.reader.reads.Load()
+	if _, err := f.getQuote(ctx, f.base.buyer, "1"); !errors.Is(err, suppliers.ErrUnavailable) || f.reader.reads.Load() != reads {
+		t.Fatal("two offers of one supplier quoted as one product", err)
+	}
+	// The eligible Nexus offer now costs 5; the read-only Fazer one stays excluded.
+	f.definition.Candidates = f.definition.Candidates[:2]
+	f.definition.Candidates[0].Mapping.Binding.Product.Offers = append([]suppliers.Offer(nil), f.definition.Candidates[0].Mapping.Binding.Product.Offers...)
+	f.definition.Candidates[0].Mapping.Binding.Product.Offers[0].Cost = "5"
+	raised := f.reader.quotes[f.provider.quote.Product.ID+"/"+f.provider.quote.Offer.ID]
+	raised.Offer.Cost, raised.TotalCost = "5", "5"
+	f.reader.quotes[raised.Product.ID+"/"+raised.Offer.ID] = raised
+	f.persistDefinition(t)
 	before := routingQuoteEffectCounts(t, f.base.auth.client)
 	quote := f.acceptedQuote(t, "1")
 	stored, err := f.base.auth.client.SupplierRoutingQuote.Get(ctx, quote.ID)
 	if err != nil || quote.AmountMinor != "575" || stored.Data.HighestCost != "5" || stored.Data.MaximumCost != "5" {
 		t.Fatal("retail did not use highest eligible cost plus 15 percent", err)
 	}
-	// A later eligible read cannot extend an earlier observation's deadline.
-	readNumber := 0
-	f.reader.before = func() {
-		readNumber++
-		if readNumber == 2 {
-			f.base.auth.clock.Add(61)
-		}
-	}
-	_, err = f.getQuote(ctx, f.base.buyer, "1")
-	f.reader.before = nil
-	if err == nil {
-		t.Fatal("expired first observation entered a new quote")
-	}
-	if count, countErr := f.base.auth.client.SupplierRoutingQuote.Query().Count(ctx); countErr != nil || count != 1 {
-		t.Fatal("expired comparison was persisted", count, countErr)
-	}
+	// With one eligible offer per listing there is no later read whose
+	// deadline could extend an earlier one; that multi-offer case is retired.
 	f.definition.Candidates = f.definition.Candidates[:2]
 	f.definition.OverrideMinor = "700"
 	rules := suppliers.Quantity{Kind: "multiple", Min: "1", Max: "4", Step: "1"}

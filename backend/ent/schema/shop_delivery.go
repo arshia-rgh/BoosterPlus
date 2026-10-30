@@ -21,6 +21,9 @@ func (ShopDelivery) Fields() []ent.Field {
 		field.String("assigned_id").MaxLen(36),
 		field.String("state").MaxLen(32).Default("processing"),
 		field.String("note").MaxRuneLen(2000),
+		// CustomerMessage is the only staff text a customer sees for a supplier
+		// delivery resolution; the internal note stays staff-only.
+		field.String("customer_message").MaxRuneLen(2000).Default(""),
 		field.String("proof_message_id").MaxLen(36).Default(""),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now),

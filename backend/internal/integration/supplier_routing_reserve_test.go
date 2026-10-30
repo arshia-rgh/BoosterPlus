@@ -83,7 +83,8 @@ func TestSupplierRoutingReserveConsentReplayAndPrivateProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	view, err := f.store.Delivery(ctx, f.base.buyer, detail.OrderID, false)
-	if err != nil || view.Supplier == nil || !view.Supplier.NeedsReview || strings.Contains(routingPrepareJSON(t, view), "source_check_unavailable") {
+	// Customers see a processing delivery, never an internal review state.
+	if err != nil || view.Supplier == nil || view.Supplier.NeedsReview || !view.Supplier.Delayed || strings.Contains(routingPrepareJSON(t, view), "source_check_unavailable") {
 		t.Fatal("customer hold projection leaks/missing", err)
 	}
 	if f.provider.calls.Load() != 0 || f.fazer.calls.Load() != 0 {

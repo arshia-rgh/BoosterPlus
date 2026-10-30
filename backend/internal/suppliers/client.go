@@ -108,6 +108,11 @@ func (c *Client) request(ctx context.Context, method, path string, body []byte, 
 	if err != nil {
 		return nil, ErrInvalid
 	}
+	if method != http.MethodGet && method != http.MethodHead {
+		// Without a rewindable body neither HTTP/1 connection reuse nor HTTP/2
+		// can transparently resend a purchase; redirects are never followed.
+		req.GetBody = nil
+	}
 	req.Header.Set("Authorization", "Shop "+c.token)
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Accept-Language", "en")

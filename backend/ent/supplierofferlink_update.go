@@ -28,6 +28,20 @@ func (_u *SupplierOfferLinkUpdate) Where(ps ...predicate.SupplierOfferLink) *Sup
 	return _u
 }
 
+// SetShopProductID sets the "shop_product_id" field.
+func (_u *SupplierOfferLinkUpdate) SetShopProductID(v string) *SupplierOfferLinkUpdate {
+	_u.mutation.SetShopProductID(v)
+	return _u
+}
+
+// SetNillableShopProductID sets the "shop_product_id" field if the given value is not nil.
+func (_u *SupplierOfferLinkUpdate) SetNillableShopProductID(v *string) *SupplierOfferLinkUpdate {
+	if v != nil {
+		_u.SetShopProductID(*v)
+	}
+	return _u
+}
+
 // SetVersion sets the "version" field.
 func (_u *SupplierOfferLinkUpdate) SetVersion(v int) *SupplierOfferLinkUpdate {
 	_u.mutation.ResetVersion()
@@ -139,6 +153,11 @@ func (_u *SupplierOfferLinkUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *SupplierOfferLinkUpdate) check() error {
+	if v, ok := _u.mutation.ShopProductID(); ok {
+		if err := supplierofferlink.ShopProductIDValidator(v); err != nil {
+			return &ValidationError{Name: "shop_product_id", err: fmt.Errorf(`ent: validator failed for field "SupplierOfferLink.shop_product_id": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := supplierofferlink.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`ent: validator failed for field "SupplierOfferLink.version": %w`, err)}
@@ -168,6 +187,9 @@ func (_u *SupplierOfferLinkUpdate) sqlSave(ctx context.Context) (_node int, err 
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.ShopProductID(); ok {
+		_spec.SetField(supplierofferlink.FieldShopProductID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(supplierofferlink.FieldVersion, field.TypeInt, value)
@@ -205,6 +227,20 @@ type SupplierOfferLinkUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *SupplierOfferLinkMutation
+}
+
+// SetShopProductID sets the "shop_product_id" field.
+func (_u *SupplierOfferLinkUpdateOne) SetShopProductID(v string) *SupplierOfferLinkUpdateOne {
+	_u.mutation.SetShopProductID(v)
+	return _u
+}
+
+// SetNillableShopProductID sets the "shop_product_id" field if the given value is not nil.
+func (_u *SupplierOfferLinkUpdateOne) SetNillableShopProductID(v *string) *SupplierOfferLinkUpdateOne {
+	if v != nil {
+		_u.SetShopProductID(*v)
+	}
+	return _u
 }
 
 // SetVersion sets the "version" field.
@@ -331,6 +367,11 @@ func (_u *SupplierOfferLinkUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *SupplierOfferLinkUpdateOne) check() error {
+	if v, ok := _u.mutation.ShopProductID(); ok {
+		if err := supplierofferlink.ShopProductIDValidator(v); err != nil {
+			return &ValidationError{Name: "shop_product_id", err: fmt.Errorf(`ent: validator failed for field "SupplierOfferLink.shop_product_id": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := supplierofferlink.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`ent: validator failed for field "SupplierOfferLink.version": %w`, err)}
@@ -377,6 +418,9 @@ func (_u *SupplierOfferLinkUpdateOne) sqlSave(ctx context.Context) (_node *Suppl
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.ShopProductID(); ok {
+		_spec.SetField(supplierofferlink.FieldShopProductID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(supplierofferlink.FieldVersion, field.TypeInt, value)

@@ -32,6 +32,10 @@ func (SupplierPurchase) Fields() []ent.Field {
 		field.String("state").MaxLen(32).Default("awaiting_payment"),
 		field.Int("version").Positive().Default(1),
 		field.Bool("post_claimed").Default(false),
+		// CreateClaimedAt is written once, before the only order-creation request
+		// for this obligation, through a conditional update that requires NULL; no
+		// code path clears it.
+		field.Time("create_claimed_at").Optional().Nillable(),
 		field.String("attempt_id").MaxLen(36).Default(""),
 		field.String("provider_id").MaxLen(80).Optional().Nillable(),
 		field.String("candidate_provider_id").MaxLen(80).Default(""),

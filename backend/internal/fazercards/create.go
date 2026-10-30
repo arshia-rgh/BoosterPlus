@@ -31,18 +31,13 @@ const (
 // exact creation receipt was validated, not that codes/delivery were verified.
 // There is deliberately no safe-retry or no-charge inference for HTTP failures.
 type CreateOutcome struct {
-	State       CreationState `json:"state"`
-	HTTPStatus  int           `json:"-"`
-	RetryAfter  time.Duration `json:"-"`
-	Order       OrderEvidence `json:"-"`
-	Bound       BoundOrder    `json:"-"`
-	diagnostic  []byte
-	recoverable bool
+	State      CreationState `json:"state"`
+	HTTPStatus int           `json:"-"`
+	RetryAfter time.Duration `json:"-"`
+	Order      OrderEvidence `json:"-"`
+	Bound      BoundOrder    `json:"-"`
+	diagnostic []byte
 }
-
-// Recoverable permits only bounded same-request reconciliation of transport
-// failures, rate limits and server failures. It is never a new-purchase permit.
-func (r CreateOutcome) Recoverable() bool { return r.recoverable }
 
 // Diagnostic returns a bounded private response for encrypted staff evidence.
 // It is never included in ordinary JSON views or error strings.
@@ -73,7 +68,7 @@ func NewPurchaseClient(cfg Config) (*PurchaseClient, error) {
 
 // Create issues one native POST only. It never follows a redirect, queries an
 // alternate supplier, retries a POST or treats cancellation as a rollback.
-// Bounded same-request recovery uses Recover, never a new Create call or key.
+// There is no recovery POST: a lost response is an uncertain outcome.
 func (c *PurchaseClient) Create(ctx context.Context, prepared PreparedCreate) (result CreateOutcome, resultErr error) {
 	return c.submit(ctx, prepared, nil)
 }
@@ -85,37 +80,6 @@ func (c *PurchaseClient) CreateAuthorized(ctx context.Context, prepared Prepared
 		return CreateOutcome{State: CreationNotSent}, ErrInvalid
 	}
 	return c.submit(ctx, prepared, authorize)
-}
-
-// RecoveryWindow deliberately ends a day before the supplier's seven-day
-// retention boundary. The durable first-attempt time must never be refreshed.
-const RecoveryWindow = 6 * 24 * time.Hour
-
-// Recover reuses the exact sealed request after account verification and the
-// caller's final durable claim. authorize must recheck paid/order/route state,
-// the fresh quote, the immutable deadline and the persisted recovery budget.
-// It is called once immediately before the POST; a failed claim sends nothing.
-func (c *PurchaseClient) Recover(ctx context.Context, prepared PreparedCreate, firstAttempt time.Time, authorize func(context.Context) error) (CreateOutcome, error) {
-	if authorize == nil || c == nil || c.reader == nil {
-		return CreateOutcome{State: CreationNotSent}, ErrInvalid
-	}
-	return c.submit(ctx, prepared, func(ctx context.Context) error {
-		if !RecoveryAllowed(firstAttempt, c.reader.now()) {
-			return ErrUnavailable
-		}
-		if err := authorize(ctx); err != nil {
-			return err
-		}
-		if !RecoveryAllowed(firstAttempt, c.reader.now()) {
-			return ErrUnavailable
-		}
-		return nil
-	})
-}
-
-// RecoveryAllowed rejects missing/future times as well as expired attempts.
-func RecoveryAllowed(firstAttempt, now time.Time) bool {
-	return !firstAttempt.IsZero() && !now.Before(firstAttempt) && now.Before(firstAttempt.Add(RecoveryWindow))
 }
 
 func (c *PurchaseClient) submit(ctx context.Context, prepared PreparedCreate, authorize func(context.Context) error) (result CreateOutcome, resultErr error) {
@@ -151,7 +115,6 @@ func (c *PurchaseClient) submit(ctx context.Context, prepared PreparedCreate, au
 	result.State = CreationUncertain
 	response, err := c.reader.http.Do(request)
 	if err != nil {
-		result.recoverable = true
 		return result, ErrCreationUncertain
 	}
 	defer func() {
@@ -162,7 +125,6 @@ func (c *PurchaseClient) submit(ctx context.Context, prepared PreparedCreate, au
 	}()
 	result.HTTPStatus = response.StatusCode
 	if response.StatusCode != http.StatusOK {
-		result.recoverable = response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= 500 && response.StatusCode <= 599
 		var failure *ReadError
 		if errors.As(readError(response), &failure) {
 			result.RetryAfter = failure.RetryAfter
@@ -189,7 +151,6 @@ func (c *PurchaseClient) submit(ctx context.Context, prepared PreparedCreate, au
 		result.diagnostic = c.creationDiagnostic(response.StatusCode, raw)
 	}
 	if err != nil || len(raw) > maxResponse {
-		result.recoverable = err != nil && len(raw) <= maxResponse
 		return result, ErrCreationUncertain
 	}
 	var envelope struct {

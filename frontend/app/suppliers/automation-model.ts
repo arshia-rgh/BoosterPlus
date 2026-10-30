@@ -28,6 +28,7 @@ export const automationRuleSchema = z.object({
       published: z.number().int(),
       updated: z.number().int(),
       exceptions: z.number().int(),
+      nexus_updated: z.number().int().optional(),
     })
     .nullish(),
   issue: z.string(),

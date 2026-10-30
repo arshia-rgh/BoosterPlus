@@ -66,6 +66,20 @@ func (_c *ShopDeliveryCreate) SetNote(v string) *ShopDeliveryCreate {
 	return _c
 }
 
+// SetCustomerMessage sets the "customer_message" field.
+func (_c *ShopDeliveryCreate) SetCustomerMessage(v string) *ShopDeliveryCreate {
+	_c.mutation.SetCustomerMessage(v)
+	return _c
+}
+
+// SetNillableCustomerMessage sets the "customer_message" field if the given value is not nil.
+func (_c *ShopDeliveryCreate) SetNillableCustomerMessage(v *string) *ShopDeliveryCreate {
+	if v != nil {
+		_c.SetCustomerMessage(*v)
+	}
+	return _c
+}
+
 // SetProofMessageID sets the "proof_message_id" field.
 func (_c *ShopDeliveryCreate) SetProofMessageID(v string) *ShopDeliveryCreate {
 	_c.mutation.SetProofMessageID(v)
@@ -165,6 +179,10 @@ func (_c *ShopDeliveryCreate) defaults() {
 		v := shopdelivery.DefaultState
 		_c.mutation.SetState(v)
 	}
+	if _, ok := _c.mutation.CustomerMessage(); !ok {
+		v := shopdelivery.DefaultCustomerMessage
+		_c.mutation.SetCustomerMessage(v)
+	}
 	if _, ok := _c.mutation.ProofMessageID(); !ok {
 		v := shopdelivery.DefaultProofMessageID
 		_c.mutation.SetProofMessageID(v)
@@ -223,6 +241,14 @@ func (_c *ShopDeliveryCreate) check() error {
 	if v, ok := _c.mutation.Note(); ok {
 		if err := shopdelivery.NoteValidator(v); err != nil {
 			return &ValidationError{Name: "note", err: fmt.Errorf(`ent: validator failed for field "ShopDelivery.note": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CustomerMessage(); !ok {
+		return &ValidationError{Name: "customer_message", err: errors.New(`ent: missing required field "ShopDelivery.customer_message"`)}
+	}
+	if v, ok := _c.mutation.CustomerMessage(); ok {
+		if err := shopdelivery.CustomerMessageValidator(v); err != nil {
+			return &ValidationError{Name: "customer_message", err: fmt.Errorf(`ent: validator failed for field "ShopDelivery.customer_message": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.ProofMessageID(); !ok {
@@ -298,6 +324,10 @@ func (_c *ShopDeliveryCreate) createSpec() (*ShopDelivery, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Note(); ok {
 		_spec.SetField(shopdelivery.FieldNote, field.TypeString, value)
 		_node.Note = value
+	}
+	if value, ok := _c.mutation.CustomerMessage(); ok {
+		_spec.SetField(shopdelivery.FieldCustomerMessage, field.TypeString, value)
+		_node.CustomerMessage = value
 	}
 	if value, ok := _c.mutation.ProofMessageID(); ok {
 		_spec.SetField(shopdelivery.FieldProofMessageID, field.TypeString, value)

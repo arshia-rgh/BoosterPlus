@@ -12,20 +12,18 @@ import (
 func TestShopSubDollarAutomationPublishesExactMarkupAndReplays(t *testing.T) {
 	f := automaticProcess(t)
 	ctx, client := t.Context(), f.payment.base.auth.client
-	product := cloneAutomaticProduct(t, f.provider.quote.Product)
-	product.ID, product.Name, product.Offers[0].Cost = "mlbb:diamonds-global:19", "19 Diamonds", "0.34"
-	f.importProducts(t, f.provider.quote.Product, product)
+	f.importFazer(t, fazerMLBBProduct("mobile_legends_indonesia", "19_diamonds", "19 Diamonds", "0.34", fazerIndonesiaNote))
 	counts := f.run(t)
-	if counts["published"] != 1 || counts["updated"] != 1 || counts["exceptions"] != 0 {
+	if counts["published"] != 1 || counts["exceptions"] != 0 {
 		t.Fatal("sub-dollar automatic publication blocked", counts)
 	}
-	entries, err := client.ShopAutomationProduct.Query().All(ctx)
+	entries, err := client.ShopPublicIdentity.Query().All(ctx)
 	if err != nil || len(entries) != 2 {
 		t.Fatal("incorrect automatic registry", err)
 	}
 	for _, entry := range entries {
 		if entry.ShopProductID == f.product.ID {
-			continue
+			continue // The staff Nexus listing's own claim.
 		}
 		public, e := f.shop.Published(ctx, f.payment.base.game.Slug, entry.ShopProductID)
 		if e != nil || !public.SupplierAvailable || public.Definition.Variants[0].UnitAmountMinor != "39" || public.From == nil || public.From.AmountMinor != "39" {
@@ -38,7 +36,7 @@ func TestShopSubDollarAutomationPublishesExactMarkupAndReplays(t *testing.T) {
 	}
 	counts = f.run(t)
 	after, err := client.ShopProductRelease.Query().Count(ctx)
-	if err != nil || after != before || counts["unchanged"] != 2 || f.reader.calls.Load() != 0 {
+	if err != nil || after != before || counts["unchanged"] != 1 || f.reader.calls.Load() != 0 || f.fazer.calls.Load() != 0 {
 		t.Fatal("replay changed publication or bought anything", counts, err)
 	}
 }

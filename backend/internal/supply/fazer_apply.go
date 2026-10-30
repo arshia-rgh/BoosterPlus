@@ -61,6 +61,11 @@ func (s *Purchaser) applyFazer(ctx context.Context, id, lease string, expected f
 		if err = paymentEvidence(ctx, tx, row, true); err != nil {
 			issue = "payment_or_case_review"
 		}
+		if resolved, e := staffResolved(ctx, tx, row.OrderID); e != nil {
+			return e
+		} else if resolved {
+			issue = "after_staff_resolution"
+		}
 		if issue != "" {
 			state = "held"
 		}

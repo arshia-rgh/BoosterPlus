@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
-
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentallocation"
@@ -62,16 +62,20 @@ func TestSupplierResolutionTerminalFailureWaitsForStaff(t *testing.T) {
 		t.Fatal(err)
 	}
 	row, err := f.base.auth.client.Order.Get(ctx, id)
-	if err != nil || row.State != order.StateOnHold {
-		t.Fatal("failure must await staff", err)
+	if err != nil || row.State != order.StateInProgress {
+		t.Fatal("supplier refusal must keep the customer order processing", err)
 	}
 	event, err := f.base.auth.client.OrderEvent.Query().Where(orderevent.OrderIDEQ(id), orderevent.VersionEQ(row.Version)).Only(ctx)
-	if err != nil || strings.Contains(event.Message, "isn’t available") || strings.Contains(event.Message, "couldn’t complete") || !strings.Contains(event.Message, "reviewing a delivery delay") {
+	if err != nil || event.Message != supply.CustomerDelayMessage || strings.Contains(strings.ToLower(event.Message), "supplier") || strings.Contains(event.Message, "REGION") {
 		t.Fatal("upstream refusal leaked as customer failure", err)
 	}
-	// Isolated historical fixture: old immutable events retain original staff
-	// evidence, but cannot expose obsolete automatic failure wording publicly.
-	if _, err = f.base.auth.client.ExecContext(ctx, "UPDATE order_events SET message=? WHERE id=?", "This product is not available for this account region.", event.ID); err != nil {
+	notified, err := f.base.auth.client.Notification.Query().Where(notification.MessageIDEQ(event.ID)).Exist(ctx)
+	if err != nil || notified {
+		t.Fatal("supplier delay was pushed as a customer notification", err)
+	}
+	// Isolated historical fixture: an older release's immutable review event
+	// keeps its staff wording, but customers see only the pending-review text.
+	if _, err = f.base.auth.client.ExecContext(ctx, "UPDATE order_events SET action='supplier_delivery_review', message=? WHERE id=?", "This product is not available for this account region.", event.ID); err != nil {
 		t.Fatal(err)
 	}
 	customerEvents, err := f.base.store.Events(ctx, f.base.buyer, id, false, row.Version-1)
@@ -83,10 +87,15 @@ func TestSupplierResolutionTerminalFailureWaitsForStaff(t *testing.T) {
 		t.Fatal("staff historic evidence changed", err)
 	}
 	view, err := worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, id, 0)
-	if err != nil || !view.Resolution.CanClaimManual || !view.Resolution.CanFail || view.CanRetry {
-		t.Fatal("staff resolution missing", err, view.Resolution)
+	if err != nil || !view.Resolution.CanClaimManual || !view.Resolution.CanFail || view.Resolution.UncertainOutcome || view.Attention.Classification != "supplier_rejected" || view.Attention.ErrorCode != "REGION_RESTRICTED" || view.Attention.CustomerStatus != "processing" {
+		t.Fatal("staff resolution missing", err, view.Resolution, view.Attention)
 	}
-	input := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "fail", Note: "We cannot complete this order. Please contact us to review your options."}
+	private := "Internal: supplier refused REGION_RESTRICTED for this player."
+	input := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "fail", Note: private}
+	if err = worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, input); !errors.Is(err, supply.ErrInvalid) {
+		t.Fatal("failure without a customer reason accepted", err)
+	}
+	input.CustomerMessage = "This item can’t be delivered to your account’s region. Open Messages to choose a refund or another item."
 	if err = worker.Resolve(ctx, f.base.auth.service, f.base.buyer, id, input); !errors.Is(err, identity.ErrForbidden) {
 		t.Fatal("customer resolved order", err)
 	}
@@ -97,12 +106,21 @@ func TestSupplierResolutionTerminalFailureWaitsForStaff(t *testing.T) {
 		t.Fatal("lost response must replay", err)
 	}
 	work, err := f.base.auth.client.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(id)).Only(ctx)
-	if err != nil || work.State != "failed" {
+	if err != nil || work.State != "failed" || work.Note != private || work.CustomerMessage != input.CustomerMessage {
 		t.Fatal("staff failure not recorded", err)
 	}
 	detail, err := f.base.store.Get(ctx, f.base.buyer, id, false)
 	if err != nil || detail.Order.ShopResolution != "failed" {
 		t.Fatal("customer history did not expose staff decision", err)
+	}
+	events, err := f.base.store.Events(ctx, f.base.buyer, id, false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range events {
+		if strings.Contains(item.Message, "Internal") || strings.Contains(item.Message, "REGION_RESTRICTED") {
+			t.Fatal("internal staff note reached the customer")
+		}
 	}
 	if err = worker.Dispatch(ctx, purchase.ID); err != nil {
 		t.Fatal(err)
@@ -110,7 +128,7 @@ func TestSupplierResolutionTerminalFailureWaitsForStaff(t *testing.T) {
 	if provider.calls.Load() != 1 {
 		t.Fatal("resolved order purchased again")
 	}
-	if view, err = worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, id, 0); err != nil || view.CanRetry || view.Resolution.CanFail || view.Resolution.CanClaimManual {
+	if view, err = worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, id, 0); err != nil || view.Resolution.CanFail || view.Resolution.CanClaimManual || view.Resolution.CanComplete || view.Attention.Needed {
 		t.Fatal("resolved order reopened", err)
 	}
 }
@@ -241,7 +259,7 @@ func TestSupplierResolutionManualClaimPermanentlyFencesConcurrentDispatch(t *tes
 	if err != nil || !view.Resolution.CanComplete {
 		t.Fatal("manual completion unavailable", err)
 	}
-	completed := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "complete", Note: "Delivery completed and reviewed with the attached proof.", ProofMessageID: proof.ID}
+	completed := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "complete", Note: "Delivery completed and reviewed with the attached proof.", ProofMessageID: proof.ID, ConfirmDelivered: true}
 	foreignStore, foreignID := shopDeliveryForFixture(t, f, true)
 	deliveryChange(t, f, foreignStore, foreignID, "claim", "")
 	foreignProof, _ := shopDeliveryProof(t, f, foreignID)
@@ -311,40 +329,49 @@ func TestSupplierResolutionConcurrentDispatchAndClaimHaveOneWinner(t *testing.T)
 	}
 }
 
-func TestSupplierResolutionConcurrentRetryCannotEscapeManualFence(t *testing.T) {
-	f := paymentDB(t)
+func TestSupplierResolutionConcurrentFailAndDispatchHaveOneWinner(t *testing.T) {
+	checkout := nexusCheckoutFixture(t, false)
+	f := checkout.payment
 	ctx := t.Context()
-	worker, provider, purchase, id := purchaseFixtureConnection(t, f, suppliers.NexusSandbox)
-	payPurchase(t, f, id)
-	provider.createErr = &suppliers.CreateFailure{Status: 400, Code: "NOT_ENOUGH_SHOP_BALANCE"}
-	if err := worker.Dispatch(ctx, purchase.ID); err != nil {
+	detail, err := checkout.shop.ReserveSupplier(ctx, f.base.buyer, f.base.game.Slug, checkout.product.ID, checkout.acceptance(checkout.quote(t)))
+	if err != nil {
+		t.Fatal("supplier checkout", err)
+	}
+	id := detail.OrderID
+	worker, provider := checkout.worker, checkout.provider
+	purchase, err := f.base.auth.client.SupplierPurchase.Query().Where(supplierpurchase.OrderIDEQ(id)).Only(ctx)
+	if err != nil {
 		t.Fatal(err)
 	}
+	payPurchase(t, f, id)
 	view, err := worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, id, 0)
-	if err != nil || !view.CanRetry || !view.Resolution.CanClaimManual {
-		t.Fatal("retry/manual options missing", err)
+	if err != nil || !view.Resolution.CanFail {
+		t.Fatal("staff failure unavailable", err)
 	}
-	input := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "claim_manual", Note: "Our team is arranging delivery for this order."}
-	retryInput := supply.RetryInput{Version: view.Version, RequestID: uuid.NewString()}
+	input := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "fail", Note: "Closing this delivery during review.", CustomerMessage: "We couldn’t deliver this item. Open Messages to review your options.", AcceptUncertain: true}
 	start := make(chan struct{})
-	claim, retry := make(chan error, 1), make(chan error, 1)
-	go func() { <-start; claim <- worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, input) }()
-	go func() { <-start; retry <- worker.Retry(ctx, f.base.auth.service, f.base.admin, id, retryInput) }()
+	fail, dispatch := make(chan error, 1), make(chan error, 1)
+	go func() { <-start; fail <- worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, input) }()
+	go func() { <-start; dispatch <- worker.Dispatch(ctx, purchase.ID) }()
 	close(start)
-	claimErr, retryErr := <-claim, <-retry
-	if claimErr != nil && !errors.Is(claimErr, supply.ErrConflict) || retryErr != nil && !errors.Is(retryErr, supply.ErrConflict) || claimErr == nil && retryErr == nil {
-		t.Fatal("both resolutions accepted", claimErr, retryErr)
+	failErr, dispatchErr := <-fail, <-dispatch
+	if failErr != nil && !errors.Is(failErr, supply.ErrConflict) || dispatchErr != nil && !errors.Is(dispatchErr, supply.ErrConflict) {
+		t.Fatal("unexpected concurrent failure", failErr, dispatchErr)
 	}
-	if provider.calls.Load() != 1 {
-		t.Fatal("retry or manual action made a purchase")
+	resolved, err := f.base.auth.client.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(id)).Exist(ctx)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if claimErr == nil {
+	if resolved && provider.calls.Load() != 0 {
+		t.Fatal("purchase sent after the staff decision committed")
+	}
+	for range 3 {
 		if err = worker.Dispatch(ctx, purchase.ID); err != nil && !errors.Is(err, supply.ErrConflict) {
 			t.Fatal(err)
 		}
-		if provider.calls.Load() != 1 {
-			t.Fatal("claim failed to fence retried purchase")
-		}
+	}
+	if provider.calls.Load() > 1 {
+		t.Fatal("duplicate automatic purchase")
 	}
 }
 
@@ -360,7 +387,11 @@ func TestSupplierResolutionLateDeliveryDoesNotOverwriteStaffDecision(t *testing.
 	if err != nil || !view.Resolution.CanFail || view.Resolution.CanClaimManual {
 		t.Fatal("pending evidence controls", err)
 	}
-	input := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "fail", Note: "Staff closed this delivery while reviewing the customer's options."}
+	input := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "fail", Note: "Staff closed this delivery while reviewing the customer's options.", CustomerMessage: "We couldn’t deliver this item. Open Messages to review your options."}
+	if err = worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, input); !errors.Is(err, supply.ErrConflict) {
+		t.Fatal("failing an in-flight purchase did not require acknowledging the uncertain outcome", err)
+	}
+	input.AcceptUncertain = true
 	if err = worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, input); err != nil {
 		t.Fatal(err)
 	}
@@ -371,8 +402,16 @@ func TestSupplierResolutionLateDeliveryDoesNotOverwriteStaffDecision(t *testing.
 		t.Fatal(err)
 	}
 	row, err := f.base.auth.client.SupplierPurchase.Get(ctx, purchase.ID)
-	if err != nil || row.ProviderStatus != "completed" || row.Delivered != "1" || row.Issue != "payment_or_case_review" {
-		t.Fatal("late private evidence not retained", err)
+	if err != nil || row.ProviderStatus != "completed" || row.Delivered != "1" || row.Issue != "after_staff_resolution" || row.State != "held" {
+		t.Fatal("late private evidence not retained for staff", err)
+	}
+	customer, err := f.base.auth.client.Order.Get(ctx, id)
+	if err != nil || customer.State == order.StateCompleted {
+		t.Fatal("late provider completion reopened or overwrote the staff decision", err)
+	}
+	staff, err := worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, id, 0)
+	if err != nil || staff.Attention.Classification != "after_staff_resolution" || !staff.Attention.Needed || staff.Issue != "after_staff_resolution" {
+		t.Fatal("late evidence not visible to staff", err)
 	}
 	work, err := f.base.auth.client.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(id)).Only(ctx)
 	if err != nil || work.State != "failed" || work.Note != input.Note {
@@ -402,17 +441,19 @@ func TestSupplierResolutionUnknownAndPartialCannotAuthorizeReplacement(t *testin
 				t.Fatal(err)
 			}
 			view, err := worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, id, 0)
-			if err != nil || view.Resolution.CanClaimManual || view.Resolution.CanComplete {
+			if err != nil || view.Resolution.CanClaimManual || !view.Resolution.UncertainOutcome || !view.Attention.DuplicateRisk {
 				t.Fatal("uncertain or partial takeover offered", err)
 			}
-			for _, action := range []string{"claim_manual", "complete"} {
-				input := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: action, Note: "Unsafe manual replacement must be rejected."}
-				if action == "complete" {
-					input.ProofMessageID = uuid.NewString()
-				}
-				if err = worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, input); !errors.Is(err, supply.ErrConflict) {
-					t.Fatal("unsafe replacement allowed", err)
-				}
+			unsafe := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "claim_manual", Note: "Unsafe manual replacement must be rejected."}
+			if err = worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, unsafe); !errors.Is(err, supply.ErrConflict) {
+				t.Fatal("unsafe replacement allowed", err)
+			}
+			unconfirmed := supply.ResolutionInput{Version: view.Version, OrderVersion: view.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "complete", Note: "Completion without explicit confirmation.", ProofMessageID: uuid.NewString()}
+			if err = worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, unconfirmed); !errors.Is(err, supply.ErrInvalid) {
+				t.Fatal("completion without confirming actual delivery allowed", err)
+			}
+			if f.base.auth.client.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(id)).ExistX(ctx) {
+				t.Fatal("rejected action recorded a resolution")
 			}
 			if provider.calls.Load() != 1 {
 				t.Fatal("duplicate order created")

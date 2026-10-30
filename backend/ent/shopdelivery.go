@@ -27,6 +27,8 @@ type ShopDelivery struct {
 	State string `json:"state,omitempty"`
 	// Note holds the value of the "note" field.
 	Note string `json:"note,omitempty"`
+	// CustomerMessage holds the value of the "customer_message" field.
+	CustomerMessage string `json:"customer_message,omitempty"`
 	// ProofMessageID holds the value of the "proof_message_id" field.
 	ProofMessageID string `json:"proof_message_id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -43,7 +45,7 @@ func (*ShopDelivery) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case shopdelivery.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case shopdelivery.FieldID, shopdelivery.FieldOrderID, shopdelivery.FieldAssignedID, shopdelivery.FieldState, shopdelivery.FieldNote, shopdelivery.FieldProofMessageID:
+		case shopdelivery.FieldID, shopdelivery.FieldOrderID, shopdelivery.FieldAssignedID, shopdelivery.FieldState, shopdelivery.FieldNote, shopdelivery.FieldCustomerMessage, shopdelivery.FieldProofMessageID:
 			values[i] = new(sql.NullString)
 		case shopdelivery.FieldCreatedAt, shopdelivery.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -97,6 +99,12 @@ func (_m *ShopDelivery) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field note", values[i])
 			} else if value.Valid {
 				_m.Note = value.String
+			}
+		case shopdelivery.FieldCustomerMessage:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field customer_message", values[i])
+			} else if value.Valid {
+				_m.CustomerMessage = value.String
 			}
 		case shopdelivery.FieldProofMessageID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -166,6 +174,9 @@ func (_m *ShopDelivery) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("note=")
 	builder.WriteString(_m.Note)
+	builder.WriteString(", ")
+	builder.WriteString("customer_message=")
+	builder.WriteString(_m.CustomerMessage)
 	builder.WriteString(", ")
 	builder.WriteString("proof_message_id=")
 	builder.WriteString(_m.ProofMessageID)

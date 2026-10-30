@@ -813,6 +813,18 @@ func (f ShopProductFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShopProductMutation", m)
 }
 
+// The ShopProductAliasFunc type is an adapter to allow the use of ordinary
+// function as ShopProductAlias mutator.
+type ShopProductAliasFunc func(context.Context, *ent.ShopProductAliasMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ShopProductAliasFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ShopProductAliasMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShopProductAliasMutation", m)
+}
+
 // The ShopProductEventFunc type is an adapter to allow the use of ordinary
 // function as ShopProductEvent mutator.
 type ShopProductEventFunc func(context.Context, *ent.ShopProductEventMutation) (ent.Value, error)
@@ -835,6 +847,18 @@ func (f ShopProductReleaseFunc) Mutate(ctx context.Context, m ent.Mutation) (ent
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShopProductReleaseMutation", m)
+}
+
+// The ShopPublicIdentityFunc type is an adapter to allow the use of ordinary
+// function as ShopPublicIdentity mutator.
+type ShopPublicIdentityFunc func(context.Context, *ent.ShopPublicIdentityMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ShopPublicIdentityFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ShopPublicIdentityMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShopPublicIdentityMutation", m)
 }
 
 // The ShopRecipientFunc type is an adapter to allow the use of ordinary

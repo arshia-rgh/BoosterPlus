@@ -103,7 +103,7 @@ it("requires explicit semantic and input review, then saves one versioned privat
   mount();
   await screen.findByRole("button", { name: "Review source" });
   expect(
-    screen.getByRole("button", { name: "Save private source links" }),
+    screen.getByRole("button", { name: "Save private supplier offer" }),
   ).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Review source" }));
   fireEvent.change(screen.getByLabelText("PLAYORA product"), {
@@ -125,12 +125,12 @@ it("requires explicit semantic and input review, then saves one versioned privat
   );
   await waitFor(() => {
     expect(
-      screen.getByRole("button", { name: "Save private source links" }),
+      screen.getByRole("button", { name: "Save private supplier offer" }),
     ).toBeEnabled();
   });
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(
-    screen.getByRole("button", { name: "Save private source links" }),
+    screen.getByRole("button", { name: "Save private supplier offer" }),
   );
   await waitFor(() => {
     expect(post).toHaveBeenCalledOnce();
@@ -187,7 +187,7 @@ it("marks changed local source reviews as unsaved and keeps FazerCards buying st
   expect(
     screen.getByText(/Purchasing is managed in Supplier catalog/),
   ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Remove source" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove offer" }));
   expect(screen.queryByText("Saved review")).not.toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Apply to private product draft" }),

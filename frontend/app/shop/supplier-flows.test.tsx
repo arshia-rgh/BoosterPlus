@@ -87,9 +87,18 @@ beforeEach(() => {
           version: 1,
           state: "pending",
           connection: "nexus-sandbox",
-          can_retry: false,
-          retry_blocked: "not_confirmed_safe",
           disposition: "unknown",
+          attention: {
+            needed: false,
+            classification: "in_progress",
+            explanation:
+              "The supplier accepted the order and is processing it.",
+            customer_status: "processing",
+            create_claimed: true,
+            outcome_known: true,
+            duplicate_risk: false,
+            updated_at: "2026-10-30T08:00:00Z",
+          },
           error_code: "",
           issue: "",
           attempts: [],
@@ -273,10 +282,13 @@ it("describes an uncertain customer delivery without internal sourcing or pricin
   delivery = supplierDelivery("unresolved");
   const { container } = mount("delivery");
   expect(
-    screen.getByText(/We are checking your delivery status/),
+    screen.getByRole("heading", { name: "Delivery processing" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(/You don’t need to pay or order again/),
   ).toBeVisible();
   expect(container.textContent).not.toMatch(
-    /supplier|provider|nexus|vendoria|markup|15%/i,
+    /supplier|provider|nexus|vendoria|markup|15%|checking your delivery status/i,
   );
   expect(
     screen.queryByRole("button", { name: /Retry purchase/ }),
@@ -407,19 +419,19 @@ it("shows the published price when supplier ordering is unavailable without requ
   expect(post).not.toHaveBeenCalled();
 });
 
-it.each(["failed", "cancelled", "retryable"])(
+it.each(["failed", "cancelled", "retryable", "held", "partial", "unresolved"])(
   "keeps an upstream %s outcome open without exposing provider details",
   (state) => {
     delivery = supplierDelivery(state);
     if (!delivery.supplier) throw new Error("Missing fixture supplier");
     delivery.supplier.failure_message = "REGION_RESTRICTED from Nexus";
+    // The backend never marks supplier outcomes for customer review.
+    delivery.supplier.needs_review = false;
     const { container } = mount("delivery");
     expect(
-      screen.getByRole("heading", { name: "Delivery delayed" }),
+      screen.getByRole("heading", { name: "Delivery processing" }),
     ).toBeVisible();
-    expect(
-      screen.getByText(/Our team is checking your delivery/),
-    ).toBeVisible();
+    expect(screen.getByText(/your delivery is processing/)).toBeVisible();
     expect(container.textContent).not.toMatch(
       /REGION_RESTRICTED|Nexus|supplier/i,
     );
@@ -470,7 +482,7 @@ it("does not suggest a customer delivery action while staff are resolving the de
   delivery.supplier.delayed = true;
   mount("delivery");
   expect(
-    screen.getByRole("heading", { name: "Delivery delayed" }),
+    screen.getByRole("heading", { name: "Delivery processing" }),
   ).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Check required action" }),

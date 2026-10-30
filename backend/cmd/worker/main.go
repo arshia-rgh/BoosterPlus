@@ -137,6 +137,7 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	// governed by the separate process switch and connection controls.
 	pricing := shop.New(client, auth, nil).WithSupplier(supplierPurchaser).WithPriceSync(cfg.PriceSync).WithAutomaticCatalogs(supplierStore)
 	handlers["shop.automation"] = pricing.ShopAutomationHandler()
+	handlers["shop.nexus_maintenance"] = pricing.NexusMaintenanceHandler()
 	handlers["supplier.price_sync"] = pricing.PriceSyncHandler()
 	handlers["supplier.routing_price_sync"] = pricing.RoutingPriceSyncHandler()
 	pricingDone := make(chan struct{})

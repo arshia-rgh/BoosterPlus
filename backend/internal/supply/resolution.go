@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
@@ -27,18 +29,34 @@ type ResolutionView struct {
 	CanFail        bool   `json:"can_fail"`
 	Blocked        string `json:"blocked"`
 	ProofMessageID string `json:"proof_message_id"`
-	Note           string `json:"note"`
+	// Note is staff-only. CustomerMessage is the only resolution text the
+	// customer sees (the required reason for a failed delivery).
+	Note            string `json:"note"`
+	CustomerMessage string `json:"customer_message"`
+	// UncertainOutcome means a purchase request was sent and the supplier may
+	// still deliver; failing the order needs explicit acknowledgement.
+	UncertainOutcome bool `json:"uncertain_outcome"`
 }
 
 // ResolutionInput binds a staff decision to observed versions and a replay key.
+// None of the actions creates a supplier purchase, charge or refund.
 type ResolutionInput struct {
-	Version        int    `json:"version"`
-	OrderVersion   int    `json:"order_version"`
-	RequestID      string `json:"request_id"`
-	Action         string `json:"action"`
-	Note           string `json:"note"`
-	ProofMessageID string `json:"proof_message_id"`
+	Version          int    `json:"version"`
+	OrderVersion     int    `json:"order_version"`
+	RequestID        string `json:"request_id"`
+	Action           string `json:"action"`
+	Note             string `json:"note"`
+	CustomerMessage  string `json:"customer_message"`
+	ConfirmDelivered bool   `json:"confirm_delivered"`
+	AcceptUncertain  bool   `json:"accept_uncertain"`
+	ProofMessageID   string `json:"proof_message_id"`
 }
+
+// Fixed customer wording for staff actions other than a failure reason.
+const (
+	customerManualMessage   = "Our team is completing your delivery. You don’t need to pay or order again."
+	customerCompleteMessage = "Our team confirmed your delivery."
+)
 
 type resolutionRows struct {
 	order    *ent.Order
@@ -94,7 +112,10 @@ func manualSafe(row *ent.SupplierPurchase, entry *ent.SupplierAttempt) bool {
 		return false
 	}
 	if !row.PostClaimed {
-		return entry.State == "prepared" || entry.State == "preflight_failed"
+		return row.CreateClaimedAt == nil && (entry.State == "prepared" || entry.State == "preflight_failed")
+	}
+	if row.Issue == "create_not_sent" && row.ProviderID == nil && row.ProviderStatus == "" {
+		return true // The single request was provably never sent.
 	}
 	if row.Issue != "" || row.ConnectionID != string(suppliers.NexusProduction) && row.ConnectionID != string(suppliers.NexusSandbox) {
 		return false
@@ -105,14 +126,25 @@ func manualSafe(row *ent.SupplierPurchase, entry *ent.SupplierAttempt) bool {
 func (s *Purchaser) resolutionView(ctx context.Context, tx *ent.Tx, rows resolutionRows) (ResolutionView, error) {
 	out := ResolutionView{OrderVersion: rows.order.Version}
 	if rows.work != nil {
-		out.State, out.Version, out.Note, out.ProofMessageID = rows.work.State, rows.work.Version, rows.work.Note, rows.work.ProofMessageID
+		out.State, out.Version, out.Note, out.CustomerMessage, out.ProofMessageID = rows.work.State, rows.work.Version, rows.work.Note, rows.work.CustomerMessage, rows.work.ProofMessageID
 	}
 	if out.State == "completed" || out.State == "failed" {
 		out.Blocked = "already_resolved"
 		return out, nil
 	}
-	if rows.order.State != order.StateQueued && rows.order.State != order.StateInProgress && rows.order.State != order.StateOnHold {
+	switch rows.order.State {
+	case order.StateQueued, order.StateInProgress, order.StateOnHold:
+	case order.StateCompleted:
+		out.Blocked = "order_completed"
+		return out, nil
+	case order.StateCancelled, order.StateRejected, order.StateExpired:
 		out.Blocked = "order_closed"
+		return out, nil
+	case order.StateSubmitted, order.StateNeedsInformation, order.StateQuoted, order.StateAwaitingPayment:
+		out.Blocked = "awaiting_payment"
+		return out, nil
+	default:
+		out.Blocked = "awaiting_payment"
 		return out, nil
 	}
 	evidence := rows.purchase
@@ -131,31 +163,39 @@ func (s *Purchaser) resolutionView(ctx context.Context, tx *ent.Tx, rows resolut
 		out.Blocked = "checking"
 		return out, nil
 	}
-	if rows.purchase != nil && (rows.purchase.State == "completed" || rows.purchase.Delivered != "" && rows.purchase.Delivered != "0" || rows.purchase.DeliverySecretID != "") {
-		out.Blocked = "delivery_evidence_review"
-		return out, nil
-	}
-	out.CanFail = true
+	// Staff can always record a verified completion or a failure with a
+	// customer-facing reason. Neither sends anything to a supplier.
+	out.CanFail, out.CanComplete = true, true
+	out.UncertainOutcome = rows.purchase != nil && (rows.purchase.PostClaimed || rows.purchase.CreateClaimedAt != nil) && !confirmedNoDelivery(rows.purchase, rows.work)
 	if rows.work != nil {
-		out.CanComplete = rows.work.State == "processing"
 		return out, nil
 	}
 	if rows.purchase == nil {
+		// Nothing was purchased for an unselected plan. Staff take over only
+		// once routing is held; a concurrent selection loses to the fence.
 		out.CanClaimManual = rows.plan.State == "held"
-		if !out.CanClaimManual {
-			out.Blocked = "checking"
-		}
 		return out, nil
 	}
 	entry, err := s.attempt(ctx, tx, rows.purchase)
 	if err != nil {
 		return out, err
 	}
+	// Taking over delivery means PLAYORA delivers itself: only safe when no
+	// supplier delivery can still happen.
 	out.CanClaimManual = manualSafe(rows.purchase, entry)
-	if !out.CanClaimManual {
-		out.Blocked = "delivery_outcome_unconfirmed"
-	}
 	return out, nil
+}
+
+// confirmedNoDelivery is true only with affirmative evidence that the single
+// purchase request delivered nothing.
+func confirmedNoDelivery(row *ent.SupplierPurchase, work *ent.ShopDelivery) bool {
+	if work != nil && work.State == "processing" {
+		return true // Already taken over after the same safety check.
+	}
+	if row.DeliverySecretID != "" || row.Delivered != "" && row.Delivered != "0" || row.ProviderID != nil {
+		return false
+	}
+	return row.Issue == "create_not_sent" || (row.State == "failed" || row.State == "retryable") && row.Issue == ""
 }
 
 // Known payment/identity conflicts are actionable holds. A database outage or
@@ -170,21 +210,31 @@ func resolutionPaymentBlock(err error) (string, error) {
 // Resolve records staff decisions only; no supplier POST or customer refund is
 // performed. The unique delivery row permanently fences automated purchasing.
 func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *identity.Principal, id string, input ResolutionInput) error {
-	if auth == nil || !validID(id) || !validVersion(input.Version) || !validVersion(input.OrderVersion) || !validID(input.RequestID) || !boundedText(input.Note, 2000) || len(strings.TrimSpace(input.Note)) < 10 || input.Action != "claim_manual" && input.Action != "complete" && input.Action != "fail" || input.Action == "complete" && !validID(input.ProofMessageID) || input.Action != "complete" && input.ProofMessageID != "" {
+	if auth == nil || !validID(id) || !validVersion(input.Version) || !validVersion(input.OrderVersion) || !validID(input.RequestID) || !boundedText(input.Note, 2000) || len(strings.TrimSpace(input.Note)) < 10 || input.Action != "claim_manual" && input.Action != "complete" && input.Action != "fail" || input.Action == "complete" && (!validID(input.ProofMessageID) || !input.ConfirmDelivered) || input.Action != "complete" && (input.ProofMessageID != "" || input.ConfirmDelivered) {
 		return ErrInvalid
+	}
+	// A failure reason is shown to the customer verbatim; nothing else staff
+	// type reaches the customer.
+	if input.Action == "fail" && (!boundedText(input.CustomerMessage, 600) || len(strings.TrimSpace(input.CustomerMessage)) < 10) || input.Action != "fail" && (input.CustomerMessage != "" || input.AcceptUncertain) {
+		return ErrInvalid
+	}
+	customer := strings.TrimSpace(input.CustomerMessage)
+	switch input.Action {
+	case "claim_manual":
+		customer = customerManualMessage
+	case "complete":
+		customer = customerCompleteMessage
 	}
 	return auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
 		old, err := tx.OrderEvent.Get(ctx, input.RequestID)
 		if err == nil {
-			if old.OrderID == id && old.ActorID == current.User.ID && old.Action == resolutionAction(input.Action) && old.Message == input.Note {
-				if input.Action == "complete" {
-					work, e := tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(id)).Only(ctx)
-					if e != nil {
-						return e
-					}
-					if work.ProofMessageID != input.ProofMessageID {
-						return ErrConflict
-					}
+			if old.OrderID == id && old.ActorID == current.User.ID && old.Action == resolutionAction(input.Action) && old.Message == customer {
+				work, e := tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(id)).Only(ctx)
+				if e != nil {
+					return e
+				}
+				if work.Note != input.Note || input.Action == "complete" && work.ProofMessageID != input.ProofMessageID {
+					return ErrConflict
 				}
 				return nil
 			}
@@ -219,15 +269,21 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 				return err
 			}
 		case "fail":
-			if !view.CanFail {
+			if !view.CanFail || view.UncertainOutcome && !input.AcceptUncertain {
 				return ErrConflict
 			}
 			state, next = "failed", order.StateOnHold
 		}
+		// Bump the obligation's version with a conditional write. A concurrent
+		// purchase claim or route selection writes the same row, so the two
+		// can never both commit: staff decisions permanently fence purchasing.
+		if err = fenceObligation(ctx, tx, rows, s.now()); err != nil {
+			return err
+		}
 		if rows.work == nil {
-			rows.work, err = tx.ShopDelivery.Create().SetOrderID(id).SetAssignedID(current.User.ID).SetState(state).SetNote(input.Note).SetProofMessageID(input.ProofMessageID).SetCreatedAt(s.now()).SetUpdatedAt(s.now()).Save(ctx)
+			rows.work, err = tx.ShopDelivery.Create().SetOrderID(id).SetAssignedID(current.User.ID).SetState(state).SetNote(input.Note).SetCustomerMessage(customer).SetProofMessageID(input.ProofMessageID).SetCreatedAt(s.now()).SetUpdatedAt(s.now()).Save(ctx)
 		} else {
-			rows.work, err = tx.ShopDelivery.UpdateOne(rows.work).AddVersion(1).SetAssignedID(current.User.ID).SetState(state).SetNote(input.Note).SetProofMessageID(input.ProofMessageID).SetUpdatedAt(s.now()).Save(ctx)
+			rows.work, err = tx.ShopDelivery.UpdateOne(rows.work).AddVersion(1).SetAssignedID(current.User.ID).SetState(state).SetNote(input.Note).SetCustomerMessage(customer).SetProofMessageID(input.ProofMessageID).SetUpdatedAt(s.now()).Save(ctx)
 		}
 		if err != nil {
 			return err
@@ -236,12 +292,14 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 		if err != nil {
 			return err
 		}
-		event, err := tx.OrderEvent.Create().SetID(input.RequestID).SetOrderID(id).SetVersion(changed.Version).SetAction(resolutionAction(input.Action)).SetActorID(current.User.ID).SetActorRole(current.User.Role).SetMessage(input.Note).SetCreatedAt(s.now()).Save(ctx)
+		event, err := tx.OrderEvent.Create().SetID(input.RequestID).SetOrderID(id).SetVersion(changed.Version).SetAction(resolutionAction(input.Action)).SetActorID(current.User.ID).SetActorRole(current.User.Role).SetMessage(customer).SetCreatedAt(s.now()).Save(ctx)
 		if err != nil {
 			return err
 		}
-		if err = notifications.Enqueue(ctx, tx, changed.UserID, id, event.ID, "order_customer", s.now()); err != nil {
-			return err
+		if input.Action != "claim_manual" {
+			if err = notifications.Enqueue(ctx, tx, changed.UserID, id, event.ID, "order_customer", s.now()); err != nil {
+				return err
+			}
 		}
 		return audit(ctx, tx, current.User.ID, id, "staff_resolution_"+input.Action, changed.Version, s.now())
 	})
@@ -252,4 +310,21 @@ func resolutionAction(action string) string {
 		return "approve_completion"
 	}
 	return "supplier_staff_" + action
+}
+
+func fenceObligation(ctx context.Context, tx *ent.Tx, rows resolutionRows, now time.Time) error {
+	var count int
+	var err error
+	if rows.purchase != nil {
+		count, err = tx.SupplierPurchase.Update().Where(supplierpurchase.IDEQ(rows.purchase.ID), supplierpurchase.VersionEQ(rows.purchase.Version)).AddVersion(1).SetUpdatedAt(now).Save(ctx)
+	} else {
+		count, err = tx.SupplierRoutingPlan.Update().Where(supplierroutingplan.IDEQ(rows.plan.ID), supplierroutingplan.VersionEQ(rows.plan.Version)).AddVersion(1).SetUpdatedAt(now).Save(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	if count != 1 {
+		return ErrConflict
+	}
+	return nil
 }

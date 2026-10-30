@@ -41,6 +41,8 @@ const (
 	FieldVersion = "version"
 	// FieldPostClaimed holds the string denoting the post_claimed field in the database.
 	FieldPostClaimed = "post_claimed"
+	// FieldCreateClaimedAt holds the string denoting the create_claimed_at field in the database.
+	FieldCreateClaimedAt = "create_claimed_at"
 	// FieldAttemptID holds the string denoting the attempt_id field in the database.
 	FieldAttemptID = "attempt_id"
 	// FieldProviderID holds the string denoting the provider_id field in the database.
@@ -90,6 +92,7 @@ var Columns = []string{
 	FieldState,
 	FieldVersion,
 	FieldPostClaimed,
+	FieldCreateClaimedAt,
 	FieldAttemptID,
 	FieldProviderID,
 	FieldCandidateProviderID,
@@ -264,6 +267,11 @@ func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 // ByPostClaimed orders the results by the post_claimed field.
 func ByPostClaimed(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPostClaimed, opts...).ToFunc()
+}
+
+// ByCreateClaimedAt orders the results by the create_claimed_at field.
+func ByCreateClaimedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreateClaimedAt, opts...).ToFunc()
 }
 
 // ByAttemptID orders the results by the attempt_id field.

@@ -8,20 +8,17 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
-// Reconcile is read-only at the supplier, including staff-requested checks.
-// Only the paid dispatch/maintenance worker may recover a lost native response.
+// Reconcile is read-only at the supplier for every caller: workers, callbacks
+// and staff-requested checks. It never sends an order-creation request.
 func (s *Purchaser) Reconcile(ctx context.Context, id string) error {
 	return s.reconcile(ctx, id, "")
 }
 
 func (s *Purchaser) reconcile(ctx context.Context, id, expectedAttempt string) error {
-	return s.reconcileMode(ctx, id, expectedAttempt, false)
-}
-
-func (s *Purchaser) reconcileMode(ctx context.Context, id, expectedAttempt string, recoverMissing bool) error {
 	if !validID(id) {
 		return ErrInvalid
 	}
@@ -63,7 +60,7 @@ func (s *Purchaser) reconcileMode(ctx context.Context, id, expectedAttempt strin
 		return nil
 	}
 	if row.ConnectionID == string(suppliers.FazerProduction) {
-		return s.reconcileFazer(ctx, row, lease, recoverMissing)
+		return s.reconcileFazer(ctx, row, lease)
 	}
 	provider := s.providers[suppliers.Connection(row.ConnectionID)]
 	if provider == nil {
@@ -125,7 +122,12 @@ func terminal(status string) bool {
 	return slices.Contains([]string{"completed", "failed", "cancelled", "partially_completed"}, status)
 }
 
-var manualReviewIssues = []string{"duplicate_provider_orders", "identity_mismatch", "terminal_state_changed", "search_limit_review", "previous_attempt_changed", "previous_attempt_pending", "request_evidence_review", "delivery_evidence_review", "recovery_review"}
+var manualReviewIssues = []string{"duplicate_provider_orders", "identity_mismatch", "terminal_state_changed", "search_limit_review", "previous_attempt_changed", "previous_attempt_pending", "request_evidence_review", "delivery_evidence_review", "recovery_review", "create_uncertain_review", "create_not_sent", "submission_already_claimed", "after_staff_resolution"}
+
+// staffResolved reports an explicit staff fulfillment decision for the order.
+func staffResolved(ctx context.Context, tx *ent.Tx, orderID string) (bool, error) {
+	return tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(orderID), shopdelivery.StateIn("completed", "failed")).Exist(ctx)
+}
 
 func needsManualReview(issue string) bool { return slices.Contains(manualReviewIssues, issue) }
 
@@ -176,13 +178,17 @@ func (s *Purchaser) apply(ctx context.Context, id, lease string, result supplier
 		switch result.Status {
 		case "completed":
 			state = "completed"
-		case "failed", "cancelled":
-			state = "cancelled"
-			if disposition == "terminal" {
-				state = "failed"
+			// Completion needs the full requested quantity and, for code
+			// products, the codes themselves; anything less is staff review.
+			if !completeDelivery(row, result) && issue == "" {
+				issue = "delivery_evidence_review"
 			}
-			if retryDisposition(disposition) {
-				state = "retryable"
+		case "failed", "cancelled":
+			// A supplier failure is internal evidence for staff, never a
+			// customer failure and never permission for another purchase.
+			state = "cancelled"
+			if disposition == "terminal" || retryDisposition(disposition) {
+				state = "failed"
 			}
 		case "partially_completed":
 			state = "partial"
@@ -194,6 +200,13 @@ func (s *Purchaser) apply(ctx context.Context, id, lease string, result supplier
 		// a cancelled/refunded/held customer order or override an open service case.
 		if e := paymentEvidence(ctx, tx, row, true); e != nil {
 			issue = "payment_or_case_review"
+		}
+		// Nor can it overwrite a staff decision: the evidence is kept and the
+		// conflict is shown to staff, without reopening the order.
+		if resolved, e := staffResolved(ctx, tx, row.OrderID); e != nil {
+			return e
+		} else if resolved {
+			issue = "after_staff_resolution"
 		}
 		if len(result.Keys) > 0 && row.DeliverySecretID == "" && (state == "completed" || state == "partial") {
 			secretID, e := s.seal(ctx, tx, id, row.UserID, "supplier_delivery", result.Keys, s.now().Add(30*24*time.Hour))
@@ -217,6 +230,34 @@ func (s *Purchaser) apply(ctx context.Context, id, lease string, result supplier
 		}
 		return audit(ctx, tx, "", id, "purchase_observed", row.Version+1, s.now())
 	})
+}
+
+// completeDelivery checks a supplier "completed" report against the exact
+// persisted obligation: delivered quantity, when reported, must equal the
+// requested quantity, and code products must return their codes.
+func completeDelivery(row *ent.SupplierPurchase, result suppliers.Order) bool {
+	if result.Delivered != nil && !suppliers.Equal(*result.Delivered, suppliers.Decimal(row.Quantity)) {
+		return false
+	}
+	if purchaseDeliversCodes(row) && len(result.Keys) == 0 {
+		return false
+	}
+	return true
+}
+
+func purchaseDeliversCodes(row *ent.SupplierPurchase) bool {
+	if row.Product == nil {
+		return true
+	}
+	if row.Product.Kind == "cdkey" || row.Product.Kind == "gift_card" {
+		return true
+	}
+	for _, offer := range row.Product.Offers {
+		if offer.ID == row.OfferID {
+			return offer.SuggestedDelivery == "code"
+		}
+	}
+	return true
 }
 
 func validProviderState(connection suppliers.Connection, state string) bool {

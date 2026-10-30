@@ -39,8 +39,8 @@ func (s *Purchaser) RecordFazerSignal(ctx context.Context, raw []byte, signature
 	return s.transaction(ctx, func(tx *ent.Tx) error {
 		native, e := tx.SupplierNativeAttempt.Query().Where(suppliernativeattempt.MerchantIDEQ(hint.AccountPin), suppliernativeattempt.PublicIDEQ(hint.PublicID)).Only(ctx)
 		// Panel/manual purchases and a callback racing the create response are
-		// deliberately ignored. Only separately fenced same-key recovery can
-		// associate a lost create response with a missing ID.
+		// deliberately ignored. Callbacks do not echo the idempotency key, so a
+		// lost create response is never bound by similarity; staff resolve it.
 		if ent.IsNotFound(e) {
 			return nil
 		}

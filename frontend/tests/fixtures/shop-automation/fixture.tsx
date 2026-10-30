@@ -18,7 +18,7 @@ import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
 import "../../../app/admin/admin.css";
 import "../../../app/suppliers/suppliers.css";
-import "../../../app/shop/supplier-retry.css";
+import "../../../app/shop/supplier-attention.css";
 const mode = new URLSearchParams(location.search).get("view") ?? "automation";
 const session: Session = {
   ...fixtureSession,
@@ -55,9 +55,11 @@ const resolution: z.infer<typeof resolutionSchema> = {
   can_claim_manual: mode !== "manual" && mode !== "uncertain",
   can_complete: mode === "manual",
   can_fail: true,
-  blocked: mode === "uncertain" ? "delivery_outcome_unconfirmed" : "",
+  blocked: "",
   proof_message_id: "",
   note: "",
+  customer_message: "",
+  uncertain_outcome: mode === "uncertain",
 };
 const products = [
   { id: "synthetic-diamonds", title: "86 Diamonds · Global" },
@@ -131,6 +133,8 @@ window.fetch = async (input, init) => {
           ? "completed"
           : "failed";
     resolution.note = String(body.note);
+    resolution.customer_message =
+      typeof body.customer_message === "string" ? body.customer_message : "";
     resolution.version++;
     resolution.order_version++;
     resolution.can_claim_manual = false;

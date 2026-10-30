@@ -6727,23 +6727,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/admin/orders/{id}/shop/supplier/retry": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Recent staff verification; queue one retry of a confirmed safe failure using the existing payment */
-    post: operations["retrySupplierOrder"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/v1/admin/orders/{id}/shop/supplier/diagnostics": {
     parameters: {
       query?: never;
@@ -10991,8 +10974,7 @@ export interface components {
       version: number;
       state: string;
       connection: string;
-      can_retry: boolean;
-      retry_blocked: string;
+      attention: components["schemas"]["SupplierAttentionView"];
       disposition: string;
       error_code: string;
       issue: string;
@@ -11000,11 +10982,6 @@ export interface components {
       next_before: number;
       procurement?: components["schemas"]["SupplierProcurementView"];
       resolution: components["schemas"]["SupplierResolutionView"];
-    };
-    SupplierRetryInput: {
-      version: number;
-      /** Format: uuid */
-      request_id: string;
     };
     SupplierDiagnosticInput: {
       /** Format: uuid */
@@ -11210,6 +11187,7 @@ export interface components {
         published: number;
         updated: number;
         exceptions: number;
+        nexus_updated?: number;
       };
       issue: string;
     };
@@ -11229,6 +11207,55 @@ export interface components {
       /** @enum {boolean} */
       queued: true;
     };
+    /** @description Staff-only needs-attention summary. Each obligation sends at most one supplier order-creation request; there is no purchase retry. */
+    SupplierAttentionView: {
+      needed: boolean;
+      /** @enum {string} */
+      classification:
+        | "awaiting_payment"
+        | "selecting"
+        | "submitting"
+        | "in_progress"
+        | "delivered"
+        | "resolved"
+        | "supplier_rejected"
+        | "insufficient_balance"
+        | "supplier_failed"
+        | "outcome_uncertain"
+        | "partial_delivery"
+        | "delivery_evidence_review"
+        | "evidence_conflict"
+        | "after_staff_resolution"
+        | "price_review"
+        | "supplier_cost_review"
+        | "product_review"
+        | "eligibility_review"
+        | "no_eligible_source"
+        | "payment_or_case_review"
+        | "not_submitted"
+        | "internal_error"
+        | "submission_already_claimed";
+      explanation: string;
+      /** @enum {string} */
+      customer_status:
+        | "awaiting_payment"
+        | "processing"
+        | "on_hold"
+        | "completed"
+        | "failed"
+        | "closed";
+      create_claimed: boolean;
+      /** Format: date-time */
+      create_claimed_at?: string;
+      outcome_known: boolean;
+      duplicate_risk: boolean;
+      provider_order_id?: string;
+      provider_status?: string;
+      error_code?: string;
+      http_status?: number;
+      /** Format: date-time */
+      updated_at: string;
+    };
     SupplierResolutionView: {
       /** @enum {string} */
       state: "" | "processing" | "completed" | "failed";
@@ -11240,7 +11267,12 @@ export interface components {
       can_fail: boolean;
       blocked: string;
       proof_message_id: string;
+      /** @description Staff-only internal note. */
       note: string;
+      /** @description The only resolution text the customer sees. */
+      customer_message: string;
+      /** @description A purchase request was sent and the supplier may still deliver. */
+      uncertain_outcome: boolean;
     };
     SupplierResolutionInput: {
       /** @description Current top-level SupplierStaffPurchase.version for the purchase or routing plan, not resolution.version. */
@@ -11250,8 +11282,14 @@ export interface components {
       request_id: string;
       /** @enum {string} */
       action: "claim_manual" | "complete" | "fail";
-      /** @description Customer-visible staff reason without credentials, costs or supplier details. */
+      /** @description Staff-only internal note; never shown to the customer. */
       note: string;
+      /** @description Required for fail (10 to 600 characters): the reason shown to the customer. Must be empty for other actions. */
+      customer_message?: string;
+      /** @description Required true for complete: staff confirm the customer actually received the item. */
+      confirm_delivered?: boolean;
+      /** @description Required true to fail an order whose single purchase request may still be delivered. */
+      accept_uncertain?: boolean;
       /** @description Exact-order published staff proof message UUID for complete; empty for claim_manual or fail. */
       proof_message_id: string;
     };
@@ -13792,7 +13830,8 @@ export interface operations {
           | "submitted"
           | "completed"
           | "cancelled"
-          | "supplier";
+          | "supplier"
+          | "attention";
       };
       header?: never;
       path?: never;
@@ -30701,43 +30740,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SupplierStaffPurchase"];
-        };
-      };
-      /** @description Authorization, validation, stale state or supplier rejection */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SupplierProblem"];
-        };
-      };
-    };
-  };
-  retrySupplierOrder: {
-    parameters: {
-      query?: never;
-      header: {
-        "X-CSRF-Token": string;
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SupplierRetryInput"];
-      };
-    };
-    responses: {
-      /** @description Authenticated staff result; never cached */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SupplierActionAccepted"];
         };
       };
       /** @description Authorization, validation, stale state or supplier rejection */

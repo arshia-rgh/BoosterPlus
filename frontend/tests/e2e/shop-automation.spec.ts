@@ -90,7 +90,9 @@ for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(origin + "/admin/orders/synthetic-order?view=staff");
     await page.getByRole("button", { name: "Mark order failed" }).click();
-    await expect(page.getByText(/This does not issue a refund/)).toBeVisible();
+    await expect(
+      page.getByText(/doesn’t buy again, send a refund/),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Confirm: mark order failed" })
       .click();
@@ -160,11 +162,9 @@ for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(origin + "/orders/synthetic-order?view=customer");
     await expect(
-      page.getByRole("heading", { name: "Delivery delayed" }),
+      page.getByRole("heading", { name: "Delivery processing" }),
     ).toBeVisible();
-    await expect(
-      page.getByText(/Our team is checking your delivery/),
-    ).toBeVisible();
+    await expect(page.getByText(/your delivery is processing/)).toBeVisible();
     expect(await page.locator("main").innerText()).not.toMatch(
       /NEXUS|REGION_RESTRICTED|supplier|provider|Delivery couldn’t be completed/,
     );
@@ -183,7 +183,6 @@ test("an uncertain purchase allows only an explicit failure decision without pro
   page,
 }) => {
   await page.goto(origin + "/admin/orders/synthetic-order?view=uncertain");
-  await expect(page.getByText(/Do not buy a replacement/)).toBeVisible();
   await expect(
     page.getByRole("button", {
       name: /Take over|Record completed/,
@@ -192,9 +191,16 @@ test("an uncertain purchase allows only an explicit failure decision without pro
   await page.getByRole("button", { name: "Mark order failed" }).click();
   await expect(
     page.getByText(
-      /does not issue a refund or cancel a delivery already in progress/,
+      /doesn’t buy again, send a refund or cancel a supplier order/,
     ),
   ).toBeVisible();
+  await expect(
+    page.getByLabel(
+      "I understand some or all of this order may still reach the customer",
+    ),
+  ).toBeVisible();
+  await expect(page.getByLabel("Reason shown to the customer")).toBeVisible();
+  await expect(page.getByLabel("Internal note (staff only)")).toBeVisible();
   expect(
     await page.evaluate(
       () =>

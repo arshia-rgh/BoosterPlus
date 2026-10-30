@@ -89,6 +89,11 @@ func Note(v string) predicate.ShopDelivery {
 	return predicate.ShopDelivery(sql.FieldEQ(FieldNote, v))
 }
 
+// CustomerMessage applies equality check predicate on the "customer_message" field. It's identical to CustomerMessageEQ.
+func CustomerMessage(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldEQ(FieldCustomerMessage, v))
+}
+
 // ProofMessageID applies equality check predicate on the "proof_message_id" field. It's identical to ProofMessageIDEQ.
 func ProofMessageID(v string) predicate.ShopDelivery {
 	return predicate.ShopDelivery(sql.FieldEQ(FieldProofMessageID, v))
@@ -402,6 +407,71 @@ func NoteEqualFold(v string) predicate.ShopDelivery {
 // NoteContainsFold applies the ContainsFold predicate on the "note" field.
 func NoteContainsFold(v string) predicate.ShopDelivery {
 	return predicate.ShopDelivery(sql.FieldContainsFold(FieldNote, v))
+}
+
+// CustomerMessageEQ applies the EQ predicate on the "customer_message" field.
+func CustomerMessageEQ(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldEQ(FieldCustomerMessage, v))
+}
+
+// CustomerMessageNEQ applies the NEQ predicate on the "customer_message" field.
+func CustomerMessageNEQ(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldNEQ(FieldCustomerMessage, v))
+}
+
+// CustomerMessageIn applies the In predicate on the "customer_message" field.
+func CustomerMessageIn(vs ...string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldIn(FieldCustomerMessage, vs...))
+}
+
+// CustomerMessageNotIn applies the NotIn predicate on the "customer_message" field.
+func CustomerMessageNotIn(vs ...string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldNotIn(FieldCustomerMessage, vs...))
+}
+
+// CustomerMessageGT applies the GT predicate on the "customer_message" field.
+func CustomerMessageGT(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldGT(FieldCustomerMessage, v))
+}
+
+// CustomerMessageGTE applies the GTE predicate on the "customer_message" field.
+func CustomerMessageGTE(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldGTE(FieldCustomerMessage, v))
+}
+
+// CustomerMessageLT applies the LT predicate on the "customer_message" field.
+func CustomerMessageLT(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldLT(FieldCustomerMessage, v))
+}
+
+// CustomerMessageLTE applies the LTE predicate on the "customer_message" field.
+func CustomerMessageLTE(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldLTE(FieldCustomerMessage, v))
+}
+
+// CustomerMessageContains applies the Contains predicate on the "customer_message" field.
+func CustomerMessageContains(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldContains(FieldCustomerMessage, v))
+}
+
+// CustomerMessageHasPrefix applies the HasPrefix predicate on the "customer_message" field.
+func CustomerMessageHasPrefix(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldHasPrefix(FieldCustomerMessage, v))
+}
+
+// CustomerMessageHasSuffix applies the HasSuffix predicate on the "customer_message" field.
+func CustomerMessageHasSuffix(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldHasSuffix(FieldCustomerMessage, v))
+}
+
+// CustomerMessageEqualFold applies the EqualFold predicate on the "customer_message" field.
+func CustomerMessageEqualFold(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldEqualFold(FieldCustomerMessage, v))
+}
+
+// CustomerMessageContainsFold applies the ContainsFold predicate on the "customer_message" field.
+func CustomerMessageContainsFold(v string) predicate.ShopDelivery {
+	return predicate.ShopDelivery(sql.FieldContainsFold(FieldCustomerMessage, v))
 }
 
 // ProofMessageIDEQ applies the EQ predicate on the "proof_message_id" field.

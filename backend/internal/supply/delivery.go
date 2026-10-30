@@ -20,8 +20,11 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
-// projectDelivery reports supplier evidence without manufacturing manual proofs,
-// automatic customer refunds or completion of partial deliveries.
+// projectDelivery reports supplier evidence to the customer order without
+// manufacturing manual proofs, refunds or failures. Only verified complete
+// delivery completes the order; every other supplier outcome (rejection,
+// cancellation, uncertainty, partial delivery, price or eligibility holds)
+// keeps the order processing with an honest delay until staff resolve it.
 func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *ent.SupplierPurchase, state, issue string) error {
 	resolved, err := tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(purchase.OrderID)).Exist(ctx)
 	if err != nil {
@@ -34,22 +37,19 @@ func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *e
 	if err != nil {
 		return err
 	}
-	if row.State != order.StateQueued && row.State != order.StateInProgress && (state != "retryable" || issue != "" || !supplierReviewHold(ctx, tx, row)) {
+	// Payment holds and service cases keep their own state. Only an older
+	// supplier-review hold (from earlier releases) returns to processing.
+	if row.State != order.StateQueued && row.State != order.StateInProgress && !supplierReviewHold(ctx, tx, row) {
 		return nil
 	}
-	next, action, message := row.State, "", ""
+	next, action, message, notify := order.StateInProgress, "supplier_delivery_delayed", CustomerDelayMessage, false
 	switch {
-	case issue != "" || state == "partial" || state == "cancelled" || state == "failed":
-		next, action, message = order.StateOnHold, "supplier_delivery_review", "Your payment is confirmed. Our team is reviewing a delivery delay. You do not need to pay or order again."
-
-	case state == "completed":
-		next, action, message = order.StateCompleted, "approve_completion", "Delivery is confirmed. Review your items or protected codes in Delivery."
-	case state == "retryable":
-		next, action, message = order.StateInProgress, "supplier_delivery_delayed", "Your payment is confirmed. Delivery is delayed while we resolve an issue. You don’t need to pay or order again."
-	case state == "pending":
-		next, action, message = order.StateInProgress, "supplier_delivery_started", "Payment is confirmed and your delivery is in progress. Check Delivery for any action needed."
+	case state == "completed" && issue == "":
+		next, action, message, notify = order.StateCompleted, "approve_completion", "Delivery is confirmed. Review your items or protected codes in Delivery.", true
+	case state == "pending" && issue == "":
+		next, action, message, notify = order.StateInProgress, "supplier_delivery_started", "Payment is confirmed and your delivery is in progress. Check Delivery for any action needed.", true
 	}
-	if next == row.State || action == "" {
+	if next == row.State {
 		return nil
 	}
 	if !validVersion(row.Version) {
@@ -63,11 +63,15 @@ func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *e
 	if err != nil {
 		return err
 	}
-	if state == "retryable" {
+	if !notify {
 		return nil
 	}
 	return notifications.Enqueue(ctx, tx, row.UserID, row.ID, entry.ID, "order_customer", s.now())
 }
+
+// CustomerDelayMessage is the only automatic customer wording for any supplier
+// problem. It never names suppliers, balances, errors or retries.
+const CustomerDelayMessage = "Your payment is confirmed and your delivery is processing. You don’t need to pay or order again."
 
 func supplierReviewHold(ctx context.Context, tx *ent.Tx, row *ent.Order) bool {
 	if row.State != order.StateOnHold {
@@ -75,22 +79,6 @@ func supplierReviewHold(ctx context.Context, tx *ent.Tx, row *ent.Order) bool {
 	}
 	exists, err := tx.OrderEvent.Query().Where(orderevent.OrderIDEQ(row.ID), orderevent.VersionEQ(row.Version), orderevent.ActionEQ("supplier_delivery_review"), orderevent.ActorRoleEQ("system")).Exist(ctx)
 	return err == nil && exists
-}
-
-// CustomerFailureMessage never includes upstream names, codes or raw text.
-func CustomerFailureMessage(code string) string {
-	message := "We couldn’t complete this delivery."
-	switch code {
-	case "REGION_RESTRICTED":
-		message = "This product isn’t available for the account’s region."
-	case "PRODUCT_ALREADY_BOUGHT":
-		message = "This account already has this item."
-	case "INVALID_CREDENTIALS":
-		message = "The game account details could not be verified."
-	case "PRODUCT_NOT_FOUND":
-		message = "This item is no longer available for delivery."
-	}
-	return message + " Open Messages so support can review your options. Don’t place or pay for a replacement. Any refund will be recorded separately."
 }
 
 func scheduleDispatch(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase) error {

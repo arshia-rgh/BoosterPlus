@@ -29,6 +29,7 @@ export const summarySchema = z.object({
       payment_state: z.string(),
       delivery_state: z.string().optional(),
       supplier_delivery: z.boolean().optional(),
+      supplier_attention: z.boolean().optional(),
     })
     .optional(),
   accepted_price: z
@@ -139,8 +140,8 @@ export type Favorite = z.infer<typeof favoriteSchema>;
 export type Reorder = z.infer<typeof reorderSchema>;
 const deliveryLabels = new Map([
   ["supplier_delivery_started", "Delivery started"],
-  ["supplier_delivery_delayed", "Delivery delayed"],
-  ["supplier_delivery_review", "Delivery needs review"],
+  ["supplier_delivery_delayed", "Delivery processing"],
+  ["supplier_delivery_review", "Delivery processing"],
 ]);
 export const stateLabel = (state: string) =>
   deliveryLabels.get(state) ?? state.replaceAll("_", " ");

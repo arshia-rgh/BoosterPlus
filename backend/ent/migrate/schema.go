@@ -2234,6 +2234,7 @@ var (
 		{Name: "assigned_id", Type: field.TypeString, Size: 36},
 		{Name: "state", Type: field.TypeString, Size: 32, Default: "processing"},
 		{Name: "note", Type: field.TypeString, Size: 2000},
+		{Name: "customer_message", Type: field.TypeString, Size: 2000, Default: ""},
 		{Name: "proof_message_id", Type: field.TypeString, Size: 36, Default: ""},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -2252,12 +2253,12 @@ var (
 			{
 				Name:    "shop_delivery_queue",
 				Unique:  false,
-				Columns: []*schema.Column{ShopDeliveriesColumns[4], ShopDeliveriesColumns[8], ShopDeliveriesColumns[0]},
+				Columns: []*schema.Column{ShopDeliveriesColumns[4], ShopDeliveriesColumns[9], ShopDeliveriesColumns[0]},
 			},
 			{
 				Name:    "shop_delivery_assignee",
 				Unique:  false,
-				Columns: []*schema.Column{ShopDeliveriesColumns[3], ShopDeliveriesColumns[4], ShopDeliveriesColumns[8], ShopDeliveriesColumns[0]},
+				Columns: []*schema.Column{ShopDeliveriesColumns[3], ShopDeliveriesColumns[4], ShopDeliveriesColumns[9], ShopDeliveriesColumns[0]},
 			},
 		},
 	}
@@ -2296,6 +2297,27 @@ var (
 				Name:    "shop_game_catalog",
 				Unique:  false,
 				Columns: []*schema.Column{ShopProductsColumns[1], ShopProductsColumns[5], ShopProductsColumns[0]},
+			},
+		},
+	}
+	// ShopProductAliasesColumns holds the columns for the "shop_product_aliases" table.
+	ShopProductAliasesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "game_id", Type: field.TypeString, Size: 36},
+		{Name: "canonical_product_id", Type: field.TypeString, Size: 36},
+		{Name: "identity_id", Type: field.TypeString, Size: 64},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// ShopProductAliasesTable holds the schema information for the "shop_product_aliases" table.
+	ShopProductAliasesTable = &schema.Table{
+		Name:       "shop_product_aliases",
+		Columns:    ShopProductAliasesColumns,
+		PrimaryKey: []*schema.Column{ShopProductAliasesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "shop_product_alias_canonical",
+				Unique:  false,
+				Columns: []*schema.Column{ShopProductAliasesColumns[2], ShopProductAliasesColumns[0]},
 			},
 		},
 	}
@@ -2340,6 +2362,32 @@ var (
 				Name:    "shop_product_release_version",
 				Unique:  true,
 				Columns: []*schema.Column{ShopProductReleasesColumns[1], ShopProductReleasesColumns[2]},
+			},
+		},
+	}
+	// ShopPublicIdentitiesColumns holds the columns for the "shop_public_identities" table.
+	ShopPublicIdentitiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 64},
+		{Name: "game_id", Type: field.TypeString, Size: 36},
+		{Name: "shop_product_id", Type: field.TypeString, Size: 36},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// ShopPublicIdentitiesTable holds the schema information for the "shop_public_identities" table.
+	ShopPublicIdentitiesTable = &schema.Table{
+		Name:       "shop_public_identities",
+		Columns:    ShopPublicIdentitiesColumns,
+		PrimaryKey: []*schema.Column{ShopPublicIdentitiesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "shop_public_identity_listing",
+				Unique:  true,
+				Columns: []*schema.Column{ShopPublicIdentitiesColumns[2]},
+			},
+			{
+				Name:    "shop_public_identity_game",
+				Unique:  false,
+				Columns: []*schema.Column{ShopPublicIdentitiesColumns[1], ShopPublicIdentitiesColumns[0]},
 			},
 		},
 	}
@@ -2905,6 +2953,7 @@ var (
 		{Name: "state", Type: field.TypeString, Size: 32, Default: "awaiting_payment"},
 		{Name: "version", Type: field.TypeInt, Default: 1},
 		{Name: "post_claimed", Type: field.TypeBool, Default: false},
+		{Name: "create_claimed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "attempt_id", Type: field.TypeString, Size: 36, Default: ""},
 		{Name: "provider_id", Type: field.TypeString, Nullable: true, Size: 80},
 		{Name: "candidate_provider_id", Type: field.TypeString, Size: 80, Default: ""},
@@ -2939,12 +2988,12 @@ var (
 			{
 				Name:    "supplier_purchase_provider",
 				Unique:  true,
-				Columns: []*schema.Column{SupplierPurchasesColumns[4], SupplierPurchasesColumns[16]},
+				Columns: []*schema.Column{SupplierPurchasesColumns[4], SupplierPurchasesColumns[17]},
 			},
 			{
 				Name:    "supplier_purchase_due",
 				Unique:  false,
-				Columns: []*schema.Column{SupplierPurchasesColumns[20], SupplierPurchasesColumns[0]},
+				Columns: []*schema.Column{SupplierPurchasesColumns[21], SupplierPurchasesColumns[0]},
 			},
 		},
 	}
@@ -3388,8 +3437,10 @@ var (
 		ShopAutomationRulesTable,
 		ShopDeliveriesTable,
 		ShopProductsTable,
+		ShopProductAliasesTable,
 		ShopProductEventsTable,
 		ShopProductReleasesTable,
+		ShopPublicIdentitiesTable,
 		ShopRecipientsTable,
 		ShopReservationsTable,
 		ShopStocksTable,
@@ -3448,5 +3499,8 @@ func init() {
 	}
 	AuthSessionsTable.Annotation = &entsql.Annotation{
 		Table: "auth_sessions",
+	}
+	ShopProductAliasesTable.Annotation = &entsql.Annotation{
+		Table: "shop_product_aliases",
 	}
 }

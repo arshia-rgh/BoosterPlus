@@ -31,7 +31,7 @@ const initial = (): AutomationRule => ({
   template_titles: { diamonds: "86 Diamonds · Global" },
   updated_at: "2026-10-28T12:00:00Z",
   last_run_at: "2026-10-28T12:00:00Z",
-  summary: { published: 4, updated: 9, exceptions: 2 },
+  summary: { published: 4, updated: 9, exceptions: 2, nexus_updated: 3 },
   issue: "",
 });
 let rule = initial();
@@ -67,8 +67,12 @@ it("shows concise run results without enabling purchasing", () => {
     screen.getByRole("heading", { name: "Shop automation" }),
   ).toBeVisible();
   expect(screen.getByText("Automation off")).toBeVisible();
-  expect(screen.getByText("Published")).toBeVisible();
+  expect(screen.getByText("FazerCards published")).toBeVisible();
   expect(screen.getByText("Needs attention")).toBeVisible();
+  expect(screen.getByText("Nexus listings updated")).toBeVisible();
+  expect(
+    screen.getByText(/Publishes FazerCards products automatically/),
+  ).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Refresh catalog now" }),
   ).toBeDisabled();

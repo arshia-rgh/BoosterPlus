@@ -89,8 +89,9 @@ type RouteSelection struct {
 	Compared    []Observation `json:"compared"`
 }
 
-// IdentityDigest deliberately requires exact reviewed facts. Sorting conditions
-// makes their display order irrelevant; different eligibility is never merged.
+// IdentityDigest deliberately requires exact reviewed offer facts, including
+// eligibility conditions. Sorting conditions makes their display order
+// irrelevant. Public product grouping uses PublicIdentityKey instead.
 func IdentityDigest(value ProductIdentity) (string, error) {
 	id, err := uuid.Parse(value.GameID)
 	units, unitErr := value.Units.Rational()
@@ -196,10 +197,11 @@ func MapInputs(mapping OfferMapping, fields []Field, values map[string]string) (
 	return out, nil
 }
 
-// ValidateRoutingDefinition rejects implicit equivalence and duplicate source
-// tuples. Availability and current price are checked separately with fresh reads.
+// ValidateRoutingDefinition rejects implicit equivalence, unbacked public
+// restrictions and duplicate source tuples. Availability and current price are
+// checked separately with fresh reads.
 func ValidateRoutingDefinition(value RoutingDefinition) error {
-	digest, err := IdentityDigest(value.Identity)
+	digest, err := PublicIdentityKey(value.Identity)
 	if err != nil || len(value.Candidates) < 1 || len(value.Candidates) > 16 || value.MarkupBPS < 0 || value.MarkupBPS > 100000 || value.OverrideMinor != "" && !minorPattern.MatchString(value.OverrideMinor) {
 		return ErrInvalid
 	}
@@ -212,8 +214,11 @@ func ValidateRoutingDefinition(value RoutingDefinition) error {
 		}
 		links[candidate.LinkID] = true
 		mapping := candidate.Mapping
-		other, identityErr := IdentityDigest(mapping.Identity)
-		if identityErr != nil || other != digest || ValidateMapping(mapping, value.Fields) != nil {
+		// One public product may link differently restricted offers. Each offer
+		// keeps its own exact identity; the public terms may only state
+		// restrictions every offer shares (see OfferEligible for routing).
+		other, identityErr := PublicIdentityKey(mapping.Identity)
+		if identityErr != nil || other != digest || !conditionsBacked(value.Identity, mapping.Identity) || ValidateMapping(mapping, value.Fields) != nil {
 			return ErrInvalid
 		}
 		key := [4]string{string(mapping.Binding.Connection), mapping.Binding.MerchantID, mapping.Binding.Product.ID, mapping.Binding.OfferID}

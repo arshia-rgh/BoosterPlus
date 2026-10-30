@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierofferlink"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
@@ -19,6 +20,7 @@ import (
 type automaticProcessFixture struct {
 	checkoutFixture
 	reader *routingQuoteProvider
+	fazer  *routingQuoteProvider
 	rule   shop.AutomationRuleView
 	lease  string
 }
@@ -57,6 +59,16 @@ func (f *automaticProcessFixture) run(t *testing.T) map[string]int {
 	return counts
 }
 
+// runNexus runs the separate maintenance job for staff-published Nexus listings.
+func (f *automaticProcessFixture) runNexus(t *testing.T) map[string]int {
+	t.Helper()
+	next, counts, err := f.shop.RunNexusMaintenance(t.Context(), f.rule.GameID, f.rule.Version, f.lease, "")
+	if err != nil || next != "" {
+		t.Fatal("Nexus maintenance", next, counts, err)
+	}
+	return counts
+}
+
 func cloneAutomaticProduct(t *testing.T, p suppliers.Product) suppliers.Product {
 	t.Helper()
 	raw, err := json.Marshal(p)
@@ -91,6 +103,8 @@ func (f *automaticProcessFixture) importProducts(t *testing.T, products ...suppl
 	}
 }
 
+// FazerCards products are published automatically; Nexus products never are.
+// The staff-published Nexus listing is kept current only by its separate job.
 func TestShopAutomaticProcessorAdoptsAndPublishesWithoutDuplicates(t *testing.T) {
 	f := automaticProcess(t)
 	ctx, client := t.Context(), f.payment.base.auth.client
@@ -98,14 +112,20 @@ func TestShopAutomaticProcessorAdoptsAndPublishesWithoutDuplicates(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second := cloneAutomaticProduct(t, f.provider.quote.Product)
-	second.ID, second.Name, second.Offers[0].Cost = "mlbb:diamonds-global:172", "172 Diamonds", "2"
-	f.importProducts(t, f.provider.quote.Product, second)
-	counts := f.run(t)
-	if counts["published"] != 1 || counts["updated"] != 1 {
-		t.Fatal("new and adopted products not distinguished", counts)
+	nexus := cloneAutomaticProduct(t, f.provider.quote.Product)
+	nexus.ID, nexus.Name, nexus.Offers[0].Cost = "mlbb:diamonds-global:172", "172 Diamonds", "2"
+	f.importProducts(t, f.provider.quote.Product, nexus)
+	f.importFazer(t, fazerMLBBProduct("mobile_legends_global", "156_16_diamonds", "156 + 16 Diamonds", "2", fazerGlobalNote))
+	if counts := f.run(t); counts["published"] != 1 || counts["updated"] != 0 {
+		t.Fatal("FazerCards product not published automatically", counts)
 	}
-	registry, err := client.ShopAutomationProduct.Query().All(ctx)
+	if counts := f.runNexus(t); counts["published"] != 0 || counts["updated"] != 1 {
+		t.Fatal("staff-published Nexus listing not kept current, or a Nexus product published", counts)
+	}
+	if n, e := client.SupplierOfferLink.Query().Where(supplierofferlink.ProductIDEQ(nexus.ID)).Count(ctx); e != nil || n != 0 {
+		t.Fatal("unpublished Nexus product was linked automatically", n, e)
+	}
+	registry, err := client.ShopPublicIdentity.Query().All(ctx)
 	if err != nil || len(registry) != 2 {
 		t.Fatal("exact identity registry missing", err)
 	}
@@ -116,31 +136,33 @@ func TestShopAutomaticProcessorAdoptsAndPublishesWithoutDuplicates(t *testing.T)
 		}
 		binding, e := client.SupplierRoutingBinding.Get(ctx, row.CurrentRelease)
 		if e != nil || binding.Data.Pricing == nil || binding.Data.MarkupBPS != 1500 || len(binding.Data.Candidates) != 1 {
-			t.Fatal("immutable shared source missing", e)
+			t.Fatal("immutable single-provider source missing", e)
 		}
 		public, e := f.shop.Published(ctx, f.payment.base.game.Slug, row.ID)
 		if e != nil || !public.SupplierAvailable || public.Definition.Variants[0].Region != "Global" || public.Definition.Asset != f.product.Definition.Asset {
 			t.Fatal("automatic listing availability/artwork", e)
 		}
-		want := "230"
+		want := "230" // FazerCards cost 2 plus 15%.
 		if row.ID == f.product.ID {
 			want = "1234" // Existing manual retail override is never discarded.
+		} else if binding.Data.Candidates[0].Mapping.Binding.Connection != suppliers.FazerProduction || !strings.Contains(public.Definition.Description, "Not available for accounts in BR, ID, MY, PH, RU, SG") {
+			t.Fatal("FazerCards listing lost its provider or restriction note")
 		}
 		if public.Definition.Variants[0].UnitAmountMinor != want {
-			t.Fatal("incorrect markup or lost fixed override")
+			t.Fatal("incorrect markup or lost fixed override", public.Definition.Variants[0].UnitAmountMinor)
 		}
 	}
 	before, err := client.ShopProductRelease.Query().Count(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	counts = f.run(t)
+	fazerAgain, nexusAgain := f.run(t), f.runNexus(t)
 	after, err := client.ShopProductRelease.Query().Count(ctx)
-	if err != nil || before != after || counts["unchanged"] != 2 {
-		t.Fatal("replay manufactured duplicate listings/releases", counts, err)
+	if err != nil || before != after || fazerAgain["unchanged"] != 1 || nexusAgain["unchanged"] != 1 {
+		t.Fatal("replay manufactured duplicate listings/releases", fazerAgain, nexusAgain, err)
 	}
 	preserved, err := client.ShopProductRelease.Get(ctx, oldRelease.ID)
-	if err != nil || sameJSON(t, preserved.Data) != sameJSON(t, oldRelease.Data) || f.reader.calls.Load() != 0 {
+	if err != nil || sameJSON(t, preserved.Data) != sameJSON(t, oldRelease.Data) || f.reader.calls.Load() != 0 || f.fazer.calls.Load() != 0 {
 		t.Fatal("old evidence mutated or provider purchase occurred", err)
 	}
 }
@@ -158,7 +180,7 @@ func TestShopAutomaticProcessorPreservesPrivateDraftOverrideAndStaffPause(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	if counts := f.run(t); counts["updated"] != 1 {
+	if counts := f.runNexus(t); counts["updated"] != 1 {
 		t.Fatal("existing listing not adopted", counts)
 	}
 	current, err := client.ShopProduct.Get(ctx, row.ID)
@@ -172,7 +194,7 @@ func TestShopAutomaticProcessorPreservesPrivateDraftOverrideAndStaffPause(t *tes
 	if _, err = client.ShopProduct.UpdateOne(current).SetState("paused").AddVersion(1).Save(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if counts := f.run(t); counts["deferred"] != 1 {
+	if counts := f.runNexus(t); counts["deferred"] != 1 {
 		t.Fatal("staff pause lost", counts)
 	}
 	paused, err := client.ShopProduct.Get(ctx, row.ID)
@@ -185,7 +207,7 @@ func TestShopAutomaticProcessorPreservesActiveQuotes(t *testing.T) {
 	f := automaticProcess(t)
 	f.quote(t)
 	reads := f.reader.reads.Load()
-	counts := f.run(t)
+	counts := f.runNexus(t)
 	if counts["deferred"] != 1 || counts["updated"] != 0 {
 		t.Fatal("active checkout quote superseded", counts)
 	}
@@ -198,7 +220,7 @@ func TestShopAutomaticProcessorPreservesActiveQuotes(t *testing.T) {
 func TestShopAutomaticProcessorPreservesPrivateRoutingDraft(t *testing.T) {
 	f := automaticProcess(t)
 	ctx, client := t.Context(), f.payment.base.auth.client
-	f.run(t)
+	f.runNexus(t)
 	private, err := client.SupplierRoutingBinding.Get(ctx, f.product.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -214,7 +236,7 @@ func TestShopAutomaticProcessorPreservesPrivateRoutingDraft(t *testing.T) {
 	changed := cloneAutomaticProduct(t, f.provider.quote.Product)
 	changed.Offers[0].Fields[0].ID, changed.Offers[0].Fields[0].Label = "user_id", "User ID"
 	f.importProducts(t, changed)
-	if counts := f.run(t); counts["updated"] != 1 {
+	if counts := f.runNexus(t); counts["updated"] != 1 {
 		t.Fatal("known public input was not refreshed", counts)
 	}
 	stillPrivate, err := client.SupplierRoutingBinding.Get(ctx, f.product.ID)
@@ -239,7 +261,7 @@ func TestShopAutomaticProcessorRechecksAuthorAfterQuote(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	counts := f.run(t)
+	counts := f.runNexus(t)
 	if counts["deferred"] != 1 || counts["updated"] != 0 {
 		t.Fatal("revoked rule author published", counts)
 	}
@@ -252,7 +274,7 @@ func TestShopAutomaticProcessorRechecksAuthorAfterQuote(t *testing.T) {
 func TestShopAutomaticProcessorSafeFieldChangeCreatesImmutableMapping(t *testing.T) {
 	f := automaticProcess(t)
 	ctx, client := t.Context(), f.payment.base.auth.client
-	f.run(t)
+	f.runNexus(t)
 	previous, err := client.ShopProduct.Get(ctx, f.product.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -264,7 +286,7 @@ func TestShopAutomaticProcessorSafeFieldChangeCreatesImmutableMapping(t *testing
 	changed := cloneAutomaticProduct(t, f.provider.quote.Product)
 	changed.Offers[0].Fields[0].ID, changed.Offers[0].Fields[0].Label = "user_id", "User ID"
 	f.importProducts(t, changed)
-	counts := f.run(t)
+	counts := f.runNexus(t)
 	if counts["updated"] != 1 {
 		t.Fatal("known alias not captured automatically", counts)
 	}
@@ -283,7 +305,7 @@ func TestShopAutomaticProcessorSafeFieldChangeCreatesImmutableMapping(t *testing
 	unsafe := cloneAutomaticProduct(t, changed)
 	unsafe.Offers[0].Fields[0].Secret, unsafe.Offers[0].Fields[0].Label = true, "Password"
 	f.importProducts(t, unsafe)
-	counts = f.run(t)
+	counts = f.runNexus(t)
 	if counts["exceptions"] != 1 || counts["updated"] != 0 {
 		t.Fatal("unknown credential field published", counts)
 	}
@@ -304,9 +326,11 @@ func TestShopAutomaticProcessorStaleOptionalCatalogDoesNotBlockHealthySource(t *
 	if _, err = base.auth.client.SupplierConnection.Create().SetID(string(suppliers.FazerProduction)).SetMerchantID(reader.merchant).SetCurrentImport(run.ID).Save(ctx); err != nil {
 		t.Fatal(err)
 	}
-	counts := f.run(t)
-	if counts["updated"] != 1 || counts["exceptions"] != 0 {
-		t.Fatal("optional stale catalog blocked healthy source", counts)
+	if counts := f.run(t); counts["published"] != 0 || counts["exceptions"] != 0 {
+		t.Fatal("stale FazerCards catalog published or failed", counts)
+	}
+	if counts := f.runNexus(t); counts["updated"] != 1 || counts["exceptions"] != 0 {
+		t.Fatal("stale FazerCards catalog blocked the separate Nexus job", counts)
 	}
 	if reader.calls.Load() != 0 || f.reader.calls.Load() != 0 {
 		t.Fatal("catalog maintenance purchased")

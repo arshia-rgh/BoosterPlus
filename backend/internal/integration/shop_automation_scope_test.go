@@ -64,12 +64,14 @@ func TestShopAutomaticProcessorScopesLargeNexusImportBeforeLimit(t *testing.T) {
 	if _, err := client.SupplierConnection.UpdateOneID(string(suppliers.NexusProduction)).SetCurrentImport(run.ID).AddVersion(1).Save(ctx); err != nil {
 		t.Fatal(err)
 	}
-	counts := f.run(t)
-	if counts["updated"] != 1 || counts["published"] != 1 || counts["exceptions"] != 0 {
-		t.Fatal("unrelated catalog prevented exact MLBB publication", counts)
+	// The separate Nexus job keeps the staff listing current; the second
+	// Nexus product is never published automatically.
+	counts := f.runNexus(t)
+	if counts["updated"] != 1 || counts["published"] != 0 || counts["exceptions"] != 0 {
+		t.Fatal("unrelated catalog prevented exact MLBB maintenance", counts)
 	}
-	registry, err := client.ShopAutomationProduct.Query().All(ctx)
-	if err != nil || len(registry) != 2 {
+	registry, err := client.ShopPublicIdentity.Query().All(ctx)
+	if err != nil || len(registry) != 1 {
 		t.Fatal("wrong scoped identities published", err)
 	}
 	for _, item := range registry {
@@ -108,10 +110,11 @@ func TestShopAutomaticProcessorScopesLargeFazerNativeCategoryBeforeLimit(t *test
 		t.Fatal(err)
 	}
 	counts := f.run(t)
-	if counts["updated"] != 1 || counts["published"] != 0 || counts["exceptions"] != 1 {
-		t.Fatal("native category scoping blocked Nexus or hid unknown MLBB review", counts)
+	if counts["published"] != 0 || counts["exceptions"] != 1 {
+		t.Fatal("native category scoping hid unknown MLBB review", counts)
 	}
-	if count, err := client.ShopAutomationProduct.Query().Count(ctx); err != nil || count != 1 {
+	// Only the staff Nexus listing's own claim exists.
+	if count, err := client.ShopPublicIdentity.Query().Count(ctx); err != nil || count != 1 {
 		t.Fatal("unknown native offer was published", err)
 	}
 	if count, err := client.SupplierPurchase.Query().Count(ctx); err != nil || count != 0 || f.reader.calls.Load() != 0 || reader.calls.Load() != 0 {

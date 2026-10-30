@@ -207,11 +207,17 @@ type ShopDelivery func(*sql.Selector)
 // ShopProduct is the predicate function for shopproduct builders.
 type ShopProduct func(*sql.Selector)
 
+// ShopProductAlias is the predicate function for shopproductalias builders.
+type ShopProductAlias func(*sql.Selector)
+
 // ShopProductEvent is the predicate function for shopproductevent builders.
 type ShopProductEvent func(*sql.Selector)
 
 // ShopProductRelease is the predicate function for shopproductrelease builders.
 type ShopProductRelease func(*sql.Selector)
+
+// ShopPublicIdentity is the predicate function for shoppublicidentity builders.
+type ShopPublicIdentity func(*sql.Selector)
 
 // ShopRecipient is the predicate function for shoprecipient builders.
 type ShopRecipient func(*sql.Selector)

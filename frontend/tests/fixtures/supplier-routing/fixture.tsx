@@ -46,7 +46,9 @@ second.offer = {
 };
 second.reference.reviewed_fields = second.offer.fields;
 second.issues = ["conditions_not_reviewed", "input_semantics_need_review"];
-catalog.sources.push(second);
+// One product has one supplier offer; "mixed" shows a draft made before that
+// rule, which links a second provider.
+if (stage === "mixed") catalog.sources.push(second);
 if (stage === "long") {
   for (const source of catalog.sources) {
     source.name = "SyntheticOfferForResponsiveReviewWithoutSpaces".repeat(3);
@@ -58,10 +60,10 @@ if (stage === "long") {
       );
   }
 }
-if (stage === "stale" && catalog.sources[1]) catalog.sources[1].changed = true;
-if (stage === "blocked" && catalog.sources[1]) {
-  catalog.sources[1].blocked = true;
-  catalog.sources[1].issues.push("unsupported_source_requirements");
+if (stage === "stale" && catalog.sources[0]) catalog.sources[0].changed = true;
+if (stage === "blocked" && catalog.sources[0]) {
+  catalog.sources[0].blocked = true;
+  catalog.sources[0].issues.push("unsupported_source_requirements");
 }
 const publicProduct = supplierProduct("id");
 let draft: Draft = {

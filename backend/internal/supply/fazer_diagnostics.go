@@ -42,8 +42,8 @@ func boundedFazerReceipt(raw []byte) json.RawMessage {
 	return value
 }
 
-// One encrypted scope retains the initial response, each bounded recovery
-// receipt and the latest GET. Receipt retention never grants delivery/spending.
+// One encrypted scope retains the creation response (plus any historical
+// recovery receipts) and the latest GET. Receipts never grant delivery/spending.
 func (s *Purchaser) fazerDiagnostic(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, entry *ent.SupplierAttempt, observation any) (string, error) {
 	raw, err := json.Marshal(observation)
 	if err != nil {
@@ -53,8 +53,13 @@ func (s *Purchaser) fazerDiagnostic(ctx context.Context, tx *ent.Tx, row *ent.Su
 	return s.updateFazerDiagnostic(ctx, tx, row, entry, func(value *fazerDiagnosticEnvelope) error { value.Observation = raw; return nil })
 }
 
+// fazerDiagnosticClaims bounds retained creation receipts. New obligations
+// record only claim 0; historical envelopes may hold up to three retired
+// same-key recovery receipts and remain readable.
+const fazerDiagnosticClaims = 3
+
 func (s *Purchaser) fazerDispatchDiagnostic(ctx context.Context, tx *ent.Tx, row *ent.SupplierPurchase, entry *ent.SupplierAttempt, claim int, raw []byte) (string, error) {
-	if claim < 0 || claim > fazerRecoveryLimit {
+	if claim < 0 || claim > fazerDiagnosticClaims {
 		return "", ErrInvalid
 	}
 	return s.updateFazerDiagnostic(ctx, tx, row, entry, func(value *fazerDiagnosticEnvelope) error {
@@ -63,7 +68,7 @@ func (s *Purchaser) fazerDispatchDiagnostic(ctx context.Context, tx *ent.Tx, row
 				return nil
 			}
 		}
-		if len(value.Dispatches) >= fazerRecoveryLimit+1 {
+		if len(value.Dispatches) >= fazerDiagnosticClaims+1 {
 			return ErrConflict
 		}
 		receipt := boundedFazerReceipt(raw)
@@ -115,7 +120,7 @@ func (s *Purchaser) updateFazerDiagnostic(ctx context.Context, tx *ent.Tx, row *
 	default:
 		return "", ErrUnavailable
 	}
-	if len(value.Dispatches) > fazerRecoveryLimit+1 {
+	if len(value.Dispatches) > fazerDiagnosticClaims+1 {
 		return "", ErrUnavailable
 	}
 	if err = change(&value); err != nil {

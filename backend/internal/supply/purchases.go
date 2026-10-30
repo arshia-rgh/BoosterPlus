@@ -45,7 +45,6 @@ type PurchaseProvider interface {
 type NativeFazerProvider interface {
 	QuoteProvider
 	CreateAuthorized(context.Context, fazercards.PreparedCreate, func(context.Context) error) (fazercards.CreateOutcome, error)
-	Recover(context.Context, fazercards.PreparedCreate, time.Time, func(context.Context) error) (fazercards.CreateOutcome, error)
 	Order(context.Context, string) (fazercards.OrderEvidence, error)
 }
 

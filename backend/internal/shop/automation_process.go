@@ -32,11 +32,27 @@ type automationGroup struct {
 	digest  string
 	mapping suppliers.AutomaticMapping
 	sources []automationSource
+	// managed marks a Nexus offer that staff published manually at the default
+	// markup. Automation keeps that listing current but never creates, merges
+	// or publishes Nexus products (owner, 30 October 2026).
+	managed bool
 }
 
-// RunShopAutomation performs catalog reads and publication only. It never
-// creates orders, chooses a paid route, retries purchases or changes contracts.
-func (s *Store) RunShopAutomation(ctx context.Context, ruleID string, version int, lease, after string) (next string, counts map[string]int, err error) {
+// RunShopAutomation automatically publishes and updates FazerCards products
+// only (owner, 30 October 2026). It performs catalog reads and publication
+// only: it never creates orders, chooses a paid route, retries purchases or
+// changes contracts.
+func (s *Store) RunShopAutomation(ctx context.Context, ruleID string, version int, lease, after string) (string, map[string]int, error) {
+	return s.runCatalogPass(ctx, ruleID, version, lease, after, false)
+}
+
+// RunNexusMaintenance keeps staff-published Nexus listings current (price
+// inputs and safe field changes). It never creates or publishes a listing.
+func (s *Store) RunNexusMaintenance(ctx context.Context, ruleID string, version int, lease, after string) (string, map[string]int, error) {
+	return s.runCatalogPass(ctx, ruleID, version, lease, after, true)
+}
+
+func (s *Store) runCatalogPass(ctx context.Context, ruleID string, version int, lease, after string, nexus bool) (next string, counts map[string]int, err error) {
 	counts = map[string]int{}
 	if s.supplier == nil || !validID(ruleID) || !validVersion(version) || !validID(lease) || len(after) > 64 {
 		return "", counts, ErrInvalid
@@ -48,7 +64,7 @@ func (s *Store) RunShopAutomation(ctx context.Context, ruleID string, version in
 			return e
 		}
 		var exceptions int
-		groups, exceptions, e = s.automationGroups(ctx, tx, rule)
+		groups, exceptions, e = s.automationGroups(ctx, tx, rule, nexus)
 		if after == "" {
 			counts["exceptions"] += exceptions
 		}
@@ -120,10 +136,19 @@ func (s *Store) automationProcessFence(ctx context.Context, tx *ent.Tx, id strin
 	return rule, game, nil
 }
 
-func (s *Store) automationGroups(ctx context.Context, tx *ent.Tx, rule *ent.ShopAutomationRule) ([]automationGroup, int, error) {
+func (s *Store) automationGroups(ctx context.Context, tx *ent.Tx, rule *ent.ShopAutomationRule, nexus bool) ([]automationGroup, int, error) {
 	byID := map[string]*automationGroup{}
 	exceptions := 0
-	for _, connectionID := range []suppliers.Connection{suppliers.NexusProduction, suppliers.FazerProduction} {
+	connectionID, managed := suppliers.FazerProduction, map[suppliers.SourceRef]bool{}
+	if nexus {
+		connectionID = suppliers.NexusProduction
+		var err error
+		if managed, err = manualNexusOffers(ctx, tx, rule); err != nil || len(managed) == 0 {
+			return nil, 0, err
+		}
+	}
+	// One provider per pass; `continue` skips an unavailable or stale import.
+	for range 1 {
 		conn, err := tx.SupplierConnection.Get(ctx, string(connectionID))
 		if ent.IsNotFound(err) || err == nil && (conn.CurrentImport == "" || !s.supplier.MerchantConfigured(connectionID, conn.MerchantID)) {
 			continue
@@ -164,17 +189,22 @@ func (s *Store) automationGroups(ctx context.Context, tx *ent.Tx, rule *ent.Shop
 				continue
 			}
 			for _, offer := range item.Data.Offers {
+				if connectionID == suppliers.NexusProduction && !managed[suppliers.SourceRef{Connection: connectionID, MerchantID: conn.MerchantID, ProductID: item.ProductID, OfferID: offer.ID}] {
+					continue
+				}
 				mapped, e := suppliers.AutomaticMLBBMapping(connectionID, rule.ID, *item.Data, offer.ID)
-				if e != nil || automationTemplateFamily(mapped.Family) == "" {
+				if e != nil {
 					exceptions++
 					continue
 				}
-				digest, e := suppliers.IdentityDigest(mapped.Identity)
+				// One public product per provider, game/edition, guaranteed benefit,
+				// region and delivery method. Restrictions stay on each source.
+				digest, e := suppliers.ProviderIdentityKey(mapped.Identity, []suppliers.SourceRef{{Connection: connectionID}})
 				if e != nil {
 					return nil, 0, e
 				}
 				if byID[digest] == nil {
-					byID[digest] = &automationGroup{digest: digest, mapping: mapped}
+					byID[digest] = &automationGroup{digest: digest}
 				}
 				byID[digest].sources = append(byID[digest].sources, automationSource{connection: conn, item: item, mapping: mapped, offerID: offer.ID})
 			}
@@ -182,14 +212,47 @@ func (s *Store) automationGroups(ctx context.Context, tx *ent.Tx, rule *ent.Shop
 	}
 	groups := make([]automationGroup, 0, len(byID))
 	for _, value := range byID {
-		if len(value.sources) > 16 {
+		value.managed = value.sources[0].connection.ID == string(suppliers.NexusProduction)
+		// Two offers of one supplier account are two different products even
+		// when the recipe maps them alike; the equivalence is ambiguous and
+		// stays a staff exception (nothing is merged, created or updated).
+		if len(value.sources) != 1 || automationSameSupplier(value.sources) {
 			exceptions++
 			continue
 		}
-		groups = append(groups, *value)
+		groups = append(groups, automationPublicGroup(*value))
 	}
 	slices.SortFunc(groups, func(a, b automationGroup) int { return strings.Compare(a.digest, b.digest) })
 	return groups, exceptions, nil
+}
+
+// automationPublicGroup orders sources deterministically and derives the
+// public identity: the shared benefit with only the restrictions every source
+// has. Each source keeps its own exact mapping identity for routing eligibility.
+func automationPublicGroup(group automationGroup) automationGroup {
+	slices.SortFunc(group.sources, func(a, b automationSource) int {
+		return strings.Compare(a.connection.ID+"\x00"+a.item.ProductID+"\x00"+a.offerID, b.connection.ID+"\x00"+b.item.ProductID+"\x00"+b.offerID)
+	})
+	identities := make([]suppliers.ProductIdentity, 0, len(group.sources))
+	for _, source := range group.sources {
+		identities = append(identities, source.mapping.Identity)
+	}
+	group.mapping = group.sources[0].mapping
+	group.mapping.Identity.Region = suppliers.NormalizeRegion(group.mapping.Identity.Region)
+	group.mapping.Identity.Conditions = suppliers.CommonConditions(identities)
+	return group
+}
+
+func automationSameSupplier(sources []automationSource) bool {
+	seen := map[[2]string]bool{}
+	for _, source := range sources {
+		key := [2]string{source.connection.ID, source.connection.MerchantID}
+		if seen[key] {
+			return true
+		}
+		seen[key] = true
+	}
+	return false
 }
 
 func automationMLBBItem(value suppliers.Product) bool {
@@ -202,6 +265,11 @@ func (s *Store) automationProcessGroup(ctx context.Context, ruleID string, versi
 		return "", err
 	}
 	if seen.unchanged {
+		if seen.registry == nil {
+			// Existing single listings acquire their identity claim without a
+			// new release, so later duplicates are refused at publication.
+			return "unchanged", s.automationClaim(ctx, ruleID, version, lease, group, seen)
+		}
 		return "unchanged", nil
 	}
 	quantity, err := RoutingQuantity(seen.prepared.definition)
@@ -222,4 +290,21 @@ func (s *Store) automationProcessGroup(ctx context.Context, ruleID string, versi
 		return "", err
 	}
 	return s.automationApply(ctx, ruleID, version, lease, group, seen, observations, retail)
+}
+
+func (s *Store) automationClaim(ctx context.Context, ruleID string, version int, lease string, group automationGroup, seen automationRead) error {
+	return s.auth.SystemTransaction(ctx, func(tx *ent.Tx) error {
+		rule, _, e := s.automationProcessFence(ctx, tx, ruleID, version, lease)
+		if e != nil {
+			return e
+		}
+		row, retired, registry, e := automationExisting(ctx, tx, rule, group)
+		if e != nil {
+			return e
+		}
+		if row == nil || len(retired) != 0 || registry != nil || row.ID != seen.row.ID || row.Version != seen.row.Version || row.State != "published" || row.CurrentRelease != seen.row.CurrentRelease {
+			return errSkipped
+		}
+		return claimPublicIdentity(ctx, tx, group.digest, rule.ID, row.ID, s.now())
+	})
 }

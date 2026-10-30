@@ -517,12 +517,12 @@ func TestNexusCheckoutPausedWakePartialAndActionGuards(t *testing.T) {
 		t.Fatal(err)
 	}
 	row, err := base.auth.client.Order.Get(ctx, d.OrderID)
-	if err != nil || row.State != order.StateOnHold {
-		t.Fatal("partial incorrectly complete", err)
+	if err != nil || row.State != order.StateInProgress {
+		t.Fatal("partial delivery did not stay processing", err)
 	}
 	view, err := f.shop.Delivery(ctx, base.buyer, d.OrderID, false)
-	if err != nil || view.State != "pending" || view.Supplier == nil || view.Supplier.State != "pending" || !view.Supplier.Delayed || !view.Supplier.NeedsReview || view.Supplier.Delivered != "0.5" || view.Supplier.Resolution != "" || view.Supplier.FailureMessage != "" {
-		t.Fatal("partial guidance", err)
+	if err != nil || view.State != "pending" || view.Supplier == nil || view.Supplier.State != "pending" || !view.Supplier.Delayed || view.Supplier.NeedsReview || view.Supplier.Delivered != "" || view.Supplier.Resolution != "" || view.Supplier.FailureMessage != "" {
+		t.Fatal("partial supplier evidence reached the customer", err)
 	}
 	staff, staffErr := f.shop.Delivery(ctx, base.admin, d.OrderID, true)
 	if staffErr != nil || staff.State != "partial" || staff.Supplier == nil || staff.Supplier.State != "partial" || staff.Supplier.Delivered != "0.5" {

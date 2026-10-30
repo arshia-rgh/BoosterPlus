@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
@@ -67,35 +68,6 @@ func TestSupplierFazerDispatchAndGETCompletionPreservePaidPrice(t *testing.T) {
 	}
 }
 
-func TestSupplierFazerLostPOSTUsesBoundedSameKeyRecovery(t *testing.T) {
-	f, native := nativeFazerSetup(t)
-	native.nativeWire = true
-	purchase := selectedNative(t, f)
-	ctx, client := t.Context(), f.base.auth.client
-	native.loseResponse = true
-	if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
-	}
-	native.loseResponse = false
-	nativeAdvance(f)
-	if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
-	}
-	entry, err := client.SupplierNativeAttempt.Get(ctx, purchase.AttemptID)
-	if err != nil || entry.PublicID == nil || entry.ReplayCount != 1 || entry.ReplayAllowed || native.posts != 2 || native.charges != 1 || native.lists != 0 {
-		t.Fatal("same-key recovery did not preserve one charge", err)
-	}
-	native.status = "completed"
-	nativeAdvance(f)
-	if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
-	}
-	row, err := client.SupplierPurchase.Get(ctx, purchase.ID)
-	if err != nil || row.State != "completed" || native.posts != 2 || native.details != 1 || native.charges != 1 || f.provider.calls.Load() != 0 {
-		t.Fatal("recovered order failed exact GET", err)
-	}
-}
-
 func TestSupplierFazerHTTPFailureAndTerminalFailureNeverSwitchSupplier(t *testing.T) {
 	f, native := nativeFazerSetup(t)
 	purchase := selectedNative(t, f)
@@ -105,16 +77,25 @@ func TestSupplierFazerHTTPFailureAndTerminalFailureNeverSwitchSupplier(t *testin
 		t.Fatal(err)
 	}
 	row, err := client.SupplierPurchase.Get(ctx, purchase.ID)
-	if err != nil || row.State != "unresolved" || row.ProviderID != nil {
-		t.Fatal("HTTP status became safe retry", err)
+	if err != nil || row.State != "held" || row.Issue != "create_uncertain_review" || row.ProviderID != nil || row.CreateClaimedAt == nil {
+		t.Fatal("HTTP status was not held as an uncertain single submission", err)
 	}
 	nativeAdvance(f)
 	if err = f.worker.Reconcile(ctx, purchase.ID); !errors.Is(err, supply.ErrConflict) {
 		t.Fatal("HTTP rejection lost review hold", err)
 	}
+	for range 3 {
+		nativeAdvance(f)
+		if err = f.worker.Dispatch(ctx, purchase.ID); !errors.Is(err, supply.ErrConflict) {
+			t.Fatal("uncertain submission was not fenced on redelivery", err)
+		}
+		if err = f.worker.Maintain(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
 	row, err = client.SupplierPurchase.Get(ctx, purchase.ID)
-	if err != nil || row.Issue != "recovery_review" || native.posts != 1 || native.lists != 0 || native.details != 0 || f.provider.calls.Load() != 0 {
-		t.Fatal("HTTP rejection purchased or fabricated identity", err)
+	if err != nil || row.Issue != "create_uncertain_review" || native.posts != 1 || native.lists != 0 || native.details != 0 || f.provider.calls.Load() != 0 {
+		t.Fatal("HTTP rejection purchased again or fabricated identity", err)
 	}
 	entry, err := client.SupplierAttempt.Get(ctx, purchase.AttemptID)
 	if err != nil || entry.Disposition != "unknown" || entry.ErrorSecretID == "" {
@@ -122,8 +103,12 @@ func TestSupplierFazerHTTPFailureAndTerminalFailureNeverSwitchSupplier(t *testin
 	}
 
 	staff, err := f.worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, 0)
-	if err != nil || staff.CanRetry {
-		t.Fatal("uncertified native retry enabled", err)
+	if err != nil || staff.Attention.Classification != "outcome_uncertain" || staff.Attention.OutcomeKnown || !staff.Attention.DuplicateRisk || staff.Resolution.CanClaimManual || !staff.Resolution.UncertainOutcome {
+		t.Fatal("uncertain native outcome was not a duplicate-risk staff exception", err, staff.Attention)
+	}
+	customer, err := f.base.auth.client.Order.Get(ctx, purchase.OrderID)
+	if err != nil || customer.State == order.StateOnHold || customer.State == order.StateCompleted || customer.State == order.StateCancelled {
+		t.Fatal("supplier uncertainty changed the customer order outcome", err)
 	}
 	events, err := client.OrderEvent.Query().All(ctx)
 	if err != nil {

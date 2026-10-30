@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierattempt"
@@ -21,88 +19,94 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
-func TestSupplierFazerPreflightRetryKeepsSelectedSupplierAndPayment(t *testing.T) {
+func TestSupplierFazerPreflightFailureHoldsWithoutAnySubmission(t *testing.T) {
 	for _, failure := range []string{"quote unavailable", "price above ceiling"} {
 		t.Run(failure, func(t *testing.T) {
 			f, native := nativeFazerSetup(t)
 			purchase := selectedNative(t, f)
 			ctx, client := t.Context(), f.base.auth.client
+			issue := "product_review"
 			if failure == "quote unavailable" {
 				f.fazer.quoteErr = suppliers.ErrUnavailable
 			} else {
 				f.fazer.quote.TotalCost = "20"
+				issue = "price_review"
 			}
 			if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {
 				t.Fatal(err)
 			}
 			row, err := client.SupplierPurchase.Get(ctx, purchase.ID)
-			if err != nil || row.PostClaimed || row.State != "retryable" || native.posts != 0 || f.provider.calls.Load() != 0 {
+			if err != nil || row.PostClaimed || row.CreateClaimedAt != nil || row.State != "held" || row.Issue != issue || native.posts != 0 || f.provider.calls.Load() != 0 {
 				t.Fatal("preflight failure submitted or switched provider", err)
 			}
 			entry, err := client.SupplierAttempt.Get(ctx, purchase.AttemptID)
-			if err != nil || entry.State != "preflight_failed" || entry.Disposition != "retry" {
+			if err != nil || entry.State != "preflight_failed" || entry.Disposition != "staff_review" {
 				t.Fatal("preflight proof missing", err)
 			}
 			view, err := f.worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, 0)
-			if err != nil || !view.CanRetry {
-				t.Fatal("safe preflight retry unavailable", err)
+			if err != nil || !view.Attention.Needed || view.Attention.Classification != issue || view.Attention.CreateClaimed || view.Attention.DuplicateRisk || !view.Resolution.CanClaimManual || !view.Resolution.CanFail || view.Resolution.UncertainOutcome {
+				t.Fatal("held preflight is not a safe staff exception", err, view.Attention)
 			}
-			input := supply.RetryInput{Version: view.Version, RequestID: uuid.NewString()}
-			for range 2 {
-				if err = f.worker.Retry(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, input); err != nil {
-					t.Fatal("deliberate retry or request replay failed", err)
+			// Later reads succeed, queue redelivery and maintenance run: the held
+			// obligation is never submitted without a staff decision.
+			f.fazer.quoteErr, f.fazer.quote.TotalCost = nil, "1"
+			for range 3 {
+				nativeAdvance(f)
+				if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
+					t.Fatal(err)
+				}
+				if err = f.worker.Maintain(ctx); err != nil {
+					t.Fatal(err)
 				}
 			}
-			row, err = client.SupplierPurchase.Get(ctx, purchase.ID)
-			if err != nil || row.AttemptID != input.RequestID || row.ConnectionID != purchase.ConnectionID || row.MerchantID != purchase.MerchantID || row.PostClaimed || row.AmountMinor != purchase.AmountMinor || row.MaximumCost != purchase.MaximumCost {
-				t.Fatal("retry changed selected source or accepted amounts", err)
+			if native.posts != 0 || f.provider.calls.Load() != 0 {
+				t.Fatal("held preflight was resubmitted")
 			}
-			if count, countErr := client.SupplierAttempt.Query().Where(supplierattempt.PurchaseIDEQ(purchase.ID)).Count(ctx); countErr != nil || count != 2 {
-				t.Fatal("retry request duplicated attempt", count, countErr)
-			}
-			f.fazer.quoteErr, f.fazer.quote.TotalCost = nil, "1"
-			if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
-				t.Fatal(err)
-			}
-			if native.posts != 1 || native.key != input.RequestID || f.provider.calls.Load() != 0 {
-				t.Fatal("retry used wrong attempt or supplier")
+			if count, countErr := client.SupplierAttempt.Query().Where(supplierattempt.PurchaseIDEQ(purchase.ID)).Count(ctx); countErr != nil || count != 1 {
+				t.Fatal("hold created another attempt", count, countErr)
 			}
 			if count, countErr := client.PaymentAllocation.Query().Count(ctx); countErr != nil || count != 1 {
-				t.Fatal("retry required new payment", count, countErr)
-			}
-			if count, countErr := client.SupplierPurchase.Query().Count(ctx); countErr != nil || count != 1 {
-				t.Fatal("retry replaced selected obligation", count, countErr)
+				t.Fatal("hold required new payment", count, countErr)
 			}
 		})
 	}
 }
 
-func TestSupplierFazerClaimedAttemptNeverGainsRetryFromDisposition(t *testing.T) {
+func TestSupplierFazerClaimedAttemptNeverResubmits(t *testing.T) {
 	f, native := nativeFazerSetup(t)
 	purchase := selectedNative(t, f)
 	ctx, client := t.Context(), f.base.auth.client
 	if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {
 		t.Fatal(err)
 	}
-	// Even inconsistent persisted classifications must not weaken the native
-	// submission fence. Only a proven unclaimed preflight can be retried.
+	claimed, err := client.SupplierPurchase.Get(ctx, purchase.ID)
+	if err != nil || claimed.CreateClaimedAt == nil || !claimed.PostClaimed {
+		t.Fatal("single create was not permanently claimed", err)
+	}
+	// Even inconsistent persisted classifications, or a row reset exactly the
+	// way the retired staff retry reset it, never permit a second create.
 	for _, state := range []string{"preflight_failed", "rejected", "failed"} {
-		if _, err := client.SupplierAttempt.UpdateOneID(purchase.AttemptID).SetState(state).SetDisposition("retry").Save(ctx); err != nil {
+		if _, err = client.SupplierAttempt.UpdateOneID(purchase.AttemptID).SetState(state).SetDisposition("retry").Save(ctx); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := client.SupplierPurchase.UpdateOneID(purchase.ID).SetState("retryable").SetIssue("").Save(ctx); err != nil {
+		if _, err = client.SupplierPurchase.UpdateOneID(purchase.ID).SetState("checking").SetIssue("").SetPostClaimed(false).ClearLeaseUntil().SetLeaseOwner("").Save(ctx); err != nil {
 			t.Fatal(err)
 		}
-		view, err := f.worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, 0)
-		if err != nil || view.CanRetry {
-			t.Fatal("claimed native attempt advertised retry", state, err)
+		nativeAdvance(f)
+		if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
+			t.Fatal(err)
 		}
-		if err = f.worker.Retry(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, supply.RetryInput{Version: view.Version, RequestID: uuid.NewString()}); !errors.Is(err, supply.ErrConflict) {
-			t.Fatal("claimed native attempt accepted retry", state, err)
+		row, readErr := client.SupplierPurchase.Get(ctx, purchase.ID)
+		if readErr != nil || row.State != "held" || row.Issue != "submission_already_claimed" || row.CreateClaimedAt == nil || !row.CreateClaimedAt.Equal(*claimed.CreateClaimedAt) {
+			t.Fatal("reset obligation was not fenced", state, readErr)
+		}
+		view, viewErr := f.worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, 0)
+		if viewErr != nil || !view.Attention.CreateClaimed || !view.Attention.DuplicateRisk || view.Resolution.CanClaimManual {
+			t.Fatal("fenced obligation offered a safe takeover", state, viewErr)
 		}
 	}
 	if count, err := client.SupplierAttempt.Query().Count(ctx); err != nil || count != 1 || native.posts != 1 || f.provider.calls.Load() != 0 {
-		t.Fatal("blocked retry created an attempt or fallback", count, err)
+		t.Fatal("fenced obligation created an attempt or fallback", count, err)
 	}
 }
 
@@ -178,8 +182,8 @@ func TestSupplierFazerRecipientMismatchCannotCompleteOrRetry(t *testing.T) {
 				t.Fatal("uncorrelated recipient became delivery", err)
 			}
 			view, err := f.worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, 0)
-			if err != nil || view.CanRetry {
-				t.Fatal("recipient mismatch became retryable", err)
+			if err != nil || view.Attention.Classification != "evidence_conflict" || !view.Attention.DuplicateRisk || view.Resolution.CanClaimManual {
+				t.Fatal("recipient mismatch was not a duplicate-risk staff exception", err)
 			}
 			native.orderOverride = nil
 			reads := native.details
@@ -213,11 +217,27 @@ func TestSupplierFazerDiagnosticEnvelopeKeepsPOSTAndLatestGET(t *testing.T) {
 				t.Fatal("POST diagnostic missing", err)
 			}
 			if status != 0 {
+				// The uncertain POST is never replayed; staff see the receipt.
 				native.HTTPError = 0
 				nativeAdvance(f)
-				if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
-					t.Fatal(err)
+				if err = f.worker.Dispatch(ctx, purchase.ID); !errors.Is(err, supply.ErrConflict) {
+					t.Fatal("uncertain native create was not held for staff", err)
 				}
+				row, readErr := client.SupplierPurchase.Get(ctx, purchase.ID)
+				entry, entryErr := client.SupplierAttempt.Get(ctx, purchase.AttemptID)
+				if readErr != nil || entryErr != nil || row.State != "held" || row.Issue != "create_uncertain_review" || native.posts != 1 || native.details != 0 || entry.ErrorSecretID != initial.ErrorSecretID {
+					t.Fatal("uncertain native create was resubmitted or lost", readErr, entryErr)
+				}
+				secret, secretErr := client.SecretBundle.Get(ctx, entry.ErrorSecretID)
+				if secretErr != nil {
+					t.Fatal(secretErr)
+				}
+				raw, openErr := f.keys.Open(secret.ID, vault.Scope{Purpose: "supplier_error", ResourceID: entry.ID, OwnerID: purchase.UserID}, vault.Envelope{KeyID: secret.KeyVersion, WrappedKey: secret.WrappedKey, Payload: secret.EncryptedPayload})
+				if openErr != nil || !strings.Contains(string(raw), "private synthetic recipient failure") {
+					t.Fatal("original POST failure diagnostic lost", openErr)
+				}
+				clear(raw)
+				return
 			}
 			for _, observed := range []string{"processing", "completed"} {
 				native.status = observed
@@ -234,11 +254,7 @@ func TestSupplierFazerDiagnosticEnvelopeKeepsPOSTAndLatestGET(t *testing.T) {
 				t.Fatal("diagnostic scope duplicated", count, countErr)
 			}
 			secret, err := client.SecretBundle.Get(ctx, entry.ErrorSecretID)
-			wantVersion := 3
-			if status != 0 {
-				wantVersion = 4
-			}
-			if err != nil || secret.Version != wantVersion || strings.Contains(string(secret.EncryptedPayload), "synthetic-private-player") {
+			if err != nil || secret.Version != 3 || strings.Contains(string(secret.EncryptedPayload), "synthetic-private-player") {
 				t.Fatal("diagnostic ciphertext or revision invalid", err)
 			}
 			raw, err := f.keys.Open(secret.ID, vault.Scope{Purpose: "supplier_error", ResourceID: entry.ID, OwnerID: purchase.UserID}, vault.Envelope{KeyID: secret.KeyVersion, WrappedKey: secret.WrappedKey, Payload: secret.EncryptedPayload})
@@ -259,10 +275,7 @@ func TestSupplierFazerDiagnosticEnvelopeKeepsPOSTAndLatestGET(t *testing.T) {
 			if json.Unmarshal(raw, &envelope) != nil || envelope.Version != 1 || len(envelope.Creation) == 0 || envelope.Observation.Status != "completed" || envelope.Observation.Reference != purchase.AttemptID || envelope.Observation.PublicID != "ord-123" || envelope.Observation.Recipients["player_id"] != "synthetic-private-player" {
 				t.Fatal("POST plus latest exact GET evidence incomplete")
 			}
-			if status != 0 && !strings.Contains(string(envelope.Creation), "private synthetic recipient failure") {
-				t.Fatal("original POST failure diagnostic lost")
-			}
-			if status == 0 && !strings.Contains(string(envelope.Creation), "ord-123") {
+			if !strings.Contains(string(envelope.Creation), "ord-123") {
 				t.Fatal("original accepted POST receipt lost")
 			}
 			if _, err = f.worker.Diagnostics(ctx, f.base.auth.service, f.base.buyer, purchase.OrderID, purchase.AttemptID); !errors.Is(err, identity.ErrForbidden) {
@@ -367,8 +380,8 @@ func TestSupplierFazerGiftCardCompletionRequiresQualifiedCodeEvidence(t *testing
 		t.Fatal("gift-card review marked customer complete", err)
 	}
 	view, err := f.worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, purchase.OrderID, 0)
-	if err != nil || view.CanRetry {
-		t.Fatal("gift-card delivery review enabled retry", err)
+	if err != nil || view.Attention.Classification != "delivery_evidence_review" || view.Resolution.CanClaimManual {
+		t.Fatal("gift-card delivery review offered a takeover", err)
 	}
 	if err = f.worker.Dispatch(ctx, purchase.ID); !errors.Is(err, supply.ErrConflict) {
 		t.Fatal("gift-card review repeated provider work", err)

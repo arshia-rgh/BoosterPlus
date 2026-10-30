@@ -19,8 +19,13 @@ func reviewedRoutingPublication(t *testing.T) checkoutFixture {
 	t.Helper()
 	f := nexusCheckoutFixtureConnection(t, false, nil, nil, suppliers.NexusProduction)
 	input := routingAdoptInput(t, f)
-	input.Sources = append(input.Sources, routingFazerSource(t, f.payment.base))
 	input.Pricing = &shop.RoutingPricing{MarkupBPS: 1500}
+	// One product sells one supplier offer; a second equivalent offer is refused.
+	both := input
+	both.Sources = append(append([]shop.RoutingSourceReview{}, input.Sources...), routingFazerSource(t, f.payment.base))
+	if _, err := f.shop.SaveRoutingDraft(t.Context(), f.payment.base.admin, f.product.ID, both); !oneSupplierOfferRefused(err) {
+		t.Fatal("second supplier offer accepted", err)
+	}
 	_, request := saveRoutingAdoption(t, f, input)
 	adopted, err := f.shop.AdoptRoutingDraft(t.Context(), f.payment.base.admin, f.product.ID, request)
 	if err != nil {
@@ -67,8 +72,8 @@ func TestSupplierRoutingPublicationFreshEligibleEvidenceAndImmutableHistory(t *t
 		t.Fatal("missing immutable shared publication", err)
 	}
 	comparison, err := suppliers.PublicationComparison(*binding.Data)
-	if err != nil || comparison.HighestCost != "2.005" || len(comparison.Eligible) != 1 || len(comparison.Excluded) != 1 || comparison.Excluded[0].State != suppliers.ObservationPaused {
-		t.Fatal("disabled Fazer affected live retail evidence", comparison, err)
+	if err != nil || comparison.HighestCost != "2.005" || len(comparison.Eligible) != 1 || len(comparison.Excluded) != 0 {
+		t.Fatal("publication evidence did not use the single fresh source", comparison, err)
 	}
 	public, err := f.shop.Published(ctx, base.game.Slug, f.product.ID)
 	if err != nil || public.Definition.Variants[0].UnitAmountMinor != "231" || !public.SupplierAvailable {

@@ -127,7 +127,9 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 
 		// Keep supplier evidence intact until the single customer projection below.
 		// Supplier checkout has no manual stock reservation for paidShop to read.
-		out.Supplier.NeedsReview = out.Supplier.NeedsReview || blocked
+		// Customers only see review for their own payment or case holds; every
+		// supplier problem is presented as processing (supplierResolution).
+		out.Supplier.NeedsReview = admin && out.Supplier.NeedsReview || blocked
 		out.Supplier.CodesAvailable = out.Supplier.CodesAvailable && !blocked && delivery.Issue == ""
 		if out.Supplier.CodesAvailable {
 			out.Supplier.CodesAvailable, e = tx.SecretBundle.Query().Where(secretbundle.IDEQ(delivery.DeliverySecretID), secretbundle.OwnerIDEQ(row.UserID), secretbundle.ResourceIDEQ(delivery.ID), secretbundle.PurposeEQ(secretbundle.PurposeSupplierDelivery), secretbundle.StateEQ(secretbundle.StateActive), secretbundle.ExpiresAtGT(s.now())).Exist(ctx)

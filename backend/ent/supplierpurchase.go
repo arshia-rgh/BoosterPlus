@@ -47,6 +47,8 @@ type SupplierPurchase struct {
 	Version int `json:"version,omitempty"`
 	// PostClaimed holds the value of the "post_claimed" field.
 	PostClaimed bool `json:"post_claimed,omitempty"`
+	// CreateClaimedAt holds the value of the "create_claimed_at" field.
+	CreateClaimedAt *time.Time `json:"create_claimed_at,omitempty"`
 	// AttemptID holds the value of the "attempt_id" field.
 	AttemptID string `json:"attempt_id,omitempty"`
 	// ProviderID holds the value of the "provider_id" field.
@@ -91,7 +93,7 @@ func (*SupplierPurchase) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case supplierpurchase.FieldID, supplierpurchase.FieldOrderID, supplierpurchase.FieldContractID, supplierpurchase.FieldUserID, supplierpurchase.FieldConnectionID, supplierpurchase.FieldMerchantID, supplierpurchase.FieldOfferID, supplierpurchase.FieldQuantity, supplierpurchase.FieldMaximumCost, supplierpurchase.FieldAmountMinor, supplierpurchase.FieldInputSecretID, supplierpurchase.FieldState, supplierpurchase.FieldAttemptID, supplierpurchase.FieldProviderID, supplierpurchase.FieldCandidateProviderID, supplierpurchase.FieldLeaseOwner, supplierpurchase.FieldIssue, supplierpurchase.FieldProviderStatus, supplierpurchase.FieldActualCost, supplierpurchase.FieldDelivered, supplierpurchase.FieldDeliverySecretID:
 			values[i] = new(sql.NullString)
-		case supplierpurchase.FieldLeaseUntil, supplierpurchase.FieldNextCheck, supplierpurchase.FieldCreatedAt, supplierpurchase.FieldUpdatedAt:
+		case supplierpurchase.FieldCreateClaimedAt, supplierpurchase.FieldLeaseUntil, supplierpurchase.FieldNextCheck, supplierpurchase.FieldCreatedAt, supplierpurchase.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -199,6 +201,13 @@ func (_m *SupplierPurchase) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field post_claimed", values[i])
 			} else if value.Valid {
 				_m.PostClaimed = value.Bool
+			}
+		case supplierpurchase.FieldCreateClaimedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field create_claimed_at", values[i])
+			} else if value.Valid {
+				_m.CreateClaimedAt = new(time.Time)
+				*_m.CreateClaimedAt = value.Time
 			}
 		case supplierpurchase.FieldAttemptID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -362,6 +371,11 @@ func (_m *SupplierPurchase) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("post_claimed=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PostClaimed))
+	builder.WriteString(", ")
+	if v := _m.CreateClaimedAt; v != nil {
+		builder.WriteString("create_claimed_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("attempt_id=")
 	builder.WriteString(_m.AttemptID)

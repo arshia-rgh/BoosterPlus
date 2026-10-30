@@ -106,17 +106,18 @@ for (const width of [320, 390, 768, 1440])
       ).violations,
     ).toEqual([]);
   });
-test("every source is confirmed before one private save; existing publication is untouched", async ({
+test("the one supplier offer is confirmed before a private save; existing publication is untouched", async ({
   page,
 }, info) => {
   await open(page);
-  await review(page, 0);
   await expect(
-    workspace(page).getByRole("button", { name: "Save private source links" }),
+    workspace(page).getByRole("button", {
+      name: "Save private supplier offer",
+    }),
   ).toBeDisabled();
-  await review(page, 1);
+  await review(page, 0);
   await workspace(page)
-    .getByRole("button", { name: "Save private source links" })
+    .getByRole("button", { name: "Save private supplier offer" })
     .click();
   await expect(
     workspace(page).getByText(
@@ -128,15 +129,10 @@ test("every source is confirmed before one private save; existing publication is
   ).toHaveCount(0);
   await expect(
     workspace(page).getByText("Saved review", { exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
   await expect(
     workspace(page).getByText("Needs review", { exact: true }),
   ).toHaveCount(0);
-  await expect(
-    workspace(page).getByText(
-      "Catalog access only — live purchasing is disabled.",
-    ),
-  ).toBeVisible();
   const writes = await page.evaluate(() =>
     window.routingRequests.filter((request) => request.method === "POST"),
   );
@@ -147,6 +143,46 @@ test("every source is confirmed before one private save; existing publication is
     path: info.outputPath("private-saved.png"),
     fullPage: true,
   });
+});
+test("a draft with a second provider cannot be saved until one offer remains", async ({
+  page,
+}, info) => {
+  await open(page, "mixed");
+  const area = workspace(page);
+  await expect(
+    area.getByText(/^This product links more than one supplier offer\. Keep /),
+  ).toBeVisible();
+  await expect(
+    area.getByRole("button", { name: "Save private supplier offer" }),
+  ).toBeDisabled();
+  await expect(
+    area.getByText("Choose an offer from the private catalog"),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: info.outputPath("mixed-provider.png"),
+    fullPage: true,
+  });
+  await area.getByRole("button", { name: "Remove offer" }).nth(1).click();
+  await expect(area.getByText(/more than one supplier offer/)).toHaveCount(0);
+  await review(page, 0);
+  await expect(
+    area.getByRole("button", { name: "Save private supplier offer" }),
+  ).toBeEnabled();
+  expect(
+    await page.evaluate(
+      () =>
+        window.routingRequests.filter((request) => request.method === "POST")
+          .length,
+    ),
+  ).toBe(0);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include(".routing-workspace")
+        .withTags(["wcag2a", "wcag2aa"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
 });
 for (const width of [390, 1440])
   test(`private price review stays readable at ${String(width)}px`, async ({
@@ -231,9 +267,8 @@ test("stale imported evidence blocks adoption and validation errors preserve the
   ).toBeDisabled();
   await open(page, "save-error");
   await review(page, 0);
-  await review(page, 1);
   await workspace(page)
-    .getByRole("button", { name: "Save private source links" })
+    .getByRole("button", { name: "Save private supplier offer" })
     .click();
   await expect(
     workspace(page).getByText(
@@ -243,7 +278,7 @@ test("stale imported evidence blocks adoption and validation errors preserve the
   ).toBeVisible();
   await expect(workspace(page).locator(".routing-review-error")).toBeFocused();
   await expect(workspace(page).getByText("Reviewed in this tab")).toHaveCount(
-    2,
+    1,
   );
   await page.screenshot({
     path: info.outputPath("private-error.png"),
@@ -255,9 +290,8 @@ test("a conflicting save offers reload without silently resending or discarding 
 }) => {
   await open(page, "conflict");
   await review(page, 0);
-  await review(page, 1);
   await workspace(page)
-    .getByRole("button", { name: "Save private source links" })
+    .getByRole("button", { name: "Save private supplier offer" })
     .click();
   await expect(
     workspace(page).getByText(
@@ -275,6 +309,8 @@ test("a conflicting save offers reload without silently resending or discarding 
     .getByRole("button", { name: "Reload current source review" })
     .click();
   await expect(
-    workspace(page).getByRole("button", { name: "Save private source links" }),
+    workspace(page).getByRole("button", {
+      name: "Save private supplier offer",
+    }),
   ).toBeDisabled();
 });

@@ -56,6 +56,20 @@ func routingFazerSource(t *testing.T, f *orderFixture) shop.RoutingSourceReview 
 	return shop.RoutingSourceReview{Connection: suppliers.FazerProduction, ConnectionVersion: 1, ImportID: runID, ProductID: product.ID, OfferID: id, ReviewedFields: []suppliers.Field{{ID: "player_id", Label: "Player ID", Kind: "text", Required: true, Options: []suppliers.Option{}}}, Inputs: []suppliers.InputMapping{{FieldID: "player_id", ProviderFieldID: "player_id"}}}
 }
 
+// oneSupplierOfferRefused reports the owner's one-offer rule (30 October 2026).
+func oneSupplierOfferRefused(e error) bool {
+	var invalid *shop.Invalid
+	if !errors.As(e, &invalid) {
+		return false
+	}
+	for _, issue := range invalid.Issues {
+		if issue.Path == "routing.sources" && strings.Contains(issue.Message, "one supplier offer") {
+			return true
+		}
+	}
+	return false
+}
+
 func routingReviewVersions(input *shop.RoutingDraftInput, out shop.RoutingDraftView) {
 	input.Version = out.Version
 	for i := range input.Sources {
@@ -73,7 +87,6 @@ func TestSupplierReviewedLinksPreserveLiveHistoryAndHighestCost(t *testing.T) {
 	base := f.payment.base
 	ctx := t.Context()
 	input := routingLinkInput(t, f)
-	input.Sources = append(input.Sources, routingFazerSource(t, base))
 	input.Pricing = &shop.RoutingPricing{MarkupBPS: 1500}
 	before, e := base.auth.client.ShopProduct.Get(ctx, f.product.ID)
 	if e != nil {
@@ -91,12 +104,26 @@ func TestSupplierReviewedLinksPreserveLiveHistoryAndHighestCost(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	// One product sells one supplier offer: an equivalent second offer is
+	// refused and nothing is linked or advanced.
+	both := input
+	both.Sources = append(append([]shop.RoutingSourceReview{}, input.Sources...), routingFazerSource(t, base))
+	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, both); !oneSupplierOfferRefused(e) {
+		t.Fatal("second supplier offer accepted", e)
+	}
+	if count, countErr := base.auth.client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 0 {
+		t.Fatal("refused review left revisions", countErr)
+	}
+	if row, rowErr := base.auth.client.ShopProduct.Get(ctx, f.product.ID); rowErr != nil || row.Version != before.Version {
+		t.Fatal("refused review advanced the product", rowErr)
+	}
 	out, e := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input)
 	if e != nil {
 		t.Fatal(e)
 	}
-	if !out.Saved || len(out.Definition.Candidates) != 2 || out.CatalogHighestCost != "3.25" || out.CatalogAmountMinor != "374" {
-		t.Fatal("highest-cost catalog reference incorrect", out.CatalogAmountMinor, e)
+	// 1.005 × 1.15 = 1.15575, half-up to 116 cents.
+	if !out.Saved || len(out.Definition.Candidates) != 1 || out.CatalogHighestCost != "1.005" || out.CatalogAmountMinor != "116" {
+		t.Fatal("catalog reference incorrect", out.CatalogAmountMinor, e)
 	}
 	after, e := base.auth.client.ShopProduct.Get(ctx, f.product.ID)
 	if e != nil {
@@ -117,7 +144,7 @@ func TestSupplierReviewedLinksPreserveLiveHistoryAndHighestCost(t *testing.T) {
 	if e != nil || string(newEvidence) != string(oldEvidence) {
 		t.Fatal("legacy evidence replaced", e)
 	}
-	if count, countErr := base.auth.client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 2 {
+	if count, countErr := base.auth.client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 1 {
 		t.Fatal("review revisions missing", countErr)
 	}
 	if count, countErr := base.auth.client.SupplierRoutingPlan.Query().Count(ctx); countErr != nil || count != 0 {
@@ -193,19 +220,37 @@ func TestSupplierReviewedLinksInputSemanticsPriceAndIdentityFences(t *testing.T)
 	if _, e := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input); e == nil {
 		t.Fatal("legacy source silently replaced")
 	}
+	// Nor can it be linked beside it: one product sells one supplier offer.
 	input = routingLinkInput(t, f)
-	input.Sources = append(input.Sources, fz)
-	bad := input
-	bad.Sources = append([]shop.RoutingSourceReview{}, input.Sources...)
-	bad.Sources[1].ReviewedFields = append([]suppliers.Field{}, fz.ReviewedFields...)
-	bad.Sources[1].ReviewedFields[0].Required = false
-	if _, e := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, bad); e == nil {
+	both := input
+	both.Sources = append(append([]shop.RoutingSourceReview{}, input.Sources...), fz)
+	if _, e := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, both); !oneSupplierOfferRefused(e) {
+		t.Fatal("second supplier offer accepted", e)
+	}
+	if count, countErr := base.auth.client.SupplierOfferLink.Query().Count(ctx); countErr != nil || count != 0 {
+		t.Fatal("refused review left links", countErr)
+	}
+	other, e := f.shop.Create(ctx, base.admin, base.game.ID, shopDefinition())
+	if e != nil {
+		t.Fatal(e)
+	}
+	// The FazerCards offer alone (on a manual product) still needs its exact
+	// reviewed input requirements.
+	solo := routingLinkInput(t, f)
+	solo.Version = other.Version
+	solo.Sources = []shop.RoutingSourceReview{fz}
+	bad := solo
+	bad.Sources = []shop.RoutingSourceReview{fz}
+	bad.Sources[0].ReviewedFields = append([]suppliers.Field{}, fz.ReviewedFields...)
+	bad.Sources[0].ReviewedFields[0].Required = false
+	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, other.ID, bad); e == nil {
 		t.Fatal("missing required metadata weakened")
 	}
+	// 1.00 is below the 1.005 source cost.
 	bad = input
-	bad.Pricing = &shop.RoutingPricing{MarkupBPS: 1500, OverrideMinor: "300"}
-	if _, e := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, bad); e == nil {
-		t.Fatal("override below high source cost accepted")
+	bad.Pricing = &shop.RoutingPricing{MarkupBPS: 1500, OverrideMinor: "100"}
+	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, bad); e == nil {
+		t.Fatal("override below source cost accepted")
 	}
 	input.Pricing = &shop.RoutingPricing{MarkupBPS: 1500}
 	out, e := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input)
@@ -219,53 +264,51 @@ func TestSupplierReviewedLinksInputSemanticsPriceAndIdentityFences(t *testing.T)
 		t.Fatal("frozen identity changed")
 	}
 	first := out.Definition.Candidates[0]
-	removed := input.Sources[0]
-	// A deliberate source removal changes only future private membership.
-	input.Sources = input.Sources[1:]
-	out, e = f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input)
-	if e != nil {
-		t.Fatal(e)
+	// Source removal/re-add needed a second offer; with one offer per product
+	// the only source cannot be removed and stays enabled.
+	bad = input
+	bad.Sources = []shop.RoutingSourceReview{}
+	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, bad); !errors.Is(e, shop.ErrInvalid) {
+		t.Fatal("only source removed", e)
 	}
 	link, e := base.auth.client.SupplierOfferLink.Get(ctx, first.LinkID)
-	if e != nil || link.Enabled {
-		t.Fatal("removed private candidate still enabled", e)
+	if e != nil || !link.Enabled || link.Version != first.Revision {
+		t.Fatal("refused removal changed the link", e)
 	}
-	if count, countErr := base.auth.client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 3 {
-		t.Fatal("old mapping revision erased", countErr)
+	// A source privately linked to one shop product cannot be linked to another.
+	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, other.ID, solo); e != nil {
+		t.Fatal("single FazerCards offer rejected", e)
 	}
-	other, e := f.shop.Create(ctx, base.admin, base.game.ID, shopDefinition())
+	third, e := f.shop.Create(ctx, base.admin, base.game.ID, shopDefinition())
 	if e != nil {
 		t.Fatal(e)
 	}
-	bad = input
-	bad.Version = other.Version
-	bad.Sources = append([]shop.RoutingSourceReview{}, input.Sources...)
-	bad.Sources[0].LinkID = ""
-	bad.Sources[0].LinkVersion = 0
-	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, other.ID, bad); !errors.Is(e, shop.ErrConflict) {
+	bad = solo
+	bad.Version = third.Version
+	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, third.ID, bad); !errors.Is(e, shop.ErrConflict) {
 		t.Fatal("same source linked to another shop", e)
 	}
-	if count, countErr := base.auth.client.SupplierOfferLink.Query().Where(supplierofferlink.ShopProductIDEQ(other.ID)).Count(ctx); countErr != nil || count != 0 {
+	if count, countErr := base.auth.client.SupplierOfferLink.Query().Where(supplierofferlink.ShopProductIDEQ(third.ID)).Count(ctx); countErr != nil || count != 0 {
 		t.Fatal("conflict left partial link", countErr)
 	}
-	// Disabling advanced the link's editable version but retained its immutable
-	// revision. Re-adding requires that new version and appends another revision.
-	routingReviewVersions(&input, out)
-	input.Sources = append(input.Sources, removed)
-	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input); !errors.Is(e, shop.ErrConflict) {
-		t.Fatal("stale disabled-link version accepted", e)
-	}
-	input.Sources[1].LinkVersion = link.Version
-	readded, e := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input)
+	// Re-reviewing advances the link version and appends a revision; the old
+	// version is then stale.
+	resaved, e := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input)
 	if e != nil {
-		t.Fatal("disabled link could not be re-added", e)
+		t.Fatal("source could not be re-reviewed", e)
 	}
 	restored, e := base.auth.client.SupplierOfferLink.Get(ctx, first.LinkID)
-	if e != nil || !restored.Enabled || restored.Version != first.Revision+2 || len(readded.Definition.Candidates) != 2 {
-		t.Fatal("re-add did not preserve immutable revision progression", e)
+	if e != nil || !restored.Enabled || restored.Version != first.Revision+1 || len(resaved.Definition.Candidates) != 1 {
+		t.Fatal("re-review did not preserve immutable revision progression", e)
 	}
-	if count, countErr := base.auth.client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 5 {
-		t.Fatal("re-add rewrote or dropped old reviews", countErr)
+	routingReviewVersions(&input, resaved)
+	input.Sources[0].LinkVersion = first.Revision
+	if _, e = f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input); !errors.Is(e, shop.ErrConflict) {
+		t.Fatal("stale link version accepted", e)
+	}
+	// Nexus review, FazerCards on the manual product, Nexus re-review.
+	if count, countErr := base.auth.client.SupplierOfferRevision.Query().Count(ctx); countErr != nil || count != 3 {
+		t.Fatal("re-review rewrote or dropped old reviews", countErr)
 	}
 }
 

@@ -17,7 +17,9 @@ type SupplierOfferLink struct{ ent.Schema }
 func (SupplierOfferLink) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("id").MaxLen(36).DefaultFunc(uuid.NewString).Immutable(),
-		field.String("shop_product_id").MaxLen(36).Immutable(),
+		// A link moves only when duplicate listings merge into one canonical
+		// listing; captured snapshots keep their own link revisions.
+		field.String("shop_product_id").MaxLen(36),
 		field.String("connection_id").MaxLen(32).Immutable(),
 		field.String("merchant_id").MaxLen(64).Immutable(),
 		field.String("product_id").MaxLen(240).Immutable(),

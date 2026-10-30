@@ -45,7 +45,9 @@ func newRoutingPrepareFixture(t *testing.T) *routingPrepareFixture {
 	return newRoutingPrepareFixtureSource(t, nil, "")
 }
 
-func newRoutingPrepareFixtureSource(t *testing.T, fazerProduct *suppliers.Product, fazerMerchant string) *routingPrepareFixture {
+// fazerRestrictions are extra eligibility conditions on the FazerCards offer
+// only; the public identity keeps just the conditions every offer shares.
+func newRoutingPrepareFixtureSource(t *testing.T, fazerProduct *suppliers.Product, fazerMerchant string, fazerRestrictions ...string) *routingPrepareFixture {
 	t.Helper()
 	f := &routingPrepareFixture{base: orderDB(t)}
 	ctx := t.Context()
@@ -103,7 +105,11 @@ func newRoutingPrepareFixtureSource(t *testing.T, fazerProduct *suppliers.Produc
 			cost = offer.Cost
 			binding.MerchantID, binding.Product, binding.OfferID = merchant, *fazerProduct, offer.ID
 		}
-		candidate := suppliers.RoutingCandidate{LinkID: uuid.NewString(), Revision: i + 1, Preference: i, Mapping: suppliers.OfferMapping{Identity: identity, Binding: binding, Inputs: []suppliers.InputMapping{{FieldID: "player", ProviderFieldID: "native_player"}}}}
+		offerIdentity := identity
+		if connection == suppliers.FazerProduction && len(fazerRestrictions) != 0 {
+			offerIdentity.Conditions = append(append([]string{}, identity.Conditions...), fazerRestrictions...)
+		}
+		candidate := suppliers.RoutingCandidate{LinkID: uuid.NewString(), Revision: i + 1, Preference: i, Mapping: suppliers.OfferMapping{Identity: offerIdentity, Binding: binding, Inputs: []suppliers.InputMapping{{FieldID: "player", ProviderFieldID: "native_player"}}}}
 		if len(offer.Fields) == 0 {
 			candidate.Mapping.Inputs = []suppliers.InputMapping{}
 		} else if connection == suppliers.FazerProduction && fazerProduct != nil {

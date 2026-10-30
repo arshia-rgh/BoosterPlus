@@ -175,8 +175,11 @@ function PrivateWorkspace({
   }
   async function save() {
     if (!catalog || !identity || lock.current || disabled || stale) return;
+    if (sources.length !== 1) {
+      setError(new Error("Keep exactly one supplier offer before saving."));
+      return;
+    }
     if (
-      !sources.length ||
       sources.some(
         (source) => !reviewed.has(sourceKey(source)) || source.blocked,
       )
@@ -325,8 +328,8 @@ function PrivateWorkspace({
     <section className="routing-workspace" aria-label="Private supplier offers">
       <h3>Supplier offers</h3>
       <p>
-        Review equivalent sources for one product. These controls prepare a
-        private draft; they do not publish it or enable purchases.
+        Review this product’s supplier offer. These controls prepare a private
+        draft; they do not publish it or enable purchases.
       </p>
       {!!error && (
         <div
@@ -463,11 +466,8 @@ function PrivateWorkspace({
             )}
           </details>
           <section>
-            <h4>2. Review linked sources</h4>
-            <p>
-              Review sources you add here before saving. Shop automation can
-              match supported products separately using your saved rules.
-            </p>
+            <h4>2. Review the supplier offer</h4>
+            <p>Each product has one supplier offer. Review it before saving.</p>
             <ul className="routing-workspace-sources">
               {sources.map((item) => (
                 <li key={sourceKey(item)}>
@@ -548,19 +548,25 @@ function PrivateWorkspace({
                       invalidate();
                     }}
                   >
-                    Remove source
+                    Remove offer
                   </Action>
                 </li>
               ))}
             </ul>
-            {!evidence && sources.length > 0 && (
+            {!evidence && sources.length === 1 && (
               <p role="status">
-                The sources need compatible quantity rules and an available
-                imported price before review. This editor requires matching
-                quantity ranges; keep different packs separate.
+                This offer needs supported quantity rules and an available
+                imported price before review.
               </p>
             )}
-            {sources.length < 16 && (
+            {sources.length > 1 && (
+              <p role="status">
+                {catalog.mode === "legacy" && !catalog.saved
+                  ? "This product links more than one supplier offer. Keep the original offer (listed first) and remove the others before saving."
+                  : "This product links more than one supplier offer. Keep one and remove the others before saving."}
+              </p>
+            )}
+            {sources.length === 0 && (
               <SourceFinder
                 id={id}
                 sources={sources}
@@ -606,7 +612,7 @@ function PrivateWorkspace({
                 },
               ]}
               saveLabel="Confirm source in this draft"
-              saveDescription="This confirmation stays in the current tab. Use Save private source links after reviewing every source."
+              saveDescription="This confirmation stays in the current tab. Use Save private supplier offer after review."
               onCancel={() => {
                 setReviewing(null);
               }}
@@ -617,14 +623,14 @@ function PrivateWorkspace({
             <Action
               disabled={
                 !dirty ||
-                !sources.length ||
+                sources.length !== 1 ||
                 sources.some(
                   (item) => !reviewed.has(sourceKey(item)) || item.blocked,
                 )
               }
               onClick={() => void save()}
             >
-              Save private source links
+              Save private supplier offer
             </Action>
             <Action
               onClick={() => {
@@ -657,6 +663,7 @@ function PrivateWorkspace({
               <Action
                 disabled={
                   dirty ||
+                  sources.length !== 1 ||
                   !adoptConsent ||
                   !catalog.catalog_amount_minor ||
                   sources.some((item) => item.blocked || item.changed)
@@ -746,7 +753,7 @@ function SourceFinder({
   }
   return (
     <details className="routing-workspace-finder">
-      <summary>Add an equivalent offer from the private catalog</summary>
+      <summary>Choose an offer from the private catalog</summary>
       <ErrorNotice error={error} />
       <fieldset disabled={busy}>
         <Select

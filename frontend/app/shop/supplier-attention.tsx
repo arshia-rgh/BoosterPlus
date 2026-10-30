@@ -5,7 +5,7 @@ import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
 import { Button } from "../ui/primitives";
 import { ErrorNotice } from "../catalog/controls";
-import "./supplier-retry.css";
+import "./supplier-attention.css";
 import { SupplierResolution, resolutionSchema } from "./supplier-resolution";
 import {
   procurementSchema,
@@ -25,14 +25,28 @@ const attemptSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
 });
+const attentionSchema = z.object({
+  needed: z.boolean(),
+  classification: z.string(),
+  explanation: z.string(),
+  customer_status: z.string(),
+  create_claimed: z.boolean(),
+  create_claimed_at: z.string().optional(),
+  outcome_known: z.boolean(),
+  duplicate_risk: z.boolean(),
+  provider_order_id: z.string().optional(),
+  provider_status: z.string().optional(),
+  error_code: z.string().optional(),
+  http_status: z.number().optional(),
+  updated_at: z.string(),
+});
 export const staffPurchaseSchema = z.object({
   resolution: resolutionSchema.optional(),
   procurement: procurementSchema.optional(),
+  attention: attentionSchema,
   version: z.number(),
   state: z.string(),
   connection: z.string(),
-  can_retry: z.boolean(),
-  retry_blocked: z.string(),
   disposition: z.string(),
   error_code: z.string(),
   issue: z.string(),
@@ -45,58 +59,61 @@ const diagnosticSchema = z.object({
   unavailable: z.boolean(),
 });
 const acceptedSchema = z.object({ accepted: z.literal(true) });
-const reasons = new Map(
+const headings = new Map(
   Object.entries({
-    NOT_ENOUGH_SHOP_BALANCE: "Insufficient supplier balance",
-    NOT_ENOGHT_SHOP_BALANCE: "Insufficient supplier balance",
-    NOT_ENOUGH_STOCK: "Not enough stock for this quantity",
-    PRICE_CHANGED: "The supplier price exceeded the agreed cost limit",
-    PROVIDER_ERROR: "Delivery temporarily unavailable",
-    PROVIDER_CANCELLED: "Delivery cancelled before fulfillment",
-    USER_REACH_LIMIT: "Game purchase limit reached",
-    ROBLOX_SUPERPASS_UNAVAILABLE: "Delivery temporarily unavailable",
-    REGION_RESTRICTED: "The game account’s region is not supported",
-    PRODUCT_ALREADY_BOUGHT: "The account already owns this item",
-    INVALID_CREDENTIALS: "Game account details were rejected",
-    PRODUCT_NOT_FOUND: "Product no longer available",
-    INVALID_AMOUNT: "The product quantity was rejected",
-    DELIVERY_UNCONFIRMED: "Delivery outcome unconfirmed",
+    supplier_rejected: "Supplier refused the purchase",
+    insufficient_balance: "Supplier balance was too low",
+    supplier_failed: "Supplier reports a failed order",
+    outcome_uncertain: "Purchase outcome unknown",
+    partial_delivery: "Partly delivered",
+    delivery_evidence_review: "Delivery evidence doesn’t match",
+    evidence_conflict: "Conflicting supplier evidence",
+    after_staff_resolution: "New evidence after staff decision",
+    price_review: "Price above this order’s limit",
+    supplier_cost_review: "Supplier charged above the limit",
+    product_review: "Offer couldn’t be confirmed",
+    eligibility_review: "Customer eligibility not proven",
+    no_eligible_source: "No offer available",
+    payment_or_case_review: "Payment or case hold",
+    not_submitted: "Purchase request not sent",
+    internal_error: "Order couldn’t be prepared",
+    submission_already_claimed: "Purchase already claimed",
   }),
 );
-const blockedReasons = new Map(
+const customerStatus = new Map(
   Object.entries({
-    purchasing_paused:
-      "Purchasing is paused. A retry can start after purchasing is enabled.",
-    payment_or_order_hold:
-      "This order or its payment needs review before another attempt.",
-    delivery_details_expired:
-      "The protected delivery details have expired. Review this order with support.",
-    checking: "A status check is already in progress.",
-    product_review: "Review this product’s delivery requirements first.",
+    awaiting_payment: "Awaiting payment",
+    processing: "Processing",
+    on_hold: "On hold",
+    completed: "Completed",
+    failed: "Failed (staff decision)",
+    closed: "Closed",
   }),
 );
 
 type Props = {
   orderID: string;
-  title: string;
-  quantity: string;
   onNotice: (text: string) => void;
   refresh: () => void;
 };
-export function SupplierRetry({
-  orderID,
-  title,
-  quantity,
-  onNotice,
-  refresh,
-}: Props) {
+function requestLabel(value: z.infer<typeof attentionSchema>) {
+  const at = value.create_claimed_at
+    ? ` · ${new Date(value.create_claimed_at).toLocaleString()}`
+    : "";
+  if (!value.create_claimed) return "Not used";
+  if (value.classification === "not_submitted")
+    return `Claimed, stopped before sending${at}`;
+  return `Used once${at} · can’t be sent again`;
+}
+
+/** Staff-only supplier exception view. There is no purchase retry: each paid
+ * obligation sends at most one supplier order-creation request. */
+export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
   const path = `/admin/orders/${orderID}/shop/supplier`;
   const resource = useResource(path, staffPurchaseSchema);
   const reload = resource.reload;
   const [accessChanged, setAccessChanged] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [diagnostic, setDiagnostic] = useState<z.infer<
     typeof diagnosticSchema
@@ -106,9 +123,6 @@ export function SupplierRetry({
   const lock = useRef(false),
     alive = useRef(true),
     generation = useRef(0);
-  const requestID = useRef("");
-  const trigger = useRef<HTMLButtonElement>(null);
-  const confirmation = useRef<HTMLHeadingElement>(null);
   const errorFeedback = useRef<HTMLDivElement>(null);
   const hideDetails = useCallback(() => {
     generation.current++;
@@ -119,7 +133,6 @@ export function SupplierRetry({
     const session = (event: Event) => {
       if (sessionEventMatches(event, "admin")) {
         hideDetails();
-        setConfirming(false);
         setAccessChanged(true);
       }
     };
@@ -135,9 +148,6 @@ export function SupplierRetry({
     };
   }, [hideDetails, reload]);
   useEffect(() => {
-    if (confirming) confirmation.current?.focus({ preventScroll: true });
-  }, [confirming]);
-  useEffect(() => {
     if (!diagnostic) return;
     const timer = setTimeout(hideDetails, 60000);
     return () => {
@@ -145,28 +155,12 @@ export function SupplierRetry({
     };
   }, [diagnostic, hideDetails]);
   const state = resource.data;
-  const funding = state?.disposition === "retry_balance";
-  const attention =
-    state &&
-    !["completed", "failed"].includes(state.resolution?.state ?? "") &&
-    [
-      "retryable",
-      "failed",
-      "cancelled",
-      "held",
-      "unresolved",
-      "partial",
-    ].includes(state.state);
-  async function perform(
-    action: "retry" | "check" | "diagnostics",
-    attemptID?: string,
-  ) {
-    if (
-      !state ||
-      lock.current ||
-      (action === "retry" && (!state.can_retry || uncertain))
-    )
-      return;
+  const attention = state?.attention;
+  const resolved = ["completed", "failed"].includes(
+    state?.resolution?.state ?? "",
+  );
+  async function perform(action: "check" | "diagnostics", attemptID?: string) {
+    if (!state || lock.current) return;
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -184,23 +178,16 @@ export function SupplierRetry({
         if (alive.current && generation.current === epoch)
           setDiagnostic(result);
       } else {
-        if (action === "retry" && !requestID.current)
-          requestID.current = crypto.randomUUID();
         await post(
-          `${path}/${action}`,
-          action === "retry"
-            ? { version: state.version, request_id: requestID.current }
-            : {},
+          `${path}/check`,
+          {},
           acceptedSchema,
           "admin",
           () => alive.current,
         );
         if (alive.current) {
-          setConfirming(false);
           onNotice(
-            action === "retry"
-              ? "Retry request recorded. Check the latest delivery status."
-              : "Delivery check requested. Refresh shortly for the result.",
+            "Status check requested. This only reads the supplier’s status; refresh shortly for the result.",
           );
           reload();
           refresh();
@@ -209,22 +196,9 @@ export function SupplierRetry({
     } catch (cause) {
       if (alive.current) {
         setError(cause);
-        if (action === "retry") {
-          setConfirming(false);
-          const known =
-            cause instanceof APIError &&
-            ((cause.status >= 400 && cause.status < 500) ||
-              cause.code === "verification_cancelled");
-          setUncertain(!known);
-          if (
-            cause instanceof APIError &&
-            cause.code === "supplier_retry_changed"
-          )
-            reload();
-          requestAnimationFrame(() =>
-            errorFeedback.current?.focus({ preventScroll: true }),
-          );
-        }
+        requestAnimationFrame(() =>
+          errorFeedback.current?.focus({ preventScroll: true }),
+        );
       }
     } finally {
       lock.current = false;
@@ -266,8 +240,8 @@ export function SupplierRetry({
       {accessChanged ||
       (resource.error instanceof APIError && resource.error.status === 403) ? (
         <p role="alert">
-          Your account cannot manage this delivery. Ask an administrator or
-          owner to review this order.
+          Your account can’t manage this delivery. Ask an administrator or owner
+          to review this order.
         </p>
       ) : (
         <ErrorNotice error={resource.error} />
@@ -281,79 +255,108 @@ export function SupplierRetry({
             />
           )}
           {attention && (
-            <div className="supplier-attention">
-              <h4>Delivery needs attention</h4>
-              <p>
-                The customer’s order remains open while staff resolve this
-                delivery.
-              </p>
-              <strong>
-                {state.issue === "recovery_review"
-                  ? "Automatic recovery stopped"
-                  : (reasons.get(state.error_code) ??
-                    (state.state === "unresolved"
-                      ? "Purchase outcome unconfirmed"
-                      : "Review delivery details"))}
-              </strong>
-              <p>
-                {state.issue === "recovery_review"
-                  ? "Review the saved supplier responses in Diagnostics before resolving this delivery. Do not place a replacement purchase."
-                  : state.can_retry
-                    ? funding
-                      ? `Fund ${supplierName(state.connection)}, then retry this paid order. The customer will not be charged again.`
-                      : "A retry is available for this paid order. The customer will not be charged again."
-                    : (blockedReasons.get(state.retry_blocked) ??
-                      (state.state === "unresolved" ||
-                      state.disposition === "unknown"
-                        ? "A retry is unavailable while the previous attempt is being checked."
-                        : "Retry unavailable. Open Messages to resolve this order with the customer."))}
-              </p>
-              {state.can_retry && !confirming && (
-                <button
-                  ref={trigger}
-                  className="button"
-                  disabled={busy || uncertain || resource.loading}
-                  onClick={() => {
-                    setConfirming(true);
-                    setError(null);
-                  }}
-                >
-                  {funding ? "Retry after funding" : "Retry delivery"}
-                </button>
+            <section
+              className="supplier-attention"
+              aria-labelledby={`${orderID}-attention`}
+              data-tone={attention.needed ? "attention" : "neutral"}
+              data-risk={
+                attention.needed && attention.duplicate_risk
+                  ? "duplicate"
+                  : undefined
+              }
+            >
+              <h4 id={`${orderID}-attention`}>
+                {attention.needed
+                  ? `Needs attention · ${headings.get(attention.classification) ?? "Review delivery"}`
+                  : resolved
+                    ? "Resolved by staff"
+                    : "Supplier delivery status"}
+              </h4>
+              <p>{attention.explanation}</p>
+              {attention.needed && attention.duplicate_risk && (
+                <p className="supplier-duplicate-risk" role="note">
+                  <strong>Duplicate delivery risk.</strong>{" "}
+                  {attention.outcome_known
+                    ? "Some or all of this order may already have reached the customer. Confirm exactly what was delivered before delivering anything manually. PLAYORA never buys this order again."
+                    : "A purchase request was sent and the supplier may still deliver it. Don’t deliver manually until the supplier confirms nothing was delivered. PLAYORA never buys this order again."}
+                </p>
               )}
-              {confirming && (
-                <div className="supplier-retry-confirm">
-                  <h5 ref={confirmation} tabIndex={-1}>
-                    Retry delivery?
-                  </h5>
-                  <p>
-                    {title} · Quantity {quantity}
-                  </p>
-                  <p>
-                    Retry delivery for order {orderID.slice(0, 8)}. The customer
-                    will not be charged again.
-                  </p>
-                  <div className="button-row">
-                    <Button
-                      disabled={busy || !state.can_retry}
-                      onClick={() => void perform("retry")}
-                    >
-                      {busy ? "Requesting retry…" : "Confirm retry"}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => {
-                        setConfirming(false);
-                        requestAnimationFrame(() => trigger.current?.focus());
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
+              <dl>
+                <div>
+                  <dt>Customer sees</dt>
+                  <dd>
+                    {customerStatus.get(attention.customer_status) ??
+                      "Processing"}
+                  </dd>
                 </div>
-              )}
-            </div>
+                <div>
+                  <dt>Supplier</dt>
+                  <dd>
+                    {state.connection
+                      ? supplierName(state.connection)
+                      : "Not selected yet"}
+                  </dd>
+                </div>
+                {!state.procurement && (
+                  <div>
+                    <dt>Offer</dt>
+                    <dd>Not recorded</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Purchase request</dt>
+                  <dd>{requestLabel(attention)}</dd>
+                </div>
+                <div>
+                  <dt>Outcome</dt>
+                  <dd>
+                    {!attention.create_claimed
+                      ? "Nothing purchased"
+                      : attention.outcome_known
+                        ? "Known"
+                        : "Unknown · may still be delivered"}
+                  </dd>
+                </div>
+                {attention.provider_order_id && (
+                  <div>
+                    <dt>Supplier order</dt>
+                    <dd>
+                      <code>{attention.provider_order_id}</code>
+                      {attention.provider_status
+                        ? ` · ${attention.provider_status}`
+                        : ""}
+                    </dd>
+                  </div>
+                )}
+                {(attention.error_code || !!attention.http_status) && (
+                  <div>
+                    <dt>Supplier response</dt>
+                    <dd>
+                      {[
+                        attention.error_code,
+                        attention.http_status
+                          ? `HTTP ${String(attention.http_status)}`
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Last update</dt>
+                  <dd>
+                    <time dateTime={attention.updated_at}>
+                      {new Date(attention.updated_at).toLocaleString()}
+                    </time>
+                  </dd>
+                </div>
+              </dl>
+              <p className="quiet">
+                No action here buys again, charges the customer or sends a
+                refund. The order is never resubmitted.
+              </p>
+            </section>
           )}
           {state.resolution && (
             <SupplierResolution
@@ -361,24 +364,20 @@ export function SupplierRetry({
               orderID={orderID}
               version={state.version}
               value={state.resolution}
-              disabled={busy || uncertain || resource.loading}
+              disabled={busy || resource.loading}
               refresh={() => {
                 reload();
                 refresh();
               }}
               notice={onNotice}
+              lateEvidence={
+                attention?.classification === "after_staff_resolution"
+              }
             />
           )}
           {busy && <p role="status">Checking the requested action…</p>}
           <div ref={errorFeedback} tabIndex={-1}>
-            {uncertain ? (
-              <p role="alert">
-                Couldn’t confirm the retry. Refresh delivery to check its
-                status.
-              </p>
-            ) : (
-              <ErrorNotice error={error} />
-            )}
+            <ErrorNotice error={error} />
           </div>
           <div className="button-row">
             <Button
@@ -388,7 +387,6 @@ export function SupplierRetry({
                 hideDetails();
                 reload();
                 refresh();
-                setUncertain(false);
                 setError(null);
                 setOlder([]);
                 setNextBefore(null);
@@ -396,30 +394,37 @@ export function SupplierRetry({
             >
               Refresh delivery controls
             </Button>
-            {state.state === "unresolved" &&
-              state.issue !== "recovery_review" && (
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => void perform("check")}
-                >
-                  Check delivery status
-                </Button>
-              )}
+            {state.state === "unresolved" && (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void perform("check")}
+              >
+                Check supplier status
+              </Button>
+            )}
           </div>
           <details className="supplier-diagnostics">
             <summary>Supplier diagnostics and history</summary>
-            <p>{supplierName(state.connection)}</p>
+            <p>
+              Source:{" "}
+              {state.connection
+                ? supplierName(state.connection)
+                : "Not selected yet"}
+            </p>
             {state.issue && (
               <p>
-                Review reason: <code>{state.issue}</code>
+                Internal reason code: <code>{state.issue}</code>
               </p>
             )}
             <ol className="supplier-attempt-list">
               {[...state.attempts, ...older].map((entry) => (
                 <li key={entry.id}>
                   <h5>
-                    Attempt {entry.number} · {entry.state.replaceAll("_", " ")}
+                    {entry.number > 1
+                      ? `Earlier release · request ${String(entry.number)}`
+                      : "Purchase request"}{" "}
+                    · {entry.state.replaceAll("_", " ")}
                   </h5>
                   <dl>
                     <div>
@@ -471,11 +476,11 @@ export function SupplierRetry({
                       disabled={busy}
                       onClick={() => void perform("diagnostics", entry.id)}
                     >
-                      Show response for attempt {entry.number}
+                      Show supplier response
                     </Button>
                   ) : (
                     <p className="quiet">
-                      No error response was retained for this attempt.
+                      No supplier response was retained for this request.
                     </p>
                   )}
                   {diagnostic?.attempt_id === entry.id && (
@@ -515,7 +520,7 @@ export function SupplierRetry({
                 disabled={busy}
                 onClick={() => void loadOlder()}
               >
-                Load earlier attempts
+                Load earlier requests
               </Button>
             )}
           </details>

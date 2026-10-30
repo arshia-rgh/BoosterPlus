@@ -38,6 +38,11 @@ func (s *Store) QuoteRouting(ctx context.Context, p *identity.Principal, slug, i
 	if err != nil {
 		return out, err
 	}
+	// A release linking two different products of one supplier is never
+	// quoted: either offer could be bought for the other product.
+	if suppliers.SingleOfferPerSupplier(*reviewed) != nil {
+		return out, suppliers.ErrUnavailable
+	}
 	quantityRules, err := RoutingQuantity(*reviewed)
 	if err != nil || suppliers.ValidateQuantity(quantityRules, suppliers.Decimal(quantity)) != nil {
 		return out, &Invalid{[]Issue{{"quantity", "Choose a quantity within this product’s limits and step."}}}

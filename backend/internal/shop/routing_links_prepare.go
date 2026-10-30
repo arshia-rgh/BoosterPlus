@@ -68,6 +68,9 @@ func prepareRoutingLinks(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct, 
 	if suppliers.ValidateRoutingDefinition(out.definition) != nil {
 		return out, ErrInvalid
 	}
+	if suppliers.SingleSource(out.definition) != nil {
+		return out, &Invalid{[]Issue{{"routing.sources", "Each product has one supplier offer. Keep one offer and remove the others."}}}
+	}
 	// A bounded snapshot is required even for internal callers; duplicating
 	// large source descriptions across 16 candidates cannot exhaust storage.
 	raw, e := json.Marshal(out.definition)

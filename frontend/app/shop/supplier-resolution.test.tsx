@@ -40,6 +40,8 @@ const initial = (): z.infer<typeof resolutionSchema> => ({
   blocked: "",
   proof_message_id: "",
   note: "",
+  customer_message: "",
+  uncertain_outcome: false,
 });
 function mount(value = initial(), role = "administrator") {
   const session = {
@@ -67,34 +69,72 @@ beforeEach(() => {
   vi.mocked(post).mockResolvedValue({ accepted: true });
 });
 afterEach(() => vi.clearAllMocks());
-it("keeps manual purchasing and completion unavailable until the server permits them", () => {
+it("offers no actions when the server permits none", () => {
   mount({
     ...initial(),
     can_claim_manual: false,
     can_fail: false,
-    blocked: "delivery_uncertain",
+    blocked: "checking",
   });
-  expect(screen.getByText(/Delivery must be checked/)).toBeVisible();
+  expect(screen.getByText(/A supplier status check is running/)).toBeVisible();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
-it("distinguishes an explicit failure decision from cancelling an uncertain delivery", () => {
+it("requires acknowledging duplicate risk before failing an uncertain order", async () => {
   mount({
     ...initial(),
     can_claim_manual: false,
-    blocked: "delivery_outcome_unconfirmed",
+    uncertain_outcome: true,
   });
-  expect(screen.getByText(/Do not buy a replacement/)).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Take over delivery" }),
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Mark order failed" }));
-  expect(
-    screen.getByText(
-      /does not issue a refund or cancel a delivery already in progress/,
-    ),
-  ).toBeVisible();
+  expect(screen.getByText(/doesn’t buy again, send a refund/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Reason shown to the customer"), {
+    target: {
+      value: "We couldn’t deliver this item. Open Messages for options.",
+    },
+  });
+  fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
+    target: { value: "Supplier timed out; outcome still unknown." },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Confirm: mark order failed" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByLabelText(
+        "I understand some or all of this order may still reach the customer",
+      ),
+    ).toHaveFocus(),
+  );
   expect(post).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByLabelText(
+      "I understand some or all of this order may still reach the customer",
+    ),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Confirm: mark order failed" }),
+  );
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledOnce();
+  });
+  expect(post).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      action: "fail",
+      customer_message:
+        "We couldn’t deliver this item. Open Messages for options.",
+      note: "Supplier timed out; outcome still unknown.",
+      accept_uncertain: true,
+      confirm_delivered: false,
+    }),
+    expect.anything(),
+    "admin",
+    expect.any(Function),
+  );
 });
 it.each(["customer", "booster"])(
   "does not expose staff actions to %s",
@@ -104,9 +144,12 @@ it.each(["customer", "booster"])(
     expect(post).not.toHaveBeenCalled();
   },
 );
-it("requires a reason and focuses its inline field before failing an order", async () => {
+it("requires a customer reason and focuses its inline field before failing an order", async () => {
   mount();
   fireEvent.click(screen.getByRole("button", { name: "Mark order failed" }));
+  fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
+    target: { value: "Staff-only context for this failure." },
+  });
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm: mark order failed" }),
   );
@@ -118,7 +161,7 @@ it("requires a reason and focuses its inline field before failing an order", asy
     "true",
   );
   expect(post).not.toHaveBeenCalled();
-  expect(screen.getByText(/This does not issue a refund/)).toBeVisible();
+  expect(screen.getByText(/doesn’t buy again, send a refund/)).toBeVisible();
 });
 it("takes over once with exact versions and leaves the payment unchanged", async () => {
   let complete: (value: { accepted: true }) => void = () => {};
@@ -130,7 +173,10 @@ it("takes over once with exact versions and leaves the payment unchanged", async
   );
   mount();
   fireEvent.click(screen.getByRole("button", { name: "Take over delivery" }));
-  fireEvent.change(screen.getByLabelText("Delivery note"), {
+  expect(
+    screen.queryByLabelText("Reason shown to the customer"),
+  ).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
     target: { value: "Our team will arrange this delivery manually." },
   });
   const confirm = screen.getByRole("button", {
@@ -145,6 +191,7 @@ it("takes over once with exact versions and leaves the payment unchanged", async
       version: 4,
       order_version: 6,
       action: "claim_manual",
+      customer_message: "",
       proof_message_id: "",
     }),
     expect.anything(),
@@ -175,11 +222,23 @@ it("records completion with the selected order proof", async () => {
   fireEvent.click(
     screen.getByRole("button", { name: "Record completed delivery" }),
   );
-  fireEvent.change(screen.getByLabelText("Delivery note"), {
+  fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
     target: { value: "The full order is delivered; proof is attached." },
   });
   fireEvent.click(
     screen.getByRole("button", { name: "Select published delivery proof" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Confirm: record completed delivery" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByLabelText("I confirmed the customer received the full order"),
+    ).toHaveFocus(),
+  );
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByLabelText("I confirmed the customer received the full order"),
   );
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm: record completed delivery" }),
@@ -191,6 +250,7 @@ it("records completion with the selected order proof", async () => {
     expect.any(String),
     expect.objectContaining({
       action: "complete",
+      confirm_delivered: true,
       proof_message_id: "proof-for-this-order",
     }),
     expect.anything(),
@@ -204,6 +264,9 @@ it("locks an uncertain update instead of encouraging another action", async () =
   fireEvent.click(screen.getByRole("button", { name: "Mark order failed" }));
   fireEvent.change(screen.getByLabelText("Reason shown to the customer"), {
     target: { value: "The account is not eligible for this product." },
+  });
+  fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
+    target: { value: "Region rejected by the supplier." },
   });
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm: mark order failed" }),
@@ -223,6 +286,9 @@ it("preserves the reason after cancelled staff verification", async () => {
   fireEvent.change(screen.getByLabelText("Reason shown to the customer"), {
     target: { value: "The account is not eligible for this product." },
   });
+  fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
+    target: { value: "Region rejected by the supplier." },
+  });
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm: mark order failed" }),
   );
@@ -233,4 +299,20 @@ it("preserves the reason after cancelled staff verification", async () => {
   expect(
     screen.getByRole("button", { name: "Confirm: mark order failed" }),
   ).toBeEnabled();
+});
+it("shows staff the internal note and exactly what the customer sees", () => {
+  mount({
+    ...initial(),
+    state: "failed",
+    version: 2,
+    can_claim_manual: false,
+    can_fail: false,
+    blocked: "already_resolved",
+    note: "Supplier refused REGION_RESTRICTED.",
+    customer_message: "This item can’t be delivered to your account’s region.",
+  });
+  expect(screen.getByText(/Supplier refused REGION_RESTRICTED/)).toBeVisible();
+  expect(
+    screen.getByText(/This item can’t be delivered to your account’s region/),
+  ).toBeVisible();
 });

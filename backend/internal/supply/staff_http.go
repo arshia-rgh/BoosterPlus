@@ -14,7 +14,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
-// RegisterStaff keeps retry and diagnostic authority exclusively in admin.
+// RegisterStaff keeps resolution and diagnostic authority exclusively in admin.
+// There is deliberately no purchase-retry route.
 func (s *Purchaser) RegisterStaff(auth *identity.Service) func(*http.ServeMux) {
 	return func(mux *http.ServeMux) {
 		routes := map[string]func(http.ResponseWriter, *http.Request, *identity.Principal) error{
@@ -55,16 +56,6 @@ func (s *Purchaser) RegisterStaff(auth *identity.Service) func(*http.ServeMux) {
 				}
 				return write(w, http.StatusAccepted, map[string]bool{"accepted": true})
 			},
-			"POST /api/v1/admin/orders/{id}/shop/supplier/retry": func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
-				var input RetryInput
-				if err := read(r, &input); err != nil {
-					return err
-				}
-				if err := s.Retry(r.Context(), auth, p, r.PathValue("id"), input); err != nil {
-					return err
-				}
-				return write(w, http.StatusAccepted, map[string]bool{"accepted": true})
-			},
 			"POST /api/v1/admin/orders/{id}/shop/supplier/diagnostics": func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 				var input struct {
 					AttemptID string `json:"attempt_id"`
@@ -93,8 +84,6 @@ func (s *Purchaser) RegisterStaff(auth *identity.Service) func(*http.ServeMux) {
 			mux.HandleFunc(route, auth.ProtectRate("admin", "supplier-order-actions", 60, purchaseLease, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 				err := endpoint(w, r, p)
 				switch {
-				case errors.Is(err, ErrBalance):
-					return write(w, http.StatusConflict, map[string]string{"code": "supplier_balance_low"})
 				case errors.Is(err, ErrConflict):
 					return write(w, http.StatusConflict, map[string]string{"code": "supplier_retry_changed"})
 				case errors.Is(err, ErrInvalid):

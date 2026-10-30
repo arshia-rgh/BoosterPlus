@@ -103,7 +103,9 @@ func (s *Store) routingPermissions(ctx context.Context, tx *ent.Tx, value suppli
 		if err != nil {
 			return nil, err
 		}
-		allowed[i] = connection.PurchasesEnabled && connection.MerchantID == binding.MerchantID && s.supplier.CanPurchaseProduct(&binding)
+		// An offer whose restrictions exceed the public terms is never selected
+		// for a customer, so it sets neither the price nor availability.
+		allowed[i] = connection.PurchasesEnabled && connection.MerchantID == binding.MerchantID && s.supplier.CanPurchaseProduct(&binding) && suppliers.OfferEligible(value.Identity, candidate.Mapping.Identity)
 	}
 	return allowed, nil
 }
@@ -132,6 +134,9 @@ func (s *Store) finishRoutingPublication(ctx context.Context, tx *ent.Tx, row *e
 	next.Pricing = &suppliers.RoutingPublicationEvidence{Quantity: quantity.Min, ObservedAt: now, Observations: append([]suppliers.Observation(nil), read.observations...)}
 	if suppliers.ValidateRoutingDefinition(next) != nil {
 		return Definition{}, nil, ErrConflict
+	}
+	if suppliers.SingleSource(next) != nil {
+		return Definition{}, nil, &Invalid{[]Issue{{"routing.sources", "Each product has one supplier offer. Keep one offer and remove the others before publishing."}}}
 	}
 	value.Variants = append([]Variant(nil), value.Variants...)
 	value.Variants[0].UnitAmountMinor = retail.AmountMinor

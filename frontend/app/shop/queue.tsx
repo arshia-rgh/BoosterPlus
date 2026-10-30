@@ -3,7 +3,7 @@ import { TableRegion } from "../ui/primitives";
 import "./shop.css";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
 import { useState } from "react";
-import { listingSchema, stateLabel } from "../orders/model";
+import { listingSchema, orderStatus } from "../orders/model";
 import { useResource } from "../orders/resource";
 import { minorDisplay } from "../catalog/dynamic-form";
 import "../orders/admin-workspace.css";
@@ -25,9 +25,14 @@ export default function ShopQueue() {
   });
   const applied = params.get("queue") ?? "";
   if (
-    ["processing", "held", "submitted", "completed", "supplier"].includes(
-      applied,
-    )
+    [
+      "processing",
+      "held",
+      "submitted",
+      "completed",
+      "supplier",
+      "attention",
+    ].includes(applied)
   )
     query.set("delivery", applied);
   if (applied === "ready") {
@@ -65,6 +70,7 @@ export default function ShopQueue() {
           change={setFilter}
           options={[
             ["", "All shop orders"],
+            ["attention", "Needs attention"],
             ["ready", "Ready to claim"],
             ["processing", "Processing"],
             ["supplier", "Supplier deliveries"],
@@ -124,17 +130,8 @@ export default function ShopQueue() {
                             <span aria-hidden="true">→</span>
                           </Link>
                         </th>
-                        <td>{stateLabel(row.state)}</td>
-                        <td>
-                          {row.staff?.delivery_state === "retryable"
-                            ? "Retry needs review"
-                            : row.staff?.delivery_state === "failed"
-                              ? "Delivery failed · needs review"
-                              : (row.staff?.delivery_state?.replaceAll(
-                                  "_",
-                                  " ",
-                                ) ?? "Not claimed")}
-                        </td>
+                        <td>{orderStatus(row)}</td>
+                        <td>{deliveryLabel(row)}</td>
                         <td>
                           <time dateTime={row.updated_at}>
                             {new Date(row.updated_at).toLocaleString()}
@@ -194,4 +191,28 @@ export default function ShopQueue() {
       )}
     </section>
   );
+}
+
+// A staff decision outranks internal supplier states; supplier problems read
+// as one "Needs attention" label until staff resolve them.
+function deliveryLabel(row: {
+  shop_resolution?: string | undefined;
+  staff?:
+    | {
+        supplier_attention?: boolean | undefined;
+        delivery_state?: string | undefined;
+      }
+    | undefined;
+}) {
+  if (row.staff?.supplier_attention)
+    return row.shop_resolution === "failed" ||
+      row.shop_resolution === "completed"
+      ? "Needs attention · after staff decision"
+      : "Needs attention";
+  if (row.shop_resolution === "failed") return "Resolved by staff · failed";
+  if (row.shop_resolution === "completed")
+    return "Resolved by staff · delivered";
+  if (row.shop_resolution === "processing") return "Staff delivering";
+  const state = row.staff?.delivery_state ?? "";
+  return state ? state.replaceAll("_", " ") : "Not claimed";
 }

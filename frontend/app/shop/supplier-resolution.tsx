@@ -8,12 +8,16 @@ import {
   useState,
 } from "react";
 import { z } from "../validation";
-import { Action, ErrorNotice, Text } from "../catalog/controls";
+import { Action, Check, ErrorNotice, Text } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { sessionEventMatches } from "../identity/portal";
 import { Link } from "../portal-router";
-import { ActionFields, requireText } from "../ui/action-fields";
+import {
+  ActionFields,
+  rejectInvalidFields,
+  requireText,
+} from "../ui/action-fields";
 import { useRecordDraft } from "../ui/record-drafts";
 import { SupplierRecipient } from "./supplier-recipient";
 import { EvidenceChoice } from "./delivery-evidence";
@@ -28,6 +32,8 @@ export const resolutionSchema = z.object({
   blocked: z.string(),
   proof_message_id: z.string(),
   note: z.string(),
+  customer_message: z.string(),
+  uncertain_outcome: z.boolean(),
 });
 type Resolution = z.infer<typeof resolutionSchema>;
 type ResolutionAction = "claim_manual" | "complete" | "fail";
@@ -40,17 +46,34 @@ const headings = new Map<ResolutionAction, string>([
 const descriptions = new Map<ResolutionAction, string>([
   [
     "claim_manual",
-    "Stop automated purchasing for this order and manage delivery yourself. This action does not place another purchase.",
+    "Deliver this order yourself. Offered only when the supplier can no longer deliver it. No purchase is made.",
   ],
   [
     "complete",
-    "Confirm that the customer received the full order. Select the delivery proof you shared in this order’s Messages.",
+    "Record that the customer actually received the full order, for example after the supplier confirmed delivery or staff delivered it. Select the proof you shared in this order’s Messages. Nothing is purchased.",
   ],
   [
     "fail",
-    "Record a failed delivery with a clear reason for the customer. This does not issue a refund or cancel a delivery already in progress. Continue reviewing any late delivery evidence.",
+    "Close this delivery with a reason the customer will see. It doesn’t buy again, send a refund or cancel a supplier order.",
   ],
 ]);
+function blockedGuidance(blocked: string) {
+  switch (blocked) {
+    case "order_completed":
+      return "This order is complete. No delivery decision is needed.";
+    case "order_closed":
+      return "This order is closed. No delivery decision is needed. Any refund is recorded separately.";
+    case "checking":
+      return "A supplier status check is running. Refresh in a moment to see the available actions.";
+    case "payment_or_order_hold":
+      return "A payment hold or service case affects this order. Resolve it first.";
+    case "awaiting_payment":
+      return "Waiting for verified payment. Nothing has been purchased.";
+    default:
+      return "No staff decision is available yet. Use Check supplier status, or open Supplier diagnostics and history.";
+  }
+}
+
 export function SupplierResolution({
   orderID,
   version,
@@ -58,7 +81,9 @@ export function SupplierResolution({
   disabled,
   refresh,
   notice,
+  lateEvidence = false,
 }: {
+  lateEvidence?: boolean;
   orderID: string;
   version: number;
   value: Resolution;
@@ -75,6 +100,9 @@ export function SupplierResolution({
     ["owner", "administrator"].includes(user.role);
   const [action, setAction] = useState<ResolutionAction | null>(null),
     [note, setNote] = useState(""),
+    [message, setMessage] = useState(""),
+    [confirmed, setConfirmed] = useState(false),
+    [accepted, setAccepted] = useState(false),
     [proof, setProof] = useState(""),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
@@ -92,12 +120,13 @@ export function SupplierResolution({
   const id = useId();
   const identityKey = `${identity?.session.portal ?? ""}:${user?.id ?? ""}:${user?.role ?? ""}`;
   const initialIdentity = useRef(identityKey);
-  useRecordDraft(!!action && (!!note || !!proof), busy);
+  useRecordDraft(!!action && (!!note || !!message || !!proof), busy);
   useLayoutEffect(() => {
     if (identityKey !== initialIdentity.current) {
       generation.current++;
       setLost(true);
       setNote("");
+      setMessage("");
       setProof("");
     }
   }, [identityKey]);
@@ -109,6 +138,7 @@ export function SupplierResolution({
         setLost(true);
         setAction(null);
         setNote("");
+        setMessage("");
         setProof("");
         setError(null);
       }
@@ -133,6 +163,9 @@ export function SupplierResolution({
     const previous = action;
     setAction(null);
     setNote("");
+    setMessage("");
+    setConfirmed(false);
+    setAccepted(false);
     setProof("");
     setError(null);
     requestID.current = "";
@@ -153,8 +186,24 @@ export function SupplierResolution({
     setError(null);
     const epoch = generation.current;
     try {
+      // Validate in the on-screen order so focus lands on the first field.
+      if (action === "fail") requireText("customer_message", message, 10, 600);
       requireText("note", note, 10, 2000);
       if (action === "complete") requireText("proof_message_id", proof, 1, 100);
+      if (action === "complete" && !confirmed)
+        rejectInvalidFields([
+          {
+            path: "confirm_delivered",
+            message: "Confirm the customer received the full order.",
+          },
+        ]);
+      if (action === "fail" && value.uncertain_outcome && !accepted)
+        rejectInvalidFields([
+          {
+            path: "accept_uncertain",
+            message: "Confirm you understand the supplier may still deliver.",
+          },
+        ]);
       if (!requestID.current) requestID.current = crypto.randomUUID();
       await post(
         `/admin/orders/${orderID}/shop/supplier/resolve`,
@@ -164,6 +213,9 @@ export function SupplierResolution({
           request_id: requestID.current,
           action,
           note: note.trim(),
+          customer_message: action === "fail" ? message.trim() : "",
+          confirm_delivered: action === "complete" && confirmed,
+          accept_uncertain: action === "fail" && accepted,
           proof_message_id: action === "complete" ? proof : "",
         },
         acceptedSchema,
@@ -176,7 +228,7 @@ export function SupplierResolution({
           ? "Delivery is now managed by staff. Automated purchasing is stopped for this order."
           : action === "complete"
             ? "Completed delivery recorded."
-            : "The delivery was marked failed. No refund was sent.",
+            : "The delivery was marked failed and the customer was shown your reason. No refund was sent.",
       );
       close();
       refresh();
@@ -195,8 +247,11 @@ export function SupplierResolution({
     }
   }
   return (
-    <section className="supplier-resolution" aria-label="Resolve delivery">
-      <h4>Resolve delivery</h4>
+    <section
+      className="supplier-resolution"
+      aria-labelledby={`${id}-resolution`}
+    >
+      <h4 id={`${id}-resolution`}>Resolve delivery</h4>
       {value.state === "processing" && (
         <>
           <p>
@@ -214,19 +269,29 @@ export function SupplierResolution({
             : "Delivery marked failed by staff. Any refund is handled separately."}
         </p>
       )}
-      {value.note && <p className="supplier-resolution-note">{value.note}</p>}
-      {value.blocked === "delivery_outcome_unconfirmed" && (
-        <p className="quiet">
-          The delivery outcome is still being checked. Do not buy a replacement.
-          You can record a failure decision, but it will not cancel an existing
-          delivery.
+      {lateEvidence && (
+        <p>
+          This decision stands. If the customer received more than expected,
+          follow up in Messages. Any refund is recorded separately.
+        </p>
+      )}
+      {value.note && (
+        <p className="supplier-resolution-note">
+          <strong>Internal note:</strong> {value.note}
+        </p>
+      )}
+      {value.customer_message && (
+        <p className="supplier-resolution-note">
+          <strong>
+            {value.state === "failed"
+              ? "Reason shown to customer:"
+              : "Shown to customer:"}
+          </strong>{" "}
+          {value.customer_message}
         </p>
       )}
       {!choices.length && !value.state && (
-        <p className="quiet">
-          Delivery must be checked before staff can take over or close it. Use
-          Check delivery status or review the protected diagnostics.
-        </p>
+        <p className="quiet">{blockedGuidance(value.blocked)}</p>
       )}
       {!action && choices.length > 0 && (
         <div className="button-row">
@@ -267,13 +332,23 @@ export function SupplierResolution({
             </h5>
             <p>{descriptions.get(action)}</p>
             <fieldset disabled={disabled || busy || uncertain}>
+              {action === "fail" && (
+                <Text
+                  name="customer_message"
+                  label="Reason shown to the customer"
+                  value={message}
+                  change={(text) => {
+                    setMessage(text);
+                    requestID.current = "";
+                  }}
+                  multiline
+                  maxLength={600}
+                  help="10–600 characters, shown exactly as written. Don’t mention suppliers, balances, costs or internal errors."
+                />
+              )}
               <Text
                 name="note"
-                label={
-                  action === "fail"
-                    ? "Reason shown to the customer"
-                    : "Delivery note"
-                }
+                label="Internal note (staff only)"
                 value={note}
                 change={(text) => {
                   setNote(text);
@@ -281,8 +356,19 @@ export function SupplierResolution({
                 }}
                 multiline
                 maxLength={2000}
-                help="10–2,000 characters. Keep credentials, costs and supplier details out of this note."
+                help="10–2,000 characters. Never shown to the customer. Keep credentials out."
               />
+              {action === "fail" && value.uncertain_outcome && (
+                <Check
+                  name="accept_uncertain"
+                  label="I understand some or all of this order may still reach the customer"
+                  value={accepted}
+                  change={(next) => {
+                    setAccepted(next);
+                    requestID.current = "";
+                  }}
+                />
+              )}
               {action === "complete" && (
                 <>
                   <EvidenceChoice
@@ -297,6 +383,15 @@ export function SupplierResolution({
                   <Link to={`/admin/orders/${orderID}?section=messages`}>
                     Open order messages
                   </Link>
+                  <Check
+                    name="confirm_delivered"
+                    label="I confirmed the customer received the full order"
+                    value={confirmed}
+                    change={(next) => {
+                      setConfirmed(next);
+                      requestID.current = "";
+                    }}
+                  />
                 </>
               )}
             </fieldset>

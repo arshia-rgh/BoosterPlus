@@ -1,4 +1,4 @@
-import { SupplierRetry } from "./supplier-retry";
+import { SupplierAttention } from "./supplier-attention";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { Link } from "../portal-router";
@@ -27,6 +27,14 @@ const statusLabels = new Map(
     cancelled: "Delivery needs support review",
     failed: "Delivery needs support review",
     retryable: "Delivery delayed",
+    completed: "Delivered",
+  }),
+);
+// Customers only ever see these; any other internal state reads as processing.
+const customerLabels = new Map(
+  Object.entries({
+    awaiting_payment: "Awaiting payment",
+    pending: "Delivery processing",
     completed: "Delivered",
   }),
 );
@@ -97,7 +105,9 @@ function PrivateDelivery({
     !staffFailed &&
     !data.supplier?.needs_review &&
     (data.supplier?.delayed ||
-      ["held", "failed", "cancelled", "retryable"].includes(data.state));
+      (admin
+        ? ["held", "failed", "cancelled", "retryable"].includes(data.state)
+        : !["awaiting_payment", "pending", "completed"].includes(data.state)));
   const blockedOrder =
     closedOrder || data.order_state === "on_hold" || staffFailed;
   const [keys, setKeys] = useState<z.infer<typeof supplierCodesSchema> | null>(
@@ -213,7 +223,7 @@ function PrivateDelivery({
             : staffFailed
               ? "Delivery couldn’t be completed"
               : waitingForStaff
-                ? "Delivery delayed"
+                ? "Delivery processing"
                 : data.order_state === "on_hold" || data.supplier?.needs_review
                   ? "Delivery needs support review"
                   : verifiedAction
@@ -221,8 +231,12 @@ function PrivateDelivery({
                     : data.state === "completed" &&
                         data.supplier?.codes_available
                       ? "Codes ready"
-                      : (statusLabels.get(data.state) ??
-                        "Checking delivery status")}
+                      : ((admin
+                          ? statusLabels.get(data.state)
+                          : customerLabels.get(data.state)) ??
+                        (admin
+                          ? "Checking delivery status"
+                          : "Delivery processing"))}
         </h3>
         <p>
           {data.purchase.product.title} · Quantity{" "}
@@ -266,8 +280,8 @@ function PrivateDelivery({
           </p>
         ) : waitingForStaff ? (
           <p>
-            Your payment is confirmed. Our team is checking your delivery. You
-            don’t need to pay or order again.
+            Your payment is confirmed and your delivery is processing. You don’t
+            need to pay or order again.
           </p>
         ) : data.order_state === "on_hold" ||
           data.supplier?.needs_review ||
@@ -294,15 +308,14 @@ function PrivateDelivery({
               : "Delivery is being processed. Some in-game trades need you to join a game."}
           </p>
         ) : null}
-        {data.note &&
+        {!admin &&
+          data.note &&
           ["processing", "completed"].includes(
             data.supplier?.resolution ?? "",
           ) && <p className="payment-policy">{data.note}</p>}
         {admin && (
-          <SupplierRetry
+          <SupplierAttention
             orderID={data.order_id}
-            title={data.purchase.product.title}
-            quantity={data.purchase.supplier_quantity ?? "1"}
             onNotice={onNotice}
             refresh={refresh}
           />

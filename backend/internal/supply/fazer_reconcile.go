@@ -9,11 +9,10 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 )
 
-func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchase, lease string, recoverMissing bool) error {
+func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchase, lease string) error {
 	var native *ent.SupplierNativeAttempt
 	var stored fazerRequest
 	reserved := false
-	var reservedUntil time.Time
 	err := s.transaction(ctx, func(tx *ent.Tx) error {
 		current, e := s.fazerLeased(ctx, tx, row.ID, lease)
 		if e != nil {
@@ -23,8 +22,8 @@ func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchas
 		if e != nil {
 			return e
 		}
-		// Order reads and recovery share the durable merchant slot. Failed
-		// reads still consume it; key rotation and multiple workers cannot reset it.
+		// Order reads share the durable merchant slot. Failed reads still
+		// consume it; key rotation and multiple workers cannot reset it.
 		slot, e := tx.SupplierReadSlot.Get(ctx, current.MerchantID)
 		if ent.IsNotFound(e) {
 			slot, e = tx.SupplierReadSlot.Create().SetID(current.MerchantID).SetNextAt(s.now()).Save(ctx)
@@ -35,8 +34,7 @@ func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchas
 		if slot.NextAt.After(s.now()) {
 			return s.deferFazer(ctx, tx, current, maxTime(current.NextCheck, slot.NextAt), current.Issue)
 		}
-		reservedUntil = s.now().Add(fazercards.OrderListInterval)
-		_, e = tx.SupplierReadSlot.UpdateOne(slot).SetNextAt(reservedUntil).Save(ctx)
+		_, e = tx.SupplierReadSlot.UpdateOne(slot).SetNextAt(s.now().Add(fazercards.OrderListInterval)).Save(ctx)
 		reserved = e == nil
 		return e
 	})
@@ -74,10 +72,37 @@ func (s *Purchaser) reconcileFazer(ctx context.Context, row *ent.SupplierPurchas
 		}
 		return s.applyFazer(ctx, row.ID, lease, stored.Expected, observed, bound)
 	}
-	if !recoverMissing {
-		return s.deferFazerRecovery(ctx, row.ID, lease)
-	}
-	return s.recoverFazer(ctx, row, lease, native, stored, reservedUntil)
+	// No provider order is bound to the only POST. FazerCards cannot be
+	// searched by the caller's idempotency key, and no same-key or new-key
+	// purchase is ever sent again: the uncertain outcome is staff-only.
+	return s.holdFazerUnbound(ctx, row.ID, lease)
+}
+
+func (s *Purchaser) holdFazerUnbound(ctx context.Context, id, lease string) error {
+	return s.transaction(ctx, func(tx *ent.Tx) error {
+		row, err := s.fazerLeased(ctx, tx, id, lease)
+		if err != nil {
+			return err
+		}
+		native, err := tx.SupplierNativeAttempt.Get(ctx, attemptID(row))
+		if err != nil {
+			return err
+		}
+		if row.ProviderID != nil || native.PublicID != nil || native.ProviderID != nil {
+			return ErrConflict
+		}
+		issue := row.Issue
+		if !needsManualReview(issue) {
+			issue = "create_uncertain_review"
+		}
+		if _, err = tx.SupplierNativeAttempt.UpdateOne(native).SetReplayAllowed(false).SetUpdatedAt(s.now()).Save(ctx); err != nil {
+			return err
+		}
+		if _, err = tx.SupplierPurchase.UpdateOne(row).SetState("held").SetIssue(issue).SetLeaseOwner("").ClearLeaseUntil().AddVersion(1).SetUpdatedAt(s.now()).Save(ctx); err != nil {
+			return err
+		}
+		return audit(ctx, tx, "", row.ID, "purchase_outcome_uncertain", row.Version+1, s.now())
+	})
 }
 
 func (s *Purchaser) fazerLeased(ctx context.Context, tx *ent.Tx, id, lease string) (*ent.SupplierPurchase, error) {

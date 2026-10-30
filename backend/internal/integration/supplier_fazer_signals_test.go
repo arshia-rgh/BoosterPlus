@@ -189,22 +189,24 @@ func TestSupplierFazerWebhookUnboundRaceCannotLearnIdentity(t *testing.T) {
 	if err != nil || request.PublicID != nil || request.ProviderID != nil || len(nativeHintJobs(ctx, t, f)) != 0 || native.lists != 0 {
 		t.Fatal("callback adopted identity or initiated a scan", err)
 	}
-	// Read-only staff checks cannot spend; the paid worker can recover the exact key.
+	// Read-only checks and later dispatches never send the purchase again; the
+	// uncertain outcome stays with staff (single submission, owner 30 October).
 	nativeAdvance(f)
-	if err = f.worker.Reconcile(ctx, purchase.ID); err != nil {
+	if err = f.worker.Reconcile(ctx, purchase.ID); err != nil && !errors.Is(err, supply.ErrConflict) {
 		t.Fatal(err)
-	}
-	if native.posts != 1 || native.lists != 0 || native.details != 0 {
-		t.Fatal("staff check sent purchase")
 	}
 	native.loseResponse = false
 	nativeAdvance(f)
-	if err = f.worker.Dispatch(ctx, purchase.ID); err != nil {
-		t.Fatal(err)
+	if err = f.worker.Dispatch(ctx, purchase.ID); !errors.Is(err, supply.ErrConflict) {
+		t.Fatal("uncertain purchase dispatched again", err)
 	}
 	request, err = client.SupplierNativeAttempt.Get(ctx, purchase.AttemptID)
-	if err != nil || request.PublicID == nil || *request.PublicID != "ord-123" || native.posts != 2 || native.charges != 1 || native.lists != 0 {
-		t.Fatal("worker did not recover exact same purchase", err)
+	if err != nil || request.PublicID != nil || native.posts != 1 || native.charges != 1 || native.lists != 0 {
+		t.Fatal("lost purchase was resent or learned an identity", err)
+	}
+	row, err := client.SupplierPurchase.Get(ctx, purchase.ID)
+	if err != nil || row.State != "held" || row.Issue != "create_uncertain_review" {
+		t.Fatal("uncertain outcome not held for staff", err)
 	}
 
 }

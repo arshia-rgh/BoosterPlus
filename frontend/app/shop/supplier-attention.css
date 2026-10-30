@@ -4,25 +4,27 @@
   margin-block: 1.5rem;
   min-width: 0;
 }
-.supplier-attention,
-.supplier-retry-confirm {
+.supplier-attention {
   border: 1px solid #bda57c70;
   background: #bda57c0a;
   border-radius: 1rem;
   padding: 1rem;
 }
+.supplier-attention[data-risk="duplicate"] {
+  border-color: #e0a15e;
+}
+.supplier-duplicate-risk {
+  border-left: 3px solid #e0a15e;
+  padding-left: 0.75rem;
+}
 .supplier-attention h4,
 .supplier-procurement h4,
-.supplier-retry-confirm h5,
 .supplier-attempt-list h5 {
   margin: 0 0 0.65rem;
   font-size: 1.05rem;
 }
 .supplier-attention p {
   max-width: 65ch;
-}
-.supplier-retry-confirm {
-  margin-top: 1rem;
 }
 .supplier-diagnostics {
   margin-top: 1rem;
@@ -38,6 +40,7 @@
   border-top: 1px solid var(--line, #315044);
   min-width: 0;
 }
+.supplier-attention dl,
 .supplier-attempt-list dl,
 .supplier-procurement dl {
   display: grid;
@@ -45,11 +48,13 @@
   gap: 0.7rem 1.5rem;
   margin-block: 1rem;
 }
+.supplier-attention dt,
 .supplier-attempt-list dt,
 .supplier-procurement dt {
   color: var(--muted, #b5c6bc);
   font-size: 0.85rem;
 }
+.supplier-attention dd,
 .supplier-attempt-list dd,
 .supplier-procurement dd {
   margin: 0.15rem 0 0;
@@ -72,6 +77,7 @@
   padding: 1rem;
 }
 @media (max-width: 540px) {
+  .supplier-attention dl,
   .supplier-attempt-list dl,
   .supplier-procurement dl {
     grid-template-columns: minmax(0, 1fr);
@@ -170,4 +176,8 @@
 }
 .supplier-resolution .button[data-variant="destructive"]:hover:not(:disabled) {
   background: #6a2c37;
+}
+.supplier-attention[data-tone="neutral"] {
+  border-color: var(--line, #315044);
+  background: transparent;
 }

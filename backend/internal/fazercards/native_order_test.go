@@ -1,7 +1,6 @@
 package fazercards
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -109,56 +108,72 @@ func TestNativeVoucherIdentitySurvivesMissingDeliveryCodes(t *testing.T) {
 	}
 }
 
-func TestNativeRecoveryExactKeyBodyGuardAndDeadline(t *testing.T) {
-	request := preparedFixture(t)
-	now := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
-	posts, claims := 0, 0
-	client := createFixtureClient(t, func(w http.ResponseWriter, r *http.Request) {
-		posts++
-		if r.Header.Get("Idempotency-Key") != request.IdempotencyKey() {
-			t.Error("changed key")
-		}
-		reply(t, w, jsonFixture(t, map[string]any{"ok": true, "order": nativeOrderFixture()}))
-	})
-	client.reader.now = func() time.Time { return now }
-	guard := func(context.Context) error { claims++; return nil }
-	result, err := client.Recover(t.Context(), request, now.Add(-time.Hour), guard)
-	if err != nil || result.State != CreationAccepted || posts != 1 || claims != 1 {
-		t.Fatal("recovery failed", err)
-	}
-	for _, started := range []time.Time{{}, now.Add(time.Second), now.Add(-RecoveryWindow), now.Add(-7 * 24 * time.Hour)} {
-		if _, err = client.Recover(t.Context(), request, started, guard); err == nil || posts != 1 || claims != 1 {
-			t.Fatal("expired recovery submitted", err)
-		}
-	}
-	if _, err = client.Recover(t.Context(), request, now, func(context.Context) error { return ErrEvidence }); !errors.Is(err, ErrEvidence) || posts != 1 {
-		t.Fatal("failed durable claim submitted", err)
-	}
-	if _, err = client.Recover(t.Context(), request, now, func(context.Context) error { now = now.Add(RecoveryWindow); return nil }); err == nil || posts != 1 {
-		t.Fatal("clock crossed deadline after claim", err)
-	}
-}
-
 type interruptedNativeBody struct{}
 
 func (interruptedNativeBody) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
 func (interruptedNativeBody) Close() error             { return nil }
 
-func TestNativeLostBodyIsRecoverableButMalformedBodyIsNot(t *testing.T) {
-	client := createFixtureClient(t, func(w http.ResponseWriter, _ *http.Request) { reply(t, w, `{"ok":true,"order":{}}`) })
-	result, err := client.Create(t.Context(), preparedFixture(t))
-	if err == nil || result.Recoverable() {
-		t.Fatal("malformed evidence granted recovery", err)
+// Every non-receipt outcome of the single POST is uncertain and nothing in
+// the client can send that purchase again: no recovery method, no transport
+// replay of the Idempotency-Key request, no redirect.
+func TestNativeCreateSendsExactlyOnePostForEveryFailure(t *testing.T) {
+	write := func(w http.ResponseWriter, body string) {
+		if _, err := io.WriteString(w, body); err != nil {
+			t.Error(err)
+		}
 	}
+	for name, respond := range map[string]func(http.ResponseWriter){
+		"malformed": func(w http.ResponseWriter) {
+			w.Header().Set("Content-Type", "application/json")
+			write(w, `{"ok":true,"order":{}}`)
+		},
+		"server": func(w http.ResponseWriter) { w.WriteHeader(http.StatusBadGateway) },
+		"rate": func(w http.ResponseWriter) {
+			w.Header().Set("Retry-After", "5")
+			w.WriteHeader(http.StatusTooManyRequests)
+		},
+		"client": func(w http.ResponseWriter) { w.WriteHeader(http.StatusPaymentRequired) },
+		"redirect": func(w http.ResponseWriter) {
+			w.Header().Set("Location", "/api/v2/orders/topup")
+			w.WriteHeader(http.StatusTemporaryRedirect)
+		},
+		"not_json": func(w http.ResponseWriter) {
+			w.Header().Set("Content-Type", "text/html")
+			write(w, "<html>")
+		},
+		"empty_order": func(w http.ResponseWriter) {
+			w.Header().Set("Content-Type", "application/json")
+			write(w, `{"ok":false}`)
+		},
+	} {
+		posts := 0
+		client := createFixtureClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost {
+				posts++
+			}
+			respond(w)
+		})
+		result, err := client.Create(t.Context(), preparedFixture(t))
+		if err == nil || result.State != CreationUncertain || posts != 1 {
+			t.Fatal(name, "outcome was not a single uncertain POST", err, posts)
+		}
+	}
+	posts := 0
+	client := createFixtureClient(t, func(http.ResponseWriter, *http.Request) {})
 	client.reader.http.Transport = createRoundTrip(func(r *http.Request) (*http.Response, error) {
 		var body io.ReadCloser = interruptedNativeBody{}
 		if r.Method == http.MethodGet {
 			body = io.NopCloser(strings.NewReader(accountBody))
+		} else {
+			posts++
+			if r.GetBody != nil {
+				t.Error("POST body is replayable by the transport")
+			}
 		}
 		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: body, Request: r}, nil
 	})
-	result, err = client.Create(t.Context(), preparedFixture(t))
-	if err == nil || !result.Recoverable() || result.State != CreationUncertain {
-		t.Fatal("lost response body cannot recover", err)
+	result, err := client.Create(t.Context(), preparedFixture(t))
+	if err == nil || result.State != CreationUncertain || posts != 1 {
+		t.Fatal("lost response body was not a single uncertain POST", err, posts)
 	}
 }

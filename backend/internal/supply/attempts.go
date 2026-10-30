@@ -54,11 +54,10 @@ func (s *Purchaser) recordRejection(ctx context.Context, id, lease string, failu
 		if err != nil {
 			return err
 		}
+		// A confirmed rejection is recorded for staff. It is never retried,
+		// replaced or reported to the customer as a failure automatically.
 		state, issue := "unresolved", "create_uncertain"
-		if retryDisposition(disposition) {
-			state, issue = "retryable", ""
-		}
-		if disposition == "terminal" {
+		if disposition == "terminal" || retryDisposition(disposition) {
 			state, issue = "failed", ""
 		}
 		if needsManualReview(row.Issue) {

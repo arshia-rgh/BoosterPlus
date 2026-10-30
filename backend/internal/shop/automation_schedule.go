@@ -31,6 +31,9 @@ type automationJob struct {
 	Lease   string `json:"lease"`
 	After   string `json:"after"`
 	Force   bool   `json:"force,omitempty"`
+	// Nexus selects the separate maintenance job for staff-published Nexus
+	// listings; otherwise the job is FazerCards automatic publishing.
+	Nexus bool `json:"nexus,omitempty"`
 }
 
 func enqueueAutomation(ctx context.Context, tx *ent.Tx, input automationJob) error {
@@ -38,8 +41,12 @@ func enqueueAutomation(ctx context.Context, tx *ent.Tx, input automationJob) err
 	if e != nil {
 		return e
 	}
-	key := "shop-automation:" + input.RuleID + ":" + strconv.Itoa(input.Version) + ":" + strconv.FormatInt(input.Window, 10) + ":" + input.After
-	_, e = jobs.EnqueueEntTx(ctx, tx, "shop.automation", key, raw)
+	kind, prefix := "shop.automation", "shop-automation:"
+	if input.Nexus {
+		kind, prefix = "shop.nexus_maintenance", "shop-nexus-maintenance:"
+	}
+	key := prefix + input.RuleID + ":" + strconv.Itoa(input.Version) + ":" + strconv.FormatInt(input.Window, 10) + ":" + input.After
+	_, e = jobs.EnqueueEntTx(ctx, tx, kind, key, raw)
 	return e
 }
 
@@ -72,7 +79,13 @@ func (s *Store) scheduleShopAutomation(ctx context.Context) error {
 			continue
 		}
 		if e = s.auth.SystemTransaction(ctx, func(tx *ent.Tx) error {
-			return enqueueAutomation(ctx, tx, automationJob{RuleID: rule.ID, Version: rule.Version, Window: s.now().Truncate(time.Minute).Unix()})
+			window := s.now().Truncate(time.Minute).Unix()
+			if err := enqueueAutomation(ctx, tx, automationJob{RuleID: rule.ID, Version: rule.Version, Window: window}); err != nil {
+				return err
+			}
+			// Also queued on its own, so a failing FazerCards pass never
+			// stalls Nexus upkeep; the shared rule lease keeps them apart.
+			return enqueueAutomation(ctx, tx, automationJob{RuleID: rule.ID, Version: rule.Version, Window: window, Nexus: true})
 		}); e != nil {
 			return e
 		}
@@ -80,12 +93,21 @@ func (s *Store) scheduleShopAutomation(ctx context.Context) error {
 	return nil
 }
 
-// ShopAutomationHandler uses a rule lease as well as per-listing revision fences.
+// ShopAutomationHandler publishes and updates FazerCards products
+// automatically. It uses a rule lease as well as per-listing revision fences.
 // Each continuation is a new durable job, so catalog size cannot exceed a lease.
-func (s *Store) ShopAutomationHandler() jobs.Handler {
+func (s *Store) ShopAutomationHandler() jobs.Handler { return s.catalogHandler(false) }
+
+// NexusMaintenanceHandler is the separate job that keeps staff-published Nexus
+// listings (one Nexus offer, default markup, no fixed price) current. It runs
+// after each FazerCards pass under the same rule lease, never concurrently,
+// and never creates or publishes a Nexus product.
+func (s *Store) NexusMaintenanceHandler() jobs.Handler { return s.catalogHandler(true) }
+
+func (s *Store) catalogHandler(nexus bool) jobs.Handler {
 	return func(ctx context.Context, job jobs.Job) error {
 		var input automationJob
-		if json.Unmarshal(job.Payload, &input) != nil || !validID(input.RuleID) || !validVersion(input.Version) || input.Window <= 0 || len(input.After) > 64 {
+		if json.Unmarshal(job.Payload, &input) != nil || input.Nexus != nexus || !validID(input.RuleID) || !validVersion(input.Version) || input.Window <= 0 || len(input.After) > 64 {
 			return ErrInvalid
 		}
 		if s.automaticCatalogs == nil {
@@ -98,7 +120,7 @@ func (s *Store) ShopAutomationHandler() jobs.Handler {
 		if !rule.Enabled || rule.Version != input.Version {
 			return nil
 		}
-		if input.After == "" {
+		if input.After == "" && !nexus {
 			ready, refreshErr := s.automaticCatalogs.AutomaticCatalogs(ctx, input.RuleID, input.Version)
 			if refreshErr != nil {
 				return refreshErr
@@ -120,7 +142,7 @@ func (s *Store) ShopAutomationHandler() jobs.Handler {
 			if !row.Enabled || row.Version != input.Version {
 				return nil
 			}
-			if input.After == "" && !input.Force && row.LastRunAt != nil && row.LastRunAt.After(s.now().Add(-s.interval())) {
+			if input.After == "" && !nexus && !input.Force && row.LastRunAt != nil && row.LastRunAt.After(s.now().Add(-s.interval())) {
 				return nil
 			}
 			if input.After != "" && row.LeaseOwner != lease {
@@ -130,7 +152,7 @@ func (s *Store) ShopAutomationHandler() jobs.Handler {
 				return nil
 			}
 			update := tx.ShopAutomationRule.UpdateOne(row).SetLeaseOwner(lease).SetLeaseUntil(s.now().Add(6 * time.Minute)).SetIssue("")
-			if input.After == "" {
+			if input.After == "" && !nexus {
 				update.SetSummary(map[string]int{"published": 0, "updated": 0, "exceptions": 0})
 			}
 			_, e = update.Save(ctx)
@@ -140,7 +162,11 @@ func (s *Store) ShopAutomationHandler() jobs.Handler {
 		if e != nil || !claimed {
 			return e
 		}
-		next, counts, e := s.RunShopAutomation(ctx, input.RuleID, input.Version, lease, input.After)
+		run := s.RunShopAutomation
+		if nexus {
+			run = s.RunNexusMaintenance
+		}
+		next, counts, e := run(ctx, input.RuleID, input.Version, lease, input.After)
 		if e != nil {
 			return e
 		}
@@ -157,19 +183,31 @@ func (s *Store) ShopAutomationHandler() jobs.Handler {
 				summary[k] = v
 			}
 			for k, v := range counts {
+				if nexus {
+					k = "nexus_" + k
+				}
 				summary[k] += v
 			}
 			update := tx.ShopAutomationRule.UpdateOne(row).SetSummary(summary)
-			if next == "" {
-				update.SetLastRunAt(s.now()).SetLeaseOwner("").ClearLeaseUntil()
-			} else {
+			switch {
+			case next != "":
 				update.SetLeaseUntil(s.now().Add(6 * time.Minute))
+			case nexus:
+				update.SetLeaseOwner("").ClearLeaseUntil()
+			default:
+				update.SetLastRunAt(s.now()).SetLeaseOwner("").ClearLeaseUntil()
 			}
 			if _, e = update.Save(ctx); e != nil {
 				return e
 			}
 			if next == "" {
-				return nil
+				if nexus {
+					return nil
+				}
+				// The separate Nexus maintenance job follows each FazerCards pass.
+				// Its own window keeps it distinct from a scheduled Nexus job that
+				// may already have run (or been skipped) for this window.
+				return enqueueAutomation(ctx, tx, automationJob{RuleID: input.RuleID, Version: input.Version, Window: s.now().UnixNano(), Nexus: true})
 			}
 			input.Lease, input.After = lease, next
 			return enqueueAutomation(ctx, tx, input)

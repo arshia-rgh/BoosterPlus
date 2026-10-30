@@ -62,6 +62,6 @@ func (s *Purchaser) unselectedStaffPurchase(ctx context.Context, tx *ent.Tx, ord
 	if _, err = routingPlanAuthority(ctx, tx, plan); err != nil {
 		return err
 	}
-	*out = StaffPurchase{Version: plan.Version, State: plan.State, RetryBlocked: "checking", Attempts: []AttemptView{}, Procurement: &ProcurementView{Stage: plan.State}}
+	*out = StaffPurchase{Version: plan.Version, State: plan.State, Issue: plan.Issue, Attempts: []AttemptView{}, Procurement: &ProcurementView{Stage: plan.State}}
 	return nil
 }

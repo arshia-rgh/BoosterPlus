@@ -89,7 +89,7 @@ func TestSupplierProcurementUnselectedStatesNeverInventSourceOrCost(t *testing.T
 			t.Fatal("unselected lifecycle unavailable to staff", state, err)
 		}
 		procurement := view.Procurement
-		if view.Connection != "" || view.CanRetry || len(view.Attempts) != 0 || procurement.OfferID != "" || procurement.SelectedAt != nil || procurement.ActualUSD != "" || procurement.CeilingUSD != "" || procurement.VarianceUSD != "" {
+		if view.Connection != "" || view.Attention.CreateClaimed || len(view.Attempts) != 0 || procurement.OfferID != "" || procurement.SelectedAt != nil || procurement.ActualUSD != "" || procurement.CeilingUSD != "" || procurement.VarianceUSD != "" {
 			t.Fatal("unselected obligation invented procurement evidence", state)
 		}
 	}
