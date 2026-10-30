@@ -2549,3 +2549,8 @@ SHOP201 follow-up: the first enabled refresh exposed the unrelated-catalog size 
 ## SEO204 — 30 October 2026
 
 Search favicon exports from the existing logo, clearer homepage metadata, trusted brand identity and public sitemap are implemented. Corrected the existing Router8 metadata binding that omitted canonical URLs and incorrectly selected unavailable/noindex metadata on public game/news reads. Senior rendered design and final engineering PASS; final focused server run passed32 component cases,13 server cases and all3 built SEO HTTP/browser groups. Initial type/lint/runtime failures remain recorded. Normal focused hook, exact signed release and preflight preparation follow; no deployment or local application tests. See [tracking](search-appearance-2026-10-30.md).
+
+
+## FEATURED207 delivered — 30 October 2026
+
+Signed `445ecff` deployed and verified at unchanged schema 57 after the owner's “Deploy it” reply to the explicit recovery decision. Featured package/shop offers gain an optional purchase limit (“N remaining”, hidden at 0), relative end chips and a shine with reduced-motion/forced-colours fallbacks; checkout/pricing/discounts are unchanged. Senior engineering PASS (round 3) and design PASS (round 5); backend2, frontend11, normal focused hook release3, CI 41001421590, image 41002582342, signatures, refreshed preflight, eight healthy services and 12 live GET/HEAD-only cases passed. Earlier harness/lint failures, stale hook runs and the expired first preflight are preserved. No WebKit, full gate, local application tests or live transactional tests. Details: `docs/featured207/README.md`.

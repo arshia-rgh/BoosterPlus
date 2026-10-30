@@ -59,7 +59,7 @@ discount change).
   clock ("2 more days", "58 minutes" were correct floors); review-spec harness (paused clock
   1 s past start, a shared Vite dependency cache between two fixture servers reloading pages,
   axe timers under a paused clock, unscaled gap bounds at 200 % text). No product defect.
-- frontend10 PASSED contract/format/types/lint/205 component cases (`app/catalog`)/build/
+- frontend11 PASSED the same stages on the final committed source (205 component, 30 Chromium browser cases); frontend10 PASSED contract/format/types/lint/205 component cases (`app/catalog`)/build/
   server/22 Chromium browser cases (desktop + Pixel 7); frontend5 passed `featured-offers.spec`.
 - Not run: the persisted-backend browser journeys `catalog-admin.spec.ts`/`shop-promotion.spec.ts`
   (only their checkbox label text changed), WebKit/Safari, full gate, local application tests,
@@ -71,3 +71,25 @@ discount change).
 - Query plans were verified on pseudo statistics; check `EXPLAIN` against production at release.
 - A limit-only "N remaining" can exceed real stock unless stock display is also on; shop
   stock-only counts stay in units (both per the design docs).
+
+## Delivery — 30 October 2026
+
+- Commit `445ecff` (parent `1707e09`) created by the normal focused server hook release3 (260 frontend
+  files / 1,408 cases plus backend and deployment checks). release1/release2 were made stale by
+  concurrent pushes and are preserved. adopt.py stopped on a status-parsing bug in the script after
+  update-ref/reset had succeeded; the state was verified and pushed non-force; the script was fixed.
+- Exact CI 41001421590, image release 41002582342, five image scans, signatures (existing key) and
+  signed scanner controls passed.
+- Preflight passed; it expired before the owner's reply, so it was archived as `preflight-attempt1`
+  and refreshed (passed again, unchanged risk; production `EXPLAIN` without full scans). The owner
+  answered “Deploy it” to the explicit decision “Deploy 445ecff featured offers update with this
+  recovery risk”.
+- Activation reached `deployed_verified` at schema 57 (no migration); public listings and discovery
+  preserved; eight services healthy on the pinned images. Manifest
+  `/srv/playora/releases/445ecff/deployment.env` keeps the STORAGE208 external media settings; the
+  operations media pointer names it and embeds its previous content.
+- Live verification: 12 GET/HEAD-only browser cases passed (listing/discovery JSON, home/game/news at
+  1440 and 390, three portal sign-ins, served game bundle contains the new footnote and chip code).
+  No featured offer is currently published, so live card rendering was not observed.
+- Previous signed `4828365` is retained. Off-host recovery and application rollback remain
+  unqualified; a forward fix may be required.
