@@ -9,6 +9,9 @@ webmail-prepare:
 webmail-open:
 	python3 deploy/open_webmail.py
 .PHONY: media-backup pitr-start pitr-status pitr-snapshot
+.PHONY: media-config
+media-config:
+	python3 deploy/manage.py media-config
 help host-check data-prepare mail-prepare artifact-sign artifact-verify validate preflight config-check pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup backup-init backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard media-backup pitr-start pitr-status pitr-snapshot:
 	python3 deploy/manage.py $@
 docker-build:

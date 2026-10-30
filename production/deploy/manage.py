@@ -9,6 +9,7 @@ import sys
 import stat
 import tempfile
 import capacity
+import media_storage
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE_KEYS = ("BACKEND_IMAGE", "STOREFRONT_IMAGE", "ADMIN_IMAGE", "SCANNER_IMAGE", "GATEWAY_IMAGE")
@@ -117,8 +118,9 @@ def load(path, staging=False):
     if "MIGRATION_DATABASE_DSN" in backend or "DATABASE_DSN" in migration or any(key in frontend for key in ("AUTH_KEY", "VAULT_KEYS", "DATABASE_DSN", "MEDIA_S3_SECRET_KEY", "NOWPAYMENTS_API_KEY", "NOWPAYMENTS_IPN_SECRET", "NOWPAYMENTS_EMAIL", "NOWPAYMENTS_PASSWORD")):
         raise ValueError("Runtime, frontend and migration credentials must remain separate")
     if topology == "self-hosted-single":
-        if "@tcp(tidb:4000)/playora?" not in backend.get("DATABASE_DSN", "") or "@tcp(tidb:4000)/playora?" not in migration.get("MIGRATION_DATABASE_DSN", "") or backend.get("MEDIA_S3_ENDPOINT") != "https://object-gateway:8443" or backend.get("MEDIA_S3_BUCKET") != "playora":
-            raise ValueError("Self-hosted clients must use the private provisioned SQL and S3 endpoints")
+        if "@tcp(tidb:4000)/playora?" not in backend.get("DATABASE_DSN", "") or "@tcp(tidb:4000)/playora?" not in migration.get("MIGRATION_DATABASE_DSN", ""):
+            raise ValueError("Self-hosted clients must use the private provisioned SQL endpoint")
+    media_storage.validate(manifest, backend, frontend, migration, staging)
     if mail_mode == "self-hosted" and (backend.get("SMTP_HOST") != manifest["MAIL_HOST"] or backend.get("SMTP_PORT") != "587" or not backend.get("SMTP_USERNAME") or not backend.get("SMTP_PASSWORD")):
         raise ValueError("Use the mail hostname and authenticated TLS submission on port587")
     if manifest.get("PITR_ENABLED") == "true":
@@ -247,6 +249,7 @@ def validate(manifest, staging=False):
     check_prepared(manifest)
     model = json.loads(run(manifest, ["--profile", "tools", "config", "--format", "json"], staging, capture=True))
     check_model(model, staging, manifest.get("DATA_TOPOLOGY") == "self-hosted-single", manifest.get("MAIL_MODE") == "self-hosted", manifest.get("PITR_ENABLED") == "true", manifest.get("WEBMAIL_ENABLED") == "true")
+    media_storage.check_model(model, manifest, read_env(manifest["BACKEND_ENV_FILE"]))
     capacity.check_model(model, capacity.selected(manifest, staging))
     run(manifest, ["run", "--rm", "--no-deps", "gateway", "caddy", "validate", "--config", "/etc/caddy/Caddyfile"], staging)
 
@@ -254,7 +257,7 @@ def validate(manifest, staging=False):
 def main():
     action = sys.argv[1] if len(sys.argv) > 1 else "help"
     if action == "help":
-        print("host-check data-prepare mail-prepare media-backup pitr-start pitr-status pitr-snapshot artifact-sign artifact-verify validate config-check preflight pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup-init backup backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard; load-test, qualification-init and qualification-check are separate Make targets. staging-test and pre-commit use disposable resources. See production/OWNER_REQUIREMENTS.md and LAUNCH_EXECUTION.md for qualification boundaries.")
+        print("host-check data-prepare mail-prepare media-config media-backup pitr-start pitr-status pitr-snapshot artifact-sign artifact-verify validate config-check preflight pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup-init backup backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard; load-test, qualification-init and qualification-check are separate Make targets. staging-test and pre-commit use disposable resources. See production/OWNER_REQUIREMENTS.md and LAUNCH_EXECUTION.md for qualification boundaries.")
         return
     if action == "host-check":
         from host import inspect
@@ -276,7 +279,11 @@ def main():
             verify(directory, os.environ["RELEASE_TRUST_KEY"], os.environ["RELEASE_TRUST_KEY_SHA256"])
             print("Release signature, source metadata and SBOM hashes verified")
         return
-    manifest = load(os.environ.get("DEPLOY_ENV", str(ROOT / ".env")))
+    source_path = os.environ.get("DEPLOY_ENV", str(ROOT / ".env"))
+    manifest = load(source_path)
+    if action == "media-config":
+        media_storage.prepare(manifest, os.environ["MEDIA_CONNECTION_FILE"], os.environ["MEDIA_CANDIDATE_DIRECTORY"], source_path)
+        return
     if action == 'webmail-prepare':
         from webmail import prepare as prepare_webmail
         prepare_webmail(manifest)

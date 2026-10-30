@@ -4,6 +4,8 @@ This directory contains deployment configuration and operator tools only. Applic
 
 The owner-selected launch topology is one primary Ubuntu24.04 amd64 host with self-hosted TiDB/PD/TiKV, private SeaweedFS and authenticated TLS email, plus off-host encrypted backups and independent monitoring. One-host failure causes downtime; this is not HA. Local preparation does not qualify real deployment, recovery, mail, funds or capacity.
 
+For the owner's purchased private ParsPack media storage, see [external media configuration](MEDIA_STORAGE.md). It keeps self-hosted SQL/mail and existing media access checks. Independent backup implementation is currently deferred; external-media support does not qualify recovery or activate a migration.
+
 The purchased host has 8 vCPU, 16 GB RAM and 150 GB disk. Select the explicit candidate [small-host budget](SMALL_HOST.md) for it; the default retains the earlier larger proposal. Host prerequisite checks alone never establish production capacity. Source access and initial host setup are recorded in [the host receipt](../docs/production-host-setup.md).
 
 ## First deployment and qualification

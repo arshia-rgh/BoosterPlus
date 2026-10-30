@@ -55,6 +55,19 @@ def main(runtime=False):
         environment = dict(os.environ, **manifest)
         model = json.loads(run(compose(manifest) + ["--profile", "tools", "config", "--format", "json"], environment))
         check_model(model, self_hosted=True, self_mail=True)
+        import media_storage
+        media_settings = {"MEDIA_S3_ENDPOINT": "https://storage.operator.org", "MEDIA_S3_REGION": "us-east-1",
+                          "MEDIA_S3_BUCKET": "fixture-media", "MEDIA_S3_ACCESS_KEY": "fixture-media",
+                          "MEDIA_S3_SECRET_KEY": "s" * 32}
+        envfile(directory / "external-media.env", dict(media_settings, APP_ENV="production"))
+        media_manifest = dict(manifest, MEDIA_STORAGE_MODE="external-s3",
+                              BACKEND_ENV_FILE=str(directory / "external-media.env"),
+                              **{pin: media_settings[field] for pin, field in media_storage.PINS.items()})
+        media_model = json.loads(run(compose(media_manifest) + ["--profile", "tools", "config", "--format", "json"], dict(environment, **media_manifest)))
+        check_model(media_model, self_hosted=True, self_mail=True)
+        media_storage.check_model(media_model, media_manifest, media_settings)
+        if not {"storage", "object-gateway", "tidb", "pd", "tikv"}.issubset(media_model["services"]):
+            raise RuntimeError("External media must retain the existing private data services")
         for mutation in (
             lambda m:m["services"]["tidb"].update(command=["--store=unistore"]),
             lambda m:m["services"]["tidb"]["command"].remove("--path=pd:2379"),

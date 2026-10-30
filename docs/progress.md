@@ -1,5 +1,9 @@
 # Implementation progress
 
+## External media configuration — 30 October 2026
+
+Implemented explicit private external-S3 selection while retaining self-hosted SQL/mail, scanner controls and local storage. The private candidate command merges only media settings, detects source drift and preserves unrelated configuration. The owner deferred backup work; no backup schedule or destination is enabled, and local-filesystem backup commands refuse to claim remote-media coverage. Server qualification passed 97 deployment cases and Compose checks; an inactive ParsPack candidate matched the current live `7203335` settings without changing either live container. Preserve the initial missing-test-dependency failure. No application schema change, media copy, CDN activation, production cutover or local application tests. See [implementation and remaining migration work](storage-migration-2026-10-30.md).
+
 ## SEO204 delivered — 30 October 2026
 
 Signed `7203335` is deployed and verified at unchanged schema56 after the owner's exact recovery approval. Existing-logo search icons, clearer homepage title/description, truthful brand identity, canonical URLs, robots and public sitemaps are live. The existing game/news metadata binding defect is corrected. Both senior reviews, server-only focused checks, normal focused hook, exact CI40957780172, image40959368348, signatures/preflight, eight healthy services and20 live read-only cases passed. Live article metadata is unavailable because no articles are published; fixture coverage passed. Original failures are preserved, including the live harness's duplicate-header parsing correction. No full gate, local application tests or live financial/message/upload tests. The one-release recovery exception is consumed; off-host backup/application rollback remain unqualified. See [SEO204 delivery and discovery limits](search-appearance-2026-10-30.md).

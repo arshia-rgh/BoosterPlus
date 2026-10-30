@@ -93,6 +93,8 @@ def running_services(manifest):
 
 
 def cold_backup(manifest, acknowledgement):
+    from media_storage import require_local_archive
+    require_local_archive(manifest)
     project = manifest["DEPLOY_PROJECT"]
     if acknowledgement != project:
         raise ValueError("Cold backup pauses the entire site/mail: set BACKUP_DOWNTIME_ACK to the exact project")
@@ -142,6 +144,8 @@ def cold_backup(manifest, acknowledgement):
 
 
 def verify_backup(manifest):
+    from media_storage import require_local_archive
+    require_local_archive(manifest)
     project = manifest["DEPLOY_PROJECT"]
     with state.locked(Path(manifest["DATA_DIRECTORY"]) / "operations", project) as root:
         receipt = json.loads(bounded(root / (project + "-backup.json")))
