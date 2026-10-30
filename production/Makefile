@@ -30,10 +30,16 @@ config-test:
 	python3 -u deploy/config_test.py
 runtime-config-test:
 	python3 -u deploy/config_test.py --runtime
-preparation-check: webmail-template-test
+preparation-check: webmail-template-test media-transfer-check
 	python3 -m unittest discover -s deploy -p 'test_*.py'
 	PYTHONPYCACHEPREFIX=$(CURDIR)/.cache/python python3 -m compileall -q deploy
 	$(MAKE) config-test
+.PHONY: media-transfer-check
+media-transfer-check:
+	cd media-transfer && go mod tidy -diff && go mod verify
+	cd media-transfer && go vet ./... && ../../.tools/gosec -quiet ./... && ../../.tools/govulncheck ./...
+	cd media-transfer && go test -race -count=1 ./...
+	cd media-transfer && go build -trimpath -o ../.cache/media-transfer .
 pre-commit: webmail-template-test
 	python3 -m unittest discover -s deploy -p 'test_*.py'
 	$(MAKE) docker-build
