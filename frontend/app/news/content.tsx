@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Definition, Block } from "./model";
 import { safeLink, videoBlockID } from "./model";
 import { videoGrant } from "../media/download";
+import { mediaURL, useMediaOrigin } from "../media/origin";
 import ShopArtwork from "../shop/artwork";
 import "../shop/shop.css";
 import "./news.css";
@@ -216,7 +217,12 @@ function ArticleVideo({
       active = false;
     };
   }, [grant, id, url]);
-  const src = grant ? (granted?.id === id ? granted.url : "") : url;
+  const media = useMediaOrigin();
+  const src = grant
+    ? granted?.id === id
+      ? granted.url
+      : ""
+    : mediaURL(url, media);
   return (
     <div className="news-video-frame">
       {!id || failed === url ? (

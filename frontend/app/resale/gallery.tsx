@@ -4,6 +4,7 @@ import { ServiceIcon } from "../ui/service-icon";
 import { MediaGlyph } from "../media/glyph";
 import { MediaViewer, useMediaViewer, type ViewerItem } from "../media/viewer";
 import { formatDuration, type PublicVideo } from "../media/video-model";
+import { mediaURL, useMediaOrigin } from "../media/origin";
 import "./marketplace.css";
 export function AccountImagePlaceholder({
   game,
@@ -68,6 +69,7 @@ export default function AccountGallery({
 }) {
   const [index, setIndex] = useState(0);
   const viewer = useMediaViewer();
+  const media = useMediaOrigin();
   const pictures = galleryPictures(images, thumbnail);
   const count = pictures.length + (video ? 1 : 0);
   if (!count)
@@ -92,7 +94,7 @@ export default function AccountGallery({
       ? [
           {
             kind: "video",
-            src: video.url,
+            src: mediaURL(video.url, media),
             alt: `${title} — video`,
             durationMs: video.duration_ms || undefined,
             renew: video.renew,

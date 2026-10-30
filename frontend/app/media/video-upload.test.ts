@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get, post } from "../identity/api";
+import { optimizeVideo } from "./optimize";
 import { CHUNK_BYTES } from "./video-model";
 import {
   VideoUpload,
@@ -13,6 +14,7 @@ import {
   type UploadSnapshot,
 } from "./video-upload";
 
+vi.mock("./optimize", () => ({ optimizeVideo: vi.fn() }));
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -507,4 +509,109 @@ it("checks only the first 64 bytes before hashing", async () => {
   expect(await checkVideoFile(large)).toEqual({
     error: "Video is larger than 256 MB.",
   });
+});
+
+it("uploads the converted public video and replaces, never resumes, an earlier converted attempt (MEDIA211)", async () => {
+  const chosen = new File([video(CHUNK_BYTES + 500)], "phone.mov", {
+    type: "video/quicktime",
+    lastModified: 4321,
+  });
+  const converted = video(2000);
+  const flags: boolean[] = [];
+  const stale = "0b4f2f0e-7a51-4d44-9e2a-2b1c4f0f8a11";
+  window.localStorage.setItem(
+    resumeKey("article", "video-1"),
+    JSON.stringify({
+      request_key: "11111111-2222-4333-8444-555555555555",
+      size: chosen.size,
+      lastModified: chosen.lastModified,
+      saved_at: NOW,
+      id: stale,
+      percent: 40,
+    }),
+  );
+  vi.mocked(optimizeVideo).mockImplementation((_file, _signal, progress) => {
+    progress(50);
+    return Promise.resolve(converted);
+  });
+  vi.mocked(post).mockImplementation((path) =>
+    Promise.resolve(
+      path.endsWith("/finalize")
+        ? view("processing", { purpose: "news" })
+        : view("pending", { purpose: "news", missing: [0] }),
+    ),
+  );
+  serverStatus(view("ready", { purpose: "news", duration_ms: 8000 }));
+  const job = new VideoUpload(
+    chosen,
+    {
+      purpose: "news",
+      resumeScope: "article",
+      slot: "video-1",
+      contentType: "video/quicktime",
+      optimize: true,
+    },
+    deps(() => Promise.resolve(ok())),
+  );
+  job.subscribe(() => {
+    flags.push(job.snapshot().optimizing === true);
+  });
+  job.start();
+  const done = await settle(job);
+
+  expect(done.phase).toBe("ready");
+  expect(done.converted).toBe(converted);
+  expect(done.restarted).toBe(false);
+  expect(flags).toContain(true);
+  expect(done.optimizing).toBe(false);
+  const calls = vi.mocked(post).mock.calls;
+  // The earlier pending attempt is removed so it doesn't hold the staff quota.
+  expect(calls[0]?.[0]).toBe(`/admin/media/videos/${stale}/remove`);
+  expect(calls[1]?.[0]).toBe("/admin/media/videos");
+  expect(calls[1]?.[1]).toMatchObject({
+    purpose: "news",
+    size: converted.size,
+    content_type: "video/mp4",
+  });
+  expect(calls[1]?.[1]).not.toMatchObject({
+    request_key: "11111111-2222-4333-8444-555555555555",
+  });
+});
+
+it("keeps the chosen file when conversion is unavailable, and never converts seller videos", async () => {
+  vi.mocked(optimizeVideo).mockResolvedValue(null);
+  vi.mocked(post).mockImplementation((path) =>
+    Promise.resolve(
+      path.endsWith("/finalize")
+        ? view("processing")
+        : view("pending", { missing: [0] }),
+    ),
+  );
+  serverStatus(view("ready", { duration_ms: 8000 }));
+  const chosen = video(3000);
+  const job = new VideoUpload(
+    chosen,
+    {
+      purpose: "news",
+      resumeScope: "a",
+      slot: "v",
+      contentType: "video/mp4",
+      optimize: true,
+    },
+    deps(() => Promise.resolve(ok())),
+  );
+  job.start();
+  expect((await settle(job)).phase).toBe("ready");
+  expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
+    size: chosen.size,
+  });
+  vi.mocked(optimizeVideo).mockClear();
+  serverStatus(view("ready", { duration_ms: 8000 }));
+  const seller = upload(
+    video(3000),
+    deps(() => Promise.resolve(ok())),
+  );
+  seller.start();
+  expect((await settle(seller)).phase).toBe("ready");
+  expect(vi.mocked(optimizeVideo)).not.toHaveBeenCalled();
 });

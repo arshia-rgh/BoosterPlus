@@ -8,6 +8,8 @@ import {
   portalOrigins,
   portalForHost,
   legacyPortalTarget,
+  mediaOrigin,
+  mediaHostPath,
 } from "../portal-hosts.mjs";
 
 const config = {
@@ -380,3 +382,31 @@ for (const application of ["storefront", "admin"]) {
     },
   );
 }
+
+test("the media host is an exact origin distinct from every portal (MEDIA211)", () => {
+  assert.equal(mediaOrigin({}, origins), null);
+  assert.equal(
+    mediaOrigin({ MEDIA_PUBLIC_ORIGIN: "https://media.example.org" }, origins),
+    "https://media.example.org",
+  );
+  for (const value of [
+    "http://media.example.org",
+    "https://media.example.org/",
+    "https://user:pass@media.example.org",
+    "https://" + new URL(origins.customer).hostname,
+    "not a url",
+  ])
+    assert.throws(() => mediaOrigin({ MEDIA_PUBLIC_ORIGIN: value }, origins));
+  assert.throws(() =>
+    mediaOrigin({ MEDIA_PUBLIC_ORIGIN: "https://media.example.org" }, null),
+  );
+  assert.ok(
+    mediaHostPath.test("/api/v1/videos/11111111-1111-4111-8111-111111111111"),
+  );
+  for (const path of [
+    "/api/v1/videos/11111111-1111-4111-8111-111111111111/x",
+    "/api/v1/media/videos/11111111-1111-4111-8111-111111111111/content",
+    "/api/v1/admin/media/videos/11111111-1111-4111-8111-111111111111/stream",
+  ])
+    assert.equal(mediaHostPath.test(path), false, path);
+});

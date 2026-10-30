@@ -52,16 +52,23 @@ func TestArtworkConditionalReadRechecksPublicationWithoutObjectIO(t *testing.T) 
 	if reused.Code != http.StatusNotModified || reused.Body.Len() != 0 || objects.reads.Load() != reads {
 		t.Fatal("conditional bytes reread", reused.Code, objects.reads.Load())
 	}
-	if reused.Header().Get("Cache-Control") != "private, no-cache" {
-		t.Fatal("publication checks must not be bypassed by a public cache")
+	// MEDIA211: a shared edge may keep public artwork only if every use
+	// revalidates here, so publication checks are never bypassed.
+	if reused.Header().Get("Cache-Control") != "public, max-age=0, must-revalidate" {
+		t.Fatal("public artwork must always revalidate", reused.Header().Get("Cache-Control"))
+	}
+	if weak := read(value.Asset, "W/"+tag); weak.Code != http.StatusNotModified || objects.reads.Load() != reads {
+		t.Fatal("a weakened edge validator must still match", weak.Code)
 	}
 	if changed := read(value.Asset, `"other-image"`); changed.Code != http.StatusOK || objects.reads.Load() != reads+1 || changed.Body.String() != first.Body.String() {
 		t.Fatal("different ETag did not return exact bytes", changed.Code)
 	}
 	config.Asset = "/catalog-assets/game-mlbb-1536.jpg"
 	saveArtworkGame(t, f, config, true)
-	if hidden := read(value.Asset, tag); hidden.Code != http.StatusNotFound {
-		t.Fatal("cached image survived removal", hidden.Code)
+	for _, validator := range []string{tag, "W/" + tag} {
+		if hidden := read(value.Asset, validator); hidden.Code != http.StatusNotFound {
+			t.Fatal("cached image survived removal", validator, hidden.Code)
+		}
 	}
 	if private := read("/api/v1/admin/artwork/"+value.ID+"/wide", tag); private.Code != http.StatusUnauthorized && private.Code != http.StatusForbidden {
 		t.Fatal("private cached bytes exposed", private.Code)

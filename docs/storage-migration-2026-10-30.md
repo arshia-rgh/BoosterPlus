@@ -2,7 +2,7 @@
 
 30 October 2026. Owner purchased **500 GB in Europe, private, versioning disabled** and authorized checking the connection and preparing migration. This supersedes the earlier 200 GB starting allocation. Independent backup storage has **not** been purchased, as confirmed by the owner during preparation.
 
-**Status: STORAGE208 is live. All 89 media objects (15,286,496 bytes) were copied to private ParsPack storage and verified. API and worker use the same external storage configuration; the original local media is retained. Backup remains deferred. The owner subsequently chose Cloudflare Free instead of ParsPack CDN/custom nameservers; see [the CDN handoff](cdn/README.md). Public delegation remains on Cloudflare and no CDN proxy is active.**
+**Status: STORAGE208 is live. All 89 media objects (15,286,496 bytes) were copied to private ParsPack storage and verified. API and worker use the same external storage configuration; the original local media is retained. Backup remains deferred. The owner subsequently chose Cloudflare Free instead of ParsPack CDN/custom nameservers; see [the CDN handoff](cdn/README.md). Public delegation remains on Cloudflare and no CDN proxy is active. ParsPack CDN was cancelled by the owner. MEDIA211 re-verified coverage on 30 October (93 referenced objects / 30,290,702 bytes, all present and checksum-matched; see [media delivery](media-delivery-2026-10-30.md)).**
 
 ## STORAGE208 delivery — 30 October 2026
 

@@ -75,7 +75,11 @@ export const publicVideoSchema = z.object({
 export type PublicVideo = z.infer<typeof publicVideoSchema>;
 
 /** Signed private content URL returned by preview/download actions. */
-export const grantSchema = z.object({ url: z.string().min(1) });
+export const grantSchema = z.object({
+  url: z.string().min(1),
+  /** Customer grants: cookieless form for the media host (MEDIA211). */
+  stream: z.string().min(1).optional(),
+});
 
 /** Plain reasons for server reject codes; scanner names are never shown. */
 const rejectMessages = new Map<string, string>([
@@ -94,6 +98,21 @@ export function rejectMessage(code: string | undefined): string {
     (code ? rejectMessages.get(code) : undefined) ??
     "Unsupported or damaged file."
   );
+}
+
+/**
+ * MEDIA211 staff warning levels for public videos (bits/s). Public videos
+ * stream from the origin without a video CDN; the owner chose warnings only,
+ * so neither level blocks publication.
+ */
+export const PUBLIC_VIDEO_ADVISED_BPS = 2_500_000;
+export const PUBLIC_VIDEO_MAX_BPS = 5_000_000;
+
+/** Whole-file average in bits per second; 0 while size or length is unknown. */
+export function averageBitrate(size: number, durationMs: number): number {
+  return size > 0 && durationMs > 0
+    ? Math.floor((size * 8000) / durationMs)
+    : 0;
 }
 
 /** Staff warning: public videos play everywhere only as H.264. */

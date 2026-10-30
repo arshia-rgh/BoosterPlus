@@ -7,6 +7,8 @@ import {
   portalOrigins,
   portalForHost,
   legacyPortalTarget,
+  mediaOrigin,
+  mediaHostPath,
 } from "./portal-hosts.mjs";
 
 const environment = process.env.APP_ENV ?? "development";
@@ -28,6 +30,8 @@ const application = process.env.FRONTEND_APP ?? "both";
 if (!["both", "storefront", "admin", "booster"].includes(application))
   throw new Error("Invalid FRONTEND_APP");
 const origins = portalOrigins(process.env);
+const media = mediaOrigin(process.env, origins);
+const mediaHost = media ? new URL(media).host : "";
 if (origins && application === "both" && environment === "production")
   throw new Error("Production portal hosts require an explicit application");
 const app = express();
@@ -106,7 +110,7 @@ app.use((req, res, next) => {
   const nonce = randomBytes(24).toString("base64");
   req.headers["x-csp-nonce"] = nonce;
   res.set({
-    "Content-Security-Policy": `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
+    "Content-Security-Policy": `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:${media ? " " + media : ""}; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
@@ -140,10 +144,29 @@ app.use((req, res, next) => {
   if (req.path === "/healthz" && ["GET", "HEAD"].includes(req.method))
     return res.status(200).type("text/plain").send("OK");
   if (!origins) return next();
+  // MEDIA211: the DNS-only media host forwards only video byte reads to the
+  // API as anonymous customer requests; cookies never travel either way.
+  if (media && (req.headers.host ?? "").toLowerCase() === mediaHost) {
+    res.set("X-Robots-Tag", "noindex, nofollow");
+    if (
+      application !== "storefront" ||
+      !["GET", "HEAD"].includes(req.method) ||
+      !mediaHostPath.test(req.path)
+    )
+      return res.status(404).type("text/plain").send("Not found");
+    delete req.headers.cookie;
+    req.headers["x-playora-frontend-portal"] = "customer";
+    res.locals.mediaHost = true;
+    return next();
+  }
   const portal = portalForHost(req.headers.host, origins, application);
   if (!portal)
     return res.status(421).type("text/plain").send("Unknown portal host");
   req.headers["x-playora-frontend-portal"] = portal;
+  // With a media host, video bytes never travel through the proxied portal
+  // host (M211-E-11); the frontend always addresses the media host.
+  if (media && portal === "customer" && mediaHostPath.test(req.path))
+    return res.status(404).type("text/plain").send("Not found");
   if (portal !== "customer") res.set("X-Robots-Tag", "noindex, nofollow");
   const target = legacyPortalTarget(req.originalUrl, portal, origins);
   if (target) {
@@ -271,7 +294,11 @@ app.use("/api", (req, res) => {
         "content-range",
         "accept-ranges",
       ]) {
-        if (response.headers[name]) res.setHeader(name, response.headers[name]);
+        if (
+          response.headers[name] &&
+          !(name === "set-cookie" && res.locals.mediaHost)
+        )
+          res.setHeader(name, response.headers[name]);
       }
       response.on("error", () => res.destroy());
       response.pipe(res);

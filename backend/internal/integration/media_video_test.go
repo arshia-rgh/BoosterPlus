@@ -427,6 +427,7 @@ func TestMediaVideoAuthorizationBoundaries(t *testing.T) {
 	if got := customer.do(http.MethodGet, signed(now+16*60), nil, "", nil); got.status != http.StatusForbidden {
 		t.Fatal("grant beyond 15 minutes accepted", got.status)
 	}
+	assertCookielessStream(t, f.auth, customer, newPortalClient(t, server, identity.PortalCustomer, secondToken), secondToken, seller, view.ID, grant)
 
 	// After submission, staff may read the bound file; boosters never may.
 	if _, err = f.intake.Edit(ctx, seller, draft.Submission.ID, submissionEdit(sellerRead)); err != nil {

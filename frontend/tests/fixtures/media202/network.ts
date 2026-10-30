@@ -97,6 +97,20 @@ const status = new Map<string, Record<string, unknown>>([
   [V.newsReady, { state: "ready", duration_ms: 161000, video_codec: "avc1" }],
   [V.newsChecking, { state: "processing", progress: 60 }],
   [V.newsHevc, { state: "ready", duration_ms: 95000, video_codec: "hvc1" }],
+  // MEDIA211: about 27 Mbit/s (the owner's phone recording) and 4 Mbit/s.
+  [
+    V.newsHeavy,
+    { state: "ready", duration_ms: 4439, video_codec: "avc1", size: 15004206 },
+  ],
+  [
+    V.newsAdvised,
+    {
+      state: "ready",
+      duration_ms: 161000,
+      video_codec: "avc1",
+      size: 80_500_000,
+    },
+  ],
 ]);
 function view(id: string, extra: Record<string, unknown> = {}) {
   return {

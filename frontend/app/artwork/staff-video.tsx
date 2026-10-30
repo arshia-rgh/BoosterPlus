@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { get } from "../identity/api";
-import { playsEverywhere, videoViewSchema } from "../media/video-model";
+import {
+  averageBitrate,
+  playsEverywhere,
+  PUBLIC_VIDEO_ADVISED_BPS,
+  PUBLIC_VIDEO_MAX_BPS,
+  videoViewSchema,
+} from "../media/video-model";
 import "./artwork.css";
 
 /** What staff editors know about a referenced staff video. */
@@ -10,6 +16,8 @@ export type StaffVideoInfo = {
   state: string;
   durationMs: number;
   codec: string;
+  /** Stored bytes; with the length it gives the streaming bitrate. */
+  size: number;
 };
 
 /**
@@ -21,30 +29,53 @@ export function useStaffVideo(
   known?: StaffVideoInfo | null,
 ): StaffVideoInfo | null {
   const [info, setInfo] = useState<StaffVideoInfo | null>(null);
-  const skip = !id || known?.id === id;
+  // A known summary that is still being processed is re-read too, so its
+  // length (and streaming note) appears without a reload (M211-E-05).
+  const settled =
+    known?.id === id &&
+    !["pending", "queued", "processing"].includes(known.state);
+  const skip = !id || settled;
   useEffect(() => {
     if (skip) return;
     let active = true;
-    get(`/admin/media/videos/${encodeURIComponent(id)}/status`, videoViewSchema)
-      .then((view) => {
-        if (active)
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Length and codec are known only after checking, so a still-processing
+    // video is re-read a bounded number of times (MEDIA211).
+    const read = (left: number) => {
+      get(
+        `/admin/media/videos/${encodeURIComponent(id)}/status`,
+        videoViewSchema,
+      )
+        .then((view) => {
+          if (!active) return;
           setInfo({
             id,
             state: view.state,
             durationMs: view.duration_ms,
             codec: view.video_codec,
+            size: view.size,
           });
-      })
-      .catch(() => {
-        // State stays unknown; the server repeats every check on save/publish.
-      });
+          if (
+            left > 0 &&
+            (view.state === "pending" || view.state === "processing")
+          )
+            timer = setTimeout(() => {
+              read(left - 1);
+            }, 3000);
+        })
+        .catch(() => {
+          // State stays unknown; the server repeats every check on save/publish.
+        });
+    };
+    read(100);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [id, skip]);
   if (!id) return null;
-  if (known?.id === id) return known;
-  return info?.id === id ? info : null;
+  if (info?.id === id) return info;
+  return known?.id === id ? known : null;
 }
 
 /** Staff codec note shown inside the video card (MEDIA202 R1-10). */
@@ -56,6 +87,33 @@ export function codecWarning(codec: string | undefined): string | undefined {
   return codec === undefined || playsEverywhere(codec)
     ? undefined
     : CODEC_WARNING;
+}
+
+/** Streaming note for a public video's whole-file average, if any (MEDIA211). */
+export function bitrateWarning(
+  info:
+    Pick<StaffVideoInfo, "size" | "durationMs" | "state"> | null | undefined,
+): string | undefined {
+  // A checked video whose length can’t be read can’t be judged at all.
+  if (info?.state === "ready" && info.durationMs <= 0)
+    return "This video’s length can’t be read, so customers may not be able to play it. Export it as a standard MP4 and upload it again.";
+  const rate = info ? averageBitrate(info.size, info.durationMs) : 0;
+  const mbps = String(Math.max(1, Math.round(rate / 1_000_000)));
+  if (rate > PUBLIC_VIDEO_MAX_BPS)
+    return `Too heavy to stream (about ${mbps} Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.`;
+  if (rate > PUBLIC_VIDEO_ADVISED_BPS)
+    return `About ${mbps} Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably.`;
+  return undefined;
+}
+
+/** Every staff note for a referenced public video, codec first. */
+export function videoWarning(
+  info: StaffVideoInfo | null | undefined,
+): string | undefined {
+  const notes = [codecWarning(info?.codec), bitrateWarning(info)].filter(
+    (note): note is string => Boolean(note),
+  );
+  return notes.length ? notes.join(" ") : undefined;
 }
 
 /** Standalone staff warning (MEDIA202 reconciliation 6). */

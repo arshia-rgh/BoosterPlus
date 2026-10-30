@@ -3,6 +3,7 @@ import { post } from "../identity/api";
 import { activePortal, type Portal } from "../identity/portal";
 import { formatDuration, grantSchema, type VideoPurpose } from "./video-model";
 import { videoBase } from "./video-upload";
+import { documentMediaOrigin, mediaURL } from "./origin";
 import "./download.css";
 
 /** Signed private picture download (existing one-minute attachment grant). */
@@ -32,9 +33,21 @@ export async function videoGrant(
 ): Promise<string> {
   const base = purpose === "admin" ? "/admin/media/videos" : videoBase(purpose);
   const path = `${base}/${encodeURIComponent(id)}`;
-  const { url } = await post(`${path}/${action}`, {}, grantSchema, portal);
+  const { url, stream } = await post(
+    `${path}/${action}`,
+    {},
+    grantSchema,
+    portal,
+  );
   if (!url.startsWith(`/api/v1${path}/content?`))
     throw new Error("Unexpected video address");
+  // Customer video bytes go through the DNS-only media host when configured.
+  const origin = purpose === "admin" ? null : documentMediaOrigin();
+  if (origin && stream) {
+    if (!stream.startsWith(`/api/v1${path}/stream?`))
+      throw new Error("Unexpected video address");
+    return mediaURL(stream, origin);
+  }
   return url;
 }
 

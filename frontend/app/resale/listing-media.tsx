@@ -23,7 +23,7 @@ import {
   type SlotMedia,
 } from "../media/video-model";
 import {
-  codecWarning,
+  videoWarning,
   useStaffVideo,
   type StaffVideoInfo,
 } from "../artwork/staff-video";
@@ -186,6 +186,7 @@ export function ListingMediaEditor({
           state: video.state,
           durationMs: video.duration_ms,
           codec: video.video_codec,
+          size: video.size,
         }
       : null;
   const videoInfo = useStaffVideo(videoID, known);
@@ -385,7 +386,7 @@ export function ListingMediaEditor({
           inputId={`${id}-video`}
           announce={announce}
           error={videoField.error ?? unavailable}
-          warning={codecWarning(videoInfo?.codec)}
+          warning={videoWarning(videoInfo)}
           value={videoValue}
           resolvePreview={resolveVideo}
           bind={(next) => {

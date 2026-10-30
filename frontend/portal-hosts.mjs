@@ -42,6 +42,43 @@ export function portalOrigins(env) {
   return Object.freeze(values);
 }
 
+// MEDIA211: the optional DNS-only media host serves only video byte reads. Its
+// exact origin is operator configuration with a hostname distinct from every
+// portal, so no portal cookie is ever scoped to it.
+export function mediaOrigin(env, origins) {
+  const value = env.MEDIA_PUBLIC_ORIGIN ?? "";
+  if (!value) return null;
+  if (!origins) throw new Error("The media host requires the portal hosts");
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("Configure an exact media origin");
+  }
+  const local = ["development", "test"].includes(env.APP_ENV ?? "development");
+  const loopback =
+    url.hostname === "localhost" || url.hostname.endsWith(".localhost");
+  if (
+    value !== url.origin ||
+    url.username ||
+    url.password ||
+    (url.protocol !== "https:" &&
+      !(local && loopback && url.protocol === "http:"))
+  )
+    throw new Error("The media origin must be an exact HTTPS origin");
+  if (
+    Object.values(origins).some(
+      (origin) => new URL(origin).hostname === url.hostname,
+    )
+  )
+    throw new Error("The media host must not share a portal hostname");
+  return value;
+}
+
+/** The two video byte routes the media host may forward. */
+export const mediaHostPath =
+  /^\/api\/v1\/(?:videos\/[0-9a-f-]{36}|media\/videos\/[0-9a-f-]{36}\/stream)$/;
+
 export function portalForHost(host, origins, application) {
   if (typeof host !== "string" || !host || /[\s,\\/@]/.test(host)) return null;
   const portal = Object.entries(origins).find(

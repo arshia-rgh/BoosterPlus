@@ -1,4 +1,5 @@
 import {
+  useMemo,
   useCallback,
   useEffect,
   useId,
@@ -229,6 +230,16 @@ export function MediaSlot({
   const choosing = useRef(0);
   const boundJob = useRef<UploadJob | null>(null);
   const urls = useRef(new Set<string>());
+  /* A converted upload previews what customers will get (M211-E-15). */
+  const converted = snapshot?.converted;
+  const convertedUrl = useMemo(
+    () => (converted ? URL.createObjectURL(converted) : undefined),
+    [converted],
+  );
+  useEffect(() => {
+    if (convertedUrl) urls.current.add(convertedUrl);
+  }, [convertedUrl]);
+  const localUrl = convertedUrl ?? local?.url;
   const mounted = useRef(true);
   const jobRef = useRef<UploadJob | null>(null);
   useLayoutEffect(() => {
@@ -344,13 +355,13 @@ export function MediaSlot({
         await bind(done.id);
         if (!mounted.current || jobRef.current !== target) return;
         setCommitted((previous) => {
-          if (previous?.item.src !== local?.url) release(previous?.item.src);
+          if (previous?.item.src !== localUrl) release(previous?.item.src);
           return {
             item: {
               id: done.id,
               kind,
               state: "ready",
-              src: local?.url || undefined,
+              src: localUrl || undefined,
               durationMs:
                 done.view?.duration_ms || local?.durationMs || undefined,
               size: done.total,
@@ -370,7 +381,7 @@ export function MediaSlot({
         setBindError(errorMessage(cause));
       }
     },
-    [bind, kind, local, value?.id, say, title],
+    [bind, kind, local, localUrl, value?.id, say, title],
   );
   useEffect(() => {
     if (!job || snapshot?.phase !== "ready" || boundJob.current === job) return;
@@ -411,17 +422,24 @@ export function MediaSlot({
   }, [activity, phase, onActivity]);
 
   /* Announce each state change once; progress only at 25 % steps. */
+  const optimizing = phase === "preparing" && snapshot?.optimizing === true;
   const step =
-    phase === "uploading" ? Math.floor(percent / 25) * 25 : undefined;
+    phase === "uploading" || optimizing
+      ? Math.floor(percent / 25) * 25
+      : undefined;
   const announcement =
     phase === "uploading"
       ? step
         ? `${title} ${String(step)}% uploaded`
         : `${title}: uploading`
       : phase === "preparing"
-        ? snapshot?.restarted
-          ? "This is a different file. Starting a new upload."
-          : `${title}: preparing video`
+        ? optimizing
+          ? step
+            ? `${title} ${String(step)}% optimized`
+            : `${title}: optimizing video for streaming`
+          : snapshot?.restarted
+            ? "This is a different file. Starting a new upload."
+            : `${title}: preparing video`
         : phase === "paused"
           ? `${title}: upload paused`
           : phase === "waiting"
@@ -505,6 +523,8 @@ export function MediaSlot({
           resumeScope: adapter.resumeScope,
           slot: adapter.slot ?? "video",
           contentType: checked.contentType,
+          // Public videos stream without a video CDN (MEDIA211).
+          optimize: adapter.purpose !== "seller",
         }),
         { url, durationMs, name: file.name },
       );
@@ -591,7 +611,10 @@ export function MediaSlot({
      state only; validation errors show once, under the title. */
   const sending = phase === "uploading" || phase === "preparing";
   const mb =
-    video && snapshot && (sending || phase === "paused" || phase === "waiting")
+    video &&
+    snapshot &&
+    !optimizing &&
+    (sending || phase === "paused" || phase === "waiting")
       ? formatProgressMB(snapshot.sent, snapshot.total)
       : "";
   const pct = `${String(percent)}%`;
@@ -599,7 +622,9 @@ export function MediaSlot({
   let detail = "";
   switch (phase) {
     case "preparing":
-      text = `Preparing video… ${pct}`;
+      text = optimizing
+        ? `Optimizing for streaming… ${pct}`
+        : `Preparing video… ${pct}`;
       break;
     case "uploading":
       text = snapshot?.throttledUntil
@@ -679,7 +704,7 @@ export function MediaSlot({
   const itemSrc =
     current?.src ??
     (current && resolved?.id === current.id ? resolved.src : undefined);
-  const previewSrc = job && !replacing ? local?.url : (itemSrc ?? local?.url);
+  const previewSrc = job && !replacing ? localUrl : (itemSrc ?? localUrl);
   const durationMs =
     snapshot?.view?.duration_ms ||
     local?.durationMs ||

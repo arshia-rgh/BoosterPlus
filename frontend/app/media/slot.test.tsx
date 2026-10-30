@@ -551,3 +551,42 @@ it("puts extra actions on their own row and hides Ready chips when read-only", (
   );
   expect(screen.queryByText("Ready ✓")).toBeNull();
 });
+
+it("shows conversion without a frozen size and announces it at 25 % steps (MEDIA211)", async () => {
+  const { announce } = setup({
+    title: "Video",
+    adapter: { kind: "video", purpose: "news", resumeScope: "article" },
+  });
+  await choose(screen.getByLabelText("Video: Add video"), mp4());
+  await vi.waitFor(() => {
+    expect(jobs.list).toHaveLength(1);
+  });
+  const job = latest();
+  act(() => {
+    job.emit({
+      phase: "preparing",
+      optimizing: true,
+      percent: 18,
+      total: 182_000_000,
+    });
+  });
+  expect(screen.getByText("Optimizing for streaming… 18%")).toBeInTheDocument();
+  expect(screen.queryByText(/ of 182 MB/)).not.toBeInTheDocument();
+  act(() => {
+    job.emit({ percent: 55 });
+  });
+  act(() => {
+    job.emit({
+      optimizing: false,
+      phase: "uploading",
+      percent: 0,
+      total: 2_000_000,
+    });
+  });
+  expect(screen.getByText("Uploading 0%")).toBeInTheDocument();
+  const messages = announce.mock.calls.map(([message]) => message);
+  expect(messages).toContain("Video: optimizing video for streaming");
+  expect(messages.filter((message) => message.includes("% optimized"))).toEqual(
+    ["Video 50% optimized"],
+  );
+});

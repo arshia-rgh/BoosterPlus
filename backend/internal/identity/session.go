@@ -62,6 +62,35 @@ func (s *Service) Authenticate(ctx context.Context, token string, portal Portal)
 	return &Principal{User: account, Session: session}, nil
 }
 
+// SessionPrincipal resolves a live session by its identifier for cookieless,
+// separately signed reads (MEDIA211 media host). It applies Authenticate's
+// session, account and portal checks without a token and never refreshes
+// last-seen; callers must verify their own signature binding the session ID.
+func (s *Service) SessionPrincipal(ctx context.Context, id string, portal Portal) (*Principal, error) {
+	if !portal.valid() || id == "" || len(id) > 64 {
+		return nil, ErrUnauthenticated
+	}
+	now := s.now()
+	session, err := s.client.AuthSession.Query().Where(authsession.IDEQ(id), authsession.PortalEQ(string(portal)), authsession.RevokedAtIsNil(), authsession.ExpiresAtGT(now), authsession.LastSeenAtGT(now.Add(-sessionIdleTTL(portal)))).Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, ErrUnauthenticated
+		}
+		return nil, err
+	}
+	account, err := s.client.User.Query().Where(user.IDEQ(session.UserID), user.SuspendedEQ(false), user.AuthVersionEQ(session.AuthVersion)).Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, ErrUnauthenticated
+		}
+		return nil, err
+	}
+	if !portal.permitsUser(account) {
+		return nil, ErrUnauthenticated
+	}
+	return &Principal{User: account, Session: session}, nil
+}
+
 func (s *Service) issueSession(ctx context.Context, tx *ent.Tx, account *ent.User, oldSession string, portal Portal) (string, error) {
 	return s.issueSessionAt(ctx, tx, account, oldSession, portal, s.now())
 }

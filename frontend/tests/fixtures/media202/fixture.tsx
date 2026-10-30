@@ -56,6 +56,8 @@ import {
   legacyIssues,
   listingVideo,
   newsIssues,
+  streamingBlocks,
+  streamingIssues,
   previewListing,
   product,
   sellerAll,
@@ -89,7 +91,8 @@ const scene = params.get("scene") ?? "ready";
 const admin =
   view.startsWith("seller-media") ||
   view.startsWith("listing") ||
-  view === "news-editor";
+  view === "news-editor" ||
+  view === "news-streaming";
 document.body.dataset.portal = admin ? "admin" : "customer";
 document.body.className = admin ? "admin-app" : "storefront-app";
 // A reload never inherits resume records from an earlier scripted run.
@@ -563,9 +566,13 @@ const refusedSave: FieldIssue[] = [
   ...newsIssues,
   { path: "blocks.2.url", message: "Upload a video for this block." },
 ];
-function NewsEditorView() {
-  const [blocks, setBlocks] = useState<Block[]>(editorBlocks);
-  const [issues, setIssues] = useState<readonly FieldIssue[]>(newsIssues);
+function NewsEditorView({ streaming = false }: { streaming?: boolean }) {
+  const [blocks, setBlocks] = useState<Block[]>(
+    streaming ? streamingBlocks : editorBlocks,
+  );
+  const [issues, setIssues] = useState<readonly FieldIssue[]>(
+    streaming ? streamingIssues : newsIssues,
+  );
   const [status, setStatus] = useState("");
   return (
     <AdminFrame title="Article editor · video blocks">
@@ -711,6 +718,7 @@ function Surface() {
     );
   if (view in listingViews) return <ListingEditorView name={view} />;
   if (view === "news-editor") return <NewsEditorView />;
+  if (view === "news-streaming") return <NewsEditorView streaming />;
   if (view === "sell-dialog") return <SellDialogView />;
   if (view === "viewer-shape") return <ShapeViewerView />;
   if (view === "news-article")

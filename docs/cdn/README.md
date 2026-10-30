@@ -1,6 +1,6 @@
 # PLAYORA Cloudflare Free preparation
 
-30 October 2026. The owner's latest decision supersedes the ParsPack CDN/custom-nameserver plan: keep Cloudflare, use free features, defer paid features and retain private ParsPack Europe media storage. Backup remains paused. No Server.ir action is needed. No ParsPack cancellation or refund was requested or performed.
+30 October 2026. The owner's latest decision supersedes the ParsPack CDN/custom-nameserver plan (**ParsPack CDN cancelled by the owner**; MEDIA211 continues delivery in [media-delivery-2026-10-30.md](../media-delivery-2026-10-30.md)): keep Cloudflare, use free features, defer paid features and retain private ParsPack Europe media storage. Backup remains paused. No Server.ir action is needed. No ParsPack cancellation or refund was requested or performed.
 
 ## Verified state and saved settings
 

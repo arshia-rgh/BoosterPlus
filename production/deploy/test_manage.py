@@ -65,6 +65,38 @@ class DeploymentPolicy(unittest.TestCase):
                             with self.assertRaisesRegex(ValueError, "portal origins"):
                                 load(directory / "manifest")
 
+    def test_optional_media_host_is_distinct_and_bound_to_the_frontend(self):
+        # MEDIA211: absent by default; when set it must be its own DNS name and
+        # the frontend must name exactly its HTTPS origin.
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            origins = {"PUBLIC_ORIGIN": "https://boost.operator.org", "ADMIN_PUBLIC_ORIGIN": "https://admin.operator.org", "BOOSTER_PUBLIC_ORIGIN": "https://booster.operator.org"}
+            backend = {"APP_ENV": "production", "PROXY_SHARED_KEY": "a" * 64, **origins, "TERMS_VERSION": "approved-v1", "SMTP_TLS": "required", "MEDIA_S3_ENDPOINT": "https://storage.operator.org", "MEDIA_SCANNER_NETWORK": "unix", "DATABASE_DSN": "runtime:placeholder@tcp(db:4000)/app?tls=true"}
+            frontend = {"APP_ENV": "production", "PROXY_SHARED_KEY": "a" * 64, **origins, "TERMS_VERSION": "approved-v1", "ACCOUNT_TERMS_TEXT": "Test terms"}
+            migration = {"APP_ENV": "production", "MIGRATION_DATABASE_DSN": "ddl:placeholder@tcp(db:4000)/app?tls=true"}
+            manifest = {"DEPLOY_PROJECT": "boosterplus-test-media", "SITE_ADDRESS": "boost.operator.org", "ADMIN_SITE_ADDRESS": "admin.operator.org", "BOOSTER_SITE_ADDRESS": "booster.operator.org", "ACME_EMAIL": "ops@operator.org", "EDGE_SUBNET": "172.29.194.0/24", "EDGE_DYNAMIC_RANGE": "172.29.194.128/25", "GATEWAY_IP": "172.29.194.2", **{k: "registry.invalid/app@sha256:" + "b" * 64 for k in IMAGE_KEYS}, **{k: str(directory / name) for k, name in (("BACKEND_ENV_FILE", "backend"), ("FRONTEND_ENV_FILE", "frontend"), ("MIGRATION_ENV_FILE", "migration"))}}
+            def attempt(manifest_values, frontend_values, backend_values=backend):
+                for name, config in (("backend", backend_values), ("frontend", frontend_values), ("migration", migration), ("manifest", manifest_values)):
+                    write(directory / name, config)
+                return load(directory / "manifest")
+            attempt(manifest, frontend)
+            media = dict(manifest, MEDIA_SITE_ADDRESS="media.operator.org")
+            attempt(media, dict(frontend, MEDIA_PUBLIC_ORIGIN="https://media.operator.org"))
+            for case, manifest_values, frontend_values, backend_values in (
+                ("origin without host", manifest, dict(frontend, MEDIA_PUBLIC_ORIGIN="https://media.operator.org"), backend),
+                ("host without origin", media, frontend, backend),
+                ("foreign origin", media, dict(frontend, MEDIA_PUBLIC_ORIGIN="https://other.operator.org"), backend),
+                ("plain HTTP", media, dict(frontend, MEDIA_PUBLIC_ORIGIN="http://media.operator.org"), backend),
+                ("backend copy", media, dict(frontend, MEDIA_PUBLIC_ORIGIN="https://media.operator.org"), dict(backend, MEDIA_PUBLIC_ORIGIN="https://media.operator.org")),
+                ("portal name", dict(manifest, MEDIA_SITE_ADDRESS="boost.operator.org"), dict(frontend, MEDIA_PUBLIC_ORIGIN="https://boost.operator.org"), backend),
+                ("mail name", dict(manifest, MEDIA_SITE_ADDRESS="mail.operator.org", MAIL_HOST="mail.operator.org"), dict(frontend, MEDIA_PUBLIC_ORIGIN="https://mail.operator.org"), backend),
+                ("with port", dict(manifest, MEDIA_SITE_ADDRESS="media.operator.org:443"), dict(frontend, MEDIA_PUBLIC_ORIGIN="https://media.operator.org:443"), backend),
+                ("reserved", dict(manifest, MEDIA_SITE_ADDRESS="media.invalid"), dict(frontend, MEDIA_PUBLIC_ORIGIN="https://media.invalid"), backend),
+                ("empty", dict(manifest, MEDIA_SITE_ADDRESS=""), frontend, backend),
+            ):
+                with self.subTest(case=case), self.assertRaises(ValueError):
+                    attempt(manifest_values, frontend_values, backend_values)
+
     def test_compose_boundary_mutations_are_rejected(self):
         service = {"read_only":True,"cap_drop":["ALL"],"mem_limit":100,"networks":{"application":{}}}
         model = {"services":{name:copy.deepcopy(service) for name in ("api","worker","storefront","admin","migrate","gateway","scanner")},"networks":{"edge":{"internal":True},"application":{"internal":True}}}

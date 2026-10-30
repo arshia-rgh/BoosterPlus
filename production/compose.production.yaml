@@ -40,6 +40,8 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS}
       ADMIN_SITE_ADDRESS: ${ADMIN_SITE_ADDRESS:?Set ADMIN_SITE_ADDRESS}
       BOOSTER_SITE_ADDRESS: ${BOOSTER_SITE_ADDRESS:?Set BOOSTER_SITE_ADDRESS}
+      # MEDIA211: optional DNS-only media host; unset keeps an inert loopback block.
+      MEDIA_SITE_ADDRESS: ${MEDIA_SITE_ADDRESS:-http://127.0.0.1:8091}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
     ports: ["80:8080", "443:8443"]
     networks:

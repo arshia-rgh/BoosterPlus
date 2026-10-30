@@ -392,6 +392,7 @@ it("warns when the listing video is not H.264", () => {
         width: 1920,
         height: 1080,
         video_codec: "hvc1",
+        size: 40_000_000,
       }}
     />,
   );
@@ -412,6 +413,7 @@ it("warns when the listing video is not H.264", () => {
         width: 1920,
         height: 1080,
         video_codec: "avc1",
+        size: 40_000_000,
       }}
     />,
   );

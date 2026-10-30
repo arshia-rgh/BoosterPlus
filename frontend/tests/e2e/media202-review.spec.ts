@@ -142,6 +142,9 @@ test.beforeAll(async () => {
     ),
     root: fixture,
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
+    // MEDIA211: pre-bundle the lazily imported converter so a mid-run
+    // dependency discovery never reloads a fixture page.
+    optimizeDeps: { include: ["mediabunny"] },
     server: {
       host: "127.0.0.1",
       port: 0,
@@ -840,6 +843,27 @@ const surfaces: Surface[] = [
       const figures = page.locator("figure.news-video");
       await take("news-article-video-playable", figures.first());
       await take("news-article-video-unavailable", figures.last());
+    },
+  },
+  {
+    // MEDIA211 (warnings only): heavy and advisory notes in news blocks.
+    view: "news-streaming",
+    async check(page) {
+      const block = (n: number) =>
+        page.locator(`[data-block-index="${String(n)}"]`);
+      await expect(block(0).locator(".media-slot-warning")).toHaveText(
+        "Too heavy to stream (about 27 Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
+      );
+      await expect(block(1).locator(".media-slot-warning")).toHaveText(
+        "About 4 Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably.",
+      );
+    },
+    async findings(page, width, take) {
+      if (width !== 1280 && width !== 390) return;
+      const block = (n: number) =>
+        page.locator(`[data-block-index="${String(n)}"]`);
+      await take("media211-news-heavy", block(0));
+      await take("media211-news-advisory", block(1));
     },
   },
   {

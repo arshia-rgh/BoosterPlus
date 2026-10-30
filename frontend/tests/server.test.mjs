@@ -855,3 +855,118 @@ for (const published of [true, false]) {
     },
   );
 }
+
+test(
+  "media host forwards only anonymous video byte reads (MEDIA211)",
+  { timeout: 20000 },
+  async (t) => {
+    const seen = [];
+    const backend = createServer((req, res) => {
+      seen.push({
+        url: req.url,
+        cookie: req.headers.cookie ?? null,
+        origin: req.headers["x-playora-request-origin"] ?? null,
+        range: req.headers.range ?? null,
+      });
+      if (req.url === "/api/v1/auth/session") {
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ terms_version: "test-v1" }));
+        return;
+      }
+      res.setHeader("Content-Type", "video/mp4");
+      res.setHeader("Set-Cookie", "bp-customer-browser=minted; Path=/");
+      res.statusCode = 206;
+      res.setHeader("Content-Range", "bytes 0-1/10");
+      res.end("01");
+    });
+    const backendPort = await listen(backend);
+    t.after(() => new Promise((resolve) => backend.close(resolve)));
+    const chosen = await port();
+    const host = (name) => `${name}.localhost:${String(chosen)}`;
+    const child = spawn(process.execPath, ["server.mjs"], {
+      env: {
+        ...process.env,
+        APP_ENV: "test",
+        FRONTEND_APP: "storefront",
+        HOST: "127.0.0.1",
+        PORT: String(chosen),
+        API_ORIGIN: "http://127.0.0.1:" + String(backendPort),
+        PROXY_SHARED_KEY: randomBytes(32).toString("hex"),
+        PUBLIC_ORIGIN: "http://" + host("customer"),
+        ADMIN_PUBLIC_ORIGIN: "http://" + host("admin"),
+        BOOSTER_PUBLIC_ORIGIN: "http://" + host("booster"),
+        MEDIA_PUBLIC_ORIGIN: "http://" + host("media"),
+      },
+      stdio: "ignore",
+    });
+    t.after(() => stop(child));
+    await started(child, `http://127.0.0.1:${String(chosen)}/healthz`);
+    const send = (hostname, path, method = "GET") =>
+      new Promise((resolve, reject) => {
+        const req = httpRequest(
+          {
+            host: "127.0.0.1",
+            port: chosen,
+            path,
+            method,
+            headers: {
+              Host: hostname,
+              Cookie: "bp-customer-session=secret-session",
+              Range: "bytes=0-1",
+            },
+          },
+          (res) => {
+            res.resume();
+            res.on("end", () => {
+              resolve(res);
+            });
+          },
+        );
+        req.on("error", reject);
+        req.end();
+      });
+    const id = "11111111-1111-4111-8111-111111111111";
+    for (const path of [
+      `/api/v1/videos/${id}`,
+      `/api/v1/media/videos/${id}/stream?expires=1&signature=s&disposition=inline&sid=x`,
+    ]) {
+      const response = await send(host("media"), path);
+      assert.equal(response.statusCode, 206, path);
+      assert.equal(response.headers["set-cookie"], undefined);
+      assert.equal(response.headers["x-robots-tag"], "noindex, nofollow");
+      const forwarded = seen.at(-1);
+      assert.equal(forwarded.cookie, null);
+      assert.equal(forwarded.range, "bytes=0-1");
+      assert.equal(forwarded.origin, "http://" + host("customer"));
+    }
+    const forwardedBefore = seen.length;
+    for (const [path, method] of [
+      [`/api/v1/videos/${id}`, "POST"],
+      [`/api/v1/media/videos/${id}/content?expires=1`, "GET"],
+      ["/api/v1/me", "GET"],
+      ["/api/v1/admin/media/videos/" + id + "/content", "GET"],
+      ["/", "GET"],
+      ["/games", "GET"],
+      [`/api/v1/videos/${id}/extra`, "GET"],
+    ]) {
+      const response = await send(host("media"), path, method);
+      assert.equal(response.statusCode, 404, `${method} ${path}`);
+    }
+    assert.equal(seen.length, forwardedBefore, "nothing else reached the API");
+    // The proxied customer host no longer serves video bytes (M211-E-11),
+    // keeps cookies on other API reads and advertises the media origin.
+    for (const path of [
+      `/api/v1/videos/${id}`,
+      `/api/v1/media/videos/${id}/stream?sid=x`,
+    ])
+      assert.equal((await send(host("customer"), path)).statusCode, 404, path);
+    assert.equal(seen.length, forwardedBefore);
+    await send(host("customer"), "/api/v1/auth/session");
+    assert.equal(seen.at(-1).cookie, "bp-customer-session=secret-session");
+    const page = await send(host("customer"), "/healthz");
+    assert.match(
+      page.headers["content-security-policy"],
+      new RegExp(`media-src 'self' blob: http://${host("media")};`),
+    );
+  },
+);

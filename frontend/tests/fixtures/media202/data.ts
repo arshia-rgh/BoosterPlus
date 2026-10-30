@@ -205,6 +205,7 @@ export const listingVideo = (
   width: 1920,
   height: 1080,
   video_codec: codec,
+  size: 40_000_000,
 });
 export const fullMedia: Partial<Product> = {
   thumbnail_id: THUMB,
@@ -256,6 +257,8 @@ export const V = {
   newsReady: uuid("0202b200", 1),
   newsChecking: uuid("0202b200", 2),
   newsHevc: uuid("0202b200", 3),
+  newsHeavy: uuid("0202b200", 4),
+  newsAdvised: uuid("0202b200", 6),
 } as const;
 /** Unique resume scopes so scripted uploads never share a resume record. */
 export const RESUME_SCOPE = "media202-resume-submission";
@@ -445,6 +448,20 @@ export const editorBlocks: Block[] = [
   ),
   videoBlock(videoPath(V.newsHevc), "", "PLAYORA Editorial Team"),
 ];
+/** MEDIA211 streaming notes (warnings only): heavy and advisory. */
+export const streamingBlocks: Block[] = [
+  videoBlock(
+    videoPath(V.newsHeavy),
+    "Phone recording of the new skin",
+    "PLAYORA Editorial Team",
+  ),
+  videoBlock(
+    videoPath(V.newsAdvised),
+    "Ranked reward walkthrough",
+    "PLAYORA Editorial Team",
+  ),
+];
+export const streamingIssues: FieldIssue[] = [];
 export const newsIssues: FieldIssue[] = [
   { path: "blocks.1.url", message: "Upload a video for this block." },
   {

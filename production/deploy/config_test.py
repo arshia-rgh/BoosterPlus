@@ -190,12 +190,12 @@ def main(runtime=False):
             run(["docker", "run", "--rm", "--network", "none", "--user", "0",
                  "--mount", "type=bind,src=" + str(configs) + ",dst=/etc/caddy,readonly",
                  "--mount", "type=bind,src=" + str(installation / "pki" / cert) + ",dst=/certs,readonly",
-                 "-e", "SITE_ADDRESS=operator.test", "-e", "ADMIN_SITE_ADDRESS=admin.operator.test", "-e", "BOOSTER_SITE_ADDRESS=booster.operator.test", "-e", "MAIL_HOST=mail.operator.test",
+                 "-e", "SITE_ADDRESS=operator.test", "-e", "ADMIN_SITE_ADDRESS=admin.operator.test", "-e", "BOOSTER_SITE_ADDRESS=booster.operator.test", "-e", "MEDIA_SITE_ADDRESS=media.operator.test", "-e", "MAIL_HOST=mail.operator.test",
                  "-e", "ACME_EMAIL=fixture@operator.test", image, *arguments], environment)
             if config == "bootstrap":
                 adapted = json.loads(run(["docker", "run", "--rm", "--network", "none",
                     "--mount", "type=bind,src=" + str(configs) + ",dst=/etc/caddy,readonly",
-                    "-e", "SITE_ADDRESS=operator.test", "-e", "ADMIN_SITE_ADDRESS=admin.operator.test", "-e", "BOOSTER_SITE_ADDRESS=booster.operator.test", "-e", "MAIL_HOST=mail.operator.test",
+                    "-e", "SITE_ADDRESS=operator.test", "-e", "ADMIN_SITE_ADDRESS=admin.operator.test", "-e", "BOOSTER_SITE_ADDRESS=booster.operator.test", "-e", "MEDIA_SITE_ADDRESS=media.operator.test", "-e", "MAIL_HOST=mail.operator.test",
                     "-e", "ACME_EMAIL=fixture@operator.test", image, "caddy", "adapt",
                     "--config", "/etc/caddy/bootstrap.Caddyfile", "--adapter", "caddyfile"], environment))
                 handlers, responses = [], []

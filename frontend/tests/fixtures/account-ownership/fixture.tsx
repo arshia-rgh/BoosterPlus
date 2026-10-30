@@ -194,10 +194,13 @@ if (editable && stage === "full") {
 }
 // MEDIA202: a PLAYORA listing with staff-built media, or one without a
 // thumbnail yet (publication readiness blocker).
-if (editable && (stage === "media" || stage === "media_blocked")) {
+if (
+  editable &&
+  (stage === "media" || stage === "media_blocked" || stage === "media_heavy")
+) {
   editable.draft = {
     ...complete("Mythic account with Ling Collector", "12000"),
-    thumbnail_id: stage === "media" ? uuid(610) : "",
+    thumbnail_id: stage === "media_blocked" ? "" : uuid(610),
     picture_ids: [611, 612, 613, 614].map(uuid),
     video_id: uuid(620),
   };
@@ -208,9 +211,13 @@ if (editable && (stage === "media" || stage === "media_blocked")) {
     width: 1920,
     height: 1080,
     video_codec: "avc1",
+    // MEDIA211: the heavy stage mirrors the published 27 Mbit/s recording.
+    size: stage === "media_heavy" ? 544_000_000 : 40_000_000,
   };
   editable.blockers =
-    stage === "media" ? ["publication"] : ["listing_images", "publication"];
+    stage === "media_blocked"
+      ? ["listing_images", "publication"]
+      : ["publication"];
 }
 let created = 0,
   uncertainPending = stage === "uncertain",

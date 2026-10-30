@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -46,7 +47,9 @@ func (s *Store) Register(mux *http.ServeMux) {
 			base, capability = "/api/v1/admin/artwork/", "admin"
 		}
 		mux.HandleFunc("GET "+base+"{id}/{variant}", s.auth.ProtectRate(capability, "artwork-read", 1800, time.Hour, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
-			data, v, e := s.content(r.Context(), p, r.PathValue("id"), r.PathValue("variant"), admin, r.Header.Get("If-None-Match"))
+			// Shared caches may weaken the validator; the checksum stays exact.
+			match := strings.TrimPrefix(r.Header.Get("If-None-Match"), "W/")
+			data, v, e := s.content(r.Context(), p, r.PathValue("id"), r.PathValue("variant"), admin, match)
 			if e != nil {
 				if ent.IsNotFound(e) || errors.Is(e, media.ErrInvalid) || errors.Is(e, media.ErrConflict) {
 					w.WriteHeader(http.StatusNotFound)
@@ -59,9 +62,15 @@ func (s *Store) Register(mux *http.ServeMux) {
 			w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 			w.Header().Set("Content-Length", strconv.Itoa(len(data)))
 			w.Header().Set("Content-Disposition", `inline; filename="artwork"`)
-			w.Header().Set("Cache-Control", "private, no-cache")
+			// MEDIA211: public artwork depends only on publication, so a shared
+			// edge may keep it while always revalidating here; staff previews stay private.
+			if admin {
+				w.Header().Set("Cache-Control", "private, no-cache")
+			} else {
+				w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
+			}
 			w.Header().Set("ETag", `"`+v.Checksum+`"`)
-			if r.Header.Get("If-None-Match") == `"`+v.Checksum+`"` {
+			if match == `"`+v.Checksum+`"` {
 				w.Header().Del("Content-Length")
 				w.WriteHeader(http.StatusNotModified)
 				return nil

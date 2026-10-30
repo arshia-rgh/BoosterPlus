@@ -19,11 +19,14 @@ import "./ui/design-system.css";
 import "./ui/champagne.css";
 import { PortalRoutingProvider } from "./portal-router";
 import { routingContext } from "./portal/routing.server";
+import { configuredMediaOrigin } from "./media/origin.server";
+import { MediaOriginContext } from "./media/origin";
 
 export function loader({ request }: LoaderFunctionArgs) {
   return {
     nonce: request.headers.get("x-csp-nonce") ?? undefined,
     routing: routingContext(request),
+    mediaOrigin: configuredMediaOrigin(),
   };
 }
 export function shouldRevalidate() {
@@ -56,25 +59,30 @@ export function Layout({ children }: { children: ReactNode }) {
           href="/favicon.ico"
         />
         <BrandIdentity origin={home?.shareOrigin ?? null} nonce={data?.nonce} />
+        {data?.mediaOrigin && (
+          <meta name="playora-media-origin" content={data.mediaOrigin} />
+        )}
         <Meta />
         {workspace && <meta name="robots" content="noindex,nofollow" />}
         <Links />
       </head>
       <body className="storefront-app" data-portal={data?.routing?.portal}>
         <PortalRoutingProvider routing={data?.routing ?? null}>
-          <a className="skip-link" href="#main">
-            Skip to content
-          </a>
-          <AmbientBackdrop />
-          <SiteHeader />
-          {children}
-          <SiteFooter />
-          <ActionVerificationDialog />
-          {!workspace && data?.routing?.portal !== "booster" && (
-            <CustomerActivity />
-          )}
-          <ScrollRestoration nonce={data?.nonce} />
-          <Scripts nonce={data?.nonce} />
+          <MediaOriginContext.Provider value={data?.mediaOrigin ?? null}>
+            <a className="skip-link" href="#main">
+              Skip to content
+            </a>
+            <AmbientBackdrop />
+            <SiteHeader />
+            {children}
+            <SiteFooter />
+            <ActionVerificationDialog />
+            {!workspace && data?.routing?.portal !== "booster" && (
+              <CustomerActivity />
+            )}
+            <ScrollRestoration nonce={data?.nonce} />
+            <Scripts nonce={data?.nonce} />
+          </MediaOriginContext.Provider>
         </PortalRoutingProvider>
       </body>
     </html>

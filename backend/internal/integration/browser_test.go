@@ -71,13 +71,13 @@ func TestBrowserEnvironment(t *testing.T) {
 	}
 	fixtures := map[string]string{}
 	for _, project := range []string{"desktop", "mobile"} {
-		for _, role := range []string{"operationsadmin", "reportsadmin", "newseditor", "shopmarketing", "shopbuyer", "shopworker", "shopadmin", "contentowner", "resaleseller", "resalebuyer", "payadmin", "paybuyer", "customer", "booster", "administrator", "owner", "target", "catalog", "orders", "orderadmin", "orderother", "supportadmin", "supportbuyer", "supportother", "workadmin", "workbuyer", "workbooster", "workother", "worksecond", "seller", "selleradmin", "sellerother"} {
+		for _, role := range []string{"operationsadmin", "reportsadmin", "newseditor", "shopmarketing", "shopbuyer", "shopworker", "shopadmin", "contentowner", "resaleseller", "resalebuyer", "payadmin", "paybuyer", "customer", "booster", "administrator", "owner", "target", "catalog", "mediaeditor", "orders", "orderadmin", "orderother", "supportadmin", "supportbuyer", "supportother", "workadmin", "workbuyer", "workbooster", "workother", "worksecond", "seller", "selleradmin", "sellerother"} {
 			email := strings.ToLower(role + "-" + project + "-" + rand.Text() + "@example.test")
 			accountRole := func() string {
 				if role == "workbooster" || role == "worksecond" {
 					return "booster"
 				}
-				if role == "operationsadmin" || role == "reportsadmin" || role == "newseditor" || role == "shopmarketing" || role == "shopadmin" || role == "selleradmin" || role == "workadmin" || role == "catalog" || role == "orderadmin" || role == "supportadmin" {
+				if role == "operationsadmin" || role == "reportsadmin" || role == "newseditor" || role == "mediaeditor" || role == "shopmarketing" || role == "shopadmin" || role == "selleradmin" || role == "workadmin" || role == "catalog" || role == "orderadmin" || role == "supportadmin" {
 					return "administrator"
 				}
 				if role == "shopworker" || role == "payadmin" || role == "contentowner" {
@@ -103,6 +103,9 @@ func TestBrowserEnvironment(t *testing.T) {
 			fixtures[project+"_"+role+"_id"] = account.ID
 		}
 	}
+	objects := mediaObjects(t, f.client)
+	files := media.New(f.client, service, objects, media.Clamd{Network: "tcp", Address: "127.0.0.1:13310"})
+	seedBrowserMedia(t, f, files, fixtures)
 	seedBrowserChat(t, f, fixtures)
 	seedBrowserFulfillment(t, f, fixtures)
 	seedBrowserDiscovery(t, f, fixtures)
@@ -126,9 +129,7 @@ func TestBrowserEnvironment(t *testing.T) {
 	if alertErr != nil {
 		t.Fatal(alertErr)
 	}
-	objects := mediaObjects(t, f.client)
 	art := artwork.New(f.client, service, objects, media.Clamd{Network: "tcp", Address: "127.0.0.1:13310"})
-	files := media.New(f.client, service, objects, media.Clamd{Network: "tcp", Address: "127.0.0.1:13310"})
 	finance := payments.New(f.client, service, &browserPaymentProvider{newPaymentProvider(t)}, "fixture:browser-fixture", true, nil).ConfigureOutgoing(&browserOutgoingProvider{outgoingFixture: &outgoingFixture{}}, true)
 	server := httptest.NewServer(httpapi.New(f.db.PingContext, slog.New(slog.DiscardHandler), false, news.New(f.client, service, nil).Register, resale.New(f.client, service, ring, nil).Register, shop.New(f.client, service, nil).Register, finance.Register, service.Register, catalog.New(f.client, service).Register, orders.New(f.client, service, nil).Register, conversations.NewWithVault(f.client, service, ring, nil).Register, notices.Register, files.Register, art.Register, execution.Register, submissions.New(f.client, service, nil).Register, reviews.New(f.client, service, nil).Register, operations.New(f.client, service, nil).Register, alerts.Register, reports.New(service, nil).Register, privacy.New(f.client, service, nil).Register, sitecontent.New(f.client, service, nil).Register))
 	defer server.Close()
@@ -136,7 +137,7 @@ func TestBrowserEnvironment(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		done <- jobs.Run(work, jobs.New(f.db), map[string]jobs.Handler{"payments.payout": finance.RefundHandler(), "payments.seller_obligation": finance.SellerObligationHandler(), "payments.refund": finance.RefundHandler(), "payments.outgoing_reconcile": finance.OutgoingHandler(), "payments.invoice": finance.InvoiceHandler(), "payments.reconcile": finance.ReconcileHandler(), "availability.changed": alerts.ChangedHandler(), "availability.fanout": alerts.FanoutHandler(), "availability.email": alerts.EmailHandler(sender), "system.ping": func(context.Context, jobs.Job) error { return nil }, "identity.email": service.EmailHandler(sender), "activity.email": notices.EmailHandler(sender), "media.scan": files.ScanHandler()}, slog.New(slog.DiscardHandler))
+		done <- jobs.Run(work, jobs.New(f.db), map[string]jobs.Handler{"payments.payout": finance.RefundHandler(), "payments.seller_obligation": finance.SellerObligationHandler(), "payments.refund": finance.RefundHandler(), "payments.outgoing_reconcile": finance.OutgoingHandler(), "payments.invoice": finance.InvoiceHandler(), "payments.reconcile": finance.ReconcileHandler(), "availability.changed": alerts.ChangedHandler(), "availability.fanout": alerts.FanoutHandler(), "availability.email": alerts.EmailHandler(sender), "system.ping": func(context.Context, jobs.Job) error { return nil }, "identity.email": service.EmailHandler(sender), "activity.email": notices.EmailHandler(sender), "media.scan": files.ScanHandler(), "media.video": files.VideoHandler()}, slog.New(slog.DiscardHandler))
 	}()
 	defer func() {
 		cancel()

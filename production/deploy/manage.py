@@ -89,6 +89,10 @@ def load(path, staging=False):
             raise ValueError("Portal hostnames cannot be IP addresses")
     if len(set(hosts)) != 3 or manifest.get("MAIL_HOST") in hosts:
         raise ValueError("Customer, admin, booster and mail require distinct hostnames")
+    # MEDIA211: optional DNS-only media host for video bytes, never a portal or mail name.
+    media_host = manifest.get("MEDIA_SITE_ADDRESS")
+    if media_host is not None and (not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", media_host) or len(media_host) > 253 or media_host in hosts or media_host == manifest.get("MAIL_HOST") or (not staging and media_host.endswith((".localhost", ".test", ".example", ".invalid")))):
+        raise ValueError("The media host needs its own actual DNS hostname")
     if not re.fullmatch(r"[A-Za-z0-9.!#$%&'+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", manifest.get("ACME_EMAIL", "")):
         raise ValueError("Configure a certificate contact email")
     if any(not Path(manifest.get(key, "")).is_absolute() for key in FILE_KEYS):
@@ -111,6 +115,9 @@ def load(path, staging=False):
         origin = "https://" + host + (":" + manifest["STAGING_HTTPS_PORT"] if staging else "")
         if backend.get(key) != origin or frontend.get(key) != origin:
             raise ValueError("Backend and frontend portal origins must match their HTTPS gateway hostnames")
+    media_origin = None if media_host is None else "https://" + media_host + (":" + manifest["STAGING_HTTPS_PORT"] if staging else "")
+    if frontend.get("MEDIA_PUBLIC_ORIGIN") != media_origin or "MEDIA_PUBLIC_ORIGIN" in backend:
+        raise ValueError("The frontend media origin must match the media gateway hostname")
     if backend.get("ALLOWED_ORIGINS") or backend.get("SMTP_TLS") != "required" or not backend.get("MEDIA_S3_ENDPOINT", "").startswith("https://") or backend.get("MEDIA_SCANNER_NETWORK") != "unix":
         raise ValueError("Public deployments require exact origins, TLS dependencies and a private scanner socket")
     if any("tls=true" not in cfg.get(key, "") for cfg, key in ((backend, "DATABASE_DSN"), (migration, "MIGRATION_DATABASE_DSN"))):

@@ -259,6 +259,7 @@ const listing: Listing = {
           width: 1920,
           height: 1080,
           video_codec: "avc1",
+          size: 40_000_000,
         },
       }
     : {}),

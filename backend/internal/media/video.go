@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -521,39 +522,65 @@ func videoSignature(s *Store, session, id, expires, disposition string) string {
 	return s.auth.RequestDigest("media-video-download", []byte(session+":"+id+":"+expires+":"+disposition))
 }
 
+// streamSignature binds a cookieless customer stream (MEDIA211 media host) to
+// the session ID it carries. Its distinct purpose keeps cookie-bound grant
+// URLs from being replayed on the cookieless route.
+func streamSignature(s *Store, session, id, expires, disposition string) string {
+	return s.auth.RequestDigest("media-video-stream", []byte(session+":"+id+":"+expires+":"+disposition))
+}
+
+// VideoGrant is a signed private video address. Stream, set only for inline
+// customer grants, is the cookieless form for the separate media host.
+type VideoGrant struct {
+	URL    string `json:"url"`
+	Stream string `json:"stream,omitempty"`
+}
+
 // GrantVideo signs a 15-minute, session- and disposition-bound URL for a ready
 // video; every request still rechecks live access.
-func (s *Store) GrantVideo(ctx context.Context, p *identity.Principal, id string, admin bool, disposition string) (string, error) {
+func (s *Store) GrantVideo(ctx context.Context, p *identity.Principal, id string, admin bool, disposition string) (VideoGrant, error) {
 	if disposition != "inline" && disposition != "attachment" {
-		return "", ErrInvalid
+		return VideoGrant{}, ErrInvalid
 	}
 	current, err := s.auth.Recheck(ctx, p, videoCap(admin))
 	if err != nil {
-		return "", err
+		return VideoGrant{}, err
 	}
 	row, err := readableVideo(ctx, s.client, current, id, admin)
 	if err != nil {
-		return "", err
+		return VideoGrant{}, err
 	}
 	if row.State != mediavideo.StateReady {
-		return "", ErrConflict
+		return VideoGrant{}, ErrConflict
 	}
 	expires := strconv.FormatInt(s.now().Add(videoGrant).Unix(), 10)
-	base, portal := "/api/v1/media/videos/", "&portal="+p.Session.Portal
 	if admin {
-		base, portal = "/api/v1/admin/media/videos/", ""
+		return VideoGrant{URL: "/api/v1/admin/media/videos/" + id + "/content?expires=" + expires + "&signature=" + videoSignature(s, p.Session.ID, id, expires, disposition) + "&disposition=" + disposition}, nil
 	}
-	return base + id + "/content?expires=" + expires + "&signature=" + videoSignature(s, p.Session.ID, id, expires, disposition) + "&disposition=" + disposition + portal, nil
+	base := "/api/v1/media/videos/" + id
+	grant := VideoGrant{URL: base + "/content?expires=" + expires + "&signature=" + videoSignature(s, p.Session.ID, id, expires, disposition) + "&disposition=" + disposition + "&portal=" + p.Session.Portal}
+	// Only inline playback gets the cookieless form; downloads stay
+	// cookie-bound on the portal host (M211-E-10).
+	if disposition == "inline" {
+		grant.Stream = base + "/stream?expires=" + expires + "&signature=" + streamSignature(s, p.Session.ID, id, expires, disposition) + "&disposition=" + disposition + "&sid=" + url.QueryEscape(p.Session.ID)
+	}
+	return grant, nil
 }
 
 // grantedVideo verifies a private grant and returns the live readable row.
 func (s *Store) grantedVideo(ctx context.Context, p *identity.Principal, id string, admin bool, expires, signature, disposition string) (*ent.MediaVideo, error) {
+	return s.signedVideo(ctx, p, id, admin, expires, signature, disposition, videoSignature)
+}
+
+// signedVideo checks expiry, disposition and the signer's binding, then the
+// live session, role and readability.
+func (s *Store) signedVideo(ctx context.Context, p *identity.Principal, id string, admin bool, expires, signature, disposition string, sign func(*Store, string, string, string, string) string) (*ent.MediaVideo, error) {
 	if err := identity.Require(p, videoCap(admin)); err != nil {
 		return nil, err
 	}
 	end, err := strconv.ParseInt(expires, 10, 64)
 	now := s.now().Unix()
-	if err != nil || end <= now || end > now+int64(videoGrant/time.Second) || (disposition != "inline" && disposition != "attachment") || subtle.ConstantTimeCompare([]byte(signature), []byte(videoSignature(s, p.Session.ID, id, expires, disposition))) != 1 {
+	if err != nil || end <= now || end > now+int64(videoGrant/time.Second) || (disposition != "inline" && disposition != "attachment") || subtle.ConstantTimeCompare([]byte(signature), []byte(sign(s, p.Session.ID, id, expires, disposition))) != 1 {
 		return nil, identity.ErrForbidden
 	}
 	current, err := s.auth.Recheck(ctx, p, videoCap(admin))

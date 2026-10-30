@@ -118,6 +118,7 @@ export const listingSchema = z.object({
       width: z.number().int().nonnegative().default(0),
       height: z.number().int().nonnegative().default(0),
       video_codec: z.string().default(""),
+      size: z.number().int().nonnegative().default(0),
     })
     .optional(),
   version: z.number().int(),

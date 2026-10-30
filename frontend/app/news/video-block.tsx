@@ -4,7 +4,7 @@ import { FieldValidation, fieldError } from "../ui/form-validation";
 import { MediaSlot, type MediaActivity, type SlotPhase } from "../media/slot";
 import { videoGrant } from "../media/download";
 import { VID_MB, VID_MIN } from "../media/video-model";
-import { codecWarning, useStaffVideo } from "../artwork/staff-video";
+import { useStaffVideo, videoWarning } from "../artwork/staff-video";
 import { videoBlockID, videoPath, type Block } from "./model";
 import "./news.css";
 
@@ -109,7 +109,7 @@ export function VideoBlockFields({
           }}
           inputId={inputId}
           error={fieldIssue}
-          warning={codecWarning(info?.codec)}
+          warning={videoWarning(info)}
           onActivity={onActivity}
           value={
             id

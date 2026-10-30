@@ -40,6 +40,9 @@ test.beforeAll(async () => {
     ),
     root: fixture,
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
+    // MEDIA211: pre-bundle the lazily imported converter so a mid-run
+    // dependency discovery never reloads a fixture page.
+    optimizeDeps: { include: ["mediabunny"] },
     server: {
       host: "127.0.0.1",
       port: 0,
@@ -562,6 +565,26 @@ for (const width of [390, 1280] as const)
     ).toBeDisabled();
     await page.screenshot({
       path: media202Path("admin-listing-readiness-blocked-playora", width),
+      fullPage: true,
+    });
+
+    // MEDIA211 (warn only): a video too heavy to stream keeps publication
+    // open and warns inside the Video card with the rate and an export target.
+    await page.goto(
+      `${origin}/admin/accounts/${id(1)}?section=images&stage=media_heavy`,
+    );
+    const card = page.getByRole("article", { name: "Video", exact: true });
+    await expect(card.locator(".media-slot-warning")).toHaveText(
+      "Too heavy to stream (about 27 Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
+    );
+    await expect(card.getByLabel("Replace Video")).toHaveAccessibleDescription(
+      /Too heavy to stream/,
+    );
+    expect(await noOverflow(page)).toBe(true);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: media202Path("media211-listing-heavy-video-card", width),
       fullPage: true,
     });
   });

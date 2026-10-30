@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -139,10 +140,34 @@ func (s *Store) registerListingImages(mux *http.ServeMux) {
 		if err != nil {
 			return ErrInvalid
 		}
-		data, kind, err := s.ListingImageContent(r.Context(), r.PathValue("id"), slot, r.URL.Query().Get("release"))
+		id, release := r.PathValue("id"), r.URL.Query().Get("release")
+		// MEDIA211: public bytes may be kept by browsers and a shared edge, but
+		// every use revalidates here, so a withdrawn image is never served
+		// stale. A matching validator still requires current publication.
+		// Errors keep the default no-store (M211-E-08).
+		const public = "public, max-age=0, must-revalidate"
+		if tag := strings.TrimPrefix(r.Header.Get("If-None-Match"), "W/"); strings.HasPrefix(tag, `"`) {
+			image, current, e := s.listingImage(r.Context(), id, slot)
+			if e != nil {
+				return e
+			}
+			if current != release {
+				return ErrConflict
+			}
+			if tag == `"`+image.checksum+`"` {
+				w.Header().Set("Cache-Control", public)
+				w.Header().Set("ETag", tag)
+				w.WriteHeader(http.StatusNotModified)
+				return nil
+			}
+		}
+		data, kind, err := s.ListingImageContent(r.Context(), id, slot, release)
 		if err != nil {
 			return err
 		}
+		sum := sha256.Sum256(data)
+		w.Header().Set("Cache-Control", public)
+		w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:])+`"`)
 		w.Header().Set("Content-Type", kind)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Disposition", `inline; filename="account-image"`)

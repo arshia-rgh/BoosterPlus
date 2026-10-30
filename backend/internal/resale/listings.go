@@ -60,6 +60,8 @@ type VideoSummary struct {
 	Width      int    `json:"width"`
 	Height     int    `json:"height"`
 	VideoCodec string `json:"video_codec"`
+	// Size lets staff editors warn about videos too heavy to stream.
+	Size int64 `json:"size"`
 }
 
 // draftVideo reads the draft video's processing facts without applying media rules.
@@ -75,7 +77,7 @@ func draftVideo(ctx context.Context, tx *ent.Tx, id string) (*VideoSummary, erro
 	if err != nil {
 		return nil, err
 	}
-	return &VideoSummary{ID: row.ID, State: string(row.State), DurationMS: row.DurationMs, Width: row.Width, Height: row.Height, VideoCodec: row.VideoCodec}, nil
+	return &VideoSummary{ID: row.ID, State: string(row.State), DurationMS: row.DurationMs, Width: row.Width, Height: row.Height, VideoCodec: row.VideoCodec, Size: row.Size}, nil
 }
 
 func listingView(row *ent.AccountListing) (ListingView, error) {

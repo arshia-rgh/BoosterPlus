@@ -9069,6 +9069,148 @@
         ]
       }
     },
+    "/api/v1/media/videos/{id}/stream": {
+      "get": {
+        "operationId": "customerCookielessStreamVideo",
+        "summary": "MEDIA211 media host: cookieless form of a customer seller-video grant. Validates the stream-specific signature, expiry and disposition, the named live session (not revoked, expired or idle) and current ownership, then streams like customerStreamVideo with no-store and no-referrer. Cookies are ignored.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Private clean video; no-store, nosniff, sandbox CSP and strong ETag.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/quicktime": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Requested single byte range.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/quicktime": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Unchanged bytes; current access was verified."
+          },
+          "416": {
+            "description": "Range not satisfiable."
+          },
+          "409": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaVideoProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "disposition",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["inline", "attachment"]
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          },
+          {
+            "name": "sid",
+            "in": "query",
+            "required": true,
+            "description": "Session identifier bound by the signature; not a credential on its own.",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/media/videos": {
       "post": {
         "operationId": "staffCreateVideoIntent",
@@ -33807,6 +33949,10 @@
           "url": {
             "type": "string",
             "description": "Same-origin private URL; expires after 15 minutes, bound to the active session and disposition. Request a new grant and resume at the current time when it expires."
+          },
+          "stream": {
+            "type": "string",
+            "description": "Customer grants only: the cookieless /stream form for the separate media host (MEDIA211)."
           }
         }
       },
@@ -37569,6 +37715,10 @@
           },
           "video_codec": {
             "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "description": "Stored bytes. With duration_ms it gives the whole-file average staff editors warn about (MEDIA211, warnings only)."
           }
         },
         "required": [
@@ -37577,7 +37727,8 @@
           "duration_ms",
           "width",
           "height",
-          "video_codec"
+          "video_codec",
+          "size"
         ]
       },
       "AccountInventory": {

@@ -1878,6 +1878,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/media/videos/{id}/stream": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** MEDIA211 media host: cookieless form of a customer seller-video grant. Validates the stream-specific signature, expiry and disposition, the named live session (not revoked, expired or idle) and current ownership, then streams like customerStreamVideo with no-store and no-referrer. Cookies are ignored. */
+    get: operations["customerCookielessStreamVideo"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/media/videos": {
     parameters: {
       query?: never;
@@ -7919,6 +7936,8 @@ export interface components {
     MediaVideoGrant: {
       /** @description Same-origin private URL; expires after 15 minutes, bound to the active session and disposition. Request a new grant and resume at the current time when it expires. */
       url: string;
+      /** @description Customer grants only: the cookieless /stream form for the separate media host (MEDIA211). */
+      stream?: string;
     };
     MediaVideoProblem: {
       /** @enum {string} */
@@ -8972,6 +8991,8 @@ export interface components {
       width: number;
       height: number;
       video_codec: string;
+      /** @description Stored bytes. With duration_ms it gives the whole-file average staff editors warn about (MEDIA211, warnings only). */
+      size: number;
     };
     AccountInventory: {
       items: components["schemas"]["AccountInventoryItem"][];
@@ -17113,6 +17134,90 @@ export interface operations {
         disposition: "inline" | "attachment";
         /** @description Native media-element audience selection. Must agree with any header; never an authentication credential. */
         portal?: components["schemas"]["AuthPortal"];
+      };
+      header?: {
+        Range?: string;
+        /** @description Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed. */
+        "X-Playora-Portal"?: components["schemas"]["AuthPortal"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Private clean video; no-store, nosniff, sandbox CSP and strong ETag. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "video/mp4": string;
+          "video/quicktime": string;
+        };
+      };
+      /** @description Requested single byte range. */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "video/mp4": string;
+          "video/quicktime": string;
+        };
+      };
+      /** @description Unchanged bytes; current access was verified. */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MediaVideoProblem"];
+        };
+      };
+      /** @description Range not satisfiable. */
+      416: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Correct validation, reload current state, or retry later (media_limited/media_capacity 429, media_busy 503 with Retry-After). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MediaVideoProblem"];
+        };
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  customerCookielessStreamVideo: {
+    parameters: {
+      query: {
+        expires: string;
+        signature: string;
+        disposition: "inline" | "attachment";
+        /** @description Session identifier bound by the signature; not a credential on its own. */
+        sid: string;
       };
       header?: {
         Range?: string;

@@ -270,6 +270,38 @@ func (s *Store) registerVideos(mux *http.ServeMux) {
 		}
 		return s.serveVideo(w, r, row, "video/mp4", "inline", "video.mp4", "public, no-cache", check)
 	})))
+	// Cookieless customer stream for the separate media host: the signed URL
+	// names its session, which must still be live and own the video. Cookies
+	// never reach this route through the media host.
+	mux.HandleFunc("GET /api/v1/media/videos/{id}/stream", s.auth.ProtectRate("", "media-video-stream", 3600, time.Hour, problem(func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
+		id, q := r.PathValue("id"), r.URL.Query()
+		p, err := s.auth.SessionPrincipal(r.Context(), q.Get("sid"), identity.PortalCustomer)
+		if err != nil {
+			return identity.ErrForbidden
+		}
+		disposition := q.Get("disposition")
+		row, err := s.signedVideo(r.Context(), p, id, false, q.Get("expires"), q.Get("signature"), disposition, streamSignature)
+		if err != nil {
+			return err
+		}
+		check := func(ctx context.Context) error {
+			current, e := s.auth.Recheck(ctx, p, videoCap(false))
+			if e != nil {
+				return e
+			}
+			live, e := readableVideo(ctx, s.client, current, id, false)
+			if e == nil && (live.State != mediavideo.StateReady || live.CleanManifest != row.CleanManifest) {
+				e = ErrConflict
+			}
+			return e
+		}
+		kind := "video/mp4"
+		if disposition == "attachment" && row.Container == "mov" {
+			kind = "video/quicktime"
+		}
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		return s.serveVideo(w, r, row, kind, disposition, videoFilename(row), "no-store", check)
+	})))
 	for _, admin := range []bool{false, true} {
 		base := "/api/v1/media/videos"
 		if admin {
@@ -335,11 +367,11 @@ func (s *Store) registerVideos(mux *http.ServeMux) {
 				if action == "download" {
 					disposition = "attachment"
 				}
-				url, err := s.GrantVideo(r.Context(), p, id, admin, disposition)
+				grant, err := s.GrantVideo(r.Context(), p, id, admin, disposition)
 				if err != nil {
 					return err
 				}
-				return write(w, map[string]string{"url": url})
+				return write(w, grant)
 			case "retry":
 				if err := s.RetryVideo(r.Context(), p, id, admin); err != nil {
 					return err

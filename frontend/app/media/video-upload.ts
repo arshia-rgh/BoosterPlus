@@ -3,6 +3,7 @@ import { z } from "../validation";
 import { APIError, get, post, sessionSchema } from "../identity/api";
 import { activePortal, portalHeaders, type Portal } from "../identity/portal";
 import { retryTime } from "../ui/retry-time";
+import { optimizeVideo } from "./optimize";
 import {
   RESUME_H,
   VID_BYTES,
@@ -48,6 +49,10 @@ export type UploadSnapshot = {
   resumed: boolean;
   /** A stored unfinished upload belonged to a different file. */
   restarted: boolean;
+  /** Preparing is converting the video for streaming (MEDIA211). */
+  optimizing?: boolean | undefined;
+  /** The converted file that is uploaded instead of the chosen one. */
+  converted?: File | undefined;
 };
 
 export interface UploadJob {
@@ -394,6 +399,8 @@ export type VideoUploadOptions = {
   slot: string;
   contentType: VideoContentType;
   portal?: Portal;
+  /** Convert to a light, fast-start MP4 before upload (public staff videos). */
+  optimize?: boolean | undefined;
 };
 
 export function videoBase(purpose: VideoPurpose): string {
@@ -457,12 +464,19 @@ export class VideoUpload extends JobStore implements UploadJob {
     this.chunk?.abort();
   };
 
+  private optimized = false;
+  private contentType: VideoContentType;
+  /** The chosen file: resume records identify it, not a converted copy. */
+  private readonly chosen: File;
+
   constructor(
-    private readonly file: File,
+    private file: File,
     private readonly options: VideoUploadOptions,
     private readonly deps: UploadDeps = defaultDeps,
   ) {
     super(file.size);
+    this.contentType = options.contentType;
+    this.chosen = file;
     this.base = videoBase(options.purpose);
     this.key = videoResumeKey(options);
     this.portal = options.portal ?? activePortal();
@@ -554,6 +568,8 @@ export class VideoUpload extends JobStore implements UploadJob {
     try {
       if (activePortal() !== this.portal)
         throw stop("Upload access changed. Refresh this page and try again.");
+      if (this.options.optimize && !this.optimized) await this.optimize(signal);
+      if (aborted(signal)) return;
       if (!this.checksums.length) await this.prepare(signal);
       if (aborted(signal)) return;
       if (this.view) await this.refresh();
@@ -609,6 +625,26 @@ export class VideoUpload extends JobStore implements UploadJob {
     }
   }
 
+  /** One conversion per job; the converted file replaces the chosen one. */
+  private async optimize(signal: AbortSignal) {
+    this.set({ phase: "preparing", percent: 0, sent: 0, optimizing: true });
+    const converted = await optimizeVideo(this.file, signal, (percent) => {
+      this.set({ percent });
+    });
+    if (aborted(signal)) return;
+    this.optimized = true;
+    if (converted) {
+      this.file = converted;
+      this.contentType = "video/mp4";
+    }
+    this.set({
+      optimizing: false,
+      total: this.file.size,
+      percent: 0,
+      converted: converted ?? undefined,
+    });
+  }
+
   private async prepare(signal: AbortSignal) {
     const count = chunkCount(this.file.size);
     if (this.file.size < 1 || this.file.size > VID_BYTES || count < 1)
@@ -640,10 +676,26 @@ export class VideoUpload extends JobStore implements UploadJob {
   private async intent() {
     const hours = resumeHours(this.options.purpose);
     const stored = readResume(this.key, hours, this.deps.now());
+    if (this.file !== this.chosen) {
+      // Each conversion yields new bytes, so an earlier attempt can't be
+      // continued; remove its pending upload so it doesn't hold the staff
+      // quota, and start fresh without a "different file" note (M211-E-12).
+      if (stored?.id)
+        await post(
+          `${this.base}/${stored.id}/remove`,
+          {},
+          z.unknown(),
+          this.portal,
+        ).catch(() => undefined);
+      this.newKey();
+      this.set({ resumed: false, restarted: false });
+      this.accept(await this.createIntent());
+      return;
+    }
     const same =
       !!stored &&
-      stored.size === this.file.size &&
-      stored.lastModified === this.file.lastModified;
+      stored.size === this.chosen.size &&
+      stored.lastModified === this.chosen.lastModified;
     if (same) this.requestKey = stored.request_key;
     else this.newKey();
     this.set({ resumed: same, restarted: !!stored && !same });
@@ -665,8 +717,8 @@ export class VideoUpload extends JobStore implements UploadJob {
     this.requestKey = crypto.randomUUID();
     writeResume(this.key, {
       request_key: this.requestKey,
-      size: this.file.size,
-      lastModified: this.file.lastModified,
+      size: this.chosen.size,
+      lastModified: this.chosen.lastModified,
       saved_at: this.deps.now(),
     });
   }
@@ -681,7 +733,7 @@ export class VideoUpload extends JobStore implements UploadJob {
           ? { submission_id: this.options.submissionId }
           : {}),
         size: this.file.size,
-        content_type: this.options.contentType,
+        content_type: this.contentType,
         chunks: this.checksums,
       },
       videoViewSchema,
@@ -708,8 +760,8 @@ export class VideoUpload extends JobStore implements UploadJob {
     if (view.state === "pending")
       writeResume(this.key, {
         request_key: this.requestKey,
-        size: this.file.size,
-        lastModified: this.file.lastModified,
+        size: this.chosen.size,
+        lastModified: this.chosen.lastModified,
         saved_at:
           readResume(
             this.key,
