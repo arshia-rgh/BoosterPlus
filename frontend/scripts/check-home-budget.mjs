@@ -21,7 +21,7 @@ for (const [name, limit] of [
   ["ascension-768.jpg", 120000],
 ]) {
   const path = fileURLToPath(
-    new URL(`../public/artwork/${name}`, import.meta.url),
+    new URL(`../app/ui/artwork/${name}`, import.meta.url),
   );
   const { size } = await stat(path);
   if (size > limit)

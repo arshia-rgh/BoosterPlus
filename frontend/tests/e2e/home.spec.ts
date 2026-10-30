@@ -314,8 +314,9 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
       remoteResources: resources.filter(
         (item) => new URL(item.name).origin !== location.origin,
       ).length,
+      // The hero now loads its content-hashed copy (/assets/ascension-…).
       image: resources
-        .filter((item) => item.name.includes("/artwork/"))
+        .filter((item) => /\/(?:artwork|assets)\/ascension-/.test(item.name))
         .map((item) => ({
           path: new URL(item.name).pathname,
           bytes: item.encodedBodySize,

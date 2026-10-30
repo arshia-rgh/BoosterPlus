@@ -8,7 +8,7 @@ import {
 import { spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { isbot } from "isbot";
 
 async function listen(server) {
@@ -370,6 +370,33 @@ test(
       reused.headers["cache-control"],
       "public, max-age=0, must-revalidate",
     );
+    // The content-hashed build copies of the same artwork are immutable, so
+    // reloads make no request; the public original above keeps revalidating.
+    const built = await readdir(
+      new URL("../build/storefront/client/assets/", import.meta.url),
+    );
+    for (const pattern of [
+      /^ascension-1536-.+\.jpg$/,
+      /^boost-v1-1200-.+\.webp$/,
+    ]) {
+      const name = built.find((file) => pattern.test(file));
+      assert.ok(name, "missing content-hashed build copy " + pattern);
+      const copy = await fetch(url + "/assets/" + name);
+      assert.equal(copy.status, 200);
+      assert.equal(
+        copy.headers.get("cache-control"),
+        "public, max-age=31536000, immutable",
+      );
+    }
+    const css = built.filter((file) => /^root-.+\.css$/.test(file));
+    assert.equal(css.length, 1);
+    const shared = await readFile(
+      new URL("../build/storefront/client/assets/" + css[0], import.meta.url),
+      "utf8",
+    );
+    assert.match(shared, /\/assets\/ascension-1536-[^)"]+\.jpg/);
+    assert.match(shared, /\/assets\/ascension-768-[^)"]+\.jpg/);
+    assert.doesNotMatch(shared, /\/artwork\/ascension-/);
     const first = await fetch(url + "/login");
     const second = await fetch(url + "/login");
     assert.notEqual(

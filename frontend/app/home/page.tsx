@@ -11,6 +11,9 @@ import { useMotionPreference, useSectionReveals } from "./motion";
 import { ServiceExplorer } from "./service-explorer";
 import ReviewCarousel from "./review-carousel";
 import "./home.css";
+// Content-hashed copies of public/artwork/ascension-*.jpg (immutable caching).
+import heroLarge from "../ui/artwork/ascension-1536.jpg";
+import heroSmall from "../ui/artwork/ascension-768.jpg";
 
 export type HomeData = HomeContent & { catalog?: Listing | null };
 export function HomePage({
@@ -40,12 +43,9 @@ export function HomePage({
       <section className="ascend-hero" aria-labelledby="hero-title">
         {content.artwork === "ascension" && (
           <picture className="hero-art">
-            <source
-              media="(max-width: 700px)"
-              srcSet="/artwork/ascension-768.jpg"
-            />
+            <source media="(max-width: 700px)" srcSet={heroSmall} />
             <img
-              src="/artwork/ascension-1536.jpg"
+              src={heroLarge}
               width="1536"
               height="1024"
               alt=""

@@ -58,7 +58,9 @@ for (const width of [320, 390, 820, 1440]) {
           .evaluate(
             (image: HTMLImageElement, selectedKind) =>
               image.naturalWidth > 0 &&
-              image.currentSrc.includes(`/service-scenes/${selectedKind}-v1-`),
+              new RegExp(
+                `/${selectedKind}-v1-\\d+(?:-[\\w-]+)?\\.webp(?:$|\\?)`,
+              ).test(image.currentSrc),
             kind,
           ),
       ).toBe(true);
@@ -147,7 +149,13 @@ test("failed artwork retains its frame and controls at 320px", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.route("**/artwork/service-scenes/**", (route) => route.abort());
+  // Fail only the scene images: in the dev server the same names are also
+  // requested as `?url` JavaScript modules, which must still load.
+  await page.route(/\/[a-z]+-v1-\d+(?:-[\w-]+)?\.webp/, (route) =>
+    route.request().resourceType() === "image"
+      ? route.abort()
+      : route.fallback(),
+  );
   await page.goto(origin);
   const frame = page.getByRole("tabpanel").locator(".service-scene");
   await frame.scrollIntoViewIfNeeded();

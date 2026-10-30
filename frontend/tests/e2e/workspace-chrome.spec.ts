@@ -57,7 +57,7 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
       await ambient.evaluate(
         (el) => getComputedStyle(el, "::before").backgroundImage,
       ),
-    ).toContain("ascension-768.jpg");
+    ).toMatch(/ascension-768[^/]*\.jpg/);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await expect
       .poll(() =>

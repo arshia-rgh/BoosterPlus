@@ -33,7 +33,7 @@ body {
   inset: 0;
 }
 .site-ambient::before {
-  background: url("/artwork/ascension-1536.jpg") center / cover;
+  background: url("./artwork/ascension-1536.jpg") center / cover;
 }
 .site-ambient::after {
   background: linear-gradient(#071611d4, #071611ef);
@@ -191,7 +191,7 @@ body {
     gap: 1.5rem;
   }
   .site-ambient::before {
-    background-image: url("/artwork/ascension-768.jpg");
+    background-image: url("./artwork/ascension-768.jpg");
     background-position: 62% top;
   }
 }

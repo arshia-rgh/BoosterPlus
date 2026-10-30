@@ -16,10 +16,13 @@ it.each(["boost", "accounts", "shop", "news"] as const)(
   (kind) => {
     const view = render(<ServiceScene release={release} kind={kind} />);
     const image = view.container.querySelector(".game-service-art-scene");
-    expect(image).toHaveAttribute(
-      "src",
-      `/artwork/mlbb-services/${kind}-v1-960.jpg`,
-    );
+    // Content-hashed build copy of the same approved rendition.
+    const src = image?.getAttribute("src") ?? "";
+    expect(src).toContain(`/${kind}-v1-960`);
+    expect(src).toMatch(/\.jpg$/);
+    // The imported (content-hashed) copy, not the public fallback.
+    expect(src).not.toMatch(/^\/artwork\//);
+    expect(image?.getAttribute("srcset") ?? "").not.toMatch(/\/artwork\//);
     expect(image).toHaveAttribute("alt", "");
     expect(image).toHaveAttribute("loading", "lazy");
   },

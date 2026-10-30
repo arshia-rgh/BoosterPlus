@@ -51,10 +51,13 @@ it("keeps the requested service order and a responsive scene for every selection
     const image =
       container.querySelector<HTMLImageElement>(".service-scene img");
     expect(image).toHaveAttribute("alt", "");
-    expect(image).toHaveAttribute(
-      "src",
-      `/artwork/service-scenes/${kinds.at(i) ?? "boost"}-v1-800.webp`,
-    );
+    // Content-hashed build copy of the same rendition (see service-artwork).
+    const src = image?.getAttribute("src") ?? "";
+    expect(src).toContain(`/${kinds.at(i) ?? "boost"}-v1-800`);
+    expect(src).toMatch(/\.webp$/);
+    // The imported (content-hashed) copy, not the public fallback.
+    expect(src).not.toMatch(/^\/artwork\//);
+    expect(image?.getAttribute("srcset") ?? "").not.toMatch(/\/artwork\//);
     expect(image).toHaveAttribute("width", "1200");
     expect(image).toHaveAttribute("height", "750");
     expect(image?.getAttribute("srcset")).toContain("480w");

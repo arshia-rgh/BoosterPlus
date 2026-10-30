@@ -1,6 +1,21 @@
 import { LoadingImage } from "../ui/loading-image";
 import type { IntroductionKind } from "./introductions";
 
+// Content-hashed build copies (byte-identical to public/artwork/service-scenes,
+// which stays for existing links) are cached as immutable, so a reload makes
+// no request for them.
+const renditions = import.meta.glob<string>("./scenes/*.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+function scene(kind: IntroductionKind, width: 480 | 800 | 1200) {
+  const url: string | undefined =
+    renditions[`./scenes/${kind}-v1-${String(width)}.webp`];
+  // The public original is the same image (see build-image-copies.test).
+  return url ?? `/artwork/service-scenes/${kind}-v1-${String(width)}.webp`;
+}
+
 /** Decorative scenes accompany the selected service's equivalent written copy. */
 export function ServiceArtwork({
   kind,
@@ -11,14 +26,13 @@ export function ServiceArtwork({
   className?: string;
   peek?: boolean;
 }) {
-  const source = `/artwork/service-scenes/${kind}-v1`;
   return (
     <LoadingImage
       key={kind}
       frame
       className={className}
-      src={`${source}-800.webp`}
-      srcSet={`${source}-480.webp 480w, ${source}-800.webp 800w, ${source}-1200.webp 1200w`}
+      src={scene(kind, 800)}
+      srcSet={`${scene(kind, 480)} 480w, ${scene(kind, 800)} 800w, ${scene(kind, 1200)} 1200w`}
       sizes={
         peek
           ? "64px"
