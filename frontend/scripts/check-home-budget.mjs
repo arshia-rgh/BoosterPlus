@@ -7,7 +7,10 @@ const files = await readdir(assets);
 for (const [pattern, limit, label] of [
   [/^home-.*\.js$/, 12 * 1024, "Homepage JavaScript (gzip)"],
   [/^home-.*\.css$/, 8 * 1024, "Homepage CSS (gzip)"],
-  [/^root-.*\.css$/, 4 * 1024, "Shared CSS (gzip)"],
+  // Owner decision 31 October 2026: 6 KiB (was 4 KiB; 4,085 bytes used).
+  // The shared sheet is render-blocking on every portal, so keep a guard
+  // against accidental bulk while leaving room for normal design changes.
+  [/^root-.*\.css$/, 6 * 1024, "Shared CSS (gzip)"],
 ]) {
   const matches = files.filter((name) => pattern.test(name));
   if (matches.length !== 1)
