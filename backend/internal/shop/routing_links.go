@@ -254,10 +254,7 @@ func catalogRoutingPrice(value suppliers.RoutingDefinition) (string, suppliers.D
 		return "", "", e
 	}
 	cents, ok := new(big.Int).SetString(amount, 10)
-	if !ok || new(big.Rat).SetFrac(cents, big.NewInt(100)).Cmp(new(big.Rat).Mul(maximum, units)) < 0 {
-		return "", "", ErrInvalid
-	}
-	if cents.Cmp(big.NewInt(100)) < 0 {
+	if !ok || cents.Sign() <= 0 || new(big.Rat).SetFrac(cents, big.NewInt(100)).Cmp(new(big.Rat).Mul(maximum, units)) < 0 {
 		return "", "", ErrInvalid
 	}
 	return amount, highest, nil

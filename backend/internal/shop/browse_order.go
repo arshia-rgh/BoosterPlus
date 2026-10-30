@@ -183,7 +183,7 @@ func productDiamonds(value Definition) (int, int64) {
 // newShopOrderKey builds a product's sort key. Amount is the card price
 // exactly as withPrices shows it: each enabled variant's effective price at
 // its minimum quantity after the best live discount (never below the supplier
-// cost or USD 1.00), choosing USD first and then the lowest amount.
+// cost or the positive-total bound), choosing USD first and then the lowest amount.
 func newShopOrderKey(id, gameID string, value Definition, set *discounts.Set, floor discounts.Floor) (shopOrderKey, error) {
 	kind, diamonds := productDiamonds(value)
 	key := shopOrderKey{ID: id, Kind: kind, Diamonds: diamonds}

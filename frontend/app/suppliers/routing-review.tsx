@@ -152,8 +152,8 @@ function pricePreview(
     };
   const costTotal = cost.value * quantity.value;
   const totalScale = cost.scale * quantity.scale;
-  const costFloor = (costTotal * 100n + totalScale - 1n) / totalScale;
-  const floor = costFloor > 100n ? costFloor : 100n;
+  // Positive source costs round up to a cent; shop totals have no USD 1 floor.
+  const floor = (costTotal * 100n + totalScale - 1n) / totalScale;
   if (mode === "fixed") {
     const savedBPS = product?.pricing.markupBPS;
     if (

@@ -83,7 +83,7 @@ func NormalizeGiftCards(value GiftCards) ([]suppliers.Product, error) {
 	bytes := 2
 	seen := map[string]bool{}
 	for i, source := range value.Offers {
-		if !plain(source.Name, 1, 500) || source.Stock == nil || source.Minimum == nil || source.Maximum == nil || *source.Stock < 0 || *source.Minimum < 1 || *source.Maximum < *source.Minimum || *source.Maximum > 1000000 {
+		if !plain(source.Name, 1, 500) || !validGiftCardBounds(source) {
 			return nil, ErrEvidence
 		}
 		cost, err := source.Cost.Rational()
@@ -108,6 +108,13 @@ func NormalizeGiftCards(value GiftCards) ([]suppliers.Product, error) {
 		}
 		product.ReviewIssues = append(product.ReviewIssues, "conditions_not_reviewed")
 		maximum := min(*source.Maximum, 100)
+		if maximum == 0 {
+			// Only the validated sold-out 0/1/0 shape reaches this branch.
+			// Internal quantities stay well-formed, while Source preserves the
+			// actual zero maximum and the offer remains unavailable.
+			maximum = 1
+			product.ReviewIssues = append(product.ReviewIssues, "source_out_of_stock")
+		}
 		available := source.ID != nil && cost.Sign() > 0 && maximum >= *source.Minimum && *source.Stock >= *source.Minimum
 		if *source.Minimum > 100 {
 			// Retain the actual catalog bounds for review, but never create a

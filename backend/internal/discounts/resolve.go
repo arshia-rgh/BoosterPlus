@@ -120,6 +120,9 @@ func evaluate(l Line, percent int) Outcome {
 	if l.AccountBase > 0 {
 		return AccountApply(l.AccountBase, percent, l.Floor, l.FloorReason)
 	}
+	if l.Target.Kind == KindShopProduct {
+		return ShopApply(l.Original, percent, l.Floor, l.FloorReason)
+	}
 	return Apply(l.Original, percent, l.Floor, l.FloorReason)
 }
 

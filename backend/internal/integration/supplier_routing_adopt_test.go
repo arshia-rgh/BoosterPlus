@@ -255,8 +255,9 @@ func TestSupplierRoutingAdoptionPricesCommonQuantityWithoutChangingOverride(t *t
 		{"markup", "1.005", "", "116", suppliers.Quantity{Kind: "one", Min: "1", Max: "1", Step: "1"}, false},
 		{"multiple exact override", "2", "300", "600", suppliers.Quantity{Kind: "multiple", Min: "2", Max: "8", Step: "2"}, false},
 		{"fractional exact override", "3", "500", "250", suppliers.Quantity{Kind: "multiple", Min: "0.5", Max: "8", Step: "0.5"}, false},
-		{"markup below minimum", "0.10", "", "", suppliers.Quantity{Kind: "one", Min: "1", Max: "1", Step: "1"}, true},
-		{"fractional override below minimum", "0.10", "150", "", suppliers.Quantity{Kind: "multiple", Min: "0.5", Max: "8", Step: "0.5"}, true},
+		{"sub-dollar markup", "0.10", "", "12", suppliers.Quantity{Kind: "one", Min: "1", Max: "1", Step: "1"}, false},
+		{"fractional sub-dollar override", "0.10", "150", "75", suppliers.Quantity{Kind: "multiple", Min: "0.5", Max: "8", Step: "0.5"}, false},
+		{"override below cost", "0.34", "33", "", suppliers.Quantity{Kind: "one", Min: "1", Max: "1", Step: "1"}, true},
 		{"empty quantity set", "2", "300", "", suppliers.Quantity{Kind: "multiple", Min: "2", Max: "3", Step: "4"}, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -271,7 +272,7 @@ func TestSupplierRoutingAdoptionPricesCommonQuantityWithoutChangingOverride(t *t
 				view, saveErr := f.shop.SaveRoutingDraft(ctx, base.admin, f.product.ID, input)
 				var invalid *shop.Invalid
 				if !errors.As(saveErr, &invalid) || view.CatalogAmountMinor != "" {
-					t.Fatal("below-minimum reference was accepted or replaced with a phantom USD1 price", saveErr)
+					t.Fatal("invalid reference was accepted or silently repriced", saveErr)
 				}
 				row, rowErr := base.auth.client.ShopProduct.Get(ctx, f.product.ID)
 				if rowErr != nil || row.Version != input.Version {

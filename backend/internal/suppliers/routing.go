@@ -151,7 +151,7 @@ func CheckSelectedOffer(value Observation, candidateID string, revision int, qua
 
 // RetailForOffers applies markup to the highest fresh eligible total, never the
 // cheapest one. OverrideMinor is a total USD-cent override for this quantity.
-// Existing publication and discount rules separately enforce their USD 1 floor.
+// Publication and discounts retain positive totals and the actual supplier cost floor.
 func RetailForOffers(observations []Observation, markupBPS int, overrideMinor string, now time.Time) (string, Decimal, error) {
 	comparison, err := CompareOffers(observations, now)
 	if err != nil {

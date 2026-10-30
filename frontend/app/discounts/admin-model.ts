@@ -464,8 +464,8 @@ export function floorLabel(reason: FloorReason, short = false) {
       : reason === "purchase_cost"
         ? "purchase cost"
         : short
-          ? "the USD 1.00 minimum"
-          : "USD 1.00 minimum";
+          ? "the minimum payable amount"
+          : "Minimum payable amount";
   return short
     ? name
     : reason === "minimum_total"

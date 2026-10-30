@@ -53,7 +53,8 @@ const (
 	OwnerMaximum = 90
 	// SellerMaximum bounds a seller's own discount off their agreed price.
 	SellerMaximum = 50
-	// MinimumTotal is the lowest customer total, in cents, after any discount.
+	// MinimumTotal is the boost/account customer minimum, in cents, after discounts.
+	// Shop products only require a positive total covering applicable supplier costs.
 	MinimumTotal = 100
 	// MaxRules bounds non-archived rules so public resolution stays cheap.
 	MaxRules = 200

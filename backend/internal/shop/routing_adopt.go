@@ -59,7 +59,7 @@ func (s *Store) AdoptRoutingDraft(ctx context.Context, p *identity.Principal, id
 		}
 		amount, _, e := catalogRoutingPrice(*binding.Data)
 		if e != nil {
-			return &Invalid{[]Issue{{"routing.pricing", "Refresh the private catalog and review a price covering current eligible costs and at least USD 1.00."}}}
+			return &Invalid{[]Issue{{"routing.pricing", "Refresh the private catalog and review a price covering current eligible costs."}}}
 		}
 		value, e := definition(row.Draft)
 		if e != nil {

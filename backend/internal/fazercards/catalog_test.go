@@ -112,7 +112,7 @@ func TestGiftCardStockAndQuantityRemainDistinctFromTopups(t *testing.T) {
 	if err != nil || len(cards.Offers) != 1 || *cards.Offers[0].Stock != 0 || *cards.Offers[0].Maximum != 5 {
 		t.Fatal("wrong code offer", err)
 	}
-	for _, bad := range []string{strings.Replace(body, `"stock":0`, `"stock":-1`, 1), strings.Replace(body, `"max_order_quantity":5`, `"max_order_quantity":0`, 1), strings.Replace(body, `"stock":0,`, "", 1)} {
+	for _, bad := range []string{strings.Replace(body, `"stock":0`, `"stock":-1`, 1), strings.Replace(body, `"max_order_quantity":5`, `"max_order_quantity":-1`, 1), strings.Replace(body, `"stock":0,`, "", 1)} {
 		client = fixtureClient(t, func(w http.ResponseWriter, _ *http.Request) { reply(t, w, bad) })
 		if _, err = client.GiftCards(t.Context(), "mlbb_code"); !errors.Is(err, ErrEvidence) {
 			t.Fatal("invalid code bounds accepted", err)

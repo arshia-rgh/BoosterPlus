@@ -111,7 +111,7 @@ function save() {
   fireEvent.click(screen.getByRole("button", { name: "Save private review" }));
 }
 
-it("allows a positive sub-dollar unit override when its minimum-quantity total meets both floors", async () => {
+it("allows a positive sub-dollar unit override when its minimum-quantity total covers source cost", async () => {
   const props = fixture(),
     original = product(props);
   props.products = [
@@ -405,7 +405,7 @@ it("shows exact decimal markup changes and validates malformed or excessive perc
   expect(screen.getByRole("alert")).toHaveTextContent("0 to 1,000%");
 });
 
-it("rejects a below-minimum markup result instead of silently raising the price", () => {
+it("saves an exact positive sub-dollar markup total without raising it to USD 1", async () => {
   const props = fixture(),
     original = product(props);
   props.products = [
@@ -420,9 +420,94 @@ it("rejects a below-minimum markup result instead of silently raising the price"
   ];
   render(<RoutingReview {...props} />);
   reviewPrice();
+  expect(screen.getByText("USD 0.12")).toBeVisible();
   save();
-  expect(screen.getByRole("alert")).toHaveTextContent("total below USD 1.00");
+  await waitFor(() => {
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pricing: { mode: "markup", markupBPS: 0, overrideMinor: "" },
+      }),
+    );
+  });
   expect(screen.queryByText("USD 1.00")).not.toBeInTheDocument();
+});
+
+it("saves a sub-dollar fixed total that covers the exact source cost", async () => {
+  const props = fixture(),
+    original = product(props);
+  props.products = [
+    {
+      ...original,
+      pricing: {
+        ...original.pricing,
+        mode: "fixed",
+        overrideMinor: "40",
+        highestReviewedUnitCostUSD: "0.345",
+      },
+    },
+  ];
+  render(<RoutingReview {...props} />);
+  reviewPrice();
+  expect(screen.getByText("USD 0.40")).toBeVisible();
+  save();
+  await waitFor(() => {
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pricing: { mode: "fixed", markupBPS: 1500, overrideMinor: "40" },
+      }),
+    );
+  });
+});
+
+it.each(["0", "0.34"])(
+  "rejects a zero or below-cost fixed total of USD %s",
+  (fixed) => {
+    const props = fixture(),
+      original = product(props);
+    props.products = [
+      {
+        ...original,
+        pricing: {
+          ...original.pricing,
+          mode: "fixed",
+          overrideMinor: "40",
+          highestReviewedUnitCostUSD: "0.345",
+        },
+      },
+    ];
+    render(<RoutingReview {...props} />);
+    reviewPrice();
+    fireEvent.change(screen.getByLabelText("Unit price (USD)"), {
+      target: { value: fixed },
+    });
+    save();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      fixed === "0" ? "Enter a USD price" : "must be at least USD 0.35",
+    );
+    expect(props.onSave).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  ["0.004", "USD 0.01"],
+  ["0.401", "USD 0.41"],
+])("rejects sub-dollar markup rounding below cost %s", (cost, minimum) => {
+  const props = fixture(),
+    original = product(props);
+  props.products = [
+    {
+      ...original,
+      pricing: {
+        ...original.pricing,
+        highestReviewedUnitCostUSD: cost,
+        markupBPS: 0,
+      },
+    },
+  ];
+  render(<RoutingReview {...props} />);
+  reviewPrice();
+  save();
+  expect(screen.getByRole("alert")).toHaveTextContent(`total below ${minimum}`);
   expect(props.onSave).not.toHaveBeenCalled();
 });
 

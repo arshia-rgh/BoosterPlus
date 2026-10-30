@@ -143,7 +143,8 @@ func TestRoutingSnapshotRejectsCostAboveCustomerAndWrongQuantity(t *testing.T) {
 	for name, change := range map[string]func(*RoutingSnapshot){
 		"cost ceiling":     func(v *RoutingSnapshot) { v.MaximumCost = "2.0701" },
 		"cost basis":       func(v *RoutingSnapshot) { v.HighestCost = "2.0701" },
-		"below minimum":    func(v *RoutingSnapshot) { v.AmountMinor = "99" },
+		"below cost":       func(v *RoutingSnapshot) { v.AmountMinor = "99" },
+		"zero total":       func(v *RoutingSnapshot) { v.AmountMinor = "0" },
 		"wrong quantity":   func(v *RoutingSnapshot) { v.Quantity = "2" },
 		"unversioned":      func(v *RoutingSnapshot) { v.Version = 0 },
 		"invalid discount": func(v *RoutingSnapshot) { v.OriginalMinor = "206" },
@@ -190,5 +191,30 @@ func TestMappingPreservesSelectValuesWithSpacesAndSlashes(t *testing.T) {
 		if err != nil || out["player_id"] != value {
 			t.Fatal("valid option value altered or rejected", err)
 		}
+	}
+}
+
+func TestRoutingSnapshotAcceptsSubDollarWithoutWeakeningCostEvidence(t *testing.T) {
+	definition, _ := mappingFixture()
+	now := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
+	base := RoutingSnapshot{Version: 1, Identity: definition.Identity, Fields: definition.Fields, Candidates: definition.Candidates, MarkupBPS: 1500, Quantity: "1", MaximumCost: "0.34", HighestCost: "0.34", AmountMinor: "39", OriginalMinor: "39", CapturedAt: now}
+	base.Observations = []Observation{{CandidateID: definition.Candidates[0].LinkID, Revision: 1, State: ObservationAvailable, Quantity: "1", TotalCost: "0.34", ObservedAt: now, ExpiresAt: now.Add(time.Minute)}}
+	if err := ValidateRoutingSnapshot(base); err != nil {
+		t.Fatal("positive cost-covered total rejected", err)
+	}
+	for name, change := range map[string]func(*RoutingSnapshot){
+		"zero":                       func(v *RoutingSnapshot) { v.AmountMinor = "0" },
+		"below cost":                 func(v *RoutingSnapshot) { v.AmountMinor = "33" },
+		"higher ceiling":             func(v *RoutingSnapshot) { v.MaximumCost = "0.401" },
+		"higher basis":               func(v *RoutingSnapshot) { v.HighestCost = "0.401" },
+		"original less than payable": func(v *RoutingSnapshot) { v.OriginalMinor = "38" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			value := base
+			change(&value)
+			if ValidateRoutingSnapshot(value) == nil {
+				t.Fatal("invalid sub-dollar snapshot accepted")
+			}
+		})
 	}
 }

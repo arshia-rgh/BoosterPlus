@@ -209,7 +209,7 @@ func TestRoutingRetailUsesFreshHighestCostAndPrivateDiscountFloor(t *testing.T) 
 	}
 }
 
-func TestRoutingRetailPreservesFractionalOverrideAndMinimum(t *testing.T) {
+func TestRoutingRetailPreservesFractionalOverrideAndSubDollarCostFloor(t *testing.T) {
 	value := routingDefinitionFixture()
 	rule := suppliers.Quantity{Kind: "multiple", Min: "0.5", Max: "10", Step: "0.5"}
 	routingQuantities(&value, rule, rule)
@@ -227,9 +227,8 @@ func TestRoutingRetailPreservesFractionalOverrideAndMinimum(t *testing.T) {
 	value.OverrideMinor = ""
 	observations[0].TotalCost, observations[1].TotalCost = "0.10", "0.20"
 	got, err = RoutingRetailPreview(value, observations, "1.5", now)
-	var invalid *Invalid
-	if !errors.As(err, &invalid) || got.DiscountFloorMinor != "100" || got.AmountMinor != "23" {
-		t.Fatal("USD1 minimum was bypassed or silently changed", got, err)
+	if err != nil || got.DiscountFloorMinor != "20" || got.AmountMinor != "23" {
+		t.Fatal("sub-dollar price or supplier cost floor changed", got, err)
 	}
 	if _, err = RoutingRetailPreview(value, observations, "0.75", now); err == nil {
 		t.Fatal("quantity outside the common step was accepted")

@@ -24,6 +24,15 @@ type GiftCards struct {
 	Offers []GiftCardOffer `json:"offers"`
 }
 
+func validGiftCardBounds(offer GiftCardOffer) bool {
+	if offer.Stock == nil || offer.Minimum == nil || offer.Maximum == nil || *offer.Stock < 0 || *offer.Minimum < 1 || *offer.Maximum > 1000000 {
+		return false
+	}
+	// The live catalog uses 0/1/0 for sold-out stock/minimum/maximum.
+	// Preserve that evidence without treating zero as a purchasable quantity.
+	return *offer.Maximum >= *offer.Minimum || *offer.Stock == 0 && *offer.Minimum == 1 && *offer.Maximum == 0
+}
+
 // GiftCards fetches current code offers while retaining unavailable/null-ID rows.
 func (c *Client) GiftCards(ctx context.Context, id string) (GiftCards, error) {
 	if !sourceID(id) {
@@ -41,7 +50,7 @@ func (c *Client) GiftCards(ctx context.Context, id string) (GiftCards, error) {
 	}
 	seen := map[string]bool{}
 	for _, offer := range result.Offers {
-		if _, err := offer.Cost.Rational(); err != nil || !plain(offer.Name, 1, 500) || offer.Stock == nil || offer.Minimum == nil || offer.Maximum == nil || *offer.Stock < 0 || *offer.Minimum < 1 || *offer.Maximum < *offer.Minimum || *offer.Maximum > 1000000 {
+		if _, err := offer.Cost.Rational(); err != nil || !plain(offer.Name, 1, 500) || !validGiftCardBounds(offer) {
 			return GiftCards{}, ErrEvidence
 		}
 		if offer.ID != nil {

@@ -241,7 +241,7 @@ func ValidateRoutingSnapshot(value RoutingSnapshot) error {
 	basis, basisErr := value.HighestCost.Rational()
 	amount, amountOK := new(big.Int).SetString(value.AmountMinor, 10)
 	original, originalOK := new(big.Int).SetString(value.OriginalMinor, 10)
-	if err != nil || basisErr != nil || limit.Sign() <= 0 || basis.Sign() <= 0 || !amountOK || !originalOK || amount.Cmp(big.NewInt(100)) < 0 || original.Cmp(amount) < 0 {
+	if err != nil || basisErr != nil || limit.Sign() <= 0 || basis.Sign() <= 0 || !amountOK || !originalOK || amount.Sign() <= 0 || original.Cmp(amount) < 0 {
 		return ErrInvalid
 	}
 	payable := new(big.Rat).SetFrac(amount, big.NewInt(100))

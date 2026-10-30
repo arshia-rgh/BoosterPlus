@@ -5,6 +5,7 @@ import {
   formFrom,
   formIssues,
   formKey,
+  floorLabel,
   runsSummary,
   scopeSummary,
   targetFromRef,
@@ -20,6 +21,13 @@ const valid: Form = {
   scope: "category",
   category: "shop",
 };
+
+it("labels the payable floor without assuming the same minimum for every service", () => {
+  expect(floorLabel("minimum_total")).toBe("Minimum payable amount");
+  expect(floorLabel("minimum_total", true)).toBe("the minimum payable amount");
+  expect(floorLabel("supplier_cost")).toBe("Limited by supplier cost");
+  expect(floorLabel("purchase_cost", true)).toBe("purchase cost");
+});
 
 it("mirrors the server limits for administrators and the owner", () => {
   expect(formIssues({ ...valid, percent: "60" }, false)).toEqual([

@@ -75,7 +75,7 @@ func prepareRoutingLinks(ctx context.Context, tx *ent.Tx, row *ent.ShopProduct, 
 		return out, ErrInvalid
 	}
 	if _, _, e = catalogRoutingPrice(out.definition); e != nil && !errors.Is(e, suppliers.ErrNoEligibleOffer) {
-		return out, &Invalid{[]Issue{{"routing.pricing", "Set a price covering the highest available source cost and at least USD 1.00."}}}
+		return out, &Invalid{[]Issue{{"routing.pricing", "Set a price covering the highest available source cost."}}}
 	}
 	return out, nil
 }

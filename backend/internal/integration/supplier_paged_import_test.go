@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplieritem"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
@@ -24,6 +26,7 @@ type pagedSupplierReader struct {
 	calls     int
 	before    func()
 	err       error
+	products  []suppliers.Product
 }
 
 func (r *pagedSupplierReader) Connection() suppliers.Connection { return suppliers.FazerProduction }
@@ -41,6 +44,9 @@ func (r *pagedSupplierReader) CatalogPage(_ context.Context, category suppliers.
 	}
 	if r.err != nil {
 		return nil, r.err
+	}
+	if r.products != nil {
+		return r.products, nil
 	}
 	return []suppliers.Product{{ID: category.Key + ":product", GameID: category.Key, CategoryID: category.Key, Name: "Synthetic coins", Source: &suppliers.SourceEvidence{Family: category.Family, CategoryID: category.NativeID, OfferID: "one"}, Offers: []suppliers.Offer{{ID: "one", Cost: "1.25", Available: true, Quantity: suppliers.Quantity{Kind: "one", Min: "1", Max: "1", Step: "1"}}}}}, nil
 }
@@ -74,6 +80,44 @@ func startPagedImport(t *testing.T, f *orderFixture, s *supply.Store) string {
 		t.Fatal(err)
 	}
 	return run.ID
+}
+
+func TestSupplierPagedImportRetainsSoldOutZeroMaximumPrivately(t *testing.T) {
+	f := orderDB(t)
+	s, r := pagedSupplierFixture(t, f)
+	stock, minimum, maximum, offerID := 0, 1, 0, "sold-out-card"
+	products, err := fazercards.NormalizeGiftCards(fazercards.GiftCards{
+		Category: fazercards.Category{ID: "test_us", Name: "Test US cards"}, Kind: fazercards.GiftCard,
+		Offers: []fazercards.GiftCardOffer{{ID: &offerID, Name: "Sold out", Cost: "2", Stock: &stock, Minimum: &minimum, Maximum: &maximum}},
+	})
+	if err != nil || len(products) != 1 {
+		t.Fatal("sold-out fixture did not normalize", err)
+	}
+	r.products = products
+	r.discovery.Categories = []suppliers.DiscoveryCategory{{Key: products[0].CategoryID, Family: "gift_card", NativeID: "test_us", Name: "Test US cards"}}
+	id := startPagedImport(t, f, s)
+	job := pagedJob(t, f, id, 1, 0)
+	if err = s.ImportHandler()(t.Context(), job); err != nil {
+		t.Fatal("sold-out category blocked import completion", err)
+	}
+	page, err := s.Library(t.Context(), f.admin, suppliers.FazerProduction, supply.Filters{})
+	if err != nil || page.Import == nil || page.Import.ID != id || page.Import.State != "complete" || len(page.Items) != 1 || page.Connection.PurchasesEnabled {
+		t.Fatal("import did not remain private with purchasing disabled", err)
+	}
+	item := page.Items[0]
+	if len(item.Offers) != 1 || item.Offers[0].Available || !slices.Contains(item.ReviewIssues, "source_out_of_stock") || item.Offers[0].Quantity.Min != "1" || item.Offers[0].Quantity.Max != "1" {
+		t.Fatal("sold-out public projection became buyable")
+	}
+	saved, err := f.auth.client.SupplierItem.Query().Where(supplieritem.ImportIDEQ(id)).Only(t.Context())
+	if err != nil || saved.Data == nil || saved.Data.Source == nil || saved.Data.Source.Maximum == nil || *saved.Data.Source.Maximum != 0 || saved.Data.Source.Stock == nil || *saved.Data.Source.Stock != 0 {
+		t.Fatal("import lost the actual supplier bounds", err)
+	}
+	if err = s.ImportHandler()(t.Context(), job); err != nil || r.calls != 1 {
+		t.Fatal("completed page replayed supplier reads", err)
+	}
+	if count, e := f.auth.client.ShopProduct.Query().Count(t.Context()); e != nil || count != 0 {
+		t.Fatal("catalog import published products", e)
+	}
 }
 
 func TestSupplierPagedImportAtomicReplayAndCompletion(t *testing.T) {

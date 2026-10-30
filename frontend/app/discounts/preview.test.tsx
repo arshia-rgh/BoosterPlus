@@ -104,7 +104,7 @@ it.each([
   },
 );
 
-it("keeps a legacy below-USD1 amount as no reduction when only the discount minimum applies", () => {
+it("shows a one-cent shop total without claiming a USD1 minimum", () => {
   render(
     <PreviewPanel
       state={{
@@ -121,9 +121,9 @@ it("keeps a legacy below-USD1 amount as no reduction when only the discount mini
           items: [
             {
               ...shopView,
-              amount_minor: "50",
-              with_minor: "50",
-              floor_minor: "100",
+              amount_minor: "1",
+              with_minor: "1",
+              floor_minor: "1",
               outcome: "limited",
               percent_off: 0,
               floor_reason: "minimum_total",
@@ -137,5 +137,7 @@ it("keeps a legacy below-USD1 amount as no reduction when only the discount mini
   );
   expect(screen.queryByText("Price review required")).toBeNull();
   expect(screen.getByText("No reduction")).toBeVisible();
-  expect(screen.getAllByText("USD 0.50")).toHaveLength(2);
+  expect(screen.getAllByText("USD 0.01")).toHaveLength(2);
+  expect(screen.getByText("Minimum payable amount")).toBeVisible();
+  expect(screen.queryByText("USD 1.00 minimum")).not.toBeInTheDocument();
 });

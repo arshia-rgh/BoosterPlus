@@ -44,8 +44,23 @@ func percentOff(original, final int64) int {
 // Apply rounds the saving up, in the customer's favour, so the advertised
 // percent is always true, then clamps at the floor and the USD 1.00 minimum.
 func Apply(original int64, percent int, floor int64, floorReason string) Outcome {
+	return applyWithMinimum(original, percent, floor, floorReason, MinimumTotal)
+}
+
+// ShopApply has no fixed commercial minimum. Whole-cent rounding must retain
+// a positive total and respect the 90% maximum reduction. Supplier cost floors
+// still take precedence, including on sub-dollar orders.
+func ShopApply(original int64, percent int, floor int64, floorReason string) Outcome {
+	if original < 1 || original > maximumMinor {
+		return Outcome{OriginalMinor: original, FinalMinor: original}
+	}
+	minimum := max(int64(1), ceilDiv(original*(100-OwnerMaximum), 100))
+	return applyWithMinimum(original, percent, floor, floorReason, minimum)
+}
+
+func applyWithMinimum(original int64, percent int, floor int64, floorReason string, minimum int64) Outcome {
 	none := Outcome{OriginalMinor: original, FinalMinor: original}
-	if original <= MinimumTotal || original > maximumMinor || percent < 1 || percent > OwnerMaximum {
+	if original <= minimum || original > maximumMinor || percent < 1 || percent > OwnerMaximum {
 		return none
 	}
 	final := original - ceilDiv(original*int64(percent), 100)
@@ -53,8 +68,8 @@ func Apply(original int64, percent int, floor int64, floorReason string) Outcome
 	if floor > final {
 		final, reason = floor, floorReason
 	}
-	if final < MinimumTotal {
-		final, reason = MinimumTotal, FloorMinimum
+	if final < minimum {
+		final, reason = minimum, FloorMinimum
 	}
 	if final >= original {
 		return none

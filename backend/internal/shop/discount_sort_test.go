@@ -121,13 +121,13 @@ func TestShopPriceSortNeverBelowFloors(t *testing.T) {
 	products := []sortCase{
 		// Supplier cost clamps 90% off 1000 at 950.
 		{productA, sortProduct("1000"), discounts.Floor{Minor: 950, Supplier: true}},
-		// The USD 1.00 minimum clamps 90% off 300 at 100.
+		// Manual shop products may discount below USD 1.00.
 		{productB, sortProduct("300"), discounts.Floor{}},
 		// An unreadable supplier cost keeps the full price.
 		{productC, sortProduct("400"), discounts.Floor{Supplier: true, Unreadable: true}},
 	}
 	asc, keys := orderedIDs(t, set, "price_asc", products)
-	if keys[productA].Amount != 950 || keys[productB].Amount != 100 || keys[productC].Amount != 400 {
+	if keys[productA].Amount != 950 || keys[productB].Amount != 30 || keys[productC].Amount != 400 {
 		t.Fatalf("floors ignored %+v", keys)
 	}
 	if !slices.Equal(asc, []string{productB, productC, productA}) {

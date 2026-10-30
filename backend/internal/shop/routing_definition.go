@@ -91,8 +91,8 @@ type RoutingRetail struct {
 // reviewed candidate set. Imported catalog costs are not fresh evidence. It
 // does not apply discounts or grant a purchase; callers retain the returned
 // ceiling/floor through their normal authenticated discount and quote flow.
-// Like the private catalog reference, totals below USD 1 are rejected rather
-// than silently raised, preserving the existing immutable snapshot arithmetic.
+// Positive sub-dollar totals are retained exactly; supplier cost remains the
+// floor. Payment-provider limits are handled by hosted checkout.
 func RoutingRetailPreview(value suppliers.RoutingDefinition, observations []suppliers.Observation, quantity suppliers.Decimal, now time.Time) (RoutingRetail, error) {
 	public, err := RoutingPublic(value)
 	if err != nil || suppliers.ValidateQuantity(public.Quantity, quantity) != nil {
@@ -113,14 +113,11 @@ func RoutingRetailPreview(value suppliers.RoutingDefinition, observations []supp
 		return RoutingRetail{}, err
 	}
 	floor, floorOK := discounts.CostCents(highest)
-	cents, amountOK := discounts.ParseMinor(amount)
+	_, amountOK := discounts.ParseMinor(amount)
 	if !floorOK || !amountOK {
 		return RoutingRetail{}, ErrInvalid
 	}
-	result := RoutingRetail{AmountMinor: amount, Quantity: quantity, HighestCost: highest, DiscountFloorMinor: strconv.FormatInt(max(floor, discounts.MinimumTotal), 10)}
-	if cents < discounts.MinimumTotal {
-		return result, &Invalid{[]Issue{{"routing.pricing", "The total must be at least USD 1.00. Review the price or quantity."}}}
-	}
+	result := RoutingRetail{AmountMinor: amount, Quantity: quantity, HighestCost: highest, DiscountFloorMinor: strconv.FormatInt(floor, 10)}
 	return result, nil
 }
 

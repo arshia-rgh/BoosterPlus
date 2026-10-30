@@ -12,10 +12,10 @@ func TestRoutingCatalogPricesMinimumQuantityWithoutInventingFloor(t *testing.T) 
 	}{
 		{"minimum multiple", "0.20", "10", "100", "1", "", "230"},
 		{"minimum fixed unit", "0.20", "10", "100", "1", "25", "250"},
-		{"below minimum", "0.20", "1", "100", "1", "", ""},
+		{"sub-dollar", "0.20", "1", "100", "1", "", "23"},
 		{"fixed below cost", "0.20", "10", "100", "1", "19", ""},
 		{"fractional", "3", "0.5", "10", "0.5", "500", "250"},
-		{"fractional below minimum", "0.10", "0.5", "10", "0.5", "150", ""},
+		{"fractional sub-dollar", "0.10", "0.5", "10", "0.5", "150", "75"},
 		{"empty intersection", "2", "2", "3", "4", "", ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
