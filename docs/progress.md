@@ -1,5 +1,9 @@
 # Implementation progress
 
+## FAZER205/206 delivered — 30 October 2026
+
+Signed `4828365` is deployed and verified at schema57 after the owner's exact recovery approval. Native FazerCards order evidence and bounded same-key recovery are implemented; only FazerCards Global MLBB vouchers receive the approved six-country restriction notice. FazerCards purchasing stays disabled pending voucher qualification. Nexus/checkout remain enabled. Both senior reviews, focused server checks, the normal focused hook, exact CI40988158663/image40989603786, scans/signatures/preflight, migration/readiness checks, eight healthy services and eight live read-only cases passed. No full gate/local application tests/new live purchases or messages. Preserve original failures and read-only smoke timing correction. Never migrate down or restart schema56 code against57. See [qualification and delivery evidence](fazercards-live-qualification-2026-10-30.md).
+
 ## External media configuration — 30 October 2026
 
 Implemented explicit private external-S3 selection while retaining self-hosted SQL/mail, scanner controls and local storage. The private candidate command merges only media settings, detects source drift and preserves unrelated configuration. The owner deferred backup work; no backup schedule or destination is enabled, and local-filesystem backup commands refuse to claim remote-media coverage. Server qualification passed 97 deployment cases and Compose checks; an inactive ParsPack candidate matched the current live `7203335` settings without changing either live container. Preserve the initial missing-test-dependency failure. No application schema change, media copy, CDN activation, production cutover or local application tests. See [implementation and remaining migration work](storage-migration-2026-10-30.md).
