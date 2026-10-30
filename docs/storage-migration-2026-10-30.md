@@ -1,10 +1,24 @@
-# ParsPack European media storage — connection qualification and migration preparation
+# ParsPack European media storage — verified migration
 
 30 October 2026. Owner purchased **500 GB in Europe, private, versioning disabled** and authorized checking the connection and preparing migration. This supersedes the earlier 200 GB starting allocation. Independent backup storage has **not** been purchased, as confirmed by the owner during preparation.
 
-**Status: connection qualified; source inventory and private candidate configuration prepared. No production media has been copied to ParsPack, and no storage cutover, DNS/CDN activation, application deployment or production data deletion has been performed.** The temporary synthetic probe objects were deleted and their absence verified.
+**Status: STORAGE208 is live. All 89 media objects (15,286,496 bytes) were copied to private ParsPack storage and verified. API and worker use the same external storage configuration; the original local media is retained. Backup remains deferred. CDN and DNS changes are pending owner sign-in to the ParsPack panel.**
 
-## Evidence and observed scope
+## STORAGE208 delivery — 30 October 2026
+
+The owner explicitly requested migration and activation now, with backup paused. This operation retained the already signed and deployed `48283655ba9b2edf91726de64b9f7f45c4af6a9a` application images and schema57. No database migration, image replacement, business-setting change, source deletion or backup activation occurred. The exact request, candidate/preflight hashes and one-operation backup deferral are recorded privately; previous release exceptions were not reused, and this is not an ongoing recovery waiver.
+
+**Active manifest: `/srv/playora/releases/4828365-storage208-2/deployment.env`.** Its new private backend file preserves every non-media setting. The earlier `/srv/playora/releases/4828365/deployment.env` and all schema56 candidates are historical configuration, not the current storage authority. Never point writers back to those files without reconciling destination changes and deletions. The standard operation directory also contains `boosterplus-production-media.json` identifying the active manifest.
+
+Migration tool commit `359033229918a69ef2289d99ab136e15fd63f5eb` passed the normal server focused hook and was pushed and verified on `origin/main`: backend static/security/race/build checks, 259 frontend component files / 1,401 cases, builds, 97 deployment cases, configuration checks, and the new independent transfer module's dependency/security/race/build checks. No full gate, load test or local application suite ran. Current signed application provenance and scanner/gateway qualification were reused by exact image/hash; no new application image was needed for this configuration-only cutover.
+
+The signed preflight verified unchanged schema57 with an empty migration plan, isolated networkless configuration validation, current and candidate scanning/storage dependencies, candidate readiness, exact image identities and existing public image bytes. Under the normal deployment lock, all API/worker writers stopped before a fresh database/reference snapshot and copy. Every object matched its database/source SHA-256, size and content type; exact source and destination listings and all destination bytes were verified again before writers restarted. There were no partial uploads to resolve. All 89 objects / 15,286,496 bytes matched, including 84 artwork variants and five private media files. Deleted historical rows were preserved without restoring deleted files.
+
+All eight application/mail services are healthy. Actual API and worker settings match the new candidate, with non-media settings preserved. Normal HTTPS/portal smoke passed, followed by 18 read-only cases covering exact public image bytes, HEAD/304 behavior, private-media authentication, missing public-video denial and anonymous direct-storage refusal. Installed deployment tooling also validates the active external-storage model. There was no existing published video for a real playback check; three synthetic 4 MiB chunks and ranged reads passed provider qualification, while existing MEDIA202 application/scanner coverage remains retained. This does not claim a new complete provider-specific video workflow test or a speed improvement from CDN.
+
+Receipts are private under `/srv/playora-qualification/storage207/` and the active release directory, with a non-secret evidence archive in `.cache/storage207/`. `preflight.json` binds the before-cutover tools; `runtime-hashes-after.json` records the exact installed `baba155` storage-mode support for subsequent deployments. Use the final state and verification receipts alongside the retained signed application bundle. Independent recovery remains unqualified; new remote writes make a simple return to the old store unsafe.
+
+## Initial connection evidence and observed scope
 
 The exact running API image was observed from Docker rather than inferred from the workstation checkout. Its Compose working directory is retained under `99f60bd`; that directory alone does not identify the active release. A subsequent exact image and runtime-settings comparison identified `/srv/playora/releases/7203335/deployment.env` as the matching live manifest. Other development/release work is concurrent. The private plan binds the observed image, container, runtime-environment hash, source manifests and destination identity. These observations must be refreshed before any activation.
 
@@ -22,7 +36,7 @@ Using the repository-pinned AWS Go SDK (`service/s3` 1.113.0), first from the se
 
 The final 4 MiB runtime sample took 216 ms to upload and 62 ms to read back. These are individual server-to-storage observations, **not user playback measurements, load-test results or a latency SLO**. The probes transferred only synthetic content; they did not exercise customer uploads, scanning, application writes, payments, mail or suppliers.
 
-## Current media inventory
+## Initial media inventory (also matched at cutover)
 
 Read-only S3 listing used the existing source backup identity, whose permissions were verified as `Read:playora` and `List:playora`. Fixed SELECT queries read media metadata in a repeatable-read transaction that was rolled back. Every referenced object's bytes were read and checked against the database SHA-256 and size; bytes were not saved to the workstation or uploaded to the destination.
 
@@ -67,7 +81,7 @@ Focused server qualification passed 97 deployment cases, including 14 external-m
 
 A private inactive candidate was prepared at `/srv/playora-qualification/storage207/implementation1/candidate/`. The live API and worker image/settings matched the source `7203335` manifest before and after preparation. The candidate passed resolved media identity, deployment isolation and capacity checks; non-media settings and both live containers were unchanged. Receipt: `implementation1/candidate-check.json`. These checks neither start services nor qualify end-to-end migration. Normal commit-hook evidence is retained separately under `storage207/release1/`; no signed activation is included in this stage.
 
-## Remaining migration and recovery work
+## Migration preparation and remaining recovery work
 
 ### Owner-authorized cutover preparation
 
@@ -79,10 +93,10 @@ Provider probes found that ParsPack accepts and overwrites a synthetic object de
 
 The refreshed source inventory after FAZER206 still contains 89 objects / 15,286,496 bytes: 21 ready artwork records, five ready media-file records, five deleted historical file rows and no videos. All source checksums passed. The final inventory must be taken again while writers are stopped. Backup remains deferred; the existing local source is retained as migration evidence, not claimed as independent backup.
 
-1. **Configuration refresh before cutover.** The explicit deployment support is implemented. Refresh the inactive candidate against the then-current signed release, settings and destination; preparation is not deployment qualification. Keep the old storage service/data available during the recovery period.
+1. **Configuration refresh — completed.** The activated candidate was refreshed against signed `4828365`/schema57, verified under the deployment lock and checked against actual running settings. The old storage service/data remain retained.
 2. **Recovery that includes remote media — deferred by owner.** The current cold backup copies local installation/storage files. After migration it would miss newly uploaded remote objects. Future work must qualify capture/restore with a matching SQL recovery point, remote media and privacy-erasure replay. The existing SQL-covered media capture is useful groundwork but is not qualified end-to-end recovery. The new working-media bucket is not independent backup. Normal recovery requirements remain; any earlier cutover requires a fresh exact owner decision acknowledging the specific release and recovery risk.
-3. **Migration executor and qualification.** Implement a bounded, restartable copier driven by the private manifest: read source, verify SHA-256/size, write the same key and content type with checksum, read destination back and verify again. Refuse mismatched existing destination objects; never silently overwrite them or delete source objects. Check destination collision/conditional-write behavior before relying on it. Reject missing, extra, duplicate or changing references. Persist a private progress receipt; never treat an ETag as a universal SHA-256.
-4. **Focused server checks and review.** Exercise deployment-mode validation, interrupted/restarted copy, failed authentication, missing or corrupted objects, destination collisions, deletion/versioning behavior and recovery. Qualify application upload/scan/download and a real synthetic multi-chunk video in an isolated environment. Review security/reliability and use the normal signed release/preflight procedure. The present storage probes do not replace these checks or qualify production capacity.
+3. **Migration executor — completed.** The bounded copier, collision/restart/fence checks and private receipts are implemented and qualified. The live frozen inventory was copied and fully verified without source deletion. ETags were not used as content hashes.
+4. **Remaining qualification limits.** Independent restore, capacity/load, CDN and a new complete provider-specific browser upload/scanner/video scenario remain unqualified. Existing application coverage, actual-runtime scanner/storage probes, multi-chunk provider checks and the delivered read-only cases have distinct scopes; none is presented as a full end-to-end or launch pass.
 
 ## Controlled cutover procedure
 
@@ -99,11 +113,15 @@ At this small observed inventory, a controlled short write pause is preferable t
 
 Before any new destination writes are admitted, the unchanged source can support a configuration rollback using a compatible signed application release. Once new uploads, changes or deletions occur on ParsPack, simply pointing back to the old store can lose files or resurrect deleted media. Re-pause writers and reconcile new objects **and deletions** against the current database and retained evidence before any reverse move. Missing/uncertain evidence requires a forward fix or qualified restore, not guessed fallback. Never run production database down migrations.
 
-Independent backups are currently pending. Earlier release-specific recovery exceptions are consumed and do not authorize this migration. This document requests no activation approval; the implementation, recovery evidence and exact cutover candidate must be ready for review first.
+Independent backups remain pending. The owner's current explicit migration-and-backup-deferral request was bound to this exact configuration-only operation after preparation; earlier release-specific exceptions were not reused. Future releases or recovery operations require their own applicable decision and evidence.
 
 ## Subsequent CDN phase
 
 Introduce `media.playoragames.com` only after its DNS/TLS and ParsPack private-origin integration are qualified. Start with explicitly eligible published assets. Validate cache keys, ranges, invalidation on unpublish/delete, origin access, private/draft denial and client-IP trust. Preserve image bytes/quality unless separately authorized. Keep authenticated pages, checkout, private attachments and unscanned uploads outside shared caches. Measure image loading and video startup from the owner's primary visitor countries.
+
+The ParsPack panel is open but signed out; storage credentials do not grant CDN management access. The owner must sign in there normally so the actual account plan, domain options and pricing can be inspected. No CDN purchase, DNS change, public bucket policy or paid subscription has been made. Current Cloudflare DNS and mail records are preserved. ParsPack's [domain connection guide](https://docs.parspack.com/cdn/connect-domain-to-cdn/) describes nameserver changes; narrow subdomain/CNAME enrollment has not yet been established, so do not move the whole zone on an assumption.
+
+ParsPack documents broad cache modes, configurable TTL and stale serving in its [cache settings](https://docs.parspack.com/cdn/caching-settings/). These are not proof of the application-required publication/revocation behavior. Public artwork currently uses `private, no-cache`; public video requires revalidation, and private routes remain authenticated. Qualify a public-only application origin, conditional revalidation/ranges and refusal to serve stale withdrawn media before changing these controls. Do not override private headers with a cache-everything rule or expose the entire media bucket. Static bundled assets can be assessed separately.
 
 ## Preserved qualification failures and limits
 
@@ -111,6 +129,8 @@ Introduce `media.playoragames.com` only after its DNS/TLS and ParsPack private-o
 - Initial metadata inventory attempts could list source objects but could not start the requested read-only SQL transaction. Diagnostic error 1235 identified TiDB's rejection of `READ ONLY`. The final helper uses fixed SELECT statements within repeatable read and rolls back. No server setting, permission or data was changed. Earlier failure receipts remain alongside `reference-verification-final.json`.
 - The first repository secret scan falsely classified prose about failed authentication and corrupted objects as a generic key. The wording was clarified without changing scanner rules; the original redacted finding is preserved in local task evidence.
 - Local Python bytecode compilation first encountered the workstation's unwritable cache directory. AST parsing was used for the transfer helpers; no local application suite was run.
-- No end-to-end video/scanner migration scenario, migration copy, restore drill, load test, CDN test or live activation has passed in this stage. No existing customer object was written to the destination.
+- The first cutover preflight stopped before any service change because an unchanged capacity validator resolved configuration paths relative to the isolated tool snapshot. The corrected helper loads the unchanged installed dependencies with the qualified new manager. Both attempts and the inactive first candidate are retained; the second signed preflight and activation passed.
+- Automatic approval review initially rejected the main-branch push for missing authorization. The tracked owner instruction explicitly authorizing verified stages on `origin/main` was checked and supplied; the same reviewed operation was then allowed. No push workaround or hook bypass was used.
+- Initial preparation did not copy customer content. STORAGE208 subsequently copied and verified the exact authorized 89-object inventory and activated external storage. A complete new provider-specific video/scanner workflow, restore drill, load test and CDN test remain unclaimed.
 
 Provider references: [ParsPack S3 connection guidance](https://docs.parspack.com/cloud-storage/how-to-connect-to-the-cloud/), [ParsPack SDK examples](https://parspack.com/blog/hosting/p-c-s). Their examples are compatibility guidance only; TLS verification remained enabled throughout qualification.
