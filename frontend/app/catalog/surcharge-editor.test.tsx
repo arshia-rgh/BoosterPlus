@@ -3,7 +3,6 @@ import { useState } from "react";
 import { expect, it } from "vitest";
 import { emptyField, type Service } from "./model";
 import SurchargeEditor from "./surcharge-editor";
-import { selectionSurchargeHint } from "./surcharge-hint";
 
 const service: Service = {
   key: "boost",
@@ -72,33 +71,4 @@ it("authors complete hero-count tiers and preserves the base-price explanation",
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Remove surcharge" }));
   expect(screen.getByLabelText("Authored surcharges")).toHaveTextContent("[]");
-});
-it("describes the current hero premium without calculating money in the client", () => {
-  const s = structuredClone(service);
-  if (!s.pricing) throw new Error("Missing test pricing");
-  s.pricing.surcharges = [
-    {
-      key: "heroes",
-      label: "Heroes",
-      kind: "selection_count",
-      field: "heroes",
-      value: "",
-      rates: [
-        { count: 1, percent: "50" },
-        { count: 2, percent: "40" },
-      ],
-    },
-  ];
-  expect(selectionSurchargeHint(s, "heroes", {})).toBe(
-    "No surcharge without a selection.",
-  );
-  expect(selectionSurchargeHint(s, "heroes", { heroes: ["a"] })).toBe(
-    "Adds 50% of the base estimate.",
-  );
-  expect(selectionSurchargeHint(s, "heroes", { heroes: ["a", "b"] })).toBe(
-    "Adds 40% of the base estimate.",
-  );
-  expect(
-    selectionSurchargeHint(s, "heroes", { heroes: ["a", "b", "c"] }),
-  ).toBeUndefined();
 });

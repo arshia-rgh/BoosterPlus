@@ -47,6 +47,62 @@ const config: Configuration = {
   ...emptyConfiguration("Test game"),
   services: [service],
 };
+it("keeps hero selections and help without generated surcharge percentages", () => {
+  const s: Service = {
+    ...service,
+    fields: [
+      {
+        ...emptyField("heroes"),
+        label: "Preferred heroes",
+        help: "Choose up to two heroes.",
+        type: "multiselect",
+        stage: "estimate",
+        max_selections: 2,
+        options: [
+          { key: "alpha", label: "Alpha", units: 0 },
+          { key: "beta", label: "Beta", units: 0 },
+        ],
+      },
+    ],
+    pricing: {
+      currency: "USD",
+      base_minor: "2000",
+      minimum_minor: "1000",
+      maximum_minor: "1000000",
+      rules: [],
+      cases: [],
+      surcharges: [
+        {
+          key: "heroes",
+          label: "Preferred heroes",
+          kind: "selection_count",
+          field: "heroes",
+          value: "",
+          rates: [
+            { count: 1, percent: "50" },
+            { count: 2, percent: "40" },
+          ],
+        },
+      ],
+    },
+  };
+  render(
+    <DynamicForm
+      config={{ ...config, services: [s] }}
+      service={s}
+      slug="test"
+      releaseID="release"
+    />,
+  );
+  expect(screen.getByText("Choose up to two heroes.")).toBeVisible();
+  expect(screen.queryByText("No surcharge without a selection.")).toBeNull();
+  for (const name of ["Alpha", "Beta"]) {
+    fireEvent.click(screen.getByRole("checkbox", { name }));
+    expect(screen.getByRole("checkbox", { name })).toBeChecked();
+    expect(screen.queryByText(/Adds \d+% of the base estimate/)).toBeNull();
+  }
+  expect(screen.getByText("Choose up to two heroes.")).toBeVisible();
+});
 it("keeps server-rendered choices disabled until handlers can retain input", () => {
   const form = (
     <DynamicForm

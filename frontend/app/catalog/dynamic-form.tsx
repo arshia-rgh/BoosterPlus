@@ -2,7 +2,6 @@ import ChoiceInput from "./choice-input";
 import RankGoalFields from "./rank-goal-fields";
 import PriceEstimate from "./price-estimate";
 import { percentLabel, type PriceView } from "../ui/price";
-import { selectionSurchargeHint } from "./surcharge-hint";
 import { useLiveEstimate } from "./live-estimate";
 export { minorDisplay } from "./price-estimate";
 import { rankUnitsField, rankUnitsError, isRankGoalField } from "./rank-units";
@@ -82,7 +81,6 @@ export function Input({
   intake,
   choiceState,
   validationName,
-  surchargeNote,
 }: {
   field: Field;
   config: Configuration;
@@ -93,7 +91,6 @@ export function Input({
   rangeError?: string | undefined;
   choiceState?: ReturnType<typeof linkedChoiceState> | undefined;
   validationName?: string;
-  surchargeNote?: string | undefined;
   intake?:
     | { scope: string; pending: (busy: boolean) => void; onSignIn: () => void }
     | undefined;
@@ -125,7 +122,7 @@ export function Input({
     [name, field.label, id, register],
   );
   const description = [
-    field.help || choiceState?.hint || surchargeNote ? helpId : "",
+    field.help || choiceState?.hint ? helpId : "",
     error ? errorId : "",
   ]
     .filter(Boolean)
@@ -331,10 +328,9 @@ export function Input({
           {choiceState.restriction.label}
         </Action>
       )}
-      {(field.help || choiceState?.hint || surchargeNote) && (
+      {(field.help || choiceState?.hint) && (
         <p id={helpId} className="quiet">
-          {field.help} {choiceState?.hint}{" "}
-          {surchargeNote && <strong>{surchargeNote}</strong>}
+          {field.help} {choiceState?.hint}
         </p>
       )}
       {error && !isWinRateField(field) && field.type !== "cosmetics" && (
@@ -779,11 +775,6 @@ function ConfigurationForm({
                       <Input
                         key={`${field.key}:${String(uploadEpoch)}`}
                         field={rankUnitsField(service, config, field, values)}
-                        surchargeNote={
-                          !variant
-                            ? selectionSurchargeHint(service, field.key, values)
-                            : undefined
-                        }
                         intake={
                           !previewPath &&
                           field.type === "attachment" &&
