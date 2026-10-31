@@ -59,6 +59,8 @@ func (s *Purchaser) observeOffers(ctx context.Context, definition suppliers.Rout
 			value.State = suppliers.ObservationReview
 		case errors.Is(err, suppliers.ErrUnavailable) && quote.Connection == binding.Connection && quote.MerchantID == binding.MerchantID && quote.Product.ID == binding.Product.ID && quote.Offer.ID == binding.OfferID:
 			value.State = suppliers.ObservationUnavailable
+		case temporaryReadFailure(err):
+			value.Temporary = true
 		}
 		observations = append(observations, value)
 	}
@@ -73,4 +75,12 @@ func validFreshQuote(quote suppliers.Quote, binding suppliers.ListingBinding, qu
 	actual, e2 := quote.Quantity.Rational()
 	cost, e3 := quote.TotalCost.Rational()
 	return e1 == nil && e2 == nil && e3 == nil && want.Cmp(actual) == 0 && cost.Sign() > 0 && quote.Connection == binding.Connection && quote.MerchantID == binding.MerchantID && quote.Product.ID == binding.Product.ID && quote.Offer.ID == binding.OfferID && quote.Offer.Available && len(quote.Product.ReviewIssues) == 0 && len(quote.Offer.ReviewIssues) == 0 && suppliers.ValidateQuantity(quote.Offer.Quantity, quantity) == nil
+}
+
+// temporaryReadFailure recognizes a read that failed for a passing reason:
+// network or provider outage, rate limit or timeout. Rejected credentials,
+// removed categories, invalid answers and configuration problems are not
+// temporary and keep the ordinary unknown state.
+func temporaryReadFailure(err error) bool {
+	return errors.Is(err, fazercards.ErrRateLimited) || errors.Is(err, fazercards.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded)
 }

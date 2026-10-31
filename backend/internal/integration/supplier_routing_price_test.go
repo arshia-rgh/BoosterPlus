@@ -15,6 +15,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
@@ -311,6 +312,80 @@ func TestSupplierRoutingPriceUnknownEvidenceHoldsWithoutInventingCost(t *testing
 	}
 	if f.provider.calls.Load() != 0 {
 		t.Fatal("recovery purchased")
+	}
+}
+
+func TestSupplierRoutingPriceTemporaryReadFailureKeepsLastGoodState(t *testing.T) {
+	f := newRoutingPriceFixture(t)
+	ctx, client := t.Context(), f.base.auth.client
+	f.definition.OverrideMinor = ""
+	f.public.Variants[0].UnitAmountMinor = "230"
+	f.persistDefinition(t)
+	f.priceRun(t)
+	good, _ := f.currentRouting(t)
+	review, err := client.SupplierPriceReview.Get(ctx, good.ID)
+	if err != nil || review.Automation == nil || review.Automation.Hold != "" || review.Status != "current" && review.Status != "repriced" {
+		t.Fatal("first check was not good", review, err)
+	}
+	// A failed read shortly after a good check changes nothing: no hold, no
+	// new release and no new review version.
+	f.reader.fail = fazercards.ErrUnavailable
+	f.priceRun(t)
+	row, _ := f.currentRouting(t)
+	kept, err := client.SupplierPriceReview.Get(ctx, row.ID)
+	if err != nil || row.CurrentRelease != good.CurrentRelease || row.Version != good.Version || kept.Version != review.Version || kept.Automation.Hold != "" {
+		t.Fatal("temporary read failure changed the product", kept, err)
+	}
+	public, err := f.store.Published(ctx, f.base.game.Slug, row.ID)
+	if err != nil || !public.SupplierAvailable {
+		t.Fatal("temporary read failure hid the product", err)
+	}
+	// After the grace period the normal check-failed hold applies.
+	f.base.auth.clock.Add(int64(2 * time.Hour / time.Second))
+	f.priceRun(t)
+	row, _ = f.currentRouting(t)
+	held, err := client.SupplierPriceReview.Get(ctx, row.ID)
+	if err != nil || held.Status != "check_failed" || held.Automation.Hold != "availability_pending" || held.SellingMinor != "230" {
+		t.Fatal("a long failure did not hold the product", held, err)
+	}
+	f.reader.fail = nil
+	f.priceRun(t)
+	row, _ = f.currentRouting(t)
+	if public, err = f.store.Published(ctx, f.base.game.Slug, row.ID); err != nil || !public.SupplierAvailable {
+		t.Fatal("a good check did not clear the hold", err)
+	}
+	if f.provider.calls.Load() != 0 {
+		t.Fatal("price check purchased")
+	}
+}
+
+func TestSupplierRoutingPriceStableProductKeepsGraceFromLastGoodCheck(t *testing.T) {
+	f := newRoutingPriceFixture(t)
+	ctx, client := t.Context(), f.base.auth.client
+	f.definition.OverrideMinor = ""
+	f.public.Variants[0].UnitAmountMinor = "230"
+	f.persistDefinition(t)
+	f.priceRun(t)
+	// Good, unchanged checks for three hours write no new release.
+	published, _ := f.currentRouting(t)
+	for range 12 {
+		f.base.auth.clock.Add(int64(15 * time.Minute / time.Second))
+		f.priceRun(t)
+	}
+	good, _ := f.currentRouting(t)
+	if good.CurrentRelease != published.CurrentRelease {
+		t.Fatal("unchanged checks created a release")
+	}
+	review, err := client.SupplierPriceReview.Get(ctx, good.ID)
+	if err != nil || review.Automation == nil || review.Automation.Hold != "" {
+		t.Fatal("stable product was not good", review, err)
+	}
+	f.reader.fail = fazercards.ErrRateLimited
+	f.priceRun(t)
+	row, _ := f.currentRouting(t)
+	kept, err := client.SupplierPriceReview.Get(ctx, row.ID)
+	if err != nil || row.CurrentRelease != good.CurrentRelease || kept.Version != review.Version || kept.Automation.Hold != "" {
+		t.Fatal("a stable product lost its grace because its release is old", kept, err)
 	}
 }
 

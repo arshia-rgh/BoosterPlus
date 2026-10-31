@@ -118,3 +118,73 @@ func TestRoutingReviewPreservesFixedBaselineAcknowledgementAndPriceHistory(t *te
 		t.Fatal("automatic price history missing", state)
 	}
 }
+
+func TestTemporaryLookupFailureKeepsRecentGoodState(t *testing.T) {
+	now := time.Date(2026, time.October, 31, 6, 0, 0, 0, time.UTC)
+	value := routingDefinitionFixture()
+	observations := routingObservations(value, "1", now.Add(-time.Hour))
+	value.Pricing = &suppliers.RoutingPublicationEvidence{Quantity: "1", ObservedAt: now.Add(-time.Hour), Observations: observations}
+	unknown := routingObservations(value, "1", now)
+	for i := range unknown {
+		unknown[i].State, unknown[i].TotalCost, unknown[i].Temporary = suppliers.ObservationUnknown, "", true
+	}
+	good := routingPriceRead{definition: value, reviewStatus: priceCurrent}
+	if !routingLookupFailedRecently(good, unknown, now) {
+		t.Fatal("temporary failure hid a recently good product")
+	}
+	invalid := append([]suppliers.Observation(nil), unknown...)
+	invalid[0].Temporary = false
+	if routingLookupFailedRecently(good, invalid, now) {
+		t.Fatal("an invalid supplier answer was treated as a failed read")
+	}
+	repriced := good
+	repriced.reviewStatus = priceRepriced
+	if !routingLookupFailedRecently(repriced, unknown, now) {
+		t.Fatal("a repriced product is a good state")
+	}
+	for name, seen := range map[string]routingPriceRead{
+		"held":         {definition: value, reviewStatus: priceCurrent, reviewHold: "availability_pending"},
+		"failed":       {definition: value, reviewStatus: priceCheckFailed},
+		"unavailable":  {definition: value, reviewStatus: priceUnavailable},
+		"never priced": {definition: routingDefinitionFixture(), reviewStatus: priceCurrent},
+	} {
+		if routingLookupFailedRecently(seen, unknown, now) {
+			t.Fatal(name, "kept without a recent good check")
+		}
+	}
+	if routingLookupFailedRecently(good, unknown, now.Add(routingLookupGrace)) {
+		t.Fatal("grace did not expire after two hours")
+	}
+	// A stable price writes no new release: the last good check of the
+	// release, not the release evidence time, starts the grace.
+	later := now.Add(5 * time.Hour)
+	stable := routingPriceRead{definition: value, reviewStatus: priceCurrent, lastSuccess: later.Add(-10 * time.Minute)}
+	if !routingLookupFailedRecently(stable, unknown, later) {
+		t.Fatal("a stable product with an old release lost its grace")
+	}
+	if routingLookupFailedRecently(stable, unknown, later.Add(routingLookupGrace)) {
+		t.Fatal("grace from the last good check did not expire")
+	}
+	mixed := append([]suppliers.Observation(nil), unknown...)
+	mixed[0].State = suppliers.ObservationUnavailable
+	if routingLookupFailedRecently(good, mixed, now) {
+		t.Fatal("a real unavailable answer was ignored")
+	}
+	paused := append([]suppliers.Observation(nil), unknown...)
+	paused[0].State, paused[0].Temporary = suppliers.ObservationPaused, false
+	if routingLookupFailedRecently(good, paused, now) {
+		t.Fatal("a source paused since the last good check kept its old evidence")
+	}
+	alreadyPaused := good
+	alreadyPaused.definition.Pricing = &suppliers.RoutingPublicationEvidence{Quantity: "1", ObservedAt: value.Pricing.ObservedAt, Observations: append([]suppliers.Observation(nil), observations...)}
+	alreadyPaused.definition.Pricing.Observations[0].State = suppliers.ObservationPaused
+	if !routingLookupFailedRecently(alreadyPaused, paused, now) {
+		t.Fatal("a disabled source blocked the grace of the failed eligible one")
+	}
+	for i := range paused {
+		paused[i].State, paused[i].Temporary = suppliers.ObservationPaused, false
+	}
+	if routingLookupFailedRecently(good, paused, now) {
+		t.Fatal("disabled sources were treated as a failed lookup")
+	}
+}

@@ -35,6 +35,10 @@ type Observation struct {
 	ObservedAt  time.Time        `json:"observed_at"`
 	ExpiresAt   time.Time        `json:"expires_at"`
 	Preference  int              `json:"preference"`
+	// Temporary marks an unknown state caused by a failed read (network,
+	// rate limit or provider outage), not by an invalid answer. It is only
+	// used in memory by background checks and is never stored as evidence.
+	Temporary bool `json:"-"`
 }
 
 // Comparison is read-only evidence. It does not persist a selection, establish

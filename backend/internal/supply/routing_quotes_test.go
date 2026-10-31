@@ -3,6 +3,7 @@ package supply
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -89,23 +90,28 @@ func TestRoutingQuotesPreserveExactSourcesAndConservativeStates(t *testing.T) {
 		t.Fatal("incomplete eligibility mask accepted")
 	}
 	readers[1].err = nil
+	rateLimited := fmt.Errorf("read: %w", fazercards.ErrRateLimited)
 	for _, test := range []struct {
-		name  string
-		err   error
-		wrong bool
-		state suppliers.ObservationState
+		name      string
+		err       error
+		wrong     bool
+		state     suppliers.ObservationState
+		temporary bool
 	}{
-		{"requirements", suppliers.ErrChanged, false, suppliers.ObservationReview},
-		{"malformed", fazercards.ErrEvidence, false, suppliers.ObservationReview},
-		{"temporary network", fazercards.ErrUnavailable, false, suppliers.ObservationUnknown},
-		{"unbound missing endpoint", fazercards.ErrNotFound, false, suppliers.ObservationUnknown},
-		{"wrong returned merchant", nil, true, suppliers.ObservationUnknown},
+		{"requirements", suppliers.ErrChanged, false, suppliers.ObservationReview, false},
+		{"malformed", fazercards.ErrEvidence, false, suppliers.ObservationReview, false},
+		{"temporary network", fazercards.ErrUnavailable, false, suppliers.ObservationUnknown, true},
+		{"rate limited", rateLimited, false, suppliers.ObservationUnknown, true},
+		{"timeout", context.DeadlineExceeded, false, suppliers.ObservationUnknown, true},
+		{"rejected credentials", fazercards.ErrUnauthorized, false, suppliers.ObservationUnknown, false},
+		{"unbound missing endpoint", fazercards.ErrNotFound, false, suppliers.ObservationUnknown, false},
+		{"wrong returned merchant", nil, true, suppliers.ObservationUnknown, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			readers[1].err, readers[1].wrong = test.err, test.wrong
 			items, e := s.ObserveOffers(t.Context(), definition, "1")
-			if e != nil || items[1].State != test.state || items[1].TotalCost != "" {
-				t.Fatal("unsafe quote evidence", e)
+			if e != nil || items[1].State != test.state || items[1].TotalCost != "" || items[1].Temporary != test.temporary {
+				t.Fatal("unsafe quote evidence", e, items[1].Temporary)
 			}
 		})
 	}
@@ -121,7 +127,7 @@ func TestRoutingQuotesPreserveExactSourcesAndConservativeStates(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			readers[1].err, readers[1].boundError, readers[1].wrong = suppliers.ErrUnavailable, test.bound, test.wrong
 			items, e := s.ObserveOffers(t.Context(), definition, "1")
-			if e != nil || items[1].State != test.state || items[1].TotalCost != "" {
+			if e != nil || items[1].State != test.state || items[1].TotalCost != "" || items[1].Temporary {
 				t.Fatal("unavailability lacked exact source evidence", e)
 			}
 		})

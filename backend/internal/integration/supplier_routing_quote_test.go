@@ -29,12 +29,17 @@ type routingQuoteProvider struct {
 	quotes map[string]suppliers.Quote
 	reads  atomic.Int32
 	before func()
+	// fail simulates a failed read (network, rate limit or outage).
+	fail error
 }
 
 func (p *routingQuoteProvider) QuoteOffer(_ context.Context, product suppliers.Product, offerID string, quantity suppliers.Decimal) (suppliers.Quote, error) {
 	p.reads.Add(1)
 	if p.before != nil {
 		p.before()
+	}
+	if p.fail != nil {
+		return suppliers.Quote{}, p.fail
 	}
 	quote, ok := p.quotes[product.ID+"/"+offerID]
 	if !ok {

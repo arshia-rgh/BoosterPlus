@@ -54,7 +54,7 @@ func (c *Client) VerifyAccount(ctx context.Context, expected string) error {
 	if _, err := hex.DecodeString(expected); err != nil {
 		return ErrInvalid
 	}
-	account, err := c.Account(ctx)
+	account, err := c.checkAccount(ctx)
 	if err != nil {
 		return err
 	}
@@ -133,11 +133,12 @@ func (c *Client) Balance(ctx context.Context) (suppliers.Decimal, error) {
 // or create. The provider's explicit status is authoritative; network failures
 // never become evidence of inactivity. Catalog and existing-order GETs keep
 // using identity-only verification so expiry cannot suppress reconciliation.
+// Only background checks may share a recent read; creates always read fresh.
 func (c *Client) verifyPurchaseAccount(ctx context.Context) error {
 	if len(c.accountPin) != 64 {
 		return ErrInvalid
 	}
-	account, err := c.Account(ctx)
+	account, err := c.checkAccount(ctx)
 	if err != nil {
 		return err
 	}

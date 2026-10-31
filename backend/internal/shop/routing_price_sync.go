@@ -110,6 +110,10 @@ type routingPriceRead struct {
 	definition           suppliers.RoutingDefinition
 	value                Definition
 	allowed              []bool
+	// The last recorded check of this release, used to keep a good state
+	// through a temporary lookup failure.
+	reviewStatus, reviewHold string
+	lastSuccess              time.Time
 }
 
 func (s *Store) readRoutingPrice(ctx context.Context, id string) (out routingPriceRead, err error) {
@@ -160,7 +164,13 @@ func (s *Store) readRoutingPrice(ctx context.Context, id string) (out routingPri
 			return e
 		}
 		if review != nil {
-			out.reviewVersion = review.Version
+			out.reviewVersion, out.reviewStatus = review.Version, review.Status
+			if review.Automation != nil {
+				out.reviewHold = review.Automation.Hold
+				if review.ConnectionID == routingPriceConnection && review.ReleaseID == release.ID && review.Automation.LastSuccess != nil {
+					out.lastSuccess = *review.Automation.LastSuccess
+				}
+			}
 		}
 		return nil
 	})
@@ -193,11 +203,16 @@ func (s *Store) routingPriceBatch(ctx context.Context, input routingPriceJob, ru
 		if e != nil {
 			return e
 		}
-		readCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+		readCtx, cancel := context.WithTimeout(suppliers.WithSharedObservation(ctx), 90*time.Second)
 		observations, e := s.supplier.ObserveEligibleOffers(readCtx, seen.definition, quantity.Min, seen.allowed)
 		cancel()
 		if e != nil {
 			return e
+		}
+		if routingLookupFailedRecently(seen, observations, s.now()) {
+			// Nothing is written; the run still reports the failed read.
+			counts[priceCheckFailed]++
+			continue
 		}
 		outcome, e := evaluateRoutingPrice(seen.definition, observations, seen.value.Variants[0].UnitAmountMinor, s.now())
 		if e != nil {
@@ -271,4 +286,50 @@ func (s *Store) routingPriceQuoteFence(ctx context.Context, tx *ent.Tx, productI
 		return errSkipped
 	}
 	return nil
+}
+
+// routingLookupGrace bounds how long a temporary lookup failure may keep the
+// last good state. After it, the normal check-failed hold applies.
+const routingLookupGrace = 2 * time.Hour
+
+// routingLookupFailedRecently reports a temporary lookup failure (network,
+// rate limit or provider outage) for a product whose last check was good and
+// recent. The price check then leaves the product and its release unchanged
+// instead of hiding it (owner, 31 October 2026). Checkout and purchase still
+// make their own fresh supplier read before any order.
+func routingLookupFailedRecently(seen routingPriceRead, observations []suppliers.Observation, now time.Time) bool {
+	if len(observations) == 0 || seen.reviewHold != "" || seen.reviewStatus != priceCurrent && seen.reviewStatus != priceRepriced {
+		return false
+	}
+	// A stable price creates no new release, so the last good check of this
+	// release is the review's last success, not the release evidence time.
+	pricing := seen.definition.Pricing
+	if pricing == nil {
+		return false
+	}
+	lastGood := pricing.ObservedAt
+	if seen.lastSuccess.After(lastGood) {
+		lastGood = seen.lastSuccess
+	}
+	if lastGood.After(now) || now.Sub(lastGood) >= routingLookupGrace {
+		return false
+	}
+	// Paused offers are not eligible either way, but only when they were
+	// already paused at the last good check; every other offer must have
+	// failed with a temporary read error.
+	wasPaused := map[string]bool{}
+	for _, previous := range pricing.Observations {
+		wasPaused[previous.CandidateID] = previous.State == suppliers.ObservationPaused
+	}
+	failed := false
+	for _, observation := range observations {
+		switch {
+		case observation.State == suppliers.ObservationPaused && wasPaused[observation.CandidateID]:
+		case observation.State == suppliers.ObservationUnknown && observation.Temporary:
+			failed = true
+		default:
+			return false
+		}
+	}
+	return failed
 }

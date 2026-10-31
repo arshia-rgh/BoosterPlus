@@ -31,7 +31,7 @@ func (c *Client) QuoteOffer(ctx context.Context, reviewed suppliers.Product, off
 	}
 	source := reviewed.Source
 	category := suppliers.DiscoveryCategory{Key: sourceKey(source.Family, source.CategoryID), Family: source.Family, NativeID: source.CategoryID}
-	products, err := c.CatalogPage(ctx, category)
+	products, err := c.quotePage(ctx, category)
 	if err != nil {
 		return suppliers.Quote{}, err
 	}
@@ -70,7 +70,11 @@ func (c *Client) QuoteOffer(ctx context.Context, reviewed suppliers.Product, off
 		}
 		return quote, nil
 	}
-	return suppliers.Quote{}, suppliers.ErrUnavailable
+	// The exact product is no longer in its category: report this offer as
+	// unavailable rather than as a failed check.
+	unavailable := previous
+	unavailable.Available = false
+	return suppliers.Quote{Connection: c.Connection(), MerchantID: c.MerchantID(), Product: reviewed, Offer: unavailable, Quantity: quantity}, suppliers.ErrUnavailable
 }
 
 func sameFazerRequirements(a, b suppliers.Product) bool {

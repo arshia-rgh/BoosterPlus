@@ -276,7 +276,7 @@ func (s *Store) automationProcessGroup(ctx context.Context, ruleID string, versi
 	if err != nil {
 		return "", err
 	}
-	readCtx, cancel := context.WithTimeout(ctx, 80*time.Second)
+	readCtx, cancel := context.WithTimeout(suppliers.WithSharedObservation(ctx), 80*time.Second)
 	observations, err := s.supplier.ObserveEligibleOffers(readCtx, seen.prepared.definition, quantity.Min, seen.allowed)
 	cancel()
 	if err != nil {

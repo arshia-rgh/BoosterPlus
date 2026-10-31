@@ -50,6 +50,7 @@ type Client struct {
 	origin        string
 	http          *http.Client
 	now           func() time.Time
+	shared        *sharedReads
 }
 
 // New creates a bounded, nonredirecting production reader. The trial is live.
@@ -73,7 +74,7 @@ func New(cfg Config) (*Client, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	return &Client{now: cfg.Now, key: cfg.APIKey, accountPin: cfg.ExpectedAccountPin, webhookSecret: cfg.WebhookSecret, origin: "https://api.fzr.cards", http: &http.Client{
+	return &Client{now: cfg.Now, shared: &sharedReads{}, key: cfg.APIKey, accountPin: cfg.ExpectedAccountPin, webhookSecret: cfg.WebhookSecret, origin: "https://api.fzr.cards", http: &http.Client{
 		Timeout:       30 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil
