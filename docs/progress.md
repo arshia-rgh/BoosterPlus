@@ -1,5 +1,9 @@
 # Implementation progress
 
+## BACKUP215 isolated SQL/media restore passed — 1 November 2026
+
+The isolated restore completed on 1 November at 20:31 Tehran: schema 58 verified, all 110 captured media objects read back with matching sizes/hashes, restored sessions invalidated and the target stopped in quarantine. The temporary lock-only grant was removed and the original policy verified. The first real service run uploaded a second encrypted point with 110 media objects at 20:55 Tehran. The retention dry run keeps both points and their SQL coverage, with zero archive removals. Private receipts: `verify-lock-access2`, `resume-restore5a`, `verify-restored5`, `verify-lock-removal2`, `install-service1`, `retention-qualify1`. See the [backup runbook and verification results](automatic-backups-2026-11-01.md). Earlier holds below are historical.
+
 ## BACKUP215 first capture and archive integrity — 1 November 2026
 
 Later owner-approved retries completed actual archive extraction and file verification in restore5 at about19:08 Tehran time, including all110 captured media objects. SQL recovery reached transaction-log coordination and is blocked by the pinned BR tool's source-lock requirement. A policy addition has been prepared for pp-restore to create/delete only `playora/sql/logs/v1/LOCK.READ.*`, preserving read-only access to backup data. Applying and later removing this exception await owner approval. The existing runtime and full SQL/media qualification remain separate. See the updated backup runbook and private restore5 evidence.
