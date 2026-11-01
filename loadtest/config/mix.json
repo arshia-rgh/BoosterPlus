@@ -1,6 +1,7 @@
 {
   "customer": {
-    "public": 35,
+    "public": 33,
+    "video_playback": 2,
     "game": 12,
     "shop": 12,
     "accounts": 5,
@@ -26,6 +27,7 @@
     "fulfillment": 1,
     "seller_resale": 1,
     "supplier_purchase": 1,
+    "fazercards_purchase": 1,
     "payment_signals": 1,
     "booking": 1,
     "cases": 1,
@@ -45,7 +47,7 @@
     "news_admin": 2,
     "support_admin": 2,
     "supplier_admin": 2,
-    "supplier_retry": 1,
+    "supplier_reconciliation": 1,
     "content_admin": 1,
     "customer_admin": 1,
     "readiness": 1,

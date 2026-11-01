@@ -120,3 +120,36 @@ export const nexus = {
     );
   },
 };
+
+export const fazercards = {
+  stats(reference) {
+    if (!/^[a-f0-9-]{36}$/.test(reference)) throw new Error("Synthetic attempt ID required");
+    return control(
+      controlOrigin(CFG.stubs.fazercards, "FazerCards"),
+      "GET",
+      `/__control/stats?reference=${reference}`,
+      null,
+      "fazercards.stats",
+    );
+  },
+  signal(providerId, badSignature = false) {
+    if (!/^ord-\d+$/.test(providerId)) throw new Error("Synthetic FazerCards order required");
+    return control(
+      controlOrigin(CFG.stubs.fazercards, "FazerCards"),
+      "POST",
+      `/__control/orders/${providerId}/signal`,
+      { bad_signature: badSignature },
+      "fazercards.signal",
+    );
+  },
+  complete(providerId) {
+    if (!/^ord-\d+$/.test(providerId)) throw new Error("Synthetic FazerCards order required");
+    return control(
+      controlOrigin(CFG.stubs.fazercards, "FazerCards"),
+      "POST",
+      `/__control/orders/${providerId}`,
+      { status: "completed" },
+      "fazercards.complete",
+    );
+  },
+};

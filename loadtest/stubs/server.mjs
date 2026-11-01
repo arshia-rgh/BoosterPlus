@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
 import { createHash, createHmac, generateKeyPairSync, randomBytes, sign, timingSafeEqual } from "node:crypto";
+import { accountPin, fazerProvider } from "./fazercards.mjs";
 import { openJournal } from "./journal.mjs";
 import { within, pinnedRequest } from "../bin/safety.mjs";
 import {
@@ -21,8 +22,8 @@ import {
 
 const env = process.env;
 const service = env.LT_STUB_SERVICE;
-if (!["nowpayments", "nexus", "google"].includes(service))
-  throw new Error("LT_STUB_SERVICE must be nowpayments, nexus or google");
+if (!["nowpayments", "nexus", "fazercards", "google"].includes(service))
+  throw new Error("LT_STUB_SERVICE must be nowpayments, nexus, fazercards or google");
 const marker = env.LT_ENV_MARKER;
 if (!/^loadtest-[a-f0-9]{16,64}-v1$/.test(marker ?? "") || env.LT_MODE !== "isolated")
   throw new Error("isolated environment marker required");
@@ -223,14 +224,25 @@ function requiredSecrets() {
       ? ["LT_NOWPAYMENTS_API_KEY", "LT_NOWPAYMENTS_IPN_SECRET", "LT_NOWPAYMENTS_PASSWORD"]
       : service === "nexus"
         ? ["LT_NEXUS_TOKEN"]
-        : ["LT_GOOGLE_CLIENT_ID", "LT_GOOGLE_CLIENT_SECRET"];
+        : service === "fazercards"
+          ? ["LT_FAZERCARDS_API_KEY", "LT_FAZERCARDS_WEBHOOK_SECRET"]
+          : ["LT_GOOGLE_CLIENT_ID", "LT_GOOGLE_CLIENT_SECRET"];
   for (const key of names) if ((env[key] ?? "").length < 16) throw new Error(`${key} synthetic secret missing`);
   if (service === "nowpayments" && !env.LT_NOWPAYMENTS_EMAIL?.endsWith(".invalid"))
     throw new Error("synthetic dashboard email required");
+  if (
+    service === "fazercards" &&
+    (!env.LT_FAZERCARDS_API_KEY.startsWith("fc_") ||
+      env.LT_FAZERCARDS_WEBHOOK_SECRET.length < 32 ||
+      env.LT_FAZERCARDS_API_KEY === env.LT_FAZERCARDS_WEBHOOK_SECRET ||
+      env.LT_FAZERCARDS_ACCOUNT_PIN !== accountPin)
+  )
+    throw new Error("Synthetic FazerCards account binding or secret invalid");
   if (service === "nexus" && !/^\d{1,20}:[!-~]{8,1000}$/.test(env.LT_NEXUS_TOKEN))
     throw new Error("synthetic shop token invalid");
 }
 requiredSecrets();
+const fazer = fazerProvider({ state, persistence, env, json, bad, same, body, id, count, save });
 
 async function control(req, res, url) {
   if (!same(req.headers.authorization, `Bearer ${token}`) || !same(req.headers["x-loadtest-marker"], marker))
@@ -244,7 +256,7 @@ async function control(req, res, url) {
     // Never enumerate dynamic per-attempt counters on a long-running soak.
     const keys = [...aggregateCounters];
     if (attempt) keys.push(`invoice:${attempt}`, `payout:${attempt}`);
-    if (reference) keys.push(`order:${reference}`);
+    if (reference) keys.push(`order:${reference}`, `create:${reference}`, `read:${reference}`);
     return json(res, 200, {
       marker,
       counters: Object.fromEntries(keys.map((key) => [key, state.counters[key] ?? 0])),
@@ -346,6 +358,7 @@ async function control(req, res, url) {
       return json(res, 200, { marker, payment_id: paymentID, ...notice, callback_statuses: statuses });
     }
   }
+  if (service === "fazercards") return fazer.control(req, res, url);
   if (service === "nexus") {
     if (url.pathname === "/__control/products" && req.method === "POST") {
       const b = await body(req);
@@ -588,6 +601,8 @@ async function nexus(req, res, url) {
       Number(b.maxTotalPrice) < Number(product.price) * Number(b.amount)
     )
       return bad(res);
+    count(`create:${b.externalId}`);
+    save();
     if (state.config.order_failure === "funding") {
       save();
       return json(res, 400, { errorCode: "NOT_ENOUGH_SHOP_BALANCE", errorMessage: "Synthetic funding failure" });
@@ -760,11 +775,13 @@ async function handle(req, res, surface) {
     const allowed =
       service === "nowpayments"
         ? ["api.nowpayments.io", "nowpayments.io"]
-        : service === "nexus"
-          ? ["nexus.amadeustech.dev", "nexus-sandbox.amadeustech.dev"]
-          : ["accounts.google.com"];
+        : service === "fazercards"
+          ? ["api.fzr.cards"]
+          : service === "nexus"
+            ? ["nexus.amadeustech.dev", "nexus-sandbox.amadeustech.dev"]
+            : ["accounts.google.com"];
     if (!allowed.includes(host) || url.pathname.startsWith("/__control")) return bad(res, 403);
-    return await { nowpayments, nexus, google }[service](req, res, url);
+    return await { nowpayments, nexus, fazercards: fazer.provider, google }[service](req, res, url);
   } catch {
     if (!res.headersSent) bad(res, persistence.healthy() ? 422 : 503);
     else res.destroy();
@@ -781,7 +798,10 @@ for (const server of [provider, controls]) {
   server.maxHeadersCount = 40;
 }
 provider.listen(Number(env.LT_STUB_TLS_PORT ?? 443), bind);
-controls.listen(Number(env.LT_STUB_CONTROL_PORT ?? { nowpayments: 9080, nexus: 9081, google: 9082 }[service]), bind);
+controls.listen(
+  Number(env.LT_STUB_CONTROL_PORT ?? { nowpayments: 9080, nexus: 9081, google: 9082, fazercards: 9083 }[service]),
+  bind,
+);
 process.on("SIGTERM", () => {
   save();
   provider.close();

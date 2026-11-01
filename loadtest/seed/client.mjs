@@ -35,6 +35,7 @@ export function settings() {
     e.LT_MAILPIT_ORIGIN,
     e.LT_STUB_NOWPAYMENTS_CONTROL,
     e.LT_STUB_NEXUS_CONTROL,
+    e.LT_STUB_FAZERCARDS_CONTROL,
     e.LT_STUB_GOOGLE_CONTROL,
   ].filter(Boolean);
   const allowed = [...Object.values(origins), ...auxiliary].map((value) => {
@@ -86,6 +87,7 @@ export function settings() {
     mailpit: e.LT_MAILPIT_ORIGIN,
     nowpayments: e.LT_STUB_NOWPAYMENTS_CONTROL,
     nexus: e.LT_STUB_NEXUS_CONTROL,
+    fazercards: e.LT_STUB_FAZERCARDS_CONTROL,
     google: e.LT_STUB_GOOGLE_CONTROL,
   };
 }
@@ -311,11 +313,13 @@ export class Portal {
   }
 }
 export async function verifyStubs(cfg) {
-  for (const origin of [cfg.nowpayments, cfg.nexus, cfg.google]) {
+  for (const service of ["nowpayments", "nexus", "fazercards", "google"]) {
+    const origin = cfg[service];
     const { value } = await request(cfg, `${origin}/__control/health`, {
       headers: { authorization: `Bearer ${cfg.token}`, "x-loadtest-marker": cfg.marker },
     });
-    if (value?.marker !== cfg.marker || value.isolated !== true) throw new Error("isolated stub proof missing");
+    if (value?.marker !== cfg.marker || value.service !== service || value.isolated !== true)
+      throw new Error("isolated stub proof missing");
   }
 }
 export async function stub(cfg, service, route, body) {

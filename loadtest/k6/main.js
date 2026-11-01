@@ -44,7 +44,7 @@ function run(flow, ordinal) {
   } finally {
     flowFailures.add(failed, tags);
     journeyDuration.add(Date.now() - start, tags);
-    flowIterations.add(1, tags);
+    if (!failed) flowIterations.add(1, tags);
   }
   if (failed)
     throw new Error(

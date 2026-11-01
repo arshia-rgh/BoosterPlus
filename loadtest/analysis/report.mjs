@@ -71,7 +71,6 @@ function total(phase) {
       starts: 0,
       completed: 0,
       actual_completed: 0,
-      actual_failed: 0,
       hard_failures: 0,
       requests: 0,
       request_errors: 0,
@@ -163,7 +162,6 @@ for await (const sample of points()) {
       stage.failed += value;
       phaseCount.outcomes++;
       phaseCount.failed += value;
-      if (customers.has(flow)) total(nowPhase).actual_failed += value;
     }
   }
   if (!measured) continue; // Setup/guard/auth helper samples are not workload cohorts.
@@ -186,7 +184,10 @@ for (const [key, item] of groups) {
     p95 = percentile(item, 0.95),
     p99 = percentile(item, 0.99);
   const assess = !bounded && qualifiedPhases.has(phase),
-    budget = kind === "api" ? (slo.per_flow[flow] ?? slo.api) : slo[kind];
+    budget =
+      kind === "api" || (kind === "stream" && flow === "video_playback")
+        ? (slo.per_flow[flow] ?? slo[kind])
+        : slo[kind];
   const p95Qualified = assess && item.count >= slo.min_requests_p95,
     p99Qualified = assess && item.count >= slo.min_requests_p99;
   const p95Pass = p95Qualified ? p95 < budget.p95_ms : null,
@@ -212,6 +213,7 @@ for (const [key, item] of groups) {
     pass: !assess ? null : p95Pass === false || p99Pass === false ? false : p95Pass && p99Pass ? true : null,
   });
 }
+const primaryKind = (flow) => (flow === "video_playback" ? "stream" : "api");
 const throughput = [],
   flowResults = [];
 for (const flow of required) {
@@ -222,10 +224,10 @@ for (const flow of required) {
         ? scheduledCount(mix.customer, metadata.plan.planned_arrival_starts, flow)
         : 1;
   const ratio = slo.per_flow[flow]?.throughput_completion_ratio ?? slo.throughput_completion_ratio,
-    minimum = Math.max(1, Math.floor(expected * ratio));
+    minimum = Math.max(1, Math.ceil(expected * ratio));
   const pass = bounded ? c.starts === 1 && c.completed === 1 : c.starts >= minimum && c.completed >= minimum;
   if (!pass) failures.add(`throughput:${flow}`);
-  if (c.starts !== c.completed || c.outcomes !== c.completed) failures.add(`interrupted-journey:${flow}`);
+  if (c.starts !== c.outcomes || c.completed + c.failed !== c.outcomes) failures.add(`interrupted-journey:${flow}`);
   const errorRate = c.outcomes ? c.failed / c.outcomes : null,
     outcomePass = bounded ? c.failed === 0 : errorRate !== null && errorRate < slo.flow_error_rate;
   if (!outcomePass) failures.add(`journey:${flow}`);
@@ -246,8 +248,11 @@ for (const flow of required) {
   });
   if (!bounded)
     for (const phase of qualifiedPhases) {
-      if ((metadata.profile !== "breakpoint" || customers.has(flow)) && !groups.has(`${flow}|${phase}|api`))
-        insufficient.add(`${flow}|${phase}|api:no-samples`);
+      if (
+        (metadata.profile !== "breakpoint" || customers.has(flow)) &&
+        !groups.has(`${flow}|${phase}|${primaryKind(flow)}`)
+      )
+        insufficient.add(`${flow}|${phase}|${primaryKind(flow)}:no-samples`);
       if ((metadata.profile !== "breakpoint" || customers.has(flow)) && !cohorts.get(`${flow}|${phase}`)?.requests)
         insufficient.add(`${flow}|${phase}:no-request-outcomes`);
     }
@@ -295,30 +300,30 @@ if (metadata.profile === "breakpoint") {
       bad = [],
       missing = [],
       stageRows = rows.filter((r) => r.phase === item.name),
-      minimum = Math.floor(planned * slo.throughput_completion_ratio);
+      minimum = Math.ceil(planned * slo.throughput_completion_ratio);
     if (p.dropped) bad.push("dropped-arrivals");
     if (p.hard_failures) bad.push("correctness-failure");
     if (p.starts < minimum || p.completed < minimum) bad.push("achieved-throughput");
-    if (p.starts !== p.completed) bad.push("interrupted-starts");
+    if (p.starts !== p.outcomes || p.completed + p.failed !== p.outcomes) bad.push("interrupted-starts");
     if (!p.requests) missing.push("no-request-outcomes");
     if (p.requests && p.request_errors / p.requests >= slo.error_rate) bad.push("request-errors");
     if (!p.outcomes) missing.push("no-journey-outcomes");
     if (p.outcomes && p.failed / p.outcomes >= slo.flow_error_rate) bad.push("journey-errors");
     if (epoch === null || unattributedDropped) missing.push("timeline-attribution-unavailable");
-    if (epoch !== null && p.actual_completed - p.actual_failed < minimum) bad.push("completion-throughput");
+    if (epoch !== null && p.actual_completed < minimum) bad.push("completion-throughput");
     for (const flow of customers) {
       const c = cohorts.get(`${flow}|${item.name}`);
-      if (!c || !c.starts || c.starts !== c.completed || c.outcomes !== c.completed)
+      if (!c || !c.starts || c.starts !== c.outcomes || c.completed + c.failed !== c.outcomes)
         bad.push(`missing-or-interrupted:${flow}`);
       if (customers.has(flow)) {
         const expected =
           scheduledCount(mix.customer, Math.floor(cumulative), flow) -
           scheduledCount(mix.customer, Math.floor(before), flow);
-        if (!c || c.completed < Math.max(1, Math.floor(expected * slo.throughput_completion_ratio)))
+        if (!c || c.completed < Math.max(1, Math.ceil(expected * slo.throughput_completion_ratio)))
           bad.push(`flow-throughput:${flow}`);
       }
-      if (customers.has(flow) && !stageRows.find((r) => r.flow === flow && r.kind === "api")?.qualified)
-        missing.push(`api-samples:${flow}`);
+      if (customers.has(flow) && !stageRows.find((r) => r.flow === flow && r.kind === primaryKind(flow))?.qualified)
+        missing.push(`${primaryKind(flow)}-samples:${flow}`);
     }
     for (const row of stageRows) {
       if (customers.has(row.flow) && !row.qualified) missing.push(`samples:${row.flow}:${row.kind}`);
@@ -334,12 +339,11 @@ if (metadata.profile === "breakpoint") {
       scheduled_starts: planned,
       achieved_starts_per_second: p.starts / seconds,
       cohort_completions_per_second: p.completed / seconds,
-      actual_successful_completions_per_second:
-        epoch === null ? null : (p.actual_completed - p.actual_failed) / seconds,
+      actual_successful_completions_per_second: epoch === null ? null : p.actual_completed / seconds,
       starts: p.starts,
       cohort_completed: p.completed,
       actual_completed: p.actual_completed,
-      interrupted_starts: Math.max(0, p.starts - p.completed),
+      interrupted_starts: Math.max(0, p.starts - p.outcomes),
       dropped: p.dropped,
       request_error_rate: p.requests ? p.request_errors / p.requests : null,
       journey_error_rate: p.outcomes ? p.failed / p.outcomes : null,

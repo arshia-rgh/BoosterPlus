@@ -1,6 +1,8 @@
 import { randomUUID, createHash } from "node:crypto";
 import { pause, request, stub } from "./client.mjs";
+import { publishFazerTopup } from "./fazercards.mjs";
 import { makePNG } from "./gen-images.mjs";
+import { seedPublicVideo } from "./video-fixtures.mjs";
 import { createLifecycleFixture } from "./lifecycle-fixtures.mjs";
 import { createExtendedFixture } from "./extended-fixtures.mjs";
 import { createFaultFixture } from "./fault-fixtures.mjs";
@@ -74,6 +76,9 @@ export class Fixtures {
     });
     this.catalog.payment_policy = policy.published;
     const configuration = gameConfiguration();
+    const gameArtwork = await this.artwork("game");
+    configuration.asset = gameArtwork.path;
+    this.catalog.artwork.push(gameArtwork);
     let game = await admin.call("POST", "/api/v1/admin/catalog/games", {
       slug: `loadtest-${this.cfg.runId}`,
       configuration,
@@ -101,14 +106,26 @@ export class Fixtures {
       ),
     );
     this.catalog.shop_products = this.catalog.products;
+    const video = await seedPublicVideo(this.cfg, admin);
+    const definition = articleDefinition(this.cfg.runId);
+    definition.blocks.push({
+      kind: "video",
+      url: video.path,
+      alt: "Synthetic H.264 test clip",
+      source: "PLAYORA synthetic fixture",
+      text: "Playback fixture",
+    });
     let article = await admin.call("POST", "/api/v1/admin/news", {
       game_id: item.id,
-      definition: articleDefinition(this.cfg.runId),
+      definition,
     });
     article = await admin.call("POST", `/api/v1/admin/news/${article.id}/publish`, {
       version: article.version,
       revision_id: article.revision_id,
     });
+    if (!article.definition?.blocks?.some((block) => block.kind === "video" && block.url === video.path))
+      throw new Error("Published article lacks its video");
+    this.catalog.public_video = video;
     this.catalog.news.push({
       id: article.id,
       slug: article.definition?.slug ?? `loadtest-news-${this.cfg.runId}`,
@@ -118,6 +135,7 @@ export class Fixtures {
     this.catalog.artwork.push(this.cover);
     this.catalog.listings.push(await this.listing(item));
     this.catalog.supplier_price = await this.supplierProduct(false);
+    this.catalog.fazer_product = await publishFazerTopup(this, poll);
     return item;
   }
   async artwork(purpose) {
@@ -139,9 +157,14 @@ export class Fixtures {
         },
       },
     );
-    if (out.value?.id !== id || (out.value?.state && out.value.state !== "ready"))
+    if (
+      out.value?.id !== id ||
+      out.value.purpose !== purpose ||
+      !out.value.variants?.wide ||
+      out.value.asset !== `/api/v1/artwork/${id}/wide`
+    )
       throw new Error("real scanner artwork fixture failed");
-    return { id, purpose, path: out.value.path, variant: "wide" };
+    return { id, purpose, path: out.value.asset, variant: "wide" };
   }
   async product(game, total = 5) {
     const p = this.owner;
@@ -177,7 +200,7 @@ export class Fixtures {
       game_id: game.id,
       title: "Synthetic account inventory",
     });
-    const product = accountProduct(this.cover?.id ?? this.catalog.artwork[0].id);
+    const product = accountProduct(this.cover.id);
     v = await p.call("POST", `/api/v1/admin/account-listings/${v.id}/save`, {
       version: v.version,
       product,
@@ -239,14 +262,14 @@ export class Fixtures {
       shop_version: 0,
     });
     const definition = {
-      ...draft.definition,
+      ...draft.draft,
       description: fixtureText,
-      asset: this.catalog.games[0].configuration.asset,
+      asset: shopDefinition().asset,
       asset_alt: "Synthetic supplier fixture",
       asset_source: "Repository fixture artwork",
       reviewed: true,
       policy: {
-        ...draft.definition.policy,
+        ...draft.draft.policy,
         evidence_required: true,
         delivery_terms: fixtureText,
         cancellation_terms: fixtureText,
@@ -271,6 +294,7 @@ export class Fixtures {
       game: this.catalog.games[0].slug,
       connection: connection.id,
       supplier_product_id: productID,
+      supplier_offer_id: offer.id,
       import_id: imported.id,
       release_id: draft.current_release,
       variant: "supplier",
@@ -796,9 +820,12 @@ export class Fixtures {
     if (name === "supplier_imports") return { import_input: { request_id: key() } };
     if (name === "supplier_reservable")
       return { ...this.catalog.supplier_price, customer: customer.identity.email, quantity: "1" };
-    if (["supplier_retry", "race_supplier"].includes(name)) {
-      const product = await this.supplierProduct(false),
-        base = `/api/v1/games/${product.game}/shop/${product.id}`;
+    if (name === "fazercards_reservable")
+      return { ...this.catalog.fazer_product, customer: customer.identity.email, quantity: "1" };
+    if (name === "supplier_reconciliation" || name === "race_supplier") {
+      const isFazer = name === "supplier_reconciliation";
+      const product = isFazer ? this.catalog.fazer_product : this.catalog.supplier_price;
+      const base = `/api/v1/games/${product.game}/shop/${product.id}`;
       const quote = await customer.call("POST", base + "/quote", { release_id: product.release_id, quantity: "1" });
       const reserved = await customer.call("POST", base + "/supplier-reserve", {
         request_key: key(),
@@ -809,18 +836,40 @@ export class Fixtures {
         recipient: product.recipient,
       });
       const detail = await customer.call("GET", `/api/v1/orders/${reserved.order_id}`);
-      await stub(this.cfg, "nexus", "/__control/config", { order_failure: "funding" });
+      const service = isFazer ? "fazercards" : "nexus",
+        path = `/api/v1/admin/orders/${reserved.order_id}/shop/supplier`;
+      // Preparation is serial. Restore global fixture faults before measuring another order.
+      await stub(
+        this.cfg,
+        service,
+        "/__control/config",
+        isFazer ? { order_status: "pending" } : { order_failure: "funding" },
+      );
       try {
         await this.checkout(customer, detail, true);
-        await poll(
-          () => this.owner.call("GET", `/api/v1/admin/orders/${reserved.order_id}/shop/supplier`),
-          (v) => v.can_retry === true,
-          "confirmed supplier funding failure",
+        const result = await poll(
+          () => this.owner.call("GET", path),
+          (row) =>
+            row.attempts.length === 1 &&
+            (isFazer
+              ? row.state === "pending" && Boolean(row.attempts[0].provider_id)
+              : row.resolution.can_claim_manual),
+          "single supplier attempt",
         );
+        return {
+          id: reserved.order_id,
+          customer: customer.identity.email,
+          attempt_id: result.attempts[0].id,
+          provider_id: result.attempts[0].provider_id,
+        };
       } finally {
-        await stub(this.cfg, "nexus", "/__control/config", { order_failure: "" });
+        await stub(
+          this.cfg,
+          service,
+          "/__control/config",
+          isFazer ? { order_status: "completed" } : { order_failure: "" },
+        );
       }
-      return { id: reserved.order_id, customer: customer.identity.email };
     }
     if (["reconcile_ready", "finance_ready", "payment_edges", "checkout_ready"].includes(name)) {
       const value = await this.order(customer, booster, "unpaid_package");

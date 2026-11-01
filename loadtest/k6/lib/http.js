@@ -82,7 +82,12 @@ function send(method, path, body, opts) {
   const name = opts.name ?? path.split("?")[0];
   /** @type {Record<string,string>} */
   const headers = { Accept: kind === "page" ? "text/html" : "application/json", ...(opts.headers ?? {}) };
-  if (method !== "GET" && method !== "HEAD") {
+  if (
+    kind === "callback" &&
+    (method !== "POST" || portal !== "customer" || lane !== "edge" || !path.startsWith("/api/v1/webhooks/"))
+  )
+    throw new Error("Callbacks require the customer webhook surface");
+  if (method !== "GET" && method !== "HEAD" && kind !== "callback") {
     headers.Origin = CFG.origins[portal];
     headers["X-Csrf-Token"] = csrfFor(portal);
     if (body !== null && headers["Content-Type"] === undefined) headers["Content-Type"] = "application/json";
@@ -109,6 +114,7 @@ function send(method, path, body, opts) {
   const timeout =
     opts.timeout ?? (kind === "page" ? CFG.pageTimeout : method === "PUT" ? CFG.uploadTimeout : CFG.requestTimeout);
   const params = {
+    ...(kind === "callback" ? { jar: new http.CookieJar() } : {}),
     headers,
     tags,
     timeout,

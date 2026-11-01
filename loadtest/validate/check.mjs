@@ -4,11 +4,16 @@ import { readFile, readdir } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { clip } from "../k6/lib/core/video-fixture.js";
 import { inventory } from "./inventory.mjs";
 import { makeCoverage } from "./coverage.mjs";
-import { makeObservations } from "./api-observations.mjs";
+import { makeObservations, scenarioReads } from "./api-observations.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
+const videoFixture = await readFile(resolve(root, clip.path));
+if (videoFixture.length !== clip.size || createHash("sha256").update(videoFixture).digest("hex") !== clip.sha256)
+  errors.push("Published video fixture bytes differ from the reviewed H.264/AAC clip");
 const read = async (path) => JSON.parse(await readFile(resolve(root, path), "utf8"));
 async function files(dir) {
   const result = [];
@@ -113,6 +118,16 @@ for (const [file, generate] of [
 ]) {
   if (JSON.stringify(await read(file)) !== JSON.stringify(await generate()))
     errors.push(file + ": source references drifted; regenerate and review");
+}
+const coverage = await read("config/coverage.json");
+for (const operation of coverage.operations) {
+  if (operation.classification === "unreferenced-contract")
+    errors.push(`Missing written coverage: ${operation.method} ${operation.path}`);
+}
+for (const path of scenarioReads) {
+  const operation = coverage.operations.find((item) => item.method === "GET" && item.path === path);
+  if (!operation?.evidence.some((entry) => ["measured-lifecycle", "measured-http-reference"].includes(entry.class)))
+    errors.push(`GET requires specialized business assertions: ${path}`);
 }
 const lifecycle = await read("config/lifecycle.json");
 

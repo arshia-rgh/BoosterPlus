@@ -9,6 +9,7 @@ authenticated. No control route is exposed on the provider surface.
 | Service       | Private DNS aliases in the isolated SUT                  | Default control port |
 | ------------- | -------------------------------------------------------- | -------------------- |
 | `nowpayments` | `api.nowpayments.io`, `nowpayments.io`                   | 9080                 |
+| `fazercards`  | `api.fzr.cards`                                          | 9083                 |
 | `nexus`       | `nexus.amadeustech.dev`, `nexus-sandbox.amadeustech.dev` | 9081                 |
 | `google`      | `accounts.google.com`                                    | 9082                 |
 
@@ -60,6 +61,8 @@ Configure the isolated SUT using its existing environment contract:
 | `PAYOUTS_ENABLED`                                                                            | `false` by default; enable only for an explicitly selected isolated outgoing scenario together with stub opt-in |
 | `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`, `NOWPAYMENTS_EMAIL`, `NOWPAYMENTS_PASSWORD` | Exact matching synthetic `LT_NOWPAYMENTS_*` values                                                              |
 | `NOWPAYMENTS_ACCOUNT_ID`                                                                     | A newly generated synthetic UUID, never a live account identifier                                               |
+| `FAZERCARDS_CATALOG_ENABLED`, `FAZERCARDS_PURCHASES_ENABLED`                                 | `true` only inside the verified isolated network                                                                |
+| `FAZERCARDS_API_KEY`, `FAZERCARDS_WEBHOOK_SECRET`, `FAZERCARDS_ACCOUNT_PIN`                  | Match their synthetic `LT_FAZERCARDS_*` counterparts in the simulator                                           |
 | `NEXUS_SHOP_TOKEN`                                                                           | Exact synthetic `LT_NEXUS_TOKEN`                                                                                |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                   | Exact synthetic `LT_GOOGLE_*` values                                                                            |
 | `TERMS_VERSION`                                                                              | `loadtest-bootstrap-v1`; normal fixture publication creates the distinct environment-marker release             |
@@ -80,7 +83,7 @@ Every control request needs `Authorization: Bearer <run token>` and
 and marker. `GET /__control/stats` returns only finite aggregate counters and supports attempt/reference
 filters. `?attempt_id=<UUID>` additionally returns only that attempt's
 `invoice:<UUID>` and `payout:<UUID>` counters; `?reference=<UUID>` returns only
-that purchase's `order:<UUID>` counter. It never serializes every historical
+its `create:<UUID>`, `order:<UUID>` and native `read:<UUID>` counters. A create request counts even if it failed before an order was stored. It never serializes every historical
 purchase counter. Secret cookies, codes and response payloads must not enter reports.
 
 NOWPayments supports hosted invoice creation, authoritative payment reads,
@@ -130,3 +133,15 @@ or outage settings affect every caller of that service and must not leak into
 an ordinary baseline. Restore the settings or start a fresh fixture epoch after
 each fault profile. No successful source inspection constitutes provider or
 application runtime qualification.
+
+### Synthetic FazerCards account
+
+Give the simulator its own random `LT_FAZERCARDS_API_KEY` starting with `fc_` and a separate random `LT_FAZERCARDS_WEBHOOK_SECRET` of at least 32 characters. Set `LT_FAZERCARDS_ACCOUNT_PIN` and the isolated application's matching `FAZERCARDS_ACCOUNT_PIN` to the lowercase SHA-256 of the exact UTF-8 bytes below, excluding the terminating newline:
+
+```json
+["fazercards-account-pin-v1", "https://api.fzr.cards", "loadtest-merchant@fixtures.invalid", "2026-01-01T00:00:00.000Z"]
+```
+
+The TLS certificate must cover the privately routed `api.fzr.cards`. Provision the normal owner purchasing control only for the isolated top-up account. The simulator models account, subscription, balance, catalog, two MLBB Indonesia offers, a separate synthetic top-up, and native order POST/GET evidence. It rejects gift-card creation and all subscription or funding changes. A query for one exact attempt reports both failed create calls and accepted orders. A second create request is visible even if its key repeats. The native callback signs exact bytes with the separate webhook secret; callbacks only trigger authenticated reads of a known order.
+
+For measured FazerCards reconciliation, the seeder creates one synthetic pending native order per fixture. The scenario completes it only in the stub control plane, sends a corrupt hint and a valid hint twice, requests GET-only reconciliation, verifies completed delivery, and checks that neither provider received another create request. The supplier race uses a refused Nexus order to exercise competing staff claims, protected recipient access and a customer-visible staff decision.

@@ -8,7 +8,7 @@ flow, seed, teardown or service startup was performed during authoring.
 `playoragames.com`, every subdomain (including admin/pro), and `195.248.241.192`
 are denied for load, setup, mutations and authenticated smoke. IPv4-mapped IPv6
 forms are normalized. Extra denied hosts/CIDRs are configurable. Full runs
-require private isolated portal names, approved private address ranges, a random
+require private isolated portal and media names, approved private address ranges, a random
 marker, actual private CA fingerprint and private stub proofs.
 
 The only production exception is the dated explicit override for bounded,
@@ -43,7 +43,7 @@ It cannot enable k6 load, a browser business write, seed, checkout or finance.
 Synthetic messages and emails remain inside the SUT and Mailpit. Catalog, news,
 policy and wanted-account publication occurs only in the isolated namespace and
 requires `LT_ALLOW_ISOLATED_PUBLICATION=1`. Checkouts, payment callbacks and
-supplier operations use private protocol stubs. No hosted payment URL is opened
+supplier operations use private protocol stubs. The FazerCards simulator accepts synthetic player top-ups. Each paid obligation may send one supplier creation request. Reconciliation, webhook delivery and staff resolution must preserve that limit. The isolated video host serves public playback and session-bound streams without receiving portal cookies. No hosted payment URL is opened
 against the public provider. Finance/outgoing and privacy destruction need their
 additional explicit synthetic-only flags and eligible fixtures.
 

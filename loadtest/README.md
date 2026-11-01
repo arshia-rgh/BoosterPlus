@@ -69,27 +69,28 @@ forecast. Customer journeys use an arrival-rate model. Staff have small separate
 populations and a minimum 15-second pause between journeys; think times also
 apply. All values are starting engineering workloads to calibrate in isolation.
 
-| Profile               | Purpose and behavior                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `smoke`               | Runs every mixed-workload journey once with outcome assertions; tiny correctness load.                                                     |
-| `baseline`            | Warmup, a ramp to five customer starts/second, a genuine steady plateau, and recovery.                                                     |
-| `stress`              | Ramps and sustained plateaus at increasing arrival rates, then a low-rate recovery period.                                                 |
-| `spike`               | Stable traffic, a ten-second rise to 75 starts/second, a burst hold, then recovery.                                                        |
-| `soak`                | Warmup, eight hours at five starts/second, and a recovery tail. Fresh invoices and normal session renewal avoid expiry artifacts.          |
-| `breakpoint`          | Bounded increasing plateaus up to 160 starts/second, an error-rate stop, and stage analysis.                                               |
-| `scalability`         | Identical workload repeated against operator-provisioned, explicitly labeled capacities. It never resizes infrastructure.                  |
-| `races`               | Concurrent idempotency, account/stock contention, callback allocation, optimistic updates, booking confirmation and supplier retry checks. |
-| `worker-drain`        | Creates new provider evidence and queues reconciliation; changes a stub price, triggers sync and waits for the durable result.             |
-| `rate-limits`         | Bounded cooldown rejection and recovery with synthetic addresses; real limits stay enabled.                                                |
-| `resilience`          | Provider timeout after invoice creation, at-most-once checks, fault removal and fresh reconciliation.                                      |
-| `lifecycle`           | Account security, preferences, reviews, calendars, bookings, cases, privacy requests, protected media and availability links.              |
-| `lifecycle-extended`  | Staff fulfillment, forecasts, protected access, seller decisions, manual shop delivery, supplier access, chat forms and staff cases.       |
-| `lifecycle-suppliers` | Versioned supplier markup, cancelled and completed imports, and singleton content drafts. Run exclusively.                                 |
-| `lifecycle-finance`   | Refund and seller-payout creation, approval, stub settlement and reconciliation.                                                           |
-| `lifecycle-manual`    | Explicitly synthetic manual payout evidence, with automatic outgoing disabled.                                                             |
-| `lifecycle-aged`      | Booking no-show and case closure after their actual eligibility times.                                                                     |
-| `lifecycle-erasure`   | Retention review and erasure of a dedicated dormant synthetic subject after real retention expires.                                        |
-| `lifecycle-faults`    | Recover actual exhausted scanner/SMTP jobs through four normal retry controls; see [FAULTS.md](seed/FAULTS.md).                            |
+| Profile               | Purpose and behavior                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `smoke`               | Runs every mixed-workload journey once with outcome assertions; tiny correctness load.                                                                   |
+| `baseline`            | Warmup, a ramp to five customer starts/second, a genuine steady plateau, and recovery.                                                                   |
+| `stress`              | Ramps and sustained plateaus at increasing arrival rates, then a low-rate recovery period.                                                               |
+| `spike`               | Stable traffic, a ten-second rise to 75 starts/second, a burst hold, then recovery.                                                                      |
+| `soak`                | Warmup, eight hours at five starts/second, and a recovery tail. Fresh invoices and normal session renewal avoid expiry artifacts.                        |
+| `breakpoint`          | Bounded increasing plateaus up to 160 starts/second, an error-rate stop, and stage analysis.                                                             |
+| `scalability`         | Identical workload repeated against operator-provisioned, explicitly labeled capacities. It never resizes infrastructure.                                |
+| `races`               | Concurrent idempotency, account/stock contention, callbacks, optimistic updates, booking confirmation and single supplier submission.                    |
+| `worker-drain`        | Creates new provider evidence and queues reconciliation; changes a stub price, triggers sync and waits for the durable result.                           |
+| `rate-limits`         | Bounded cooldown rejection and recovery with synthetic addresses; real limits stay enabled.                                                              |
+| `resilience`          | Provider timeout after invoice creation, at-most-once checks, fault removal and fresh reconciliation.                                                    |
+| `lifecycle`           | Account security, preferences, reviews, calendars, bookings, cases, privacy requests, protected media and availability links.                            |
+| `lifecycle-extended`  | Staff fulfillment, forecasts, protected access, seller decisions, manual shop delivery, supplier access, chat forms and staff cases.                     |
+| `lifecycle-suppliers` | Versioned supplier markup and imports, single-offer routing/adoption, MLBB automated publication and singleton content drafts. Run exclusively.          |
+| `lifecycle-video`     | Single seller/staff upload, resumed chunks, a real scan, authenticated portal and cookieless stream grants, byte-range playback and denial after logout. |
+| `lifecycle-finance`   | Refund and seller-payout creation, approval, stub settlement and reconciliation.                                                                         |
+| `lifecycle-manual`    | Explicitly synthetic manual payout evidence, with automatic outgoing disabled.                                                                           |
+| `lifecycle-aged`      | Booking no-show and case closure after their actual eligibility times.                                                                                   |
+| `lifecycle-erasure`   | Retention review and erasure of a dedicated dormant synthetic subject after real retention expires.                                                      |
+| `lifecycle-faults`    | Recover actual exhausted scanner/SMTP jobs through four normal retry controls; see [FAULTS.md](seed/FAULTS.md).                                          |
 
 Additional lifecycle profiles and eligibility requirements are documented with
 their source definitions. Real retention periods and calendar times are
@@ -114,7 +115,7 @@ label.
 The environment needs:
 
 - Distinct HTTPS customer/admin/booster origins, trusted private certificates,
-  private API and Mailpit endpoints, and the three authenticated stub controls.
+  a distinct HTTPS media host, private API and Mailpit endpoints, and four authenticated stub controls (NOWPayments, Nexus, FazerCards and Google).
 - Normal migrations, real TiDB/application/storage services and a real scanner
   with a pre-provisioned signature database. Tiny single-process staging database
   settings do not represent a production database capacity test.
@@ -162,7 +163,7 @@ unknown pools, insufficient source IPs, ambiguous authentication, inconsistent
 state or incomplete creation. A partial seed is retained for diagnosis; use a
 fresh namespace after failure. Do not retry ambiguous provider writes.
 
-The default soak plan budgets 146,280 arrival starts and 28,705 one-use pool
+The default soak plan budgets 146,280 arrival starts and 29,787 one-use pool
 records, plus 404 global VU slots and their synthetic identities. This is an
 intentionally substantial dataset; preparation can take hours and needs its own
 capacity. The offline plan is the authority if the mix changes. It shows counts
@@ -195,6 +196,7 @@ node bin/lt run --config /absolute/private/config.json --profile worker-drain
 node bin/lt run --config /absolute/private/config.json --profile rate-limits
 node bin/lt run --config /absolute/private/config.json --profile resilience
 node bin/lt run --config /absolute/private/config.json --profile lifecycle
+node bin/lt run --config /absolute/private/config.json --profile lifecycle-video
 
 # Separate epochs and deliberate lifecycle choices:
 LT_ISOLATED_EXCLUSIVE_WORKERS=1 node bin/lt run --config /absolute/private/config.json --profile lifecycle-extended
@@ -247,6 +249,12 @@ VU. The metric measures upload-to-ready once; deliberately unattached files are
 removed after verification. Baseline size is `small`; larger sizes are separate
 labelled runs. Think-time multiplier is bounded to 0.1–10. Focus, size, pacing,
 profiles and effective mix are recorded in the immutable workload hash.
+
+Video requires a distinct private HTTPS `media_origin` with trusted TLS and the same media-host routing as the application. The isolated frontend must advertise that origin. Its edge accepts only public video and signed stream GET/HEAD and strips cookies. The seeder uploads the repository’s 271,445-byte synthetic H.264/AAC clip, waits up to 120 seconds for a real scan, and publishes a news article that references it. Keep the reviewed backend test fixture with the generator checkout.
+
+The mixed `video_playback` journey reads the first 64 KiB and seeks to the last 16 KiB using the same ETag. It measures start and seek HTTP latency. The isolated browser smoke separately checks actual playback. The sequential `lifecycle-video` profile also uploads a seller clip with a valid MP4 padding box spanning two real 4 MiB-protocol chunks, probes the retained session after logout, and verifies staff privacy and the unbound upload lifecycle. Use a fresh marked namespace for this profile. Its additional upload data is under 4.3 MiB. It is a correctness check. Range latency has its own 500 ms p95 / 1500 ms p99 engineering budgets, separate from eight-second conversation streams.
+
+For browser smoke, configure both application public-origin settings for the private customer URL so the robots and sitemap responses advertise the test host. Install a Chromium build that can decode the reviewed H.264/AAC fixture. The browser case checks playback and a seek on the published article.
 
 Chromium requires the private CA in its actual trust store. Node's
 `NODE_EXTRA_CA_CERTS` does not establish Chromium trust. Do not work around a
@@ -305,7 +313,7 @@ connection duration is not presented as per-message delivery latency.
 
 The HTML/JSON analyzer uses bounded histograms with conservative upper-edge
 quantiles (approximately 2.2% bin width), reports phase/flow observations and
-compares planned with completed arrivals. Raw samples remain available for
+compares planned arrivals with successfully completed journeys. A failed journey records its outcome without adding to completed throughput; a missing outcome is reported as an interruption. Raw samples remain available for
 independent analysis. A breakpoint's capacity stages require arrival-workload sample sufficiency,
 correctness, achieved load and completion throughput; observed staff failures
 still count, while undersampled staff percentiles remain explicitly inconclusive.
@@ -321,6 +329,8 @@ holds, recovery and capacity plateaus. Warmup, transition and helper samples are
 descriptive. Many small mixed runs correctly lack p99 evidence for rare flows;
 use the focused mode or adjust the reviewed workload, never lower the sample
 requirement to manufacture PASS.
+
+The mixed workload now includes the native FazerCards top-up and public video start/seek journeys. Supplier tests count create attempts per paid obligation and verify reconciliation, callbacks and staff resolution. The isolated `lifecycle-suppliers` profile also uses the simulator’s two supported Indonesia top-ups to publish an MLBB template, reject a second linked offer or stale version, and verify the worker publishes a different listing visible in the storefront. Use a fresh namespace with an unconfigured MLBB rule for this profile.
 
 During soak, inspect memory growth, disk/free-space trend, database connections,
 queue age, scanner backlog, connection errors, source-IP exhaustion and worker
@@ -345,11 +355,7 @@ does not erase the SUT data.
 
 See [docs/REVIEWS.md](docs/REVIEWS.md) for the independent performance and security
 review rounds, and [docs/COVERAGE.md](docs/COVERAGE.md) for coverage meaning.
-The current inventory contains 403 API operations: 169 canonical GET observation
-cases, 221 other written references, 11 documented legacy auth aliases and two
-inactive Vendoria callbacks. All 104 route records have 154 source-derived
-navigation/alias cases. Written references include fixture preparation and
-protocol support as well as measured actions; they are not 403 executed tests.
+The inventory covers 433 API operations. It classifies 170 as generic GET observations, 250 as other written references, 11 as compatibility aliases and two as inactive Vendoria callbacks. The 107 route records yield 157 source-derived navigation and resource cases. The eight specialized video and routing reads use scenario assertions. These counts describe code coverage, including fixture preparation and provider protocols. Runtime results require executing the suite in the isolated environment.
 Both Nexus webhook adapter paths are declared, but each epoch exercises only
 its explicitly configured isolated adapter. No real supplier is contacted.
 

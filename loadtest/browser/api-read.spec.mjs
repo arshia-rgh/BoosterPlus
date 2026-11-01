@@ -149,15 +149,33 @@ for (const entry of contract.cases)
             createHash("sha256").update(repeated.bodyBytes).digest("hex") === checksum,
           "Repeated image bytes changed",
         );
-        if (entry.path.startsWith("/api/v1/artwork/")) {
-          assert(response.headers.etag, "Published artwork validator missing");
+        if (entry.audience === "public") {
+          const validCache = (headers) => {
+            const directives = (headers["cache-control"] ?? "")
+              .toLowerCase()
+              .split(",")
+              .map((v) => v.trim());
+            return (
+              !headers["set-cookie"] &&
+              ["public", "max-age=0", "must-revalidate"].every((v) => directives.includes(v)) &&
+              !directives.includes("private") &&
+              !directives.includes("no-store")
+            );
+          };
+          assert(
+            validCache(response.headers) && response.headers.etag === `"${checksum}"`,
+            "Published image must support cookieless revalidation with a checksum validator",
+          );
           const unchanged = await read(path, values, {
             headers: { "If-None-Match": response.headers.etag },
             binary: true,
           });
           assert(
-            unchanged.status === 304 && (!unchanged.bodyBytes || unchanged.bodyBytes.length === 0),
-            "Unchanged artwork did not revalidate without bytes",
+            unchanged.status === 304 &&
+              unchanged.bodyBytes?.length === 0 &&
+              validCache(unchanged.headers) &&
+              unchanged.headers.etag === response.headers.etag,
+            "Unchanged published image did not revalidate without bytes",
           );
         }
       } else if (entry.stream) {

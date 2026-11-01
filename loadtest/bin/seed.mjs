@@ -53,6 +53,7 @@ export async function seed(configFile, phase, planFile) {
     "mailpit_origin",
     "stub_nowpayments_control",
     "stub_nexus_control",
+    "stub_fazercards_control",
     "stub_google_control",
   ])
     env["LT_" + key.toUpperCase()] = config[key];

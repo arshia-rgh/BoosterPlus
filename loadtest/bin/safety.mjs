@@ -36,6 +36,7 @@ export function within(address, cidrs) {
   }
   return rules.check(ip, isIP(ip) === 4 ? "ipv4" : "ipv6");
 }
+const localRanges = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7"];
 export function productionHost(host) {
   const value = host
     .toLowerCase()
@@ -69,6 +70,12 @@ export function validateConfig(config) {
     "TLS is required",
   );
   if (config.mode === "isolated") {
+    const media = origin(config.media_origin);
+    assert(
+      media.protocol === "https:" && urls.every((portal) => portal.hostname !== media.hostname),
+      "Distinct HTTPS media host required",
+    );
+    urls.push(media);
     assert(config.kind === "isolated" && MARKER.test(config.env_marker), "Dedicated isolated marker required");
     assert(config.isolated_cidrs?.length, "Explicit isolated CIDRs required");
     assert(
@@ -83,6 +90,17 @@ export function validateConfig(config) {
             config.isolated_hosts?.includes(u.hostname)),
         "Isolated portal host is not allowed",
       );
+    for (const host of [
+      "api.nowpayments.io",
+      "nowpayments.io",
+      "nexus.amadeustech.dev",
+      "nexus-sandbox.amadeustech.dev",
+      "api.fzr.cards",
+      "accounts.google.com",
+      "oauth2.googleapis.com",
+      "www.googleapis.com",
+    ])
+      assert(isIP(config.provider_aliases?.[host] ?? ""), "Required private provider alias missing");
     assert(config.payments === "stub" && config.supplier === "stub", "Both providers must be stubs");
     assert(
       config.egress_attestation?.marker === config.env_marker &&
@@ -100,10 +118,12 @@ export function configuredOrigins(config) {
   const all = { ...config.origins };
   if (config.mode === "isolated")
     for (const key of [
+      "media_origin",
       "api_origin",
       "mailpit_origin",
       "stub_nowpayments_control",
       "stub_nexus_control",
+      "stub_fazercards_control",
       "stub_google_control",
     ]) {
       if (config[key]) all[key] = origin(config[key]).origin;
@@ -119,7 +139,8 @@ export function configuredOrigins(config) {
           "www.googleapis.com",
           "nexus-sandbox.amadeustech.dev",
           "nexus.amadeustech.dev",
-        ].includes(host) || (config.allowed_provider_hosts ?? []).includes(host),
+          "api.fzr.cards",
+        ].includes(host),
         "Unknown provider alias",
       );
       assert(isIP(value), "Provider aliases must be literal isolated addresses");
@@ -137,7 +158,10 @@ export async function pinConfig(input) {
     for (const answer of answers) {
       const ip = canonicalIP(answer.address);
       if (config.mode === "isolated")
-        assert(!productionHost(ip) && within(ip, config.isolated_cidrs), "Resolved address is outside isolated CIDRs");
+        assert(
+          !productionHost(ip) && within(ip, localRanges) && within(ip, config.isolated_cidrs),
+          "Resolved address is outside isolated CIDRs",
+        );
       assert(!within(ip, config.extra_deny_cidrs ?? []), "Denied resolved address");
       assert(!(config.extra_deny_hosts ?? []).some((h) => host === h || host.endsWith("." + h)), "Denied host");
     }
@@ -148,6 +172,7 @@ export async function pinConfig(input) {
       config.mode === "isolated" &&
         !productionHost(host) &&
         !productionHost(ip) &&
+        within(ip, localRanges) &&
         within(ip, config.isolated_cidrs) &&
         !within(ip, config.extra_deny_cidrs ?? []) &&
         !(config.extra_deny_hosts ?? []).some((h) => host === h || host.endsWith("." + h)),

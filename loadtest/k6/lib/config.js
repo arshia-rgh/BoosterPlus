@@ -51,6 +51,7 @@ export const CFG = Object.freeze({
     admin: env("LT_ORIGIN_ADMIN"),
     booster: env("LT_ORIGIN_BOOSTER"),
   }),
+  mediaOrigin: env("LT_MEDIA_ORIGIN"),
   apiOrigin: env("LT_API_ORIGIN"),
   apiLane: envFlag("LT_ALLOW_API_LANE"),
   rate: envNumber("LT_RATE", 1),
@@ -63,6 +64,7 @@ export const CFG = Object.freeze({
   stubs: Object.freeze({
     nowpayments: env("LT_STUB_NOWPAYMENTS_CONTROL"),
     nexus: env("LT_STUB_NEXUS_CONTROL"),
+    fazercards: env("LT_STUB_FAZERCARDS_CONTROL"),
   }),
   stateFile: env("LT_STATE_FILE"),
   catalogFile: env("LT_CATALOG_FILE"),

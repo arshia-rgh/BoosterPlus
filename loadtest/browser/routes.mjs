@@ -77,7 +77,10 @@ export function routeCase(route, variant, catalog, state, config) {
     heading: route.heading ?? null,
     readOnlyUI: true,
   };
-  if (route.pattern === "/games/:slug/news/sitemap.xml") result.kind = "xml";
+  if (route.pattern === "/games/:slug/news/sitemap.xml") result.kind = "news-sitemap";
+  if (route.pattern === "/sitemap.xml") result.kind = "sitemap-index";
+  if (route.pattern === "/sitemap-pages.xml") result.kind = "sitemap-pages";
+  if (route.pattern === "/robots.txt") result.kind = "robots";
   if (route.pattern === "/availability/unsubscribe") {
     result.heading = null;
     result.expectedState = "invalid-unsubscribe-link";

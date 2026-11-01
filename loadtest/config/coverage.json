@@ -2,10 +2,10 @@
   "version": 1,
   "source_hashes": {
     "backend/api/openapi.json": {
-      "sha256": "6a6be2941f8a45c035dce6ed20d7f2dae7c7f70ca3f02b25cc69994c0d4cf170"
+      "sha256": "50f2edd5a1fd9c11c0ba3d1c136f2e33ef71011b8b76052532d2232091225b90"
     },
     "frontend/app/routes.ts": {
-      "sha256": "6aa42296be5f1fb844a8db2c7d675444d100299261699b8a327d6a5ec9b0401e"
+      "sha256": "ca3819d69a8df0f52c83f287c4a620f11620e37b98e84468119faa34aed16119"
     },
     "frontend/admin-app/routes.ts": {
       "sha256": "5a5bce342480b87d4fedd641dc309261cf5e8c7eea50edb0fdb3c9e043fa37be"
@@ -16,13 +16,13 @@
   },
   "interpretation": "Static references are not runtime coverage. Measured recipes have explicit business assertions; script references may be setup, protocol support or observed reads. Browser routes exercise navigation, rendering, API reads and guarded read markers; they do not activate business controls. Unreferenced operations remain visible and must not be reported as covered.",
   "counts": {
-    "operations": 403,
-    "routes": 104,
-    "route_cases": 154,
+    "operations": 433,
+    "routes": 107,
+    "route_cases": 157,
     "operation_classes": {
-      "functional-get-observation": 169,
+      "functional-get-observation": 170,
       "compatibility-alias": 11,
-      "written-reference": 221,
+      "written-reference": 250,
       "inactive-provider": 2
     }
   },
@@ -47,7 +47,7 @@
           "path": "/health/live",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 282
+          "line": 317
         }
       ]
     },
@@ -71,7 +71,7 @@
           "path": "/health/ready",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 282
+          "line": 317
         }
       ]
     },
@@ -95,7 +95,7 @@
           "path": "{*}/api/v1/status",
           "class": "supporting-protocol",
           "source": "k6/lib/guard.js",
-          "line": 234
+          "line": 243
         }
       ]
     },
@@ -283,7 +283,7 @@
           "path": "/api/v1/me",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 121,
+          "line": 123,
           "flow": "signin"
         },
         {
@@ -291,7 +291,7 @@
           "path": "/api/v1/me",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 167,
+          "line": 169,
           "flow": "google"
         },
         {
@@ -299,7 +299,7 @@
           "path": "/api/v1/me",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         }
       ]
@@ -377,7 +377,7 @@
           "path": "/api/v1/me/sessions",
           "class": "fixture-setup",
           "source": "seed/client.mjs",
-          "line": 261
+          "line": 263
         }
       ]
     },
@@ -418,7 +418,7 @@
           "path": "/api/v1/portal/booster",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 343,
+          "line": 345,
           "flow": "booster_workspace"
         }
       ]
@@ -688,7 +688,7 @@
           "path": "/api/v1/catalog/games",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 47,
+          "line": 49,
           "flow": "public"
         }
       ]
@@ -713,7 +713,7 @@
           "path": "/api/v1/catalog/games/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 56,
+          "line": 58,
           "flow": "game"
         }
       ]
@@ -730,7 +730,7 @@
           "path": "/api/v1/catalog/games/{*}/validate",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 93,
+          "line": 95,
           "flow": "estimate"
         }
       ]
@@ -755,7 +755,7 @@
           "path": "/api/v1/admin/catalog/games",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         }
       ]
@@ -782,21 +782,28 @@
           "path": "/api/v1/admin/catalog/games",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 77
+          "line": 82
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/catalog/games",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 967
+          "line": 1016
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/catalog/games",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 1018
+          "line": 1067
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/catalog/games",
+          "class": "fixture-setup",
+          "source": "seed/shop-routing.mjs",
+          "line": 16
         }
       ]
     },
@@ -824,6 +831,21 @@
           "step": "read",
           "assertions": 0,
           "fixture_pool": "catalog_drafts"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/catalog/games/{*}",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 168,
+          "flow": "race_draft"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/catalog/games/{*}",
+          "class": "fixture-setup",
+          "source": "seed/shop-routing.mjs",
+          "line": 14
         }
       ]
     },
@@ -893,7 +915,7 @@
           "path": "/api/v1/admin/catalog/games/{*}/save",
           "class": "race-reference",
           "source": "k6/races.js",
-          "line": 160
+          "line": 161
         }
       ]
     },
@@ -919,7 +941,14 @@
           "path": "/api/v1/admin/catalog/games/{*}/publish",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 81
+          "line": 86
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/catalog/games/{*}/publish",
+          "class": "fixture-setup",
+          "source": "seed/shop-routing.mjs",
+          "line": 23
         }
       ]
     },
@@ -1049,7 +1078,7 @@
           "path": "/api/v1/catalog/games/{*}/estimate",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 96,
+          "line": 98,
           "flow": "estimate"
         }
       ]
@@ -1112,7 +1141,7 @@
           "path": "/api/v1/admin/catalog/coupons",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 715
+          "line": 739
         }
       ]
     },
@@ -1193,7 +1222,7 @@
           "path": "/api/v1/orders",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 190,
+          "line": 192,
           "flow": "order_{*}"
         },
         {
@@ -1201,14 +1230,14 @@
           "path": "/api/v1/orders",
           "class": "race-reference",
           "source": "k6/races.js",
-          "line": 36
+          "line": 37
         },
         {
           "method": "POST",
           "path": "/api/v1/orders",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 502
+          "line": 526
         }
       ]
     },
@@ -1232,7 +1261,7 @@
           "path": "/api/v1/orders",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         }
       ]
@@ -1290,29 +1319,28 @@
           "path": "/api/v1/orders/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 56,
-          "flow": "supplier_purchase"
+          "line": 62
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 172
+          "line": 207
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 196
+          "line": 231
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 219,
+          "line": 254,
           "flow": "payment_signals"
         },
         {
@@ -1320,7 +1348,7 @@
           "path": "/api/v1/orders/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 237,
+          "line": 272,
           "flow": "payment_signals"
         },
         {
@@ -1328,7 +1356,7 @@
           "path": "/api/v1/orders/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 248,
+          "line": 283,
           "flow": "payment_signals"
         },
         {
@@ -1336,7 +1364,7 @@
           "path": "/api/v1/orders/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 193,
+          "line": 195,
           "flow": "order_{*}"
         },
         {
@@ -1344,8 +1372,24 @@
           "path": "/api/v1/orders/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 225,
+          "line": 227,
           "flow": "payment"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/orders/{*}",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 88,
+          "flow": "race_callback"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/orders/{*}",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 119,
+          "flow": "race_account"
         },
         {
           "method": "GET",
@@ -1366,28 +1410,28 @@
           "path": "/api/v1/orders/{*}",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 490
+          "line": 514
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 714
+          "line": 738
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 750
+          "line": 774
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 811
+          "line": 838
         }
       ]
     },
@@ -1485,7 +1529,7 @@
           "path": "/api/v1/orders/{*}/cancel",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 196,
+          "line": 198,
           "flow": "order_{*}"
         }
       ]
@@ -1510,7 +1554,7 @@
           "path": "/api/v1/admin/orders",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         }
       ]
@@ -1705,7 +1749,7 @@
           "path": "/api/v1/admin/orders/{*}/quote",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 520
+          "line": 544
         }
       ]
     },
@@ -1798,7 +1842,7 @@
           "path": "/api/v1/me/favorites",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         }
       ]
@@ -1869,7 +1913,7 @@
           "path": "/api/v1/conversations",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         }
       ]
@@ -1886,7 +1930,7 @@
           "path": "/api/v1/conversations",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 241
+          "line": 243
         },
         {
           "method": "POST",
@@ -1900,7 +1944,7 @@
           "path": "/api/v1/conversations",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 283
+          "line": 307
         }
       ]
     },
@@ -1967,7 +2011,7 @@
           "path": "/api/v1/conversations/{*}/messages?after={*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 264,
+          "line": 266,
           "flow": "conversation"
         }
       ]
@@ -1984,7 +2028,7 @@
           "path": "/api/v1/conversations/{*}/messages",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 257,
+          "line": 259,
           "flow": "conversation"
         },
         {
@@ -1992,7 +2036,7 @@
           "path": "/api/v1/conversations/{*}/messages",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 441
+          "line": 465
         }
       ]
     },
@@ -2170,7 +2214,7 @@
           "path": "/api/v1/admin/conversations/{*}/messages",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 76
+          "line": 86
         }
       ]
     },
@@ -2315,7 +2359,7 @@
           "path": "/api/v1/me/notifications",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         },
         {
@@ -2330,7 +2374,7 @@
           "path": "/api/v1/me/notifications",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 83
+          "line": 93
         }
       ]
     },
@@ -2443,14 +2487,14 @@
           "path": "/api/v1/media",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 415
+          "line": 439
         },
         {
           "method": "POST",
           "path": "/api/v1/media",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 199
+          "line": 209
         }
       ]
     },
@@ -2519,7 +2563,7 @@
           "path": "/api/v1/media/{*}",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 437
+          "line": 461
         }
       ]
     },
@@ -2549,7 +2593,7 @@
           "path": "{*}/api/v1/media/{*}/bytes",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 423
+          "line": 447
         }
       ]
     },
@@ -2579,7 +2623,7 @@
           "path": "/api/v1/media/{*}/finalize",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 435
+          "line": 459
         }
       ]
     },
@@ -2668,7 +2712,7 @@
           "path": "/api/v1/media/{*}/remove",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 292,
+          "line": 294,
           "flow": "media"
         }
       ]
@@ -2716,7 +2760,7 @@
           "path": "/api/v1/admin/media",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         }
       ]
@@ -2912,6 +2956,504 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/api/v1/media/videos",
+      "operationId": "customerCreateVideoIntent",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/media/videos",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/media/videos/{id}/chunks/{n}/bytes",
+      "operationId": "customerUploadVideoChunk",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "PUT",
+          "path": "/api/v1/media/videos/{id}/chunks/{n}/bytes",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/v1/media/videos/{*}/chunks/0/bytes",
+          "class": "measured-http-reference",
+          "source": "k6/flows/video.js",
+          "line": 165
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/videos/{id}/status",
+      "operationId": "customerGetVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/media/videos/{id}/status",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/finalize",
+      "operationId": "customerFinalizeVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/media/videos/{id}/finalize",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/preview",
+      "operationId": "customerPreviewVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/media/videos/{id}/preview",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/download",
+      "operationId": "customerDownloadVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/media/videos/{id}/download",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/retry",
+      "operationId": "customerRetryVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/media/videos/{id}/retry",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/remove",
+      "operationId": "customerRemoveVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/media/videos/{id}/remove",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/videos/{id}/content",
+      "operationId": "customerStreamVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/media/videos/{id}/content",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/videos/{id}/stream",
+      "operationId": "customerCookielessStreamVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/media/videos/{id}/stream",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos",
+      "operationId": "staffCreateVideoIntent",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/media/videos",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/media/videos",
+          "class": "fixture-setup",
+          "source": "seed/video-fixtures.mjs",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/media/videos/{id}/chunks/{n}/bytes",
+      "operationId": "staffUploadVideoChunk",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "PUT",
+          "path": "/api/v1/admin/media/videos/{id}/chunks/{n}/bytes",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/v1/admin/media/videos/{*}/chunks/0/bytes",
+          "class": "measured-http-reference",
+          "source": "k6/flows/video.js",
+          "line": 165
+        },
+        {
+          "method": "PUT",
+          "path": "{*}/api/v1/admin/media/videos/{*}/chunks/0/bytes",
+          "class": "fixture-setup",
+          "source": "seed/video-fixtures.mjs",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/media/videos/{id}/status",
+      "operationId": "staffGetVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/media/videos/{id}/status",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/media/videos/{*}/status",
+          "class": "fixture-setup",
+          "source": "seed/video-fixtures.mjs",
+          "line": 38
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/finalize",
+      "operationId": "staffFinalizeVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/media/videos/{id}/finalize",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/media/videos/{*}/finalize",
+          "class": "fixture-setup",
+          "source": "seed/video-fixtures.mjs",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/preview",
+      "operationId": "staffPreviewVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/media/videos/{id}/preview",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/download",
+      "operationId": "staffDownloadVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/media/videos/{id}/download",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/retry",
+      "operationId": "staffRetryVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/media/videos/{id}/retry",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/remove",
+      "operationId": "staffRemoveVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/media/videos/{id}/remove",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/media/videos/{id}/content",
+      "operationId": "staffStreamVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/media/videos/{id}/content",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/v1/fulfillment/{id}",
       "operationId": "accountFulfillmentget_id",
@@ -2954,7 +3496,7 @@
           "path": "/api/v1/fulfillment/{*}/handoff",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 553
+          "line": 577
         }
       ]
     },
@@ -3003,7 +3545,7 @@
           "path": "/api/v1/fulfillment/{*}/secret",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 559
+          "line": 583
         }
       ]
     },
@@ -3262,7 +3804,7 @@
           "path": "/api/v1/admin/fulfillment/{*}/approve_completion",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 579
+          "line": 603
         }
       ]
     },
@@ -3325,35 +3867,11 @@
       "evidence": [
         {
           "method": "GET",
-          "path": "/api/v1/admin/fulfillment/{id}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "adminFulfillmentget_id"
-        },
-        {
-          "method": "GET",
           "path": "/api/v1/admin/fulfillment/staff",
           "class": "functional-get-observation",
           "source": "browser/api-read.spec.mjs",
           "fixture_binding": "config/api-observations.json",
           "operationId": "adminFulfillmentget_staff"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/admin/fulfillment/{id}",
-          "class": "measured-lifecycle",
-          "flow": "extended_fulfillment",
-          "source": "k6/flows/extended-lifecycle.js",
-          "registry": "config/lifecycle.json",
-          "fixture_pool": "extended_fulfillment",
-          "outcomes": [
-            "sharing removal revokes booster access and restoration restores it",
-            "current queued-work forecast previews and applies",
-            "admin and assigned booster reveal only synthetic access",
-            "admin start/hold/resume/progress/submit/return and manual estimate persist",
-            "customer revocation deletes protected access"
-          ]
         }
       ]
     },
@@ -3379,7 +3897,7 @@
           "path": "/api/v1/admin/fulfillment/{*}/assign",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 546
+          "line": 570
         }
       ]
     },
@@ -3413,7 +3931,7 @@
           "path": "/api/v1/booster/fulfillment/{*}",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 566
+          "line": 590
         }
       ]
     },
@@ -3437,7 +3955,7 @@
           "path": "/api/v1/booster/fulfillment",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 343,
+          "line": 345,
           "flow": "booster_workspace"
         }
       ]
@@ -3489,7 +4007,7 @@
           "path": "/api/v1/booster/fulfillment/{*}/start",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 576
+          "line": 600
         }
       ]
     },
@@ -3572,7 +4090,7 @@
           "path": "/api/v1/booster/fulfillment/{*}/submit_completion",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 578
+          "line": 602
         }
       ]
     },
@@ -3620,7 +4138,7 @@
           "path": "/api/v1/booster/calendar",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 343,
+          "line": 345,
           "flow": "booster_workspace"
         },
         {
@@ -3628,7 +4146,7 @@
           "path": "/api/v1/booster/calendar",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 589
+          "line": 613
         }
       ]
     },
@@ -3658,7 +4176,7 @@
           "path": "/api/v1/booster/calendar",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 590
+          "line": 614
         }
       ]
     },
@@ -3688,7 +4206,7 @@
           "path": "/api/v1/booster/calendar/windows",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 598
+          "line": 622
         }
       ]
     },
@@ -3853,6 +4371,14 @@
           "step": "readback",
           "assertions": 1,
           "fixture_pool": "bookable"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/fulfillment/{*}/bookings",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 216,
+          "flow": "race_booking"
         }
       ]
     },
@@ -3892,7 +4418,7 @@
           "path": "/api/v1/fulfillment/{*}/bookings",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 152
+          "line": 162
         }
       ]
     },
@@ -4211,7 +4737,7 @@
           "path": "/api/v1/booster/fulfillment/{*}/bookings/{*}/confirm",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 153
+          "line": 163
         }
       ]
     },
@@ -4289,7 +4815,7 @@
           "path": "/api/v1/admin/fulfillment/{*}/conversation",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 664
+          "line": 688
         }
       ]
     },
@@ -4388,7 +4914,7 @@
           "path": "/api/v1/submissions",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         }
       ]
@@ -4405,7 +4931,7 @@
           "path": "/api/v1/submissions",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 313
+          "line": 337
         }
       ]
     },
@@ -4503,7 +5029,7 @@
           "path": "/api/v1/submissions/{*}/submit",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 328
+          "line": 352
         }
       ]
     },
@@ -4552,7 +5078,38 @@
           "path": "/api/v1/submissions/{*}/edit",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 320
+          "line": 344
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/submissions/{id}/media",
+      "operationId": "sellerSubmissionpost_id_media",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/submissions/{id}/media",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/submissions/{*}/media",
+          "class": "measured-http-reference",
+          "source": "k6/flows/video.js",
+          "line": 222
         }
       ]
     },
@@ -4679,7 +5236,7 @@
           "path": "/api/v1/admin/submissions/{*}/approve_review",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 332
+          "line": 356
         }
       ]
     },
@@ -4728,7 +5285,7 @@
           "path": "/api/v1/orders/{*}/review",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 624
+          "line": 648
         }
       ]
     },
@@ -4769,7 +5326,7 @@
           "path": "/api/v1/orders/{*}/review",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 646
+          "line": 670
         }
       ]
     },
@@ -4956,7 +5513,7 @@
           "path": "/api/v1/admin/reviews/{*}/publish",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 656
+          "line": 680
         }
       ]
     },
@@ -5103,7 +5660,7 @@
           "path": "/api/v1/admin/jobs",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         }
       ]
@@ -5169,7 +5726,7 @@
           "path": "/api/v1/availability",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         }
       ]
@@ -5196,7 +5753,7 @@
           "path": "/api/v1/availability",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 91
+          "line": 101
         }
       ]
     },
@@ -5347,15 +5904,14 @@
           "path": "/api/v1/orders/{*}/payments",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 66,
-          "flow": "supplier_purchase"
+          "line": 72
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}/payments",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 230,
+          "line": 265,
           "flow": "payment_signals"
         },
         {
@@ -5363,29 +5919,45 @@
           "path": "/api/v1/orders/{*}/payments",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 255,
+          "line": 290,
           "flow": "payment_signals"
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}/payments",
-          "class": "fixture-setup",
-          "source": "seed/fixtures.mjs",
-          "line": 474
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 63,
+          "flow": "race_checkout"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/orders/{*}/payments",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 95,
+          "flow": "race_callback"
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}/payments",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 869
+          "line": 498
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/orders/{*}/payments",
+          "class": "fixture-setup",
+          "source": "seed/fixtures.mjs",
+          "line": 918
         },
         {
           "method": "GET",
           "path": "/api/v1/orders/{*}/payments",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 129
+          "line": 139
         }
       ]
     },
@@ -5425,22 +5997,21 @@
           "path": "/api/v1/orders/{*}/checkout",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 59,
-          "flow": "supplier_purchase"
+          "line": 65
         },
         {
           "method": "POST",
           "path": "/api/v1/orders/{*}/checkout",
           "class": "race-reference",
           "source": "k6/races.js",
-          "line": 54
+          "line": 55
         },
         {
           "method": "POST",
           "path": "/api/v1/orders/{*}/checkout",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 468
+          "line": 492
         }
       ]
     },
@@ -5464,7 +6035,7 @@
           "path": "/api/v1/admin/finance",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 289,
+          "line": 324,
           "flow": "finance"
         },
         {
@@ -5472,7 +6043,7 @@
           "path": "/api/v1/admin/finance",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         }
       ]
@@ -5497,7 +6068,7 @@
           "path": "/api/v1/admin/finance/policy",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 68
+          "line": 70
         }
       ]
     },
@@ -5513,7 +6084,7 @@
           "path": "/api/v1/admin/finance/policy",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 70
+          "line": 72
         }
       ]
     },
@@ -5529,7 +6100,7 @@
           "path": "/api/v1/admin/finance/reconcile",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 180
+          "line": 215
         }
       ]
     },
@@ -5545,14 +6116,14 @@
           "path": "/api/v1/webhooks/payments/nowpayments",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 211
+          "line": 246
         },
         {
           "method": "POST",
           "path": "/api/v1/webhooks/payments/nowpayments",
           "class": "race-reference",
           "source": "k6/races.js",
-          "line": 73
+          "line": 74
         }
       ]
     },
@@ -5595,7 +6166,7 @@
           "path": "/api/v1/orders/{*}/cases",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 614
+          "line": 638
         }
       ]
     },
@@ -5658,7 +6229,7 @@
           "path": "/api/v1/cases/{*}",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 118
+          "line": 128
         }
       ]
     },
@@ -5895,14 +6466,14 @@
           "path": "/api/v1/admin/cases/{*}/refunds",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 872
+          "line": 921
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/cases/{*}/decide",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 120
+          "line": 130
         }
       ]
     },
@@ -5965,22 +6536,6 @@
       "evidence": [
         {
           "method": "POST",
-          "path": "/api/v1/admin/cases/{id}/{action}",
-          "class": "measured-lifecycle",
-          "flow": "lifecycle_cases",
-          "source": "k6/flows/lifecycle.js",
-          "registry": "config/lifecycle.json",
-          "fixture_pool": "lifecycle_cases",
-          "outcomes": [
-            "customer and staff reply",
-            "staff decide",
-            "customer appeal",
-            "new staff decision and customer acceptance",
-            "closed case retains event history"
-          ]
-        },
-        {
-          "method": "POST",
           "path": "/api/v1/admin/cases/{id}/refunds",
           "class": "measured-lifecycle",
           "flow": "lifecycle_refund",
@@ -5997,36 +6552,10 @@
         },
         {
           "method": "POST",
-          "path": "/api/v1/admin/cases/{id}/{action}",
-          "class": "measured-lifecycle",
-          "flow": "lifecycle_refund",
-          "source": "k6/flows/lifecycle.js",
-          "registry": "config/lifecycle.json",
-          "fixture_pool": "lifecycle_refund",
-          "outcomes": [
-            "receipt-backed proposal and cancellation",
-            "replacement proposal",
-            "recipient consent and owner approval",
-            "stub verification and reconciliation",
-            "one provider attempt; exact amount/recipient confirmed in both histories"
-          ]
-        },
-        {
-          "method": "POST",
-          "path": "/api/v1/admin/cases/{id}/{action}",
-          "class": "measured-lifecycle",
-          "flow": "lifecycle_case_aged",
-          "source": "k6/flows/lifecycle.js",
-          "registry": "config/lifecycle.json",
-          "fixture_pool": "lifecycle_case_aged",
-          "outcomes": ["actual appeal period expires", "owner finalization closes case durably"]
-        },
-        {
-          "method": "POST",
           "path": "/api/v1/admin/cases/{*}/refunds",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 872
+          "line": 921
         }
       ]
     },
@@ -6206,7 +6735,7 @@
           "path": "/api/v1/accounts",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 74,
+          "line": 76,
           "flow": "accounts"
         }
       ]
@@ -6239,7 +6768,7 @@
           "path": "/api/v1/accounts/games",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 75,
+          "line": 77,
           "flow": "accounts"
         },
         {
@@ -6247,7 +6776,7 @@
           "path": "/api/v1/accounts/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 77,
+          "line": 79,
           "flow": "accounts"
         }
       ]
@@ -6274,14 +6803,14 @@
           "path": "/api/v1/accounts/{*}/reserve",
           "class": "race-reference",
           "source": "k6/races.js",
-          "line": 109
+          "line": 110
         },
         {
           "method": "POST",
           "path": "/api/v1/accounts/{*}/reserve",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 894
+          "line": 943
         }
       ]
     },
@@ -6361,7 +6890,7 @@
           "path": "/api/v1/submissions/{*}/payouts",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 359
+          "line": 383
         }
       ]
     },
@@ -6401,28 +6930,28 @@
           "path": "/api/v1/seller-offers/{*}/accept",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 347
+          "line": 371
         },
         {
           "method": "POST",
           "path": "/api/v1/seller-offers/{*}/secret",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 352
+          "line": 376
         },
         {
           "method": "POST",
           "path": "/api/v1/seller-offers/{*}/accept",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 377
+          "line": 401
         },
         {
           "method": "POST",
           "path": "/api/v1/seller-offers/{*}/secret",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 382
+          "line": 406
         }
       ]
     },
@@ -6501,7 +7030,7 @@
           "path": "/api/v1/admin/submissions/{*}/offers",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 338
+          "line": 362
         }
       ]
     },
@@ -6563,7 +7092,7 @@
           "path": "/api/v1/admin/seller-offers/{*}/listing",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 389
+          "line": 413
         }
       ]
     },
@@ -6587,7 +7116,7 @@
           "path": "/api/v1/admin/account-orders/{*}/delivery",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 910
+          "line": 959
         }
       ]
     },
@@ -6603,7 +7132,7 @@
           "path": "/api/v1/admin/account-orders/{*}/delivery/deliver",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 911
+          "line": 960
         }
       ]
     },
@@ -6643,14 +7172,14 @@
           "path": "/api/v1/seller-offers/{*}/secret",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 352
+          "line": 376
         },
         {
           "method": "POST",
           "path": "/api/v1/seller-offers/{*}/secret",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 382
+          "line": 406
         }
       ]
     },
@@ -6689,7 +7218,7 @@
           "path": "/api/v1/admin/account-orders/{*}/secret",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 904
+          "line": 953
         }
       ]
     },
@@ -6724,7 +7253,7 @@
           "path": "/api/v1/admin/seller-offers/{*}/listing",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 389
+          "line": 413
         }
       ]
     },
@@ -6757,7 +7286,7 @@
           "path": "/api/v1/admin/account-listings",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 175
+          "line": 198
         }
       ]
     },
@@ -6790,28 +7319,28 @@
           "path": "/api/v1/admin/account-listings/{*}/save",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 181
+          "line": 204
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/account-listings/{*}/publish",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 186
+          "line": 209
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/account-listings/{*}/save",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 391
+          "line": 415
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/account-listings/{*}/publish",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 396
+          "line": 420
         }
       ]
     },
@@ -6918,6 +7447,30 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/videos/{id}",
+      "operationId": "getPublishedVideo",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/videos/{id}",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/accounts/{id}/images/{slot}",
       "operationId": "publicReviewedAccountImage",
       "classification": "functional-get-observation",
@@ -6995,7 +7548,7 @@
           "path": "/api/v1/site/metrics",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 48,
+          "line": 50,
           "flow": "public"
         }
       ]
@@ -7059,14 +7612,14 @@
           "path": "/api/v1/admin/site/legal",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 41
+          "line": 43
         },
         {
           "method": "GET",
           "path": "/api/v1/admin/site/retention",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 50
+          "line": 52
         }
       ]
     },
@@ -7103,14 +7656,14 @@
           "path": "/api/v1/admin/site/legal",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 42
+          "line": 44
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/site/retention",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 51
+          "line": 53
         }
       ]
     },
@@ -7205,7 +7758,7 @@
           "path": "/api/v1/privacy/requests",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         }
       ]
@@ -7247,14 +7800,14 @@
           "path": "/api/v1/privacy/requests",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 950
+          "line": 999
         },
         {
           "method": "POST",
           "path": "/api/v1/privacy/requests",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 174
+          "line": 184
         }
       ]
     },
@@ -7386,7 +7939,7 @@
           "path": "/api/v1/admin/privacy/requests/{*}",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 179
+          "line": 189
         }
       ]
     },
@@ -7434,7 +7987,7 @@
           "path": "/api/v1/admin/availability?customer={*}",
           "class": "fixture-setup",
           "source": "seed/lifecycle-fixtures.mjs",
-          "line": 103
+          "line": 113
         }
       ]
     },
@@ -7596,7 +8149,7 @@
           "path": "/api/v1/me/overview",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 312,
+          "line": 314,
           "flow": "customer_workspace"
         }
       ]
@@ -7637,28 +8190,28 @@
           "path": "{*}/api/v1/auth/portals/customer/session",
           "class": "supporting-protocol",
           "source": "k6/lib/guard.js",
-          "line": 208
+          "line": 217
         },
         {
           "method": "GET",
           "path": "{*}/api/v1/auth/portals/admin/session",
           "class": "supporting-protocol",
           "source": "k6/lib/guard.js",
-          "line": 208
+          "line": 217
         },
         {
           "method": "GET",
           "path": "{*}/api/v1/auth/portals/booster/session",
           "class": "supporting-protocol",
           "source": "k6/lib/guard.js",
-          "line": 208
+          "line": 217
         },
         {
           "method": "GET",
           "path": "{*}/api/v1/auth/portals/customer/session",
           "class": "supporting-protocol",
           "source": "k6/lib/guard.js",
-          "line": 208
+          "line": 217
         },
         {
           "method": "GET",
@@ -7697,7 +8250,7 @@
           "path": "/api/v1/auth/portals/customer/email/request",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 109,
+          "line": 111,
           "flow": "signin"
         },
         {
@@ -7744,7 +8297,7 @@
           "path": "/api/v1/auth/portals/customer/email/verify",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 117,
+          "line": 119,
           "flow": "signin"
         }
       ]
@@ -7761,7 +8314,7 @@
           "path": "/api/v1/auth/portals/customer/google/start",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 135,
+          "line": 137,
           "flow": "google"
         },
         {
@@ -7806,10 +8359,32 @@
       "evidence": [
         {
           "method": "POST",
+          "path": "/api/v1/auth/portals/{portal}/logout",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_video",
+          "source": "k6/flows/video.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_video",
+          "outcomes": [
+            "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+            "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+            "Staff upload/preview succeeds and an unpublished staff video stays private",
+            "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+          ]
+        },
+        {
+          "method": "POST",
           "path": "/api/v1/auth/portals/customer/logout",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 125
+          "line": 127
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/auth/portals/customer/logout",
+          "class": "measured-http-reference",
+          "source": "k6/flows/video.js",
+          "line": 263
         }
       ]
     },
@@ -7965,7 +8540,7 @@
           "path": "/api/v1/catalog/games/{*}/discovery",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 57,
+          "line": 59,
           "flow": "game"
         }
       ]
@@ -7979,14 +8554,6 @@
       "evidence": [
         {
           "method": "GET",
-          "path": "/api/v1/site/{kind}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "getPublishedSiteContent"
-        },
-        {
-          "method": "GET",
           "path": "/api/v1/site/metrics",
           "class": "functional-get-observation",
           "source": "browser/api-read.spec.mjs",
@@ -7998,7 +8565,7 @@
           "path": "/api/v1/site/metrics",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 48,
+          "line": 50,
           "flow": "public"
         }
       ]
@@ -8040,8 +8607,16 @@
           "path": "/api/v1/me/order-requests/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 195,
+          "line": 197,
           "flow": "order_{*}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/me/order-requests/{*}",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 46,
+          "flow": "race_order"
         }
       ]
     },
@@ -8075,7 +8650,7 @@
           "path": "/api/v1/booster/calendar/sessions",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 343,
+          "line": 345,
           "flow": "booster_workspace"
         }
       ]
@@ -8192,7 +8767,7 @@
           "path": "/api/v1/admin/orders/{*}/quote/preview",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 518
+          "line": 542
         }
       ]
     },
@@ -8205,14 +8780,6 @@
       "evidence": [
         {
           "method": "GET",
-          "path": "/api/v1/accounts/{id}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "getResaleApiV1AccountsId"
-        },
-        {
-          "method": "GET",
           "path": "/api/v1/accounts/games",
           "class": "functional-get-observation",
           "source": "browser/api-read.spec.mjs",
@@ -8222,14 +8789,6 @@
         {
           "method": "GET",
           "path": "/api/v1/accounts/games",
-          "class": "measured-http-reference",
-          "source": "k6/flows/journeys.js",
-          "line": 75,
-          "flow": "accounts"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/accounts/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
           "line": 77,
@@ -8400,7 +8959,7 @@
           "path": "/api/v1/admin/finance/reconciliation?direction=incoming&payment_id={*}",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 188
+          "line": 223
         }
       ]
     },
@@ -8424,7 +8983,7 @@
           "path": "/api/v1/admin/shop/products",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         }
       ]
@@ -8440,15 +8999,29 @@
           "method": "POST",
           "path": "/api/v1/admin/shop/products",
           "class": "fixture-setup",
-          "source": "seed/fixtures.mjs",
-          "line": 149
+          "source": "seed/fazercards.mjs",
+          "line": 43
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/shop/products",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 976
+          "line": 172
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products",
+          "class": "fixture-setup",
+          "source": "seed/fixtures.mjs",
+          "line": 1025
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products",
+          "class": "fixture-setup",
+          "source": "seed/shop-routing.mjs",
+          "line": 29
         }
       ]
     },
@@ -8492,15 +9065,23 @@
           "path": "/api/v1/admin/shop/products/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 271,
+          "line": 306,
           "flow": "price_sync"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/products/{*}",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 148,
+          "flow": "race_stock"
         },
         {
           "method": "GET",
           "path": "/api/v1/admin/shop/products/{*}",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 885
+          "line": 934
         }
       ]
     },
@@ -8511,6 +9092,20 @@
       "classification": "written-reference",
       "runtime": "pending-not-run",
       "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{id}/draft",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
         {
           "method": "POST",
           "path": "/api/v1/admin/shop/products/${fixture.id}/draft",
@@ -8524,9 +9119,24 @@
         {
           "method": "POST",
           "path": "/api/v1/admin/shop/products/{*}/draft",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 90,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/draft",
+          "class": "fixture-setup",
+          "source": "seed/fazercards.mjs",
+          "line": 83
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/draft",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 257
+          "line": 280
         }
       ]
     },
@@ -8583,6 +9193,20 @@
       "evidence": [
         {
           "method": "POST",
+          "path": "/api/v1/admin/shop/products/{id}/publish",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "POST",
           "path": "/api/v1/admin/shop/products/${fixture.id}/publish",
           "class": "measured-recipe",
           "flow": "shop_admin",
@@ -8594,16 +9218,31 @@
         {
           "method": "POST",
           "path": "/api/v1/admin/shop/products/{*}/publish",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 97,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/publish",
           "class": "fixture-setup",
-          "source": "seed/fixtures.mjs",
-          "line": 150
+          "source": "seed/fazercards.mjs",
+          "line": 87
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/shop/products/{*}/publish",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 261
+          "line": 173
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/publish",
+          "class": "fixture-setup",
+          "source": "seed/fixtures.mjs",
+          "line": 284
         }
       ]
     },
@@ -8695,7 +9334,7 @@
           "path": "/api/v1/admin/shop/products/{*}/stock",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 153
+          "line": 176
         }
       ]
     },
@@ -8716,10 +9355,24 @@
         },
         {
           "method": "GET",
+          "path": "/api/v1/games/{slug}/shop",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "GET",
           "path": "/api/v1/games/{*}/shop?sort=",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 67,
+          "line": 69,
           "flow": "shop"
         },
         {
@@ -8727,7 +9380,7 @@
           "path": "/api/v1/games/{*}/shop?sort=price_asc",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 67,
+          "line": 69,
           "flow": "shop"
         },
         {
@@ -8735,8 +9388,24 @@
           "path": "/api/v1/games/{*}/shop?sort=price_desc",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 67,
+          "line": 69,
           "flow": "shop"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/games/{*}/shop?q=172%20Diamonds",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 120,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/games/{*}/shop?q=172%20Diamonds",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 141,
+          "flow": "lifecycle_shop_routing"
         }
       ]
     },
@@ -8768,7 +9437,7 @@
           "path": "/api/v1/games/{*}/shop/filters",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 65,
+          "line": 67,
           "flow": "shop"
         },
         {
@@ -8776,7 +9445,7 @@
           "path": "/api/v1/games/{*}/shop/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 69,
+          "line": 71,
           "flow": "shop"
         }
       ]
@@ -8803,14 +9472,14 @@
           "path": "/api/v1/games/{*}/shop/{*}/reserve",
           "class": "race-reference",
           "source": "k6/races.js",
-          "line": 130
+          "line": 131
         },
         {
           "method": "POST",
           "path": "/api/v1/games/{*}/shop/{*}/reserve",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 933
+          "line": 982
         }
       ]
     },
@@ -8873,8 +9542,15 @@
           "path": "/api/v1/orders/{*}/shop",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 80,
-          "flow": "supplier_purchase"
+          "line": 86
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/orders/{*}/shop",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 299,
+          "flow": "race_supplier"
         }
       ]
     },
@@ -8943,22 +9619,6 @@
       "classification": "written-reference",
       "runtime": "pending-not-run",
       "evidence": [
-        {
-          "method": "POST",
-          "path": "/api/v1/admin/orders/{id}/shop/{action}",
-          "class": "measured-lifecycle",
-          "flow": "extended_manual_shop",
-          "source": "k6/flows/extended-lifecycle.js",
-          "registry": "config/lifecycle.json",
-          "fixture_pool": "extended_manual_shop",
-          "outcomes": [
-            "customer recipient access",
-            "dedicated administrator claims paid work; owner takeover changes assignee",
-            "current owner recipient access",
-            "hold/resume and proof-backed submit/return/resubmit/approval",
-            "customer sees actual completed delivery"
-          ]
-        },
         {
           "method": "POST",
           "path": "/api/v1/admin/orders/{id}/shop/recipient",
@@ -9047,14 +9707,14 @@
           "path": "/api/v1/admin/news",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 104
+          "line": 118
         },
         {
           "method": "POST",
           "path": "/api/v1/admin/news",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 834
+          "line": 883
         }
       ]
     },
@@ -9170,7 +9830,7 @@
           "path": "/api/v1/admin/news/{*}/publish",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 108
+          "line": 122
         }
       ]
     },
@@ -9316,7 +9976,7 @@
           "path": "/api/v1/games/{*}/news/{*}",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 86,
+          "line": 88,
           "flow": "news"
         }
       ]
@@ -9444,7 +10104,7 @@
           "path": "/api/v1/games/{*}/wanted-accounts",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 78,
+          "line": 80,
           "flow": "accounts"
         }
       ]
@@ -9512,7 +10172,7 @@
           "path": "{*}/api/v1/admin/artwork/{*}/bytes?purpose={*}&focus_x=50&focus_y=50",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 127
+          "line": 145
         }
       ]
     },
@@ -9719,53 +10379,11 @@
       "evidence": [
         {
           "method": "GET",
-          "path": "/api/v1/conversations/{id}/forms/{form}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "memberChatFormRead"
-        },
-        {
-          "method": "GET",
           "path": "/api/v1/conversations/{id}/forms/legacy",
           "class": "functional-get-observation",
           "source": "browser/api-read.spec.mjs",
           "fixture_binding": "config/api-observations.json",
           "operationId": "memberChatFormLegacy"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/conversations/{id}/forms/{form}",
-          "class": "measured-lifecycle",
-          "flow": "extended_chat_forms",
-          "source": "k6/flows/extended-lifecycle.js",
-          "registry": "config/lifecycle.json",
-          "fixture_pool": "extended_chat_forms",
-          "outcomes": [
-            "encrypted synthetic answer absent from ordinary projection",
-            "customer and staff audited protected reveal",
-            "cancellation removes live secret and later reveal conflicts"
-          ]
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/conversations/${fixture.conversation_id}/forms/${fixture.form_id}",
-          "class": "measured-recipe",
-          "flow": "forms",
-          "source": "config/workflows.json",
-          "step": "read",
-          "assertions": 1,
-          "fixture_pool": "chat_forms_open"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/conversations/${fixture.conversation_id}/forms/${fixture.form_id}",
-          "class": "measured-recipe",
-          "flow": "forms",
-          "source": "config/workflows.json",
-          "step": "readback",
-          "assertions": 1,
-          "fixture_pool": "chat_forms_open"
         }
       ]
     },
@@ -9881,33 +10499,11 @@
       "evidence": [
         {
           "method": "GET",
-          "path": "/api/v1/admin/conversations/{id}/forms/{form}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "staffChatFormRead"
-        },
-        {
-          "method": "GET",
           "path": "/api/v1/admin/conversations/{id}/forms/legacy",
           "class": "functional-get-observation",
           "source": "browser/api-read.spec.mjs",
           "fixture_binding": "config/api-observations.json",
           "operationId": "staffChatFormLegacy"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/admin/conversations/{id}/forms/{form}",
-          "class": "measured-lifecycle",
-          "flow": "extended_chat_forms",
-          "source": "k6/flows/extended-lifecycle.js",
-          "registry": "config/lifecycle.json",
-          "fixture_pool": "extended_chat_forms",
-          "outcomes": [
-            "encrypted synthetic answer absent from ordinary projection",
-            "customer and staff audited protected reveal",
-            "cancellation removes live secret and later reveal conflicts"
-          ]
         }
       ]
     },
@@ -9943,33 +10539,11 @@
       "evidence": [
         {
           "method": "GET",
-          "path": "/api/v1/admin/conversations/{id}/forms/{form}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "staffChatFormRead"
-        },
-        {
-          "method": "GET",
           "path": "/api/v1/admin/conversations/{id}/forms/options",
           "class": "functional-get-observation",
           "source": "browser/api-read.spec.mjs",
           "fixture_binding": "config/api-observations.json",
           "operationId": "staffChatFormOptions"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/admin/conversations/{id}/forms/{form}",
-          "class": "measured-lifecycle",
-          "flow": "extended_chat_forms",
-          "source": "k6/flows/extended-lifecycle.js",
-          "registry": "config/lifecycle.json",
-          "fixture_pool": "extended_chat_forms",
-          "outcomes": [
-            "encrypted synthetic answer absent from ordinary projection",
-            "customer and staff audited protected reveal",
-            "cancellation removes live secret and later reveal conflicts"
-          ]
         }
       ]
     },
@@ -9992,7 +10566,7 @@
           "path": "/api/v1/admin/conversations/{*}/forms",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 295
+          "line": 319
         }
       ]
     },
@@ -10063,7 +10637,7 @@
           "path": "/api/v1/admin/shop/suppliers",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         },
         {
@@ -10078,15 +10652,22 @@
           "method": "GET",
           "path": "/api/v1/admin/shop/suppliers",
           "class": "fixture-setup",
-          "source": "seed/fixtures.mjs",
-          "line": 197
+          "source": "seed/fazercards.mjs",
+          "line": 17
         },
         {
           "method": "GET",
           "path": "/api/v1/admin/shop/suppliers",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 262
+          "line": 220
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/suppliers",
+          "class": "fixture-setup",
+          "source": "seed/fixtures.mjs",
+          "line": 285
         }
       ]
     },
@@ -10117,10 +10698,17 @@
         },
         {
           "method": "GET",
+          "path": "/api/v1/admin/shop/suppliers/fazercards-production/library?q={*}",
+          "class": "fixture-setup",
+          "source": "seed/fazercards.mjs",
+          "line": 29
+        },
+        {
+          "method": "GET",
           "path": "/api/v1/admin/shop/suppliers/{*}/library?q={*}",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 211
+          "line": 234
         }
       ]
     },
@@ -10163,10 +10751,17 @@
         },
         {
           "method": "POST",
+          "path": "/api/v1/admin/shop/suppliers/fazercards-production/imports",
+          "class": "fixture-setup",
+          "source": "seed/fazercards.mjs",
+          "line": 21
+        },
+        {
+          "method": "POST",
           "path": "/api/v1/admin/shop/suppliers/{*}/imports",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 203
+          "line": 226
         }
       ]
     },
@@ -10221,7 +10816,7 @@
           "path": "/api/v1/admin/shop/suppliers/{*}/prices",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 219
+          "line": 242
         }
       ]
     },
@@ -10274,8 +10869,15 @@
           "method": "GET",
           "path": "/api/v1/admin/shop/supplier-imports/{*}",
           "class": "fixture-setup",
+          "source": "seed/fazercards.mjs",
+          "line": 25
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/supplier-imports/{*}",
+          "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 207
+          "line": 230
         }
       ]
     },
@@ -10322,8 +10924,8 @@
           "path": "/api/v1/webhooks/suppliers/nexus-sandbox",
           "class": "supporting-protocol",
           "source": "k6/flows/extended.js",
-          "flow": "supplier_retry",
-          "explanation": "Valid, invalid-signature and duplicate hints for the configured isolated Nexus connection only. Covering both adapters requires two separate isolated epochs, each with its own normal configuration and private provider DNS; never real supplier calls."
+          "flow": "supplier_purchase",
+          "explanation": "The isolated production-shaped adapter must return 404 on the unconfigured Nexus Sandbox callback."
         }
       ]
     },
@@ -10348,8 +10950,8 @@
           "path": "/api/v1/webhooks/suppliers/nexus-production",
           "class": "supporting-protocol",
           "source": "k6/flows/extended.js",
-          "flow": "supplier_retry",
-          "explanation": "Valid, invalid-signature and duplicate hints for the configured isolated Nexus connection only. Covering both adapters requires two separate isolated epochs, each with its own normal configuration and private provider DNS; never real supplier calls."
+          "flow": "supplier_purchase",
+          "explanation": "Signed Nexus status hints for a synthetic paid order, using the isolated production-shaped adapter."
         }
       ]
     },
@@ -10374,7 +10976,7 @@
           "path": "/api/v1/admin/shop/supplier-listings",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 232
+          "line": 255
         }
       ]
     },
@@ -10387,10 +10989,17 @@
       "evidence": [
         {
           "method": "POST",
+          "path": "/api/v1/admin/shop/suppliers/fazercards-production/purchasing",
+          "class": "fixture-setup",
+          "source": "seed/fazercards.mjs",
+          "line": 37
+        },
+        {
+          "method": "POST",
           "path": "/api/v1/admin/shop/suppliers/{*}/purchasing",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 265
+          "line": 288
         }
       ]
     },
@@ -10406,8 +11015,7 @@
           "path": "/api/v1/games/{*}/shop/{*}/quote",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 34,
-          "flow": "supplier_purchase"
+          "line": 40
         },
         {
           "method": "POST",
@@ -10421,14 +11029,14 @@
           "path": "/api/v1/games/{*}/shop/{*}/quote",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 738
+          "line": 762
         },
         {
           "method": "POST",
           "path": "/api/v1/games/{*}/shop/{*}/quote",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 802
+          "line": 829
         }
       ]
     },
@@ -10444,8 +11052,7 @@
           "path": "/api/v1/games/{*}/shop/{*}/supplier-reserve",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 42,
-          "flow": "supplier_purchase"
+          "line": 48
         },
         {
           "method": "POST",
@@ -10459,14 +11066,14 @@
           "path": "/api/v1/games/{*}/shop/{*}/supplier-reserve",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 742
+          "line": 766
         },
         {
           "method": "POST",
           "path": "/api/v1/games/{*}/shop/{*}/supplier-reserve",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 803
+          "line": 830
         }
       ]
     },
@@ -10523,14 +11130,6 @@
       "evidence": [
         {
           "method": "GET",
-          "path": "/api/v1/games/{slug}/shop/{id}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "getShopApiV1GamesSlugShopId"
-        },
-        {
-          "method": "GET",
           "path": "/api/v1/games/{slug}/shop/filters",
           "class": "functional-get-observation",
           "source": "browser/api-read.spec.mjs",
@@ -10542,15 +11141,7 @@
           "path": "/api/v1/games/{*}/shop/filters",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 65,
-          "flow": "shop"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/games/{*}/shop/{*}",
-          "class": "measured-http-reference",
-          "source": "k6/flows/journeys.js",
-          "line": 69,
+          "line": 67,
           "flow": "shop"
         }
       ]
@@ -10575,7 +11166,7 @@
           "path": "/api/v1/admin/shop/price-sync",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         }
       ]
@@ -10592,7 +11183,7 @@
           "path": "/api/v1/admin/shop/price-sync",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 269,
+          "line": 304,
           "flow": "price_sync"
         },
         {
@@ -10600,7 +11191,7 @@
           "path": "/api/v1/admin/shop/price-sync",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 883
+          "line": 932
         }
       ]
     },
@@ -10660,7 +11251,7 @@
           "path": "/api/v1/admin/discounts",
           "class": "measured-http-reference",
           "source": "k6/flows/journeys.js",
-          "line": 330,
+          "line": 332,
           "flow": "admin_workspace"
         }
       ]
@@ -10687,7 +11278,7 @@
           "path": "/api/v1/admin/discounts",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 676
+          "line": 700
         }
       ]
     },
@@ -10734,24 +11325,6 @@
           "source": "browser/api-read.spec.mjs",
           "fixture_binding": "config/api-observations.json",
           "operationId": "effectiveDiscount"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/admin/discounts/{id}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "getDiscount"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/admin/discounts/${values.id}",
-          "class": "measured-recipe",
-          "flow": "discount_admin",
-          "source": "config/workflows.json",
-          "step": "readback",
-          "assertions": 1,
-          "fixture_pool": null
         }
       ]
     },
@@ -10769,24 +11342,6 @@
           "source": "browser/api-read.spec.mjs",
           "fixture_binding": "config/api-observations.json",
           "operationId": "discountTargets"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/admin/discounts/{id}",
-          "class": "functional-get-observation",
-          "source": "browser/api-read.spec.mjs",
-          "fixture_binding": "config/api-observations.json",
-          "operationId": "getDiscount"
-        },
-        {
-          "method": "GET",
-          "path": "/api/v1/admin/discounts/${values.id}",
-          "class": "measured-recipe",
-          "flow": "discount_admin",
-          "source": "config/workflows.json",
-          "step": "readback",
-          "assertions": 1,
-          "fixture_pool": null
         }
       ]
     },
@@ -10987,7 +11542,7 @@
           "path": "/api/v1/submissions/{*}/discount",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 670
+          "line": 694
         }
       ]
     },
@@ -11013,7 +11568,7 @@
           "path": "/api/v1/submissions/{*}/discount/preview",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 669
+          "line": 693
         }
       ]
     },
@@ -11109,24 +11664,39 @@
           "path": "/api/v1/admin/orders/{*}/shop/supplier",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 95,
-          "flow": "supplier_retry"
+          "line": 96
         },
         {
           "method": "GET",
           "path": "/api/v1/admin/orders/{*}/shop/supplier",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 122,
-          "flow": "supplier_retry"
+          "line": 166,
+          "flow": "supplier_reconciliation"
         },
         {
           "method": "GET",
           "path": "/api/v1/admin/orders/{*}/shop/supplier",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 159,
-          "flow": "supplier_retry"
+          "line": 193,
+          "flow": "supplier_reconciliation"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/orders/{*}/shop/supplier",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 227,
+          "flow": "race_supplier"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/orders/{*}/shop/supplier",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 261,
+          "flow": "race_supplier"
         },
         {
           "method": "GET",
@@ -11140,38 +11710,14 @@
           "path": "/api/v1/admin/orders/{*}/shop/supplier",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 752
+          "line": 776
         },
         {
           "method": "GET",
           "path": "/api/v1/admin/orders/{*}/shop/supplier",
           "class": "fixture-setup",
           "source": "seed/fixtures.mjs",
-          "line": 816
-        }
-      ]
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/admin/orders/{id}/shop/supplier/retry",
-      "operationId": "retrySupplierOrder",
-      "classification": "written-reference",
-      "runtime": "pending-not-run",
-      "evidence": [
-        {
-          "method": "POST",
-          "path": "/api/v1/admin/orders/{*}/shop/supplier/retry",
-          "class": "measured-http-reference",
-          "source": "k6/flows/extended.js",
-          "line": 114,
-          "flow": "supplier_retry"
-        },
-        {
-          "method": "POST",
-          "path": "/api/v1/admin/orders/{*}/shop/supplier/retry",
-          "class": "race-reference",
-          "source": "k6/races.js",
-          "line": 232
+          "line": 851
         }
       ]
     },
@@ -11187,8 +11733,8 @@
           "path": "/api/v1/admin/orders/{*}/shop/supplier/diagnostics",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 100,
-          "flow": "supplier_retry"
+          "line": 176,
+          "flow": "supplier_reconciliation"
         }
       ]
     },
@@ -11204,8 +11750,360 @@
           "path": "/api/v1/admin/orders/{*}/shop/supplier/check",
           "class": "measured-http-reference",
           "source": "k6/flows/extended.js",
-          "line": 146,
-          "flow": "supplier_retry"
+          "line": 190,
+          "flow": "supplier_reconciliation"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/products/{id}/routing",
+      "operationId": "getPrivateRoutingCatalog",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/products/{id}/routing",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/products/{*}/routing",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 19,
+          "flow": "lifecycle_shop_routing"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/routing",
+      "operationId": "savePrivateRoutingCatalog",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{id}/routing",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/routing",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 65,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/routing",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 76,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/routing",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 78,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/routing",
+          "class": "fixture-setup",
+          "source": "seed/fazercards.mjs",
+          "line": 52
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/products/{id}/routing/source",
+      "operationId": "getPrivateRoutingSource",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/products/{id}/routing/source",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/products/{*}/routing/source?connection={*}&product={*}&offer={*}",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 31,
+          "flow": "lifecycle_shop_routing"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/routing/adopt",
+      "operationId": "adoptPrivateRoutingRequirements",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{id}/routing/adopt",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/routing/adopt",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 79,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/products/{*}/routing/adopt",
+          "class": "fixture-setup",
+          "source": "seed/fazercards.mjs",
+          "line": 82
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/suppliers/fazercards-production",
+      "operationId": "fazerCardsStatusSignal",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/webhooks/suppliers/fazercards-production",
+          "class": "supporting-protocol",
+          "source": "k6/flows/extended.js",
+          "flow": "supplier_reconciliation",
+          "explanation": "A signed FazerCards signal prompts a read of the private provider stub for the existing order."
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/automation",
+      "operationId": "listShopAutomationRules",
+      "classification": "functional-get-observation",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/automation",
+          "class": "functional-get-observation",
+          "source": "browser/api-read.spec.mjs",
+          "fixture_binding": "config/api-observations.json",
+          "operationId": "listShopAutomationRules"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/automation",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/automation",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 113,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/automation",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 153,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/admin/shop/automation",
+          "class": "fixture-setup",
+          "source": "seed/shop-routing.mjs",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/automation/{game}",
+      "operationId": "saveShopAutomationRule",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/automation/{game}",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/automation/{*}",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 126,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/automation/{*}",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 132,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/automation/{*}",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 170,
+          "flow": "lifecycle_shop_routing"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/automation/{game}/run",
+      "operationId": "runShopAutomation",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/automation/{game}/run",
+          "class": "measured-lifecycle",
+          "flow": "lifecycle_shop_routing",
+          "source": "k6/flows/shop-routing.js",
+          "registry": "config/lifecycle.json",
+          "fixture_pool": "lifecycle_shop_routing",
+          "outcomes": [
+            "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+            "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+            "disable the rule and verify a disabled rule cannot be queued"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/automation/{*}/run",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 133,
+          "flow": "lifecycle_shop_routing"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/shop/automation/{*}/run",
+          "class": "measured-http-reference",
+          "source": "k6/flows/shop-routing.js",
+          "line": 181,
+          "flow": "lifecycle_shop_routing"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/supplier/resolve",
+      "operationId": "resolveSupplierOrder",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/orders/{*}/shop/supplier/resolve",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 246
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/orders/{*}/shop/supplier/resolve",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 280,
+          "flow": "race_supplier"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/supplier/recipient",
+      "operationId": "revealSupplierManualRecipient",
+      "classification": "written-reference",
+      "runtime": "pending-not-run",
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/admin/orders/{*}/shop/supplier/recipient",
+          "class": "race-reference",
+          "source": "k6/races.js",
+          "line": 266,
+          "flow": "race_supplier"
         }
       ]
     }
@@ -11226,14 +12124,53 @@
     },
     {
       "portal": "customer",
-      "pattern": "/games/:slug/news/sitemap.xml",
-      "component": "routes/news-sitemap.ts",
+      "pattern": "/sitemap.xml",
+      "component": "routes/sitemap.ts",
       "source": "frontend/app/routes.ts",
       "line": 9,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
-      "coverage": "rendered-navigation-and-exact-alias-response",
+      "coverage": "anonymous-resource-response",
+      "runtime": "pending-not-run",
+      "evidence": "browser/isolated.spec.mjs"
+    },
+    {
+      "portal": "customer",
+      "pattern": "/sitemap-pages.xml",
+      "component": "routes/sitemap-pages.ts",
+      "source": "frontend/app/routes.ts",
+      "line": 10,
+      "kind": "public",
+      "heading": null,
+      "variants": ["canonical"],
+      "coverage": "anonymous-resource-response",
+      "runtime": "pending-not-run",
+      "evidence": "browser/isolated.spec.mjs"
+    },
+    {
+      "portal": "customer",
+      "pattern": "/robots.txt",
+      "component": "routes/robots.ts",
+      "source": "frontend/app/routes.ts",
+      "line": 11,
+      "kind": "public",
+      "heading": null,
+      "variants": ["canonical"],
+      "coverage": "anonymous-resource-response",
+      "runtime": "pending-not-run",
+      "evidence": "browser/isolated.spec.mjs"
+    },
+    {
+      "portal": "customer",
+      "pattern": "/games/:slug/news/sitemap.xml",
+      "component": "routes/news-sitemap.ts",
+      "source": "frontend/app/routes.ts",
+      "line": 12,
+      "kind": "public",
+      "heading": null,
+      "variants": ["canonical"],
+      "coverage": "anonymous-resource-response",
       "runtime": "pending-not-run",
       "evidence": "browser/isolated.spec.mjs"
     },
@@ -11242,7 +12179,7 @@
       "pattern": "/accounts",
       "component": "routes/accounts.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 11,
+      "line": 14,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11255,7 +12192,7 @@
       "pattern": "/accounts/:id",
       "component": "routes/account-product.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 12,
+      "line": 15,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11268,7 +12205,7 @@
       "pattern": "/availability/unsubscribe",
       "component": "routes/availability-unsubscribe.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 13,
+      "line": 16,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11281,7 +12218,7 @@
       "pattern": "/terms",
       "component": "routes/terms.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 14,
+      "line": 17,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11294,7 +12231,7 @@
       "pattern": "/policies/:kind",
       "component": "routes/policy.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 15,
+      "line": 18,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11307,7 +12244,7 @@
       "pattern": "/how-it-works",
       "component": "routes/how-it-works.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 16,
+      "line": 19,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11320,7 +12257,7 @@
       "pattern": "/contact",
       "component": "routes/contact.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 17,
+      "line": 20,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11333,7 +12270,7 @@
       "pattern": "/games",
       "component": "routes/games.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 18,
+      "line": 21,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11346,7 +12283,7 @@
       "pattern": "/games/:slug",
       "component": "routes/game.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 20,
+      "line": 23,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11359,7 +12296,7 @@
       "pattern": "/games/:slug/services/:service",
       "component": "routes/service.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 21,
+      "line": 24,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11372,7 +12309,7 @@
       "pattern": "/games/:slug/packages/:pack",
       "component": "routes/package.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 22,
+      "line": 25,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11385,7 +12322,7 @@
       "pattern": "/games/:slug/reviews",
       "component": "routes/game-reviews.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 23,
+      "line": 26,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11398,7 +12335,7 @@
       "pattern": "/games/:slug/news",
       "component": "routes/game-news.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 24,
+      "line": 27,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11411,7 +12348,7 @@
       "pattern": "/games/:slug/news/:article",
       "component": "routes/game-article.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 25,
+      "line": 28,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11424,7 +12361,7 @@
       "pattern": "/games/:slug/shop",
       "component": "routes/game-shop.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 26,
+      "line": 29,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11437,7 +12374,7 @@
       "pattern": "/games/:slug/shop/:id",
       "component": "routes/game-shop-product.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 27,
+      "line": 30,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11450,7 +12387,7 @@
       "pattern": "/games/:slug/accounts",
       "component": "routes/game-accounts.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 28,
+      "line": 31,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11463,7 +12400,7 @@
       "pattern": "/games/:slug/accounts/:id",
       "component": "routes/game-account.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 29,
+      "line": 32,
       "kind": "public",
       "heading": null,
       "variants": ["canonical"],
@@ -11476,7 +12413,7 @@
       "pattern": "/availability",
       "component": "routes/availability.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 33,
+      "line": 36,
       "kind": "authenticated",
       "heading": "Package alerts",
       "variants": ["canonical"],
@@ -11489,7 +12426,7 @@
       "pattern": "/reviews",
       "component": "routes/reviews.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 34,
+      "line": 37,
       "kind": "authenticated",
       "heading": "Your purchase reviews",
       "variants": ["canonical"],
@@ -11502,7 +12439,7 @@
       "pattern": "/reviews/:id",
       "component": "routes/review.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 35,
+      "line": 38,
       "kind": "authenticated",
       "heading": "Purchase review history",
       "variants": ["canonical"],
@@ -11515,7 +12452,7 @@
       "pattern": "/login",
       "component": "routes/login.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 36,
+      "line": 39,
       "kind": "authenticated",
       "heading": "Sign in",
       "variants": ["canonical"],
@@ -11528,7 +12465,7 @@
       "pattern": "/sell",
       "component": "routes/submissions.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 37,
+      "line": 40,
       "kind": "authenticated",
       "heading": "Your account submissions",
       "variants": ["canonical"],
@@ -11541,7 +12478,7 @@
       "pattern": "/sell/new",
       "component": "routes/submission-new.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 38,
+      "line": 41,
       "kind": "authenticated",
       "heading": "Submit an account",
       "variants": ["canonical"],
@@ -11554,7 +12491,7 @@
       "pattern": "/sell/:id",
       "component": "routes/submission.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 39,
+      "line": 42,
       "kind": "authenticated",
       "heading": "Account submission",
       "variants": ["canonical"],
@@ -11567,7 +12504,7 @@
       "pattern": "/orders",
       "component": "routes/orders.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 40,
+      "line": 43,
       "kind": "authenticated",
       "heading": "My orders",
       "variants": ["canonical"],
@@ -11580,7 +12517,7 @@
       "pattern": "/orders/:id",
       "component": "routes/order.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 41,
+      "line": 44,
       "kind": "authenticated",
       "heading": "Order details",
       "variants": ["canonical"],
@@ -11593,7 +12530,7 @@
       "pattern": "/favorites",
       "component": "routes/favorites.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 42,
+      "line": 45,
       "kind": "authenticated",
       "heading": "Favorites",
       "variants": ["canonical"],
@@ -11606,7 +12543,7 @@
       "pattern": "/support",
       "component": "routes/support.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 43,
+      "line": 46,
       "kind": "authenticated",
       "heading": "Support",
       "variants": ["canonical"],
@@ -11619,7 +12556,7 @@
       "pattern": "/support/:id",
       "component": "routes/conversation.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 44,
+      "line": 47,
       "kind": "authenticated",
       "heading": "Conversation",
       "variants": ["canonical"],
@@ -11632,7 +12569,7 @@
       "pattern": "/notifications",
       "component": "routes/notifications.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 45,
+      "line": 48,
       "kind": "authenticated",
       "heading": "Account activity",
       "variants": ["canonical"],
@@ -11645,7 +12582,7 @@
       "pattern": "/privacy",
       "component": "routes/privacy.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 46,
+      "line": 49,
       "kind": "authenticated",
       "heading": "Your data and privacy",
       "variants": ["canonical"],
@@ -11658,7 +12595,7 @@
       "pattern": "/account",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 47,
+      "line": 50,
       "kind": "authenticated",
       "heading": "Your account",
       "variants": ["canonical"],
@@ -11671,7 +12608,7 @@
       "pattern": "/account/settings",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 48,
+      "line": 51,
       "kind": "authenticated",
       "heading": "Your profile",
       "variants": ["canonical"],
@@ -11684,7 +12621,7 @@
       "pattern": "/account/security",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 49,
+      "line": 52,
       "kind": "authenticated",
       "heading": "Account security",
       "variants": ["canonical"],
@@ -11697,7 +12634,7 @@
       "pattern": "/account/sessions",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 50,
+      "line": 53,
       "kind": "authenticated",
       "heading": "Your sessions",
       "variants": ["canonical"],
@@ -11710,7 +12647,7 @@
       "pattern": "/account/recovery",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 51,
+      "line": 54,
       "kind": "authenticated",
       "heading": "Recovery codes",
       "variants": ["canonical"],
@@ -11723,7 +12660,7 @@
       "pattern": "/account/preferences",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 52,
+      "line": 55,
       "kind": "authenticated",
       "heading": "Your preferences",
       "variants": ["canonical"],
@@ -11736,7 +12673,7 @@
       "pattern": "/booster/login",
       "component": "routes/login.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 55,
+      "line": 58,
       "kind": "authenticated",
       "heading": "Sign in",
       "variants": ["canonical"],
@@ -11749,7 +12686,7 @@
       "pattern": "/booster/account/settings",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 56,
+      "line": 59,
       "kind": "authenticated",
       "heading": "Your profile",
       "variants": ["canonical"],
@@ -11762,7 +12699,7 @@
       "pattern": "/booster/account/security",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 59,
+      "line": 62,
       "kind": "authenticated",
       "heading": "Account security",
       "variants": ["canonical"],
@@ -11775,7 +12712,7 @@
       "pattern": "/booster/account/sessions",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 62,
+      "line": 65,
       "kind": "authenticated",
       "heading": "Your sessions",
       "variants": ["canonical"],
@@ -11788,7 +12725,7 @@
       "pattern": "/booster/account/recovery",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 65,
+      "line": 68,
       "kind": "authenticated",
       "heading": "Recovery codes",
       "variants": ["canonical"],
@@ -11801,7 +12738,7 @@
       "pattern": "/booster/account/preferences",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 68,
+      "line": 71,
       "kind": "authenticated",
       "heading": "Your preferences",
       "variants": ["canonical"],
@@ -11814,7 +12751,7 @@
       "pattern": "/booster/support/:id",
       "component": "routes/conversation-booster.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 71,
+      "line": 74,
       "kind": "authenticated",
       "heading": "Assigned coordination",
       "variants": ["canonical"],
@@ -11827,7 +12764,7 @@
       "pattern": "/booster/calendar",
       "component": "routes/booster-calendar.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 72,
+      "line": 75,
       "kind": "authenticated",
       "heading": "Your staff calendar",
       "variants": ["canonical"],
@@ -11840,7 +12777,7 @@
       "pattern": "/booster/orders",
       "component": "routes/booster-orders.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 73,
+      "line": 76,
       "kind": "authenticated",
       "heading": "Assigned work",
       "variants": ["canonical"],
@@ -11853,7 +12790,7 @@
       "pattern": "/booster/orders/:id",
       "component": "routes/booster-order.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 74,
+      "line": 77,
       "kind": "authenticated",
       "heading": "Assigned order",
       "variants": ["canonical"],
@@ -11866,7 +12803,7 @@
       "pattern": "/booster",
       "component": "routes/booster-home.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 75,
+      "line": 78,
       "kind": "authenticated",
       "heading": "Your work overview",
       "variants": ["canonical"],
@@ -11879,7 +12816,7 @@
       "pattern": "/*",
       "component": "routes/not-found.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 77,
+      "line": 80,
       "kind": "authenticated",
       "heading": null,
       "variants": ["canonical"],

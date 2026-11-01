@@ -4,12 +4,26 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// These GETs depend on exact per-scenario state: a scanned video, short-lived
+// session-bound grant or freshly imported/routed supplier offer. Their k6
+// scenarios verify the bytes, ownership and business outcomes directly.
+export const scenarioReads = new Set([
+  "/api/v1/media/videos/{id}/status",
+  "/api/v1/media/videos/{id}/content",
+  "/api/v1/media/videos/{id}/stream",
+  "/api/v1/admin/media/videos/{id}/status",
+  "/api/v1/admin/media/videos/{id}/content",
+  "/api/v1/videos/{id}",
+  "/api/v1/admin/shop/products/{id}/routing",
+  "/api/v1/admin/shop/products/{id}/routing/source",
+]);
 export async function makeObservations() {
   const spec = JSON.parse(await readFile(resolve(root, "../backend/api/openapi.json"), "utf8"));
   const cases = [];
   for (const [path, methods] of Object.entries(spec.paths)) {
     const operation = methods.get;
     if (!operation) continue;
+    if (scenarioReads.has(path)) continue;
     if (/^\/api\/v1\/auth\/(?!portals\/)/.test(path) || path.endsWith("/google/callback")) continue;
     const item = {
       operationId: operation.operationId,

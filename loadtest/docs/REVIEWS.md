@@ -1,5 +1,14 @@
 # Static review record
 
+## 2 November 2026 refresh
+
+The load-test suite was compared with the API and all three route sources at repository revision `48df6cb`. The API added 31 operations and removed the staff supplier retry call. The new inventory contains 433 operations and 107 route records. The independent contract review verified the 157 route variants and the distinction between ordinary GET observations, binary or signed video responses, routing reads and compatibility exclusions.
+
+- **Senior performance/reliability review, PASS.** Review corrections separated stream latency from SSE and generic API latency, counted only completed successful journeys toward throughput, and made the focused video breakpoint abort on stream errors. The reviewer examined fixture budgets, bounded video transfer, worker completion, profile recovery and stage reporting across the integrated suite.
+- **Senior backend/security review, PASS.** Review corrections bound each simulated provider to its private control identity and addresses, retained normal MFA for staff order resolution and verified that the simulator counts creation attempts per paid obligation. The reviewer checked private media ticket handling, cookie isolation, signature/replay assertions, production target denial, staff publication controls and result redaction.
+
+Syntax, types, formatting, contract inventories and offline workload planning are the evidence for this update. Runtime and capacity qualification are pending deployment to the future isolated environment.
+
 Date: 26 October 2026. Scope: loadtest source preparation only. No load,
 application, browser, provider, setup or teardown execution was authorized or
 performed. No production change or deployment qualification is claimed.

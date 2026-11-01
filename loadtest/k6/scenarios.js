@@ -46,13 +46,16 @@ export function thresholds() {
     ["lt_checkout_ready_ms", "checkout", ["checkout", "payment", "payment_signals", "worker", "finance"]],
     ["lt_paid_visible_ms", "payment", ["payment"]],
     ["lt_scan_ready_ms", "media", ["media"]],
-    ["lt_supplier_delivered_ms", "supplier", ["supplier_purchase"]],
+    ["lt_supplier_delivered_ms", "supplier", ["supplier_purchase", "fazercards_purchase"]],
     ["lt_email_code_ms", "signin", ["signin"]],
   ];
   for (const [metric, key, flows] of deadlines)
     if (flows.some((flow) => selected.has(flow))) limits[metric] = [`max<${SLO.end_to_end_ms[key]}`];
-  if (CFG.profile === "breakpoint")
-    limits["http_req_failed{kind:api}"] = [{ threshold: "rate<0.20", abortOnFail: true, delayAbortEval: "30s" }];
+  if (CFG.profile === "breakpoint") {
+    const abortOnErrors = { threshold: "rate<0.20", abortOnFail: true, delayAbortEval: "30s" };
+    limits["http_req_failed{kind:api}"] = [abortOnErrors];
+    if (selected.has("video_playback")) limits["http_req_failed{flow:video_playback,kind:stream}"] = [abortOnErrors];
+  }
   return limits;
 }
 export function scenarios() {

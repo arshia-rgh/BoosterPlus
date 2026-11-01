@@ -90,7 +90,7 @@ export default function () {
     throw new Error("Supplemental invariant failed; inspect metrics");
   } finally {
     flowFailures.add(failed, tags);
-    flowIterations.add(1, tags);
+    if (!failed) flowIterations.add(1, tags);
   }
 }
 export function handleSummary(data) {

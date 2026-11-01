@@ -2,6 +2,9 @@ import { assert, pinnedRequest, privateJSON, validateConfig, productionHost, wit
 import { Portal, settings } from "../seed/client.mjs";
 
 const identityClients = new WeakMap();
+const videoID = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
+const publicVideoPath = new RegExp("^/api/v1/videos/" + videoID + "$");
+const videoStreamPath = new RegExp("^/api/v1/media/videos/" + videoID + "/stream$");
 
 export async function configuration() {
   assert(process.env.LT_CONFIG_FILE, "Use the guarded launcher");
@@ -14,9 +17,11 @@ export async function configuration() {
       config.run_id === process.env.LT_RUN_ID,
     "Guarded launcher proof missing",
   );
-  for (const value of Object.values(config.origins)) {
+  const origins = Object.values(config.origins);
+  if (config.mode === "isolated") origins.push(config.media_origin);
+  for (const value of origins) {
     const host = new URL(value).hostname;
-    assert(config.pins[host], "Portal pin missing");
+    assert(config.pins[host], "Browser destination pin missing");
     if (productionHost(host))
       assert(
         config.mode === "smoke-readonly" &&
@@ -177,15 +182,36 @@ export async function isolatedContext(browserType, config, identity) {
   await context.route("**/*", async (route) => {
     const request = route.request(),
       url = new URL(request.url());
+    const media = config.media_origin === url.origin;
     if (
       ++traffic.requests > 1200 ||
-      !origins.has(url.origin) ||
+      (!media && !origins.has(url.origin)) ||
       !["http:", "https:"].includes(url.protocol) ||
       url.username ||
       url.password
     ) {
       traffic.refusedDestinations++;
       return route.abort("blockedbyclient");
+    }
+    if (media) {
+      const headers = await request.allHeaders();
+      const publicVideo = publicVideoPath.test(url.pathname) && !url.search;
+      const stream =
+        videoStreamPath.test(url.pathname) &&
+        url.searchParams.size === 4 &&
+        ["expires", "signature", "disposition", "sid"].every((key) => url.searchParams.get(key)) &&
+        url.searchParams.get("disposition") === "inline";
+      if (
+        !["GET", "HEAD"].includes(request.method()) ||
+        !(publicVideo || stream) ||
+        ["authorization", "proxy-authorization", "cookie", "x-csrf-token", "x-playora-portal"].some(
+          (key) => key in headers,
+        )
+      ) {
+        traffic.refusedDestinations++;
+        return route.abort("blockedbyclient");
+      }
+      return route.continue();
     }
     if (["GET", "HEAD"].includes(request.method())) return route.continue();
     if (permittedReadMarker(request, config, identity, await request.allHeaders())) {

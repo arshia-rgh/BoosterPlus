@@ -313,7 +313,7 @@ export function batchSession() {
 
 // Normal re-login for idle/absolute session expiry; no protected request is
 // retried. First factor + staff MFA finish before the journey starts.
-function relogin() {
+export function relogin() {
   assertIsolated("Synthetic session renewal");
   if (!current?.google_linked) throw new Error("Expired identity lacks isolated Google binding");
   const state = stateFor(current),

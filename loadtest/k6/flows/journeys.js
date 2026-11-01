@@ -1,12 +1,14 @@
 import {
   supplierPurchase,
-  supplierRetry,
+  fazerPurchase,
+  supplierReconciliation,
   paymentSignals,
   reconcilePayment,
   prepareCheckout,
   finance,
   readiness,
 } from "./extended.js";
+import { publicVideoPlayback } from "./video.js";
 import { sleep } from "k6";
 import { CFG } from "../lib/config.js";
 import { api, page, assetsFrom, resetAssetCache } from "../lib/http.js";
@@ -345,6 +347,7 @@ export function boosterWorkspace() {
 }
 export const journeys = {
   public: publicBrowse,
+  video_playback: publicVideoPlayback,
   game: gameBrowse,
   shop: shopBrowse,
   accounts: accountBrowse,
@@ -364,7 +367,8 @@ export const journeys = {
 };
 Object.assign(journeys, {
   supplier_purchase: supplierPurchase,
-  supplier_retry: supplierRetry,
+  fazercards_purchase: fazerPurchase,
+  supplier_reconciliation: supplierReconciliation,
   payment_signals: paymentSignals,
   worker: () => reconcilePayment(),
   finance,

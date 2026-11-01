@@ -85,7 +85,16 @@ try {
   fail("LT_PINNED_HOSTS is not valid JSON");
 }
 if (mode === "isolated") {
-  for (const host of Object.values(portalHosts)) {
+  const media = parseOrigin(CFG.mediaOrigin);
+  const mediaHost = normaliseHost(media.host);
+  if (
+    media.scheme !== "https" ||
+    !isIsolatedHost(mediaHost, isolatedHosts) ||
+    isProductionHost(mediaHost, extraDenyHosts) ||
+    Object.values(portalHosts).includes(mediaHost)
+  )
+    fail("Media must have its own private HTTPS host");
+  for (const host of [...Object.values(portalHosts), mediaHost]) {
     if (typeof pinned[host] !== "string") fail(`no pinned address for ${host}; bin/lt must resolve and pin it`);
   }
 }

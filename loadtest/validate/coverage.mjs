@@ -28,9 +28,7 @@ function pathMatches(candidate, endpoint) {
   if (!value.startsWith("/")) return false;
   const a = value.split("/"),
     b = endpoint.split("/");
-  return (
-    a.length === b.length && a.every((item, i) => item === b[i] || /^\{[^}]*\}$/.test(item) || /^\{[^}]+\}$/.test(b[i]))
-  );
+  return a.length === b.length && a.every((item, i) => item === b[i] || /^\{[^}]+\}$/.test(b[i]));
 }
 function ownMethod(options) {
   if (!options || !ts.isObjectLiteralExpression(options)) return ["GET"];
@@ -96,15 +94,30 @@ export async function makeCoverage() {
     explanation:
       "The returned callback is exact-prefix validated and visited as part of the real isolated OIDC protocol, not as a bare endpoint probe.",
   });
-  for (const connection of ["nexus-sandbox", "nexus-production"])
+  for (const [connection, flow, explanation] of [
+    [
+      "nexus-production",
+      "supplier_purchase",
+      "Signed Nexus status hints for a synthetic paid order, using the isolated production-shaped adapter.",
+    ],
+    [
+      "nexus-sandbox",
+      "supplier_purchase",
+      "The isolated production-shaped adapter must return 404 on the unconfigured Nexus Sandbox callback.",
+    ],
+    [
+      "fazercards-production",
+      "supplier_reconciliation",
+      "A signed FazerCards signal prompts a read of the private provider stub for the existing order.",
+    ],
+  ])
     references.push({
       method: "POST",
       path: `/api/v1/webhooks/suppliers/${connection}`,
       class: "supporting-protocol",
       source: "k6/flows/extended.js",
-      flow: "supplier_retry",
-      explanation:
-        "Valid, invalid-signature and duplicate hints for the configured isolated Nexus connection only. Covering both adapters requires two separate isolated epochs, each with its own normal configuration and private provider DNS; never real supplier calls.",
+      flow,
+      explanation,
     });
   for (const [flow, recipe] of Object.entries(workflow))
     for (const step of recipe.steps)
@@ -177,7 +190,7 @@ export async function makeCoverage() {
         if (
           ts.isIdentifier(node.expression) &&
           ["request", "get", "poll"].includes(called) &&
-          name.startsWith("k6/flows/")
+          (name.startsWith("k6/flows/") || name === "k6/races.js")
         ) {
           if (called === "request") {
             method = values(args[1]);
@@ -247,7 +260,7 @@ export async function makeCoverage() {
     };
   });
   const publicPaths =
-    /^\/(?:$|games(?:\/|$)|accounts(?:\/|$)|terms$|policies\/|how-it-works$|contact$|availability\/unsubscribe$)/;
+    /^\/(?:$|games(?:\/|$)|accounts(?:\/|$)|terms$|policies\/|how-it-works$|contact$|availability\/unsubscribe$|sitemap(?:-pages)?\.xml$|robots\.txt$)/;
   const routes = [];
   for (const row of inventory.routes) {
     const filename =
@@ -277,7 +290,10 @@ export async function makeCoverage() {
       kind: row.portal === "customer" && publicPaths.test(row.pattern) ? "public" : "authenticated",
       heading,
       variants: row.pattern.includes("?") ? ["canonical", "alias"] : ["canonical"],
-      coverage: "rendered-navigation-and-exact-alias-response",
+      coverage:
+        row.portal === "customer" && /(?:sitemap(?:-pages)?\.xml|robots\.txt)$/.test(row.pattern)
+          ? "anonymous-resource-response"
+          : "rendered-navigation-and-exact-alias-response",
       runtime: "pending-not-run",
       evidence: "browser/isolated.spec.mjs",
     });

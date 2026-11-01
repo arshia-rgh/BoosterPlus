@@ -8,6 +8,8 @@ export const PROVIDER_HOSTS = [
   "nowpayments.io",
   "*.nowpayments.io",
   "*.amadeustech.dev",
+  "fzr.cards",
+  "*.fzr.cards",
   "accounts.google.com",
   "*.googleapis.com",
   "*.gamecore.dev",

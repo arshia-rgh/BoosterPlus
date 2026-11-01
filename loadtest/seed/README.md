@@ -23,7 +23,7 @@ run; it cannot be reported as passing coverage.
    live credentials. Configure production-shaped HTTPS and secure cookies,
    `TERMS_VERSION=loadtest-bootstrap-v1`, distinct private cryptographic keys,
    private CA trust, Mailpit STARTTLS and fixed provider DNS aliases. Disable all
-   internet egress at the network boundary. Runtime invoice and Nexus purchase
+   internet egress at the network boundary. Runtime invoice and Nexus/FazerCards top-up purchase
    flags are enabled only inside this isolated namespace with synthetic keys.
 2. Initialize a new canonical absolute private directory (without symlink ancestors) with
    `node seed/lifecycle.mjs init /srv/playora-loadtest/private/data`. Its
@@ -35,7 +35,7 @@ run; it cannot be reported as passing coverage.
    application rate limits. Large fixture sets require correspondingly many
    source addresses and preparation time. A 429 stops the preparation; it is not
    hidden with automatic retries. Size and prepare data before the measured run.
-4. Start the three isolated protocol fixtures following `../stubs/README.md`.
+4. Start the four isolated protocol fixtures following `../stubs/README.md`.
    Configure the guarded launcher with the exact CA fingerprint, permitted
    private CIDRs, portal origins, control origins and network evidence. Supply
    `LT_STUB_CONTROL_TOKEN` privately. No secrets belong in Git or a result report.
@@ -66,7 +66,7 @@ run; it cannot be reported as passing coverage.
 
 The guarded process supplies `LT_CONFIG_FILE`, `LT_PREFLIGHT`, `LT_RUN_ID`,
 `LT_ENV_MARKER`, `LT_PINNED_HOSTS`, `LT_CA_FILE`, `LT_CA_SHA256`, the three
-`LT_ORIGIN_*` values, the Mailpit and three stub control origins,
+`LT_ORIGIN_*` values, the isolated media origin, Mailpit and four stub control origins,
 `LT_DATA_DIR`, `LT_STATE_FILE`, and `LT_CATALOG_FILE`. The client validates
 the marker, private CA, permitted CIDRs, network evidence and private stub
 proofs before using these values. Do not manufacture those launcher values to

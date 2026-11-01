@@ -2602,6 +2602,19 @@
       "response_schema": {
         "$ref": "#/components/schemas/SupplierStaffPurchase"
       }
+    },
+    {
+      "operationId": "listShopAutomationRules",
+      "method": "GET",
+      "path": "/api/v1/admin/shop/automation",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/ShopAutomationRules"
+      }
     }
   ],
   "schemas": {
@@ -4604,7 +4617,7 @@
         },
         "kind": {
           "type": "string",
-          "enum": ["custom", "package", "account"]
+          "enum": ["custom", "package", "account", "shop"]
         },
         "state": {
           "type": "string",
@@ -4691,8 +4704,16 @@
             },
             "delivery_state": {
               "type": "string"
+            },
+            "supplier_delivery": {
+              "type": "boolean"
             }
           }
+        },
+        "shop_resolution": {
+          "type": "string",
+          "enum": ["processing", "completed", "failed"],
+          "description": "Explicit staff shop delivery resolution. Supplier failures alone never set this field; financial order state remains independent."
         }
       }
     },
@@ -5637,6 +5658,156 @@
         "code": {
           "type": "string",
           "enum": ["media_invalid", "media_conflict"]
+        }
+      }
+    },
+    "VideoIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_key", "purpose", "size", "content_type", "chunks"],
+      "properties": {
+        "request_key": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "purpose": {
+          "type": "string",
+          "enum": ["seller", "listing", "news"],
+          "description": "seller (customer portal, requires submission_id) or listing/news (admin portal)."
+        },
+        "submission_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Owned submission in draft or needs_information; seller purpose only."
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 268435456
+        },
+        "content_type": {
+          "type": "string",
+          "enum": ["video/mp4", "video/quicktime"],
+          "description": "Informational; the server derives the container."
+        },
+        "chunks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "description": "Lowercase SHA-256 of each 4 MiB chunk in order; length is ceil(size / 4 MiB).",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "MediaVideo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "purpose",
+        "state",
+        "progress",
+        "reject_code",
+        "size",
+        "content_type",
+        "container",
+        "duration_ms",
+        "width",
+        "height",
+        "video_codec",
+        "expires_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "purpose": {
+          "type": "string",
+          "enum": ["seller", "listing", "news"]
+        },
+        "state": {
+          "type": "string",
+          "enum": ["pending", "processing", "ready", "rejected", "scan_failed"]
+        },
+        "progress": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Unreceived chunk indexes; present only while pending (omitted when none are missing)."
+        },
+        "reject_code": {
+          "type": "string",
+          "enum": ["", "format", "tracks", "encrypted", "duration", "integrity", "rejected", "expired"]
+        },
+        "size": {
+          "type": "integer"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "container": {
+          "type": "string",
+          "enum": ["", "mp4", "mov"]
+        },
+        "duration_ms": {
+          "type": "integer",
+          "description": "0 when not determinable."
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "video_codec": {
+          "type": "string",
+          "description": "avc1/avc3 play everywhere; hvc1/hev1/av01/vp09 may not."
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "MediaVideoGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Same-origin private URL; expires after 15 minutes, bound to the active session and disposition. Request a new grant and resume at the current time when it expires."
+        },
+        "stream": {
+          "type": "string",
+          "description": "Customer grants only: the cookieless /stream form for the separate media host (MEDIA211)."
+        }
+      }
+    },
+    "MediaVideoProblem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["media_invalid", "media_conflict", "media_limited", "media_capacity", "media_busy"]
+        },
+        "reject_code": {
+          "type": "string",
+          "enum": ["format"],
+          "description": "Present when the first chunk is not a supported MP4/MOV."
         }
       }
     },
@@ -6624,9 +6795,85 @@
         },
         "conversation_id": {
           "type": "string"
+        },
+        "media": {
+          "type": "array",
+          "description": "Bound seller media. Sellers receive current slot files; administrators receive every bound file, including superseded ones, and none while the submission is a draft.",
+          "items": {
+            "$ref": "#/components/schemas/SubmissionMediaFile"
+          }
         }
       },
-      "required": ["submission", "offer", "answers", "ownership_notes", "ownership_declared", "note", "conversation_id"]
+      "required": [
+        "submission",
+        "offer",
+        "answers",
+        "ownership_notes",
+        "ownership_declared",
+        "note",
+        "conversation_id",
+        "media"
+      ]
+    },
+    "SubmissionMediaInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "type": "string",
+          "enum": ["profile", "seasons", "other", "video"]
+        },
+        "media_id": {
+          "type": "string",
+          "description": "Canonical lowercase UUID of a ready upload, or an empty string to clear the slot."
+        }
+      },
+      "required": ["slot", "media_id"]
+    },
+    "SubmissionMediaFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "type": "string",
+          "enum": ["profile", "seasons", "other", "video"]
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "id": {
+          "type": "string"
+        },
+        "current": {
+          "type": "boolean",
+          "description": "False for a superseded file retained as review evidence (administrators only)."
+        },
+        "state": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "bound_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "description": "Videos only; omitted when unknown."
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        }
+      },
+      "required": ["slot", "kind", "id", "current", "state", "size", "content_type", "bound_at"]
     },
     "SubmissionListing": {
       "type": "object",
@@ -8873,6 +9120,22 @@
         },
         "skin_collection": {
           "$ref": "#/components/schemas/AccountSkinCollection"
+        },
+        "thumbnail_id": {
+          "type": "string",
+          "description": "Staff-built listing media: ready account artwork shown on cards. Required when pictures or a video are set; mutually exclusive with media_ids/cover_media_id. Blank in public projections."
+        },
+        "picture_ids": {
+          "type": "array",
+          "maxItems": 4,
+          "description": "Up to four ready account artwork pictures in display order, distinct from each other and the thumbnail. Omitted in public projections.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "video_id": {
+          "type": "string",
+          "description": "A listing-purpose staff video; it must be ready to publish. Blank in public projections, which expose the video object instead."
         }
       },
       "required": [
@@ -8926,9 +9189,37 @@
         },
         "price_breakdown": {
           "$ref": "#/components/schemas/AccountPriceBreakdown"
+        },
+        "thumbnail": {
+          "type": "boolean",
+          "description": "True when images[0] is the card-only thumbnail of staff-built media and the remaining images are the pictures (release slots thumbnail 0, pictures 1..4)."
+        },
+        "video": {
+          "$ref": "#/components/schemas/PublicVideo"
         }
       },
       "required": ["id", "release_id", "game", "slug", "state", "product", "images"]
+    },
+    "PublicVideo": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A published staff video served with Range support. Lists carry the URL with zero metadata; the listing detail adds duration and dimensions (0 = unknown).",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^/api/v1/videos/[a-f0-9-]{36}$"
+        },
+        "duration_ms": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        }
+      },
+      "required": ["url", "duration_ms", "width", "height"]
     },
     "AccountListings": {
       "type": "object",
@@ -8993,6 +9284,9 @@
           "items": {
             "type": "string"
           }
+        },
+        "video": {
+          "$ref": "#/components/schemas/ListingVideoSummary"
         }
       },
       "required": [
@@ -9008,6 +9302,37 @@
         "origin",
         "ownership"
       ]
+    },
+    "ListingVideoSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Processing state of the draft's listing video, returned by single-listing reads and changes. state is missing when the referenced video no longer exists.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": ["pending", "queued", "ready", "rejected", "deleted", "missing"]
+        },
+        "duration_ms": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "video_codec": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "description": "Stored bytes. With duration_ms it gives the whole-file average staff editors warn about (MEDIA211, warnings only)."
+        }
+      },
+      "required": ["id", "state", "duration_ms", "width", "height", "video_codec", "size"]
     },
     "AccountInventory": {
       "type": "object",
@@ -10004,6 +10329,11 @@
         "show_quantity": {
           "type": "boolean"
         },
+        "count_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
         "product_id": {
           "type": "string",
           "maxLength": 36
@@ -10141,6 +10471,10 @@
               "minimum": 0,
               "maximum": 1000000000
             },
+            "remaining_basis": {
+              "type": "string",
+              "enum": ["limit", "inventory"]
+            },
             "indicative": {
               "type": "boolean",
               "const": true
@@ -10259,6 +10593,10 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 1000000000
+            },
+            "remaining_basis": {
+              "type": "string",
+              "enum": ["limit", "inventory"]
             },
             "indicative": {
               "type": "boolean",
@@ -11252,6 +11590,15 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "notices": {
+          "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
         "id": {
           "type": "string",
           "maxLength": 36,
@@ -11591,6 +11938,15 @@
     "ShopPublicProduct": {
       "type": "object",
       "properties": {
+        "notices": {
+          "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
         "id": {
           "type": "string",
           "maxLength": 36
@@ -11896,7 +12252,8 @@
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["paragraph", "heading", "quote", "code", "link", "image", "list", "table", "gallery"]
+          "enum": ["paragraph", "heading", "quote", "code", "link", "image", "list", "table", "gallery", "video"],
+          "description": "A video block has url /api/v1/videos/{id} (a ready news-purpose staff video to publish), alt as the required 1-300 character description, source as the required attribution/rights and text as an optional caption of up to 1,000 characters. At most four video blocks per article."
         },
         "text": {
           "type": "string",
@@ -13529,12 +13886,13 @@
         "markup_bps",
         "current_import",
         "active_import",
-        "purchases_enabled"
+        "purchases_enabled",
+        "purchase_allowed"
       ],
       "properties": {
         "id": {
           "type": "string",
-          "enum": ["nexus-sandbox", "nexus-production", "vendoria-test", "vendoria-production"]
+          "enum": ["nexus-sandbox", "nexus-production", "vendoria-test", "vendoria-production", "fazercards-production"]
         },
         "testing": {
           "type": "boolean"
@@ -13557,6 +13915,9 @@
           "maxLength": 36
         },
         "purchases_enabled": {
+          "type": "boolean"
+        },
+        "purchase_allowed": {
           "type": "boolean"
         }
       }
@@ -13901,6 +14262,15 @@
         "checked_at"
       ],
       "properties": {
+        "notices": {
+          "description": "Current customer-safe restrictions for this exact product; not part of immutable order or release history.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
         "release_status": {
           "type": "string",
           "enum": ["unknown"],
@@ -14346,6 +14716,10 @@
         },
         "failure_message": {
           "type": "string"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": ["", "processing", "completed", "failed"]
         }
       },
       "required": ["state", "requested", "delivered", "needs_review", "codes_available", "testing"],
@@ -16082,11 +16456,8 @@
         "connection": {
           "type": "string"
         },
-        "can_retry": {
-          "type": "boolean"
-        },
-        "retry_blocked": {
-          "type": "string"
+        "attention": {
+          "$ref": "#/components/schemas/SupplierAttentionView"
         },
         "disposition": {
           "type": "string"
@@ -16106,35 +16477,26 @@
         },
         "next_before": {
           "type": "integer"
+        },
+        "procurement": {
+          "$ref": "#/components/schemas/SupplierProcurementView"
+        },
+        "resolution": {
+          "$ref": "#/components/schemas/SupplierResolutionView"
         }
       },
       "required": [
         "version",
         "state",
         "connection",
-        "can_retry",
-        "retry_blocked",
+        "attention",
         "disposition",
         "error_code",
         "issue",
         "attempts",
-        "next_before"
+        "next_before",
+        "resolution"
       ]
-    },
-    "SupplierRetryInput": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "version": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "request_id": {
-          "type": "string",
-          "format": "uuid"
-        }
-      },
-      "required": ["version", "request_id"]
     },
     "SupplierDiagnosticInput": {
       "type": "object",
@@ -16246,6 +16608,968 @@
         "last_action",
         "last_action_at"
       ]
+    },
+    "RoutingPrivateField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "secret": {
+          "type": "boolean"
+        },
+        "transient": {
+          "type": "boolean"
+        },
+        "min": {
+          "type": ["string", "null"],
+          "maxLength": 64
+        },
+        "max": {
+          "type": ["string", "null"],
+          "maxLength": 64
+        },
+        "step": {
+          "type": ["string", "null"],
+          "maxLength": 64
+        },
+        "options": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": ["id", "label"],
+            "additionalProperties": false
+          },
+          "maxItems": 2000
+        },
+        "pattern": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": ["id", "label", "kind", "required", "secret", "transient"],
+      "additionalProperties": false
+    },
+    "RoutingIdentity": {
+      "type": "object",
+      "properties": {
+        "game_id": {
+          "type": "string",
+          "maxLength": 36
+        },
+        "edition": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "benefit": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "units": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "delivery": {
+          "type": "string",
+          "enum": ["id", "code", "account"]
+        },
+        "conditions": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "maxItems": 32
+        }
+      },
+      "required": ["game_id", "edition", "benefit", "units", "region", "delivery", "conditions"],
+      "additionalProperties": false
+    },
+    "RoutingInputMapping": {
+      "type": "object",
+      "properties": {
+        "field_id": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "provider_field_id": {
+          "type": "string",
+          "maxLength": 240
+        }
+      },
+      "required": ["field_id", "provider_field_id"],
+      "additionalProperties": false
+    },
+    "RoutingSourceReference": {
+      "type": "object",
+      "properties": {
+        "connection": {
+          "type": "string",
+          "enum": ["nexus-production", "nexus-sandbox", "fazercards-production"]
+        },
+        "connection_version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "import_id": {
+          "type": "string",
+          "maxLength": 36
+        },
+        "product_id": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "offer_id": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "link_id": {
+          "type": "string",
+          "maxLength": 36
+        },
+        "link_version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "preference": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "reviewed_fields": {
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/components/schemas/RoutingPrivateField"
+          },
+          "maxItems": 64
+        },
+        "inputs": {
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/components/schemas/RoutingInputMapping"
+          },
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "connection",
+        "connection_version",
+        "import_id",
+        "product_id",
+        "offer_id",
+        "link_id",
+        "link_version",
+        "preference",
+        "reviewed_fields",
+        "inputs"
+      ],
+      "additionalProperties": false
+    },
+    "RoutingPrivateOffer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "cost": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "suggested_delivery": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "fields": {
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/components/schemas/RoutingPrivateField"
+          },
+          "maxItems": 64
+        },
+        "quantity": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "min": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "max": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "step": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "required": ["kind", "min", "max", "step"],
+          "additionalProperties": false
+        },
+        "instruction": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "code_request": {
+          "type": "boolean"
+        },
+        "google_prompt": {
+          "type": "boolean"
+        },
+        "game_exit": {
+          "type": "boolean"
+        },
+        "review_issues": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "cost",
+        "available",
+        "suggested_delivery",
+        "fields",
+        "quantity",
+        "instruction",
+        "code_request",
+        "google_prompt",
+        "game_exit",
+        "review_issues"
+      ],
+      "additionalProperties": false
+    },
+    "RoutingSourceView": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "$ref": "#/components/schemas/RoutingSourceReference"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "game": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 32000
+        },
+        "region": {
+          "type": "object",
+          "properties": {
+            "global": {
+              "type": "boolean"
+            },
+            "regions": {
+              "type": ["array", "null"],
+              "items": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "maxItems": 1000
+            },
+            "countries": {
+              "type": ["array", "null"],
+              "items": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "maxItems": 1000
+            },
+            "excluded_countries": {
+              "type": ["array", "null"],
+              "items": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "maxItems": 1000
+            },
+            "policy_kind": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "policy_countries": {
+              "type": ["array", "null"],
+              "items": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "maxItems": 1000
+            }
+          },
+          "required": ["global", "regions", "countries", "excluded_countries", "policy_kind", "policy_countries"],
+          "additionalProperties": false
+        },
+        "offer": {
+          "$ref": "#/components/schemas/RoutingPrivateOffer"
+        },
+        "issues": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "maxItems": 400
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "blocked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reference",
+        "name",
+        "game",
+        "platform",
+        "description",
+        "region",
+        "offer",
+        "issues",
+        "changed",
+        "blocked"
+      ],
+      "additionalProperties": false
+    },
+    "RoutingPricing": {
+      "type": "object",
+      "properties": {
+        "markup_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "override_minor": {
+          "type": "string",
+          "maxLength": 12
+        }
+      },
+      "required": ["markup_bps", "override_minor"],
+      "additionalProperties": false
+    },
+    "RoutingCatalogView": {
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "maxLength": 36
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "game_id": {
+          "type": "string",
+          "maxLength": 36
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["manual", "legacy", "shared"]
+        },
+        "saved": {
+          "type": "boolean"
+        },
+        "identity": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/RoutingIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fields": {
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/components/schemas/RoutingPrivateField"
+          },
+          "maxItems": 64
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RoutingSourceView"
+          },
+          "maxItems": 16
+        },
+        "pricing": {
+          "$ref": "#/components/schemas/RoutingPricing"
+        },
+        "catalog_quantity": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "catalog_amount_minor": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "catalog_highest_cost": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "issues": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "product_id",
+        "version",
+        "game_id",
+        "title",
+        "mode",
+        "saved",
+        "identity",
+        "fields",
+        "sources",
+        "pricing",
+        "catalog_quantity",
+        "catalog_amount_minor",
+        "catalog_highest_cost",
+        "issues"
+      ],
+      "additionalProperties": false
+    },
+    "RoutingDraftInput": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "identity": {
+          "$ref": "#/components/schemas/RoutingIdentity"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RoutingPrivateField"
+          },
+          "maxItems": 64
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RoutingSourceReference"
+          },
+          "maxItems": 16
+        },
+        "pricing": {
+          "$ref": "#/components/schemas/RoutingPricing"
+        }
+      },
+      "required": ["version", "identity", "fields", "sources"],
+      "additionalProperties": false
+    },
+    "RoutingAdoption": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "binding_id": {
+          "type": "string",
+          "maxLength": 36
+        }
+      },
+      "required": ["version", "binding_id"],
+      "additionalProperties": false
+    },
+    "SupplierProcurementView": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "type": "string"
+        },
+        "offer_id": {
+          "type": "string"
+        },
+        "selected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ceiling_usd": {
+          "type": "string"
+        },
+        "actual_usd": {
+          "type": "string"
+        },
+        "variance_usd": {
+          "type": "string"
+        }
+      },
+      "required": ["stage"]
+    },
+    "ShopAutomationTemplates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "diamonds": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "weekly_pass": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "twilight_pass": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": []
+    },
+    "ShopAutomationTemplateTitles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "diamonds": {
+          "type": "string"
+        },
+        "weekly_pass": {
+          "type": "string"
+        },
+        "twilight_pass": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": []
+    },
+    "ShopAutomationRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "game_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "game": {
+          "type": "string"
+        },
+        "supported": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "markup_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "templates": {
+          "$ref": "#/components/schemas/ShopAutomationTemplates"
+        },
+        "template_titles": {
+          "$ref": "#/components/schemas/ShopAutomationTemplateTitles"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_run_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "published": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "updated": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "exceptions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "nexus_updated": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": ["published", "updated", "exceptions"]
+        },
+        "issue": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "game_id",
+        "game",
+        "supported",
+        "version",
+        "enabled",
+        "markup_bps",
+        "templates",
+        "template_titles",
+        "updated_at",
+        "issue"
+      ]
+    },
+    "ShopAutomationRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rules": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/components/schemas/ShopAutomationRule"
+          }
+        }
+      },
+      "required": ["rules"]
+    },
+    "ShopAutomationRuleInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "markup_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "templates": {
+          "$ref": "#/components/schemas/ShopAutomationTemplates"
+        }
+      },
+      "required": ["version", "enabled", "markup_bps", "templates"]
+    },
+    "ShopAutomationRunInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["version"]
+    },
+    "ShopAutomationQueued": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "queued": {
+          "type": "boolean",
+          "enum": [true]
+        }
+      },
+      "required": ["queued"]
+    },
+    "SupplierAttentionView": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Staff-only needs-attention summary. Each obligation sends at most one supplier order-creation request; there is no purchase retry.",
+      "properties": {
+        "needed": {
+          "type": "boolean"
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "awaiting_payment",
+            "selecting",
+            "submitting",
+            "in_progress",
+            "delivered",
+            "resolved",
+            "supplier_rejected",
+            "insufficient_balance",
+            "supplier_failed",
+            "outcome_uncertain",
+            "partial_delivery",
+            "delivery_evidence_review",
+            "evidence_conflict",
+            "after_staff_resolution",
+            "price_review",
+            "supplier_cost_review",
+            "product_review",
+            "eligibility_review",
+            "no_eligible_source",
+            "payment_or_case_review",
+            "not_submitted",
+            "internal_error",
+            "submission_already_claimed"
+          ]
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "customer_status": {
+          "type": "string",
+          "enum": ["awaiting_payment", "processing", "on_hold", "completed", "failed", "closed"]
+        },
+        "create_claimed": {
+          "type": "boolean"
+        },
+        "create_claimed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "outcome_known": {
+          "type": "boolean"
+        },
+        "duplicate_risk": {
+          "type": "boolean"
+        },
+        "provider_order_id": {
+          "type": "string"
+        },
+        "provider_status": {
+          "type": "string"
+        },
+        "error_code": {
+          "type": "string"
+        },
+        "http_status": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "needed",
+        "classification",
+        "explanation",
+        "customer_status",
+        "create_claimed",
+        "outcome_known",
+        "duplicate_risk",
+        "updated_at"
+      ]
+    },
+    "SupplierResolutionView": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["", "processing", "completed", "failed"]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Delivery receipt version only. Mutations use outer SupplierStaffPurchase.version."
+        },
+        "order_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "can_claim_manual": {
+          "type": "boolean"
+        },
+        "can_complete": {
+          "type": "boolean"
+        },
+        "can_fail": {
+          "type": "boolean"
+        },
+        "blocked": {
+          "type": "string"
+        },
+        "proof_message_id": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Staff-only internal note."
+        },
+        "customer_message": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "The only resolution text the customer sees."
+        },
+        "uncertain_outcome": {
+          "type": "boolean",
+          "description": "A purchase request was sent and the supplier may still deliver."
+        }
+      },
+      "required": [
+        "state",
+        "version",
+        "order_version",
+        "can_claim_manual",
+        "can_complete",
+        "can_fail",
+        "blocked",
+        "proof_message_id",
+        "note",
+        "customer_message",
+        "uncertain_outcome"
+      ]
+    },
+    "SupplierResolutionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Current top-level SupplierStaffPurchase.version for the purchase or routing plan, not resolution.version."
+        },
+        "order_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["claim_manual", "complete", "fail"]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "description": "Staff-only internal note; never shown to the customer."
+        },
+        "customer_message": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Required for fail (10 to 600 characters): the reason shown to the customer. Must be empty for other actions."
+        },
+        "confirm_delivered": {
+          "type": "boolean",
+          "description": "Required true for complete: staff confirm the customer actually received the item."
+        },
+        "accept_uncertain": {
+          "type": "boolean",
+          "description": "Required true to fail an order whose single purchase request may still be delivered."
+        },
+        "proof_message_id": {
+          "type": "string",
+          "description": "Exact-order published staff proof message UUID for complete; empty for claim_manual or fail."
+        }
+      },
+      "required": ["version", "order_version", "request_id", "action", "note", "proof_message_id"]
+    },
+    "SupplierResolutionRecipient": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "secret": {
+                "type": "boolean"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "label", "secret", "value"]
+          }
+        }
+      },
+      "required": ["order_id", "fields"]
     }
   }
 }

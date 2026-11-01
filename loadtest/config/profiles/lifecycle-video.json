@@ -1,0 +1,17 @@
+{
+  "name": "lifecycle-video",
+  "kind": "lifecycle",
+  "description": "One seller and staff upload, protected playback and byte-range checks in a private fixture namespace.",
+  "timeline": [
+    {
+      "name": "functional",
+      "duration": "10m",
+      "target": 1
+    }
+  ],
+  "preAllocatedVUs": 1,
+  "maxVUs": 1,
+  "staffVUs": 0,
+  "gracefulStop": "0s",
+  "maxDuration": "10m"
+}

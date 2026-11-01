@@ -2,10 +2,10 @@
   "version": 1,
   "sources": {
     "backend/api/openapi.json": {
-      "sha256": "6a6be2941f8a45c035dce6ed20d7f2dae7c7f70ca3f02b25cc69994c0d4cf170"
+      "sha256": "50f2edd5a1fd9c11c0ba3d1c136f2e33ef71011b8b76052532d2232091225b90"
     },
     "frontend/app/routes.ts": {
-      "sha256": "6aa42296be5f1fb844a8db2c7d675444d100299261699b8a327d6a5ec9b0401e"
+      "sha256": "ca3819d69a8df0f52c83f287c4a620f11620e37b98e84468119faa34aed16119"
     },
     "frontend/admin-app/routes.ts": {
       "sha256": "5a5bce342480b87d4fedd641dc309261cf5e8c7eea50edb0fdb3c9e043fa37be"
@@ -566,6 +566,101 @@
       "operationId": "staffRemoveMedia"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/media/videos",
+      "operationId": "customerCreateVideoIntent"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/media/videos/{id}/chunks/{n}/bytes",
+      "operationId": "customerUploadVideoChunk"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/videos/{id}/status",
+      "operationId": "customerGetVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/finalize",
+      "operationId": "customerFinalizeVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/preview",
+      "operationId": "customerPreviewVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/download",
+      "operationId": "customerDownloadVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/retry",
+      "operationId": "customerRetryVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/media/videos/{id}/remove",
+      "operationId": "customerRemoveVideo"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/videos/{id}/content",
+      "operationId": "customerStreamVideo"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/videos/{id}/stream",
+      "operationId": "customerCookielessStreamVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos",
+      "operationId": "staffCreateVideoIntent"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/media/videos/{id}/chunks/{n}/bytes",
+      "operationId": "staffUploadVideoChunk"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/media/videos/{id}/status",
+      "operationId": "staffGetVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/finalize",
+      "operationId": "staffFinalizeVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/preview",
+      "operationId": "staffPreviewVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/download",
+      "operationId": "staffDownloadVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/retry",
+      "operationId": "staffRetryVideo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/media/videos/{id}/remove",
+      "operationId": "staffRemoveVideo"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/media/videos/{id}/content",
+      "operationId": "staffStreamVideo"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/fulfillment/{id}",
       "operationId": "accountFulfillmentget_id"
@@ -869,6 +964,11 @@
       "method": "POST",
       "path": "/api/v1/submissions/{id}/edit",
       "operationId": "sellerSubmissionpost_id_edit"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/submissions/{id}/media",
+      "operationId": "sellerSubmissionpost_id_media"
     },
     {
       "method": "GET",
@@ -1289,6 +1389,11 @@
       "method": "GET",
       "path": "/api/v1/admin/finance/payouts",
       "operationId": "getResaleApiV1AdminFinancePayouts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/videos/{id}",
+      "operationId": "getPublishedVideo"
     },
     {
       "method": "GET",
@@ -2017,11 +2122,6 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/admin/orders/{id}/shop/supplier/retry",
-      "operationId": "retrySupplierOrder"
-    },
-    {
-      "method": "POST",
       "path": "/api/v1/admin/orders/{id}/shop/supplier/diagnostics",
       "operationId": "revealSupplierDiagnostic"
     },
@@ -2029,6 +2129,56 @@
       "method": "POST",
       "path": "/api/v1/admin/orders/{id}/shop/supplier/check",
       "operationId": "checkSupplierOrder"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/products/{id}/routing",
+      "operationId": "getPrivateRoutingCatalog"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/routing",
+      "operationId": "savePrivateRoutingCatalog"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/products/{id}/routing/source",
+      "operationId": "getPrivateRoutingSource"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/products/{id}/routing/adopt",
+      "operationId": "adoptPrivateRoutingRequirements"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/suppliers/fazercards-production",
+      "operationId": "fazerCardsStatusSignal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/shop/automation",
+      "operationId": "listShopAutomationRules"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/automation/{game}",
+      "operationId": "saveShopAutomationRule"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/shop/automation/{game}/run",
+      "operationId": "runShopAutomation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/supplier/resolve",
+      "operationId": "resolveSupplierOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/shop/supplier/recipient",
+      "operationId": "revealSupplierManualRecipient"
     }
   ],
   "routes": [
@@ -2041,360 +2191,381 @@
     },
     {
       "portal": "customer",
+      "pattern": "/sitemap.xml",
+      "component": "routes/sitemap.ts",
+      "source": "frontend/app/routes.ts",
+      "line": 9
+    },
+    {
+      "portal": "customer",
+      "pattern": "/sitemap-pages.xml",
+      "component": "routes/sitemap-pages.ts",
+      "source": "frontend/app/routes.ts",
+      "line": 10
+    },
+    {
+      "portal": "customer",
+      "pattern": "/robots.txt",
+      "component": "routes/robots.ts",
+      "source": "frontend/app/routes.ts",
+      "line": 11
+    },
+    {
+      "portal": "customer",
       "pattern": "/games/:slug/news/sitemap.xml",
       "component": "routes/news-sitemap.ts",
       "source": "frontend/app/routes.ts",
-      "line": 9
+      "line": 12
     },
     {
       "portal": "customer",
       "pattern": "/accounts",
       "component": "routes/accounts.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 11
+      "line": 14
     },
     {
       "portal": "customer",
       "pattern": "/accounts/:id",
       "component": "routes/account-product.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 12
+      "line": 15
     },
     {
       "portal": "customer",
       "pattern": "/availability/unsubscribe",
       "component": "routes/availability-unsubscribe.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 13
+      "line": 16
     },
     {
       "portal": "customer",
       "pattern": "/terms",
       "component": "routes/terms.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 14
+      "line": 17
     },
     {
       "portal": "customer",
       "pattern": "/policies/:kind",
       "component": "routes/policy.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 15
+      "line": 18
     },
     {
       "portal": "customer",
       "pattern": "/how-it-works",
       "component": "routes/how-it-works.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 16
+      "line": 19
     },
     {
       "portal": "customer",
       "pattern": "/contact",
       "component": "routes/contact.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 17
+      "line": 20
     },
     {
       "portal": "customer",
       "pattern": "/games",
       "component": "routes/games.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 18
+      "line": 21
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug",
       "component": "routes/game.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 20
+      "line": 23
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/services/:service",
       "component": "routes/service.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 21
+      "line": 24
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/packages/:pack",
       "component": "routes/package.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 22
+      "line": 25
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/reviews",
       "component": "routes/game-reviews.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 23
+      "line": 26
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/news",
       "component": "routes/game-news.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 24
+      "line": 27
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/news/:article",
       "component": "routes/game-article.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 25
+      "line": 28
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/shop",
       "component": "routes/game-shop.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 26
+      "line": 29
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/shop/:id",
       "component": "routes/game-shop-product.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 27
+      "line": 30
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/accounts",
       "component": "routes/game-accounts.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 28
+      "line": 31
     },
     {
       "portal": "customer",
       "pattern": "/games/:slug/accounts/:id",
       "component": "routes/game-account.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 29
+      "line": 32
     },
     {
       "portal": "customer",
       "pattern": "/availability",
       "component": "routes/availability.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 33
+      "line": 36
     },
     {
       "portal": "customer",
       "pattern": "/reviews",
       "component": "routes/reviews.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 34
+      "line": 37
     },
     {
       "portal": "customer",
       "pattern": "/reviews/:id",
       "component": "routes/review.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 35
+      "line": 38
     },
     {
       "portal": "customer",
       "pattern": "/login",
       "component": "routes/login.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 36
+      "line": 39
     },
     {
       "portal": "customer",
       "pattern": "/sell",
       "component": "routes/submissions.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 37
+      "line": 40
     },
     {
       "portal": "customer",
       "pattern": "/sell/new",
       "component": "routes/submission-new.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 38
+      "line": 41
     },
     {
       "portal": "customer",
       "pattern": "/sell/:id",
       "component": "routes/submission.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 39
+      "line": 42
     },
     {
       "portal": "customer",
       "pattern": "/orders",
       "component": "routes/orders.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 40
+      "line": 43
     },
     {
       "portal": "customer",
       "pattern": "/orders/:id",
       "component": "routes/order.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 41
+      "line": 44
     },
     {
       "portal": "customer",
       "pattern": "/favorites",
       "component": "routes/favorites.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 42
+      "line": 45
     },
     {
       "portal": "customer",
       "pattern": "/support",
       "component": "routes/support.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 43
+      "line": 46
     },
     {
       "portal": "customer",
       "pattern": "/support/:id",
       "component": "routes/conversation.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 44
+      "line": 47
     },
     {
       "portal": "customer",
       "pattern": "/notifications",
       "component": "routes/notifications.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 45
+      "line": 48
     },
     {
       "portal": "customer",
       "pattern": "/privacy",
       "component": "routes/privacy.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 46
+      "line": 49
     },
     {
       "portal": "customer",
       "pattern": "/account",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 47
+      "line": 50
     },
     {
       "portal": "customer",
       "pattern": "/account/settings",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 48
+      "line": 51
     },
     {
       "portal": "customer",
       "pattern": "/account/security",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 49
+      "line": 52
     },
     {
       "portal": "customer",
       "pattern": "/account/sessions",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 50
+      "line": 53
     },
     {
       "portal": "customer",
       "pattern": "/account/recovery",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 51
+      "line": 54
     },
     {
       "portal": "customer",
       "pattern": "/account/preferences",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 52
+      "line": 55
     },
     {
       "portal": "customer",
       "pattern": "/booster/login",
       "component": "routes/login.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 55
+      "line": 58
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/settings",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 56
+      "line": 59
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/security",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 59
+      "line": 62
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/sessions",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 62
+      "line": 65
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/recovery",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 65
+      "line": 68
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/preferences",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 68
+      "line": 71
     },
     {
       "portal": "customer",
       "pattern": "/booster/support/:id",
       "component": "routes/conversation-booster.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 71
+      "line": 74
     },
     {
       "portal": "customer",
       "pattern": "/booster/calendar",
       "component": "routes/booster-calendar.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 72
+      "line": 75
     },
     {
       "portal": "customer",
       "pattern": "/booster/orders",
       "component": "routes/booster-orders.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 73
+      "line": 76
     },
     {
       "portal": "customer",
       "pattern": "/booster/orders/:id",
       "component": "routes/booster-order.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 74
+      "line": 77
     },
     {
       "portal": "customer",
       "pattern": "/booster",
       "component": "routes/booster-home.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 75
+      "line": 78
     },
     {
       "portal": "customer",
       "pattern": "/*",
       "component": "routes/not-found.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 77
+      "line": 80
     },
     {
       "portal": "admin",

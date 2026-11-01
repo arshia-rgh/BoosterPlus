@@ -4,14 +4,18 @@ import { setPoolOrdinal } from "./lib/data.js";
 import { lifecycleFlows as baseFlows } from "./flows/lifecycle.js";
 import * as extended from "./flows/extended-lifecycle.js";
 import { faultFlows } from "./flows/faults.js";
+import { shopRoutingLifecycle } from "./flows/shop-routing.js";
 import { supplierAdminLifecycle, contentAdminLifecycle } from "./flows/supplier-admin.js";
+import { videoLifecycle } from "./flows/video.js";
 import { flowStarted, flowIterations, flowFailures, journeyDuration } from "./lib/metrics.js";
 
 const definition = JSON.parse(open(`${__ENV.LT_ROOT}/config/lifecycle.json`));
 const lifecycleFlows = {
   ...baseFlows,
+  lifecycle_video: videoLifecycle,
   ...faultFlows,
   lifecycle_supplier_admin: supplierAdminLifecycle,
+  lifecycle_shop_routing: shopRoutingLifecycle,
   lifecycle_content_admin: contentAdminLifecycle,
 };
 for (const [name, flow] of Object.entries(definition.flows))
@@ -22,6 +26,7 @@ if (!Array.isArray(selected) || !selected.length || PROFILE.kind !== "lifecycle"
 if (selected.some((name) => typeof lifecycleFlows[name] !== "function"))
   throw new Error("Lifecycle implementation is missing");
 const thresholds = { checks: ["rate==1"], lt_flow_failed: ["rate==0"] };
+if (selected.includes("lifecycle_video")) thresholds["lt_scan_ready_ms{flow:lifecycle_video}"] = ["max<120000"];
 for (const flow of selected) {
   thresholds[`lt_flow_started{flow:${flow}}`] = ["count==1"];
   thresholds[`lt_flow_iterations{flow:${flow}}`] = ["count==1"];

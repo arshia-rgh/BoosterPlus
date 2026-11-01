@@ -4,6 +4,7 @@
   "fixtures": "seed/lifecycle-fixtures.mjs",
   "execution": "Explicit supplemental profiles only; each flow consumes one dedicated matching pool entry. No execution occurred while authoring.",
   "profiles": {
+    "lifecycle-video": ["lifecycle_video"],
     "lifecycle": [
       "lifecycle_identity",
       "lifecycle_controls",
@@ -28,7 +29,7 @@
       "extended_chat_forms",
       "extended_admin_case"
     ],
-    "lifecycle-suppliers": ["lifecycle_supplier_admin", "lifecycle_content_admin"],
+    "lifecycle-suppliers": ["lifecycle_supplier_admin", "lifecycle_content_admin", "lifecycle_shop_routing"],
     "lifecycle-faults": ["lifecycle_faults"]
   },
   "requirements": {
@@ -43,6 +44,42 @@
     "lifecycle-faults": "Dedicated single-use isolated epoch only, no other producers. LT_ALLOW_ISOLATED_FAULTS must equal the exact environment marker in both seed and measurement. Capture the local Docker namespace first; supply private LT_NAMESPACE_INVENTORY and LT_FAULT_JOURNAL plus explicit local LT_DOCKER_ENDPOINT. Exactly one scanner and one mailpit Compose service must carry org.playora.loadtest.fault-target=scanner|mailpit, both normal isolation labels, and real healthy Docker health checks. The actual scanner and SMTP sink are stopped only while preparing real exhausted jobs, then restarted and required healthy before seed returns. Keep workers running; do not alter retry policy, clocks, job rows or scanner verdicts. Mailpit must use persistent storage and no external SMTP relay. Pre-existing media/activity jobs must drain first. Preparation has a ten-minute real exhaustion deadline and bounded 150 operation requests; recovery has a 100 operation cap, preserving the actual 300/hour admin bucket. Interrupted preparation is recovered with seed/fault-restore.mjs EXACT_MARKER using the same private paths and endpoint. The journal retains restore_failed until all captured targets are healthy. Measurement uses normal auth, MFA, CSRF and retry APIs; no container control occurs in k6. Fresh fixtures must be measured within 20 hours and before each media intent's actual 24-hour expiry."
   },
   "flows": {
+    "lifecycle_video": {
+      "pool": "lifecycle_video",
+      "extra_identities": 1,
+      "implementation": "k6/flows/video.js",
+      "function": "videoLifecycle",
+      "outcomes": [
+        "Seller resumes a two-chunk upload, finalizes and waits for scanner readiness",
+        "Session-bound private previews/downloads and cookieless ranges obey signature, ownership and disposition",
+        "Staff upload/preview succeeds and an unpublished staff video stays private",
+        "Seller binding, protected removal, clearing and a published clip's byte-range playback"
+      ],
+      "operations": [
+        "POST /api/v1/submissions/{id}/media",
+        "POST /api/v1/auth/portals/{portal}/logout",
+        "GET /api/v1/videos/{id}",
+        "GET /api/v1/media/videos/{id}/stream",
+        "POST /api/v1/media/videos",
+        "PUT /api/v1/media/videos/{id}/chunks/{n}/bytes",
+        "GET /api/v1/media/videos/{id}/status",
+        "GET /api/v1/media/videos/{id}/content",
+        "POST /api/v1/media/videos/{id}/finalize",
+        "POST /api/v1/media/videos/{id}/preview",
+        "POST /api/v1/media/videos/{id}/download",
+        "POST /api/v1/media/videos/{id}/retry",
+        "POST /api/v1/media/videos/{id}/remove",
+        "POST /api/v1/admin/media/videos",
+        "PUT /api/v1/admin/media/videos/{id}/chunks/{n}/bytes",
+        "GET /api/v1/admin/media/videos/{id}/status",
+        "GET /api/v1/admin/media/videos/{id}/content",
+        "POST /api/v1/admin/media/videos/{id}/finalize",
+        "POST /api/v1/admin/media/videos/{id}/preview",
+        "POST /api/v1/admin/media/videos/{id}/download",
+        "POST /api/v1/admin/media/videos/{id}/retry",
+        "POST /api/v1/admin/media/videos/{id}/remove"
+      ]
+    },
     "lifecycle_identity": {
       "pool": "lifecycle_identity",
       "extra_identities": 4,
@@ -552,6 +589,30 @@
         "GET /api/v1/admin/site/{kind}",
         "POST /api/v1/admin/site/{kind}",
         "GET /api/v1/admin/site/{kind}/history"
+      ]
+    },
+    "lifecycle_shop_routing": {
+      "pool": "lifecycle_shop_routing",
+      "function": "shopRoutingLifecycle",
+      "implementation": "k6/flows/shop-routing.js",
+      "fixtures": "seed/shop-routing.mjs",
+      "extra_identities": 0,
+      "outcomes": [
+        "reject a second supplier offer and a stale version, save and adopt a single reviewed offer in a private draft",
+        "publish the synthetic template, run MLBB automation and observe its distinct second FazerCards offer in the public shop",
+        "disable the rule and verify a disabled rule cannot be queued"
+      ],
+      "operations": [
+        "GET /api/v1/admin/shop/products/{id}/routing",
+        "GET /api/v1/admin/shop/products/{id}/routing/source",
+        "POST /api/v1/admin/shop/products/{id}/routing",
+        "POST /api/v1/admin/shop/products/{id}/routing/adopt",
+        "POST /api/v1/admin/shop/products/{id}/draft",
+        "POST /api/v1/admin/shop/products/{id}/publish",
+        "GET /api/v1/admin/shop/automation",
+        "POST /api/v1/admin/shop/automation/{game}",
+        "POST /api/v1/admin/shop/automation/{game}/run",
+        "GET /api/v1/games/{slug}/shop"
       ]
     }
   }

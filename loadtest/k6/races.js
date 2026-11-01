@@ -4,7 +4,8 @@ import { api } from "./lib/http.js";
 import { poolMember, setPoolOrdinal, catalog } from "./lib/data.js";
 import { uuid } from "./lib/ids.js";
 import { authenticated, request, poll, requireValue as must, recent } from "./flows/engine.js";
-import { nowpayments, nexus } from "./lib/stubs.js";
+import { singleProviderCreate } from "./flows/extended.js";
+import { nowpayments } from "./lib/stubs.js";
 import { batchSession } from "./lib/session.js";
 import { flowStarted, flowIterations, flowFailures, raceViolations, raceOutcome } from "./lib/metrics.js";
 
@@ -227,35 +228,82 @@ function runRaces() {
     portal: "admin",
     name: "/api/v1/admin/orders/{id}/shop/supplier",
   });
-  must(supplierBefore.can_retry, "safe supplier retry fixture");
-  const providerBefore = nexus.stats();
-  const retries = api.batch(
-    supplierPath + "/retry",
-    Array.from({ length: width }, () => ({ version: supplierBefore.version, request_id: uuid() })),
+  must(
+    supplierBefore.connection === "nexus-production" &&
+      supplierBefore.resolution.can_claim_manual &&
+      supplierBefore.attempts.length === 1 &&
+      supplierBefore.attempts[0].id === supplier.attempt_id,
+    "confirmed funding refusal may be handled manually",
+  );
+  singleProviderCreate(supplierBefore.connection, supplier.attempt_id, 0);
+  const input = {
+    version: supplierBefore.version,
+    order_version: supplierBefore.resolution.order_version,
+    action: "claim_manual",
+    note: "Synthetic staff accepts the isolated delivery",
+    proof_message_id: "",
+  };
+  const claims = api.batch(
+    supplierPath + "/resolve",
+    Array.from({ length: width }, () => ({ ...input, request_id: uuid() })),
     {
       portal: "admin",
       flow: "race_supplier",
-      name: "/api/v1/admin/orders/{id}/shop/supplier/retry",
+      name: "/api/v1/admin/orders/{id}/shop/supplier/resolve",
       expect: [202, 409],
     },
   );
-  must(
-    retries.every((r) => [202, 409].includes(r.status)) && retries.filter((r) => r.status === 202).length === 1,
-    "one deliberate retry accepted",
-  );
-  const supplierAfter = poll(
-    "race_supplier",
-    supplierPath,
-    (r) => r.state === "completed",
-    { portal: "admin", name: "/api/v1/admin/orders/{id}/shop/supplier" },
-    120,
-  );
-  const providerAfter = nexus.stats();
   invariant(
-    supplierAfter.attempts.length === supplierBefore.attempts.length + 1 &&
-      providerAfter.json.orders === providerBefore.json.orders + 1,
-    "supplier-one-purchase-on-concurrent-retry",
+    claims.every((r) => [202, 409].includes(r.status)) && claims.filter((r) => r.status === 202).length === 1,
+    "one-staff-claim-for-refused-purchase",
   );
+  const options = { portal: "admin", name: "/api/v1/admin/orders/{id}/shop/supplier" };
+  const claimed = request("race_supplier", "GET", supplierPath, null, options);
+  must(
+    claimed.resolution.state === "processing" && claimed.resolution.can_fail && claimed.attempts.length === 1,
+    "single claim left the supplier attempt intact",
+  );
+  const recipient = request(
+    "race_supplier",
+    "POST",
+    supplierPath + "/recipient",
+    {},
+    { ...options, name: "/api/v1/admin/orders/{id}/shop/supplier/recipient" },
+  );
+  must(
+    recipient.order_id === supplier.id &&
+      recipient.fields.some((f) => f.id === "player_id" && f.value === "synthetic-player"),
+    "claimed operator revealed the synthetic recipient",
+  );
+  const message = "Synthetic order cannot be delivered";
+  must(
+    request(
+      "race_supplier",
+      "POST",
+      supplierPath + "/resolve",
+      {
+        version: claimed.version,
+        order_version: claimed.resolution.order_version,
+        request_id: uuid(),
+        action: "fail",
+        note: "Synthetic staff recorded the provider refusal",
+        customer_message: message,
+        proof_message_id: "",
+        accept_uncertain: claimed.resolution.uncertain_outcome,
+      },
+      { ...options, name: options.name + "/resolve", expect: [202] },
+    ).accepted,
+    "staff failure recorded",
+  );
+  authenticated("customer", supplier.customer);
+  const customer = request("race_supplier", "GET", `/api/v1/orders/${supplier.id}/shop`, null, {
+    name: "/api/v1/orders/{id}/shop",
+  });
+  must(
+    customer.state === "failed" && customer.supplier?.failure_message === message && customer.note === message,
+    "customer sees the chosen failure reason",
+  );
+  singleProviderCreate(supplierBefore.connection, supplier.attempt_id, 0);
   sleep(1);
 }
 export default function () {
@@ -269,7 +317,7 @@ export default function () {
     throw new Error("Required concurrency invariant failed; inspect metrics");
   } finally {
     flowFailures.add(failed, tags);
-    flowIterations.add(1, tags);
+    if (!failed) flowIterations.add(1, tags);
   }
 }
 export function handleSummary(data) {

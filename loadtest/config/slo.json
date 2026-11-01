@@ -140,6 +140,13 @@
       "minimum_completed": 1,
       "throughput_completion_ratio": 0.99
     },
+    "video_playback": {
+      "p95_ms": 500,
+      "p99_ms": 1500,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
     "media": {
       "p95_ms": 5000,
       "p99_ms": 15000,
@@ -211,6 +218,13 @@
       "throughput_completion_ratio": 0.99
     },
     "supplier_purchase": {
+      "p95_ms": 1500,
+      "p99_ms": 3000,
+      "error_rate": 0.01,
+      "minimum_completed": 1,
+      "throughput_completion_ratio": 0.99
+    },
+    "fazercards_purchase": {
       "p95_ms": 1500,
       "p99_ms": 3000,
       "error_rate": 0.01,
@@ -322,7 +336,7 @@
       "minimum_completed": 1,
       "throughput_completion_ratio": 0.99
     },
-    "supplier_retry": {
+    "supplier_reconciliation": {
       "p95_ms": 1500,
       "p99_ms": 3000,
       "error_rate": 0.01,

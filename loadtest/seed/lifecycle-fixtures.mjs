@@ -1,6 +1,7 @@
 // Supplemental business lifecycles. These are ordinary application API writes,
 // called only by the isolated seed runner; no DB edits or time-travel hooks.
 import { randomUUID } from "node:crypto";
+import { prepareShopRouting } from "./shop-routing.mjs";
 import { pause } from "./client.mjs";
 import { fixtureText } from "./definitions.mjs";
 
@@ -20,10 +21,13 @@ export const lifecyclePoolNames = [
   "lifecycle_payout",
   "lifecycle_manual_payout",
   "lifecycle_media",
+  "lifecycle_video",
   "lifecycle_alerts",
+  "lifecycle_shop_routing",
 ];
 const extraIdentities = {
   lifecycle_identity: 4,
+  lifecycle_video: 1,
   lifecycle_controls: 1,
   lifecycle_reviews: 1,
   lifecycle_calendar: 1,
@@ -50,6 +54,12 @@ export async function createLifecycleFixture(factory, name, customer, _booster, 
   lifecycleIdentityBudget(name);
   const base = { customer: customer.identity.email, user_id: customer.identity.user_id };
   const owner = factory.owner;
+  if (name === "lifecycle_shop_routing") return prepareShopRouting(factory);
+  if (name === "lifecycle_video") {
+    const submission = await factory.submission(customer, "submissions_draft");
+    const other = await createIdentity("customer");
+    return { ...base, submission_id: submission.id, other: other.identity.email };
+  }
   if (name === "lifecycle_identity") {
     const changed = await createIdentity("customer");
     const recovery = await createIdentity("customer");

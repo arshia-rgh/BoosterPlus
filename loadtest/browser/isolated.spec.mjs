@@ -6,6 +6,58 @@ import { privateJSON, pinnedRequest } from "../bin/safety.mjs";
 
 const coverage = JSON.parse(await readFile(new URL("../config/coverage.json", import.meta.url), "utf8"));
 let config, state, catalog;
+async function verifyPublishedVideo(page) {
+  const video = page.locator("main video");
+  const source = config.media_origin + catalog.public_video.path;
+  await expect(video).toHaveCount(1);
+  await expect(video).toHaveAttribute("src", source);
+  await expect
+    .poll(
+      () =>
+        video.evaluate(
+          (element) =>
+            element.currentSrc === element.src &&
+            element.videoWidth > 0 &&
+            element.videoHeight > 0 &&
+            Number.isFinite(element.duration) &&
+            element.duration > 0 &&
+            !element.error,
+        ),
+      { timeout: 20000 },
+    )
+    .toBe(true);
+  // Muting permits automated playback without granting browser-wide autoplay.
+  await video.evaluate(async (element) => {
+    element.muted = true;
+    await element.play();
+  });
+  await expect
+    .poll(
+      () =>
+        video.evaluate((element) => {
+          const frames = element.getVideoPlaybackQuality();
+          return element.currentTime > 0 && frames.totalVideoFrames > frames.droppedVideoFrames && !element.error;
+        }),
+      { timeout: 15000 },
+    )
+    .toBe(true);
+  const seek = await video.evaluate((element) => {
+    element.pause();
+    const target = element.duration / 2;
+    element.currentTime = target;
+    return target;
+  });
+  await expect
+    .poll(
+      () =>
+        video.evaluate(
+          (element, target) => !element.seeking && Math.abs(element.currentTime - target) < 0.1 && !element.error,
+          seek,
+        ),
+      { timeout: 10000 },
+    )
+    .toBe(true);
+}
 test.beforeAll(async () => {
   config = await configuration();
   state = await privateJSON(config.state_file);
@@ -18,17 +70,37 @@ for (const source of coverage.routes)
   for (const variant of source.variants)
     test(`${source.portal} ${source.pattern} (${variant})`, async () => {
       const entry = routeCase(source, variant, catalog, state, config);
-      if (entry.kind === "redirect" || entry.kind === "xml") {
+      if (entry.kind !== "html") {
         if (entry.identity) await renewIdentity(config, entry.identity);
         const headers = entry.identity ? { Cookie: identityCookie(entry.identity) } : {};
         const response = await pinnedRequest(config, config.origins[entry.portal] + entry.path, { headers });
         expect(response.status).toBe(entry.status);
         if (entry.kind === "redirect")
           expect(new URL(response.headers.location, config.origins[entry.portal]).href).toBe(entry.location);
-        else {
+        else if (entry.kind === "robots") {
+          expect(response.headers["content-type"]).toContain("text/plain");
+          expect(response.body.trim().split(/\r?\n/)).toEqual([
+            "User-agent: *",
+            "Allow: /",
+            "",
+            `Sitemap: ${config.origins.customer}/sitemap.xml`,
+          ]);
+        } else {
           expect(response.headers["content-type"]).toContain("application/xml");
-          expect(response.body).toContain("<urlset");
-          expect(response.body).toContain(`/games/${catalog.games[0].slug}/news/${catalog.browser_data.news_slug}`);
+          const origin = config.origins.customer;
+          const game = `/games/${catalog.games[0].slug}`;
+          const index = entry.kind === "sitemap-index";
+          const root = index ? "sitemapindex" : "urlset";
+          expect(response.body).toContain(`<${root} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`);
+          expect(response.body).toContain(`</${root}>`);
+          const required = index
+            ? ["/sitemap-pages.xml", game + "/news/sitemap.xml"]
+            : entry.kind === "sitemap-pages"
+              ? ["/", game, game + "/news"]
+              : [game + "/news/" + catalog.browser_data.news_slug];
+          for (const path of required) expect(response.body).toContain(`<loc>${origin}${path}</loc>`);
+          for (const location of response.body.matchAll(/<loc>([^<]+)<\/loc>/g))
+            expect(new URL(location[1]).origin).toBe(origin);
         }
         return;
       }
@@ -71,6 +143,8 @@ for (const source of coverage.routes)
           await expect(
             page.getByText("This link is no longer current or has already been used.", { exact: true }),
           ).toBeVisible();
+        if (source.portal === "customer" && source.pattern === "/games/:slug/news/:article")
+          await verifyPublishedVideo(page);
         await expect(page.locator(".playora-loading")).toHaveCount(0, { timeout: 30000 });
         await expect.poll(() => pendingAPI.size, { timeout: 30000 }).toBe(0);
         expect(scriptErrors).toEqual([]);

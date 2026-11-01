@@ -274,7 +274,12 @@ if (command === "help") {
       const r = await pinnedRequest(config, `${config.origins[portal]}/api/v1/auth/portals/${portal}/session`);
       assert(r.status === 200 && JSON.parse(r.body).terms_version === config.env_marker, "SUT marker mismatch");
     }
-    for (const key of ["stub_nowpayments_control", "stub_nexus_control", "stub_google_control"]) {
+    for (const key of [
+      "stub_nowpayments_control",
+      "stub_nexus_control",
+      "stub_fazercards_control",
+      "stub_google_control",
+    ]) {
       assert(config[key], `Missing ${key}`);
       const proof = await pinnedRequest(config, config[key] + "/__control/health", {
         headers: {
@@ -282,7 +287,14 @@ if (command === "help") {
           "X-Loadtest-Marker": config.env_marker,
         },
       });
-      assert(proof.status === 200 && JSON.parse(proof.body).marker === config.env_marker, "Private stub proof failed");
+      const identity = JSON.parse(proof.body);
+      assert(
+        proof.status === 200 &&
+          identity.marker === config.env_marker &&
+          identity.service === key.slice(5, -8) &&
+          identity.isolated === true,
+        "Private stub proof failed",
+      );
     }
     canonicalFixturePaths(config);
     const state = readPrivateJSON(config.state_file);
@@ -394,6 +406,7 @@ if (command === "help") {
     LT_PREFLIGHT: runId + ":" + digest,
     LT_ENV_MARKER: config.env_marker ?? "",
     LT_RESULTS_DIR: results,
+    LT_MEDIA_ORIGIN: readonly ? "" : config.media_origin,
     LT_PINNED_HOSTS: JSON.stringify(config.pins),
     LT_MAX_VUS: String(profile.maxVUs + profile.staffVUs * 2),
     LT_CUSTOMERS_PER_VU: "4",
@@ -416,6 +429,7 @@ if (command === "help") {
     "mailpit_origin",
     "stub_nowpayments_control",
     "stub_nexus_control",
+    "stub_fazercards_control",
     "stub_google_control",
     "ca_file",
   ])
@@ -452,6 +466,8 @@ if (command === "help") {
       "--config",
       k6Config,
       "--no-usage-report",
+      // Transport errors may contain signed media URLs. Keep measured status and error codes in JSON only.
+      "--log-output=none",
       "--local-ips",
       config.local_ips,
       "--out",
