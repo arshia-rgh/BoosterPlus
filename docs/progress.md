@@ -1,5 +1,9 @@
 # Implementation progress
 
+## BACKUP215 hourly capture and 30-day retention enabled — 1–2 November 2026
+
+The first applied retention kept both complete points and removed zero archives, after transient Arvan connection retries. Both timers were enabled at 23:26 Tehran. The first timer-triggered capture started at 23:30 with the verified shared scheduling lock. It completed at 00:02:07 Tehran on 2 November with 110 indexed media objects. The owner selected hourly combined SQL/media capture at :00 Tehran; the effective timer was changed without interrupting the capture. Retention runs daily at 08:38 Tehran; restores remain on demand. The writer alone serves automatic jobs; no standing recovery reader is required. Failed or skipped jobs warn in server logs only; the requested expiry reminder remains deleted. See the [activation record and runbook](automatic-backups-2026-11-01.md).
+
 ## BACKUP215 isolated SQL/media restore passed — 1 November 2026
 
 The isolated restore completed on 1 November at 20:31 Tehran: schema 58 verified, all 110 captured media objects read back with matching sizes/hashes, restored sessions invalidated and the target stopped in quarantine. The temporary lock-only grant was removed and the original policy verified. The first real service run uploaded a second encrypted point with 110 media objects at 20:55 Tehran. The retention dry run keeps both points and their SQL coverage, with zero archive removals. Private receipts: `verify-lock-access2`, `resume-restore5a`, `verify-restored5`, `verify-lock-removal2`, `install-service1`, `retention-qualify1`. See the [backup runbook and verification results](automatic-backups-2026-11-01.md). Earlier holds below are historical.
