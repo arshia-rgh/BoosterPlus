@@ -31,7 +31,7 @@ BR commands have bounded execution and private error output. Large datasets may 
 
 Use only a newly provisioned isolated target. Never run BR restore against the primary. Restore the compatible full base plus encrypted logs only through the TSO covered by the verified media manifest; keep API/gateway/worker/mail disabled, revoke restored sessions and reconcile finance before traffic. SQL-only restore is not a business restore. Combined media/runtime/mail capture, restore orchestration and independent erasure/hold replay are now implemented in [RECOVERY.md](RECOVERY.md); real server qualification remains open.
 
-No automatic log truncation, snapshot deletion or key retirement is provided. Owner retention must preserve a usable full base, all necessary logs, matching media and key versions. Separately test clean-host recovery with independently escrowed keys, wrong/missing-key failures, log interruption/restart, object-store outage, exact checkpoint continuity and measured RPO/RTO before enabling retention or sales.
+Coordinated log/snapshot retention is implemented but gated on actual restore evidence and explicit activation; see [BACKUP_RETENTION.md](BACKUP_RETENTION.md). It preserves full bases and logs needed by every retained media archive. No automatic key retirement or permanent object-version deletion is provided. Clean-host recovery with independently escrowed keys, wrong/missing-key failures, log interruption/restart, object-store outage, exact checkpoint continuity and measured RPO/RTO remain qualification requirements; fixtures alone do not qualify retention or sales.
 
 ## Version-specific references
 

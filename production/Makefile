@@ -12,6 +12,10 @@ webmail-open:
 .PHONY: backup-scheduled
 backup-scheduled:
 	python3 deploy/manage.py backup-scheduled
+
+.PHONY: backup-retention
+backup-retention:
+	python3 deploy/manage.py backup-retention
 .PHONY: media-config
 media-config:
 	python3 deploy/manage.py media-config

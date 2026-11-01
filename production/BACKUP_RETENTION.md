@@ -1,0 +1,17 @@
+# Coordinated 30-day recovery history
+
+The owner chose 30 days, with cleanup starting only after a real encrypted SQL/media restore passes. `backup-retention` defaults to a plan. Destructive execution additionally requires `BACKUP_RETENTION_APPLY_ACK` to equal the exact deployment project and a private `BACKUP_RETENTION_QUALIFIED_FILE` binding the actual successful `point-restore.json` to this repository and project. A fixture or uploaded-only receipt does not qualify.
+
+The planner keeps every complete recovery point in the last 30 days, at least the latest two, and one point immediately before the boundary. It retains every full SQL base needed by those archives, plus the latest completed base. Only earlier logs may be truncated using the vendor's command; only old, unreferenced, exactly named full-snapshot prefixes may be logically deleted. The boundary point and required bases can be slightly older than 30 days. Unexpected archives, missing coverage, future timestamps, a stale latest backup, configuration drift, missing restore evidence or invalid storage access stop cleanup.
+
+Each successful media capture records its exact archive/SQL coverage privately. A missing index entry is recovered from the authenticated encrypted archive; more than 64 missing entries require an explicit index rebuild instead of an unbounded scheduled download. The repository/index limit is 5,000 recovery points. At a fifteen-minute cadence, 30 days contains about 2,880 points. A growing stale history fails closed and needs operator attention; the limits are not permission to discard data.
+
+Cleanup holds the deployment lock shared by captures, releases and restores. It first plans the native log truncation, checks the restic repository, forgets only the planned old IDs, verifies the retained IDs, then prunes/checks the repository before SQL cleanup. A partial failure can leave extra obsolete data; it does not authorize deleting a retained base. No S3 lifecycle rule deletes current repository objects. The S3 client signs bounded HTTPS requests, refuses redirects and deletes objects only within an exact obsolete SQL snapshot prefix. It never requests permanent version deletion or bucket administration.
+
+Versioning remains enabled. Logical deletion can retain old object versions and consume storage: **this does not enforce a hard storage-size limit or permanent 30-day erasure**. Provider noncurrent-version expiry requires a separate reviewed policy. Do not apply age-based expiration to current restic packs; recent archives can still reference old packs.
+
+Run the plan using `make -C production backup-retention`. After the actual restore and plan are reviewed, install the provided daily service/timer with real host paths and the explicit apply acknowledgement. Inspect `journalctl -u playora-backup-retention.service` and the private `operations/<project>-retention.json`. The owner chose logs only; no message receiver or expiry reminder is configured. A job overlapping a capture exits without deleting anything and retries at the next scheduled run.
+
+This file documents the implementation, not activation evidence. The live schedule, restore and retention receipts must be recorded separately. Source checks and synthetic fixtures cannot be described as a successful real restore or provider cleanup.
+
+Primary references: [restic retention and pruning](https://restic.readthedocs.io/en/stable/060_forget.html), [BR log truncation](https://docs.pingcap.com/tidb/stable/br-pitr-manual/).

@@ -94,6 +94,8 @@ def capture_locked(manifest, root):
             if hashlib.sha256(bounded(manifest[key], 65536)).hexdigest() != runtime_hashes[filename]:
                 raise ValueError('Runtime configuration changed during recovery capture; retry')
         identifier = snapshot_id(output)
+        from backup_retention import remember
+        remember(manifest, root, identifier, json.loads(bounded(scratch / 'coverage.json')))
         state.write(root, project + '-media-backup.json', {'state': 'media_sql_candidate', 'project': project,
             'commit': release['release']['commit'], 'snapshot': identifier, 'tso': str(point),
             'uploaded_at': time.time(), 'objects': len(media['entries']), 'restore_qualified': False})

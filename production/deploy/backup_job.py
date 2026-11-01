@@ -71,7 +71,7 @@ def run_job(manifest, *, perform=None, check=None):
         previous = json.loads(bounded(root / filename)) if (root / filename).exists() else {}
         report = {'project': project, 'state': 'running', 'started_at': time.time(),
                   'last_success': previous.get('last_success'), 'codes': [],
-                  'retention_days': 30, 'cleanup_enabled': False}
+                  'retention_days': 30, 'cleanup_enabled': manifest.get('BACKUP_RETENTION_ENABLED') == 'true'}
         state.write(root, filename, report)
         try:
             if manifest.get('PITR_ENABLED') != 'true':

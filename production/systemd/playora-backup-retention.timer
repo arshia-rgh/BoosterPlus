@@ -1,0 +1,10 @@
+[Unit]
+Description=Review PLAYORA backup history daily
+
+[Timer]
+OnCalendar=*-*-* 05:08:00 UTC
+Persistent=true
+Unit=playora-backup-retention.service
+
+[Install]
+WantedBy=timers.target
