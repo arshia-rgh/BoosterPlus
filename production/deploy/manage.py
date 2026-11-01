@@ -264,7 +264,7 @@ def validate(manifest, staging=False):
 def main():
     action = sys.argv[1] if len(sys.argv) > 1 else "help"
     if action == "help":
-        print("host-check data-prepare mail-prepare media-config media-backup pitr-start pitr-status pitr-snapshot artifact-sign artifact-verify validate config-check preflight pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup-init backup backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard; load-test, qualification-init and qualification-check are separate Make targets. staging-test and pre-commit use disposable resources. See production/OWNER_REQUIREMENTS.md and LAUNCH_EXECUTION.md for qualification boundaries.")
+        print("host-check data-prepare mail-prepare media-config media-backup backup-scheduled pitr-start pitr-status pitr-snapshot artifact-sign artifact-verify validate config-check preflight pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup-init backup backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard; load-test, qualification-init and qualification-check are separate Make targets. staging-test and pre-commit use disposable resources. See production/OWNER_REQUIREMENTS.md and LAUNCH_EXECUTION.md for qualification boundaries.")
         return
     if action == "host-check":
         from host import inspect
@@ -338,6 +338,10 @@ def main():
     if action == "media-backup":
         from media_backup import main as media_backup
         media_backup(manifest)
+        return
+    if action == "backup-scheduled":
+        from backup_job import run_job
+        run_job(manifest)
         return
     if action in ("pitr-start", "pitr-status", "pitr-snapshot"):
         from pitr import main as pitr

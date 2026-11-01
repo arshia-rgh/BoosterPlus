@@ -89,6 +89,8 @@ def collect(manifest):
     at = time.time()
     alerts = []
     details = {}
+    from backup_job import alerts as backup_alerts
+    alerts += backup_alerts(manifest)
     try:
         snapshot = json.loads(run(manifest, ["run", "--rm", "--no-deps", "--entrypoint", "/app/boosterplus", "api", "operations-snapshot"], capture=True))
         alerts += evaluate(snapshot, time.time())

@@ -1,0 +1,10 @@
+[Unit]
+Description=Capture PLAYORA SQL and media every fifteen minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=playora-backup.service
+
+[Install]
+WantedBy=timers.target

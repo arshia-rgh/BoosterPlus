@@ -9,6 +9,9 @@ webmail-prepare:
 webmail-open:
 	python3 deploy/open_webmail.py
 .PHONY: media-backup pitr-start pitr-status pitr-snapshot
+.PHONY: backup-scheduled
+backup-scheduled:
+	python3 deploy/manage.py backup-scheduled
 .PHONY: media-config
 media-config:
 	python3 deploy/manage.py media-config

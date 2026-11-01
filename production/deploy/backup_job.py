@@ -1,0 +1,134 @@
+"""Scheduled online SQL/media capture. Never starts PITR or pauses the website."""
+from datetime import datetime
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from artifacts import bounded
+from backup_access import BackupAccessError, preflight
+from manage import read_env
+from monitor import deliver, notify
+from release import current, images
+import state
+
+CODES = {'backup_credentials_invalid', 'backup_access_denied', 'backup_clock_invalid',
+         'backup_storage_unavailable', 'backup_job_failed', 'backup_configuration_invalid',
+         'backup_alert_delivery_failed'}
+
+
+def capture(manifest):
+    from pitr import perform_locked as sql, validate
+    from media_backup import capture_locked as media
+    validate(manifest)
+    project = manifest['DEPLOY_PROJECT']
+    with state.locked(Path(manifest['DATA_DIRECTORY']) / 'operations', project) as root:
+        if state.pending(root, project):
+            raise ValueError('Resolve the interrupted release before backup')
+        release = current(manifest)
+        if not release or manifest.get('BACKUP_JOB_RELEASE_COMMIT') != release['release']['commit']:
+            raise ValueError('Refresh the backup job configuration for the exact active release')
+        manifest = images(manifest, release['release'])
+        return capture_locked(manifest, root, release, sql, media)
+
+
+def capture_locked(manifest, root, release, sql, media):
+    # A daily full base also refreshes automatically after a signed release.
+    # Continuous SQL logs must already be activated and healthy by an operator.
+    sql(manifest, 'pitr-status', root)
+    project = manifest['DEPLOY_PROJECT']
+    path = root / (project + '-sql-snapshot.json')
+    refresh = True
+    if path.exists():
+        base = json.loads(bounded(path))
+        stamp = datetime.fromisoformat(base['completed_at'])
+        refresh = (stamp.tzinfo is None or base.get('project') != project or base.get('state') != 'sql_only'
+                   or base.get('commit') != release['release']['commit']
+                   or not 0 <= time.time() - stamp.timestamp() < 86400)
+    if refresh:
+        sql(manifest, 'pitr-snapshot', root)
+    started = time.time()
+    media(manifest, root)
+    receipt = json.loads(bounded(root / (project + '-media-backup.json')))
+    if (receipt.get('project') != project or receipt.get('state') != 'media_sql_candidate'
+            or receipt.get('commit') != release['release']['commit']
+            or not isinstance(receipt.get('uploaded_at'), (int, float))
+            or not started <= receipt['uploaded_at'] <= time.time()):
+        raise ValueError('The combined SQL/media capture did not complete')
+    return {key: receipt[key] for key in ('snapshot', 'tso', 'commit', 'uploaded_at', 'objects')}
+
+
+def run_job(manifest, *, perform=None, check=None):
+    perform = perform or capture
+    check = check or preflight
+    project = manifest['DEPLOY_PROJECT']
+    # Separate outer lock serializes scheduled invocations without recursively
+    # taking the deployment lock used by each existing SQL/media operation.
+    with state.locked(Path(manifest['DATA_DIRECTORY']) / 'operations', job_lock(project)) as root:
+        filename = project + '-backup-job.json'
+        previous = json.loads(bounded(root / filename)) if (root / filename).exists() else {}
+        report = {'project': project, 'state': 'running', 'started_at': time.time(),
+                  'last_success': previous.get('last_success'), 'codes': [],
+                  'retention_days': 30, 'cleanup_enabled': False}
+        state.write(root, filename, report)
+        try:
+            if manifest.get('PITR_ENABLED') != 'true':
+                raise ValueError('Configure and qualify online backups before scheduling')
+            check(manifest)  # Actual access, not a calendar-based expiry reminder.
+            report['last_success'] = perform(manifest)
+            report['state'] = 'uploaded'
+        except BackupAccessError as error:
+            report.update(state='skipped', codes=[error.code])
+        except (ValueError, KeyError, OSError, RuntimeError, subprocess.SubprocessError):
+            # Credentials can be revoked while a capture is already running.
+            # Stop, retain the old success, and classify with a fresh read only.
+            code = 'backup_job_failed'
+            try:
+                check(manifest)
+            except BackupAccessError as error:
+                code = error.code
+            except (ValueError, KeyError, OSError, RuntimeError, subprocess.SubprocessError):
+                code = 'backup_configuration_invalid'
+            report.update(state='failed', codes=[code])
+        report['finished_at'] = time.time()
+        state.write(root, filename, report)
+        alert_file = manifest.get('BACKUP_JOB_ALERT_ENV_FILE', '')
+        if alert_file:
+            try:
+                read_env(alert_file)
+                notify(root, project + '-backup-job', report['codes'],
+                       lambda event: deliver(alert_file, event), time.time())
+            except (ValueError, KeyError, OSError, RuntimeError):
+                report['codes'].append('backup_alert_delivery_failed')
+                state.write(root, filename, report)
+        # Do not log exceptions, URLs, S3 response bodies, keys or object names.
+        if report['codes']:
+            print('WARNING: PLAYORA backup attention required: ' + ', '.join(report['codes'])
+                  + '. Inspect the private job report. Previous archives are unchanged.', file=sys.stderr)
+            raise RuntimeError('Backup job needs operator attention; inspect the recorded upload and alert status')
+        print('Encrypted SQL/media archive uploaded; restore qualification and cleanup are separate')
+        return report
+
+
+def job_lock(project):
+    return 'boosterplus-job-' + hashlib.sha256(project.encode()).hexdigest()[:32]
+
+
+def alerts(manifest):
+    path = Path(manifest['DATA_DIRECTORY']) / 'operations' / (manifest['DEPLOY_PROJECT'] + '-backup-job.json')
+    if not path.exists():
+        return []  # Existing cold/PITR health checks still report missing backups.
+    try:
+        report = json.loads(bounded(path))
+        if report.get('project') != manifest['DEPLOY_PROJECT']:
+            return ['backup_job_failed']
+        codes = report.get('codes', [])
+        if not isinstance(codes, list) or any(not isinstance(code, str) or code not in CODES for code in codes):
+            return ['backup_job_failed']
+        if report.get('state') == 'running' and time.time() - report['started_at'] > 3600:
+            return sorted(set(codes + ['backup_job_failed']))
+        return sorted(set(codes))
+    except (ValueError, KeyError, OSError, TypeError):
+        return ['backup_job_failed']

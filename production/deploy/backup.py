@@ -28,8 +28,8 @@ SNAPSHOT = re.compile(r"[a-f0-9]{64}")
 def policy(manifest, resolve=True):
     path = Path(manifest["BACKUP_ENV_FILE"])
     settings = read_env(path)
-    allowed = {"RESTIC_REPOSITORY", "RESTIC_PASSWORD_FILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_DEFAULT_REGION"}
-    if set(settings) - allowed or not all(settings.get(k) for k in allowed - {"AWS_DEFAULT_REGION"}):
+    allowed = {"RESTIC_REPOSITORY", "RESTIC_PASSWORD_FILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_DEFAULT_REGION", "AWS_SESSION_TOKEN"}
+    if set(settings) - allowed or not all(settings.get(k) for k in allowed - {"AWS_DEFAULT_REGION", "AWS_SESSION_TOKEN"}):
         raise ValueError("Backup config requires only the documented restic/S3 settings")
     repository = settings["RESTIC_REPOSITORY"]
     url = urlsplit(repository.removeprefix("s3:"))

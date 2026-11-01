@@ -99,28 +99,34 @@ def main(manifest, action):
     with state.locked(Path(manifest["DATA_DIRECTORY"]) / "operations", project) as root:
         if state.pending(root, project):
             raise ValueError("Resolve the interrupted release before changing backup state")
-        if action == "pitr-start":
-            if os.environ.get("PITR_START_ACK") != project:
-                raise ValueError("Set PITR_START_ACK to this exact project after independently preserving both recovery keys")
-            run(manifest, command(["log", "start", "--task-name=playora", "--storage=" + location(manifest, "logs"), *LOG_CRYPTO]))
-            print("Encrypted SQL log task started; checkpoint, media and actual recovery qualification remain required")
-        elif action == "pitr-status":
-            raw = run(manifest, command(["log", "status", "--task-name=playora", "--json"]), capture=True)
-            value = checkpoint(raw, location(manifest, "logs"), time.time())
-            state.write(root, project + "-pitr-status.json", {"observed_at": datetime.now(timezone.utc).isoformat(), **value})
-            print("Private SQL log status recorded; this alone does not qualify the combined SQL/media recovery point")
-        elif action == "pitr-snapshot":
-            release = current(manifest)
-            if not release:
-                raise ValueError("SQL snapshots require a recorded signed release")
-            suffix = "snapshot-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + secrets.token_hex(6)
-            uri = location(manifest, suffix)
-            run(manifest, command(["backup", "full", "--storage=" + uri, *SNAPSHOT_CRYPTO]))
-            raw = run(manifest, command(["validate", "decode", "--field=end-version", "--storage=" + uri, *SNAPSHOT_CRYPTO]), capture=True)
-            last = raw.strip().splitlines()[-1] if raw.strip() else ""
-            if not re.fullmatch(r"[0-9]{15,20}", last):
-                raise ValueError("Could not independently read the exact SQL snapshot checkpoint")
-            state.write(root, project + "-sql-snapshot.json", {"state": "sql_only", "project": project,
-                        "commit": release["release"]["commit"], "storage": uri, "end_tso": last,
-                        "completed_at": datetime.now(timezone.utc).isoformat()})
-            print("Encrypted full SQL snapshot completed; media/keys/mail/erasure coverage must be verified separately")
+        perform_locked(manifest, action, root)
+
+
+def perform_locked(manifest, action, root):
+    """Caller holds the deployment lock and has validated backup configuration."""
+    project = manifest["DEPLOY_PROJECT"]
+    if action == "pitr-start":
+        if os.environ.get("PITR_START_ACK") != project:
+            raise ValueError("Set PITR_START_ACK to this exact project after independently preserving both recovery keys")
+        run(manifest, command(["log", "start", "--task-name=playora", "--storage=" + location(manifest, "logs"), *LOG_CRYPTO]))
+        print("Encrypted SQL log task started; checkpoint, media and actual recovery qualification remain required")
+    elif action == "pitr-status":
+        raw = run(manifest, command(["log", "status", "--task-name=playora", "--json"]), capture=True)
+        value = checkpoint(raw, location(manifest, "logs"), time.time())
+        state.write(root, project + "-pitr-status.json", {"observed_at": datetime.now(timezone.utc).isoformat(), **value})
+        print("Private SQL log status recorded; this alone does not qualify the combined SQL/media recovery point")
+    elif action == "pitr-snapshot":
+        release = current(manifest)
+        if not release:
+            raise ValueError("SQL snapshots require a recorded signed release")
+        suffix = "snapshot-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + secrets.token_hex(6)
+        uri = location(manifest, suffix)
+        run(manifest, command(["backup", "full", "--storage=" + uri, *SNAPSHOT_CRYPTO]))
+        raw = run(manifest, command(["validate", "decode", "--field=end-version", "--storage=" + uri, *SNAPSHOT_CRYPTO]), capture=True)
+        last = raw.strip().splitlines()[-1] if raw.strip() else ""
+        if not re.fullmatch(r"[0-9]{15,20}", last):
+            raise ValueError("Could not independently read the exact SQL snapshot checkpoint")
+        state.write(root, project + "-sql-snapshot.json", {"state": "sql_only", "project": project,
+                    "commit": release["release"]["commit"], "storage": uri, "end_tso": last,
+                    "completed_at": datetime.now(timezone.utc).isoformat()})
+        print("Encrypted full SQL snapshot completed; media/keys/mail/erasure coverage must be verified separately")
