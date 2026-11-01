@@ -63,7 +63,12 @@ def restic(manifest, arguments, mounts=(), *, runner=subprocess.run):
                    "--pids-limit=64", "--tmpfs=/tmp:rw,noexec,nosuid,size=64m", "--env-file", str(environment),
                    "--mount", "type=bind,src=" + str(password) + ",dst=/recovery/password,readonly"]
         if any(writable for _, _, writable in mounts):
-            command += ["--cap-add=CHOWN", "--cap-add=FOWNER"]
+            # Restore targets are deliberately private UID1000 directories.
+            # Container root needs write-DAC override to create recovered files
+            # there, then CHOWN/FOWNER to preserve their original metadata.
+            # The root filesystem and recovery password remain read-only; only
+            # the explicitly acknowledged fresh restore target is writable.
+            command += ["--cap-add=DAC_OVERRIDE", "--cap-add=CHOWN", "--cap-add=FOWNER"]
         for source, target, writable in mounts:
             source = Path(source)
             if not source.is_absolute() or source.is_symlink() or "," in str(source):
