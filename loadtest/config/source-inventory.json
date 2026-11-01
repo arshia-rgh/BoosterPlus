@@ -2,7 +2,7 @@
   "version": 1,
   "sources": {
     "backend/api/openapi.json": {
-      "sha256": "50f2edd5a1fd9c11c0ba3d1c136f2e33ef71011b8b76052532d2232091225b90"
+      "sha256": "010cb2e97a7f199d85e664b241f801e911e2d7286e4b2cb71e41b2ee02036f9b"
     },
     "frontend/app/routes.ts": {
       "sha256": "ca3819d69a8df0f52c83f287c4a620f11620e37b98e84468119faa34aed16119"

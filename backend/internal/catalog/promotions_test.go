@@ -19,6 +19,14 @@ func TestPromotionPolicyRejectsInventedAndAmbiguousOffers(t *testing.T) {
 		name   string
 		change func(*Promotion)
 	}{
+		{"no end or count", func(p *Promotion) { p.EndsAt = time.Time{} }},
+		{"count with unbounded coupon", func(p *Promotion) {
+			n := 2
+			p.CountLimit = &n
+			p.EndsAt = time.Time{}
+			p.CouponCode = "VALID"
+			p.CouponVersion = 1
+		}},
 		{"reversed interval", func(p *Promotion) { p.EndsAt = p.StartsAt }},
 		{"unsupported shop", func(p *Promotion) { p.Target = "shop" }},
 		{"unreviewed coupon", func(p *Promotion) { p.CouponCode = "COUPON" }},

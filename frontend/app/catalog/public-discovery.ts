@@ -58,7 +58,7 @@ export const promotionViewSchema = z.object({
   coupon_code: z.string().optional(),
   coupon_version: z.number().int().optional(),
   starts_at: z.string(),
-  ends_at: z.string(),
+  ends_at: z.string().optional(),
   priority: z.number().int(),
   remaining: z.number().int().nonnegative().optional(),
   indicative: z.boolean(),

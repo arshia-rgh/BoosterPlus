@@ -27,14 +27,14 @@ const (
 		" JOIN payment_allocations a ON a.contract_id = c.id" +
 		" WHERE c.game_id = ? AND c.package_key = ? AND c.variant_key = ? AND c.payment_state = 'settled'" +
 		" AND o.game_id = ? AND o.kind = 'package' AND o.state IN ('queued', 'in_progress', 'on_hold', 'completed')" +
-		" AND a.created_at >= ? AND a.created_at < ?"
+		" AND a.created_at >= ?"
 	shopPurchasesQuery = "SELECT COUNT(*) FROM orders o" +
 		" JOIN order_contracts c ON c.id = o.current_contract AND c.order_id = o.id" +
 		" JOIN payment_allocations a ON a.contract_id = c.id" +
 		" WHERE o.game_id = ? AND o.state IN ('queued', 'in_progress', 'on_hold', 'completed')" +
 		" AND o.kind = 'shop' AND o.shop_product_id = ? AND o.variant_key = ?" +
 		" AND c.game_id = ? AND c.payment_state = 'settled'" +
-		" AND a.created_at >= ? AND a.created_at < ?"
+		" AND a.created_at >= ?"
 )
 
 // countLimitTarget reports whether a purchase limit can apply to a target.
@@ -47,13 +47,21 @@ func countLimitTarget(target string) bool {
 // promotion. Purchases are not attributed to the card: every paid purchase of
 // the item counts, and a refund or reversal frees its slot.
 func FeaturedPurchasesQuery(gameID string, p Promotion) (string, []any, error) {
+	var query string
+	var args []any
 	switch p.Target {
 	case "package":
-		return packagePurchasesQuery, []any{gameID, p.Package, p.Variant, gameID, p.StartsAt, p.EndsAt}, nil
+		query, args = packagePurchasesQuery, []any{gameID, p.Package, p.Variant, gameID, p.StartsAt}
 	case "shop":
-		return shopPurchasesQuery, []any{gameID, p.ProductID, p.Variant, gameID, p.StartsAt, p.EndsAt}, nil
+		query, args = shopPurchasesQuery, []any{gameID, p.ProductID, p.Variant, gameID, p.StartsAt}
+	default:
+		return "", nil, fmt.Errorf("purchase limits do not apply to %q promotions", p.Target)
 	}
-	return "", nil, fmt.Errorf("purchase limits do not apply to %q promotions", p.Target)
+	if !p.EndsAt.IsZero() {
+		query += " AND a.created_at < ?"
+		args = append(args, p.EndsAt)
+	}
+	return query, args, nil
 }
 
 func featuredPurchases(ctx context.Context, client *ent.Client, release Release, p Promotion) (count int, result error) {

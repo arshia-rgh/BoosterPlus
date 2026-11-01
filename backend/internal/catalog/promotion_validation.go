@@ -23,7 +23,7 @@ func validatePromotionTargets(ctx context.Context, client *ent.Client, release R
 			continue
 		}
 		path := fmt.Sprintf("discovery.promotions.%d", i)
-		if !now.Before(p.EndsAt) {
+		if p.expired(now) {
 			issues = append(issues, Issue{path, "Disable this expired promotion or review a new interval before publication."})
 			continue
 		}

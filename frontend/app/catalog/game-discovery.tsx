@@ -1,6 +1,6 @@
 import { DiscountedPrice } from "../ui/price";
 import { isPlaceholderGame } from "./placeholder";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { minorDisplay } from "./dynamic-form";
@@ -58,14 +58,28 @@ function AvailableGameDiscovery({
   // The shell and offers must describe the same immutable release.
   const data = resource.data?.release_id === release.id ? resource.data : null;
   const now = useFeaturedClock(
-    data?.promotions.map((item) => item.ends_at) ?? [],
+    data?.promotions.flatMap(
+      (item) => item.ends_at ?? item.discount?.ends_at ?? [],
+    ) ?? [],
+    data,
   );
+  // Only a timed sale can expire on an open-ended card. Re-read the price
+  // once at that boundary without treating the offer itself as expired.
+  const expiredPrice = (item: NonNullable<typeof data>["promotions"][number]) =>
+    !item.ends_at &&
+    !!item.discount?.ends_at &&
+    Date.parse(item.discount.ends_at) <= now;
+  const refreshPrice = data?.promotions.some(expiredPrice) ?? false;
+  const reload = resource.reload;
+  useEffect(() => {
+    if (refreshPrice) reload();
+  }, [refreshPrice, reload]);
   const offers =
     data?.promotions.filter(
       (item) =>
         (!selected || item.service === selected) &&
         Date.parse(item.starts_at) <= now &&
-        Date.parse(item.ends_at) > now &&
+        (item.ends_at === undefined || Date.parse(item.ends_at) > now) &&
         item.remaining !== 0,
     ) ?? [];
   return (
@@ -147,11 +161,13 @@ function AvailableGameDiscovery({
                           {news ? "Featured reading" : "Limited offer"}
                         </span>
                         <span className="featured-offer-chips">
-                          <EndChip
-                            endsAt={offer.ends_at}
-                            now={now}
-                            news={news}
-                          />
+                          {offer.ends_at && (
+                            <EndChip
+                              endsAt={offer.ends_at}
+                              now={now}
+                              news={news}
+                            />
+                          )}
                           {!news && offer.remaining != null && (
                             <span
                               className={
@@ -166,10 +182,14 @@ function AvailableGameDiscovery({
                         </span>
                       </div>
                       {offer.description && <p>{offer.description}</p>}
-                      {!news && offer.discount && (
+                      {expiredPrice(offer) && (
+                        <p className="featured-price">Updating price…</p>
+                      )}
+                      {!news && offer.discount && !expiredPrice(offer) && (
                         <div className="featured-price">
                           <DiscountedPrice
                             size="card"
+                            showEnds={!offer.ends_at}
                             price={{
                               currency: offer.currency,
                               amount_minor: offer.amount_minor,

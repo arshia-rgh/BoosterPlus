@@ -1,5 +1,11 @@
 # Implementation progress
 
+## FEATURED216 count-only featured offers — 2 November 2026
+
+Staff can leave the end time blank for a featured package or shop product with a purchase limit. A new offer starts at the editable UTC time shown in the editor. Paid purchases count from that start across saves and catalog publications. With both limits, the card disappears at the first limit reached. An expiring automatic discount on a count-only card refreshes the price independently. The underlying item remains available through its normal purchase flow.
+
+The independent engineering review passed in round two after separating sale expiry from offer expiry and refreshing the clock when a new discovery response arrives. The independent design review passed after inspection of the count-only price and count at 320 and 1280 pixels and the blank end field in the editor. Release helper review passed in round two after moving the scheduler binding inside the release lock and adding an idempotent completion step for an interrupted binding. Qualification evidence is under `.cache/featured216/` and `/srv/playora-qualification/featured216/`. This source entry precedes the signed release and production verification.
+
 ## BACKUP215 hourly capture and 30-day retention enabled — 1–2 November 2026
 
 The first applied retention kept both complete points and removed zero archives, after transient Arvan connection retries. Both timers were enabled at 23:26 Tehran. The first timer-triggered capture started at 23:30 with the verified shared scheduling lock. It completed at 00:02:07 Tehran on 2 November with 110 indexed media objects. The owner selected hourly combined SQL/media capture at :00 Tehran; the effective timer was changed without interrupting the capture. Retention runs daily at 08:38 Tehran; restores remain on demand. The writer alone serves automatic jobs; no standing recovery reader is required. Failed or skipped jobs warn in server logs only; the requested expiry reminder remains deleted. See the [activation record and runbook](automatic-backups-2026-11-01.md).

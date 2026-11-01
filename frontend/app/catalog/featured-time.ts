@@ -59,7 +59,10 @@ export function endsWithinDay(endsAt: string, now: number) {
  * or an offer expires: one timer, no per-second ticking. Returning to the tab
  * refreshes it (sleep and clock jumps).
  */
-export function useFeaturedClock(ends: readonly string[]) {
+export function useFeaturedClock(
+  ends: readonly string[],
+  snapshot: object | null,
+) {
   const [now, setNow] = useState(0);
   const signature = ends.join("|");
   useEffect(() => {
@@ -83,6 +86,6 @@ export function useFeaturedClock(ends: readonly string[]) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [signature]);
+  }, [signature, snapshot]);
   return now;
 }

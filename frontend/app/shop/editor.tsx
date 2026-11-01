@@ -562,10 +562,10 @@ function Editor({
                 <section className="catalog-section">
                   <h3>Feature this product in its game</h3>
                   <p>
-                    Game featured offers bind a published product revision and
-                    variant, an explicit start/end, priority and optional
-                    remaining-stock badge. Prices come from the product; the
-                    offer does not change checkout pricing or reserve stock.
+                    Choose a published product revision and variant. Set a start
+                    time and either an end time, a purchase limit, or both. The
+                    offer uses the product’s price. You can also show its
+                    remaining stock.
                   </p>
                   <p>
                     Publish this product and enable the game’s Shop service

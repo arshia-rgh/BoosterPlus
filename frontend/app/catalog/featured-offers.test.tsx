@@ -145,6 +145,37 @@ it("shows relative end and remaining chips instead of absolute dates", () => {
   ).toHaveLength(2);
 });
 
+it("keeps a count-only card visible and refreshes its price when a sale expires", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  const reload = vi.fn();
+  state.reload = reload;
+  const card = offer({
+    ends_at: undefined,
+    remaining: 2,
+    original_minor: "2000",
+    discount: {
+      percent_off: 50,
+      amount_off_minor: "1000",
+      ends_at: at(MIN),
+      token: "sale",
+    },
+  });
+  const page = show([card]);
+  expect(screen.getByText("2 remaining")).toBeVisible();
+  expect(screen.queryByText(/^Ends in/)).not.toBeInTheDocument();
+  act(() => {
+    vi.advanceTimersByTime(MIN + 20);
+  });
+  expect(screen.getByText("Updating price…")).toBeVisible();
+  expect(screen.queryByText("50% off")).not.toBeInTheDocument();
+  expect(reload).toHaveBeenCalledTimes(1);
+  page.unmount();
+  show([offer({ ends_at: undefined, remaining: 2, amount_minor: "2000" })]);
+  expect(screen.getByText("USD 20.00")).toBeVisible();
+  expect(screen.getByText("2 remaining")).toBeVisible();
+});
+
 it("advances the label at the exact boundary with one timer and marks the last day urgent", () => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);

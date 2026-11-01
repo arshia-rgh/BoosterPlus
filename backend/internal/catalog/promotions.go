@@ -33,7 +33,7 @@ type Promotion struct {
 	CouponCode    string    `json:"coupon_code"`
 	CouponVersion int       `json:"coupon_version"`
 	StartsAt      time.Time `json:"starts_at"`
-	EndsAt        time.Time `json:"ends_at"`
+	EndsAt        time.Time `json:"ends_at,omitzero"`
 	Priority      int       `json:"priority"`
 	ShowQuantity  bool      `json:"show_quantity"`
 	// CountLimit hides the offer once this many paid purchases of the item
@@ -65,12 +65,20 @@ type PromotionView struct {
 	CouponCode    string            `json:"coupon_code,omitempty"`
 	CouponVersion int               `json:"coupon_version,omitempty"`
 	StartsAt      time.Time         `json:"starts_at"`
-	EndsAt        time.Time         `json:"ends_at"`
+	EndsAt        time.Time         `json:"ends_at,omitzero"`
 	Priority      int               `json:"priority"`
 	Remaining     *int              `json:"remaining,omitempty"`
 	// RemainingBasis is "limit" or "inventory", present only with Remaining.
 	RemainingBasis string `json:"remaining_basis,omitempty"`
 	Indicative     bool   `json:"indicative"`
+}
+
+// expired treats an omitted end as open only for a purchase-limited offer.
+func (p Promotion) expired(now time.Time) bool {
+	if p.EndsAt.IsZero() {
+		return p.CountLimit == nil || !countLimitTarget(p.Target)
+	}
+	return !now.Before(p.EndsAt)
 }
 
 func validPublicID(value string) bool {
@@ -109,8 +117,20 @@ func validatePromotions(c Configuration, publish bool, add func(string, string))
 		if p.CouponCode == "" && p.CouponVersion != 0 || p.CouponCode != "" && (!couponCodePattern.MatchString(p.CouponCode) || p.CouponVersion < 1) {
 			add(path+".coupon_code", "Bind a reviewed coupon code to its current version, or leave both empty.")
 		}
-		if p.StartsAt.Year() < 2020 || p.EndsAt.Year() > 9999 || !p.EndsAt.After(p.StartsAt) {
-			add(path+".ends_at", "Set a start and end with explicit timezone offsets. The end is exclusive.")
+		if p.StartsAt.Year() < 2020 || p.StartsAt.Year() > 9999 {
+			add(path+".starts_at", "Set a start time with an explicit timezone offset.")
+		}
+		if p.EndsAt.IsZero() {
+			switch {
+			case p.CouponCode != "":
+				add(path+".ends_at", "Set an end time covered by the reviewed coupon.")
+			case !countLimitTarget(p.Target):
+				add(path+".ends_at", "Set an end time for this offer.")
+			case p.CountLimit == nil:
+				add(path+".ends_at", "Set an end time or a purchase limit.")
+			}
+		} else if p.EndsAt.Year() > 9999 || !p.EndsAt.After(p.StartsAt) {
+			add(path+".ends_at", "Set an end time after the start. The end is exclusive.")
 		}
 		if p.Target != "news" && (p.ArticleID != "" || p.ArticleSlug != "") {
 			add(path, "Article references are only allowed for editorial promotions.")

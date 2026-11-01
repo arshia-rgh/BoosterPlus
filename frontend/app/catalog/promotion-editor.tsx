@@ -341,10 +341,16 @@ export default function PromotionEditor({
             <Text
               label="Ends at (UTC)"
               name={`discovery.promotions.${String(i)}.ends_at`}
-              value={p.ends_at}
-              help="Use an explicit Z or timezone offset."
+              value={p.ends_at ?? ""}
+              help={
+                p.coupon_code
+                  ? "Set an end time within the reviewed coupon’s validity."
+                  : p.target === "package" || p.target === "shop"
+                    ? "Set an end time, a purchase limit, or both. The offer disappears when either limit is reached."
+                    : "An end time is required. Use Z or a timezone offset."
+              }
               change={(ends_at) => {
-                patch(p.key, { ends_at });
+                patch(p.key, { ends_at: ends_at || undefined });
               }}
             />
             {(p.target === "package" || p.target === "shop") && (
@@ -418,8 +424,7 @@ export default function PromotionEditor({
               release_id: "",
               coupon_code: "",
               coupon_version: 0,
-              starts_at: "",
-              ends_at: "",
+              starts_at: new Date().toISOString(),
               priority: 0,
               show_quantity: false,
             },

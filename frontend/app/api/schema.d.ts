@@ -9284,7 +9284,7 @@ export interface components {
       /** Format: date-time */
       starts_at: string;
       /** Format: date-time */
-      ends_at: string;
+      ends_at?: string;
       priority: number;
       show_quantity: boolean;
       count_limit?: number;
@@ -9319,7 +9319,7 @@ export interface components {
           /** Format: date-time */
           starts_at: string;
           /** Format: date-time */
-          ends_at: string;
+          ends_at?: string;
           priority: number;
           remaining?: number;
           /** @enum {string} */

@@ -28,7 +28,7 @@ export const promotionSchema = z.object({
   coupon_code: z.string(),
   coupon_version: z.number().int(),
   starts_at: z.string(),
-  ends_at: z.string(),
+  ends_at: z.string().optional(),
   priority: z.number().int(),
   show_quantity: z.boolean(),
   /** Paid purchases of the item after which the offer hides; absent = none. */

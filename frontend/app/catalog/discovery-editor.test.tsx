@@ -123,6 +123,13 @@ it("records an optional purchase limit for packages and shop items only", () => 
   expect(read()?.count_limit).toBeUndefined();
   fireEvent.change(field(), { target: { value: "10" } });
   expect(read()?.count_limit).toBe(10);
+  expect(Date.parse(read()?.starts_at ?? "")).toBeGreaterThan(0);
+  const end = screen.getByLabelText("Ends at (UTC)");
+  fireEvent.change(end, { target: { value: "2027-12-01T12:00:00Z" } });
+  expect(read()?.ends_at).toBe("2027-12-01T12:00:00Z");
+  fireEvent.change(end, { target: { value: "" } });
+  expect(read()?.ends_at).toBeUndefined();
+  expect(read()?.count_limit).toBe(10);
   for (const bad of ["0", "10001", "2.5", "ten"]) {
     fireEvent.change(field(), { target: { value: bad } });
     expect(

@@ -15,6 +15,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
 // featuredPurchase describes one synthetic purchase of a featured item.
@@ -211,6 +212,54 @@ func TestFeaturedOfferPurchaseLimit(t *testing.T) {
 	}
 }
 
+func TestFeaturedCountOnlyOffer(t *testing.T) {
+	f := orderDB(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	start := now.Add(-time.Hour)
+	limit := 2
+	p := catalog.Promotion{Key: "limited", Title: "Limited package", Enabled: true, Target: "package", Package: "pack", Variant: "basic", StartsAt: start, CountLimit: &limit}
+	c := f.game.Configuration
+	c.Discovery = &catalog.Discovery{Capabilities: catalog.Capabilities(c, false), Promotions: []catalog.Promotion{p}}
+	buy := func(at time.Time) {
+		insertFeaturedPurchase(t, f.auth.client, f.buyer.User.ID, featuredPurchase{game: f.game.ID, variant: p.Variant, kind: order.KindPackage, state: order.StateQueued, payment: ordercontract.PaymentStateSettled, allocated: &at})
+	}
+	buy(start.Add(-time.Second))
+	buy(start)
+	saveDiscovery(t, f, c)
+	assertIndexedCount(t, f.auth.db, f.game.ID, p)
+	read := func(at time.Time) []catalog.PromotionView {
+		t.Helper()
+		view, err := f.catalog.DiscoveryProjection(t.Context(), f.game.Slug, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return view.Promotions
+	}
+	if len(read(start.Add(-time.Second))) != 0 {
+		t.Fatal("offer visible before start")
+	}
+	saleEnd := now.Add(time.Hour)
+	startDiscount(t, f, f.admin, discountRule(f, "Featured package sale", 10, discounts.ScopeCategory, func(d *discounts.Definition) {
+		d.Category, d.EndsAt, d.ShowEndDate = discounts.CategoryBoost, &saleEnd, true
+	}))
+	during := read(now)
+	if len(during) != 1 || !during[0].EndsAt.IsZero() || during[0].Discount == nil || during[0].Discount.EndsAt == nil || !during[0].Discount.EndsAt.Equal(saleEnd) {
+		t.Fatalf("sale expiry must belong to the price: %+v", during)
+	}
+	got := read(saleEnd)
+	if len(got) != 1 || got[0].Discount != nil || got[0].AmountMinor != during[0].OriginalMinor {
+		t.Fatalf("expired discount: %+v", got)
+	}
+	got = read(now.AddDate(1, 0, 0))
+	if len(got) != 1 || !got[0].EndsAt.IsZero() || got[0].Remaining == nil || *got[0].Remaining != 1 {
+		t.Fatalf("count-only offer: %+v", got)
+	}
+	buy(now)
+	if got := read(now); len(got) != 0 {
+		t.Fatalf("exhausted offer: %+v", got)
+	}
+}
+
 // TestFeaturedShopOfferPurchaseLimit counts paid orders (not units) of the
 // exact shop product variant and converts shown stock to whole purchases.
 func TestFeaturedShopOfferPurchaseLimit(t *testing.T) {
@@ -261,7 +310,12 @@ func TestFeaturedShopOfferPurchaseLimit(t *testing.T) {
 	}
 	assertIndexedCount(t, f.base.auth.db, f.base.game.ID, config.Discovery.Promotions[0])
 	config.Discovery.Promotions[0].CountLimit, config.Discovery.Promotions[0].ShowQuantity = &limit, false
+	config.Discovery.Promotions[0].EndsAt = time.Time{}
 	saveDiscovery(t, f.base, config)
+	assertIndexedCount(t, f.base.auth.db, f.base.game.ID, config.Discovery.Promotions[0])
+	if got := read(1)[0]; !got.EndsAt.IsZero() || got.Remaining == nil || *got.Remaining != 1 {
+		t.Fatalf("open shop offer: %+v", got)
+	}
 	buy(product.ID, "fixture")
 	read(0)
 }

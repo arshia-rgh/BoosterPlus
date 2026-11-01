@@ -26,7 +26,7 @@ func promotionViews(ctx context.Context, client *ent.Client, release Release, no
 		return result, err
 	}
 	for _, definition := range release.Configuration.Discovery.Promotions {
-		if !definition.Enabled || now.Before(definition.StartsAt) || !now.Before(definition.EndsAt) {
+		if !definition.Enabled || now.Before(definition.StartsAt) || definition.expired(now) {
 			continue
 		}
 		view, ok, readErr := promotionTarget(ctx, client, release, definition)
@@ -69,7 +69,7 @@ func promotionViews(ctx context.Context, client *ent.Client, release Release, no
 		if sale != nil && sale.Discount != nil && (view.OriginalMinor == "" || sale.AmountMinor == view.AmountMinor || lowerMinor(sale.AmountMinor, view.AmountMinor)) {
 			view.OriginalMinor, view.AmountMinor, view.Discount = sale.OriginalMinor, sale.AmountMinor, sale.Discount
 			view.CouponCode, view.CouponVersion = "", 0
-			if sale.Discount.EndsAt != nil && sale.Discount.EndsAt.Before(view.EndsAt) {
+			if sale.Discount.EndsAt != nil && !view.EndsAt.IsZero() && sale.Discount.EndsAt.Before(view.EndsAt) {
 				view.EndsAt = *sale.Discount.EndsAt
 			}
 		}

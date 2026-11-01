@@ -94,6 +94,19 @@ const variants = [
     coupon_version: 1,
     ends_at: at(45_000),
   }),
+  offer({
+    key: "count_only",
+    title: "Count-only offer",
+    ends_at: undefined,
+    remaining: 4,
+    original_minor: "5000",
+    discount: {
+      percent_off: 50,
+      amount_off_minor: "2500",
+      ends_at: at(2 * HOUR),
+      token: "count-sale",
+    },
+  }),
   offer({ key: "time_only", title: "Time-only offer", ends_at: at(2 * DAY) }),
   offer({
     key: "read",
@@ -156,12 +169,22 @@ for (const width of [320, 768, 1280]) {
     page,
   }, info) => {
     const section = await gamePage(page, width);
+    const countOnly = section
+      .getByRole("article")
+      .filter({ hasText: "Count-only offer" });
+    await expect(countOnly.getByText("4 remaining")).toBeVisible();
+    await expect(countOnly.locator(".featured-offer-chips time")).toHaveCount(
+      0,
+    );
+    await expect(countOnly.getByText(/Discount ends/)).toBeVisible();
     await expect(section).toContainText("1 remaining");
     await expect(section).toContainText("Ends in 5 hours");
     await expect(section).toContainText("Ends in under a minute");
     await expect(section).toContainText("Featured for under a minute more");
     await expect(section).toContainText("Ends in 2 days");
-    await expect(section).not.toContainText("Discount ends");
+    await expect(
+      section.getByRole("article").filter({ hasText: "Discounted rank push" }),
+    ).not.toContainText("Discount ends");
     await expect(section.getByText("SPRINGWEEKEND2026")).toBeVisible();
     const head = section.locator(".featured-offer-head").first();
     const title = section.locator(".featured-offer h3").first();
@@ -265,6 +288,14 @@ test("purchase limit field in the promotion editor", async ({ page }, info) => {
     path: info.outputPath("editor-package-error.png"),
   });
   await limit.fill("10");
+  await editorSection.getByLabel("Ends at (UTC)").fill("");
+  await expect(page.getByLabel("Draft offers")).toContainText(
+    '"count_limit":10',
+  );
+  await expect(page.getByLabel("Draft offers")).not.toContainText('"ends_at"');
+  await editorSection.screenshot({
+    path: info.outputPath("editor-count-only.png"),
+  });
   const type = editorSection.getByLabel("Offer type");
   await type.selectOption("shop");
   await expect(

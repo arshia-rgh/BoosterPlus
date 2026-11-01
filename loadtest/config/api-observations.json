@@ -10360,7 +10360,6 @@
         "coupon_code",
         "coupon_version",
         "starts_at",
-        "ends_at",
         "priority",
         "show_quantity"
       ]
@@ -10510,7 +10509,6 @@
             "currency",
             "amount_minor",
             "starts_at",
-            "ends_at",
             "priority",
             "indicative"
           ]
