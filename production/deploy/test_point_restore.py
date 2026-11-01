@@ -8,12 +8,41 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from point_restore import evidence, model_for_restore, restore_locked
+from point_restore import archive_reader, evidence, model_for_restore, restore_locked
+from manage import read_env
 from provision import private_write
 from test_artifacts import fixture
 
 
 class PointRecovery(unittest.TestCase):
+    def test_reader_rejects_writer_keys_and_region_mismatch_without_archive_access(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            writer = root / 'writer.env'
+            archive = root / 'archive.env'
+            reader = root / 'reader.env'
+            private_write(writer, 'AWS_ACCESS_KEY_ID=sql-writer\nAWS_SECRET_ACCESS_KEY=sql-secret\nAWS_DEFAULT_REGION=eu-west1\n')
+            private_write(archive, 'AWS_ACCESS_KEY_ID=archive-writer\nAWS_SECRET_ACCESS_KEY=archive-secret\nAWS_DEFAULT_REGION=eu-west1\nRESTIC_REPOSITORY=s3:https://backup.operator.org/bucket/archive\nRESTIC_PASSWORD_FILE=/private/password\nAWS_SESSION_TOKEN=writer-only-token\n')
+            manifest = {'PITR_ENV_FILE': str(writer), 'BACKUP_ENV_FILE': str(archive)}
+            with patch.dict(os.environ, {'PITR_RESTORE_ENV_FILE': str(reader)}):
+                for key, region in (('sql-writer', 'eu-west1'), ('archive-writer', 'eu-west1'), ('reader', 'us-east-1')):
+                    reader.unlink(missing_ok=True)
+                    private_write(reader, 'AWS_ACCESS_KEY_ID=' + key + '\nAWS_SECRET_ACCESS_KEY=read-secret\nAWS_DEFAULT_REGION=' + region + '\n')
+                    with self.subTest(key=key, region=region), self.assertRaises(ValueError):
+                        with archive_reader(manifest):
+                            self.fail('Invalid identity was accepted')
+                reader.unlink()
+                private_write(reader, 'AWS_ACCESS_KEY_ID=reader\nAWS_SECRET_ACCESS_KEY=read-secret\nAWS_DEFAULT_REGION=eu-west1\n')
+                with archive_reader(manifest) as candidate:
+                    private = Path(candidate['BACKUP_ENV_FILE'])
+                    settings = read_env(private)
+                    self.assertEqual(settings['AWS_ACCESS_KEY_ID'], 'reader')
+                    self.assertEqual(settings['AWS_SECRET_ACCESS_KEY'], 'read-secret')
+                    self.assertEqual(settings['RESTIC_PASSWORD_FILE'], '/private/password')
+                    self.assertNotIn('AWS_SESSION_TOKEN', settings)
+                    self.assertEqual(private.stat().st_mode & 0o777, 0o600)
+                self.assertFalse(private.exists())
+
     def test_isolated_networks_services_mounts(self):
         service = {'networks': {'outbound': {}, 'data-client': {}, 'backup-egress': {}}, 'ports': [123], 'container_name': 'primary', 'volumes': []}
         model = {'services': {name: copy.deepcopy(service) for name in ('api', 'migrate', 'pd', 'tikv', 'tidb', 'storage', 'object-gateway', 'br', 'worker', 'gateway', 'mailserver')}}
@@ -49,15 +78,20 @@ class PointRecovery(unittest.TestCase):
                 primary = root / 'primary'
                 primary.mkdir()
                 source_config = root / 'writer.env'
+                archive_config = root / 'archive.env'
                 reader_config = root / 'reader.env'
                 private_write(source_config, 'AWS_ACCESS_KEY_ID=writer\nAWS_SECRET_ACCESS_KEY=fixture\n')
+                private_write(archive_config, 'AWS_ACCESS_KEY_ID=writer\nAWS_SECRET_ACCESS_KEY=writer-secret\nRESTIC_REPOSITORY=s3:https://backup.operator.org/bucket/archive\nRESTIC_PASSWORD_FILE=/private/password\n')
                 private_write(reader_config, 'AWS_ACCESS_KEY_ID=reader\nAWS_SECRET_ACCESS_KEY=fixture\n')
                 manifest = {'DATA_DIRECTORY': str(primary), 'DEPLOY_PROJECT': 'boosterplus-fixture', 'PITR_ENV_FILE': str(source_config),
+                            'BACKUP_ENV_FILE': str(archive_config),
                             'RELEASE_TRUST_KEY': '/trust', 'RELEASE_TRUST_KEY_SHA256': 'a' * 64,
                             'BR_STORAGE_URL': 's3://bucket/sql?endpoint=https%3A%2F%2Fbackup.operator.org'}
                 calls = []
                 def restic_fake(manifest, args, *mounts):
-                    if args[0] == 'snapshots':
+                    self.assertEqual(read_env(manifest['BACKUP_ENV_FILE'])['AWS_ACCESS_KEY_ID'], 'reader')
+                    self.assertEqual(args[0], '--no-lock')
+                    if args[1] == 'snapshots':
                         return json.dumps([{'id': 'a' * 64, 'hostname': 'boosterplus-fixture', 'tags': ['playora-point-v1']}])
                     runtime = target / 'capture/runtime'
                     runtime.mkdir(parents=True)

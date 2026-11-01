@@ -12,7 +12,7 @@ Set these in the private deployment manifest:
 
 - `PITR_ENABLED=true`
 - `PITR_ENV_FILE=/absolute/private/sql-backup.env` containing only the dedicated AWS access/secret identity and optional region, following `pitr.env.example`.
-- `BR_STORAGE_URL=s3://<sql-bucket>/<prefix>?endpoint=https%3A%2F%2F<offhost-endpoint>`; never put credentials in this URL.
+- `BR_STORAGE_URL=s3://<sql-bucket>/<prefix>?endpoint=https%3A%2F%2F<offhost-endpoint>`; never put credentials in this URL. For non-AWS S3 storage, append `&region=<signing-region>&provider=other` and set the same `AWS_DEFAULT_REGION` in the private S3 configuration. Arvan Europe uses `eu-west1`. The explicit region/provider avoids BR's AWS bucket-region discovery and its initial `us-east-1` signing default; the environment variable alone does not override that behavior in BR8.5.8. [Pinned BR S3 implementation](https://github.com/pingcap/tidb/blob/v8.5.8/br/pkg/storage/s3.go).
 - `BR_MASTER_KEY_FILE` and `BR_SNAPSHOT_KEY_FILE` absolute private paths readable by the UID1000 operator/backup process.
 
 `make validate config-check` verifies the configuration. The overlay adds outbound backup networking only to TiKV and the explicit BR tools job; PD remains isolated. Enabling the overlay on an existing deployment requires a reviewed rollout so TiKV receives the mount/network before starting logs. No job changes this configuration silently.

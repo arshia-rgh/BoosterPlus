@@ -69,6 +69,18 @@ class EncryptedSQLRecovery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 checkpoint(invalid, expected, at)
 
+    def test_custom_provider_region_is_explicit_and_preserved(self):
+        Path(self.manifest['PITR_ENV_FILE']).write_text('AWS_ACCESS_KEY_ID=fixture\nAWS_SECRET_ACCESS_KEY=fixture\nAWS_DEFAULT_REGION=eu-west1\n')
+        base = self.manifest['BR_STORAGE_URL']
+        self.manifest['BR_STORAGE_URL'] = base + '&region=eu-west1&provider=other'
+        validate(self.manifest)
+        self.assertTrue(location(self.manifest, 'logs').endswith('&region=eu-west1&provider=other'))
+        for suffix in ('&provider=other', '&region=us-east-1&provider=other',
+                       '&region=eu-west1&provider=unsupported', '&region=eu-west1&region=eu-west1',
+                       '&provider=', '&region=eu-west1&access-key=private'):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                validate(dict(self.manifest, BR_STORAGE_URL=base + suffix))
+
     def test_start_requires_explicit_ack_without_sending_command(self):
         with patch('pitr.backup_policy'), patch('pitr.run') as run, patch.dict('os.environ', {}, clear=True):
             with self.assertRaisesRegex(ValueError, 'PITR_START_ACK'):

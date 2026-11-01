@@ -2148,6 +2148,294 @@
           "review_inventory_sha256": "6c3d90ebafbbddcffa63a18337912b5e49a1370bbbce1bb4562f47ed61307435",
           "reviewed_on": "2026-10-12",
           "source_report_sha256": "f5fcf517f0fb32480f4269386d8d86f076e865106d96e3e1d4b956a3982895aa"
+        },
+        {
+          "findings": [
+            {
+              "FixedVersion": "2026.2.92_v9.0.319-90.3.el9_8",
+              "InstalledVersion": "2025.2.80_v9.0.305-91.el9",
+              "PkgName": "ca-certificates",
+              "PkgPath": "",
+              "Severity": "CRITICAL",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-114406"
+            },
+            {
+              "FixedVersion": "7.76.1-40.el9_8.8",
+              "InstalledVersion": "7.76.1-40.el9_8.5",
+              "PkgName": "curl-minimal",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-11856"
+            },
+            {
+              "FixedVersion": "7.76.1-40.el9_8.8",
+              "InstalledVersion": "7.76.1-40.el9_8.5",
+              "PkgName": "curl-minimal",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-8924"
+            },
+            {
+              "FixedVersion": "2.5.0-6.el9_8.7",
+              "InstalledVersion": "2.5.0-6.el9_8.1",
+              "PkgName": "expat",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-102633"
+            },
+            {
+              "FixedVersion": "2.5.0-6.el9_8.7",
+              "InstalledVersion": "2.5.0-6.el9_8.1",
+              "PkgName": "expat",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-77214"
+            },
+            {
+              "FixedVersion": "7.76.1-40.el9_8.8",
+              "InstalledVersion": "7.76.1-40.el9_8.5",
+              "PkgName": "libcurl-minimal",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-11856"
+            },
+            {
+              "FixedVersion": "7.76.1-40.el9_8.8",
+              "InstalledVersion": "7.76.1-40.el9_8.5",
+              "PkgName": "libcurl-minimal",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-8924"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-103111"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-86145"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89156"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89157"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89158"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89160"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89161"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-103111"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-86145"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89156"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89157"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89158"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89160"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89161"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-12345"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-19445"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-19553"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3-libs",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-12345"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3-libs",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-19445"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3-libs",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-19553"
+            },
+            {
+              "FixedVersion": "4.1.6",
+              "InstalledVersion": "v4.1.4",
+              "PkgName": "github.com/go-jose/go-jose/v4",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "br",
+              "VulnerabilityID": "CVE-2026-116587"
+            },
+            {
+              "FixedVersion": "1.18.7",
+              "InstalledVersion": "v1.18.5",
+              "PkgName": "github.com/klauspost/compress",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "br",
+              "VulnerabilityID": "CVE-2026-63209"
+            },
+            {
+              "FixedVersion": "0.41.0",
+              "InstalledVersion": "v0.39.0",
+              "PkgName": "golang.org/x/text",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "br",
+              "VulnerabilityID": "CVE-2026-56851"
+            },
+            {
+              "FixedVersion": "1.26.10, 1.27.3",
+              "InstalledVersion": "v1.25.12",
+              "PkgName": "stdlib",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "br",
+              "VulnerabilityID": "CVE-2026-111943"
+            }
+          ],
+          "owner_decision": "Accept only these exact 61 findings",
+          "review_document": "BACKUP_REVIEW_2026-11-01.md",
+          "review_inventory_sha256": "95b59e4fe9c1354fb38d89487ee7badce57703d41fc2c94b7e44e32b5078a535",
+          "reviewed_on": "2026-11-01",
+          "source_report_sha256": "cdabf7fe6b44638e786a221b496f45b7c01a6480454c67cb53331d996e6e929e"
         }
       ],
       "findings": [
@@ -2744,6 +3032,285 @@
           "Severity": "HIGH",
           "Target": "br",
           "VulnerabilityID": "CVE-2026-97031"
+        },
+        {
+          "FixedVersion": "2026.2.92_v9.0.319-90.3.el9_8",
+          "InstalledVersion": "2025.2.80_v9.0.305-91.el9",
+          "PkgName": "ca-certificates",
+          "PkgPath": "",
+          "Severity": "CRITICAL",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-114406"
+        },
+        {
+          "FixedVersion": "7.76.1-40.el9_8.8",
+          "InstalledVersion": "7.76.1-40.el9_8.5",
+          "PkgName": "curl-minimal",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-11856"
+        },
+        {
+          "FixedVersion": "7.76.1-40.el9_8.8",
+          "InstalledVersion": "7.76.1-40.el9_8.5",
+          "PkgName": "curl-minimal",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-8924"
+        },
+        {
+          "FixedVersion": "2.5.0-6.el9_8.7",
+          "InstalledVersion": "2.5.0-6.el9_8.1",
+          "PkgName": "expat",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-102633"
+        },
+        {
+          "FixedVersion": "2.5.0-6.el9_8.7",
+          "InstalledVersion": "2.5.0-6.el9_8.1",
+          "PkgName": "expat",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-77214"
+        },
+        {
+          "FixedVersion": "7.76.1-40.el9_8.8",
+          "InstalledVersion": "7.76.1-40.el9_8.5",
+          "PkgName": "libcurl-minimal",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-11856"
+        },
+        {
+          "FixedVersion": "7.76.1-40.el9_8.8",
+          "InstalledVersion": "7.76.1-40.el9_8.5",
+          "PkgName": "libcurl-minimal",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-8924"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-103111"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-86145"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89156"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89157"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89158"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89160"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89161"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-103111"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-86145"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89156"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89157"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89158"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89160"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89161"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-12345"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-19445"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-19553"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3-libs",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-12345"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3-libs",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-19445"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3-libs",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/br:v8.5.8@sha256:15beb655d3276fe64aa6a353f9bf3d828d34272d2470abdf5026457b754f1c45 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-19553"
+        },
+        {
+          "FixedVersion": "4.1.6",
+          "InstalledVersion": "v4.1.4",
+          "PkgName": "github.com/go-jose/go-jose/v4",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "br",
+          "VulnerabilityID": "CVE-2026-116587"
+        },
+        {
+          "FixedVersion": "1.18.7",
+          "InstalledVersion": "v1.18.5",
+          "PkgName": "github.com/klauspost/compress",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "br",
+          "VulnerabilityID": "CVE-2026-63209"
+        },
+        {
+          "FixedVersion": "0.41.0",
+          "InstalledVersion": "v0.39.0",
+          "PkgName": "golang.org/x/text",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "br",
+          "VulnerabilityID": "CVE-2026-56851"
+        },
+        {
+          "FixedVersion": "1.26.10, 1.27.3",
+          "InstalledVersion": "v1.25.12",
+          "PkgName": "stdlib",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "br",
+          "VulnerabilityID": "CVE-2026-111943"
         }
       ],
       "reviewed_on": "2026-10-02",
@@ -4482,6 +5049,258 @@
           "review_inventory_sha256": "6c3d90ebafbbddcffa63a18337912b5e49a1370bbbce1bb4562f47ed61307435",
           "reviewed_on": "2026-10-12",
           "source_report_sha256": "d371a864b1789bf271300d766674ecb35bce28a961f2a9b01e735b207fd972c8"
+        },
+        {
+          "findings": [
+            {
+              "FixedVersion": "2026.2.92_v9.0.319-90.3.el9_8",
+              "InstalledVersion": "2025.2.80_v9.0.305-91.el9",
+              "PkgName": "ca-certificates",
+              "PkgPath": "",
+              "Severity": "CRITICAL",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-114406"
+            },
+            {
+              "FixedVersion": "7.76.1-40.el9_8.8",
+              "InstalledVersion": "7.76.1-40.el9_8.5",
+              "PkgName": "curl-minimal",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-11856"
+            },
+            {
+              "FixedVersion": "7.76.1-40.el9_8.8",
+              "InstalledVersion": "7.76.1-40.el9_8.5",
+              "PkgName": "curl-minimal",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-8924"
+            },
+            {
+              "FixedVersion": "2.5.0-6.el9_8.7",
+              "InstalledVersion": "2.5.0-6.el9_8.1",
+              "PkgName": "expat",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-102633"
+            },
+            {
+              "FixedVersion": "2.5.0-6.el9_8.7",
+              "InstalledVersion": "2.5.0-6.el9_8.1",
+              "PkgName": "expat",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-77214"
+            },
+            {
+              "FixedVersion": "7.76.1-40.el9_8.8",
+              "InstalledVersion": "7.76.1-40.el9_8.5",
+              "PkgName": "libcurl-minimal",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-11856"
+            },
+            {
+              "FixedVersion": "7.76.1-40.el9_8.8",
+              "InstalledVersion": "7.76.1-40.el9_8.5",
+              "PkgName": "libcurl-minimal",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-8924"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-103111"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-86145"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89156"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89157"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89158"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89160"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89161"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-103111"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-86145"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89156"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89157"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89158"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89160"
+            },
+            {
+              "FixedVersion": "10.40-7.el9_8",
+              "InstalledVersion": "10.40-6.el9",
+              "PkgName": "pcre2-syntax",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-89161"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-12345"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-19445"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-19553"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3-libs",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-12345"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3-libs",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-19445"
+            },
+            {
+              "FixedVersion": "3.9.25-7.el9_8.6",
+              "InstalledVersion": "3.9.25-7.el9_8.3",
+              "PkgName": "python3-libs",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+              "VulnerabilityID": "CVE-2026-19553"
+            }
+          ],
+          "owner_decision": "Accept only these exact 61 findings",
+          "review_document": "BACKUP_REVIEW_2026-11-01.md",
+          "review_inventory_sha256": "95b59e4fe9c1354fb38d89487ee7badce57703d41fc2c94b7e44e32b5078a535",
+          "reviewed_on": "2026-11-01",
+          "source_report_sha256": "6742ae00be3fdad58f517e782d7ac4571008fd8eb3adabf1d351e1aed3ddc7d6"
         }
       ],
       "findings": [
@@ -4943,6 +5762,249 @@
           "Severity": "HIGH",
           "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
           "VulnerabilityID": "CVE-2026-84782"
+        },
+        {
+          "FixedVersion": "2026.2.92_v9.0.319-90.3.el9_8",
+          "InstalledVersion": "2025.2.80_v9.0.305-91.el9",
+          "PkgName": "ca-certificates",
+          "PkgPath": "",
+          "Severity": "CRITICAL",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-114406"
+        },
+        {
+          "FixedVersion": "7.76.1-40.el9_8.8",
+          "InstalledVersion": "7.76.1-40.el9_8.5",
+          "PkgName": "curl-minimal",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-11856"
+        },
+        {
+          "FixedVersion": "7.76.1-40.el9_8.8",
+          "InstalledVersion": "7.76.1-40.el9_8.5",
+          "PkgName": "curl-minimal",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-8924"
+        },
+        {
+          "FixedVersion": "2.5.0-6.el9_8.7",
+          "InstalledVersion": "2.5.0-6.el9_8.1",
+          "PkgName": "expat",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-102633"
+        },
+        {
+          "FixedVersion": "2.5.0-6.el9_8.7",
+          "InstalledVersion": "2.5.0-6.el9_8.1",
+          "PkgName": "expat",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-77214"
+        },
+        {
+          "FixedVersion": "7.76.1-40.el9_8.8",
+          "InstalledVersion": "7.76.1-40.el9_8.5",
+          "PkgName": "libcurl-minimal",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-11856"
+        },
+        {
+          "FixedVersion": "7.76.1-40.el9_8.8",
+          "InstalledVersion": "7.76.1-40.el9_8.5",
+          "PkgName": "libcurl-minimal",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-8924"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-103111"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-86145"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89156"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89157"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89158"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89160"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89161"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-103111"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-86145"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89156"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89157"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89158"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89160"
+        },
+        {
+          "FixedVersion": "10.40-7.el9_8",
+          "InstalledVersion": "10.40-6.el9",
+          "PkgName": "pcre2-syntax",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-89161"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-12345"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-19445"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-19553"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3-libs",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-12345"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3-libs",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-19445"
+        },
+        {
+          "FixedVersion": "3.9.25-7.el9_8.6",
+          "InstalledVersion": "3.9.25-7.el9_8.3",
+          "PkgName": "python3-libs",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "pingcap/tikv:v8.5.8@sha256:ab84580b6795868940231aa778a34b082d19e4417e6d66f755c609bebdbbfd69 (rocky 9.8)",
+          "VulnerabilityID": "CVE-2026-19553"
         }
       ],
       "reviewed_on": "2026-10-02",
@@ -4994,6 +6056,42 @@
           "review_inventory_sha256": "6c3d90ebafbbddcffa63a18337912b5e49a1370bbbce1bb4562f47ed61307435",
           "reviewed_on": "2026-10-12",
           "source_report_sha256": "b95972bdb84a58beca5f2831042492bf9bb666ec0920647f6cd636473a2f39d7"
+        },
+        {
+          "findings": [
+            {
+              "FixedVersion": "1.18.7",
+              "InstalledVersion": "v1.18.6",
+              "PkgName": "github.com/klauspost/compress",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "usr/bin/restic",
+              "VulnerabilityID": "CVE-2026-63209"
+            },
+            {
+              "FixedVersion": "0.41.0",
+              "InstalledVersion": "v0.37.0",
+              "PkgName": "golang.org/x/text",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "usr/bin/restic",
+              "VulnerabilityID": "CVE-2026-56851"
+            },
+            {
+              "FixedVersion": "1.26.10, 1.27.3",
+              "InstalledVersion": "v1.26.4",
+              "PkgName": "stdlib",
+              "PkgPath": "",
+              "Severity": "HIGH",
+              "Target": "usr/bin/restic",
+              "VulnerabilityID": "CVE-2026-111943"
+            }
+          ],
+          "owner_decision": "Accept only these exact 61 findings",
+          "review_document": "BACKUP_REVIEW_2026-11-01.md",
+          "review_inventory_sha256": "95b59e4fe9c1354fb38d89487ee7badce57703d41fc2c94b7e44e32b5078a535",
+          "reviewed_on": "2026-11-01",
+          "source_report_sha256": "d674107a7989627874f3c77fd1668b91287a348df8f5711815b669241ca8757a"
         }
       ],
       "findings": [
@@ -5284,6 +6382,33 @@
           "Severity": "HIGH",
           "Target": "usr/bin/restic",
           "VulnerabilityID": "CVE-2026-97031"
+        },
+        {
+          "FixedVersion": "1.18.7",
+          "InstalledVersion": "v1.18.6",
+          "PkgName": "github.com/klauspost/compress",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "usr/bin/restic",
+          "VulnerabilityID": "CVE-2026-63209"
+        },
+        {
+          "FixedVersion": "0.41.0",
+          "InstalledVersion": "v0.37.0",
+          "PkgName": "golang.org/x/text",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "usr/bin/restic",
+          "VulnerabilityID": "CVE-2026-56851"
+        },
+        {
+          "FixedVersion": "1.26.10, 1.27.3",
+          "InstalledVersion": "v1.26.4",
+          "PkgName": "stdlib",
+          "PkgPath": "",
+          "Severity": "HIGH",
+          "Target": "usr/bin/restic",
+          "VulnerabilityID": "CVE-2026-111943"
         }
       ],
       "reviewed_on": "2026-10-02",

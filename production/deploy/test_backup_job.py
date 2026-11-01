@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 import urllib.error
 
-from backup_access import BackupAccessError, NoRedirect, classify, probe
+from backup_access import BackupAccessError, NoRedirect, classify, preflight, probe
 from backup_job import alerts, capture, capture_locked, job_lock, run_job
 import state
 
@@ -18,6 +18,12 @@ class Response(io.BytesIO):
 
 
 class AccessProbe(unittest.TestCase):
+    def test_endpoint_policy_is_validated_before_sending_credentials(self):
+        with patch('backup.policy', return_value=(None, None, {})), patch('pitr.validate', side_effect=ValueError('different destination')), patch('backup_access.probe') as contact:
+            with self.assertRaisesRegex(ValueError, 'different destination'):
+                preflight({'PITR_ENABLED': 'true'})
+            contact.assert_not_called()
+
     def test_signed_read_only_bounded_request_with_session_token(self):
         requests = []
         class Client:

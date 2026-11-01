@@ -95,6 +95,11 @@ def preflight(manifest):
     from backup import policy
     from manage import read_env
     _, _, archive = policy(manifest)
+    if manifest.get('PITR_ENABLED') == 'true':
+        from pitr import validate
+        # Validate the SQL endpoint against the approved archive endpoint before
+        # sending either identity. A typo must not redirect private credentials.
+        validate(manifest)
     url = urllib.parse.urlsplit(archive['RESTIC_REPOSITORY'].removeprefix('s3:'))
     bucket, prefix = url.path.strip('/').split('/', 1)
     probe('https://' + url.netloc, bucket, prefix, archive)

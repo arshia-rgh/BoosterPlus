@@ -1,5 +1,6 @@
 """Exact-TSO restore into a new cluster; never promotes the quarantined result."""
 import copy
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -7,6 +8,7 @@ from pathlib import Path
 import re
 import secrets
 import subprocess
+import tempfile
 import time
 from urllib.parse import urlsplit
 
@@ -90,6 +92,31 @@ def require_operator():
         raise ValueError('Run point recovery as the dedicated UID1000 deployment operator')
 
 
+@contextmanager
+def archive_reader(manifest):
+    """Use the tested read-only identity for the archive as well as SQL."""
+    reader_path = os.environ.get('PITR_RESTORE_ENV_FILE', '')
+    if not reader_path:
+        raise ValueError('Supply a separate read-only recovery identity')
+    reader = read_env(reader_path)
+    writer = read_env(manifest['PITR_ENV_FILE'])
+    archive = read_env(manifest['BACKUP_ENV_FILE'])
+    if (set(reader) - {'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_DEFAULT_REGION'}
+            or not reader.get('AWS_ACCESS_KEY_ID') or not reader.get('AWS_SECRET_ACCESS_KEY')
+            or reader['AWS_ACCESS_KEY_ID'] in {writer['AWS_ACCESS_KEY_ID'], archive['AWS_ACCESS_KEY_ID']}):
+        raise ValueError('Use a separate read-only recovery identity; never either backup writer')
+    region = reader.get('AWS_DEFAULT_REGION', 'us-east-1')
+    if any(settings.get('AWS_DEFAULT_REGION', 'us-east-1') != region for settings in (writer, archive)):
+        raise ValueError('Read-only recovery identity must use the source signing region')
+    # Never carry a writer's secret or session token into the reader container.
+    settings = {key: archive[key] for key in ('RESTIC_REPOSITORY', 'RESTIC_PASSWORD_FILE')}
+    settings.update(reader)
+    with tempfile.TemporaryDirectory(prefix='playora-restore-reader-') as name:
+        config = Path(name) / 'archive.env'
+        private_write(config, ''.join(k + '=' + v + '\n' for k, v in settings.items()))
+        yield dict(manifest, BACKUP_ENV_FILE=str(config))
+
+
 def restore_locked(manifest, target, identifier, acknowledgement, bundle):
     validate(manifest)
     target = Path(target)
@@ -97,13 +124,17 @@ def restore_locked(manifest, target, identifier, acknowledgement, bundle):
     if not target.is_absolute() or target.exists() or target.is_symlink() or not target.parent.is_dir() or target.parent.resolve().is_relative_to(Path(manifest['DATA_DIRECTORY']).resolve()) or acknowledgement != str(target) or not SNAPSHOT.fullmatch(identifier):
         raise ValueError('Choose and acknowledge a new absolute restore target outside the primary')
     signed = verify(bundle, manifest['RELEASE_TRUST_KEY'], manifest['RELEASE_TRUST_KEY_SHA256'])
-    snapshots = json.loads(restic(manifest, ['snapshots', '--json', identifier]))
-    if len(snapshots) != 1 or snapshots[0].get('id') != identifier or snapshots[0].get('hostname') != manifest['DEPLOY_PROJECT'] or 'playora-point-v1' not in snapshots[0].get('tags', []):
-        raise ValueError('Choose this project\'s complete point-recovery archive')
-    started = time.time()
-    target.mkdir(mode=0o700)
-    private_write(target / 'RESTORE_QUARANTINED', 'No traffic, workers, mail or financial outbound operations.\n')
-    restic(manifest, ['restore', identifier, '--target', '/restore', '--verify'], [(target, '/restore', True)])
+    with archive_reader(manifest) as reader:
+        # These two read operations cannot create repository locks with read-only
+        # credentials. execute() holds the deployment lock throughout the drill;
+        # all repository maintenance must share that lock (no concurrent prune).
+        snapshots = json.loads(restic(reader, ['--no-lock', 'snapshots', '--json', identifier]))
+        if len(snapshots) != 1 or snapshots[0].get('id') != identifier or snapshots[0].get('hostname') != manifest['DEPLOY_PROJECT'] or 'playora-point-v1' not in snapshots[0].get('tags', []):
+            raise ValueError('Choose this project\'s complete point-recovery archive')
+        started = time.time()
+        target.mkdir(mode=0o700)
+        private_write(target / 'RESTORE_QUARANTINED', 'No traffic, workers, mail or financial outbound operations.\n')
+        restic(reader, ['--no-lock', 'restore', identifier, '--target', '/restore', '--verify'], [(target, '/restore', True)])
     base, tso = evidence(manifest, target, signed)
     installation = prepare(target / 'installation')
     # Filtered PITR requires the application schema not to exist in its target.
@@ -128,10 +159,6 @@ def restore_locked(manifest, target, identifier, acknowledgement, bundle):
     private_write(runtime / 'migration.env', 'APP_ENV=production\nMIGRATION_DATABASE_DSN=' + credentials['MIGRATION_DATABASE_DSN'] + '\n')
     private_write(runtime / 'frontend.env', bounded(target / 'capture/runtime/frontend.env', 65536).decode())
     project = 'boosterplus-point-' + secrets.token_hex(8)
-    restore_credentials = read_env(os.environ['PITR_RESTORE_ENV_FILE'])
-    source_credentials = read_env(manifest['PITR_ENV_FILE'])
-    if set(restore_credentials) - {'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_DEFAULT_REGION'} or not restore_credentials.get('AWS_ACCESS_KEY_ID') or not restore_credentials.get('AWS_SECRET_ACCESS_KEY') or restore_credentials['AWS_ACCESS_KEY_ID'] == source_credentials['AWS_ACCESS_KEY_ID']:
-        raise ValueError('Use a separate read-only SQL recovery identity; never the primary backup writer')
     candidate = images(manifest, signed)
     candidate.update(DEPLOY_PROJECT=project, DATA_DIRECTORY=str(installation), MAIL_MODE='external', WEBMAIL_ENABLED='false', PITR_ENV_FILE=os.environ['PITR_RESTORE_ENV_FILE'],
         BACKEND_ENV_FILE=str(runtime / 'backend.env'), MIGRATION_ENV_FILE=str(runtime / 'migration.env'), FRONTEND_ENV_FILE=str(runtime / 'frontend.env'))

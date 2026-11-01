@@ -27,8 +27,14 @@ def validate(manifest):
         raise ValueError("PITR runtime file requires only the dedicated S3 identity")
     uri = urlsplit(manifest["BR_STORAGE_URL"])
     params = parse_qs(uri.query, keep_blank_values=True)
-    if uri.scheme != "s3" or not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", uri.netloc) or not re.fullmatch(r"/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*", uri.path) or uri.fragment or set(params) != {"endpoint"} or len(params["endpoint"]) != 1:
-        raise ValueError("Use a dedicated SQL S3 bucket/prefix with only its HTTPS endpoint parameter; no URL credentials")
+    if uri.scheme != "s3" or not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", uri.netloc) or not re.fullmatch(r"/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*", uri.path) or uri.fragment or 'endpoint' not in params or set(params) - {'endpoint', 'region', 'provider'} or any(len(v) != 1 or not v[0] for v in params.values()):
+        raise ValueError("Use a dedicated SQL S3 bucket/prefix with its HTTPS endpoint and optional region/provider; no URL credentials")
+    region = params.get('region', [''])[0]
+    provider = params.get('provider', ['aws'])[0]
+    if provider not in {'aws', 'other'} or (provider == 'other' and not region):
+        raise ValueError('Non-AWS storage requires provider=other and an explicit signing region')
+    if region and (not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', region) or region != settings.get('AWS_DEFAULT_REGION', 'us-east-1')):
+        raise ValueError('SQL storage region must match the private S3 signing-region setting')
     endpoint = urlsplit(params["endpoint"][0])
     if endpoint.scheme != "https" or not endpoint.hostname or endpoint.username or endpoint.password or endpoint.path not in ("", "/") or endpoint.query or endpoint.fragment:
         raise ValueError("PITR storage endpoint requires verified HTTPS")
