@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Homepage footer horizon — 3 November 2026
+
+The owner approved the original forest-green silhouette below the customer homepage game directory. The implementation uses two lazy-loaded WebP sizes and the existing four footer destinations. The built storefront passed Chromium checks at 320, 390, 540, 700, 820 and 1440 pixels. The checks covered keyboard navigation, signed-in activity clearance, failed artwork and 200% text. Enlarged text now switches to one column and leaves space between the focus outline and neighboring labels. [Design review](redesign/reviews/2026-11-03-homepage-horizon.md)
+
 ## SKINS218 account inventory skin groups deployed — 2 November 2026
 
 The owner’s screenshot showed the quantity validation error on skin group 21. The inventory editor counted empty lines as skins and required ASCII digits in the quantity. Staff can now enter English, Persian or Arabic digits and paste names with blank lines or surrounding spaces. The editor keeps the raw input while typing and uses the same ordered, trimmed entries for the total, preview, validation and saved listing. Duplicate names still require correction. Feedback identifies the repeated entry or gives both counts.

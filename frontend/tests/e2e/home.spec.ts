@@ -469,3 +469,38 @@ test("public evidence states and manual review carousel remain clear and keyboar
   await expect(page.locator(".review-track")).toBeFocused();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("homepage horizon keeps footer navigation usable when the image fails", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  let failed = false;
+  await page.route(/\/horizon-\d+[^/]*\.webp/, async (route) => {
+    if (route.request().resourceType() === "image") {
+      failed = true;
+      await route.abort();
+    } else {
+      await route.fallback();
+    }
+  });
+  await page.goto("/");
+  const horizon = page.locator(".home-horizon");
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  await expect.poll(() => failed).toBe(true);
+  await expect(horizon).toHaveAttribute("aria-hidden", "true");
+  await expect(horizon.locator("img")).toHaveCSS("opacity", "0");
+  const links = footer.getByRole("link");
+  await expect(links).toHaveCount(4);
+  await links.first().focus();
+  for (let index = 1; index < 4; index++) {
+    await page.keyboard.press("Tab");
+    await expect(links.nth(index)).toBeFocused();
+  }
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/how-it-works$/);
+  await expect(horizon).toHaveCount(0);
+  await page.goBack();
+  await expect(horizon).toBeVisible();
+});

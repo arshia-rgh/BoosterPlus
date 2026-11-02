@@ -10,6 +10,9 @@ import { useResource } from "../orders/resource";
 import { useMotionPreference, useSectionReveals } from "./motion";
 import { ServiceExplorer } from "./service-explorer";
 import ReviewCarousel from "./review-carousel";
+import { LoadingImage } from "../ui/loading-image";
+import horizonLarge from "./artwork/horizon-1800.webp";
+import horizonSmall from "./artwork/horizon-960.webp";
 import "./home.css";
 // Content-hashed copies of public/artwork/ascension-*.jpg (immutable caching).
 import heroLarge from "../ui/artwork/ascension-1536.jpg";
@@ -156,6 +159,18 @@ export function HomePage({
           <p className="home-catalog-notice">{content.notice}</p>
         )}
       </section>
+      <div className="home-horizon" aria-hidden="true">
+        <LoadingImage
+          sources={<source media="(max-width: 960px)" srcSet={horizonSmall} />}
+          src={horizonLarge}
+          alt=""
+          width={1800}
+          height={600}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+        />
+      </div>
     </main>
   );
 }
