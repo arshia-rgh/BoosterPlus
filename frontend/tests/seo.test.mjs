@@ -215,8 +215,16 @@ test(
             ],
           }),
         );
-      if (url.pathname === "/api/v1/site/metrics")
-        return res.end(JSON.stringify({ metrics: [] }));
+      if (url.pathname === "/api/v1/site/figures")
+        return res.end(
+          JSON.stringify({
+            as_of: new Date().toISOString(),
+            stale_at: new Date(Date.now() + 300000).toISOString(),
+            services: ["shop"],
+            region_examples: [],
+            support_24_7: false,
+          }),
+        );
       if (url.pathname === "/api/v1/public/reviews")
         return res.end(JSON.stringify({ items: [] }));
       if (url.pathname.endsWith("/session"))

@@ -2,7 +2,7 @@
   "version": 1,
   "sources": {
     "backend/api/openapi.json": {
-      "sha256": "010cb2e97a7f199d85e664b241f801e911e2d7286e4b2cb71e41b2ee02036f9b"
+      "sha256": "384dbc786d01ed6d9172ca265864b474d3c041688960dc66050eeb9810dd4c20"
     },
     "frontend/app/routes.ts": {
       "sha256": "ca3819d69a8df0f52c83f287c4a620f11620e37b98e84468119faa34aed16119"
@@ -1549,6 +1549,16 @@
       "method": "GET",
       "path": "/api/v1/catalog/games/{slug}/discovery",
       "operationId": "getGameDiscovery"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/site/figures",
+      "operationId": "getPlatformFigures"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/catalog/games/{slug}/figures",
+      "operationId": "getGameFigures"
     },
     {
       "method": "GET",

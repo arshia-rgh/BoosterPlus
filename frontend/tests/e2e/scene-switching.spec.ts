@@ -57,7 +57,7 @@ test("discovery failures and mismatched releases recover without hiding game ser
   let held: Route | undefined;
   let attempt = 0;
   await page.route(
-    `**/api/v1/catalog/games/${slug}/discovery`,
+    `**/api/v1/catalog/games/${slug}/discovery?metrics=off`,
     async (route) => {
       attempt += 1;
       if (attempt === 1) {
@@ -99,13 +99,13 @@ test("discovery failures and mismatched releases recover without hiding game ser
     page.getByText(/Featured offers are temporarily unavailable/),
   ).toBeVisible();
   await expect(page.locator(".featured-offers")).toHaveCount(0);
-  await page.getByRole("button", { name: "Refresh activity" }).click();
+  await page.getByRole("button", { name: "Retry featured offers" }).click();
   await expect.poll(() => attempt).toBe(2);
   await expect(
     page.getByText(/Featured offers are temporarily unavailable/),
   ).toBeVisible();
   await expect(page.locator(".featured-offers")).toHaveCount(0);
-  await page.getByRole("button", { name: "Refresh activity" }).click();
+  await page.getByRole("button", { name: "Retry featured offers" }).click();
   await expect(
     page.getByRole("heading", { name: "Boosting highlights" }),
   ).toBeVisible();

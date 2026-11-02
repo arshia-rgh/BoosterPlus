@@ -4,8 +4,8 @@ import { defaultHome } from "../site/content";
 import type { HomeContent } from "../site/model";
 import type { Listing } from "../catalog/model";
 import GameCards from "../catalog/game-cards";
-import PublicMetrics from "../catalog/public-metrics";
-import { metricsSchema } from "../catalog/public-discovery";
+import { CatalogSnapshot } from "../catalog/catalog-snapshot";
+import { siteFiguresSchema } from "../catalog/catalog-figures";
 import { useResource } from "../orders/resource";
 import { useMotionPreference, useSectionReveals } from "./motion";
 import { ServiceExplorer } from "./service-explorer";
@@ -26,7 +26,7 @@ export function HomePage({
   const preference = useMotionPreference();
   const enabled = preference === "system-full";
   const root = useSectionReveals(enabled);
-  const statistics = useResource("/site/metrics", metricsSchema);
+  const statistics = useResource("/site/figures", siteFiguresSchema);
   const catalog = content.catalog;
   const chooseGame = useCallback(() => {
     const target = document.getElementById("game-selection-title");
@@ -70,14 +70,12 @@ export function HomePage({
           </p>
         </div>
       </section>
-      <div className="home-content-width home-activity">
-        <PublicMetrics
-          metrics={statistics.data?.metrics ?? []}
-          loading={statistics.loading}
-          failed={!!statistics.error}
-          retry={statistics.reload}
-        />
-      </div>
+      <CatalogSnapshot
+        snapshot={statistics.data}
+        loading={statistics.loading}
+        failed={!!statistics.error}
+        retry={statistics.reload}
+      />
       <ServiceExplorer content={content} chooseGame={chooseGame} />
       <ReviewCarousel />
       <section

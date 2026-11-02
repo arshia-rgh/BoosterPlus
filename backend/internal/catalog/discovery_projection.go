@@ -20,6 +20,10 @@ type DiscoveryView struct {
 // DiscoveryProjection binds presentation to one published catalog release.
 // Purchases independently revalidate that release and current availability.
 func (s *Store) DiscoveryProjection(ctx context.Context, slug string, now time.Time) (DiscoveryView, error) {
+	return s.discoveryProjection(ctx, slug, now, true)
+}
+
+func (s *Store) discoveryProjection(ctx context.Context, slug string, now time.Time, includeMetrics bool) (DiscoveryView, error) {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	release, err := s.publishedRelease(ctx, slug)
@@ -34,9 +38,13 @@ func (s *Store) DiscoveryProjection(ctx context.Context, slug string, now time.T
 	if release.Configuration.Discovery != nil {
 		policy = release.Configuration.Discovery.Metrics
 	}
+	metrics := []publicmetrics.Metric{}
+	if includeMetrics {
+		metrics = publicmetrics.Read(ctx, s.client, policy, release.GameID, now)
+	}
 	return DiscoveryView{
 		GameID: release.GameID, ReleaseID: release.ID,
 		Capabilities: Capabilities(release.Configuration, release.Paused),
-		Promotions:   offers, Metrics: publicmetrics.Read(ctx, s.client, policy, release.GameID, now),
+		Promotions:   offers, Metrics: metrics,
 	}, nil
 }

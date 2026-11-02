@@ -170,7 +170,7 @@ func (s *Store) published(w http.ResponseWriter, r *http.Request, _ *identity.Pr
 
 func (s *Store) discovery(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
 	w.Header().Set("Cache-Control", "no-store")
-	result, err := s.DiscoveryProjection(r.Context(), r.PathValue("slug"), time.Now())
+	result, err := s.discoveryProjection(r.Context(), r.PathValue("slug"), time.Now(), r.URL.Query().Get("metrics") != "off")
 	if err != nil {
 		return err
 	}

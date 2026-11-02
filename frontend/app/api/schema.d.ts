@@ -4870,6 +4870,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/site/figures": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Current public catalog lower bounds and optionally qualified community activity. Game reads are release-scoped. */
+    get: operations["getPlatformFigures"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/catalog/games/{slug}/figures": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Current public catalog lower bounds and optionally qualified community activity. Game reads are release-scoped. */
+    get: operations["getGameFigures"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/site/metrics": {
     parameters: {
       query?: never;
@@ -9373,6 +9407,29 @@ export interface components {
       capabilities: components["schemas"]["CatalogCapabilityPolicy"][];
       promotions: components["schemas"]["CatalogPromotionView"][];
       metrics: components["schemas"]["PublicMetric"][];
+    };
+    PublicFiguresActivity: {
+      window_days: number;
+      /** Format: date-time */
+      stale_at: string;
+      orders_floor?: number;
+      customers_floor?: number;
+    };
+    PublicFigures: {
+      /** Format: date-time */
+      as_of: string;
+      /** Format: date-time */
+      stale_at: string;
+      /** Format: uuid */
+      game_id?: string;
+      /** Format: uuid */
+      release_id?: string;
+      offer_floor?: number;
+      region_floor?: number;
+      region_examples: string[];
+      services: ("boost" | "accounts" | "shop" | "news")[];
+      support_24_7: boolean;
+      activity?: components["schemas"]["PublicFiguresActivity"];
     };
     PublicMetrics: {
       metrics: components["schemas"]["PublicMetric"][];
@@ -26171,7 +26228,10 @@ export interface operations {
   };
   getGameDiscovery: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Omit legacy activity aggregates when reading only current highlights. */
+        metrics?: "off";
+      };
       header?: never;
       path: {
         slug: string;
@@ -26206,6 +26266,94 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["CatalogProblem"];
         };
+      };
+      /** @description Public query rate limit; respect Retry-After. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  getPlatformFigures: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Dated snapshot of public catalog availability. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicFigures"];
+        };
+      };
+      /** @description Game unavailable. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Public query rate limit; respect Retry-After. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  getGameFigures: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Dated snapshot of public catalog availability. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicFigures"];
+        };
+      };
+      /** @description Game unavailable. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Public query rate limit; respect Retry-After. */
       429: {

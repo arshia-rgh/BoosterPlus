@@ -22702,6 +22702,16 @@
         },
         "parameters": [
           {
+            "name": "metrics",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["off"]
+            },
+            "description": "Omit legacy activity aggregates when reading only current highlights."
+          },
+          {
             "name": "slug",
             "in": "path",
             "required": true,
@@ -22711,6 +22721,88 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/site/figures": {
+      "get": {
+        "operationId": "getPlatformFigures",
+        "summary": "Current public catalog lower bounds and optionally qualified community activity. Game reads are release-scoped.",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dated snapshot of public catalog availability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFigures"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game unavailable."
+          },
+          "429": {
+            "description": "Public query rate limit; respect Retry-After."
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/games/{slug}/figures": {
+      "get": {
+        "operationId": "getGameFigures",
+        "summary": "Current public catalog lower bounds and optionally qualified community activity. Game reads are release-scoped.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dated snapshot of public catalog availability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFigures"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game unavailable."
+          },
+          "429": {
+            "description": "Public query rate limit; respect Retry-After."
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/site/metrics": {
@@ -39082,6 +39174,89 @@
           "promotions",
           "metrics"
         ]
+      },
+      "PublicFiguresActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["window_days", "stale_at"],
+        "properties": {
+          "window_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366
+          },
+          "stale_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orders_floor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "customers_floor": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "PublicFigures": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "stale_at",
+          "region_examples",
+          "services",
+          "support_24_7"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stale_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "game_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_floor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "region_floor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "region_examples": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string"
+            }
+          },
+          "services": {
+            "type": "array",
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["boost", "accounts", "shop", "news"]
+            }
+          },
+          "support_24_7": {
+            "type": "boolean"
+          },
+          "activity": {
+            "$ref": "#/components/schemas/PublicFiguresActivity"
+          }
+        }
       },
       "PublicMetrics": {
         "type": "object",

@@ -14,28 +14,6 @@ export function serviceLabel(kind: ServiceKind) {
   // eslint-disable-next-line security/detect-object-injection -- Only the closed ServiceKind union can index this static label map.
   return serviceNames[kind];
 }
-export const metricSchema = z.object({
-  key: z.string(),
-  label: z.string(),
-  definition: z.string(),
-  state: z.enum([
-    "available",
-    "insufficient_sample",
-    "unconfigured",
-    "unavailable",
-    "stale",
-  ]),
-  value: z.number().int().nonnegative().optional(),
-  sample_size: z.number().int().nonnegative().optional(),
-  period_start: z.string().optional(),
-  period_end: z.string(),
-  refreshed_at: z.string(),
-  stale_at: z.string().optional(),
-});
-export const metricsSchema = z.object({
-  metrics: z.array(metricSchema).max(12),
-});
-export type PublicMetric = z.infer<typeof metricSchema>;
 export const promotionViewSchema = z.object({
   key: z.string(),
   title: z.string(),
@@ -68,7 +46,6 @@ export const discoveryViewSchema = z.object({
   release_id: z.string(),
   capabilities: z.array(capabilitySchema).length(4),
   promotions: z.array(promotionViewSchema).max(12),
-  metrics: z.array(metricSchema).max(12),
 });
 export type DiscoveryView = z.infer<typeof discoveryViewSchema>;
 export function capabilitiesFor(release: Release) {

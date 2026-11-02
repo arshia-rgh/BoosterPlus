@@ -19,9 +19,9 @@ export default function MetricPolicyEditor({
     <section aria-label="Public statistics policy">
       <h3>Public statistics</h3>
       <p>
-        Count only verified paid orders. Small samples are hidden. Win rate
-        remains unavailable until eligible match results exist. These settings
-        never create a statistic.
+        {path === "metrics"
+          ? "The homepage can show rounded milestones for completed orders and customers served. Each measure must meet the minimum sample on its own. Catalog figures are reported separately."
+          : "This policy controls the original game activity feed. The game overview shows figures from its published catalog."}
       </p>
       <Check
         label="Allow source-based public statistics after publication"

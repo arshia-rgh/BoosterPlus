@@ -31,6 +31,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/platformstats"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/privacy"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/reports"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resale"
@@ -99,7 +100,8 @@ func Server(ctx context.Context, cfg config.Config, logger *slog.Logger) (result
 	if supplierErr != nil {
 		return supplierErr
 	}
-	return Serve(ctx, listener, httpapi.New(ready, logger, cfg.Environment != "development" && cfg.Environment != "test", auth.Register, supplierStore.Register, supplierPurchaser.RegisterCallbacks, supplierPurchaser.RegisterStaff(auth), news.New(client, auth, nil).Register, shop.New(client, auth, nil).WithSupplier(supplierPurchaser).WithPriceSync(cfg.PriceSync).Register, finance.Register, resale.New(client, auth, cfg.Vault, nil).Register, catalog.New(client, auth).Register, orders.New(client, auth, nil).Register, conversations.NewWithVault(client, auth, cfg.Vault, nil).Register, notices.Register, files.Register, artwork.New(client, auth, media.NewS3(cfg.Media.Endpoint, cfg.Media.Region, cfg.Media.Bucket, cfg.Media.Access, cfg.Media.Secret, "media/"), media.Clamd{Network: cfg.Media.ScannerNetwork, Address: cfg.Media.ScannerAddress}).Register, work.Register, submissions.New(client, auth, nil).Register, reviews.New(client, auth, nil).Register, operations.New(client, auth, nil).Register, alerts.Register, reports.New(auth, nil).Register, privacyStore(client, auth, cfg).Register, sitecontent.New(client, auth, nil).Register, wanted.New(client, auth, nil).Register, discountmanager.New(client, auth, nil).Register))
+	shopStore := shop.New(client, auth, nil).WithSupplier(supplierPurchaser).WithPriceSync(cfg.PriceSync)
+	return Serve(ctx, listener, httpapi.New(ready, logger, cfg.Environment != "development" && cfg.Environment != "test", auth.Register, supplierStore.Register, supplierPurchaser.RegisterCallbacks, supplierPurchaser.RegisterStaff(auth), news.New(client, auth, nil).Register, shopStore.Register, platformstats.New(client, shopStore).Register(auth), finance.Register, resale.New(client, auth, cfg.Vault, nil).Register, catalog.New(client, auth).Register, orders.New(client, auth, nil).Register, conversations.NewWithVault(client, auth, cfg.Vault, nil).Register, notices.Register, files.Register, artwork.New(client, auth, media.NewS3(cfg.Media.Endpoint, cfg.Media.Region, cfg.Media.Bucket, cfg.Media.Access, cfg.Media.Secret, "media/"), media.Clamd{Network: cfg.Media.ScannerNetwork, Address: cfg.Media.ScannerAddress}).Register, work.Register, submissions.New(client, auth, nil).Register, reviews.New(client, auth, nil).Register, operations.New(client, auth, nil).Register, alerts.Register, reports.New(auth, nil).Register, privacyStore(client, auth, cfg).Register, sitecontent.New(client, auth, nil).Register, wanted.New(client, auth, nil).Register, discountmanager.New(client, auth, nil).Register))
 }
 
 // Serve applies transport timeouts and drains in-flight work on cancellation.

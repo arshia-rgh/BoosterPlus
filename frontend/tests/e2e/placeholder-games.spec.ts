@@ -74,7 +74,7 @@ for (const width of [390, 1280])
     ).toBeVisible();
     await expect(page.getByText("Read customer reviews")).toHaveCount(0);
     await expect(
-      page.getByRole("region", { name: "Activity statistics" }),
+      page.getByRole("region", { name: /at a glance/i }),
     ).toHaveCount(0);
     await expect(
       page.getByText("Choose a service", { exact: true }),

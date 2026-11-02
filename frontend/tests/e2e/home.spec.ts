@@ -90,7 +90,9 @@ test("game discovery keeps the hero through services, account browsing, reload a
   await expect(
     page.getByRole("heading", { name: "Featured for your game" }),
   ).toBeVisible();
-  const top = await page.locator(".public-metrics").boundingBox();
+  const top = await page
+    .getByRole("region", { name: "Mobile Legends at a glance" })
+    .boundingBox();
   const offer = await page.locator(".featured-offers").boundingBox();
   const chooser = await page.locator(".game-services").boundingBox();
   expect(top?.y).toBeLessThan(offer?.y ?? 0);
@@ -110,6 +112,7 @@ test("game discovery keeps the hero through services, account browsing, reload a
     page.getByRole("heading", { name: "Boosting highlights" }),
   ).toBeVisible();
   await expect(page.locator(".game-service-grid")).toHaveCount(0);
+  await expect(page.locator(".snapshot-game")).toHaveCount(0);
   await page.getByRole("link", { name: "← Back to choose a service" }).click();
   await page
     .locator(".game-service-card")
@@ -362,7 +365,7 @@ test("public evidence states and manual review carousel remain clear and keyboar
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   let failed = true;
-  await page.route("**/api/v1/site/metrics", (route) =>
+  await page.route("**/api/v1/site/figures", (route) =>
     route.fulfill({
       status: failed ? 503 : 200,
       contentType: "application/json",
@@ -370,18 +373,12 @@ test("public evidence states and manual review carousel remain clear and keyboar
         failed
           ? { code: "unavailable" }
           : {
-              metrics: [
-                {
-                  key: "active",
-                  label: "Active orders",
-                  definition:
-                    "Synthetic measured evidence for this isolated presentation check",
-                  state: "insufficient_sample",
-                  value: 3,
-                  period_end: "2026-09-26T12:00:00Z",
-                  refreshed_at: "2026-09-26T12:00:00Z",
-                },
-              ],
+              as_of: new Date().toISOString(),
+              stale_at: new Date(Date.now() + 300_000).toISOString(),
+              services: ["boost", "shop"],
+              offer_floor: 100,
+              region_examples: [],
+              support_24_7: false,
             },
       ),
     }),
@@ -418,14 +415,17 @@ test("public evidence states and manual review carousel remain clear and keyboar
   await expect(
     page.getByText("Reviews are temporarily unavailable."),
   ).toBeVisible();
-  await expect(page.locator(".public-metric strong")).toHaveText([
-    "—",
-    "—",
-    "—",
-  ]);
+  await expect(page.getByText("Catalog snapshot unavailable.")).toBeVisible();
+  await expect(page.getByText("At least 100")).toHaveCount(0);
   failed = false;
-  await page.getByRole("button", { name: "Refresh activity" }).click();
-  await expect(page.getByText("Not enough eligible records")).toBeVisible();
+  await page.getByRole("button", { name: "Refresh snapshot" }).click();
+  await expect(
+    page.getByText("Offers to explore", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("At least 100")).toHaveCount(1);
+  await expect(
+    page.getByText("Customer activity", { exact: true }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Try reviews again" }).click();
   await expect(
     page.getByRole("button", { name: "Previous reviews" }),

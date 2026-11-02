@@ -1,17 +1,20 @@
 import { DiscountedPrice } from "../ui/price";
 import { isPlaceholderGame } from "./placeholder";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
-import { Link } from "../portal-router";
+import { Link, useLocation } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { minorDisplay } from "./dynamic-form";
 import type { Release } from "./model";
 import {
+  capabilitiesFor,
   discoveryViewSchema,
   type ServiceKind,
   serviceNames,
   serviceLabel,
 } from "./public-discovery";
-import PublicMetrics, { publicTime } from "./public-metrics";
+import { publicTime } from "./public-metrics";
+import { CatalogSnapshot } from "./catalog-snapshot";
+import { gameFiguresSchema } from "./catalog-figures";
 import {
   endLabel,
   endsWithinDay,
@@ -23,6 +26,7 @@ type GameDiscoveryProps = {
   release: Release;
   selected: ServiceKind | null;
   action?: ReactNode;
+  refreshRelease?: (() => void) | undefined;
   children?: ReactNode;
 };
 
@@ -45,14 +49,49 @@ export function GameDiscovery(props: GameDiscoveryProps) {
   return <AvailableGameDiscovery {...props} />;
 }
 
+function GameSnapshot({
+  release,
+  refreshRelease,
+}: Pick<GameDiscoveryProps, "release" | "refreshRelease">) {
+  const figures = useResource(
+    `/catalog/games/${encodeURIComponent(release.slug)}/figures`,
+    gameFiguresSchema,
+  );
+  const snapshot =
+    figures.data?.game_id === release.game_id &&
+    figures.data.release_id === release.id
+      ? figures.data
+      : null;
+  return (
+    <div className="game-discovery">
+      <CatalogSnapshot
+        snapshot={snapshot}
+        gameName={release.configuration.name}
+        loading={figures.loading}
+        failed={!!figures.error || (!!figures.data && !snapshot)}
+        retry={() => {
+          if (figures.data && !snapshot) refreshRelease?.();
+          figures.reload();
+        }}
+      />
+    </div>
+  );
+}
+
 function AvailableGameDiscovery({
   release,
   selected,
   action,
+  refreshRelease,
   children,
 }: GameDiscoveryProps) {
+  const { pathname } = useLocation();
+  const overview =
+    !selected &&
+    pathname.replace(/\/$/, "") === `/games/${release.slug}` &&
+    capabilitiesFor(release).some((item) => item.state === "active");
   const resource = useResource(
-    `/catalog/games/${encodeURIComponent(release.slug)}/discovery`,
+    `/catalog/games/${encodeURIComponent(release.slug)}/discovery?metrics=off`,
     discoveryViewSchema,
   );
   // The shell and offers must describe the same immutable release.
@@ -84,14 +123,13 @@ function AvailableGameDiscovery({
     ) ?? [];
   return (
     <>
-      <div className="game-discovery">
-        <PublicMetrics
-          metrics={data?.metrics ?? []}
-          loading={resource.loading}
-          failed={!!resource.error || (!!resource.data && !data)}
-          retry={resource.reload}
+      {overview && (
+        <GameSnapshot
+          key={release.id}
+          release={release}
+          refreshRelease={refreshRelease}
         />
-      </div>
+      )}
       <div className="game-post-statistics">
         {action}
         <div className="game-discovery">
@@ -111,10 +149,21 @@ function AvailableGameDiscovery({
           )}
           {!resource.loading &&
             (!!resource.error || (!!resource.data && !data)) && (
-              <p className="quiet">
-                Featured offers are temporarily unavailable. Refresh activity to
-                check again.
-              </p>
+              <div>
+                <p className="quiet">
+                  Featured offers are temporarily unavailable.
+                </p>
+                <button
+                  type="button"
+                  className="button compact"
+                  onClick={() => {
+                    if (resource.data && !data) refreshRelease?.();
+                    reload();
+                  }}
+                >
+                  Retry featured offers
+                </button>
+              </div>
             )}
           {offers.length > 0 && (
             <section

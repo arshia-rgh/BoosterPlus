@@ -243,6 +243,9 @@ export function GameShell({
       </header>
       <GameDiscovery
         release={release}
+        refreshRelease={() => {
+          void revalidator.revalidate();
+        }}
         selected={selectedService(pathname, query)}
         action={<CustomBoostAction key={focusPath} release={release} />}
       >
