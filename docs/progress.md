@@ -1,10 +1,15 @@
 # Implementation progress
 
-## FEATURED216 count-only featured offers — 2 November 2026
+## FEATURED216 count-only featured offers deployed — 2 November 2026
 
 Staff can leave the end time blank for a featured package or shop product with a purchase limit. A new offer starts at the editable UTC time shown in the editor. Paid purchases count from that start across saves and catalog publications. With both limits, the card disappears at the first limit reached. An expiring automatic discount on a count-only card refreshes the price independently. The underlying item remains available through its normal purchase flow.
 
-The independent engineering review passed in round two after separating sale expiry from offer expiry and refreshing the clock when a new discovery response arrives. The independent design review passed after inspection of the count-only price and count at 320 and 1280 pixels and the blank end field in the editor. Release helper review passed in round two after moving the scheduler binding inside the release lock and adding an idempotent completion step for an interrupted binding. Qualification evidence is under `.cache/featured216/` and `/srv/playora-qualification/featured216/`. This source entry precedes the signed release and production verification.
+The independent engineering review passed in round two after separating sale expiry from offer expiry and refreshing the clock when a new discovery response arrives. The independent design review passed after inspection of the count-only price and count at 320 and 1280 pixels and the blank end field in the editor. Release helper review passed in round two after moving the scheduler binding inside the release lock and adding an idempotent completion step for an interrupted binding. Qualification evidence is under `.cache/featured216/` and `/srv/playora-qualification/featured216/`.
+
+Signed `4796624f9a8ec481dba2a6bf22b023a71904b72a` was activated on 2 November after the owner's exact release approval. Three persisted TiDB scenarios, 21 component cases, 15 featured-offer browser cases and the authenticated shop-admin journey passed on the isolated server. The normal tracked hook passed 263 frontend files / 1,425 cases and 121 deployment-tool cases. Exact CI 41361245498, image workflow 41362591176, signatures, scanner controls and deployment preflight passed.
+
+Activation waited for the hourly capture of `344f34a` to finish with 115 media objects. Schema verification found no pending migrations. All eight services were healthy on the deployed configuration. Public GET-only browser checks at 1280px and 390px confirmed the updated storefront bundle. MLBB had one published featured offer with an end time. No test offer was published in production. The active manifest is `/srv/playora/releases/4796624/deployment.env`. Its backup scheduler configuration and the operations media pointer match exactly. The hourly capture and daily retention timers remain enabled, with logs-only warnings and the qualified restore evidence retained. The previous signed release is retained. Application rollback and the separate cold-backup receipt remain unqualified. See `/srv/playora-qualification/featured216/release/verified-deployment.json`.
+
 
 ## BACKUP215 hourly capture and 30-day retention enabled — 1–2 November 2026
 
