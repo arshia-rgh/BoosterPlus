@@ -46,6 +46,10 @@ const release: Release = {
 };
 release.configuration.asset = "/catalog-assets/game-mlbb-1536.jpg";
 release.configuration.asset_alt = "Mobile Legends game artwork";
+const expiryFixture =
+  new URLSearchParams(location.search).get("discount") === "expires";
+let expired = false;
+let failNextListingRead = new URLSearchParams(location.search).has("retry");
 const originalFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = new URL(
@@ -81,6 +85,15 @@ window.fetch = async (input, init) => {
       )
       .map((key) => ({ path: key, message: "This field is required." }));
     return send({ answers: body.answers, issues });
+  }
+  if (expiryFixture && url.pathname.includes("/me/order-requests/"))
+    return send({ order_id: "" });
+  if (
+    expiryFixture &&
+    url.pathname === `/api/v1/accounts/${listing.id}/reserve`
+  ) {
+    expired = true;
+    return send({ code: "resale_conflict" }, 409);
   }
   if (init?.method && init.method !== "GET")
     return send({ code: "fixture_read_only" }, 422);
@@ -121,7 +134,34 @@ window.fetch = async (input, init) => {
       metrics: [],
       promotions: [],
     });
-  if (url.pathname === "/api/v1/accounts/" + listing.id) return send(listing);
+  if (url.pathname === "/api/v1/accounts/" + listing.id) {
+    if (expiryFixture && expired && failNextListingRead) {
+      failNextListingRead = false;
+      return send({ code: "service_unavailable" }, 503);
+    }
+    if (expiryFixture && !expired)
+      return send({
+        ...listing,
+        price: {
+          currency: "USD",
+          amount_minor: "9450",
+          original_minor: "10500",
+          discount: {
+            token: "sale",
+            percent_off: 10,
+            amount_off_minor: "1050",
+          },
+        },
+        price_breakdown: {
+          base_minor: "10000",
+          fee_minor: "500",
+          total_minor: "9450",
+          original_total_minor: "10500",
+          saving_minor: "1050",
+        },
+      });
+    return send(listing);
+  }
   if (url.pathname.endsWith("/privacy/requests"))
     return send({ requests: [], next: "" });
   if (url.pathname.endsWith("/site/retention"))

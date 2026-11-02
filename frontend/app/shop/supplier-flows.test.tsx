@@ -130,6 +130,12 @@ it("validates required inputs, retires corrected errors, and keeps private value
       screen.getByRole("heading", { name: "Review your order" }),
     ).toHaveFocus(),
   );
+  const destination = screen.getByLabelText("Delivery destination");
+  expect(destination).toHaveTextContent("Player ID••••er");
+  expect(destination).toHaveTextContent("ServerEurope");
+  expect(destination).not.toHaveTextContent(
+    /Game password|private-player|private-password/,
+  );
   expect(screen.queryByText("private-password")).not.toBeInTheDocument();
 });
 it("recovers uncertain reservation using its exact original request after quote expiry", async () => {

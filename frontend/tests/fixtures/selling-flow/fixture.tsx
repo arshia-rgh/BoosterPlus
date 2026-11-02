@@ -454,6 +454,20 @@ window.fetch = async (input, init) => {
     return send(submission);
   }
   if (path.endsWith("/submit")) {
+    if (params.get("submit") === "hold") {
+      document.documentElement.dataset.submitRequests = String(
+        Number(document.documentElement.dataset.submitRequests ?? 0) + 1,
+      );
+      await new Promise<void>((resolve) => {
+        window.addEventListener(
+          "fixture:finish-submit",
+          () => {
+            resolve();
+          },
+          { once: true },
+        );
+      });
+    }
     submission.submission.version++;
     submission.submission.state = "submitted";
     progress.submission_state = "submitted";

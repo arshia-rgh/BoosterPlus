@@ -489,6 +489,58 @@ test("package detail binds the reviewed discount and spells it out in options", 
   await review(page, "package");
 });
 
+test("expired package discount requires a refreshed review and fresh consent", async ({
+  page,
+}) => {
+  await isolate(page);
+  await page.route("**/api/v1/me/order-requests/*", (route) =>
+    route.fulfill({ json: { order_id: "" } }),
+  );
+  await page.route("**/api/v1/catalog/games/mobile-legends/validate", (route) =>
+    route.fulfill({ json: { answers: {}, issues: [] } }),
+  );
+  const attempts: Array<{
+    expected_amount: string;
+    expected_discount: string;
+    request_key: string;
+  }> = [];
+  await page.route("**/api/v1/orders", async (route) => {
+    attempts.push(route.request().postDataJSON() as (typeof attempts)[number]);
+    await route.fulfill({ status: 409, json: { code: "order_conflict" } });
+  });
+  await page.goto(origin + "/games/mobile-legends/packages/mythic");
+  const check = page.getByRole("button", {
+    name: "Continue with this package",
+  });
+  const consent = page.getByLabel("I accept the terms and fixed package price");
+  const submit = page.getByRole("button", { name: "Create package order" });
+  await check.click();
+  await consent.check();
+  await submit.click();
+  const refresh = page.getByRole("button", {
+    name: "Refresh package price and availability",
+  });
+  await expect(refresh).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await page.evaluate(() => {
+    sessionStorage.setItem("package-sale-ended", "yes");
+  });
+  await refresh.click();
+  await expect(page.locator(".package-price")).toContainText("45.00");
+  await expect(check).toBeFocused();
+  await expect(page.getByText(/Package refreshed/)).toBeVisible();
+  await check.click();
+  await expect(consent).not.toBeChecked();
+  await expect(submit).toBeDisabled();
+  await consent.check();
+  await submit.click();
+  await expect(refresh).toBeVisible();
+  expect(attempts.map((a) => a.expected_amount)).toEqual(["4050", "4500"]);
+  expect(attempts[0]?.expected_discount).toBeTruthy();
+  expect(attempts[1]?.expected_discount).toBe("");
+  expect(attempts[0]?.request_key).toBe(attempts[1]?.request_key);
+});
+
 test("shop prices each quantity on the server", async ({ page }) => {
   await isolate(page);
   await page.goto(origin + `/games/mobile-legends/shop/${product.id}`);
@@ -602,6 +654,67 @@ for (const seller of [
     await review(page, `seller-${seller || "form"}`);
   });
 }
+
+test("seller discount request keeps the confirmed payout locked until saved", async ({
+  page,
+}, info) => {
+  const unexpected = await isolate(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const writes: unknown[] = [];
+  await page.route(
+    "**/api/v1/submissions/submission/discount",
+    async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      writes.push(route.request().postDataJSON());
+      await held;
+      await route.fulfill({ json: sellerRequest("pending") });
+    },
+  );
+  await page.goto(origin + "/?view=seller");
+  await page.getByRole("button", { name: "Request a discount" }).click();
+  await page.getByRole("button", { name: "10%", exact: true }).click();
+  const consent = page.getByRole("checkbox", { name: preview.consent_text });
+  await consent.check();
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  try {
+    await expect.poll(() => writes.length).toBe(1);
+    expect(writes[0]).toMatchObject({
+      percent: 10,
+      preview_hash: "hash",
+      consent: true,
+      request_key: expect.any(String),
+    });
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(page.getByLabel("Discount", { exact: true })).toBeDisabled();
+      await expect(
+        page.getByRole("radio", { name: "On a date" }),
+      ).toBeDisabled();
+      await expect(consent).toBeChecked();
+      await expect(consent).toBeDisabled();
+      await expect(
+        page.getByRole("region", { name: "If approved" }),
+      ).toContainText("USD 162.00");
+      await consent.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: info.outputPath(`seller-submit-discount-${String(width)}.png`),
+      });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+  } finally {
+    release();
+  }
+  await expect(page.getByText("Request sent for review.")).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(unexpected).toEqual([]);
+});
 
 test("reserved removal preserves a separate pending request and restores focus", async ({
   page,

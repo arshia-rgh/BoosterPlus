@@ -47,7 +47,7 @@ import {
 } from "./configuration-draft";
 import "./discovery.css";
 import SubmitOrder from "../orders/submit";
-import { Action } from "./controls";
+import { Action, Text } from "./controls";
 import { APIError, post } from "../identity/api";
 import { ErrorNotice, Issues } from "./controls";
 import {
@@ -349,7 +349,7 @@ export function couponOutcome(
 ): string {
   if (estimate.coupon_outcome === "discount_better") {
     const actual = estimate.sale?.percent_off ?? salePercent;
-    return `Your ${actual === undefined ? "" : `${percentLabel(actual)} `}discount is a better price, so ${code} wasn’t used. You can keep the code for another order.`;
+    return `Your ${actual === undefined ? "" : `${percentLabel(actual)} `}discount gives you the same or a lower price, so ${code} wasn’t used. You can keep the code for another order.`;
   }
   return salePercent !== undefined
     ? `${code} gives a better price than the ${percentLabel(salePercent)} discount, so we used the code.`
@@ -372,6 +372,7 @@ function ConfigurationForm({
   onCommit,
   journey,
   intakeScope,
+  refreshPackage,
   variantPrice,
   salePercent,
 }: {
@@ -391,6 +392,7 @@ function ConfigurationForm({
   onCommit?: (answers: Answers, coupon: string) => Promise<void>;
   intakeScope?: string;
   journey?: { review: () => void; invalidate: () => void; edit: () => void };
+  refreshPackage?: () => Promise<void>;
   /** Server price of the selected package variant, with any discount. */
   variantPrice?: PriceView | undefined;
   /** Percent of a running discount, so coupon copy can explain best-of. */
@@ -416,6 +418,12 @@ function ConfigurationForm({
     [estimate, setEstimate] = useState<Estimate | null>(null),
     [coupon, setCoupon] = useState(initialCoupon);
   const [changed, setChanged] = useState(false);
+  const continueButton = useRef<HTMLButtonElement>(null);
+  const [packageRefreshed, setPackageRefreshed] = useState(false);
+  useEffect(() => {
+    if (packageRefreshed && !busy) continueButton.current?.focus();
+  }, [packageRefreshed, busy]);
+
   const [automaticParents, setAutomaticParents] = useState<ReadonlySet<string>>(
     () =>
       initialAutomaticParents ??
@@ -481,16 +489,6 @@ function ConfigurationForm({
     undefined,
     !busy,
   );
-  const couponID = useId();
-  const register = validation.register;
-  const couponRef = useCallback(
-    (input: HTMLInputElement | null) => {
-      if (input)
-        return register({ name: "code", id: couponID, label: "Coupon code" });
-    },
-    [couponID, register],
-  );
-  const couponError = fieldError(validation, "code");
   const values = visibleAnswers(
     service,
     variant ? packageAnswers(raw, variant) : raw,
@@ -611,6 +609,7 @@ function ConfigurationForm({
     }
     const sequence = ++requestSequence.current;
     setBusy(true);
+    setPackageRefreshed(false);
     setError(null);
     setIssues([]);
     setValid(false);
@@ -681,7 +680,16 @@ function ConfigurationForm({
       if (sequence !== requestSequence.current) return;
       setValid(false);
       setError(cause);
-      if (cause instanceof APIError) setIssues(cause.issues);
+      if (cause instanceof APIError) {
+        setIssues(cause.issues);
+        if (cause.issues.some((issue) => issue.path === "coupon")) {
+          setEstimate(null);
+          if (journey && stage === "order") {
+            setKeepRejectedIssues(true);
+            journey.edit();
+          }
+        }
+      }
     } finally {
       setBusy(false);
     }
@@ -883,43 +891,33 @@ function ConfigurationForm({
               (!journey || stage === "estimate") &&
               (stage === "estimate" || stage === "order") && (
                 <div className="configuration-fields configuration-coupon">
-                  <div className="catalog-input">
-                    <label htmlFor={couponID}>
-                      Coupon code
-                      <span className="field-flag"> (optional)</span>
-                    </label>
-                    <input
-                      ref={couponRef}
-                      id={couponID}
-                      aria-invalid={couponError ? true : undefined}
-                      aria-describedby={
-                        couponError ? couponID + "-error" : undefined
-                      }
-                      value={coupon}
-                      maxLength={40}
-                      onChange={(event) => {
-                        setCoupon(event.target.value);
-                        journey?.invalidate();
-                        setChanged(true);
-                        setIssues([]);
-                        setEstimate(null);
-                        setValid(false);
-                        setError(null);
-                      }}
-                    />
-                    <p className="quiet">
-                      {salePercent !== undefined
+                  <Text
+                    name="coupon"
+                    label="Coupon code (optional)"
+                    value={coupon}
+                    maxLength={40}
+                    error={live.couponError}
+                    help={
+                      salePercent !== undefined
                         ? "Codes don’t combine with discounts. We use whichever gives the lower price."
-                        : "One code per order."}
-                    </p>
-                    {estimate?.coupon_outcome && coupon.trim() !== "" && (
-                      <p role="status" className="coupon-outcome">
-                        {couponOutcome(estimate, coupon.trim(), salePercent)}
-                      </p>
-                    )}
-                  </div>
+                        : "One code per order."
+                    }
+                    change={(code) => {
+                      setCoupon(code);
+                      journey?.invalidate();
+                      setChanged(true);
+                      setEstimate(null);
+                      setValid(false);
+                      setError(null);
+                    }}
+                  />
                 </div>
               )}
+            {shownEstimate?.coupon_outcome && coupon.trim() && (
+              <p role="status" className="coupon-outcome">
+                {couponOutcome(shownEstimate, coupon.trim(), salePercent)}
+              </p>
+            )}
             {journey && stage === "order" && (
               <p>
                 Your goal and preferences are shown in the summary.{" "}
@@ -952,6 +950,7 @@ function ConfigurationForm({
                     ? "button secondary"
                     : "button"
                 }
+                ref={continueButton}
                 type="submit"
                 disabled={uploadPending}
               >
@@ -962,6 +961,11 @@ function ConfigurationForm({
                     : "Check selections"}
               </button>
             </div>
+            {packageRefreshed && (
+              <p role="status">
+                Package refreshed. Check the current details and price again.
+              </p>
+            )}
             {service.fulfillment && (
               <details className="configuration-privacy quiet">
                 <summary>How your information is shared</summary>
@@ -1066,19 +1070,32 @@ function ConfigurationForm({
             </Action>
           ) : (
             <SubmitOrder
+              onRefreshPackage={
+                refreshPackage &&
+                (async () => {
+                  await refreshPackage();
+                  setPackageRefreshed(true);
+                  setValid(false);
+                  setEstimate(null);
+                })
+              }
               onIssues={(next) => {
                 setIssues(next);
                 if (
-                  next.some((issue) =>
-                    service.fields.some(
-                      (field) =>
-                        field.stage === "estimate" &&
-                        (issue.path === field.key ||
-                          issue.path.startsWith(field.key + ".")),
-                    ),
+                  next.some(
+                    (issue) =>
+                      issue.path === "coupon" ||
+                      service.fields.some(
+                        (field) =>
+                          field.stage === "estimate" &&
+                          (issue.path === field.key ||
+                            issue.path.startsWith(field.key + ".")),
+                      ),
                   )
                 ) {
                   setValid(false);
+                  if (next.some((issue) => issue.path === "coupon"))
+                    setEstimate(null);
                   if (journey) {
                     setKeepRejectedIssues(true);
                     journey.edit();

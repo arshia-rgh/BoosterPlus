@@ -117,8 +117,13 @@ afterEach(() => {
 });
 
 it("previews exact figures and sends only with consent to them", async () => {
+  let finish!: (value: unknown) => void;
   vi.mocked(post).mockImplementation((path) =>
-    Promise.resolve(path.endsWith("/preview") ? figures : request("pending")),
+    path.endsWith("/preview")
+      ? Promise.resolve(figures)
+      : new Promise((resolve) => {
+          finish = resolve;
+        }),
   );
   render(<SellerDiscount id="submission" />);
   expect(screen.getByText("Buyer price").nextSibling).toHaveTextContent(
@@ -165,8 +170,15 @@ it("previews exact figures and sends only with consent to them", async () => {
     await vi.advanceTimersByTimeAsync(300);
   });
   fireEvent.click(screen.getByRole("checkbox", { name: figures.consent_text }));
+  fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+  expect(screen.getByLabelText("Discount")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "15%" })).toBeDisabled();
+  expect(screen.getByRole("radio", { name: "On a date" })).toBeDisabled();
+  expect(
+    screen.getByRole("checkbox", { name: figures.consent_text }),
+  ).toBeDisabled();
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+    finish(request("pending"));
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(post).toHaveBeenLastCalledWith(

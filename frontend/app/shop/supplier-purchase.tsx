@@ -1,4 +1,5 @@
 import { DiscountedPrice } from "../ui/price";
+import { maskedRecipient } from "./recipient-summary";
 import { PublishedPrice } from "./published-price";
 import {
   useCallback,
@@ -60,6 +61,9 @@ export function SupplierPurchase({
   const lock = useRef(false),
     epoch = useRef(0),
     heading = useRef<HTMLHeadingElement>(null),
+    fields = useRef<HTMLFieldSetElement>(null),
+    reviewButton = useRef<HTMLButtonElement>(null),
+    editing = useRef(false),
     recovery = useRef<HTMLElement>(null),
     leave = useRef<HTMLElement>(null),
     committed = useRef("");
@@ -161,6 +165,13 @@ export function SupplierPurchase({
   }, []);
   useEffect(() => {
     if (quote) heading.current?.focus();
+    else if (editing.current) {
+      editing.current = false;
+      const input = fields.current?.querySelector<HTMLElement>(
+        "input:not(:disabled), select:not(:disabled)",
+      );
+      (input ?? reviewButton.current)?.focus();
+    }
   }, [quote]);
   useEffect(() => {
     if (pending && !busy) recovery.current?.focus();
@@ -182,6 +193,9 @@ export function SupplierPurchase({
     session.loading ||
     !signed;
   if (!source) return null;
+  const reviewFields = source.fields.filter(
+    (field) => !field.secret && !field.transient,
+  );
 
   function checkFields() {
     rejectInvalidFields(
@@ -417,7 +431,11 @@ export function SupplierPurchase({
               </Action>
             </section>
           )}
-          <fieldset disabled={disabled || !!pending || !!quote}>
+          <fieldset
+            ref={fields}
+            hidden={!!quote}
+            disabled={disabled || !!pending || !!quote}
+          >
             <legend>Delivery details</legend>
             {source.quantity.kind !== "one" && (
               <Text
@@ -448,9 +466,15 @@ export function SupplierPurchase({
             ))}
           </fieldset>
           {!quote && !pending && (
-            <Action disabled={disabled} onClick={() => void refreshQuote()}>
+            <button
+              type="button"
+              className="button compact"
+              ref={reviewButton}
+              disabled={disabled}
+              onClick={() => void refreshQuote()}
+            >
               Review current price
-            </Action>
+            </button>
           )}
           {quote && (
             <section className="shop-summary" aria-label="Review price">
@@ -464,6 +488,22 @@ export function SupplierPurchase({
                 {productDeliveryLabel(product.definition)} ·{" "}
                 {product.definition.variants[0]?.region}
               </p>
+              {reviewFields.length > 0 && (
+                <dl aria-label="Delivery destination">
+                  {reviewFields.map((field) => {
+                    const value = recipient[field.id] ?? "";
+                    const option = field.options?.find(
+                      (item) => item.id === value,
+                    );
+                    return (
+                      <div key={field.id}>
+                        <dt>{field.label}</dt>
+                        <dd>{option?.label ?? maskedRecipient(value)}</dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              )}
               <div className="shop-review-total">
                 <span className="quiet">Total</span>
                 <DiscountedPrice
@@ -520,6 +560,7 @@ export function SupplierPurchase({
                   variant="secondary"
                   disabled={disabled || !!pending}
                   onClick={() => {
+                    editing.current = true;
                     setQuote(null);
                     setAccepted(false);
                   }}

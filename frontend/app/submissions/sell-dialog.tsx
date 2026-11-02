@@ -54,6 +54,8 @@ import "../support/forms/forms.css";
 import "./sell.css";
 
 export type SellStep = "account" | "media" | "review";
+export const sellPendingMessage =
+  "Wait for the current request to finish. To stop an upload, use Close in the sell form.";
 const steps: readonly { id: SellStep; label: string }[] = [
   { id: "account", label: "Account" },
   { id: "media", label: "Photos & video" },
@@ -898,12 +900,14 @@ export function SellAccountDialog({
           stay: "Return to form",
           leave: "Discard changes",
         },
-        busy: {
-          title: "Upload in progress",
-          body: "Closing stops it. You can continue later by choosing the same file.",
-          stay: "Keep uploading",
-          leave: "Stop and close",
-        },
+        ...(!busy && {
+          busy: {
+            title: "Upload in progress",
+            body: "Closing stops it. You can continue later by choosing the same file.",
+            stay: "Keep uploading",
+            leave: "Stop and close",
+          },
+        }),
         uncertain: {
           title: "Creation was not confirmed",
           body: "Keep this page open and retry to recover the same submission.",
@@ -916,7 +920,8 @@ export function SellAccountDialog({
           step={step}
           furthest={furthest}
           reachable={(target) =>
-            target === "account" || (!!current && order(target) <= furthest)
+            !busy &&
+            (target === "account" || (!!current && order(target) <= furthest))
           }
           go={(target) => {
             void go(target);
@@ -927,7 +932,7 @@ export function SellAccountDialog({
     >
       <GuardReporter
         dirty={dirty}
-        sending={media.sending}
+        sending={busy || media.sending}
         uncertain={unknown}
       />
       <p className="sr-only" role="status">
@@ -1205,6 +1210,7 @@ export function SellAccountDialog({
                     type="button"
                     className="chat-text-button"
                     aria-label="Edit account"
+                    disabled={busy}
                     onClick={() => {
                       setStep("account");
                     }}
@@ -1246,6 +1252,7 @@ export function SellAccountDialog({
                     type="button"
                     className="chat-text-button"
                     aria-label="Edit photos & video"
+                    disabled={busy}
                     onClick={() => {
                       setStep("media");
                     }}

@@ -599,7 +599,7 @@ function DiscountPanel({
           Your live discount stays in place while this request is reviewed.
         </p>
       )}
-      <fieldset className="seller-discount-group">
+      <fieldset disabled={busy} className="seller-discount-group">
         <legend className="ui-visually-hidden">Discount percentage</legend>
         <div className="seller-discount-chips">
           {presets.map((preset) => (
@@ -650,7 +650,7 @@ function DiscountPanel({
           </p>
         </div>
       </fieldset>
-      <fieldset className="seller-discount-group">
+      <fieldset disabled={busy} className="seller-discount-group">
         <legend>Ends</legend>
         <label className="catalog-check">
           <input
@@ -774,6 +774,7 @@ function DiscountPanel({
           <label className="catalog-check seller-discount-consent">
             <input
               type="checkbox"
+              disabled={busy}
               checked={consent}
               onChange={(event) => {
                 setConsentKey(event.target.checked ? inputKey : "");

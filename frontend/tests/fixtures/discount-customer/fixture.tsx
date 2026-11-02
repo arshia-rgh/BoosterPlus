@@ -435,7 +435,10 @@ createRoot(root).render(
     router={createBrowserRouter([
       {
         path: "/games/:slug/packages/:pack",
-        loader: () => release,
+        loader: () =>
+          sessionStorage.getItem("package-sale-ended") === "yes"
+            ? { ...release, prices: undefined }
+            : release,
         element: (
           <main
             className="customer-workspace"

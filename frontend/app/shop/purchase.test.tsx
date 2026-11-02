@@ -17,11 +17,16 @@ vi.mock("../identity/api", async (original) => ({
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
 const reload = vi.fn();
+const reloadPrice = vi.fn();
+let token = "";
+let priceLoading = false;
 let product: PublicProduct;
 let signedIn = true;
 let failure: unknown = null;
 beforeEach(() => {
   signedIn = true;
+  token = "";
+  priceLoading = false;
   failure = null;
   product = {
     id: "product",
@@ -74,8 +79,8 @@ beforeEach(() => {
           : product,
     error:
       path === "/auth/session" || path.includes("/price?") ? null : failure,
-    loading: false,
-    reload,
+    loading: path.includes("/price?") && priceLoading,
+    reload: path.includes("/price?") ? reloadPrice : reload,
   }));
 });
 afterEach(() => vi.resetAllMocks());
@@ -89,12 +94,16 @@ function quantityPrice(path: string) {
     quantity,
     price: {
       currency: "USD",
-      amount_minor: (unit * BigInt(quantity)).toString(),
+      amount_minor: (unit * BigInt(quantity) - (token ? 100n : 0n)).toString(),
+      ...(token && {
+        original_minor: (unit * BigInt(quantity)).toString(),
+        discount: { token, percent_off: 8, amount_off_minor: "100" },
+      }),
     },
     lines: [],
   };
 }
-function mount() {
+function mount(search = "") {
   const router = createMemoryRouter(
     [
       {
@@ -115,6 +124,7 @@ function mount() {
       initialEntries: [
         {
           pathname: "/games/fixture/shop/product",
+          search,
           state: { shopSearch: "q=fixture&region=Test" },
         },
       ],
@@ -360,4 +370,122 @@ it("shows the published price in the manual product introduction before sign-in"
     container.querySelector(".shop-product-intro .shop-published-price strong"),
   ).toHaveTextContent("USD 12.34");
   expect(post).not.toHaveBeenCalled();
+});
+
+it("refetches the price and stock after a discount conflict and requires fresh consent", async () => {
+  token = "expired";
+  vi.mocked(post)
+    .mockRejectedValueOnce(
+      Object.assign(new APIError("Price changed"), { status: 409 }),
+    )
+    .mockResolvedValueOnce({ order_id: "purchased" });
+  const { router } = mount();
+  await review();
+  const reserve = screen.getByRole("button", {
+    name: "Reserve and continue to payment",
+  });
+  fireEvent.click(reserve);
+  await waitFor(() => {
+    expect(reloadPrice).toHaveBeenCalledOnce();
+  });
+  expect(reload).toHaveBeenCalledOnce();
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  token = "";
+  await act(async () => {
+    await router.navigate("?quantity=1");
+  });
+  expect(reserve).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(reserve);
+  await screen.findByText("Owned payment destination");
+  expect(vi.mocked(post).mock.calls[1]?.[1]).toMatchObject({
+    expected_amount: "1234",
+    expected_discount: "",
+    recipient: { player_id: "private-recipient" },
+  });
+});
+it("blocks stale prices during refresh and requires fresh consent for a same-total replacement discount", async () => {
+  token = "old";
+  const { router } = mount();
+  await review();
+  const reserve = screen.getByRole("button", {
+    name: "Reserve and continue to payment",
+  });
+  priceLoading = true;
+  await act(async () => {
+    await router.navigate("?quantity=1");
+  });
+  expect(reserve).toBeDisabled();
+  token = "new";
+  priceLoading = false;
+  await act(async () => {
+    await router.navigate("?variant=fixture");
+  });
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(reserve).toBeDisabled();
+  expect(post).not.toHaveBeenCalled();
+});
+it("keeps cleared and overstock quantities editable, without a misleading price", async () => {
+  product.available.fixture = 1;
+  mount();
+  await screen.findByText("Fixture item");
+  const input = screen.getByLabelText("Quantity");
+  const summary = screen.getByRole("complementary", { name: "Purchase total" });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(input).toHaveValue(null);
+  expect(summary).toHaveTextContent("Enter a whole quantity in the range 1–1.");
+  expect(summary).not.toHaveTextContent(/USD|Updating price/);
+  fireEvent.change(input, { target: { value: "2" } });
+  expect(input).toHaveValue(2);
+  expect(input).toHaveAccessibleDescription(
+    "Enter a whole quantity in the range 1–1.",
+  );
+  expect(
+    screen.getByRole("button", { name: "Continue to recipient" }),
+  ).toBeDisabled();
+  fireEvent.change(input, { target: { value: "1" } });
+  expect(summary).toHaveTextContent("USD 12.34");
+  expect(
+    screen.getByRole("button", { name: "Continue to recipient" }),
+  ).toBeEnabled();
+});
+it.each([0, 1])(
+  "explains stock below the minimum when only %i units remain",
+  async (stock) => {
+    product.available.fixture = stock;
+    const variant = product.definition.variants[0];
+    if (!variant) throw Error("Missing fixture variant");
+    variant.min_quantity = 2;
+    mount();
+    await screen.findByText("Fixture item");
+    const summary = screen.getByRole("complementary", {
+      name: "Purchase total",
+    });
+    expect(summary).toHaveTextContent(
+      stock
+        ? "Only 1 in stock. This variant requires at least 2."
+        : "This variant is sold out.",
+    );
+    expect(summary).not.toHaveTextContent(/USD|Updating price/);
+    expect(
+      screen.getByRole("button", { name: "Continue to recipient" }),
+    ).toBeDisabled();
+  },
+);
+
+it("can choose the only available variant after following a retired variant link", async () => {
+  mount("?variant=retired");
+  const select = await screen.findByLabelText("Variant", { exact: true });
+  expect(select).toHaveValue("");
+  expect(
+    screen.getByRole("option", { name: "Choose an available variant" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Continue to recipient" }),
+  ).toBeDisabled();
+  fireEvent.change(select, { target: { value: "fixture" } });
+  expect(select).toHaveValue("fixture");
+  expect(
+    screen.getByRole("button", { name: "Continue to recipient" }),
+  ).toBeEnabled();
 });

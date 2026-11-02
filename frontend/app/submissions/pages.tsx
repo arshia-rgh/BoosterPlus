@@ -19,7 +19,12 @@ import {
   submissionSchema,
   type Submission,
 } from "./model";
-import { SellAccountDialog, sellStep, type SellStep } from "./sell-dialog";
+import {
+  SellAccountDialog,
+  sellPendingMessage,
+  sellStep,
+  type SellStep,
+} from "./sell-dialog";
 import "./sell.css";
 
 export function SubmissionList({ admin = false }: { admin?: boolean }) {
@@ -110,8 +115,6 @@ export function SubmissionList({ admin = false }: { admin?: boolean }) {
   );
 }
 
-const SELL_PENDING =
-  "An upload is still running. Stay to let it finish, or stop it and continue later.";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Loads the game's current release for a new draft. */
@@ -128,7 +131,9 @@ function ReleaseLoader({
   );
   if (resource.error)
     return resource.error instanceof APIError &&
-      resource.error.status === 404 ? null : (
+      resource.error.status === 404 ? (
+      <p role="status">This game is unavailable. Choose another game.</p>
+    ) : (
       <section className="catalog-section">
         <ErrorNotice error={resource.error} />
         <Action onClick={resource.reload}>Retry account intake</Action>
@@ -213,7 +218,7 @@ function SellHost({
       onCreated={(view) => {
         const id = view.submission.id;
         setCreated(id);
-        void navigate(address(id, "media"), {
+        void navigate(address(id, "account"), {
           replace: true,
           preventScrollReset: true,
         });
@@ -297,6 +302,10 @@ function SellStart() {
         </section>
       )}
       <ErrorNotice error={resource.error} />
+      {resource.loading && <p role="status">Loading games…</p>}
+      {!!resource.error && (
+        <Action onClick={resource.reload}>Retry available games</Action>
+      )}
       {!resource.error && resource.data && (
         <>
           <ul className="sell-games">
@@ -354,7 +363,7 @@ export function NewSubmission() {
     <RecordDraftBoundary
       record="submission"
       description="Your saved draft stays. Leaving discards unsaved account details."
-      pendingDescription={SELL_PENDING}
+      pendingDescription={sellPendingMessage}
     >
       <SellStart />
     </RecordDraftBoundary>

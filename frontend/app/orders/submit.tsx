@@ -39,6 +39,7 @@ export default function SubmitOrder({
   intakeKey,
   onIssues,
   variantPrice,
+  onRefreshPackage,
 }: {
   slug: string;
   service: string;
@@ -53,6 +54,7 @@ export default function SubmitOrder({
   intakeKey?: string;
   onIssues?: (issues: Issue[]) => void;
   variantPrice?: PriceView | undefined;
+  onRefreshPackage?: (() => Promise<void>) | undefined;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -73,7 +75,8 @@ export default function SubmitOrder({
   const submitting = useContext(RequestSubmission);
   const [session, setSession] = useState<Session | null>(null),
     [error, setError] = useState<unknown>(null),
-    [accepted, setAccepted] = useState(false),
+    [acceptedReview, setAcceptedReview] = useState(""),
+    [conflict, setConflict] = useState(false),
     [pending, setPending] = useState(false),
     [requestKey] = useState(
       () => requestReference(params) || crypto.randomUUID(),
@@ -87,14 +90,14 @@ export default function SubmitOrder({
         .then((value) => {
           if (active && request === sequence) {
             setSession(value);
-            setAccepted(false);
+            setAcceptedReview("");
             setError(null);
           }
         })
         .catch((cause: unknown) => {
           if (active && request === sequence) {
             setSession(null);
-            setAccepted(false);
+            setAcceptedReview("");
             setError(cause);
           }
         });
@@ -136,6 +139,35 @@ export default function SubmitOrder({
           amount_minor: variant.amount_minor,
         })
     : undefined;
+  const reviewKey = JSON.stringify([
+    session?.user?.id,
+    session?.terms_version,
+    releaseID,
+    pack,
+    variant?.key,
+    shownPrice?.currency,
+    amount,
+    discountToken,
+    coupon,
+    estimate?.discount?.version,
+  ]);
+  if (acceptedReview && acceptedReview !== reviewKey) setAcceptedReview("");
+  const accepted = !conflict && acceptedReview === reviewKey;
+  async function refreshPackage() {
+    if (lock.current || !onRefreshPackage) return;
+    lock.current = true;
+    setBusy(true);
+    setPending(true);
+    try {
+      await onRefreshPackage();
+    } catch (cause) {
+      setError(cause);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      setPending(false);
+    }
+  }
   async function create() {
     if (lock.current || !accepted || !session?.user || session.mfa_required)
       return;
@@ -186,6 +218,15 @@ export default function SubmitOrder({
     } catch (cause) {
       setError(cause);
       if (
+        variant &&
+        onRefreshPackage &&
+        cause instanceof APIError &&
+        cause.status === 409
+      ) {
+        setConflict(true);
+        setAcceptedReview("");
+      }
+      if (
         cause instanceof APIError &&
         cause.status === 422 &&
         cause.issues.length
@@ -208,7 +249,7 @@ export default function SubmitOrder({
           <DiscountedPrice
             price={shownPrice}
             size="summary"
-            prefix={<span className="quiet">Agreed price </span>}
+            prefix={<span className="quiet">Package price </span>}
           />
           <p>
             Availability and coupon eligibility are checked when you submit.
@@ -272,7 +313,15 @@ export default function SubmitOrder({
             </Link>{" "}
             · version {session.terms_version}
           </p>
+          {conflict && (
+            <Action disabled={pending} onClick={() => void refreshPackage()}>
+              {pending
+                ? "Refreshing package…"
+                : "Refresh package price and availability"}
+            </Action>
+          )}
           <Check
+            disabled={conflict || pending}
             name="accept_terms"
             label={
               variant
@@ -280,10 +329,12 @@ export default function SubmitOrder({
                 : "I accept the terms and request a final quote"
             }
             value={accepted}
-            change={setAccepted}
+            change={(checked) => {
+              setAcceptedReview(checked ? reviewKey : "");
+            }}
           />
           <Action disabled={!accepted || pending} onClick={() => void create()}>
-            {pending
+            {pending && !conflict
               ? "Submitting…"
               : variant
                 ? "Create package order"

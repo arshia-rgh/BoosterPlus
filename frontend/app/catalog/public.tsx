@@ -24,6 +24,7 @@ import {
   useLoaderData,
   useLocation,
   useParams,
+  useRevalidator,
   useSearchParams,
 } from "../portal-router";
 import { FavoriteButton } from "../orders/favorites";
@@ -522,6 +523,7 @@ function PackageDetails({
   pack: Package;
 }) {
   const [params, setParams] = useSearchParams();
+  const { revalidate } = useRevalidator();
   const selected = params.get("variant");
   const key =
     (selected === null
@@ -650,6 +652,7 @@ function PackageDetails({
               initialCoupon={params.get("coupon")?.slice(0, 40) ?? ""}
               pack={pack.key}
               variant={variant}
+              refreshPackage={revalidate}
               variantPrice={shown}
               salePercent={shown?.discount?.percent_off}
               paused={!serviceAvailable(release, "boost")}

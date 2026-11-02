@@ -200,7 +200,9 @@ for (const width of [320, 390, 768, 1280]) {
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto(`${origin}/sell/${id}?stage=draft&section=details`);
+    await page.goto(
+      `${origin}/sell/${id}?stage=draft&submit=hold&section=details`,
+    );
     // MEDIA202 R1-13: a seller's draft summary has no authority line yet.
     await expect(
       page.getByText("Authority has not been declared."),
@@ -292,6 +294,30 @@ for (const width of [320, 390, 768, 1280]) {
       await capture(page, info, "sell-review", width);
     }
     await submit.click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-submit-requests",
+      "1",
+    );
+    await expect(
+      dialog.getByRole("button", { name: "Close form" }),
+    ).toBeDisabled();
+    await expect(
+      dialog.getByRole("button", { name: "Edit account" }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Stop and close" }),
+    ).toHaveCount(0);
+    await expect(
+      dialog.getByRole("button", { name: "Submit for review" }),
+    ).toBeDisabled();
+    await page.screenshot({
+      path: info.outputPath(`seller-submit-pending-${String(width)}.png`),
+    });
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("fixture:finish-submit")),
+    );
     await expect(page).toHaveURL(/section=overview$/);
     await expect(page.getByText("Submitted for review.")).toBeFocused();
     if (info.project.name === "desktop" && (width === 320 || width === 1280))

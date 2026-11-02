@@ -711,6 +711,38 @@ it("asks before discarding unsaved edits", async () => {
   expect(onClose).toHaveBeenCalledOnce();
 });
 
+it("keeps the form open while the final submission is in flight", async () => {
+  const draft = fixture({ ownership_declared: true, media: [profile] });
+  let finish!: (value: Submission) => void;
+  const pending = new Promise<Submission>((resolve) => {
+    finish = resolve;
+  });
+  vi.mocked(post).mockReturnValueOnce(pending);
+  const { onClose, onSubmitted } = open({
+    value: draft,
+    initialStep: "review",
+  });
+  fireEvent.click(button("Submit for review"));
+  expect(button("Close form")).toBeDisabled();
+  expect(button("Edit account")).toBeDisabled();
+  expect(button("Edit photos & video")).toBeDisabled();
+  fireEvent(
+    screen.getByRole("dialog"),
+    new Event("cancel", { cancelable: true }),
+  );
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.queryByText("Stop and close")).toBeNull();
+  await act(async () => {
+    finish({
+      ...draft,
+      submission: { ...draft.submission, version: 5, state: "submitted" },
+    });
+    await pending;
+  });
+  expect(onSubmitted).toHaveBeenCalledOnce();
+  expect(post).toHaveBeenCalledOnce();
+});
+
 it("asks before stopping a running upload but closes while only checking", async () => {
   const { onClose } = open({ initialStep: "media" });
   fireEvent.click(button("Upload Any other"));

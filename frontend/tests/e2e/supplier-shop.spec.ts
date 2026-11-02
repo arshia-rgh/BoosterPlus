@@ -879,3 +879,132 @@ test("Global voucher restriction appears in staff terms and current preview", as
     fullPage: true,
   });
 });
+
+for (const width of [320, 768, 1440]) {
+  test(`FORMS217 supplier destination and edit focus at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(origin + "/games/example/shop/synthetic-product");
+    await page.getByLabel("Player ID").fill("synthetic-player");
+    await page.getByLabel("Server", { exact: true }).selectOption("eu");
+    await page.getByLabel("Game password").fill("synthetic-secret");
+    const checkPrice = page.getByRole("button", {
+      name: "Review current price",
+    });
+    await checkPrice.click();
+    const summary = page.getByLabel("Delivery destination");
+    await expect(summary).toContainText("Player ID••••er");
+    await expect(summary).toContainText("ServerEurope");
+    await expect(summary).not.toContainText(
+      /Game password|synthetic-player|synthetic-secret/,
+    );
+    await expect(page.getByLabel("Player ID")).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Review your order" }),
+    ).toBeFocused();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: info.outputPath("supplier-destination.png"),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Edit details" }).click();
+    await expect(page.getByLabel("Quantity", { exact: true })).toBeFocused();
+    await expect(page.getByLabel("Player ID")).toHaveValue("synthetic-player");
+  });
+  test(`FORMS217 stock guidance and refreshed manual shop total at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      origin +
+        "/games/example/shop/manual-product?stage=manual-expiry" +
+        (width === 320 ? "&retry=1" : ""),
+    );
+    const qty = page.getByLabel("Quantity", { exact: true });
+    const total = page.getByRole("complementary", { name: "Purchase total" });
+    await qty.fill("4");
+    await expect(total).toContainText(
+      "Enter a whole quantity in the range 1–3.",
+    );
+    await expect(
+      page.getByRole("button", { name: "Continue to recipient" }),
+    ).toBeDisabled();
+    await qty.fill("1");
+    await expect(total).toContainText("USD 5.25");
+    await page.getByRole("button", { name: "Continue to recipient" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Where should we deliver?" }),
+    ).toBeInViewport();
+    await page.getByLabel("Player ID (required)").fill("synthetic-player");
+    await page.getByRole("button", { name: "Review purchase" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Review your purchase" }),
+    ).toBeInViewport();
+    const reserve = page.getByRole("button", {
+      name: "Reserve and continue to payment",
+    });
+    await page.getByRole("checkbox").check();
+    await reserve.click();
+    const recovery = page.getByRole("region", { name: "Reservation recovery" });
+    await expect(recovery).toContainText(
+      "We couldn’t reserve this product with the details you reviewed.",
+    );
+    await expect(recovery).not.toContainText(
+      /interrupted|payment and any open case/,
+    );
+    if (width === 320) {
+      await expect(total).toContainText("Price unavailable.");
+      await expect(reserve).toBeDisabled();
+      await expect(page.getByRole("checkbox")).toBeDisabled();
+      await recovery
+        .getByRole("button", { name: "Reload price and availability" })
+        .click();
+    }
+    await expect(total).not.toContainText("USD 5.25");
+    await expect(total).toContainText("USD 5.75");
+    await expect(page.getByRole("checkbox")).not.toBeChecked();
+    await expect(reserve).toBeDisabled();
+    expect(
+      await page.evaluate(() =>
+        window.nexusUIRequests
+          .filter((req) => req.path.endsWith("/reserve"))
+          .map((req) => req.body),
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        expected_discount: "manual-sale",
+        expected_amount: "525",
+      }),
+    ]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: info.outputPath("manual-repriced.png"),
+      fullPage: true,
+    });
+    await page.getByRole("checkbox").check();
+    await expect(recovery).toHaveCount(0);
+    await expect(reserve).toBeEnabled();
+  });
+}
+
+test("FORMS217 editing a single code product returns focus to its quote action", async ({
+  page,
+}) => {
+  await page.goto(
+    origin +
+      "/games/example/shop/synthetic-product?stage=fixed-price&method=code",
+  );
+  const checkPrice = page.getByRole("button", { name: "Review current price" });
+  await checkPrice.click();
+  await page.getByRole("button", { name: "Edit details" }).click();
+  await expect(checkPrice).toBeFocused();
+});

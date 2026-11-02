@@ -15,7 +15,7 @@ import {
   type Location,
 } from "../portal-router";
 import { Action, Check, ErrorNotice } from "../catalog/controls";
-import { get, post, sessionSchema } from "../identity/api";
+import { APIError, get, post, sessionSchema } from "../identity/api";
 import RequestJourney, {
   requestReference,
   recoverySchema,
@@ -230,9 +230,13 @@ function MarketResults({
 }
 function Purchase({
   listing,
+  refreshing,
+  refreshListing,
   base = "/accounts",
 }: {
   listing: PublicListing;
+  refreshing: boolean;
+  refreshListing: () => void;
   base?: string;
 }) {
   const [params, setParams] = useSearchParams();
@@ -267,17 +271,39 @@ function Purchase({
     setParams(next, { state: location.state, preventScrollReset: true });
   }
   const session = useResource("/auth/session", sessionSchema),
-    [accept, setAccept] = useState(false),
+    [acceptedReview, setAcceptedReview] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
     [key] = useState(() => requestReference(params) || crypto.randomUUID()),
     navigate = useNavigate();
+  const total = listing.price?.amount_minor ?? listing.product.amount_minor;
+  const discount = listing.price?.discount?.token ?? "";
+  const reviewKey = JSON.stringify([
+    listing.id,
+    listing.release_id,
+    listing.product.currency,
+    total,
+    discount,
+    session.data?.user?.id,
+    session.data?.terms_version,
+  ]);
+  const accept = acceptedReview === reviewKey;
+  const conflict = error instanceof APIError && error.status === 409;
+  if (acceptedReview && !accept) setAcceptedReview("");
   const lock = useRef(false);
+  const generation = useRef(0);
+  useEffect(
+    () => () => {
+      generation.current++;
+    },
+    [],
+  );
   const reloadSession = session.reload;
   useEffect(() => {
     const changed = (event: Event) => {
       if (sessionEventMatches(event, "customer")) {
-        setAccept(false);
+        generation.current++;
+        setAcceptedReview("");
         setError(null);
         reloadSession();
       }
@@ -291,7 +317,9 @@ function Purchase({
     if (
       lock.current ||
       busy ||
+      refreshing ||
       session.loading ||
+      session.error ||
       !session.data?.user ||
       session.data.mfa_required ||
       !accept
@@ -299,6 +327,7 @@ function Purchase({
       return;
     lock.current = true;
     submitting(true);
+    const epoch = generation.current;
     const reference = requestReference(params) || key;
     const next = new URLSearchParams(params);
     next.set("request", reference);
@@ -315,6 +344,7 @@ function Purchase({
         recoverySchema,
         "customer",
       );
+      if (epoch !== generation.current) return;
       if (existing.order_id) {
         await navigate(`/orders/${existing.order_id}`);
         return;
@@ -324,18 +354,23 @@ function Purchase({
         {
           request_key: reference,
           release_id: listing.release_id,
-          expected_amount:
-            listing.price?.amount_minor ?? listing.product.amount_minor,
-          expected_discount: listing.price?.discount?.token ?? "",
+          expected_amount: total,
+          expected_discount: discount,
           currency: listing.product.currency,
           accept_terms: accept,
           terms_version: session.data.terms_version,
         },
         detailSchema,
       );
-      void navigate(`/orders/${result.order.id}`);
+      if (epoch === generation.current)
+        void navigate(`/orders/${result.order.id}`);
     } catch (cause) {
+      if (epoch !== generation.current) return;
       setError(cause);
+      if (cause instanceof APIError && cause.status === 409) {
+        setAcceptedReview("");
+        refreshListing();
+      }
     } finally {
       lock.current = false;
       submitting(false);
@@ -419,7 +454,15 @@ function Purchase({
         <AccountDescription listing={listing} />
       </details>
       <AccountConditions listing={listing} />
-      <ErrorNotice error={error ?? session.error} />
+      {conflict ? (
+        <p role="alert">
+          We couldn’t reserve this account with the details you reviewed. Check
+          its current price and availability before confirming again.
+        </p>
+      ) : (
+        <ErrorNotice error={error} />
+      )}
+      <ErrorNotice error={session.error} />
       {!!session.error && (
         <Action onClick={session.reload}>Check sign-in again</Action>
       )}
@@ -433,7 +476,7 @@ function Purchase({
           Sign in to reserve this account
         </Link>
       ) : (
-        <fieldset disabled={busy || session.loading}>
+        <fieldset disabled={busy || refreshing || session.loading}>
           <legend>Reserve this exact account</legend>
           <p>You’ll pay from your order before its checkout deadline.</p>
           <p>
@@ -444,7 +487,10 @@ function Purchase({
           <Check
             label="I accept this account's price, sale, transfer, dispute and acknowledgement terms and the site terms"
             value={accept}
-            change={setAccept}
+            change={(checked) => {
+              setAcceptedReview(checked ? reviewKey : "");
+              if (checked && conflict) setError(null);
+            }}
           />
           <Action disabled={!accept} onClick={() => void reserve()}>
             Reserve and continue to payment
@@ -547,6 +593,8 @@ export function AccountProduct({
                   <Purchase
                     key={resource.data.release_id}
                     listing={resource.data}
+                    refreshing={resource.loading}
+                    refreshListing={resource.reload}
                     base={base}
                   />
                 </RequestJourney>

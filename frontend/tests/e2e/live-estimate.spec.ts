@@ -93,14 +93,29 @@ async function isolate(page: Page) {
       const input = request.postDataJSON() as {
         answers: Record<string, unknown>;
         code?: string;
+        stage?: string;
       };
       if (path.endsWith("/validate"))
         return send({ answers: input.answers, issues: [] });
       if (input.code === "ERROR") return send({ code: "internal_error" }, 503);
-      const amount =
+      if (
+        input.code === "EXPIRED" ||
+        (input.code === "W".repeat(40) && input.stage === "order")
+      )
+        return send(
+          {
+            code: "catalog_invalid",
+            issues: [{ path: "coupon", message: "This code is unavailable." }],
+          },
+          422,
+        );
+      const base =
         Array.isArray(input.answers.heroes) && input.answers.heroes.length
           ? "3000"
           : "2500";
+      const smallerCode = input.code === "SMALL";
+      const largerCode = input.code === "W".repeat(40);
+      const amount = smallerCode ? "2000" : largerCode ? "1500" : base;
       return send({
         release_id: "ui149",
         version: 1,
@@ -118,9 +133,76 @@ async function isolate(page: Page) {
           },
         ],
         issues: [],
+        ...(smallerCode
+          ? {
+              coupon_outcome: "discount_better",
+              original_minor: "2500",
+              sale: { percent_off: 20, amount_off_minor: "500", token: "sale" },
+            }
+          : largerCode
+            ? { coupon_outcome: "applied" }
+            : {}),
       });
     }
     return send({ code: "not_found" }, 404);
+  });
+}
+
+for (const width of [320, 390, 820, 1440]) {
+  test(`boost coupon feedback follows the checked code through review at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await isolate(page);
+    await page.goto(`${origin}/games/mobile-legends/services/rank_boost`);
+    const coupon = page.getByRole("textbox", { name: "Coupon code" });
+    await coupon.fill("EXPIRED");
+    await expect(coupon).toHaveAccessibleDescription(
+      /This code is unavailable/,
+    );
+    await expect(coupon).toHaveAttribute("aria-invalid", "true");
+    await expect(coupon).toBeFocused();
+    await page.getByRole("button", { name: "Check selections" }).click();
+    await expect(
+      page.getByRole("link", { name: /This code is unavailable/ }),
+    ).toBeVisible();
+    await expect(coupon).toBeFocused();
+    await coupon.fill("SMALL");
+    await expect(coupon).not.toHaveAccessibleDescription(/unavailable/);
+    await expect(page.getByText(/SMALL wasn’t used/)).toBeVisible();
+    const price = page.getByRole("complementary", {
+      name: "Selection summary",
+    });
+    await expect(price).toContainText("USD 20.00");
+    const long = "W".repeat(40);
+    await coupon.fill(long);
+    await expect(page.getByText(/SMALL wasn’t used/)).toHaveCount(0);
+    const outcome = page.locator(".coupon-outcome");
+    await expect(outcome).toContainText(long);
+    await expect(price).toContainText("USD 15.00");
+    await expect(coupon).toBeFocused();
+    await outcome.scrollIntoViewIfNeeded();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: info.outputPath(`coupon-${String(width)}.png`),
+    });
+    await page
+      .getByRole("button", { name: "Continue to order information" })
+      .click();
+    await expect(coupon).toHaveCount(0);
+    await expect(outcome).toContainText(long);
+    await expect(price).toContainText("USD 15.00");
+    await page.getByRole("button", { name: "Check selections" }).click();
+    await expect(coupon).toBeFocused();
+    await expect(coupon).toHaveValue(long);
+    await expect(coupon).toHaveAccessibleDescription(
+      /This code is unavailable/,
+    );
+    await expect(outcome).toHaveCount(0);
+    await coupon.fill("");
+    await expect(price).toContainText("USD 25.00");
   });
 }
 

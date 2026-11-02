@@ -62,14 +62,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.clearAllMocks());
 function mount(search = "") {
-  render(
+  const view = () => (
     <MemoryRouter initialEntries={["/accounts/" + listing.id + search]}>
       <Routes>
         <Route path="/accounts/:id" element={<AccountProduct />} />
         <Route path="/orders/:id" element={<h1>Saved order</h1>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  const rendered = render(view());
+  return () => {
+    rendered.rerender(view());
+  };
 }
 it("separates inspection from explicit purchase acceptance without creating an order", () => {
   mount();
@@ -279,3 +283,50 @@ it("preserves sign-in return to the same exact account review", () => {
   ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
+
+it.each(["", "replacement"])(
+  "binds consent to the current discount and blocks stale availability during refresh (%s)",
+  (nextToken) => {
+    let currentToken = "first";
+    let loading = false;
+    vi.mocked(useResource).mockImplementation((path) => ({
+      data:
+        path === "/auth/session"
+          ? session
+          : {
+              ...listing,
+              price: {
+                currency: "USD",
+                amount_minor: currentToken ? "4500" : "5000",
+                original_minor: "5000",
+                ...(currentToken && {
+                  discount: {
+                    token: currentToken,
+                    percent_off: 10,
+                    amount_off_minor: "500",
+                  },
+                }),
+              },
+            },
+      error: null,
+      loading: path !== "/auth/session" && loading,
+      reload: vi.fn(),
+    }));
+    const update = mount("?step=review");
+    const box = screen.getByRole("checkbox");
+    const reserve = screen.getByRole("button", {
+      name: "Reserve and continue to payment",
+    });
+    fireEvent.click(box);
+    expect(reserve).toBeEnabled();
+    loading = true;
+    update();
+    expect(reserve).toBeDisabled();
+    currentToken = nextToken;
+    loading = false;
+    update();
+    expect(box).not.toBeChecked();
+    expect(reserve).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
+  },
+);

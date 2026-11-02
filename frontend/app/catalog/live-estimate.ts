@@ -7,6 +7,7 @@ type Result = {
   state: "checking" | "ready" | "invalid" | "error" | "expired";
   estimate?: Estimate;
   message?: string;
+  couponError?: string;
 };
 
 /** Read-only, debounced price feedback. Submission still validates afresh. */
@@ -96,6 +97,17 @@ export function useLiveEstimate({
         })
         .catch((error: unknown) => {
           if (!current) return;
+          const couponIssue =
+            error instanceof APIError &&
+            error.issues.find((issue) => issue.path === "coupon");
+          if (couponIssue) {
+            setResult({
+              key,
+              state: "invalid",
+              couponError: couponIssue.message,
+            });
+            return;
+          }
           setResult({
             key,
             state: "error",
@@ -117,6 +129,7 @@ export function useLiveEstimate({
     state: !complete ? "incomplete" : (current?.state ?? "checking"),
     estimate: current?.state === "ready" ? current.estimate : undefined,
     message: current?.message,
+    couponError: current?.couponError,
     retry: () => {
       setAttempt((value) => value + 1);
     },

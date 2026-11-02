@@ -201,6 +201,8 @@ window.expireNexusSession = () => {
 window.finishNexusRequest = () => {};
 const originalFetch = window.fetch.bind(window);
 let reservations = 0;
+let manualSaleExpired = false;
+let failNextPriceRead = params.has("retry");
 let verified = false;
 window.fetch = async (input, init) => {
   const url = new URL(
@@ -225,6 +227,10 @@ window.fetch = async (input, init) => {
     });
   if (path.endsWith("/session")) return send(session);
   if (path.endsWith("/shop/manual-product/price")) {
+    if (stage === "manual-expiry" && manualSaleExpired && failNextPriceRead) {
+      failNextPriceRead = false;
+      return send({ code: "service_unavailable" }, 503);
+    }
     const variant = url.searchParams.get("variant") ?? "";
     const quantity = Number(url.searchParams.get("quantity"));
     const option = manual.definition.variants.find(
@@ -232,20 +238,33 @@ window.fetch = async (input, init) => {
     );
     if (!option || !Number.isSafeInteger(quantity) || quantity < 1)
       return send({ code: "invalid" }, 422);
+    const original = BigInt(option.unit_amount_minor) * BigInt(quantity);
+    const sale = stage === "manual-expiry" && !manualSaleExpired;
     return send({
       variant,
       quantity,
       price: {
         currency: "USD",
-        amount_minor: (
-          BigInt(option.unit_amount_minor) * BigInt(quantity)
-        ).toString(),
+        amount_minor: (original - (sale ? 50n : 0n)).toString(),
+        ...(sale && {
+          original_minor: original.toString(),
+          discount: {
+            token: "manual-sale",
+            percent_off: 9,
+            amount_off_minor: "50",
+          },
+        }),
       },
       lines: [],
     });
   }
-  if (path.endsWith("/shop/manual-product/reserve"))
+  if (path.endsWith("/shop/manual-product/reserve")) {
+    if (stage === "manual-expiry" && !manualSaleExpired) {
+      manualSaleExpired = true;
+      return send({ code: "shop_conflict" }, 409);
+    }
     return send(manualDelivery);
+  }
   if (path === "/api/v1/admin/orders/manual-order/shop")
     return send(manualDelivery);
   if (path === "/api/v1/admin/orders/manual-order/shop/claim") {

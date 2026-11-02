@@ -186,7 +186,7 @@ it("does not open a paused game and keeps the tiles", () => {
   expect(screen.getByRole("button", { name: "Review game" })).toBeEnabled();
 });
 
-it("ignores an unknown game slug", () => {
+it("explains an unavailable game without opening an empty form", () => {
   vi.mocked(useResource).mockImplementation((path) => ({
     data: path.startsWith("/catalog/games?") ? { games: [], next: "" } : null,
     loading: false,
@@ -198,9 +198,52 @@ it("ignores an unknown game slug", () => {
   renderAt("/sell/new?slug=missing-game");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "This game is unavailable. Choose another game.",
+  );
   expect(
     screen.getByText("No games on this page are accepting accounts."),
   ).toBeInTheDocument();
+});
+
+it("lets sellers retry the game list after a failed load", () => {
+  const reload = vi.fn();
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    loading: false,
+    error: new APIError("Could not load games"),
+    reload,
+  });
+  renderAt("/sell/new");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry available games" }),
+  );
+  expect(reload).toHaveBeenCalledOnce();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("keeps a newly created draft on Account when the details save fails", async () => {
+  resources();
+  vi.mocked(post)
+    .mockResolvedValueOnce(submission())
+    .mockRejectedValueOnce(new APIError("Could not save account details"));
+  const router = renderAt("/sell/new?slug=review-game");
+  fireEvent.change(await screen.findByLabelText("Account title (required)"), {
+    target: { value: "Private review title" },
+  });
+  fireEvent.change(screen.getByLabelText("Notes (optional)"), {
+    target: { value: "Keep my entered notes for retry" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Could not save account details",
+  );
+  expect(router.state.location.search).toBe(
+    `?slug=review-game&draft=${draftID}&step=account`,
+  );
+  expect(screen.getByLabelText("Notes (optional)")).toHaveValue(
+    "Keep my entered notes for retry",
+  );
 });
 
 it("reopens a saved draft on the step named in the address", async () => {

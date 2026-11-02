@@ -1,3 +1,4 @@
+import { maskedRecipient } from "./recipient-summary";
 import { PublishedPrice } from "./published-price";
 import { ListFilters } from "../ui/list-filters";
 import { SupplierPurchase } from "./supplier-purchase";
@@ -376,14 +377,15 @@ function ProductFlow({
     params.get("variant") ?? variants[0]?.key ?? "",
   );
   const variant = variants.find((v) => v.key === variantKey);
-  const [quantity, setQuantity] = useState(
-    Number(params.get("quantity") ?? variant?.min_quantity ?? 1),
+  const [quantityInput, setQuantityInput] = useState(
+    params.get("quantity") ?? String(variant?.min_quantity ?? 1),
   );
+  const quantity = Number(quantityInput);
   const [step, setStep] = useState<"options" | "recipient" | "review">(
     "options",
   );
   const [recipient, setRecipient] = useState<Record<string, string>>({});
-  const [accepted, setAccepted] = useState(false);
+  const [acceptedReview, setAcceptedReview] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const failurePanel = useRef<HTMLElement>(null);
@@ -405,8 +407,11 @@ function ProductFlow({
   );
   const [key, setKey] = useState(() => crypto.randomUUID());
   const stepHeading = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(step);
   useEffect(() => {
-    stepHeading.current?.focus({ preventScroll: true });
+    if (previousStep.current !== step)
+      focusValidationTarget(stepHeading.current);
+    previousStep.current = step;
   }, [step]);
   const lock = useRef(false);
   const committed = useRef("");
@@ -428,9 +433,11 @@ function ProductFlow({
   const [pending, setPending] = useState<Reservation | null>(null);
   const [release, setRelease] = useState(product.release_id);
   const [changedTerms, setChangedTerms] = useState(false);
+  const conflict =
+    error instanceof APIError && error.status === 409 && !pending;
   if (release !== product.release_id) {
     setRelease(product.release_id);
-    setAccepted(false);
+    setAcceptedReview("");
     setStep("options");
     setChangedTerms(true);
     setRecipientIssues([]);
@@ -467,7 +474,7 @@ function ProductFlow({
       if (sessionEventMatches(event, "customer")) {
         setRecipient({});
         setRecipientIssues([]);
-        setAccepted(false);
+        setAcceptedReview("");
         setStep("options");
         setIdentity(null);
         setPending(null);
@@ -484,12 +491,23 @@ function ProductFlow({
     Object.entries(product.available).find(
       ([name]) => name === variantKey,
     )?.[1] ?? 0;
-  const valid =
-    !!variant &&
-    Number.isInteger(quantity) &&
-    quantity >= variant.min_quantity &&
-    quantity <= variant.max_quantity &&
-    quantity <= stock;
+  const maximum = Math.min(variant?.max_quantity ?? 0, stock);
+  const range = variant
+    ? `${String(variant.min_quantity)}–${String(maximum)}`
+    : "";
+  const quantityIssue = !variant
+    ? "Choose an available variant."
+    : stock === 0
+      ? "This variant is sold out."
+      : stock < variant.min_quantity
+        ? `Only ${String(stock)} in stock. This variant requires at least ${String(variant.min_quantity)}.`
+        : !/^[0-9]+$/.test(quantityInput) ||
+            !Number.isSafeInteger(quantity) ||
+            quantity < variant.min_quantity ||
+            quantity > maximum
+          ? `Enter a whole quantity in the range ${range}.`
+          : "";
+  const valid = !quantityIssue;
   // The server prices each quantity, including any discount; the browser
   // never multiplies or discounts amounts.
   const priced = useResource(
@@ -507,20 +525,30 @@ function ProductFlow({
   );
   const quoted =
     valid &&
+    !priced.loading &&
+    !priced.error &&
     priced.data &&
-    priced.data.variant === variant.key &&
+    priced.data.variant === variant?.key &&
     priced.data.quantity === quantity
       ? priced.data
       : null;
   const [lastQuoted, setLastQuoted] = useState(quoted);
   const quoteKey = (value: typeof quoted) =>
-    value
-      ? `${value.variant}|${String(value.quantity)}|${value.price.amount_minor}`
-      : "";
+    value ? JSON.stringify([value.variant, value.quantity, value.price]) : "";
   if (quoted && quoteKey(quoted) !== quoteKey(lastQuoted))
     setLastQuoted(quoted);
   const amount = quoted?.price.amount_minor ?? "0";
   const priceState = quoted ? "ready" : priced.error ? "error" : "loading";
+  const reviewKey = quoted
+    ? JSON.stringify([
+        product.release_id,
+        quoteKey(quoted),
+        session.data?.user?.id,
+        session.data?.terms_version,
+      ])
+    : "";
+  const accepted = !!acceptedReview && acceptedReview === reviewKey;
+  if (acceptedReview && reviewKey && !accepted) setAcceptedReview("");
   const signedIn =
     !!session.data?.user &&
     session.data.user.role === "customer" &&
@@ -534,7 +562,7 @@ function ProductFlow({
     setRecipient({});
     setRecipientIssues([]);
     setStep("options");
-    setAccepted(false);
+    setAcceptedReview("");
     setPending(null);
   }
   function checkRecipient(): FieldIssue[] {
@@ -552,15 +580,20 @@ function ProductFlow({
       return message ? [{ path: `recipient.${field.key}`, message }] : [];
     });
   }
-  function options(nextVariant: string, nextQuantity: number) {
+  function options(nextVariant: string, nextQuantity: string) {
     setVariantKey(nextVariant);
-    setQuantity(nextQuantity);
-    setAccepted(false);
+    setQuantityInput(nextQuantity);
+    setAcceptedReview("");
     setKey(crypto.randomUUID());
     setParams(
-      { variant: nextVariant, quantity: String(nextQuantity) },
+      { variant: nextVariant, quantity: nextQuantity },
       { replace: true, preventScrollReset: true },
     );
+  }
+  function refreshOffer() {
+    setAcceptedReview("");
+    reload();
+    priced.reload();
   }
   async function reserve() {
     if (
@@ -568,7 +601,7 @@ function ProductFlow({
       (!pending && unavailable) ||
       session.loading ||
       session.error ||
-      (!pending && (!variant || !valid || !accepted)) ||
+      (!pending && (!variant || !valid || !quoted || !accepted)) ||
       !signedIn ||
       !session.data
     )
@@ -616,8 +649,10 @@ function ProductFlow({
         cause instanceof APIError &&
         cause.status >= 400 &&
         cause.status < 500
-      )
+      ) {
         setPending(null);
+        if (cause.status === 409) refreshOffer();
+      }
       setError(cause);
       focusFailure.current = true;
     } finally {
@@ -661,13 +696,20 @@ function ProductFlow({
             ref={failurePanel}
             tabIndex={-1}
           >
-            <ErrorNotice error={error} />
-            <p>
-              Your payment has not been assumed successful. Retry with the same
-              selection to recover an interrupted reservation, or{" "}
-              <Action onClick={reload}>reload current availability</Action> to
-              review changed terms.
-            </p>
+            {conflict ? (
+              <p role="alert">
+                We couldn’t reserve this product with the details you reviewed.
+                Check its current price and availability before confirming
+                again.
+              </p>
+            ) : (
+              <ErrorNotice error={error} />
+            )}
+            {!pending && (
+              <Action onClick={refreshOffer}>
+                Reload price and availability
+              </Action>
+            )}
             {pending && (
               <div role="alert">
                 <p>
@@ -741,12 +783,15 @@ function ProductFlow({
                   aria-describedby={
                     variant ? "shop-variant-meta" : "shop-quantity-guidance"
                   }
-                  value={variantKey}
+                  value={variant?.key ?? ""}
                   onChange={(e) => {
                     const next = variants.find((v) => v.key === e.target.value);
-                    options(e.target.value, next?.min_quantity ?? 1);
+                    options(e.target.value, String(next?.min_quantity ?? 1));
                   }}
                 >
+                  {!variant && (
+                    <option value="">Choose an available variant</option>
+                  )}
                   {variants.map((v) => {
                     const shown = product.prices?.[v.key];
                     return (
@@ -775,19 +820,18 @@ function ProductFlow({
                     id="shop-quantity"
                     type="number"
                     min={variant.min_quantity}
-                    max={Math.min(variant.max_quantity, stock)}
+                    max={maximum}
                     step="1"
                     aria-invalid={!valid}
                     aria-describedby="shop-quantity-guidance"
-                    value={quantity}
+                    value={quantityInput}
                     onChange={(e) => {
-                      options(variantKey, Number(e.target.value));
+                      options(variantKey, e.target.value);
                     }}
                   />
                   <p id="shop-quantity-guidance" className="quiet">
-                    {stock > 0
-                      ? `${String(variant.min_quantity)}–${String(variant.max_quantity)} units · ${String(stock)} in stock`
-                      : "This variant is sold out."}
+                    {quantityIssue ||
+                      `${range} units · ${String(stock)} in stock`}
                   </p>
                 </div>
               )}
@@ -836,7 +880,7 @@ function ProductFlow({
                   }
                   change={(value) => {
                     setRecipient((old) => ({ ...old, [field.key]: value }));
-                    setAccepted(false);
+                    setAcceptedReview("");
                     setKey(crypto.randomUUID());
                   }}
                 />
@@ -876,10 +920,7 @@ function ProductFlow({
                   <div key={field.key}>
                     <dt>{field.label}</dt>
                     <dd>
-                      {recipientValue(recipient, field.key)
-                        ? "••••" +
-                          recipientValue(recipient, field.key).slice(-2)
-                        : "Not provided"}
+                      {maskedRecipient(recipientValue(recipient, field.key))}
                     </dd>
                   </div>
                 ))}
@@ -910,13 +951,18 @@ function ProductFlow({
                   quoted={quoted}
                   last={lastQuoted}
                   state={priceState}
+                  quantityIssue={quantityIssue}
                   retry={priced.reload}
                 />
               </div>
               <Check
                 label="I confirm the recipient, compatibility, price and delivery terms"
                 value={accepted}
-                change={setAccepted}
+                disabled={!quoted}
+                change={(checked) => {
+                  setAcceptedReview(checked ? reviewKey : "");
+                  if (checked && conflict) setError(null);
+                }}
               />
               <Action
                 onClick={() => {
@@ -939,6 +985,7 @@ function ProductFlow({
             quoted={quoted}
             last={lastQuoted}
             state={priceState}
+            quantityIssue={quantityIssue}
             retry={priced.reload}
           />
           <p>Paid in crypto at checkout.</p>
@@ -957,12 +1004,15 @@ function ShopTotal({
   last,
   state,
   retry,
+  quantityIssue,
 }: {
+  quantityIssue: string;
   quoted: z.infer<typeof quantityPriceSchema> | null;
   last: z.infer<typeof quantityPriceSchema> | null;
   state: string;
   retry: () => void;
 }) {
+  if (quantityIssue) return <p role="status">{quantityIssue}</p>;
   const shown = quoted ?? last;
   if (!shown)
     return state === "error" ? (

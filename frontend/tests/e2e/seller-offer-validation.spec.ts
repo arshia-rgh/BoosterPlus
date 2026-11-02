@@ -105,7 +105,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(picker).toHaveValue("");
     await picker.selectOption(JSON.stringify(["usdtbsc", "bsc"]));
     await expect(
-      page.getByText("Selected route: USDT · BNB Smart Chain (BEP-20)", {
+      page.getByText("Selected route: USDT · BNB Smart Chain (BEP20)", {
         exact: true,
       }),
     ).toBeVisible();

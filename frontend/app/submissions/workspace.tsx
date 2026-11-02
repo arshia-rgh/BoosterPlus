@@ -24,7 +24,11 @@ import SellerOffers from "../resale/offers";
 import { useResource } from "../orders/resource";
 import { submissionSchema, stateLabel, type Submission } from "./model";
 import { History, ReviewActions } from "./record-parts";
-import { SellAccountDialog, draftStep } from "./sell-dialog";
+import {
+  SellAccountDialog,
+  draftStep,
+  sellPendingMessage,
+} from "./sell-dialog";
 import { AdminSellerMedia, SellerMediaSummary } from "./sell-media";
 import "../orders/admin-workspace.css";
 import "./sell.css";
@@ -401,7 +405,7 @@ export default function SubmissionWorkspace({
   const { id } = useParams();
   return (
     <RecordDraftBoundary
-      pendingDescription="An upload is still running. Stay to let it finish, or stop it and continue later."
+      pendingDescription={sellPendingMessage}
       key={(admin ? "admin:" : "customer:") + (id ?? "")}
       record="submission"
       description="Submission sections keep unsent messages and account details. Leaving discards unsaved work."

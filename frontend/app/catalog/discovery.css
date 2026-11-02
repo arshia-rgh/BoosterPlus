@@ -36,6 +36,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem 1.2rem;
 }
+.guided-configuration .coupon-outcome {
+  overflow-wrap: anywhere;
+}
 .configuration-fields .catalog-input {
   min-width: 0;
   margin: 0;

@@ -227,3 +227,60 @@ test("account descriptions and complete terms remain readable at enlarged text",
     fullPage: true,
   });
 });
+
+for (const width of [320, 768, 1440]) {
+  test(`FORMS217 account purchase requires fresh consent after a sale expires at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      `${origin}/games/mobile-legends/accounts/00000000-0000-4000-8000-000000000166?discount=expires${width === 320 ? "&retry=1" : ""}`,
+    );
+    await page
+      .getByRole("button", { name: "Review this account purchase" })
+      .click();
+    const review = page.getByRole("region", {
+      name: "Account purchase review",
+    });
+    const consent = review.getByRole("checkbox");
+    const reserve = review.getByRole("button", {
+      name: "Reserve and continue to payment",
+    });
+    const breakdown = review.getByLabel("Account price breakdown");
+    await expect(breakdown).toContainText("USD 94.50");
+    await expect(reserve).toBeDisabled();
+    await consent.check();
+    await expect(reserve).toBeEnabled();
+    await page.screenshot({
+      path: info.outputPath("account-reviewed-sale.png"),
+      fullPage: true,
+    });
+    await reserve.click();
+    if (width === 320) {
+      const retry = page.getByRole("button", { name: "Try account again" });
+      await expect(retry).toBeVisible();
+      await expect(reserve).toHaveCount(0);
+      await retry.click();
+    } else {
+      await expect(review.getByRole("alert")).toContainText(
+        "We couldn’t reserve this account with the details you reviewed.",
+      );
+    }
+    await expect(breakdown).not.toContainText("USD 94.50");
+    await expect(breakdown).toContainText("USD 105.00");
+    await expect(consent).not.toBeChecked();
+    await expect(reserve).toBeDisabled();
+    await consent.check();
+    await expect(review.getByRole("alert")).toHaveCount(0);
+    await expect(reserve).toBeEnabled();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: info.outputPath("account-reviewed-expired.png"),
+      fullPage: true,
+    });
+  });
+}
