@@ -2,11 +2,14 @@ import { ListFilters } from "../ui/list-filters";
 import "../catalog/service-tiles.css";
 import {
   useRevalidator,
+  useRouteLoaderData,
   Link,
   useLoaderData,
   useParams,
   useSearchParams,
 } from "../portal-router";
+import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
+import type { Release } from "../catalog/model";
 import { Action } from "../catalog/controls";
 import { kinds, articlePath } from "./model";
 import { ArticleContent } from "./content";
@@ -131,36 +134,35 @@ export function NewsArticle() {
   const [params] = useSearchParams();
   const { slug = "" } = useParams();
   const revalidator = useRevalidator();
+  const game = useRouteLoaderData<Release>("routes/game-shell");
   const query = new URLSearchParams();
   for (const k of ["q", "kind", "after"]) {
     const v = params.get(k);
     if (v) query.set(k, v);
   }
+  const back = (
+    <Link
+      aria-label="Back to news & guides"
+      preventScrollReset
+      to={`/games/${slug}/news${query.size ? `?${query.toString()}` : ""}`}
+    >
+      {game ? "News & guides" : "← Back to news & guides"}
+    </Link>
+  );
   return (
     <section className="news-index">
-      <Link
-        className="context-back"
-        preventScrollReset
-        to={`/games/${slug}/news${query.size ? `?${query.toString()}` : ""}`}
-      >
-        ← Back to news & guides
-      </Link>
-      <p className="quiet">
-        Published{" "}
-        <time dateTime={article.published_at}>
-          {article.published_at.slice(0, 10)}
-        </time>
-        {article.updated_at !== article.published_at && (
-          <>
-            {" "}
-            · Updated{" "}
-            <time dateTime={article.updated_at}>
-              {article.updated_at.slice(0, 10)}
-            </time>
-          </>
-        )}
-      </p>
-      <ArticleContent value={article.definition} />
+      {game ? (
+        <DetailBreadcrumb game={game.configuration.name} slug={game.slug}>
+          {back}
+        </DetailBreadcrumb>
+      ) : (
+        back
+      )}
+      <ArticleContent
+        value={article.definition}
+        publishedAt={article.published_at}
+        updatedAt={article.updated_at}
+      />
       {relatedUnavailable && (
         <section>
           <h3>Related reading unavailable</h3>

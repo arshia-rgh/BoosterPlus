@@ -326,7 +326,10 @@ const surfaces: Surface[] = [
     view: "detail-pictures",
     async check(page) {
       await expect(
-        page.getByRole("heading", { level: 1, name: "Account details" }),
+        page.getByRole("heading", {
+          level: 1,
+          name: "Mythic account · Collector collection",
+        }),
       ).toBeVisible();
       const gallery = page.getByRole("region", { name: "Account screenshots" });
       await expect(

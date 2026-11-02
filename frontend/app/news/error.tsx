@@ -10,7 +10,8 @@ import { Action } from "../catalog/controls";
 export function NewsError() {
   const error = useRouteError(),
     revalidator = useRevalidator(),
-    { slug = "" } = useParams();
+    { slug = "", article } = useParams();
+  const Title = article ? "h1" : "h2";
   const [params] = useSearchParams();
   const query = new URLSearchParams();
   for (const k of ["q", "kind", "after"]) {
@@ -21,9 +22,9 @@ export function NewsError() {
   return (
     <section className="news-index">
       <meta name="robots" content="noindex,nofollow" />
-      <h2>
+      <Title>
         {missing ? "This article is unavailable" : "News could not be loaded"}
-      </h2>
+      </Title>
       <p>
         {missing
           ? "It may no longer be published. Your game and news filters are preserved."

@@ -571,3 +571,92 @@
 .price-checks > .price-actions {
   margin-block: 1rem 0.5rem;
 }
+
+.shop-purchase:has(.detail-shop-intro) {
+  max-width: none;
+}
+.shop-product-intro.detail-shop-intro {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.25rem 1.5rem;
+  align-items: stretch;
+}
+.shop-detail-title,
+.shop-product-description {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.experience .shop-detail-title h1 {
+  margin: 0.4rem 0;
+  font-size: clamp(2.25rem, 5vw, 4.3rem);
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}
+.detail-shop-intro .shop-detail-title .eyebrow,
+.detail-shop-intro .shop-detail-summary > .eyebrow {
+  margin: 0;
+  color: #decba3;
+}
+.detail-shop-intro > .shop-artwork-frame {
+  display: grid;
+  align-items: center;
+  background: #081710;
+  border: 1px solid #385241;
+}
+.detail-shop-intro > .shop-artwork-frame .shop-artwork {
+  height: clamp(12rem, 24vw, 21rem);
+  width: 100%;
+  max-width: none;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+}
+.detail-shop-intro .shop-detail-summary {
+  margin: 0;
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+  min-width: 0;
+  padding: clamp(1rem, 2.25vw, 1.75rem);
+  border: 1px solid #48614e;
+  border-radius: 0.85rem;
+  background: #172b23;
+}
+.shop-detail-summary p {
+  margin: 0;
+}
+.shop-detail-summary .shop-published-price {
+  margin: 0;
+}
+.shop-detail-summary .shop-published-price strong {
+  font-size: clamp(1.9rem, 3vw, 3.15rem);
+}
+.shop-detail-summary .shop-compatibility {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid #d2ab62;
+  background: #343127;
+  color: #f4e4c4;
+}
+.detail-shop-intro .shop-compatibility p,
+.detail-shop-intro .shop-recipient-note {
+  line-height: 1.45;
+}
+.shop-detail-summary .button {
+  justify-content: center;
+}
+.shop-product-description {
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+}
+.shop-product-intro .shop-product-description h2 {
+  font-size: 1.3rem;
+}
+@media (max-width: 44rem) {
+  .shop-product-intro.detail-shop-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+  .detail-shop-intro > .shop-artwork-frame .shop-artwork {
+    height: 8.5rem;
+  }
+}

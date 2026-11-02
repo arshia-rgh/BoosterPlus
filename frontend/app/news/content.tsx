@@ -9,25 +9,45 @@ import "./news.css";
 export function ArticleContent({
   value,
   privateVideos = false,
+  publishedAt,
+  updatedAt,
 }: {
   value: Definition;
+  publishedAt?: string;
+  updatedAt?: string;
   /** Staff preview: unpublished videos play through private grants. */
   privateVideos?: boolean;
 }) {
+  const Title = publishedAt ? "h1" : "h2";
+  const SectionHeading = publishedAt ? "h2" : "h3";
+  const Subheading = publishedAt ? "h3" : "h4";
   const headings = value.blocks
     .map((block, index) => ({ block, index }))
     .filter(({ block }) => block.kind === "heading");
   return (
     <article className="news-article">
-      <p className="eyebrow">
-        {value.kind === "patch" ? "Patch notes" : value.kind}
-      </p>
-      <h2>{value.title || "Untitled article"}</h2>
-      <p className="news-summary">{value.summary}</p>
-      <p className="quiet">
-        By {value.author || "Author not set"}
-        {value.game_version && ` · Game version ${value.game_version}`}
-      </p>
+      <header className="news-article-header">
+        <p className="news-kind">
+          News &amp; guides <span aria-hidden="true">/</span>{" "}
+          {value.kind === "patch" ? "Patch notes" : value.kind}
+        </p>
+        <Title>{value.title || "Untitled article"}</Title>
+        <p className="news-summary">{value.summary}</p>
+        <div className="news-byline">
+          <strong>By {value.author || "Author not set"}</strong>
+          {publishedAt && (
+            <span>
+              Published <ArticleDate value={publishedAt} />
+            </span>
+          )}
+          {updatedAt && updatedAt !== publishedAt && (
+            <span>
+              Updated <ArticleDate value={updatedAt} />
+            </span>
+          )}
+          {value.game_version && <span>Game version {value.game_version}</span>}
+        </div>
+      </header>
       {value.asset && (
         <figure>
           <ShopArtwork source={value.asset} alt={value.asset_alt} />
@@ -36,7 +56,7 @@ export function ArticleContent({
       )}
       {headings.length > 1 && (
         <nav className="news-contents" aria-label="Article contents">
-          <h3>In this article</h3>
+          <SectionHeading>In this article</SectionHeading>
           <ul>
             {headings.map(({ block, index }) => (
               <li key={index}>
@@ -52,12 +72,13 @@ export function ArticleContent({
             key={index}
             value={block}
             index={index}
+            heading={block.level === 3 ? Subheading : SectionHeading}
             privateVideos={privateVideos}
           />
         ))}
       </div>
       <aside className="news-attribution">
-        <h3>Sources & attribution</h3>
+        <SectionHeading>Sources &amp; attribution</SectionHeading>
         <p>{value.source}</p>
         {value.source_url && safeLink(value.source_url) && (
           <a href={value.source_url} rel="noopener noreferrer">
@@ -68,21 +89,38 @@ export function ArticleContent({
     </article>
   );
 }
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+function ArticleDate({ value }: { value: string }) {
+  const date = new Date(value);
+  return (
+    <time dateTime={value}>
+      {Number.isNaN(date.getTime())
+        ? value.slice(0, 10)
+        : dateFormat.format(date)}
+    </time>
+  );
+}
+
 function ContentBlock({
   value: b,
   index,
+  heading: Heading,
   privateVideos,
 }: {
   value: Block;
   index: number;
+  heading: "h2" | "h3" | "h4";
   privateVideos: boolean;
 }) {
   switch (b.kind) {
     case "heading":
-      return b.level === 3 ? (
-        <h4 id={`article-section-${String(index)}`}>{b.text}</h4>
-      ) : (
-        <h3 id={`article-section-${String(index)}`}>{b.text}</h3>
+      return (
+        <Heading id={`article-section-${String(index)}`}>{b.text}</Heading>
       );
     case "paragraph":
       return <p>{b.text}</p>;

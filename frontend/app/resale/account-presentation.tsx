@@ -1,24 +1,34 @@
 import { CurrencyAmount, DiscountedPrice } from "../ui/price";
-import { useId, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { BuyerBreakdown } from "./commission-fields";
 import AccountGallery, {
   AccountImage,
   AccountImagePlaceholder,
+  galleryPictures,
 } from "./gallery";
 import type { PublicListing } from "./model";
+import { rankArtwork } from "../catalog/rank-goal-fields";
 import { MediaGlyph } from "../media/glyph";
 import "./account-presentation.css";
 import "../ui/immersive-card.css";
 import { accountCount, supersededCount } from "./account-summary";
 
-export function AccountFacts({ listing }: { listing: PublicListing }) {
+export function AccountFacts({
+  listing,
+  showRank = true,
+}: {
+  listing: PublicListing;
+  showRank?: boolean;
+}) {
   return (
     <dl className="account-key-facts">
-      <div>
-        <dt>Rank</dt>
-        <dd>{listing.product.rank || "Not specified"}</dd>
-      </div>
+      {showRank && (
+        <div>
+          <dt>Rank</dt>
+          <dd>{listing.product.rank || "Not specified"}</dd>
+        </div>
+      )}
       <div>
         <dt>Region</dt>
         <dd>{listing.product.region || "Not specified"}</dd>
@@ -35,27 +45,31 @@ export function AccountFacts({ listing }: { listing: PublicListing }) {
   );
 }
 
-export function AccountPrice({ listing }: { listing: PublicListing }) {
+export function AccountPrice({
+  listing,
+  summary = false,
+}: {
+  listing: PublicListing;
+  summary?: boolean;
+}) {
   const p = listing.product;
-  if (listing.price?.discount)
-    return (
-      <div className="account-total">
-        <span className="account-price-label">Total price</span>
-        <DiscountedPrice price={listing.price} size="card" tone="champagne" />
-        {p.commission && <small>Includes 5% buyer commission</small>}
-      </div>
-    );
   return (
     <div className="account-total">
-      <span className="account-price-label">Total price</span>
-      <strong>
-        {/^[1-9][0-9]{0,11}$/.test(p.amount_minor) ? (
-          <CurrencyAmount currency={p.currency} amount={p.amount_minor} />
-        ) : (
-          "Price awaiting review"
-        )}
-      </strong>
-      {p.commission && <small>Includes 5% buyer commission</small>}
+      <span className="account-price-label">
+        {summary ? "Purchase summary" : "Total price"}
+      </span>
+      {listing.price?.discount ? (
+        <DiscountedPrice price={listing.price} size="card" tone="champagne" />
+      ) : (
+        <strong>
+          {/^[1-9][0-9]{0,11}$/.test(p.amount_minor) ? (
+            <CurrencyAmount currency={p.currency} amount={p.amount_minor} />
+          ) : (
+            "Price awaiting review"
+          )}
+        </strong>
+      )}
+      {p.commission && !summary && <small>Includes 5% buyer commission</small>}
     </div>
   );
 }
@@ -138,16 +152,23 @@ export function AccountCard({
   );
 }
 
-export function AccountDescription({ listing }: { listing: PublicListing }) {
+export function AccountDescription({
+  listing,
+  heading: Heading = "h3",
+}: {
+  listing: PublicListing;
+  heading?: "h2" | "h3";
+}) {
+  const CollectionTitle = Heading === "h2" ? "h3" : "h4";
   const attributes = listing.product.attributes.filter(
     (a) => !supersededCount(listing.product, a.label),
   );
   return (
     <section className="account-description" aria-label="About this account">
-      <h3>About this account</h3>
+      <Heading>About this account</Heading>
       {listing.product.selling_point && (
         <div className="account-selling-point">
-          <span>Why choose this account?</span>
+          <span>Seller’s description</span>
           <p>{listing.product.selling_point}</p>
         </div>
       )}
@@ -157,7 +178,7 @@ export function AccountDescription({ listing }: { listing: PublicListing }) {
           className="account-skin-collection"
           aria-label="Skin collection"
         >
-          <h4>Skin collection</h4>
+          <CollectionTitle>Skin collection</CollectionTitle>
           {listing.product.skin_collection.groups.length === 0 ? (
             <p>This account has no skins.</p>
           ) : (
@@ -194,11 +215,17 @@ export function AccountDescription({ listing }: { listing: PublicListing }) {
 }
 
 /** Complete published/accepted terms; disclosures change presentation, never content. */
-export function AccountConditions({ listing }: { listing: PublicListing }) {
+export function AccountConditions({
+  listing,
+  heading: Heading = "h3",
+}: {
+  listing: PublicListing;
+  heading?: "h2" | "h3";
+}) {
   const p = listing.product;
   return (
     <section className="account-conditions" aria-label="Sale terms">
-      <h3>Delivery & buyer terms</h3>
+      <Heading>Delivery &amp; buyer terms</Heading>
       <dl className="account-delivery-facts">
         <div>
           <dt>Estimated delivery</dt>
@@ -242,29 +269,108 @@ export function AccountTitle({ listing }: { listing: PublicListing }) {
   );
 }
 
-/** Shared read-only presentation for staff preview and the accepted order record. */
+/** One detail layout for the public listing, staff preview and accepted record. */
 export function ProductTerms({
   listing,
   gallery,
+  purchase,
+  help,
+  review = false,
 }: {
   listing: PublicListing;
   gallery?: ReactNode;
+  purchase?: ReactNode;
+  help?: ReactNode;
+  review?: boolean;
 }) {
+  const galleryID = useId();
+  const galleryRef = useRef<HTMLDivElement>(null);
+  const source = rankArtwork(listing.slug, listing.product.rank);
+  const [failedArt, setFailedArt] = useState("");
+  const count = galleryPictures(listing.images, listing.thumbnail).length;
+  const mediaLabel = count
+    ? `${String(count)} account screenshot${count > 1 ? "s" : ""}${listing.video ? " and video" : ""}`
+    : "account video";
+  const Title = purchase ? "h1" : "h3";
+  const SectionTitle = purchase ? "h2" : "h3";
   return (
-    <section className="account-detail-record">
-      <AccountTitle listing={listing} />
-      <div className="account-detail-layout">
-        <div className="account-detail-summary">
-          <AccountFacts listing={listing} />
-          <AccountPrice listing={listing} />
-          {listing.product.commission && (
-            <BuyerBreakdown
-              price={listing.product.commission}
-              listing={listing}
-            />
+    <section
+      className={`account-detail-record account-offer${review ? " is-review" : ""}`}
+    >
+      <header hidden={review} className="account-detail-title">
+        <p className="account-section-label">Account marketplace</p>
+        <Title>{listing.product.title}</Title>
+      </header>
+      <div className="account-offer-grid">
+        <div hidden={review} className="account-profile">
+          <div className="account-profile-rank">
+            <div>
+              <p className="account-section-label">Account profile</p>
+              <strong>
+                <span className="sr-only">Rank </span>
+                {listing.product.rank || "not specified"}
+              </strong>
+              <small>{listing.game}</small>
+            </div>
+            {source && source !== failedArt && (
+              <img
+                src={source}
+                alt=""
+                width={120}
+                height={120}
+                onError={() => {
+                  setFailedArt(source);
+                }}
+              />
+            )}
+          </div>
+          <AccountFacts listing={listing} showRank={false} />
+          {(count > 0 || listing.video) && (
+            <a
+              className="account-gallery-jump"
+              href={`#${galleryID}`}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                galleryRef.current?.scrollIntoView({ block: "start" });
+                const gallery = galleryRef.current;
+                const target =
+                  gallery?.querySelector<HTMLButtonElement>("button");
+                (target ?? gallery)?.focus({ preventScroll: true });
+              }}
+            >
+              View {mediaLabel}
+              <span aria-hidden="true">↓</span>
+            </a>
           )}
         </div>
-        <div className="account-detail-media">
+        <div className="account-detail-summary">
+          {purchase ?? (
+            <div className="account-purchase">
+              <AccountPrice listing={listing} />
+              {listing.product.commission && (
+                <BuyerBreakdown
+                  price={listing.product.commission}
+                  listing={listing}
+                />
+              )}
+            </div>
+          )}
+        </div>
+        <div
+          hidden={review}
+          id={galleryID}
+          ref={galleryRef}
+          tabIndex={-1}
+          className="account-offer-gallery"
+        >
+          <SectionTitle>Account gallery</SectionTitle>
           {gallery ?? (
             <AccountGallery
               images={listing.images}
@@ -273,10 +379,17 @@ export function ProductTerms({
               video={listing.video}
             />
           )}
-          <AccountDescription listing={listing} />
+        </div>
+        <div hidden={review} className="account-offer-info">
+          <AccountDescription listing={listing} heading={SectionTitle} />
+          <AccountConditions listing={listing} heading={SectionTitle} />
         </div>
       </div>
-      <AccountConditions listing={listing} />
+      {help && (
+        <div hidden={review} className="account-detail-help">
+          {help}
+        </div>
+      )}
     </section>
   );
 }

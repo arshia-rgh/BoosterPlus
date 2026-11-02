@@ -10,7 +10,7 @@
   margin-inline: auto;
   overflow-wrap: anywhere;
 }
-.news-article h2 {
+.news-article-header > h2 {
   font-size: clamp(1.75rem, 4vw, 3rem);
   line-height: 1.12;
   text-wrap: balance;
@@ -28,8 +28,7 @@
 .news-body blockquote {
   white-space: pre-wrap;
 }
-.news-body h3,
-.news-body h4 {
+.news-body :is(h2, h3, h4) {
   margin-top: 2rem;
   scroll-margin-top: 8rem;
 }
@@ -267,4 +266,87 @@
 .news-video-slot:focus-visible {
   outline: 3px solid var(--accent, #89efb0);
   outline-offset: 2px;
+}
+
+.news-article {
+  width: min(100%, 51rem);
+  color: #eef2e9;
+}
+.news-article-header > .news-kind,
+.news-attribution :is(h2, h3) {
+  margin: 0;
+  color: #e5ce9e;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.news-kind span {
+  margin-inline: 0.35rem;
+}
+.news-kind::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: #baddac;
+}
+.news-article-header > :is(h1, h2) {
+  margin: 0.5rem 0 0;
+  font:
+    500 clamp(2.6rem, 6vw, 5.4rem)/1.02 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.news-article .news-summary {
+  margin: 1rem 0 1.25rem;
+  color: #c8d6cd;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
+.news-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.1rem;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid #354e42;
+  font-size: 0.875rem;
+  color: #b6c9bd;
+}
+.news-byline strong {
+  color: #e5ce9e;
+}
+.news-article .shop-artwork {
+  max-width: 100%;
+}
+.news-article .loading-image-frame:not([data-image-state="ready"]) {
+  aspect-ratio: 16 / 9;
+}
+.news-article
+  .loading-image-frame[data-image-state="ready"]
+  img.loading-image-content {
+  position: static;
+  width: 100%;
+  height: auto;
+}
+.news-article .news-body {
+  max-width: 68ch;
+  font:
+    1.15rem/1.7 Georgia,
+    serif;
+}
+.news-body :is(table, figcaption, h2, h3, h4) {
+  font-family: var(--font-body, system-ui), sans-serif;
+}
+.news-attribution {
+  margin-top: 1.5rem;
+  padding: 1.1rem 0 0;
+  border: 0;
+  border-top: 1px solid #354e42;
+  border-radius: 0;
+  background: transparent;
 }

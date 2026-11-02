@@ -43,14 +43,18 @@ test("game identity persists through service, package, review and missing-option
   await expect(heading).toHaveAttribute("data-persistence-check", "original");
   await page.locator(`a[href="/games/${slug}/packages/pack"]`).click();
   await expect(page).toHaveURL(`/games/${slug}/packages/pack`);
-  await expect(heading).toHaveAttribute("data-persistence-check", "original");
+  await expect(page.locator(".game-stage")).toHaveCount(0);
+  await expect(page.locator(".game-local-content h1")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(`/games/${slug}?service=boost`);
+  await heading.evaluate((element) => {
+    element.setAttribute("data-persistence-check", "returned");
+  });
   await page.getByRole("link", { name: "← Back to choose a service" }).click();
   await expect(page).toHaveURL(`/games/${slug}`);
   await page.locator(`a[href="/games/${slug}/reviews"]`).click();
   await expect(page).toHaveURL(`/games/${slug}/reviews`);
-  await expect(heading).toHaveAttribute("data-persistence-check", "original");
+  await expect(heading).toHaveAttribute("data-persistence-check", "returned");
   await page.reload();
   await expect(heading).toHaveText(name ?? "");
   await page.goto(`/games/${slug}/services/missing`);

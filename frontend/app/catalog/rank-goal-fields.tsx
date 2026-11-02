@@ -35,7 +35,7 @@ export function rankArtwork(slug: string, label: string): string | undefined {
   return family ? `/artwork/mlbb-ranks/${family}.png` : undefined;
 }
 
-function RankEmblem({ source }: { source: string | undefined }) {
+export function RankEmblem({ source }: { source: string | undefined }) {
   const [failed, setFailed] = useState(false);
   return (
     <span className="rank-goal-emblem" aria-hidden="true">

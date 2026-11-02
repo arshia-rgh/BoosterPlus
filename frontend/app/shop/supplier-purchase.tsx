@@ -1,6 +1,8 @@
 import { DiscountedPrice } from "../ui/price";
 import { maskedRecipient } from "./recipient-summary";
-import { PublishedPrice } from "./published-price";
+import { ProductNotices } from "./product-notices";
+import { productDeliveryLabel } from "./delivery-method";
+import { ShopDetailIntro } from "./detail-intro";
 import {
   useCallback,
   useEffect,
@@ -23,9 +25,6 @@ import {
   type SupplierQuote,
 } from "../suppliers/contracts";
 import { deliverySchema, type PublicProduct } from "./model";
-import ShopArtwork from "./artwork";
-import { productDeliveryLabel } from "./delivery-method";
-import { ProductNotices } from "./product-notices";
 
 type Acceptance = {
   request_key: string;
@@ -325,28 +324,30 @@ export function SupplierPurchase({
   }
   return (
     <article className="shop-purchase supplier-checkout">
-      <div className="shop-product-intro">
-        <ShopArtwork
-          source={product.definition.asset}
-          regions={product.definition.variants
-            .filter((v) => v.enabled)
-            .map((v) => v.region)}
-          alt={product.definition.asset_alt}
-        />
-        <div>
-          <p className="eyebrow">{productDeliveryLabel(product.definition)}</p>
-          <h2>{product.definition.title}</h2>
-          <PublishedPrice product={product} detail />
-          <p>{product.definition.description}</p>
-          <p>{product.definition.variants[0]?.region}</p>
-          <ProductNotices notices={product.notices} />
-          {source.testing && (
-            <p className="supplier-badge">
-              Sandbox product · simulated delivery
-            </p>
+      <ShopDetailIntro product={product}>
+        {!currentProduct.supplier_available && (
+          <p role="status">
+            Ordering is temporarily unavailable. Existing orders remain in My
+            account.
+          </p>
+        )}
+        {session.loading && <Loading compact label="Loading checkout…" />}
+        <ErrorNotice error={session.error} />
+        {!!session.error && (
+          <Action onClick={session.reload}>Retry sign-in check</Action>
+        )}
+        {currentProduct.supplier_available &&
+          !unavailable &&
+          !signed &&
+          !session.loading && (
+            <Link
+              className="button"
+              to={`/login?returnTo=${encodeURIComponent(`/games/${product.game_slug}/shop/${product.id}`)}`}
+            >
+              Sign in to order
+            </Link>
           )}
-        </div>
-      </div>
+      </ShopDetailIntro>
       <details>
         <summary>Compatibility and delivery terms</summary>
         <p>{product.definition.policy.delivery_terms}</p>
@@ -396,25 +397,6 @@ export function SupplierPurchase({
             Leave this purchase
           </Action>
         </section>
-      )}
-      {!currentProduct.supplier_available && (
-        <p role="status">
-          Ordering is temporarily unavailable. Existing orders remain in My
-          account.
-        </p>
-      )}
-      {session.loading && <Loading compact label="Loading checkout…" />}
-      <ErrorNotice error={session.error} />
-      {!!session.error && (
-        <Action onClick={session.reload}>Retry sign-in check</Action>
-      )}
-      {!signed && !session.loading && (
-        <Link
-          className="button"
-          to={`/login?returnTo=${encodeURIComponent(`/games/${product.game_slug}/shop/${product.id}`)}`}
-        >
-          Sign in to order
-        </Link>
       )}
       {signed && (
         <ActionFields error={pending ? null : error} busy={busy}>

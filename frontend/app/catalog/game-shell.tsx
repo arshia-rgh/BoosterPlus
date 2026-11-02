@@ -52,6 +52,8 @@ export function GameShell({
   const [query] = useSearchParams();
   const { pathname } = useLocation();
   const requested = query.get("path");
+  const detail =
+    /^\/games\/[^/]+\/(accounts|packages|shop|news)\/[^/]+\/?$/.test(pathname);
   const localContent = useRef<HTMLDivElement>(null);
   const focusPath =
     pathname +
@@ -84,7 +86,7 @@ export function GameShell({
     const content = localContent.current;
     if (!content) return;
     const focus = () => {
-      const heading = content.querySelector<HTMLElement>("h2");
+      const heading = content.querySelector<HTMLElement>("h1, h2");
       if (!heading) return false;
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
@@ -103,15 +105,40 @@ export function GameShell({
   useEffect(() => {
     if (previousPath.current === focusPath) return;
     previousPath.current = focusPath;
-    const heading = localContent.current?.querySelector<HTMLElement>("h2");
-    if (heading) {
+    const content = localContent.current;
+    if (!content) return;
+    const focus = () => {
+      const heading = content.querySelector<HTMLElement>(
+        "h1:not([data-detail-loading]), h2",
+      );
+      if (!heading) return false;
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
       heading.scrollIntoView({
         block: "nearest",
         behavior: motion === "system-full" ? "smooth" : "instant",
       });
-    }
+      return true;
+    };
+    if (focus()) return;
+    // Client-loaded items can resolve after navigation. Respect intervening keyboard or pointer focus.
+    const observer = new MutationObserver(() => {
+      if (focus()) observer.disconnect();
+    });
+    const cancel = () => {
+      observer.disconnect();
+    };
+    document.addEventListener("focusin", cancel, { once: true });
+    observer.observe(content, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-detail-loading"],
+    });
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("focusin", cancel);
+    };
   }, [focusPath, motion]);
   const path = pathname.includes("/services/")
     ? "custom"
@@ -120,6 +147,45 @@ export function GameShell({
       : requested === "custom" || requested === "packages"
         ? requested
         : "all";
+  const faq = release.configuration.faqs.length > 0 && (
+    <section className="game-faq" aria-labelledby="game-faq-title">
+      <h2 id="game-faq-title">Questions about {release.configuration.name}</h2>
+      {release.configuration.faqs.map((faq, i) => (
+        <details key={i}>
+          <summary>{faq.question}</summary>
+          <div className="game-faq-answer">
+            <p>{faq.answer}</p>
+          </div>
+        </details>
+      ))}
+    </section>
+  );
+  const localPanel = (
+    <div
+      key={retryGeneration}
+      ref={localContent}
+      className="game-local-content"
+    >
+      <RetryFocus
+        value={() => {
+          retryFocus.current = { path: focusPath, matches };
+        }}
+      >
+        {children}
+      </RetryFocus>
+    </div>
+  );
+  if (detail) {
+    return (
+      <main id="main" className="page catalog-page game-shell detail-shell">
+        {release.paused && (
+          <p className="status">Ordering is paused for this game.</p>
+        )}
+        {localPanel}
+        {path === "packages" && faq}
+      </main>
+    );
+  }
   return (
     <main
       id="main"
@@ -180,34 +246,8 @@ export function GameShell({
         selected={selectedService(pathname, query)}
         action={<CustomBoostAction key={focusPath} release={release} />}
       >
-        <div
-          key={retryGeneration}
-          ref={localContent}
-          className="game-local-content"
-        >
-          <RetryFocus
-            value={() => {
-              retryFocus.current = { path: focusPath, matches };
-            }}
-          >
-            {children}
-          </RetryFocus>
-        </div>
-        {release.configuration.faqs.length > 0 && (
-          <section className="game-faq" aria-labelledby="game-faq-title">
-            <h2 id="game-faq-title">
-              Questions about {release.configuration.name}
-            </h2>
-            {release.configuration.faqs.map((faq, i) => (
-              <details key={i}>
-                <summary>{faq.question}</summary>
-                <div className="game-faq-answer">
-                  <p>{faq.answer}</p>
-                </div>
-              </details>
-            ))}
-          </section>
-        )}
+        {localPanel}
+        {faq}
       </GameDiscovery>
     </main>
   );
@@ -215,7 +255,8 @@ export function GameShell({
 
 export function GameContentError() {
   const error = useRouteError();
-  const { slug } = useParams();
+  const { slug, pack, id } = useParams();
+  const Title = pack || id ? "h1" : "h2";
   const retry = useRevalidator();
   const requestFocus = useContext(RetryFocus);
   const missing = isRouteErrorResponse(error) && error.status === 404;
@@ -225,9 +266,9 @@ export function GameContentError() {
       aria-labelledby="game-content-error-title"
     >
       <meta name="robots" content="noindex,nofollow" />
-      <h2 id="game-content-error-title">
+      <Title id="game-content-error-title">
         {missing ? "This option is unavailable" : "This section could not load"}
-      </h2>
+      </Title>
       <p>
         {missing
           ? "It may have been changed or removed. Your game's other published services are still available."

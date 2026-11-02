@@ -96,7 +96,7 @@ it("separates inspection from explicit purchase acceptance without creating an o
     screen.getByRole("button", { name: "Back to account listing" }),
   );
   expect(
-    screen.getByRole("heading", { name: "Account details" }),
+    screen.getByRole("heading", { level: 1, name: listing.product.title }),
   ).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Review this account purchase" }),
@@ -237,9 +237,8 @@ it("shows the purchase action beside its total without requiring a read through 
     "USD 50.00",
   );
   expect(within(purchase).getByText("50.00")).toBeVisible();
-  expect(
-    within(purchase).getByText(/Delivery: 1–24 hours after verified payment/),
-  ).toBeVisible();
+  expect(within(purchase).getByText("Delivery in 1–24 hours")).toBeVisible();
+  expect(within(purchase).getByText("After verified payment")).toBeVisible();
   expect(screen.getByText("Exact sale terms")).not.toBeVisible();
   expect(
     within(purchase).getByRole("button", {

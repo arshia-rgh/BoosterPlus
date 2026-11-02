@@ -30,7 +30,7 @@ import {
   type PublicListing,
 } from "./model";
 
-import AccountGallery from "./gallery";
+import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
 import {
   AccountCard,
   AccountConditions,
@@ -38,6 +38,7 @@ import {
   AccountFacts,
   AccountPrice,
   AccountTitle,
+  ProductTerms,
 } from "./account-presentation";
 export { ProductTerms } from "./account-presentation";
 import {
@@ -399,10 +400,10 @@ function Purchase({
         className="account-purchase"
         aria-label="Purchase this account"
       >
-        <AccountPrice listing={listing} />
+        <AccountPrice listing={listing} summary />
         {listing.product.commission && (
           <details className="account-price-details">
-            <summary>Price breakdown</summary>
+            <summary>Includes 5% buyer commission</summary>
             <BuyerBreakdown
               price={listing.product.commission}
               listing={listing}
@@ -410,15 +411,18 @@ function Purchase({
           </details>
         )}
         <p className="account-delivery-note">
-          Delivery: {listing.product.delivery_min_hours}–
-          {listing.product.delivery_max_hours} hours after verified payment.
+          <strong>
+            Delivery in {listing.product.delivery_min_hours}–
+            {listing.product.delivery_max_hours} hours
+          </strong>
+          <span>After verified payment</span>
         </p>
         <Action
           onClick={() => {
             step("review");
           }}
         >
-          Review this account purchase
+          Review this account purchase <span aria-hidden="true">→</span>
         </Action>
         <p className="account-purchase-note">
           Nothing is reserved or charged yet.
@@ -506,7 +510,6 @@ export function AccountProduct({
   gameSlug?: string | undefined;
 }) {
   const Container = gameSlug ? "section" : "main";
-  const Heading = gameSlug ? "h2" : "h1";
   const base = gameSlug
     ? `/games/${encodeURIComponent(gameSlug)}/accounts`
     : "/accounts";
@@ -534,6 +537,35 @@ export function AccountProduct({
       `/accounts/${encodeURIComponent(id)}`,
       publicListingSchema,
     );
+  const listing =
+    resource.data &&
+    !resource.error &&
+    (!gameSlug || resource.data.slug === gameSlug)
+      ? resource.data
+      : null;
+  const back = (
+    <Link
+      aria-label={
+        listing && gameSlug ? "Back to account marketplace" : undefined
+      }
+      to={
+        returnBase +
+        (market ? "?" + new URLSearchParams(market).toString() : "")
+      }
+    >
+      {listing && gameSlug ? "Accounts" : "← Account marketplace"}
+    </Link>
+  );
+  const refresh = (
+    <button
+      type="button"
+      className="button compact account-secondary-action"
+      disabled={resource.loading}
+      onClick={resource.reload}
+    >
+      Refresh availability &amp; terms
+    </button>
+  );
   return (
     <Container
       id={gameSlug ? undefined : "main"}
@@ -543,27 +575,23 @@ export function AccountProduct({
           : "page catalog-page marketplace"
       }
     >
-      <Link
-        to={
-          returnBase +
-          (market ? "?" + new URLSearchParams(market).toString() : "")
-        }
-      >
-        ← Account marketplace
-      </Link>
-      <div className="account-page-toolbar">
-        <Heading className={review ? undefined : "account-page-heading"}>
-          {review ? "Review your account purchase" : "Account details"}
-        </Heading>
-        <button
-          type="button"
-          className="button compact account-secondary-action"
-          disabled={resource.loading}
-          onClick={resource.reload}
-        >
-          Refresh availability & terms
-        </button>
-      </div>
+      {listing && gameSlug ? (
+        <DetailBreadcrumb game={listing.game} slug={gameSlug}>
+          {back}
+        </DetailBreadcrumb>
+      ) : (
+        back
+      )}
+      {(review || !listing) && (
+        <div className="account-page-toolbar">
+          <h1
+            data-detail-loading={!review && resource.loading ? true : undefined}
+          >
+            {review ? "Review your account purchase" : "Account details"}
+          </h1>
+          {refresh}
+        </div>
+      )}
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading account…</p>}
       {!!resource.error && (
@@ -575,71 +603,45 @@ export function AccountProduct({
           this game’s marketplace.
         </p>
       )}
-      {resource.data &&
-        !resource.error &&
-        (!gameSlug || resource.data.slug === gameSlug) && (
-          <>
-            <div hidden={review}>
-              <AccountTitle listing={resource.data} />
-            </div>
-            <div
-              className={`account-detail-layout${review ? " is-review" : ""}`}
-            >
-              <div className="account-detail-summary">
-                <div hidden={review}>
-                  <AccountFacts listing={resource.data} />
-                </div>
-                <RequestJourney>
-                  <Purchase
-                    key={resource.data.release_id}
-                    listing={resource.data}
-                    refreshing={resource.loading}
-                    refreshListing={resource.reload}
-                    base={base}
-                  />
-                </RequestJourney>
-              </div>
-              <div hidden={review} className="account-detail-media">
-                <AccountGallery
-                  images={resource.data.images}
-                  title={resource.data.product.title}
-                  thumbnail={resource.data.thumbnail}
-                  video={resource.data.video}
+      {listing && (
+        <ProductTerms
+          listing={listing}
+          review={review}
+          purchase={
+            <RequestJourney>
+              <Purchase
+                key={listing.release_id}
+                listing={listing}
+                refreshing={resource.loading}
+                refreshListing={resource.reload}
+                base={base}
+              />
+            </RequestJourney>
+          }
+          help={
+            <>
+              <div className="catalog-actions">
+                {refresh}
+                <FavoriteButton
+                  kind="account"
+                  slug={listing.slug}
+                  pack={listing.id}
                 />
-                <AccountDescription listing={resource.data} />
-              </div>
-              <div hidden={review} className="account-detail-help">
-                <div className="catalog-actions">
-                  <FavoriteButton
-                    kind="account"
-                    slug={resource.data.slug}
-                    pack={resource.data.id}
-                  />
-                  <Link
-                    to={`/support?listing=${encodeURIComponent(resource.data.id)}`}
-                  >
-                    Ask about this account
-                  </Link>
-                </div>
-                <details className="market-alerts">
-                  <summary>Availability notifications</summary>
-                  <AccountAlerts
-                    slug={resource.data.slug}
-                    listingID={resource.data.id}
-                  />
-                </details>
-                <Link
-                  to={`/games/${resource.data.slug}/reviews?service=account_sale`}
-                >
-                  Account purchase reviews →
+                <Link to={`/support?listing=${encodeURIComponent(listing.id)}`}>
+                  Ask about this account
                 </Link>
               </div>
-            </div>
-            <div hidden={review}>
-              <AccountConditions listing={resource.data} />
-            </div>
-          </>
-        )}
+              <details className="market-alerts">
+                <summary>Availability notifications</summary>
+                <AccountAlerts slug={listing.slug} listingID={listing.id} />
+              </details>
+              <Link to={`/games/${listing.slug}/reviews?service=account_sale`}>
+                Account purchase reviews →
+              </Link>
+            </>
+          }
+        />
+      )}
     </Container>
   );
 }

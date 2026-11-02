@@ -789,3 +789,73 @@ a.game-service-card:hover {
     transform: none;
   }
 }
+
+/* Item pages share the game navigation, with the selected item first. */
+.detail-shell {
+  --game-content-width: 1140px;
+  background: #0d1b16;
+}
+.detail-shell .game-local-content {
+  padding-block: clamp(1rem, 2vw, 1.75rem) 3rem;
+}
+.detail-shell .game-local-content::before {
+  display: none;
+}
+.detail-shell > .status {
+  width: min(var(--game-content-width), calc(100% - 2 * var(--game-gutter)));
+  margin: 0 auto;
+  padding-top: 1rem;
+}
+.detail-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  margin-bottom: 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.detail-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+}
+.detail-breadcrumb a:hover {
+  color: var(--text);
+}
+.detail-shell .game-local-content > section {
+  margin-block: 0;
+  min-width: 0;
+}
+body:has(.detail-shell) .site-header:not(:has(.customer-activity)) {
+  padding-block: 0.85rem;
+}
+body:has(.detail-shell) .site-header:not(:has(.customer-activity)) .brand-logo {
+  width: 8.6rem;
+}
+@media (max-width: 580px) {
+  body:has(.detail-shell) .site-header:not(:has(.customer-activity)) {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    justify-content: space-between;
+    padding-block: 0.4rem;
+    gap: 0.25rem;
+  }
+  body:has(.detail-shell) .site-header:not(:has(.customer-activity)) > .brand {
+    flex: 0 1 6.5rem;
+  }
+  body:has(.detail-shell) .site-header:not(:has(.customer-activity)) nav {
+    flex: 0 1 auto;
+    display: flex;
+    width: auto;
+    gap: 0.3rem;
+  }
+  .detail-shell .game-local-content {
+    padding-top: 0.5rem;
+  }
+  .detail-breadcrumb {
+    margin-bottom: 0.5rem;
+  }
+}

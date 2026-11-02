@@ -1,5 +1,7 @@
 import { isPlaceholderGame } from "./placeholder";
 import { ListFilters } from "../ui/list-filters";
+import { fixedClimb, PackageOverview } from "./package-overview";
+import { DetailBreadcrumb } from "./detail-breadcrumb";
 import { PackageContents } from "./package-scope";
 import ShopArtwork from "../shop/artwork";
 import { ArtworkImage } from "../artwork/image";
@@ -41,7 +43,6 @@ import {
   type Variant,
 } from "./model";
 import {
-  DiscountedPrice,
   OfferTag,
   discountOptionLabel,
   offLabel,
@@ -539,125 +540,124 @@ function PackageDetails({
       (s) => s.key === pack.service,
     ),
     shown = variant ? variantPrice(release, pack.key, variant) : undefined;
+  const active = serviceAvailable(release, "boost");
+  const climb = variant && fixedClimb(release, service, variant);
+  const variantSelect = (
+    <Select
+      label="Package variant"
+      value={key}
+      change={setKey}
+      options={[
+        ["", "Choose a package variant"],
+        ...pack.variants.map((v) => {
+          const shown = variantPrice(release, pack.key, v);
+          return [
+            v.key,
+            shown
+              ? discountOptionLabel(v.name, shown)
+              : `${v.name} · ${price(v)}`,
+          ] as const;
+        }),
+      ]}
+    />
+  );
   return (
     <>
-      <p className="eyebrow">FIXED PACKAGE</p>
-      <h2>{pack.name}</h2>
-      <FavoriteButton kind="package" slug={release.slug} pack={pack.key} />
-      <p>{pack.description}</p>
-      {pack.asset && (
-        <ArtworkImage
-          className="package-detail-artwork"
-          source={pack.asset}
-          alt={pack.asset_alt ?? ""}
-          loading="lazy"
-        />
-      )}
-      <Select
-        label="Package variant"
-        value={key}
-        change={setKey}
-        options={[
-          ["", "Choose a package variant"],
-          ...pack.variants.map((v) => {
-            const shown = variantPrice(release, pack.key, v);
-            return [
-              v.key,
-              shown
-                ? discountOptionLabel(v.name, shown)
-                : `${v.name} · ${price(v)}`,
-            ] as const;
-          }),
-        ]}
-      />
+      <p className="eyebrow">FIXED BOOST PACKAGE</p>
+      <h1>{pack.name}</h1>
+      {(!variant || pack.variants.length > 1) && variantSelect}
       {!variant && (
-        <p role="status">
-          This package variant is unavailable. Choose a current variant and
-          review its price before continuing.
-        </p>
+        <>
+          <p role="status">
+            This package variant is unavailable. Choose a current variant and
+            review its price before continuing.
+          </p>
+          <FavoriteButton kind="package" slug={release.slug} pack={pack.key} />
+          <p>{pack.description}</p>
+          {pack.asset && (
+            <ArtworkImage
+              className="package-detail-artwork"
+              source={pack.asset}
+              alt={pack.asset_alt ?? ""}
+              loading="lazy"
+            />
+          )}
+        </>
       )}
       {variant && (
         <section className="package-summary">
-          <div className="package-overview">
-            <span className="status">{variant.name}</span>
-            {shown ? (
-              <div className="package-price">
-                <DiscountedPrice
-                  price={shown}
-                  size="hero"
-                  showSaving
-                  showEnds
+          <PackageOverview
+            release={release}
+            pack={pack}
+            service={service}
+            variant={variant}
+            shown={shown}
+            active={active}
+            climb={climb}
+          />
+          <div className="fixed-lower">
+            {service && variant.preset_answers !== undefined && (
+              <section aria-labelledby="package-delivery-details">
+                <h2 id="package-delivery-details" tabIndex={-1}>
+                  Your delivery details
+                </h2>
+                <DynamicForm
+                  key={release.id + pack.key + variant.key}
+                  config={release.configuration}
+                  service={service}
+                  slug={release.slug}
+                  releaseID={release.id}
+                  stage="order"
+                  initialCoupon={params.get("coupon")?.slice(0, 40) ?? ""}
+                  pack={pack.key}
+                  variant={variant}
+                  refreshPackage={revalidate}
+                  variantPrice={shown}
+                  salePercent={shown?.discount?.percent_off}
+                  paused={!active}
                 />
-              </div>
-            ) : (
-              <p className="package-price">{price(variant)}</p>
+              </section>
             )}
-            {shown?.discount && (
-              <p className="quiet">Price is confirmed at checkout.</p>
-            )}
-            <dl className="package-delivery">
-              <div>
-                <dt>Delivery</dt>
-                <dd>
-                  {variant.delivery_min_hours}–{variant.delivery_max_hours}{" "}
-                  hours
-                </dd>
-              </div>
-            </dl>
-            <p className="package-delivery-note">
-              Elapsed calendar hours from verified payment and ready delivery
-              information and access.
-            </p>
-            <p>
-              {variant.preset_answers === undefined
-                ? "This offer is being reviewed. New orders are not yet available."
-                : variant.capacity === undefined
-                  ? "Available to order."
-                  : variant.capacity === 0
-                    ? "Currently unavailable."
-                    : "Availability is checked when you order."}{" "}
-              Availability is not a reservation.
-            </p>
+            <section className="fixed-scope">
+              <h2>Package scope</h2>
+              {pack.variants.length === 1 && variantSelect}
+              {service && variant.preset_answers !== undefined && (
+                <PackageContents
+                  config={release.configuration}
+                  service={service}
+                  variant={variant}
+                  customHref={`/games/${release.slug}/services/${service.key}`}
+                />
+              )}
+              {climb && (pack.asset || pack.description) && (
+                <details className="fixed-about">
+                  <summary>About this package</summary>
+                  {pack.description && <p>{pack.description}</p>}
+                  {pack.asset && (
+                    <ArtworkImage
+                      className="package-detail-artwork"
+                      source={pack.asset}
+                      alt={pack.asset_alt ?? ""}
+                      loading="lazy"
+                    />
+                  )}
+                </details>
+              )}
+              <FavoriteButton
+                kind="package"
+                slug={release.slug}
+                pack={pack.key}
+              />
+              {variant.capacity !== undefined && (
+                <Subscribe
+                  key={variant.key}
+                  slug={release.slug}
+                  pack={pack.key}
+                  variant={variant.key}
+                />
+              )}
+            </section>
           </div>
-          {variant.capacity !== undefined && (
-            <Subscribe
-              key={variant.key}
-              slug={release.slug}
-              pack={pack.key}
-              variant={variant.key}
-            />
-          )}
-          {service && variant.preset_answers !== undefined && (
-            <PackageContents
-              config={release.configuration}
-              service={service}
-              variant={variant}
-              customHref={
-                release.configuration.services.some(
-                  (candidate) => candidate.key === service.key,
-                )
-                  ? `/games/${release.slug}/services/${service.key}`
-                  : undefined
-              }
-            />
-          )}
-          {service && variant.preset_answers !== undefined && (
-            <DynamicForm
-              key={release.id + pack.key + variant.key}
-              config={release.configuration}
-              service={service}
-              slug={release.slug}
-              releaseID={release.id}
-              stage="order"
-              initialCoupon={params.get("coupon")?.slice(0, 40) ?? ""}
-              pack={pack.key}
-              variant={variant}
-              refreshPackage={revalidate}
-              variantPrice={shown}
-              salePercent={shown?.discount?.percent_off}
-              paused={!serviceAvailable(release, "boost")}
-            />
-          )}
         </section>
       )}
     </>
@@ -671,10 +671,12 @@ export function PackagePage() {
   );
   if (!pack) throw new Error("Catalog offering is unavailable");
   return (
-    <section className="game-panel">
-      <Link preventScrollReset to={`/games/${release.slug}?path=packages`}>
-        ← {release.configuration.name}
-      </Link>
+    <section className="game-panel fixed-package">
+      <DetailBreadcrumb slug={release.slug} game={release.configuration.name}>
+        <Link preventScrollReset to={`/games/${release.slug}?path=packages`}>
+          Boost packages
+        </Link>
+      </DetailBreadcrumb>
       <RequestJourney>
         <PackageDetails
           key={release.id + pack.key}

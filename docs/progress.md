@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Customer detail pages — 3 November 2026
+
+The owner approved the four detail designs after reviewing live desktop and mobile examples. Game hubs retain their discovery content. Account, fixed-package, shop-product and article routes open on the selected item. The account presents rank, inventory, gallery access, delivery and the commission-inclusive total before purchase review. A fixed package shows its selected scope, price and delivery conditions beside its rank progression when the publication defines both ranks. The shop surfaces published destination restrictions before sign-in. The article aligns its byline, dates, credited artwork and sources in a reading column.
+
+The isolated server built the storefront and rendered all four pages at 320, 390, 820 and 1440 pixels using snapshots of the public listings. The checks cover gallery focus, the account review sign-in step, fixed-package delivery navigation, shop-list keyboard navigation and regional exclusions, and article metadata. All 98 focused component cases passed. Twelve targeted desktop browser cases and the separately assigned 390-pixel mobile gallery case passed. Two existing supplier scenarios also failed on the unchanged parent. The private listing editor fixture expected two supplier environments and found three. A delivery-status fixture expected old order-status wording. The original receipts are preserved under `.cache/detailpages219/` and `/srv/playora-qualification/detailpages219/`.
+
+The senior UI/UX and product reviewers approved the implemented desktop and mobile screens after the gallery, delivery form, regional restrictions, navigation focus and phone spacing revisions. The final renders matched after incorporating the concurrent homepage commit. Production activation remains a separate release decision.
+
 ## Homepage footer horizon — 3 November 2026
 
 The owner approved the original forest-green silhouette below the customer homepage game directory. The implementation uses two lazy-loaded WebP sizes and the existing four footer destinations. The built storefront passed Chromium checks at 320, 390, 540, 700, 820 and 1440 pixels. The checks covered keyboard navigation, signed-in activity clearance, failed artwork and 200% text. Enlarged text now switches to one column and leaves space between the focus outline and neighboring labels. [Design review](redesign/reviews/2026-11-03-homepage-horizon.md)

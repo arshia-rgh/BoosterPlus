@@ -229,14 +229,6 @@
   margin: 0;
   font-size: 0.8rem;
 }
-.marketplace .account-page-toolbar .account-page-heading {
-  font-size: 1rem;
-  line-height: 1.5;
-  font-weight: 500;
-  letter-spacing: normal;
-  color: #bdd0c5;
-  margin: 0;
-}
 .account-detail-title {
   margin-block: 0 1.5rem;
 }
@@ -246,41 +238,6 @@
   letter-spacing: -0.02em;
   margin: 0.5rem 0 0;
   overflow-wrap: anywhere;
-}
-.account-detail-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(1.25rem, 3vw, 2.5rem);
-}
-.account-detail-layout > * {
-  min-width: 0;
-}
-.account-detail-layout > .account-detail-summary {
-  grid-column: 2;
-  grid-row: 1;
-}
-.account-detail-layout > .account-detail-media {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-}
-.account-detail-layout > .account-detail-help {
-  grid-column: 2;
-  grid-row: 2;
-  padding-block: 0;
-}
-.account-detail-layout.is-review {
-  display: block;
-  max-width: 48rem;
-  margin-inline: auto;
-}
-.account-detail-summary > .account-key-facts,
-.account-detail-summary > div:not([hidden]) > .account-key-facts {
-  padding: 1.1rem 1.25rem;
-  border: 1px solid #365447;
-  border-radius: 1rem;
-  background: #10291f;
-  margin-bottom: 1rem;
 }
 .account-purchase {
   padding: clamp(1rem, 2vw, 1.5rem);
@@ -333,8 +290,8 @@
   padding-bottom: 0.5rem;
   overflow-wrap: anywhere;
 }
-.account-description h3,
-.account-conditions h3 {
+.account-description :is(h2, h3),
+.account-conditions :is(h2, h3) {
   font-size: 1.1rem;
   line-height: 1.4;
   margin: 0 0 1rem;
@@ -432,6 +389,9 @@
 .account-detail-record {
   margin-block: 1.5rem;
 }
+.marketplace .account-detail-record {
+  margin-block: 0;
+}
 @media (max-width: 1100px) {
   .account-card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -445,18 +405,6 @@
   }
 }
 @media (max-width: 760px) {
-  .account-detail-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .account-detail-layout
-    > :is(
-      .account-detail-summary,
-      .account-detail-media,
-      .account-detail-help
-    ) {
-    grid-column: auto;
-    grid-row: auto;
-  }
   .account-detail-help {
     padding-bottom: 0;
   }
@@ -475,4 +423,205 @@
   .account-card-body {
     padding: 1.1rem;
   }
+}
+
+.account-offer .account-section-label,
+.account-offer
+  .account-purchase:not(.account-purchase-review)
+  .account-price-label {
+  margin: 0;
+  color: #e5ce9e;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.account-offer > .account-detail-title > :is(h1, h3) {
+  margin: 0.6rem 0 0;
+  color: #eef2e9;
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.account-offer > .account-detail-title .account-section-label::before {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: #baddac;
+  content: "";
+}
+.account-offer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 2rem 1.5rem;
+}
+.account-offer-grid > * {
+  min-width: 0;
+}
+.account-offer [hidden] {
+  display: none;
+}
+.account-profile {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #354e42;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  background: #11221a;
+}
+.account-profile-rank {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(1rem, 3vw, 2rem);
+  background:
+    repeating-linear-gradient(115deg, transparent 0 34px, #ffffff06 35px 36px),
+    linear-gradient(110deg, #16271e, #21382b);
+}
+.account-profile-rank strong {
+  display: block;
+  margin: 0.5rem 0 0.25rem;
+  font-size: clamp(2rem, 4.5vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+}
+.account-profile-rank small {
+  color: #b7c9bf;
+}
+.account-profile-rank img {
+  width: clamp(4rem, 12vw, 9rem);
+  height: auto;
+}
+.account-profile .account-key-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-block-start: 1px solid #354e42;
+  padding: 1rem 0;
+}
+.account-profile .account-key-facts > div {
+  padding-inline: clamp(0.5rem, 2vw, 1.5rem);
+}
+.account-profile .account-key-facts > div + div {
+  border-inline-start: 1px solid #354e42;
+}
+.account-profile .account-key-facts dd {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+}
+.account-gallery-jump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0.35rem 1.25rem;
+  border-top: 1px solid #354e42;
+  color: #c6ddba;
+  font-weight: 600;
+}
+.account-gallery-jump:focus-visible {
+  outline-offset: -3px;
+}
+.account-offer .account-detail-summary > .account-purchase {
+  margin: 0;
+}
+.account-offer .account-purchase .account-price-details {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.account-offer .account-price-details > summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-block: 0.65rem;
+  font-weight: 500;
+}
+.account-offer .account-purchase:not(.account-purchase-review) {
+  min-height: 100%;
+  box-sizing: border-box;
+  background: #172b23;
+  border-color: #49634f;
+  border-radius: 0.8rem;
+}
+.account-offer
+  .account-purchase:not(.account-purchase-review)
+  .account-total
+  :is(strong, .ui-price-now) {
+  color: #eef2e9;
+  font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+  letter-spacing: -0.05em;
+}
+.account-offer .account-total .ui-money-currency {
+  color: #e5ce9e;
+  font-size: 0.48em;
+  letter-spacing: normal;
+}
+.account-offer .account-purchase:not(.account-purchase-review) > .button {
+  display: flex;
+  font-weight: 650;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 48px;
+  text-align: start;
+  border-radius: 0.45rem;
+}
+.account-offer .account-purchase .account-delivery-note {
+  border-block-start: 1px solid #354e42;
+  padding-top: 0.9rem;
+  margin: 0.25rem 0 1rem;
+}
+.account-delivery-note :is(strong, span) {
+  display: block;
+}
+.account-offer-gallery,
+.account-offer-info {
+  border-top: 1px solid #354e42;
+  padding-top: 1.15rem;
+}
+.account-offer-gallery {
+  scroll-margin-top: calc(var(--activity-header-height, 0px) + 1rem);
+}
+.account-offer-gallery > :is(h2, h3),
+.account-offer-info .account-description > :is(h2, h3) {
+  font-size: 1.3rem;
+  margin: 0 0 0.9rem;
+}
+.account-offer-gallery .account-gallery,
+.account-offer-info .account-description {
+  margin: 0;
+}
+.account-offer-gallery .account-image-placeholder {
+  min-height: 5.5rem;
+  aspect-ratio: auto;
+}
+.account-offer.is-review .account-offer-grid {
+  display: block;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+@media (max-width: 760px) {
+  .account-offer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+  .account-offer .account-detail-title {
+    margin-bottom: 1rem;
+  }
+  .account-profile .account-key-facts {
+    padding-block: 0.6rem;
+  }
+}
+
+.account-offer-info .account-selling-point > p {
+  font:
+    1.3rem/1.5 Georgia,
+    serif;
+  color: #e5ce9e;
 }

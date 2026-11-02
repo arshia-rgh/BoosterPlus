@@ -533,3 +533,14 @@ it("does not invent restrictions for other or historical products", () => {
     screen.queryByRole("note", { name: "Account restrictions" }),
   ).not.toBeInTheDocument();
 });
+
+it("surfaces published country exclusions even when the structured region is global", () => {
+  product.definition.description =
+    "Instant top-up. Not available for accounts in BR, ID.";
+  mount();
+  const summary = screen.getByRole("region", { name: "Product summary" });
+  expect(summary).toHaveTextContent(
+    "Not available for accounts in United States (US), Brazil (BR), Indonesia (ID).",
+  );
+  expect(screen.getByText(product.definition.description)).toBeVisible();
+});

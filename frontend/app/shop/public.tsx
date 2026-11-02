@@ -1,3 +1,5 @@
+import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
+import { ShopDetailIntro } from "./detail-intro";
 import { maskedRecipient } from "./recipient-summary";
 import { PublishedPrice } from "./published-price";
 import { ListFilters } from "../ui/list-filters";
@@ -49,17 +51,26 @@ export function GameShop({ detail = false }: { detail?: boolean }) {
   const release = useLoaderData<
     Release & { initialShop?: Promise<ShopSeed | null> }
   >();
+  const Title = detail ? "h1" : "h2";
   return (
     <section className="game-panel">
       {serviceAvailable(release, "shop") ? (
         detail ? (
-          <ShopProduct slug={release.slug} />
+          <ShopProduct slug={release.slug} game={release.configuration.name} />
         ) : (
           <ShopBrowse slug={release.slug} initialShop={release.initialShop} />
         )
       ) : (
         <>
-          <h2>Shop is currently unavailable</h2>
+          {detail && (
+            <DetailBreadcrumb
+              slug={release.slug}
+              game={release.configuration.name}
+            >
+              <Link to={`/games/${release.slug}/shop`}>Shop</Link>
+            </DetailBreadcrumb>
+          )}
+          <Title>Shop is currently unavailable</Title>
           <p>Existing purchases remain available in My account.</p>
         </>
       )}
@@ -315,7 +326,7 @@ function ShopResults({
     </>
   );
 }
-function ShopProduct({ slug }: { slug: string }) {
+function ShopProduct({ slug, game }: { slug: string; game: string }) {
   const { id = "" } = useParams();
   const location: Location<unknown> = useLocation();
   const source = z
@@ -330,11 +341,14 @@ function ShopProduct({ slug }: { slug: string }) {
   const product = saved?.id === id ? saved : null;
   return (
     <>
-      <Link
-        to={`/games/${slug}/shop${source.success ? "?" + new URLSearchParams(source.data.shopSearch).toString() : ""}`}
-      >
-        Back to shop
-      </Link>
+      <DetailBreadcrumb slug={slug} game={game}>
+        <Link
+          to={`/games/${slug}/shop${source.success ? "?" + new URLSearchParams(source.data.shopSearch).toString() : ""}`}
+        >
+          Back to shop
+        </Link>
+      </DetailBreadcrumb>
+      {!product && !!resource.error && <h1>Product details unavailable</h1>}
       <ErrorNotice error={resource.error} />
       {resource.error && (
         <Action onClick={resource.reload}>Retry product</Action>
@@ -663,22 +677,7 @@ function ProductFlow({
   return (
     <FieldValidation value={validation}>
       <div className="shop-purchase">
-        <div className="shop-product-intro">
-          <ShopArtwork
-            source={product.definition.asset}
-            regions={product.definition.variants
-              .filter((v) => v.enabled)
-              .map((v) => v.region)}
-            alt={product.definition.asset_alt}
-          />
-          <div>
-            <p className="eyebrow">{product.definition.category}</p>
-            <h2>{product.definition.title}</h2>
-            <PublishedPrice product={product} detail />
-            <p>{product.definition.description}</p>
-            <p>Manual delivery by PLAYORA staff after verified payment.</p>
-          </div>
-        </div>
+        <ShopDetailIntro product={product} />
         <ol className="shop-steps" aria-label="Purchase steps">
           {["options", "recipient", "review"].map((value, index) => (
             <li key={value} aria-current={step === value ? "step" : undefined}>
