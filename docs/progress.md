@@ -1,10 +1,15 @@
 # Implementation progress
 
-## SKINS218 account inventory skin groups — 2 November 2026
+## SKINS218 account inventory skin groups deployed — 2 November 2026
 
 The owner’s screenshot showed the quantity validation error on skin group 21. The inventory editor counted empty lines as skins and required ASCII digits in the quantity. Staff can now enter English, Persian or Arabic digits and paste names with blank lines or surrounding spaces. The editor keeps the raw input while typing and uses the same ordered, trimmed entries for the total, preview, validation and saved listing. Duplicate names still require correction. Feedback identifies the repeated entry or gives both counts.
 
 The isolated browser fixture exercises group 21 with 20 existing groups. It checks a missing entry, a duplicate, all three spellings of eleven and the saved result. Final release evidence is recorded separately under `.cache/skins218/` and `/srv/playora-qualification/skins218/`.
+
+
+The scoped server run passed 17 component tests and three Chromium cases, including the group 21 save. The UI review passed. The normal commit hook passed 1,436 component tests across 263 files. Hosted CI `41483951774` and image workflow `41489403366` passed for `0ba9201`. A transient download failure during signature verification was retried against the same build. Preflight passed at 21:10 Tehran and the owner replied “Deploy it.” within its validity window.
+
+Signed `0ba9201dfd4edfcf91105ef64cc0cc6817f21779` is live. A read-only request to the admin host confirmed that the served inventory validation asset matches the signed container byte for byte. The group save used an isolated fixture and did not create a production listing. All eight services were healthy at schema 58 with no migration. The media pointer and hourly backup scheduler match `/srv/playora/releases/0ba9201/deployment.env`. Both timers and all three scheduling overrides passed verification. Future releases use `/srv/playora/releases/0ba9201/release-state.json` as the baseline. The previous signed `0f3f4c1` is retained. Online SQL/media recovery remains qualified. Application rollback and the separate cold-backup receipt remain unqualified.
 
 ## FORMS217 customer purchase and seller form fixes deployed — 2 November 2026
 
