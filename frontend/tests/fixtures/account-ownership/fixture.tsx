@@ -184,6 +184,19 @@ if (editable && stage === "ready") {
   editable.draft = complete("Mythic account with Ling Collector", "12000");
   editable.blockers = ["publication"];
 }
+if (editable && stage === "skin_groups") {
+  editable.draft = {
+    ...complete("Mythic account with a skin collection", "12000"),
+    skin_collection: {
+      groups: Array.from({ length: 20 }, (_, i) => ({
+        category: `Category ${String(i + 1)}`,
+        count: "1",
+        names: [`Original skin ${String(i + 1)}`],
+      })),
+    },
+  };
+  editable.blockers = ["publication"];
+}
 if (editable && stage === "full") {
   editable.draft = {
     ...complete("Mythic account with Ling Collector", "12000"),

@@ -1,6 +1,6 @@
 import { useCallback, useContext, useId, useState } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
-import { skinTotal } from "./account-summary";
+import { listingSkinCollection, skinTotal } from "./account-summary";
 import { Action, Text } from "../catalog/controls";
 import CosmeticsInput from "../catalog/cosmetics-input";
 import {
@@ -158,7 +158,8 @@ export default function SummaryFields({
           <>
             <p>
               Skin total:{" "}
-              {skinTotal(product.skin_collection) ?? "Check quantities below"}
+              {skinTotal(listingSkinCollection(product.skin_collection)) ??
+                "Check quantities below"}
             </p>
             <CosmeticsInput
               name="product.skin_collection"

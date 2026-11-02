@@ -145,25 +145,33 @@ export function productIssues(product: Product, publish = false): FieldIssue[] {
       if (!text(group.category, 1, 120) || categories.has(group.category))
         add(`${p}.category`, "Use a unique category of 1–120 characters.");
       categories.add(group.category);
-      if (
-        !/^[1-9]\d{0,2}$/.test(group.count) ||
-        Number(group.count) > 500 ||
-        Number(group.count) !== group.names.length
-      )
+      if (!/^[1-9]\d{0,2}$/.test(group.count) || Number(group.count) > 500)
+        add(`${p}.count`, "Enter a whole quantity from 1 to 500.");
+      else if (Number(group.count) !== group.names.length)
         add(
           `${p}.count`,
-          "Enter 1–500; the quantity must match the number of names.",
+          `Quantity is ${group.count}, but this group has ${String(group.names.length)} named entries. Enter one name per skin.`,
         );
-      if (
-        !group.names.length ||
-        group.names.length > 500 ||
-        new Set(group.names).size !== group.names.length ||
-        group.names.some((n) => !text(n, 1, 120) || n !== n.trim())
-      )
-        add(
-          `${p}.names`,
-          "Use unique names, one per line, up to 120 characters each.",
-        );
+      if (!group.names.length || group.names.length > 500)
+        add(`${p}.names`, "Enter 1–500 names in this group, one per line.");
+      const seen = new Set<string>();
+      for (const [index, name] of group.names.entries()) {
+        if (!text(name, 1, 120) || name !== name.trim()) {
+          add(
+            `${p}.names`,
+            `Check entry ${String(index + 1)}. Each name must be 1–120 characters.`,
+          );
+          break;
+        }
+        if (seen.has(name)) {
+          add(
+            `${p}.names`,
+            `Entry ${String(index + 1)} repeats “${name}”. Use distinct skin names when several skins belong to one hero.`,
+          );
+          break;
+        }
+        seen.add(name);
+      }
       total += group.names.length;
     });
     if (total > 1000)

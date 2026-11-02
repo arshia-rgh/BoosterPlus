@@ -588,3 +588,46 @@ for (const width of [390, 1280] as const)
       fullPage: true,
     });
   });
+
+test("staff can save eleven skin names pasted on separate lines", async ({
+  page,
+}) => {
+  await page.goto(
+    `${origin}/admin/accounts/${id(1)}?section=details&stage=skin_groups`,
+  );
+  await page.getByRole("button", { name: "Add skin group" }).click();
+  await page.getByLabel("Skin category 21").fill("Collector");
+  const quantity = page.getByLabel("Quantity in group 21");
+  const names = page.getByLabel("Skin or hero names in group 21");
+  const save = page.getByRole("button", { name: "Save account listing" });
+  await quantity.fill("11");
+  const skins = Array.from({ length: 11 }, (_, i) => `Skin ${String(i + 1)}`);
+  await names.fill(skins.slice(0, 10).join("\n"));
+  await save.click();
+  await expect(quantity).toBeFocused();
+  await expect(quantity).toHaveAccessibleDescription(
+    /Quantity is 11, but this group has 10 named entries/,
+  );
+  await names.fill([...skins.slice(0, 10), skins[0]].join("\n"));
+  await save.click();
+  await expect(names).toBeFocused();
+  await expect(names).toHaveAccessibleDescription(/Entry 11 repeats “Skin 1”/);
+  const pasted = `  ${skins.join("\n \n")}  \n`;
+  await names.fill(pasted);
+  for (const digits of ["11", "١١", "۱۱"]) {
+    await quantity.fill(digits);
+    await expect(page.getByText("Skin total: 31")).toBeVisible();
+  }
+
+  await expect(names).toHaveValue(pasted);
+
+  await save.click();
+  // The fixture returns the submitted draft. The editor must reload eleven
+  // names in order, even though the textarea contained extra whitespace.
+  await expect(names).toHaveValue(skins.join("\n"));
+  await expect(quantity).toHaveValue("11");
+  await expect(
+    page.getByLabel("Skin or hero names in group 20", { exact: true }),
+  ).toHaveValue("Original skin 20");
+  await expect(save).toBeDisabled();
+});

@@ -16,6 +16,7 @@ import { BuyerPriceInput } from "./commission-fields";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { useActionValidation } from "../ui/action-validation";
 import { productIssues } from "./validation";
+import { listingSkinCollection } from "./account-summary";
 import SummaryFields from "./summary-fields";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
@@ -239,12 +240,18 @@ function Editor({
     setPreview(false);
     setDirty(true);
   }
+  const listingProduct = product.skin_collection
+    ? {
+        ...product,
+        skin_collection: listingSkinCollection(product.skin_collection),
+      }
+    : product;
   async function act(action: string) {
     if (lock.current || stale || loading || suspended) return;
     if (
       action !== "withdraw" &&
       !validation.check([
-        ...productIssues(product, action === "publish"),
+        ...productIssues(listingProduct, action === "publish"),
         ...(action === "publish" ? mediaIssues() : []),
       ])
     )
@@ -257,7 +264,11 @@ function Editor({
     try {
       const saved = await post(
         `/admin/account-listings/${row.id}/${action}`,
-        { version: baseVersion, product, public_reviewed: reviewed },
+        {
+          version: baseVersion,
+          product: listingProduct,
+          public_reviewed: reviewed,
+        },
         listingSchema,
       );
       reset(saved);
@@ -740,7 +751,7 @@ function Editor({
                     game: row.game,
                     slug: row.slug,
                     state: row.state,
-                    product,
+                    product: listingProduct,
                     images: [],
                   }}
                 />

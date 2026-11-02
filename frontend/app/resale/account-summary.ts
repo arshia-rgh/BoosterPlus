@@ -1,6 +1,22 @@
 import type { Cosmetics } from "../catalog/model";
 import type { Product } from "./model";
 
+// Preserve the textarea draft while staff type. Only nonblank, trimmed lines
+// describe skins in the count, preview and submitted listing.
+export function listingSkinCollection(collection: Cosmetics): Cosmetics {
+  return {
+    groups: collection.groups.map((group) => ({
+      ...group,
+      count: group.count
+        .trim()
+        .replace(/[۰-۹٠-٩]/g, (digit) =>
+          String(digit.charCodeAt(0) - (digit >= "۰" ? 0x06f0 : 0x0660)),
+        ),
+      names: group.names.map((name) => name.trim()).filter(Boolean),
+    })),
+  };
+}
+
 export function skinTotal(
   collection: Cosmetics | undefined,
 ): number | undefined {

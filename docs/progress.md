@@ -1,5 +1,11 @@
 # Implementation progress
 
+## SKINS218 account inventory skin groups — 2 November 2026
+
+The owner’s screenshot showed the quantity validation error on skin group 21. The inventory editor counted empty lines as skins and required ASCII digits in the quantity. Staff can now enter English, Persian or Arabic digits and paste names with blank lines or surrounding spaces. The editor keeps the raw input while typing and uses the same ordered, trimmed entries for the total, preview, validation and saved listing. Duplicate names still require correction. Feedback identifies the repeated entry or gives both counts.
+
+The isolated browser fixture exercises group 21 with 20 existing groups. It checks a missing entry, a duplicate, all three spellings of eleven and the saved result. Final release evidence is recorded separately under `.cache/skins218/` and `/srv/playora-qualification/skins218/`.
+
 ## FORMS217 customer purchase and seller form fixes deployed — 2 November 2026
 
 The senior engineer, UI/UX reviewer and product manager independently reviewed the shop, account marketplace, fixed and custom boost journeys, seller intake and seller discount requests. Their first round identified stale price acceptance, a shop conflict that refreshed the product without refreshing its quantity price, and boost coupon feedback that did not identify the affected field. They agreed on the changes below and checked each other’s implementations.
