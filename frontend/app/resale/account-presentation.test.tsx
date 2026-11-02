@@ -76,6 +76,7 @@ it("makes rank, region, selected facts and inclusive total scannable without inv
 
 it("retains every authored term and feature in the read-only accepted record", () => {
   render(<ProductTerms listing={listing} />);
+  expect(screen.getByText("No account thumbnail")).toBeVisible();
   expect(screen.getByText("Exact third attribute")).toBeVisible();
   expect(screen.getByText("24–72 hours after verified payment")).toBeVisible();
   expect(
@@ -139,7 +140,12 @@ it("shows the reviewed totals and selling point on the card, keeping skin names 
   render(<ProductTerms listing={account} />);
   expect(screen.queryByText("120", { selector: "dd" })).not.toBeInTheDocument();
   expect(screen.getByText("Aldous")).not.toBeVisible();
-  fireEvent.click(screen.getByText("Collector", { selector: "summary" }));
+  const group = screen.getByText("Collector", { selector: "summary" });
+  expect(group).not.toBeVisible();
+  fireEvent.click(screen.getByRole("heading", { name: "Skin collection" }));
+  expect(group).toBeVisible();
+  expect(screen.getByText("Aldous")).not.toBeVisible();
+  fireEvent.click(group);
   expect(screen.getByText("Aldous")).toBeVisible();
   expect(screen.getByText("Yu Zhong")).toBeVisible();
 });
@@ -201,6 +207,9 @@ it("marks cards with a video using readable text and passes staff media to the d
   ).toHaveAttribute("src", account.images[0]);
   view.unmount();
   render(<ProductTerms listing={account} />);
+  expect(
+    screen.getByRole("img", { name: "Collector account — account thumbnail" }),
+  ).toHaveAttribute("src", account.images[0]);
   expect(
     screen.getByRole("img", { name: "Collector account — reviewed view 1" }),
   ).toHaveAttribute("src", account.images[1]);

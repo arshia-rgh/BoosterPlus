@@ -69,7 +69,11 @@ function PreviewFrame({
           previewImage={cardImage}
         />
       </div>
-      <ProductTerms listing={listing} gallery={gallery} />
+      <ProductTerms
+        listing={listing}
+        thumbnail={cardImage ?? ""}
+        gallery={gallery}
+      />
     </section>
   );
 }

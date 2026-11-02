@@ -210,9 +210,14 @@ test("account descriptions and complete terms remain readable at enlarged text",
     page.getByRole("heading", { name: /Mythic account/ }),
   ).toBeVisible();
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
-  const skins = page.locator(".account-skin-collection details").first();
-  await skins.locator("summary").click();
-  await expect(skins).toContainText("Aldous");
+  const skins = page.getByRole("region", { name: "Skin collection" });
+  const category = skins.locator("details details > summary").first();
+  await expect(category).toBeHidden();
+  await skins.locator(":scope > details > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(category).toBeVisible();
+  await category.click();
+  await expect(skins.getByText("Aldous", { exact: true })).toBeVisible();
   await page.getByText("Sale agreement", { exact: true }).click();
   await expect(page.locator(".account-conditions")).toContainText(
     "Synthetic sale terms.",

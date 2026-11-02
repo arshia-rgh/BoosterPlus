@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Account thumbnails and skin collections — 3 November 2026
+
+The thumbnail fills the account detail card to its border without stretching. The card uses the listing’s selected thumbnail, including the ordered cover on older listings. Rank, region, hero and skin counts remain on the card. The gallery keeps its separate pictures and video. Staff preview uses the selected private image, including the existing expiring seller grant. The Skin collection disclosure starts closed. Opening it reveals category names and counts, and each category opens its own list of skins.
+
+The preceding signed detail-page release `ea7b5cd` was activated after the owner accepted its specific recovery risk. All eight public checks passed at 1440 and 390 pixels, including the three account gallery pictures. Its active schema was 58 and eight services, the media pointer, and the hourly backup binding were verified. Receipts are under `.cache/detailpages219/release/` and `/srv/playora-qualification/detailpages219/release/`.
+
+The built storefront was checked at 320, 390, 820 and 1440 pixels. The thumbnail and first gallery picture were compared to the published, release-bound media URLs. The checks also cover private preview expiry, keyboard disclosure interaction, purchase review visibility and the built marketplace journey. The product and UI/UX reviewers approved the candidate. Server evidence is retained under `.cache/accountthumb220/` and `/srv/playora-qualification/accountthumb220/`.
+
 ## Platform and game statistics — 3 November 2026
 
 The owner approved the page placement after inspecting live desktop and phone layouts, then chose the front-facing Moonlit rain portrait of Illidan for the homepage catalog panel. The homepage summarizes canonical published offers, distinct non-Global shop regions, active game service types and support hours supported by the published terms. An active game overview shows only that game’s current catalog. Service browsing, detail pages, reviews, the directory and unavailable games do not request a statistics snapshot. Featured offers retain their independently retryable discovery request. If its release changes while a game is open, refreshing also revalidates the game shell.

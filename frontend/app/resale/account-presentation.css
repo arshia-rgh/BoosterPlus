@@ -142,6 +142,11 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+.account-skin-collection > details > summary :is(h3, h4) {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+}
 .account-skin-collection summary span {
   color: #aec7b9;
   font-size: 0.85rem;
@@ -474,33 +479,26 @@
   overflow-wrap: anywhere;
   background: #11221a;
 }
-.account-profile-rank {
-  display: flex;
-  flex: 1;
-  gap: 1rem;
-  justify-content: space-between;
-  align-items: center;
-  padding: clamp(1rem, 3vw, 2rem);
-  background:
-    repeating-linear-gradient(115deg, transparent 0 34px, #ffffff06 35px 36px),
-    linear-gradient(110deg, #16271e, #21382b);
+.account-profile-thumbnail {
+  position: relative;
+  flex: 1 0 auto;
+  aspect-ratio: 16 / 9;
+  background: #0b1b14;
 }
-.account-profile-rank strong {
-  display: block;
-  margin: 0.5rem 0 0.25rem;
-  font-size: clamp(2rem, 4.5vw, 4rem);
-  line-height: 1.1;
-  letter-spacing: -0.055em;
+.account-profile-thumbnail
+  > :is(.loading-image-frame, .account-image-placeholder) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
 }
-.account-profile-rank small {
-  color: #b7c9bf;
-}
-.account-profile-rank img {
-  width: clamp(4rem, 12vw, 9rem);
-  height: auto;
+.account-profile-thumbnail img.loading-image-content {
+  object-fit: cover;
 }
 .account-profile .account-key-facts {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   border-block-start: 1px solid #354e42;
   padding: 1rem 0;
@@ -528,7 +526,8 @@
 .account-gallery-jump:focus-visible {
   outline-offset: -3px;
 }
-.account-offer .account-detail-summary > .account-purchase {
+.detail-shell .game-panel > .game-account-market,
+.account-offer .account-detail-summary .account-purchase {
   margin: 0;
 }
 .account-offer .account-purchase .account-price-details {

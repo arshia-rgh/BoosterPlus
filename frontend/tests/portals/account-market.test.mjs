@@ -198,7 +198,14 @@ test(
           .filter({ hasText: /^(120|240)$/ }),
       ).toHaveCount(0);
       const collection = local.getByRole("region", { name: "Skin collection" });
-      await collection.locator("summary").click();
+      const group = collection.locator("details details > summary").first();
+      await expect(group).toBeHidden();
+      await collection.locator(":scope > details > summary").click();
+      await expect(group).toBeVisible();
+      await expect(
+        collection.getByText("Yu Zhong", { exact: true }),
+      ).toBeHidden();
+      await group.click();
       await expect(
         collection.getByText("Yu Zhong", { exact: true }),
       ).toBeVisible();

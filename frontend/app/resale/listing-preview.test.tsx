@@ -50,6 +50,7 @@ it("previews the explicit cover first through private grants without publishing"
     />,
   );
   expect(post).not.toHaveBeenCalled();
+  expect(screen.queryByText("No account thumbnail")).not.toBeInTheDocument();
   const load = screen.getByRole("button", {
     name: "Load private preview images",
   });
@@ -62,6 +63,9 @@ it("previews the explicit cover first through private grants without publishing"
     name: "Synthetic account — title image",
   });
   expect(load).toHaveFocus();
+  expect(
+    screen.getByRole("img", { name: "Synthetic account — account thumbnail" }),
+  ).toHaveAttribute("src", cover.getAttribute("src"));
   expect(cover).toHaveAttribute(
     "src",
     "/api/v1/admin/media/b/content?token=synthetic",
@@ -85,6 +89,11 @@ it("previews the explicit cover first through private grants without publishing"
   expect(load).toHaveFocus();
   expect(
     screen.queryByRole("button", { name: "View screenshot 2" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("img", {
+      name: "Synthetic account — account thumbnail",
+    }),
   ).not.toBeInTheDocument();
   expect(load).toHaveTextContent("Load private preview images");
 });
@@ -140,6 +149,9 @@ it("previews staff listing media through admin artwork: thumbnail on the card, p
   );
   expect(
     screen.getByRole("img", { name: "Synthetic account — title image" }),
+  ).toHaveAttribute("src", `/api/v1/admin/artwork/${uuid(1)}/card`);
+  expect(
+    screen.getByRole("img", { name: "Synthetic account — account thumbnail" }),
   ).toHaveAttribute("src", `/api/v1/admin/artwork/${uuid(1)}/card`);
   // The card-only thumbnail is not repeated in the gallery.
   expect(

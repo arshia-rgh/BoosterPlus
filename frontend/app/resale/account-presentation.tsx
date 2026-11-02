@@ -1,5 +1,5 @@
 import { CurrencyAmount, DiscountedPrice } from "../ui/price";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { BuyerBreakdown } from "./commission-fields";
 import AccountGallery, {
@@ -8,27 +8,18 @@ import AccountGallery, {
   galleryPictures,
 } from "./gallery";
 import type { PublicListing } from "./model";
-import { rankArtwork } from "../catalog/rank-goal-fields";
 import { MediaGlyph } from "../media/glyph";
 import "./account-presentation.css";
 import "../ui/immersive-card.css";
 import { accountCount, supersededCount } from "./account-summary";
 
-export function AccountFacts({
-  listing,
-  showRank = true,
-}: {
-  listing: PublicListing;
-  showRank?: boolean;
-}) {
+export function AccountFacts({ listing }: { listing: PublicListing }) {
   return (
     <dl className="account-key-facts">
-      {showRank && (
-        <div>
-          <dt>Rank</dt>
-          <dd>{listing.product.rank || "Not specified"}</dd>
-        </div>
-      )}
+      <div>
+        <dt>Rank</dt>
+        <dd>{listing.product.rank || "Not specified"}</dd>
+      </div>
       <div>
         <dt>Region</dt>
         <dd>{listing.product.region || "Not specified"}</dd>
@@ -178,26 +169,30 @@ export function AccountDescription({
           className="account-skin-collection"
           aria-label="Skin collection"
         >
-          <CollectionTitle>Skin collection</CollectionTitle>
-          {listing.product.skin_collection.groups.length === 0 ? (
-            <p>This account has no skins.</p>
-          ) : (
-            listing.product.skin_collection.groups.map((g) => (
-              <details key={g.category}>
-                <summary>
-                  {g.category}{" "}
-                  <span>
-                    · {g.count} {g.count === "1" ? "skin" : "skins"}
-                  </span>
-                </summary>
-                <ul>
-                  {g.names.map((name) => (
-                    <li key={name}>{name}</li>
-                  ))}
-                </ul>
-              </details>
-            ))
-          )}
+          <details key={listing.release_id}>
+            <summary>
+              <CollectionTitle>Skin collection</CollectionTitle>
+            </summary>
+            {listing.product.skin_collection.groups.length === 0 ? (
+              <p>This account has no skins.</p>
+            ) : (
+              listing.product.skin_collection.groups.map((g) => (
+                <details key={g.category}>
+                  <summary>
+                    {g.category}{" "}
+                    <span>
+                      · {g.count} {g.count === "1" ? "skin" : "skins"}
+                    </span>
+                  </summary>
+                  <ul>
+                    {g.names.map((name) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ul>
+                </details>
+              ))
+            )}
+          </details>
         </section>
       )}
       {!!attributes.length && (
@@ -272,12 +267,14 @@ export function AccountTitle({ listing }: { listing: PublicListing }) {
 /** One detail layout for the public listing, staff preview and accepted record. */
 export function ProductTerms({
   listing,
+  thumbnail = listing.images[0],
   gallery,
   purchase,
   help,
   review = false,
 }: {
   listing: PublicListing;
+  thumbnail?: string;
   gallery?: ReactNode;
   purchase?: ReactNode;
   help?: ReactNode;
@@ -285,8 +282,6 @@ export function ProductTerms({
 }) {
   const galleryID = useId();
   const galleryRef = useRef<HTMLDivElement>(null);
-  const source = rankArtwork(listing.slug, listing.product.rank);
-  const [failedArt, setFailedArt] = useState("");
   const count = galleryPictures(listing.images, listing.thumbnail).length;
   const mediaLabel = count
     ? `${String(count)} account screenshot${count > 1 ? "s" : ""}${listing.video ? " and video" : ""}`
@@ -303,28 +298,25 @@ export function ProductTerms({
       </header>
       <div className="account-offer-grid">
         <div hidden={review} className="account-profile">
-          <div className="account-profile-rank">
-            <div>
-              <p className="account-section-label">Account profile</p>
-              <strong>
-                <span className="sr-only">Rank </span>
-                {listing.product.rank || "not specified"}
-              </strong>
-              <small>{listing.game}</small>
-            </div>
-            {source && source !== failedArt && (
-              <img
-                src={source}
-                alt=""
-                width={120}
-                height={120}
-                onError={() => {
-                  setFailedArt(source);
-                }}
+          <div className="account-profile-thumbnail">
+            {thumbnail ? (
+              <AccountImage
+                key={thumbnail}
+                src={thumbnail}
+                title={`${listing.product.title} — account thumbnail`}
+              />
+            ) : (
+              <AccountImagePlaceholder
+                game={listing.game}
+                message={
+                  listing.product.thumbnail_id || listing.product.cover_media_id
+                    ? "Preview image not loaded"
+                    : "No account thumbnail"
+                }
               />
             )}
           </div>
-          <AccountFacts listing={listing} showRank={false} />
+          <AccountFacts listing={listing} />
           {(count > 0 || listing.video) && (
             <a
               className="account-gallery-jump"
