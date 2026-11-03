@@ -7,17 +7,19 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/accountpricing"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 )
 
 func TestSellerRouteValidation(t *testing.T) {
 	t.Parallel()
-	routes := []sellerPayoutRoute{{Code: "usdtbsc", Network: "bsc"}}
+	commission := &accountpricing.Seller{Rate: "1"}
 	for _, test := range []struct {
 		name, currency, network string
 		valid                   bool
 	}{
-		{"published", "usdtbsc", "bsc", true},
+		{"wallet proceeds", "usd", "wallet", true},
+		{"legacy direct route", "usdtbsc", "bsc", false},
 		{"generic asset is not a route", "usdt", "bsc", false},
 		{"wrong network", "usdtbsc", "trx", false},
 		{"unpublished route", "usdttrc20", "trx", false},
@@ -26,7 +28,7 @@ func TestSellerRouteValidation(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			err := validateSellerRoute(routes, SellerTerms{Currency: test.currency, Network: test.network})
+			err := validateSellerRoute(SellerTerms{Currency: test.currency, Network: test.network, Commission: commission})
 			if test.valid {
 				if err != nil {
 					t.Fatal(err)
@@ -53,17 +55,7 @@ func TestSellerRouteValidation(t *testing.T) {
 			}
 		})
 	}
-	if validateSellerRoute(nil, SellerTerms{Currency: "usdtbsc", Network: "bsc"}) == nil {
-		t.Fatal("empty published routes accepted an offer")
-	}
-}
-
-func TestPaymentOnlyNetworksCannotCreateUnsupportedManualSellerPayout(t *testing.T) {
-	routes := []sellerPayoutRoute{{Code: "usdtton", Network: "ton"}, {Code: "usdtbsc", Network: "bsc"}}
-	if validateSellerRoute(routes, SellerTerms{Currency: "usdtton", Network: "ton"}) == nil {
-		t.Fatal("payment-only network exposed to manual payout")
-	}
-	if err := validateSellerRoute(routes, SellerTerms{Currency: "usdtbsc", Network: "bsc"}); err != nil {
-		t.Fatal(err)
+	if validateSellerRoute(SellerTerms{Currency: "usd", Network: "wallet", Commission: &accountpricing.Seller{Rate: "1.1"}}) == nil {
+		t.Fatal("wallet amount converted at a different rate")
 	}
 }

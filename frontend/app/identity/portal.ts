@@ -24,7 +24,7 @@ export function authPath(portal: Portal, action: string): string {
 // third-party path. Query values carry only public selection/local section state.
 const id = "[a-zA-Z0-9_-]{1,128}";
 const customerRoutes = new RegExp(
-  `^/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|accounts(?:/${id})?|orders(?:/${id})?|games(?:/${id}(?:/(?:services|packages)/${id}|/reviews|/(?:boost|accounts|shop|news)(?:/${id})?)?)?|support(?:/${id})?|sell(?:/${id})?|privacy|favorites|availability|notifications|reviews(?:/${id})?)$`,
+  `^/(?:account(?:/(?:wallet|settings|security|preferences|sessions|recovery))?|accounts(?:/${id})?|orders(?:/${id})?|games(?:/${id}(?:/(?:services|packages)/${id}|/reviews|/(?:boost|accounts|shop|news)(?:/${id})?)?)?|support(?:/${id})?|sell(?:/${id})?|privacy|favorites|availability|notifications|reviews(?:/${id})?)$`,
 );
 const adminRoutes = new RegExp(
   `^/admin(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|customers(?:/${id})?|media|alerts|content|privacy|accounts(?:/${id})?|finance|reports|jobs|reviews(?:/${id})?|catalog(?:/${id})?|shop(?:/${id})?|news(?:/${id})?|coupons|discounts(?:/new|/requests/${id}|/${id})?|submissions(?:/${id})?|orders(?:/${id})?|support(?:/${id})?|calendar))?$`,
@@ -162,7 +162,12 @@ export function portalReturn(
     }
     if (portal === "admin" && path === "/admin/finance") {
       const view = url.searchParams.get("view");
-      if (view && /^(payments|cases|payouts|policy|reconcile)$/.test(view))
+      if (
+        view &&
+        /^(payments|cases|payouts|policy|reconcile|withdrawals|wallet-settings)$/.test(
+          view,
+        )
+      )
         params.set("view", view);
     }
     if (
@@ -203,6 +208,21 @@ export function portalReturn(
         )
       )
         params.set("request", reference);
+    }
+    if (portal === "customer" && path === "/account/wallet") {
+      const action = url.searchParams.get("action");
+      if (action === "topup" || action === "withdraw")
+        params.set("action", action);
+      for (const key of ["topup", "order"]) {
+        const id = url.searchParams.get(key);
+        if (
+          id &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            id,
+          )
+        )
+          params.set(key, id);
+      }
     }
     if (portal === "customer" && path === "/support") {
       const listing = url.searchParams.get("listing");

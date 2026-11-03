@@ -458,7 +458,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -725,7 +725,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -794,7 +794,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -844,7 +844,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -4910,7 +4910,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "search",
@@ -4946,7 +4946,7 @@
       },
       "post": {
         "operationId": "customerCreateConversation",
-        "summary": "Create authenticated pre-sales support or an order\u2019s single private thread. Idempotent, limited to 20 attempts/hour per address and account.",
+        "summary": "Create authenticated pre-sales support or an order’s single private thread. Idempotent, limited to 20 attempts/hour per address and account.",
         "security": [
           {
             "sessionCookie": []
@@ -5024,7 +5024,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -5112,7 +5112,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -5204,7 +5204,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       },
@@ -5296,7 +5296,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -5393,7 +5393,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -5495,7 +5495,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "portal",
@@ -5632,7 +5632,7 @@
       },
       "post": {
         "operationId": "staffCreateConversation",
-        "summary": "Create authenticated pre-sales support or an order\u2019s single private thread. Idempotent, limited to 20 attempts/hour per address and account.",
+        "summary": "Create authenticated pre-sales support or an order’s single private thread. Idempotent, limited to 20 attempts/hour per address and account.",
         "security": [
           {
             "adminSessionCookie": []
@@ -6435,7 +6435,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -6522,7 +6522,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -6713,7 +6713,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -6801,7 +6801,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -6888,7 +6888,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -6994,7 +6994,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -7088,7 +7088,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -7189,7 +7189,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "portal",
@@ -7285,7 +7285,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -7372,7 +7372,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8162,7 +8162,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -8284,7 +8284,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -8389,7 +8389,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8498,7 +8498,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8607,7 +8607,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8716,7 +8716,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8818,7 +8818,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8920,7 +8920,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -9056,7 +9056,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "portal",
@@ -9197,7 +9197,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "sid",
@@ -17674,7 +17674,7 @@
     "/api/v1/orders/{id}/payments": {
       "get": {
         "operationId": "customerPaymentHistory",
-        "summary": "Direct crypto payments with immutable policy acceptance and verified provider evidence",
+        "summary": "Order payment agreements, receipts and reconciliation",
         "security": [
           {
             "sessionCookie": []
@@ -17717,7 +17717,7 @@
     "/api/v1/admin/orders/{id}/payments": {
       "get": {
         "operationId": "adminPaymentHistory",
-        "summary": "Direct crypto payments with immutable policy acceptance and verified provider evidence",
+        "summary": "Order payment agreements, receipts and reconciliation",
         "security": [
           {
             "adminSessionCookie": []
@@ -17760,7 +17760,7 @@
     "/api/v1/orders/{id}/checkout": {
       "post": {
         "operationId": "startCheckout",
-        "summary": "Direct crypto payments with immutable policy acceptance and verified provider evidence",
+        "summary": "Settle an accepted USD order from the customer wallet",
         "security": [
           {
             "sessionCookie": []
@@ -17821,7 +17821,7 @@
     "/api/v1/admin/finance": {
       "get": {
         "operationId": "financeQueue",
-        "summary": "Direct crypto payments with immutable policy acceptance and verified provider evidence",
+        "summary": "Order payment agreements, receipts and reconciliation",
         "security": [
           {
             "adminSessionCookie": []
@@ -17870,7 +17870,7 @@
     "/api/v1/admin/finance/policy": {
       "get": {
         "operationId": "paymentSettings",
-        "summary": "Direct crypto payments with immutable policy acceptance and verified provider evidence",
+        "summary": "Order payment agreements, receipts and reconciliation",
         "security": [
           {
             "adminSessionCookie": []
@@ -17901,7 +17901,7 @@
       },
       "post": {
         "operationId": "updatePaymentPolicy",
-        "summary": "Direct crypto payments with immutable policy acceptance and verified provider evidence",
+        "summary": "Order payment agreements, receipts and reconciliation",
         "security": [
           {
             "adminSessionCookie": []
@@ -17954,7 +17954,7 @@
     "/api/v1/admin/finance/reconcile": {
       "post": {
         "operationId": "requestPaymentReconciliation",
-        "summary": "Direct crypto payments with immutable policy acceptance and verified provider evidence",
+        "summary": "Order payment agreements, receipts and reconciliation",
         "security": [
           {
             "adminSessionCookie": []
@@ -18688,67 +18688,6 @@
         }
       }
     },
-    "/api/v1/refunds/{id}/recipient": {
-      "post": {
-        "operationId": "postApiV1RefundsIdRecipient",
-        "summary": "Confirm a refund destination after recent customer sign-in",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Private payment result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RefundTransfer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Authentication, authorization or payment validation rejected",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaymentProblem"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefundRecipientInput"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/admin/refunds/{id}/approve": {
       "post": {
         "operationId": "postApiV1AdminRefundsIdApprove",
@@ -18826,67 +18765,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RefundTransfer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Authentication, authorization or payment validation rejected",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaymentProblem"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefundChange"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/refunds/{id}/verify": {
-      "post": {
-        "operationId": "postApiV1AdminRefundsIdVerify",
-        "summary": "Authorize an independently verified outgoing attempt with an ephemeral provider code",
-        "security": [
-          {
-            "adminSessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Private payment result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinanceQueued"
                 }
               }
             }
@@ -20397,67 +20275,6 @@
         }
       }
     },
-    "/api/v1/payouts/{id}/recipient": {
-      "post": {
-        "operationId": "postResaleApiV1PayoutsIdRecipient",
-        "summary": "Reviewed account resale; exact accepted terms and live authorization boundaries",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Validated account commerce projection",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RefundTransfer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Authorization, stale revision, inventory or financial evidence rejection",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResaleProblem"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefundRecipientInput"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/admin/payouts/{id}/approve": {
       "post": {
         "operationId": "postResaleApiV1AdminPayoutsIdApprove",
@@ -20492,67 +20309,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RefundTransfer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Authorization, stale revision, inventory or financial evidence rejection",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResaleProblem"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefundChange"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/payouts/{id}/verify": {
-      "post": {
-        "operationId": "postResaleApiV1AdminPayoutsIdVerify",
-        "summary": "Reviewed account resale; exact accepted terms and live authorization boundaries",
-        "security": [
-          {
-            "adminSessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Validated account commerce projection",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FinanceQueued"
                 }
               }
             }
@@ -22910,7 +22666,7 @@
     "/api/v1/me/order-requests/{key}": {
       "get": {
         "operationId": "recoverCustomerOrder",
-        "summary": "Recover only the signed-in customer\u2019s order identifier by creation request reference",
+        "summary": "Recover only the signed-in customer’s order identifier by creation request reference",
         "security": [
           {
             "sessionCookie": []
@@ -26592,67 +26348,6 @@
         }
       }
     },
-    "/api/v1/admin/payouts/{id}/manual": {
-      "post": {
-        "operationId": "recordManualSellerPayout",
-        "summary": "Record owner-confirmed external seller payout; sends no funds and does not verify the blockchain",
-        "security": [
-          {
-            "adminSessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Validated account commerce projection",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RefundTransfer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Authorization, stale revision, inventory or financial evidence rejection",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResaleProblem"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ManualPayoutInput"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/submissions/{id}/selling-progress": {
       "get": {
         "operationId": "getSellerSellingProgress",
@@ -26821,7 +26516,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -26899,7 +26594,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -27002,7 +26697,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -27115,7 +26810,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -30631,6 +30326,664 @@
                 "additionalProperties": false,
                 "properties": {},
                 "required": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallet": {
+      "get": {
+        "operationId": "getCustomerWallet",
+        "summary": "Customer USD wallet activity and terms",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "topup",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "withdrawal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/wallet/balance": {
+      "get": {
+        "operationId": "getWalletBalance",
+        "summary": "Customer available and held balance",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletBalance"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallet/topups": {
+      "post": {
+        "operationId": "createWalletTopup",
+        "summary": "Create a hosted wallet top-up under accepted settings",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTopup"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletTopupInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallet/withdrawals": {
+      "post": {
+        "operationId": "requestWalletWithdrawal",
+        "summary": "Hold available USD for a manual withdrawal",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletWithdrawal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletWithdrawalInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/finance/wallet-settings": {
+      "get": {
+        "operationId": "getWalletSettings",
+        "summary": "Owner wallet settings",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveWalletSettings",
+        "summary": "Owner updates prospective wallet settings",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletSettings"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/finance/withdrawals": {
+      "get": {
+        "operationId": "getWithdrawals",
+        "summary": "Staff withdrawal queue",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalQueue"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/wallet-topups": {
+      "get": {
+        "operationId": "getTopupExceptions",
+        "summary": "Staff top-up exceptions",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopupQueue"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/finance/withdrawals/{id}/claim": {
+      "post": {
+        "operationId": "claimWithdrawal",
+        "summary": "Claim a manual withdrawal before sending funds",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletWithdrawal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/finance/withdrawals/{id}/decision": {
+      "post": {
+        "operationId": "decideWithdrawal",
+        "summary": "Record proof or a failure reason",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletWithdrawal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletDecision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/transfers/{id}/wallet-conversion": {
+      "post": {
+        "operationId": "proposeWalletConversion",
+        "summary": "Propose USD wallet conversion for a historical agreement",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundTransfer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversionProposal"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transfers/{id}/wallet-conversion": {
+      "post": {
+        "operationId": "acceptWalletConversion",
+        "summary": "Beneficiary accepts the quoted USD amount and terms",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundTransfer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversionAcceptance"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/finance/withdrawals/{id}/takeover": {
+      "post": {
+        "operationId": "takeOverWithdrawal",
+        "summary": "Owner assumes a former staff member’s withdrawal after reviewing the external transfer",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private payment result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletWithdrawal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or payment validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletTakeover"
               }
             }
           }
@@ -36369,8 +36722,8 @@
           },
           "selection": {
             "type": "string",
-            "enum": ["provider"],
-            "description": "Only immutable new hosted attempts carry this marker. Policy routes remain seller payout configuration."
+            "enum": ["provider", "wallet"],
+            "description": "Identifies hosted historical receipts or wallet order settlement."
           }
         }
       },
@@ -36424,6 +36777,10 @@
                 "type": "null"
               }
             ]
+          },
+          "method": {
+            "type": "string",
+            "enum": ["wallet"]
           }
         }
       },
@@ -36710,7 +37067,7 @@
       "PaymentStartInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["contract_id", "policy_id", "accept_policy"],
+        "required": ["contract_id", "policy_id", "accept_policy", "wallet"],
         "properties": {
           "contract_id": {
             "type": "string"
@@ -36720,6 +37077,10 @@
           },
           "accept_policy": {
             "type": "boolean"
+          },
+          "wallet": {
+            "type": "boolean",
+            "const": true
           }
         }
       },
@@ -37080,7 +37441,8 @@
           "recipient_at",
           "approved_at",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "may_convert"
         ],
         "properties": {
           "id": {
@@ -37160,6 +37522,12 @@
           },
           "manual_recording": {
             "$ref": "#/components/schemas/ManualPayoutRecording"
+          },
+          "may_convert": {
+            "type": "boolean"
+          },
+          "wallet_conversion": {
+            "$ref": "#/components/schemas/WalletConversion"
           }
         }
       },
@@ -40767,6 +41135,9 @@
           },
           "supplier": {
             "$ref": "#/components/schemas/ShopSupplierDelivery"
+          },
+          "wallet_refund": {
+            "$ref": "#/components/schemas/ShopWalletRefund"
           }
         },
         "required": [
@@ -40888,6 +41259,12 @@
           "proof_message_id": {
             "type": "string",
             "maxLength": 36
+          },
+          "refund": {
+            "type": "boolean"
+          },
+          "refund_minor": {
+            "type": "string"
           }
         },
         "required": ["version", "order_version", "note"],
@@ -46420,6 +46797,9 @@
           "uncertain_outcome": {
             "type": "boolean",
             "description": "A purchase request was sent and the supplier may still deliver."
+          },
+          "wallet_refund": {
+            "$ref": "#/components/schemas/ShopWalletRefund"
           }
         },
         "required": [
@@ -46479,6 +46859,12 @@
           "proof_message_id": {
             "type": "string",
             "description": "Exact-order published staff proof message UUID for complete; empty for claim_manual or fail."
+          },
+          "refund": {
+            "type": "boolean"
+          },
+          "refund_minor": {
+            "type": "string"
           }
         },
         "required": [
@@ -46522,6 +46908,526 @@
           }
         },
         "required": ["order_id", "fields"]
+      },
+      "WalletBalance": {
+        "type": "object",
+        "required": ["available_minor", "held_minor", "frozen"],
+        "properties": {
+          "available_minor": {
+            "type": "string"
+          },
+          "held_minor": {
+            "type": "string"
+          },
+          "frozen": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletSettings": {
+        "type": "object",
+        "required": [
+          "rate_mode",
+          "fee_mode",
+          "min_topup_minor",
+          "min_withdraw_minor",
+          "version"
+        ],
+        "properties": {
+          "rate_mode": {
+            "type": "string"
+          },
+          "fee_mode": {
+            "type": "string"
+          },
+          "min_topup_minor": {
+            "type": "string"
+          },
+          "min_withdraw_minor": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletEntry": {
+        "type": "object",
+        "required": [
+          "kind",
+          "reference_id",
+          "available_delta",
+          "held_delta",
+          "created_at"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "available_delta": {
+            "type": "string"
+          },
+          "held_delta": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletTopup": {
+        "type": "object",
+        "required": [
+          "id",
+          "request_key",
+          "amount_minor",
+          "state",
+          "checkout_url",
+          "rate_mode",
+          "fee_mode",
+          "settings_version",
+          "created_at",
+          "policy_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "checkout_url": {
+            "type": "string"
+          },
+          "rate_mode": {
+            "type": "string"
+          },
+          "fee_mode": {
+            "type": "string"
+          },
+          "settings_version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "policy_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletTopupInput": {
+        "type": "object",
+        "required": [
+          "request_key",
+          "amount_minor",
+          "settings_version",
+          "policy_id"
+        ],
+        "properties": {
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "settings_version": {
+            "type": "integer"
+          },
+          "policy_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletWithdrawalInput": {
+        "type": "object",
+        "required": [
+          "request_key",
+          "amount_minor",
+          "currency",
+          "network",
+          "address",
+          "memo",
+          "settings_version"
+        ],
+        "properties": {
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "settings_version": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletWithdrawal": {
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "request_key",
+          "amount_minor",
+          "currency",
+          "network",
+          "address",
+          "memo",
+          "state",
+          "claimed_by",
+          "transaction_hash",
+          "reason",
+          "settings_version",
+          "created_at",
+          "sent_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "claimed_by": {
+            "type": "string"
+          },
+          "transaction_hash": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "settings_version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletDecision": {
+        "type": "object",
+        "required": ["state", "transaction_hash", "reason", "confirm"],
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "transaction_hash": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletView": {
+        "type": "object",
+        "required": [
+          "available_minor",
+          "held_minor",
+          "frozen",
+          "entries",
+          "topups",
+          "withdrawals",
+          "routes",
+          "settings",
+          "funding_available",
+          "funding_policy"
+        ],
+        "properties": {
+          "available_minor": {
+            "type": "string"
+          },
+          "held_minor": {
+            "type": "string"
+          },
+          "frozen": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletEntry"
+            }
+          },
+          "topups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletTopup"
+            }
+          },
+          "withdrawals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletWithdrawal"
+            }
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRoute"
+            }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/WalletSettings"
+          },
+          "funding_available": {
+            "type": "boolean"
+          },
+          "funding_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalletFundingPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "WithdrawalQueue": {
+        "type": "object",
+        "required": ["withdrawals", "next"],
+        "properties": {
+          "withdrawals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletWithdrawal"
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TopupException": {
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "request_key",
+          "amount_minor",
+          "state",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TopupQueue": {
+        "type": "object",
+        "required": ["topups"],
+        "properties": {
+          "topups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopupException"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConversionProposal": {
+        "type": "object",
+        "required": ["amount_minor", "terms", "version"],
+        "properties": {
+          "amount_minor": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConversionAcceptance": {
+        "type": "object",
+        "required": ["amount_minor", "version", "quote_version", "accept"],
+        "properties": {
+          "amount_minor": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "quote_version": {
+            "type": "integer"
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletConversion": {
+        "type": "object",
+        "required": ["amount_minor", "terms", "version", "accepted_at"],
+        "properties": {
+          "amount_minor": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletTakeover": {
+        "type": "object",
+        "required": ["reason", "reviewed"],
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "reviewed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShopWalletRefund": {
+        "type": "object",
+        "required": ["user_id", "remaining_minor", "credited_minor"],
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "remaining_minor": {
+            "type": "string"
+          },
+          "credited_minor": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletFundingPolicy": {
+        "type": "object",
+        "required": ["id", "label", "text"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

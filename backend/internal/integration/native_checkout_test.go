@@ -63,7 +63,7 @@ func TestNativeCheckoutCreationRecoveryAndPrivateInstructions(t *testing.T) {
 			var wg sync.WaitGroup
 			for range 5 {
 				wg.Go(func() {
-					if e := f.store.InvoiceHandler()(ctx, jobs.Job{Payload: raw}); e != nil {
+					if e := f.store.LegacyInvoiceHandler()(ctx, jobs.Job{Payload: raw}); e != nil {
 						t.Error(e)
 					}
 				})
@@ -94,8 +94,8 @@ func TestNativeCheckoutCreationRecoveryAndPrivateInstructions(t *testing.T) {
 				t.Fatal(err)
 			}
 			history, err := f.store.History(ctx, f.base.buyer, detail.Order.ID, false)
-			if err != nil || history.Attempts[0].Deposit == nil || history.Attempts[0].InstructionStatus != "ready" || history.Attempts[0].Deposit.Amount != "12.34000001" || len(history.Receipts) != 0 {
-				t.Fatal("read-back instructions", err)
+			if err != nil || history.Attempts[0].Deposit != nil || history.Attempts[0].InstructionStatus != "closed" || len(history.Receipts) != 0 {
+				t.Fatal("legacy instructions became payable", err)
 			}
 			assertNativeContract(t, history)
 			if _, err = f.store.History(ctx, f.base.other, detail.Order.ID, false); !ent.IsNotFound(err) {
@@ -107,7 +107,7 @@ func TestNativeCheckoutCreationRecoveryAndPrivateInstructions(t *testing.T) {
 			}
 			paused := payments.New(f.base.auth.client, f.base.auth.service, provider, "fixture:synthetic-merchant", false, func() time.Time { return time.Unix(f.base.auth.clock.Load(), 0) })
 			history, err = paused.History(ctx, f.base.buyer, detail.Order.ID, false)
-			if err != nil || history.Enabled || history.Attempts[0].Deposit == nil {
+			if err != nil || history.Enabled || history.Attempts[0].Deposit != nil {
 				t.Fatal("pause erased existing payment", err)
 			}
 			invalid := p
@@ -131,7 +131,7 @@ func TestNativeCheckoutCreationRecoveryAndPrivateInstructions(t *testing.T) {
 				t.Fatal(err)
 			}
 			history, err = f.store.History(ctx, f.base.buyer, detail.Order.ID, false)
-			if err != nil || history.Attempts[0].Deposit != nil || history.Attempts[0].InstructionStatus != "refreshing" {
+			if err != nil || history.Attempts[0].Deposit != nil || history.Attempts[0].InstructionStatus != "closed" {
 				t.Fatal("failed read retained payable instructions", err)
 			}
 			provider.mu.Lock()
@@ -142,7 +142,7 @@ func TestNativeCheckoutCreationRecoveryAndPrivateInstructions(t *testing.T) {
 			}
 			f.base.auth.clock.Add(121)
 			history, err = f.store.History(ctx, f.base.buyer, detail.Order.ID, false)
-			if err != nil || history.Attempts[0].Deposit != nil || history.Attempts[0].InstructionStatus != "refreshing" {
+			if err != nil || history.Attempts[0].Deposit != nil || history.Attempts[0].InstructionStatus != "closed" {
 				t.Fatal("stale instructions exposed", err)
 			}
 			p.Status = "confirming"
@@ -188,7 +188,7 @@ func TestNativeCheckoutClaimSurvivesCrash(t *testing.T) {
 		t.Fatal("crashed write was retried")
 	}
 }
-func TestNativeCheckoutUnclaimedInvoiceResumesOnlyWhenEnabled(t *testing.T) {
+func TestWalletCutoverNeverCreatesLegacyDeposit(t *testing.T) {
 	f, provider := nativePaymentDB(t)
 	ctx := t.Context()
 	detail := f.base.create(t, "package")
@@ -209,8 +209,8 @@ func TestNativeCheckoutUnclaimedInvoiceResumesOnlyWhenEnabled(t *testing.T) {
 	if err := f.store.Maintain(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if provider.depositCalls != 1 || provider.calls != 0 {
-		t.Fatal("native recovery write count")
+	if provider.depositCalls != 0 || provider.calls != 0 {
+		t.Fatal("wallet cutover issued a native deposit")
 	}
 }
 func TestNativeCheckoutExplicitMigrationReadiness(t *testing.T) {

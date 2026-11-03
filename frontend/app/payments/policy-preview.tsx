@@ -10,26 +10,39 @@ export default function PolicyPreview({ policy }: { policy: Policy }) {
           <dt>Order currencies</dt>
           <dd>{policy.currencies.join(", ")}</dd>
         </div>
-        <div>
-          <dt>Processing fees paid by</dt>
-          <dd>
-            {policy.fee_mode === "merchant"
-              ? "PLAYORA"
-              : policy.fee_mode === "customer"
-                ? "Customer"
-                : "Not set"}
-          </dd>
-        </div>
-        <div>
-          <dt>Exchange rate</dt>
-          <dd>{policy.rate_mode || "Not set"}</dd>
-        </div>
+        {policy.method === "wallet" ? (
+          <div>
+            <dt>Payment method</dt>
+            <dd>Available PLAYORA wallet funds</dd>
+          </div>
+        ) : (
+          <>
+            <div>
+              <dt>Processing fees paid by</dt>
+              <dd>
+                {policy.fee_mode === "merchant"
+                  ? "PLAYORA"
+                  : policy.fee_mode === "customer"
+                    ? "Customer"
+                    : "Not set"}
+              </dd>
+            </div>
+            <div>
+              <dt>Exchange rate</dt>
+              <dd>{policy.rate_mode || "Not set"}</dd>
+            </div>
+          </>
+        )}
         <div>
           <dt>Local checkout window</dt>
           <dd>{policy.window_minutes} minutes</dd>
         </div>
       </dl>
-      <p>Choose your coin and network on the secure payment page.</p>
+      <p>
+        {policy.method === "wallet"
+          ? "Pay from your wallet in USD. NOWPayments handles wallet top-ups."
+          : "This agreement describes direct crypto checkout."}
+      </p>
       {remedies && (
         <>
           <h4>Service remedies and appeal terms</h4>

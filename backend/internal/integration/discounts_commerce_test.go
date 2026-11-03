@@ -447,7 +447,7 @@ func TestSellerDiscountAmendedPayoutPassesEligibility(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.base.admin = f.base.auth.principalFromSession(t, f.base.admin)
-	approved, err := f.store.ApproveSellerPayout(ctx, f.base.admin, payout.ID, payments.TransferChange{Version: transfers[0].Version, Reason: "Honor the seller-consented discounted net obligation."})
+	approved, err := f.store.SeedLegacyApproval(ctx, f.base.admin, payout.ID, "seller_payout", payments.TransferChange{Version: transfers[0].Version, Reason: "Honor the seller-consented discounted net obligation."})
 	if err != nil || approved.State != "approved" || approved.Amount != "9.510000" {
 		t.Fatal("eligibility accepts exactly the amended payout", err)
 	}

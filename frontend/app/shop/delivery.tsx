@@ -10,6 +10,7 @@ import { useRecordDraft } from "../ui/record-drafts";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { APIError, post, sessionSchema } from "../identity/api";
 import { useResource } from "../orders/resource";
+import { FailureCredit, RefundDecision } from "./refund-decision";
 import { deliverySchema, recipientSchema, type ShopDelivery } from "./model";
 import { EvidenceChoice } from "./delivery-evidence";
 import { sessionEventMatches } from "../identity/portal";
@@ -32,6 +33,7 @@ function DeliveryWork({
 }) {
   const [note, setNote] = useState("");
   const [proof, setProof] = useState("");
+  const [refund, setRefund] = useState("");
   const [action, setAction] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -50,17 +52,18 @@ function DeliveryWork({
   );
   const actions =
     data.version === 0 && data.order_state === "queued"
-      ? ["claim"]
+      ? ["claim", "fail"]
       : data.state === "submitted"
-        ? ["approve", "return"]
+        ? ["approve", "return", "fail"]
         : data.state === "held"
-          ? ["resume"]
+          ? ["resume", "fail"]
           : data.state === "processing"
-            ? ["hold", ...(assigned ? ["submit"] : [])]
+            ? ["hold", "fail", ...(assigned ? ["submit"] : [])]
             : [];
   const labels: Record<string, string> = {
     claim: "Claim delivery",
     hold: "Place delivery on hold",
+    fail: "Mark delivery failed",
     resume: "Resume delivery",
     submit: "Submit delivery for review",
     approve: "Approve completed delivery",
@@ -70,7 +73,15 @@ function DeliveryWork({
   const label = (key: string) =>
     Object.entries(labels).find(([name]) => name === key)?.[1] ?? key;
   async function save() {
-    if (lock.current || unavailable || stale) return;
+    if (
+      lock.current ||
+      unavailable ||
+      stale ||
+      (action === "fail" &&
+        refund &&
+        refund !== data.wallet_refund?.remaining_minor)
+    )
+      return;
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -84,6 +95,8 @@ function DeliveryWork({
           order_version: data.order_version,
           note,
           proof_message_id: action === "submit" ? proof : "",
+          refund: action === "fail" && !!refund,
+          refund_minor: action === "fail" ? refund : "",
         },
         deliverySchema,
       );
@@ -143,6 +156,7 @@ function DeliveryWork({
                 value={action}
                 onChange={(e) => {
                   setAction(e.target.value);
+                  setRefund("");
                 }}
               >
                 <option value="">Choose an action</option>
@@ -176,6 +190,14 @@ function DeliveryWork({
                   multiline
                   help="Use 10–2,000 characters. Explain the outcome and next step, without private identifiers or credentials."
                 />
+                {action === "fail" && (
+                  <RefundDecision
+                    quote={data.wallet_refund}
+                    selected={refund}
+                    change={setRefund}
+                    refresh={changed}
+                  />
+                )}
                 {action === "submit" && (
                   <EvidenceChoice
                     id={id}
@@ -401,6 +423,9 @@ export default function ShopDeliveryPanel({
                 </dd>
               </div>
             </dl>
+            {admin && data.state === "failed" && (
+              <FailureCredit quote={data.wallet_refund} />
+            )}
             {data.note && <p className="payment-policy">{data.note}</p>}
             <p>
               Estimated delivery:{" "}

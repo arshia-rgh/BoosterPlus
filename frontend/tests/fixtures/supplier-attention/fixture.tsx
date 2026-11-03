@@ -166,6 +166,11 @@ const details = {
       : "",
   next_before: 0,
   resolution: {
+    wallet_refund: {
+      user_id: "synthetic-customer",
+      remaining_minor: "575",
+      credited_minor: "0",
+    },
     state: "",
     version: 0,
     order_version: 4,
@@ -314,6 +319,18 @@ window.fetch = async (input, init) => {
       ],
       unavailable: false,
     });
+  if (path.endsWith("/supplier/resolve") && body.action === "fail") {
+    details.resolution.state = "failed";
+    details.resolution.can_fail = false;
+    details.resolution.can_complete = false;
+    details.resolution.order_version++;
+    details.resolution.customer_message = String(body.customer_message);
+    details.resolution.wallet_refund.credited_minor =
+      body.refund === true ? String(body.refund_minor) : "0";
+    if (body.refund === true)
+      details.resolution.wallet_refund.remaining_minor = "0";
+    return send({ accepted: true });
+  }
   if (path.endsWith("/check")) return send({ accepted: true }, 202);
   return send({ code: "unavailable" }, 503);
 };

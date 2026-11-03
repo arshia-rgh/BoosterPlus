@@ -1,4 +1,3 @@
-import PolicyRoutes from "./policy-routes";
 import {
   FieldValidation,
   useFormValidation,
@@ -14,7 +13,6 @@ import {
   ErrorNotice,
   Issues,
   NumberInput,
-  Select,
   Text,
 } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
@@ -169,8 +167,8 @@ export default function PaymentPolicyEditor({
       <section hidden={!active} className="catalog-section">
         <h2>Payment policy</h2>
         <p>
-          Publishing preserves previous agreements. Enter approved fees and
-          policy text. Recent authenticator or email verification are required.
+          Publishing preserves previous agreements. Enter the reviewed policy
+          text. Recent authenticator or email verification are required.
         </p>
         <p>
           Merchant configuration:{" "}
@@ -277,32 +275,30 @@ export default function PaymentPolicyEditor({
               />
             ))}
           </fieldset>
-          <Select
-            name="fee_mode"
-            label="Processing fees paid by"
-            value={data.fee_mode}
-            change={(fee_mode) => {
-              setData({ ...data, fee_mode });
+          <Check
+            name="method"
+            label="Use these terms for wallet purchases"
+            value={data.method === "wallet"}
+            change={(enabled) => {
+              setData({
+                ...data,
+                method: enabled ? "wallet" : undefined,
+                ...(enabled
+                  ? {
+                      fee_mode: data.fee_mode || "customer",
+                      rate_mode: data.rate_mode || "fixed",
+                      currencies: ["USD"],
+                      routes: [],
+                    }
+                  : {}),
+              });
             }}
-            options={[
-              ["", "Choose fee treatment"],
-              ["merchant", "PLAYORA"],
-              ["customer", "Customer"],
-            ]}
           />
-          <Select
-            name="rate_mode"
-            label="Exchange rate policy"
-            value={data.rate_mode}
-            change={(rate_mode) => {
-              setData({ ...data, rate_mode });
-            }}
-            options={[
-              ["", "Choose rate policy"],
-              ["fixed", "Fixed"],
-              ["floating", "Floating"],
-            ]}
-          />
+          <p>
+            New purchases require a published wallet agreement. Review its
+            customer wording and remedies before publishing. The owner controls
+            new top-up fees, rate and minimums in Wallet settings.
+          </p>
           <NumberInput
             name="window_minutes"
             label="Local checkout window in minutes (15–1440)"
@@ -312,8 +308,8 @@ export default function PaymentPolicyEditor({
             }}
           />
           <p>
-            New checkouts are priced in USD. Manage accepted checkout coins and
-            networks in your NOWPayments dashboard.
+            Wallet purchases use USD. Customers choose a supported coin and
+            network on NOWPayments when adding funds.
           </p>
           {!data.currencies.includes("USD") && (
             <Check
@@ -325,16 +321,6 @@ export default function PaymentPolicyEditor({
               }}
             />
           )}
-          <PolicyRoutes
-            routes={data.routes}
-            change={(routes) => {
-              validation.correct("routes");
-              setIssues((current) =>
-                current.filter((issue) => !issue.path.startsWith("routes")),
-              );
-              setData({ ...data, routes });
-            }}
-          />
           <div className="catalog-actions">
             <Action disabled={!dirty} onClick={() => void save("save")}>
               Save policy draft

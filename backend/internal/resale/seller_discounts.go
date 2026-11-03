@@ -145,6 +145,9 @@ func assetLabel(code string) string {
 }
 
 func consentText(f discounts.SellerFigures) string {
+	if f.Network == "wallet" && f.Currency == "usd" {
+		return "I agree to sell this account for " + usd(f.Buyer.BaseMinor) + " (buyers pay " + usd(f.Buyer.TotalMinor) + ") and receive " + usd(f.Seller.NetMinor) + " in my PLAYORA wallet after commission if PLAYORA approves."
+	}
 	return "I agree to sell this account for " + usd(f.Buyer.BaseMinor) + " (buyers pay " + usd(f.Buyer.TotalMinor) + ") and receive " + usd(f.Seller.NetMinor) +
 		" (" + f.Seller.NetAmount + " " + assetLabel(f.Currency) + ") after commission if PLAYORA approves."
 }

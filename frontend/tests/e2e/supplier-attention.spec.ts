@@ -388,3 +388,52 @@ for (const width of [390, 1440]) {
     });
   });
 }
+
+for (const [width, refund] of [
+  [390, true],
+  [1440, false],
+] as const) {
+  test(`explicit shop failure decision at ${String(width)} pixels`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(origin + "/admin/delivery?state=region");
+    await page.getByRole("button", { name: "Mark order failed" }).click();
+    const box = page.getByLabel(
+      "Refund the remaining paid amount of USD 5.75 to this wallet",
+    );
+    await expect(box).not.toBeChecked();
+    await expect(
+      page.getByText("Customer wallet · synthetic-customer"),
+    ).toBeVisible();
+    await page
+      .getByLabel("Reason shown to the customer")
+      .fill("We could not deliver the selected product.");
+    await page
+      .getByLabel("Internal note (staff only)")
+      .fill("The supplier confirmed that no items were delivered.");
+    if (refund) await box.check();
+    await page.screenshot({
+      path: info.outputPath("shop-refund-review.png"),
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: "Confirm: mark order failed" })
+      .click();
+    await expect(
+      page.getByText(
+        refund
+          ? "This failure credited USD 5.75 to customer wallet synthetic-customer."
+          : "This failure included no wallet credit.",
+      ),
+    ).toBeVisible();
+    const writes = await page.evaluate(() =>
+      window.attentionRequests.filter((r) => r.path.endsWith("/resolve")),
+    );
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.body).toMatchObject({
+      refund,
+      refund_minor: refund ? "575" : "",
+    });
+  });
+}

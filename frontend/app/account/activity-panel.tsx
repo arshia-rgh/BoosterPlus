@@ -14,12 +14,21 @@ import { nextAction, orderKind } from "../orders/presentation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { overviewSchema } from "./overview-model";
 import "./activity.css";
+import { WalletHeader } from "../wallet/balance";
 
 // The root header slot remains mounted for the lifetime of the storefront.
 const subscribeHeader = () => () => undefined;
 const headerSlot = () => document.getElementById("customer-activity-slot");
 const serverSlot = () => null;
 export default function ActivityWork() {
+  return (
+    <>
+      <WalletHeader />
+      <OrdersActivity />
+    </>
+  );
+}
+function OrdersActivity() {
   const host = useSyncExternalStore(subscribeHeader, headerSlot, serverSlot);
   useEffect(() => {
     const header = document.querySelector<HTMLElement>(".site-header");

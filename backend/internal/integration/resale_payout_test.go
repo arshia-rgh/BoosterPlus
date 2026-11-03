@@ -40,7 +40,7 @@ func TestResaleConsignmentHoldsAndResolvedRefundPreserveExactSellerDebt(t *testi
 	provider := &outgoingFixture{}
 	f.store.ConfigureOutgoing(provider, true)
 	approve := payments.TransferChange{Version: payout.Version, Reason: "Honor the accepted exact net seller obligation."}
-	if _, err = f.store.ApproveSellerPayout(ctx, f.base.admin, payout.ID, approve); err == nil {
+	if _, err = f.store.SeedLegacyApproval(ctx, f.base.admin, payout.ID, "seller_payout", approve); err == nil {
 		t.Fatal("consignment paid before buyer handoff")
 	}
 	now := time.Unix(f.base.auth.clock.Load(), 0)
@@ -59,7 +59,7 @@ func TestResaleConsignmentHoldsAndResolvedRefundPreserveExactSellerDebt(t *testi
 	if _, err = f.resale.ChangeDelivery(ctx, f.base.buyer, d.Order.ID, "acknowledge", false, resale.DeliveryChange{Version: delivery.Version, Instructions: "I received and tested the synthetic account ownership.", Accept: true}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.store.ApproveSellerPayout(ctx, f.base.admin, payout.ID, approve); err == nil {
+	if _, err = f.store.SeedLegacyApproval(ctx, f.base.admin, payout.ID, "seller_payout", approve); err == nil {
 		t.Fatal("consignment paid before dispute deadline")
 	}
 	record, err := f.store.OpenCase(ctx, f.base.buyer, d.Order.ID, false, payments.CaseInput{RequestKey: uuid.NewString(), Kind: "dispute", Note: "Review a partial refund while retaining the account."})
@@ -74,7 +74,7 @@ func TestResaleConsignmentHoldsAndResolvedRefundPreserveExactSellerDebt(t *testi
 		t.Fatal(err)
 	}
 	f.base.admin = f.base.auth.principalFromSession(t, f.base.admin)
-	if _, err = f.store.ApproveSellerPayout(ctx, f.base.admin, payout.ID, approve); err == nil {
+	if _, err = f.store.SeedLegacyApproval(ctx, f.base.admin, payout.ID, "seller_payout", approve); err == nil {
 		t.Fatal("active dispute released seller payout")
 	}
 	record, err = f.store.ChangeCase(ctx, f.base.admin, record.ID, "decide", true, payments.CaseChange{Version: record.Version, Outcome: "retain", Note: "Retain delivered account and refund the agreed portion."})
@@ -94,7 +94,7 @@ func TestResaleConsignmentHoldsAndResolvedRefundPreserveExactSellerDebt(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	refund, err = f.store.ApproveRefund(ctx, f.base.admin, refund.ID, payments.TransferChange{Version: refund.Version, Reason: "Authorize agreed partial customer refund."})
+	refund, err = f.store.SeedLegacyApproval(ctx, f.base.admin, refund.ID, "refund", payments.TransferChange{Version: refund.Version, Reason: "Authorize agreed partial customer refund."})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestResaleConsignmentHoldsAndResolvedRefundPreserveExactSellerDebt(t *testi
 	if _, err = f.store.ChangeCase(ctx, f.base.buyer, record.ID, "accept", false, payments.CaseChange{Version: record.Version, Note: "I accept the confirmed partial refund and retain ownership."}); err != nil {
 		t.Fatal(err)
 	}
-	payout, err = f.store.ApproveSellerPayout(ctx, f.base.admin, payout.ID, approve)
+	payout, err = f.store.SeedLegacyApproval(ctx, f.base.admin, payout.ID, "seller_payout", approve)
 	if err != nil || payout.State != "approved" || payout.Amount != "10.570000" {
 		t.Fatal("resolved refund changed or stranded accepted seller proceeds", err)
 	}

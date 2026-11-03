@@ -1,8 +1,7 @@
-import { hostedCheckout } from "./hosted-checkout";
+import { payFromFixtureWallet } from "./hosted-checkout";
 import { integratedCapture, measuredInteraction } from "./integrated-capture";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { createHmac } from "node:crypto";
 import { signIn, enroll, fixture, authURL } from "./identity-fixtures";
 import { sessionSchema } from "../../app/identity/api";
 import { settingsSchema, historySchema } from "../../app/payments/model";
@@ -48,16 +47,7 @@ async function capture(page: Page, name: string, width: number) {
                 name: "Reserve and continue to payment",
               }),
             ]
-          : [
-              page.getByRole("link", {
-                name: "Go to payment",
-                exact: true,
-              }),
-              page.getByRole("button", {
-                name: "Check payment status",
-                exact: true,
-              }),
-            ];
+          : [page.getByRole("link", { name: "Contact order support" })];
       for (const [index, target] of targets.entries()) {
         await target.evaluate((element) => {
           element.scrollIntoView({ block: "center" });
@@ -118,11 +108,12 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
   const policy = settingsSchema.parse(
     await (await page.request.get("/api/v1/admin/finance/policy")).json(),
   );
-  if (!policy.published)
+  if (policy.published?.data.method !== "wallet")
     await api(page, "/admin/finance/policy", {
       version: policy.version,
       action: "publish",
       data: {
+        method: "wallet",
         label: "Synthetic browser shop payment terms",
         text: "Synthetic test only. No real payment or commercial offer.",
         currencies: ["USD"],
@@ -200,54 +191,13 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       .click();
     await expect(buyer).toHaveURL(/\/orders\/[^/]+\?section=payment$/);
     const order = new URL(buyer.url()).pathname.split("/").at(-1) ?? "";
-    await buyer
-      .getByLabel("I accept this payment policy and the agreed order price")
-      .check();
-    const payment = await hostedCheckout(buyer);
-    const providerLink = buyer.getByRole("link", {
-      name: "Go to payment",
-      exact: true,
-    });
-    await expect(providerLink).toHaveAttribute(
-      "href",
-      `https://nowpayments.io/payment/?iid=${payment}`,
-    );
-    await expect(providerLink).toHaveAttribute("rel", "noreferrer");
-    await expect(
-      buyer.getByRole("img", { name: "QR code for the payment address" }),
-    ).toHaveCount(0);
-    await expect(
-      buyer.getByRole("button", { name: "Copy address", exact: true }),
-    ).toHaveCount(0);
-    await expect(
-      buyer.getByText(
-        "Returning from the provider does not confirm payment. This page updates from verified provider evidence.",
-        { exact: true },
-      ),
-    ).toBeVisible();
-    await expect(
-      buyer.getByRole("region", { name: "Received funds", exact: true }),
-    ).toContainText(
-      "No received funds recorded. A payment link or provider redirect is not a receipt.",
-    );
+    await payFromFixtureWallet(buyer);
     await capture(buyer, "shop-payment", width);
     await integratedCapture(
       buyer,
       `shop-payment-${info.project.name}`,
-      providerLink,
+      buyer.getByRole("link", { name: "Contact order support" }),
     );
-    const body = JSON.stringify({
-      payment_id: payment,
-      payment_status: "finished",
-    });
-    const sig = createHmac("sha512", "synthetic-payment-ipn-secret-for-tests")
-      .update(body)
-      .digest("hex");
-    const signal = await request.post("/api/v1/webhooks/payments/nowpayments", {
-      data: body,
-      headers: { "Content-Type": "application/json", "X-Nowpayments-Sig": sig },
-    });
-    expect(signal.status()).toBe(204);
     await expect
       .poll(
         async () =>

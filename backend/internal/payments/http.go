@@ -11,6 +11,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
 func read(r *http.Request, target any) error {
@@ -36,9 +37,13 @@ func write(w http.ResponseWriter, value any) error {
 func problem(w http.ResponseWriter, err error) error {
 	status, code := 0, ""
 	switch {
-	case errors.Is(err, ErrInvalid):
+	case errors.Is(err, walletledger.ErrInsufficient):
+		status, code = http.StatusConflict, "wallet_insufficient"
+	case errors.Is(err, walletledger.ErrFrozen):
+		status, code = http.StatusConflict, "wallet_frozen"
+	case errors.Is(err, ErrInvalid), errors.Is(err, walletledger.ErrInvalid):
 		status, code = http.StatusUnprocessableEntity, "payment_invalid"
-	case errors.Is(err, ErrConflict):
+	case errors.Is(err, ErrConflict), errors.Is(err, walletledger.ErrConflict):
 		status, code = http.StatusConflict, "payment_conflict"
 	case errors.Is(err, ErrUnavailable):
 		status, code = http.StatusServiceUnavailable, "payments_unavailable"
@@ -55,6 +60,7 @@ func problem(w http.ResponseWriter, err error) error {
 
 // Register keeps customer operations behind identity/CSRF and provider callbacks behind HMAC.
 func (s *Store) Register(mux *http.ServeMux) {
+	s.registerWallet(mux)
 	s.registerCases(mux)
 	routes := map[string]struct {
 		capability string

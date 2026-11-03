@@ -1,12 +1,13 @@
+import { createHmac } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
+import { walletSchema } from "../../app/wallet/model";
 
-/** In the isolated browser provider only, invoice ID equals synthetic payment ID.
- * Intercept the entire provider navigation before clicking: no external request,
- * invoice or funds movement is made by this helper. */
-export async function hostedCheckout(page: Page): Promise<string> {
-  const returnURL = page.url();
-  if (new URL(returnURL).origin !== "http://127.0.0.1:4173")
-    throw new Error("Hosted checkout helper is fixture-only");
+/** Each purchase exercises a verified wallet top-up against the isolated provider. */
+export async function payFromFixtureWallet(page: Page) {
+  const orderURL = page.url();
+  if (new URL(orderURL).origin !== "http://127.0.0.1:4173")
+    throw new Error("Wallet test requires the isolated storefront");
+  await page.goto("/account/wallet?action=topup");
   await page.route("https://nowpayments.io/**", async (route) => {
     const url = new URL(route.request().url());
     if (
@@ -17,25 +18,59 @@ export async function hostedCheckout(page: Page): Promise<string> {
       return;
     }
     await route.fulfill({
-      status: 200,
       contentType: "text/html",
-      body: "<!doctype html><html lang='en'><title>Synthetic provider</title><body><h1>Isolated hosted checkout</h1><p>No real payment is available.</p></body></html>",
+      body: "<h1>Isolated wallet top-up</h1>",
     });
   });
-  await page.getByRole("button", { name: "Go to payment" }).click();
+  const topup = page
+    .getByRole("dialog")
+    .filter({ has: page.getByLabel("Amount to add") });
+  await topup.getByLabel("Amount to add").fill("1000.00");
+  await topup.getByRole("button", { name: "Next · Create top-up" }).click();
   await expect(page).toHaveURL(
     /^https:\/\/nowpayments\.io\/payment\/\?iid=[1-9][0-9]*$/,
-    { timeout: 30000 },
   );
-  await expect(
-    page.getByRole("heading", { name: "Isolated hosted checkout" }),
-  ).toBeVisible();
   const paymentID = new URL(page.url()).searchParams.get("iid");
-  if (!paymentID) throw new Error("Missing synthetic provider reference");
-  await page.goto(returnURL);
-  await expect(page.getByRole("link", { name: "Go to payment" })).toBeVisible();
+  const body = JSON.stringify({
+    payment_id: paymentID,
+    payment_status: "finished",
+  });
+  const signature = createHmac(
+    "sha512",
+    "synthetic-payment-ipn-secret-for-tests",
+  )
+    .update(body)
+    .digest("hex");
+  for (let i = 0; i < 2; i++) {
+    const response = await page.request.post(
+      "http://127.0.0.1:4173/api/v1/webhooks/payments/nowpayments",
+      {
+        data: body,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Nowpayments-Sig": signature,
+        },
+      },
+    );
+    expect(response.status()).toBe(204);
+  }
+  await expect
+    .poll(
+      async () =>
+        walletSchema.parse(
+          await (
+            await page.request.get("http://127.0.0.1:4173/api/v1/wallet")
+          ).json(),
+        ).topups[0]?.state,
+      { timeout: 30000 },
+    )
+    .toBe("settled");
+  await page.goto(orderURL);
+  await page
+    .getByLabel("I accept this payment policy and the agreed order price")
+    .check();
+  await page.getByRole("button", { name: /Pay USD .* from wallet/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Payment verified", exact: true }),
-  ).toHaveCount(0);
-  return paymentID;
+    page.getByRole("heading", { name: "Paid from PLAYORA wallet" }),
+  ).toBeVisible();
 }

@@ -1,11 +1,10 @@
-import { useManualPayoutConfirmation } from "../payments/manual-payout";
 import { Link, useSearchParams } from "../portal-router";
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { sessionSchema } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { transferSchema } from "../payments/cases-model";
-import { TransferRecord, useRecipientConfirmation } from "../payments/refunds";
+import { TransferRecord } from "../payments/refunds";
 const queueSchema = z.object({
   enabled: z.boolean(),
   items: z.array(
@@ -29,42 +28,23 @@ export default function SellerPayoutQueue() {
       queueSchema,
     ),
     session = useResource("/auth/session", sessionSchema);
-  const confirmation = useRecipientConfirmation(
-    `queue:${after}`,
-    resource.loading,
-    resource.error,
-  );
-  const manualConfirmation = useManualPayoutConfirmation(
-    `payout-queue:${after}`,
-    resource.error,
-  );
   return (
     <section className="catalog-section">
       <h2>Seller payout obligations</h2>
       <p>
-        Automatic NOWPayments transfers:{" "}
-        {resource.data
-          ? resource.data.enabled
-            ? "enabled"
-            : "off — manual seller payouts"
-          : "status unavailable"}
-        . PLAYORA records completed external payouts; manual recording never
-        sends crypto. Eligibility and the owner's security confirmation still
-        apply.
+        Review the accepted amount and due conditions before crediting the
+        seller’s USD wallet.
       </p>
       {resource.loading && <p role="status">Checking payout obligations…</p>}
       <p>
-        Each amount belongs to an accepted seller offer. Both arrangements
-        require a confirmed payout destination. Buy-first offers also require
-        account access requested securely in chat. Consignment also requires
-        settled buyer payment, acknowledged delivery and completed inspection.
-        Active disputes or unresolved refunds hold consignment payouts for
-        review.
+        Each amount belongs to an accepted seller offer. Buy-first offers
+        require account access requested securely in chat. Consignment also
+        requires settled buyer payment, acknowledged delivery and completed
+        inspection. Active disputes or unresolved refunds hold consignment
+        payouts for review.
       </p>
       <Action onClick={resource.reload}>Refresh payout queue</Action>
       <ErrorNotice error={resource.error ?? session.error} />
-      {confirmation.feedback}
-      {manualConfirmation.feedback}
       {resource.data?.items.map((item) => (
         <section key={item.transfer.id}>
           <Link
@@ -88,9 +68,6 @@ export default function SellerPayoutQueue() {
             owner={session.data?.user?.role === "owner"}
             reload={resource.reload}
             refreshing={resource.loading}
-            onRecipientSaved={confirmation.recipientSaved}
-            onManualSaved={manualConfirmation.manualSaved}
-            {...manualConfirmation.controls(item.transfer.id)}
           />
         </section>
       ))}

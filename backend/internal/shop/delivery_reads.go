@@ -15,22 +15,24 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletrefund"
 )
 
 // DeliveryView retains order identity and accepted terms without disclosing identifiers.
 type DeliveryView struct {
-	OrderState        string                `json:"order_state"`
-	OrderID           string                `json:"order_id"`
-	OrderVersion      int                   `json:"order_version"`
-	Version           int                   `json:"version"`
-	State             string                `json:"state"`
-	AssignedID        string                `json:"assigned_id,omitempty"`
-	Note              string                `json:"note"`
-	ProofMessageID    string                `json:"proof_message_id"`
-	UpdatedAt         time.Time             `json:"updated_at"`
-	RecipientProvided bool                  `json:"recipient_provided"`
-	Purchase          Purchase              `json:"purchase"`
-	Supplier          *SupplierDeliveryView `json:"supplier,omitempty"`
+	WalletRefund      *walletrefund.ShopDecision `json:"wallet_refund,omitempty"`
+	OrderState        string                     `json:"order_state"`
+	OrderID           string                     `json:"order_id"`
+	OrderVersion      int                        `json:"order_version"`
+	Version           int                        `json:"version"`
+	State             string                     `json:"state"`
+	AssignedID        string                     `json:"assigned_id,omitempty"`
+	Note              string                     `json:"note"`
+	ProofMessageID    string                     `json:"proof_message_id"`
+	UpdatedAt         time.Time                  `json:"updated_at"`
+	RecipientProvided bool                       `json:"recipient_provided"`
+	Purchase          Purchase                   `json:"purchase"`
+	Supplier          *SupplierDeliveryView      `json:"supplier,omitempty"`
 }
 
 // SupplierDeliveryView is a safe status projection, without protected inputs,
@@ -138,6 +140,12 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 			}
 		}
 		return supplierResolution(ctx, tx, out, admin)
+	}
+	if admin && row.State != order.StateAwaitingPayment {
+		out.WalletRefund, err = walletrefund.ShopQuote(ctx, tx, row)
+		if err != nil {
+			return DeliveryView{}, err
+		}
 	}
 	values, err := recipient(ctx, tx, row)
 	if err != nil && !ent.IsNotFound(err) {

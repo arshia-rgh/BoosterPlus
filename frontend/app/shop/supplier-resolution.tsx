@@ -22,7 +22,10 @@ import { useRecordDraft } from "../ui/record-drafts";
 import { SupplierRecipient } from "./supplier-recipient";
 import { EvidenceChoice } from "./delivery-evidence";
 
+import { FailureCredit, RefundDecision } from "./refund-decision";
+import { shopRefundSchema } from "./model";
 export const resolutionSchema = z.object({
+  wallet_refund: shopRefundSchema.optional(),
   state: z.enum(["", "processing", "completed", "failed"]),
   version: z.number().int(),
   order_version: z.number().int(),
@@ -54,7 +57,7 @@ const descriptions = new Map<ResolutionAction, string>([
   ],
   [
     "fail",
-    "Close this delivery with a reason the customer will see. It doesn’t buy again, send a refund or cancel a supplier order.",
+    "Explain the failure to the customer. Select the refund box to credit the remaining paid amount to their wallet.",
   ],
 ]);
 function blockedGuidance(blocked: string) {
@@ -62,7 +65,7 @@ function blockedGuidance(blocked: string) {
     case "order_completed":
       return "This order is complete. No delivery decision is needed.";
     case "order_closed":
-      return "This order is closed. No delivery decision is needed. Any refund is recorded separately.";
+      return "This order is closed. Review its refund history to check approved credits.";
     case "checking":
       return "A supplier status check is running. Refresh in a moment to see the available actions.";
     case "payment_or_order_hold":
@@ -103,6 +106,7 @@ export function SupplierResolution({
     [message, setMessage] = useState(""),
     [confirmed, setConfirmed] = useState(false),
     [accepted, setAccepted] = useState(false),
+    [refund, setRefund] = useState(""),
     [proof, setProof] = useState(""),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
@@ -166,6 +170,7 @@ export function SupplierResolution({
     setMessage("");
     setConfirmed(false);
     setAccepted(false);
+    setRefund("");
     setProof("");
     setError(null);
     requestID.current = "";
@@ -204,6 +209,17 @@ export function SupplierResolution({
             message: "Confirm you understand the supplier may still deliver.",
           },
         ]);
+      if (
+        action === "fail" &&
+        refund &&
+        value.wallet_refund?.remaining_minor !== refund
+      )
+        rejectInvalidFields([
+          {
+            path: "refund",
+            message: "Review the updated refund amount before confirming.",
+          },
+        ]);
       if (!requestID.current) requestID.current = crypto.randomUUID();
       await post(
         `/admin/orders/${orderID}/shop/supplier/resolve`,
@@ -216,6 +232,8 @@ export function SupplierResolution({
           customer_message: action === "fail" ? message.trim() : "",
           confirm_delivered: action === "complete" && confirmed,
           accept_uncertain: action === "fail" && accepted,
+          refund: action === "fail" && !!refund,
+          refund_minor: action === "fail" ? refund : "",
           proof_message_id: action === "complete" ? proof : "",
         },
         acceptedSchema,
@@ -228,7 +246,9 @@ export function SupplierResolution({
           ? "Delivery is now managed by staff. Automated purchasing is stopped for this order."
           : action === "complete"
             ? "Completed delivery recorded."
-            : "The delivery was marked failed and the customer was shown your reason. No refund was sent.",
+            : refund
+              ? "The delivery was marked failed. The approved refund was credited to the customer’s wallet."
+              : "The delivery was marked failed without a refund.",
       );
       close();
       refresh();
@@ -266,13 +286,17 @@ export function SupplierResolution({
         <p>
           {value.state === "completed"
             ? "Completed delivery recorded by staff."
-            : "Delivery marked failed by staff. Any refund is handled separately."}
+            : "Delivery marked failed by staff."}
         </p>
+      )}
+      {value.state === "failed" && (
+        <FailureCredit quote={value.wallet_refund} />
       )}
       {lateEvidence && (
         <p>
           This decision stands. If the customer received more than expected,
-          follow up in Messages. Any refund is recorded separately.
+          follow up in Messages. Review the wallet credit recorded with the
+          failure before approving any additional refund.
         </p>
       )}
       {value.note && (
@@ -358,6 +382,17 @@ export function SupplierResolution({
                 maxLength={2000}
                 help="10–2,000 characters. Never shown to the customer. Keep credentials out."
               />
+              {action === "fail" && (
+                <RefundDecision
+                  quote={value.wallet_refund}
+                  selected={refund}
+                  change={(minor) => {
+                    setRefund(minor);
+                    requestID.current = "";
+                  }}
+                  refresh={refresh}
+                />
+              )}
               {action === "fail" && value.uncertain_outcome && (
                 <Check
                   name="accept_uncertain"

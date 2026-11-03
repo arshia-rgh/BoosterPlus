@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { TransferRecord } from "../../../app/payments/refunds";
-import { useManualPayoutConfirmation } from "../../../app/payments/manual-payout";
 import { ActionVerificationDialog } from "../../../app/identity/action-verification-dialog";
 import type { Transfer } from "../../../app/payments/cases-model";
 import "../../../app/styles.css";
@@ -35,9 +33,7 @@ export const fixtureTransfer: Transfer = {
   },
 };
 function App() {
-  const [record, setRecord] = useState(fixtureTransfer);
-  const [error, setError] = useState<unknown>(null);
-  const confirmation = useManualPayoutConfirmation("synthetic-payout", error);
+  const record = fixtureTransfer;
   const completed = mode === "seller" || mode === "completed";
   const shown: Transfer = completed
     ? {
@@ -59,20 +55,13 @@ function App() {
       <h1>Seller payout</h1>
       <p>Isolated preview · synthetic data · no real transfers</p>
       <h2>Accepted offer and payout record</h2>
-      {confirmation.feedback}
       <TransferRecord
         key={`${shown.id}:${String(shown.version)}`}
         record={shown}
         admin={mode !== "seller"}
         owner={mode !== "seller"}
         refreshing={false}
-        reload={() => {
-          if (mode === "read-failure") setError(new Error("Read unavailable"));
-        }}
-        onManualSaved={(saved) => {
-          confirmation.manualSaved(saved);
-          setRecord(saved);
-        }}
+        reload={() => {}}
       />
       <ActionVerificationDialog />
     </main>

@@ -11,7 +11,7 @@ import (
 func TestCommissionAgreementGuards(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
-	price, err := accountpricing.SellerPrice("4999", "1.0001", "synthetic quote", now)
+	price, err := accountpricing.SellerPrice("4999", "1", "USD wallet proceeds", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,8 +28,17 @@ func TestCommissionAgreementGuards(t *testing.T) {
 	if validateNewCommission(without, now.Add(time.Hour), now) == nil {
 		t.Fatal("new offer bypassed commission")
 	}
-	if validateNewCommission(terms, now.Add(8*24*time.Hour), now) == nil || validateNewCommission(terms, now.Add(3*24*time.Hour), now.Add(2*24*time.Hour)) == nil {
-		t.Fatal("accepted an excessive expiry or stale quote")
+	if validateNewCommission(terms, now.Add(8*24*time.Hour), now) == nil {
+		t.Fatal("wallet offer exceeded seven-day expiry")
+	}
+	later := now.Add(2 * 24 * time.Hour)
+	if err = validateNewCommission(terms, now.Add(3*24*time.Hour), later); err != nil {
+		t.Fatal("USD wallet proceeds incorrectly required a fresh conversion quote", err)
+	}
+	legacy := terms
+	legacy.Currency, legacy.Network = "usdtbsc", "bsc"
+	if validateNewCommission(legacy, now.Add(3*24*time.Hour), later) == nil {
+		t.Fatal("stale crypto conversion quote accepted")
 	}
 	data, err := document(terms)
 	if err != nil {

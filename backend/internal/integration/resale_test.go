@@ -36,7 +36,7 @@ type resaleFixture struct {
 
 func resaleTerms(model string) resale.SellerTerms {
 	price := accountpricing.Seller{Version: accountpricing.Version, BaseMinor: "1175", FeeMinor: "118", NetMinor: "1057", Rate: "1", RateSource: "synthetic fixture quote", QuotedAt: time.Now().UTC().Add(-time.Minute), NetAmount: "10.570000"}
-	return resale.SellerTerms{Commission: &price, Model: model, Currency: "usdttrc20", Network: "trx", Amount: "10.570000", ProceedsBasis: "Synthetic fixed proceeds; no assumed exchange conversion.", Fees: "Synthetic amount is net of the explicitly agreed fees.", TransferRequirements: "Synthetic ownership verification before control transfer.", DisputeTerms: "Synthetic review of ownership and transfer disputes.", WithdrawalTerms: "Synthetic withdrawal requires a new mutually accepted agreement.", PayoutDelayHours: 0, PayoutDeadlineHours: 48}
+	return resale.SellerTerms{Commission: &price, Model: model, Currency: "usd", Network: "wallet", Amount: "10.570000", ProceedsBasis: "Synthetic fixed proceeds; no assumed exchange conversion.", Fees: "Synthetic amount is net of the explicitly agreed fees.", TransferRequirements: "Synthetic ownership verification before control transfer.", DisputeTerms: "Synthetic review of ownership and transfer disputes.", WithdrawalTerms: "Synthetic withdrawal requires a new mutually accepted agreement.", PayoutDelayHours: 0, PayoutDeadlineHours: 48}
 }
 func resaleProduct() resale.Product {
 	price := accountpricing.Buyer{Version: accountpricing.Version, BaseMinor: "1175", FeeMinor: "59", TotalMinor: "1234"}
@@ -47,6 +47,10 @@ func resaleDB(t *testing.T, model string) *resaleFixture {
 	return resaleDraftDB(t, model, true)
 }
 func resaleDraftDB(t *testing.T, model string, handover bool) *resaleFixture {
+	t.Helper()
+	return resaleAgreementDB(t, model, handover, true)
+}
+func resaleAgreementDB(t *testing.T, model string, handover, legacy bool) *resaleFixture {
 	t.Helper()
 	f := paymentDB(t)
 	ctx := t.Context()
@@ -88,6 +92,20 @@ func resaleDraftDB(t *testing.T, model string, handover bool) *resaleFixture {
 	offer, err = store.ChangeOffer(ctx, base.buyer, offer.ID, "accept", false, resale.OfferChange{Version: offer.Version, Accept: true, Note: "I accept these exact synthetic seller terms."})
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Unless this is a wallet-specific test, restore the original accepted
+	// snapshot for the historical direct-payout scenarios exercised below.
+	if legacy {
+		terms := resaleTerms(model)
+		terms.Currency, terms.Network = "usdttrc20", "trx"
+		data, e := json.Marshal(terms)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, e = base.auth.client.ExecContext(ctx, "UPDATE seller_offers SET data=? WHERE id=?", string(data), offer.ID); e != nil {
+			t.Fatal(e)
+		}
+		offer.Terms = terms
 	}
 	if handover {
 		if _, err = store.SubmitSellerSecret(ctx, base.buyer, offer.ID, resale.SecretInput{RequestKey: uuid.NewString(), Value: []byte("synthetic seller-origin credential"), ExpiresAt: now().Add(72 * time.Hour)}); err != nil {
@@ -392,10 +410,10 @@ func TestResaleBuyFirstRequiresActualSellerPayment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.store.ApproveRefund(ctx, f.base.admin, value.ID, payments.TransferChange{Version: value.Version, Reason: "Wrong transfer authorization endpoint."}); err == nil {
+	if _, err = f.store.SeedLegacyApproval(ctx, f.base.admin, value.ID, "refund", payments.TransferChange{Version: value.Version, Reason: "Wrong transfer authorization endpoint."}); err == nil {
 		t.Fatal("refund endpoint approved seller obligation")
 	}
-	value, err = f.store.ApproveSellerPayout(ctx, f.base.admin, value.ID, payments.TransferChange{Version: value.Version, Reason: "Verified accepted obligation and seller ownership."})
+	value, err = f.store.SeedLegacyApproval(ctx, f.base.admin, value.ID, "seller_payout", payments.TransferChange{Version: value.Version, Reason: "Verified accepted obligation and seller ownership."})
 	if err != nil {
 		t.Fatal(err)
 	}

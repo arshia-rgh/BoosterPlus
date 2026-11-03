@@ -265,7 +265,14 @@ export const purchaseSchema = z.object({
   /** The discounted total actually agreed; amount_minor stays the list total. */
   payable_minor: z.string().optional(),
 });
+export const shopRefundSchema = z.object({
+  user_id: z.string(),
+  remaining_minor: z.string().regex(/^\d+$/),
+  credited_minor: z.string().regex(/^\d+$/),
+});
+export type ShopRefund = z.infer<typeof shopRefundSchema>;
 export const deliverySchema = z.object({
+  wallet_refund: shopRefundSchema.optional(),
   supplier: supplierStatusSchema.optional(),
   order_id: z.string(),
   order_state: z.string(),

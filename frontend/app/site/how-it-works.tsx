@@ -15,8 +15,8 @@ const services = [
     "Choose a published item and check its region, platform and recipient requirements. PLAYORA staff fulfill the order after payment is verified. Your order keeps the delivery terms and evidence together.",
   ],
   [
-    "Direct crypto checkout",
-    "Pay for each order directly. There is no stored wallet balance. Network confirmation and provider verification determine payment status; opening checkout or sending a transaction alone does not confirm payment.",
+    "Pay from your PLAYORA wallet",
+    "Add funds to your wallet with crypto. Once your top-up is confirmed, review the order total and pay from your available USD balance. You can track payments and request a withdrawal from your account.",
   ],
   [
     "Stay close to every update",

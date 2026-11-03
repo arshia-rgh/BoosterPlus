@@ -353,8 +353,9 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                 </div>
               </dl>
               <p className="quiet">
-                No action here buys again, charges the customer or sends a
-                refund. The order is never resubmitted.
+                Checking supplier status only reads delivery evidence. To issue
+                a wallet refund when failing this order, select the exact credit
+                under Resolve delivery.
               </p>
             </section>
           )}

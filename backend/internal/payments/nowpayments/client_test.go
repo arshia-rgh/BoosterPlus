@@ -236,3 +236,46 @@ func TestInvoiceLiveResponseCurrencyCase(t *testing.T) {
 		})
 	}
 }
+
+func TestWalletInvoiceUsesAcceptedFlagsAndWalletReturn(t *testing.T) {
+	for _, tc := range []struct{ fixed, customer, mismatch bool }{{true, true, false}, {true, false, false}, {false, false, false}, {true, true, true}} {
+		c := testClient(t)
+		input := sampleRequest()
+		input.WalletTopup = true
+		input.OrderID = input.AttemptID
+		input.PayCurrency = ""
+		input.FixedRate = tc.fixed
+		input.FeePaidByUser = tc.customer
+		attach(t, c, func(w http.ResponseWriter, r *http.Request) {
+			raw, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			body, err := object(raw)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			wantURL := c.origin + "/account/wallet?topup=" + input.AttemptID
+			if body["is_fixed_rate"] != tc.fixed || body["is_fee_paid_by_user"] != tc.customer || body["success_url"] != wantURL || body["cancel_url"] != wantURL || body["partially_paid_url"] != wantURL || body["pay_currency"] != nil {
+				t.Error("wallet funding request changed")
+			}
+			echo := tc.customer
+			if tc.mismatch {
+				echo = !echo
+			}
+			respond(t, w, map[string]any{"id": "1", "invoice_url": "https://nowpayments.io/payment/?iid=1", "is_fixed_rate": tc.fixed, "is_fee_paid_by_user": echo})
+		})
+		inv, err := c.CreateInvoice(t.Context(), input)
+		if tc.mismatch {
+			if !errors.Is(err, ErrInvoiceTerms) || inv.URL != "" {
+				t.Fatal("exposed mismatched quote", err)
+			}
+			continue
+		}
+		if err != nil || inv.URL == "" {
+			t.Fatal("missing valid quote", err)
+		}
+	}
+}

@@ -192,19 +192,19 @@ it("directs the seller to confirm a buy-first destination before asking the owne
     blockers: ["seller_payment", "publication"],
   };
   expect(saleNextStep(pending, false, false)).toMatchObject({
-    title: "Confirm your payout destination",
+    title: "Review your payout agreement",
     section: "payout",
     actor: "You",
   });
   expect(saleNextStep(pending, true, true)).toMatchObject({
-    title: "Waiting for the seller's payout destination",
+    title: "Review the historical seller obligation",
     section: "payout",
     actor: "Seller",
   });
   expect(
     publicationBlocker("seller_payment", true, "recipient_pending"),
   ).toMatchObject({
-    label: "Seller to confirm payout destination",
+    label: "Review historical seller obligation",
     actor: "Seller",
   });
   expect(

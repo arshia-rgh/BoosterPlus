@@ -130,6 +130,12 @@ func (s *Store) allocate(ctx context.Context, tx *ent.Tx, attempt *ent.PaymentAt
 	if !attempt.ExpiresAt.After(s.instant()) && (attempt.FundsDetectedAt == nil || !attempt.FundsDetectedAt.Before(attempt.ExpiresAt)) {
 		return "timing_review", nil
 	}
+	return s.allocateOrder(ctx, tx, row, contract, attempt, receipt, string(p.PayAmount))
+}
+
+// allocateOrder commits fulfillment, discounts and supplier scheduling with the payment receipt.
+func (s *Store) allocateOrder(ctx context.Context, tx *ent.Tx, row *ent.Order, contract *ent.OrderContract, attempt *ent.PaymentAttempt, receipt *ent.PaymentReceipt, cryptoAmount string) (string, error) {
+	var err error
 	if err = resaleevents.Allocate(ctx, tx, row, s.instant()); err != nil {
 		return "", err
 	}
@@ -142,7 +148,7 @@ func (s *Store) allocate(ctx context.Context, tx *ent.Tx, attempt *ent.PaymentAt
 		}
 		return "", err
 	}
-	if _, err = tx.PaymentAllocation.Create().SetReceiptID(receipt.ID).SetContractID(contract.ID).SetOrderID(row.ID).SetCurrency(attempt.Currency).SetAmountMinor(attempt.AmountMinor).SetCryptoAmount(string(p.PayAmount)).SetCreatedAt(s.instant()).Save(ctx); err != nil {
+	if _, err = tx.PaymentAllocation.Create().SetReceiptID(receipt.ID).SetContractID(contract.ID).SetOrderID(row.ID).SetCurrency(attempt.Currency).SetAmountMinor(attempt.AmountMinor).SetCryptoAmount(cryptoAmount).SetCreatedAt(s.instant()).Save(ctx); err != nil {
 		return "", err
 	}
 	if _, err = tx.OrderContract.UpdateOneID(contract.ID).SetPaymentState(ordercontract.PaymentStateSettled).Save(ctx); err != nil {
@@ -162,6 +168,12 @@ func (s *Store) allocate(ctx context.Context, tx *ent.Tx, attempt *ent.PaymentAt
 	message := "The provider confirmed payment and it was allocated to this agreement. Your order is ready for fulfillment."
 	if held {
 		message = "The provider confirmed payment and it was allocated to this agreement. Work remains on hold for the active service case."
+	}
+	if receipt.Network == "wallet" {
+		message = "Your PLAYORA wallet paid for this order."
+		if held {
+			message += " Work remains on hold for the active service case."
+		}
 	}
 	if err = s.event(ctx, tx, row, next, "payment_verified", message); err != nil {
 		return "", err

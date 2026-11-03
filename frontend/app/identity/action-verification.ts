@@ -52,6 +52,19 @@ export function actionLabel(path: string, body?: unknown) {
     return "Remove your discount";
   if (path.startsWith("/admin/finance/") && path.endsWith("/reconcile"))
     return "Check this payment with the provider";
+  if (path === "/wallet/withdrawals") return "Request this wallet withdrawal";
+  if (path === "/admin/finance/wallet-settings")
+    return "Change wallet settings";
+  if (path.startsWith("/admin/finance/withdrawals/")) {
+    if (path.endsWith("/takeover")) return "Take over an assigned withdrawal";
+    if (path.endsWith("/claim")) return "Claim this manual withdrawal";
+    return body &&
+      typeof body === "object" &&
+      "state" in body &&
+      body.state === "failed"
+      ? "Fail this withdrawal and release held funds"
+      : "Record the completed manual withdrawal";
+  }
   if (path.endsWith("/finance/policy"))
     return action === "publish"
       ? "Publish the payment policy"

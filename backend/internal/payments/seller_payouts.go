@@ -30,9 +30,6 @@ func (s *Store) SellerObligationHandler() jobs.Handler {
 		if err := json.Unmarshal(job.Payload, &input); err != nil || !validID(input.OfferID) {
 			return ErrInvalid
 		}
-		if s.account == "" {
-			return ErrUnavailable
-		}
 		return s.fenced(ctx, func(tx *ent.Tx) error {
 			old, err := tx.MoneyTransfer.Query().Where(moneytransfer.SellerOfferIDEQ(input.OfferID)).Exist(ctx)
 			if err != nil {
@@ -60,7 +57,19 @@ func (s *Store) SellerObligationHandler() jobs.Handler {
 			if _, err = refundAmount(terms.Amount); err != nil {
 				return err
 			}
-			row, err := tx.MoneyTransfer.Create().SetKind("seller_payout").SetSellerOfferID(offer.ID).SetRequestHash(s.auth.RequestDigest("seller-obligation", []byte(offer.ID))).SetCaseID("").SetReceiptID("").SetOrderID("").SetUserID(offer.SellerID).SetAccount(s.account).SetCurrency(terms.Currency).SetNetwork(terms.Network).SetAmount(terms.Amount).SetTerms("Direct payout under your accepted seller offer " + offer.ID + ". The exact amount and route shown here are bound to that offer; its accepted timing, fees and ownership terms apply.").SetRecipient(map[string]any{}).SetCreatedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
+			account := s.account
+			description := "Direct payout under your accepted seller offer " + offer.ID + ". The exact amount and route shown here are bound to that offer; its accepted timing, fees and ownership terms apply."
+			if terms.Network == "wallet" && terms.Currency == "usd" {
+				if terms.Commission == nil || terms.Commission.Rate != "1" {
+					return ErrConflict
+				}
+				account = "wallet"
+				description = "Your accepted net proceeds are payable to your USD wallet after the eligibility conditions in your seller agreement are met."
+			}
+			if account == "" {
+				return ErrUnavailable
+			}
+			row, err := tx.MoneyTransfer.Create().SetKind("seller_payout").SetSellerOfferID(offer.ID).SetRequestHash(s.auth.RequestDigest("seller-obligation", []byte(offer.ID))).SetCaseID("").SetReceiptID("").SetOrderID("").SetUserID(offer.SellerID).SetAccount(account).SetCurrency(terms.Currency).SetNetwork(terms.Network).SetAmount(terms.Amount).SetTerms(description).SetRecipient(map[string]any{}).SetCreatedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
 			if err != nil {
 				return err
 			}
@@ -84,6 +93,12 @@ func (s *Store) sellerEvent(ctx context.Context, tx *ent.Tx, p *identity.Princip
 		return ErrConflict
 	}
 	note := "Your direct seller payout record has an update. Review its status and any required action."
+	if row.Network == "wallet" {
+		note = "Review the status of your seller wallet proceeds under your accepted offer."
+		if transferAction == "wallet_credited" {
+			note = "Staff approved your net seller proceeds. The credit is available in your wallet."
+		}
+	}
 	if transferAction == "manual_confirmed" {
 		note = "PLAYORA staff recorded completion of your external crypto payout. Review the transaction details in your payout record."
 	}

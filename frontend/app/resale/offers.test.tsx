@@ -34,8 +34,8 @@ const publishedRoutes = {
 it("keeps seller conflicts in the seller agreement and requires fresh review after refresh", async () => {
   const terms: SellerTerms = {
     model: "consignment",
-    currency: "usdtbsc",
-    network: "bsc",
+    currency: "usd",
+    network: "wallet",
     amount: "44.990000",
     proceeds_basis: "Accepted exact net amount",
     fees: "The accepted seller fee schedule",
@@ -232,24 +232,19 @@ it.each(["owner", "administrator"])(
     fireEvent.click(
       screen.getByRole("button", { name: "Propose exact seller terms" }),
     );
-    await waitFor(() => {
-      expect(screen.getByLabelText("Payout asset and network")).toHaveFocus();
-    });
-    expect(screen.getByLabelText("Payout asset and network")).toHaveAttribute(
-      "aria-invalid",
-      "true",
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Agreed account base price (USD)"),
+      ).toHaveFocus(),
     );
-    expect(post).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Payout asset and network"), {
-      target: { value: JSON.stringify(["usdtbsc", "bsc"]) },
-    });
     expect(
-      screen.getByLabelText("Payout asset and network"),
-    ).not.toHaveAttribute("aria-invalid");
+      screen.queryByLabelText("Payout asset and network"),
+    ).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
   },
 );
 
-it("switches approved arrangements but requires review of custom wording and invalidates a changed route's quote", () => {
+it("switches approved arrangements but requires review of custom wording and retains the reviewed wallet amount", () => {
   const standard: SellerTerms = {
     model: "consignment",
     currency: "usdtbsc",
@@ -329,15 +324,11 @@ it("switches approved arrangements but requires review of custom wording and inv
   fireEvent.click(review);
   expect(review).toBeChecked();
   expect(review).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Crypto units per USD"), {
-    target: { value: "1.0001" },
-  });
-  fireEvent.change(screen.getByLabelText("Payout asset and network"), {
-    target: { value: JSON.stringify(["usdttrc20", "trx"]) },
-  });
-  expect(screen.getByLabelText("Crypto units per USD")).toHaveValue("");
+  expect(
+    screen.queryByLabelText("Crypto units per USD"),
+  ).not.toBeInTheDocument();
   expect(screen.getByLabelText("Agreed account base price (USD)")).toHaveValue(
-    "100.00",
+    "100",
   );
   fireEvent.click(
     screen.getByRole("button", { name: "Use approved consignment terms" }),

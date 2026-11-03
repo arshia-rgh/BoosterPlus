@@ -270,13 +270,13 @@ function PrivateDelivery({
         )}
         {closedOrder ? (
           <p>
-            This order is closed. Open Messages for help. Any refund is recorded
-            separately.
+            This order is closed. Check the order’s refund history for an
+            approved credit, or open Messages for help.
           </p>
         ) : staffFailed ? (
           <p>
             {data.supplier?.failure_message ||
-              "Our team has closed this delivery. Open Messages for help; any refund is recorded separately."}
+              "Our team has closed this delivery. Check refund history or open Messages for help."}
           </p>
         ) : waitingForStaff ? (
           <p>
@@ -289,7 +289,8 @@ function PrivateDelivery({
           data.state === "held" ? (
           <p>
             Support is reviewing this delivery. Don’t place or pay for a
-            replacement. Any refund will be recorded separately.
+            replacement. You can follow approved refunds in the order’s refund
+            history.
           </p>
         ) : data.state === "unresolved" ? (
           <p>

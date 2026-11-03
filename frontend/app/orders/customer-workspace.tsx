@@ -153,7 +153,6 @@ export default function CustomerWorkspace({
   const [copied, setCopied] = useState("");
   // Keep continuation through a temporary access refresh or section remount.
   // It lives only in this authorized record; loss of access clears the workspace.
-  const [checkoutIntent, setCheckoutIntent] = useState<string | null>(null);
   const state = detail.order.state,
     contract = detail.contract,
     paid = contract?.payment_state === "settled",
@@ -420,15 +419,7 @@ export default function CustomerWorkspace({
               {section === "payment" &&
                 !suspended &&
                 (contract ? (
-                  <Checkout
-                    detail={detail}
-                    admin={false}
-                    changed={reload}
-                    redirectIntent={{
-                      id: checkoutIntent,
-                      set: setCheckoutIntent,
-                    }}
-                  />
+                  <Checkout detail={detail} admin={false} changed={reload} />
                 ) : (
                   <section className="catalog-section">
                     <h2>No payment due</h2>

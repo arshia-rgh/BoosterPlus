@@ -21,7 +21,7 @@ func validateNewCommission(terms SellerTerms, expiry, now time.Time) error {
 			return commissionIssue("terms.commission.base_minor", "Use a base price within the supported buyer-total limit.")
 		}
 	}
-	if quote.QuotedAt.After(now.Add(time.Minute)) || quote.QuotedAt.Before(now.Add(-24*time.Hour)) {
+	if terms.Network != "wallet" && (quote.QuotedAt.After(now.Add(time.Minute)) || quote.QuotedAt.Before(now.Add(-24*time.Hour))) {
 		return commissionIssue("terms.commission.quoted_at", "Use a conversion quote from the past 24 hours. The accepted net is fixed for this offer.")
 	}
 	if expiry.After(now.Add(7 * 24 * time.Hour)) {

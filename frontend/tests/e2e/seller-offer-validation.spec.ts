@@ -2,11 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
-import {
-  fixtureDefaults,
-  fixturePolicy,
-  fixtureSession,
-} from "../fixtures/seller-offer/data";
+import { fixtureDefaults, fixtureSession } from "../fixtures/seller-offer/data";
 
 let server: ViteDevServer, origin: string;
 test.beforeAll(async () => {
@@ -37,8 +33,7 @@ for (const width of [320, 390, 768, 1280]) {
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 844 });
-    let policyMode = "ready",
-      failure = "field",
+    let failure = "field",
       calls = 0;
     const offers: unknown[] = [];
     const requests: unknown[] = [];
@@ -47,13 +42,6 @@ for (const width of [320, 390, 768, 1280]) {
       const send = (json: unknown, status = 200) =>
         route.fulfill({ json, status });
       if (path.endsWith("/session")) return send(fixtureSession);
-      if (path.endsWith("/finance/policy")) {
-        if (policyMode === "error")
-          return send({ code: "internal_error" }, 503);
-        return send(
-          policyMode === "empty" ? { published: null } : fixturePolicy,
-        );
-      }
       if (path.endsWith("/account-agreement-defaults"))
         return send(fixtureDefaults);
       if (path.endsWith("/offers")) {
@@ -70,9 +58,9 @@ for (const width of [320, 390, 768, 1280]) {
               code: "resale_invalid",
               issues: [
                 {
-                  path: "terms.currency",
+                  path: "terms.commission.base_minor",
                   message:
-                    "Choose a payout asset and network from the published payment policy. Refresh payout routes and select again.",
+                    "Review the USD base amount for this seller agreement.",
                 },
               ],
             },
@@ -96,27 +84,12 @@ for (const width of [320, 390, 768, 1280]) {
       return send({ code: "not_found" }, 404);
     });
     await page.goto(origin + "/admin/submissions/synthetic-submission");
-    const picker = page.getByLabel("Payout asset and network");
-    await expect(picker).toBeEnabled();
-    await expect(picker.locator("option")).toHaveCount(2);
+    await expect(page.getByLabel("Payout asset and network")).toHaveCount(0);
     await page
       .getByRole("button", { name: "Use approved consignment terms" })
       .click();
-    await expect(picker).toHaveValue("");
-    await picker.selectOption(JSON.stringify(["usdtbsc", "bsc"]));
-    await expect(
-      page.getByText("Selected route: USDT · BNB Smart Chain (BEP20)", {
-        exact: true,
-      }),
-    ).toBeVisible();
-    await page.getByLabel("Agreed account base price (USD)").fill("100");
-    await page.getByLabel("Crypto units per USD").fill("1");
-    await page
-      .getByLabel("Conversion quote source")
-      .fill("Synthetic test quote");
-    await page
-      .getByLabel("Conversion quote time")
-      .fill(new Date(Date.now() - 60000).toISOString().slice(0, 16));
+    const picker = page.getByLabel("Agreed account base price (USD)");
+    await picker.fill("100");
     const submit = page.getByRole("button", {
       name: "Propose exact seller terms",
     });
@@ -153,26 +126,6 @@ for (const width of [320, 390, 768, 1280]) {
       ),
     ).toBe(true);
 
-    policyMode = "error";
-    await page.getByRole("button", { name: "Refresh payout routes" }).click();
-    await expect(submit).toBeDisabled();
-    await expect(
-      page.getByText(/Payout routes could not be loaded/),
-    ).toBeVisible();
-    await page.screenshot({
-      path: info.outputPath(`unavailable-${String(width)}.png`),
-      fullPage: true,
-    });
-    policyMode = "empty";
-    await page.getByRole("button", { name: "Refresh payout routes" }).click();
-    await expect(page.getByText(/No payout route is published/)).toBeVisible();
-    await expect(submit).toBeDisabled();
-    policyMode = "ready";
-    await page.getByRole("button", { name: "Refresh payout routes" }).click();
-    await expect(submit).toBeEnabled();
-    await expect(
-      page.getByLabel("Agreed account base price (USD)"),
-    ).toHaveValue("100");
     failure = "success";
     await submit.click();
     await expect(

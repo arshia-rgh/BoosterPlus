@@ -29,7 +29,11 @@ func (p *browserPaymentProvider) CreateInvoice(ctx context.Context, input nowpay
 		return invoice, nowpayments.ErrInvalid
 	}
 	amount := nowpayments.Decimal(new(big.Rat).SetFrac(minor, big.NewInt(100)).FloatString(2))
-	p.set(nowpayments.Payment{ID: invoice.ID, InvoiceID: invoice.ID, AttemptID: input.AttemptID, Destination: &nowpayments.Destination{Address: "synthetic-browser-address-not-payable", Memo: "synthetic-memo", ExpiresAt: time.Now().Add(20 * time.Minute)}, Status: "waiting", PriceAmount: amount, PriceCurrency: "usd", PayAmount: "12.34000001", ActuallyPaid: "0", PayCurrency: input.PayCurrency, Network: "trx"})
+	asset := input.PayCurrency
+	if input.WalletTopup {
+		asset = "usdttrc20"
+	}
+	p.set(nowpayments.Payment{ID: invoice.ID, InvoiceID: invoice.ID, AttemptID: input.AttemptID, Destination: &nowpayments.Destination{Address: "synthetic-browser-address-not-payable", Memo: "synthetic-memo", ExpiresAt: time.Now().Add(20 * time.Minute)}, Status: "waiting", PriceAmount: amount, PriceCurrency: "usd", PayAmount: "12.34000001", ActuallyPaid: "0", PayCurrency: asset, Network: "trx"})
 	return invoice, nil
 }
 

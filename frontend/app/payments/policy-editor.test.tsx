@@ -216,16 +216,18 @@ it("explains invalid fields before posting, focuses the first error and preserve
     target: { value: "Retain these full customer-facing policy terms." },
   });
   fireEvent.click(
-    screen.getByRole("checkbox", { name: "USDT · TRON (TRC20)" }),
+    screen.getByRole("checkbox", {
+      name: "Use these terms for wallet purchases",
+    }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Save policy draft" }));
   await waitFor(() => {
     expect(screen.getByLabelText("Policy title")).toHaveFocus();
   });
   expect(post).not.toHaveBeenCalled();
-  expect(screen.getByLabelText("Find a coin or network")).not.toHaveAttribute(
-    "aria-invalid",
-  );
+  expect(
+    screen.getByLabelText("Use these terms for wallet purchases"),
+  ).toBeChecked();
   expect(screen.getByLabelText("Customer payment policy")).toHaveValue(
     "Retain these full customer-facing policy terms.",
   );
@@ -235,10 +237,7 @@ it("explains invalid fields before posting, focuses the first error and preserve
   expect(screen.getByLabelText("Policy title")).not.toHaveAttribute(
     "aria-invalid",
   );
-  fireEvent.click(
-    screen.getByRole("checkbox", { name: "USDT · BNB Smart Chain (BEP20)" }),
-  );
-  expect(screen.getByLabelText("Find a coin or network")).not.toHaveAttribute(
-    "aria-invalid",
-  );
+  expect(
+    screen.queryByLabelText("Processing fees paid by"),
+  ).not.toBeInTheDocument();
 });

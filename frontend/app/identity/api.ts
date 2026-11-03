@@ -258,6 +258,14 @@ const messages = new Map([
     "Verification failed. Use a fresh code; codes expire and cannot be reused.",
   ],
   ["sign_in_required", "Your session ended. Sign in again."],
+  [
+    "wallet_insufficient",
+    "The available wallet balance is too low. Refresh the balance before continuing.",
+  ],
+  [
+    "wallet_frozen",
+    "Spending and withdrawals are paused while Finance reviews a payment.",
+  ],
   ["permission_denied", "You do not have permission for this action."],
   [
     "staff_access_required",

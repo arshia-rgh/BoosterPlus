@@ -10,6 +10,10 @@ The owner accepted this specification on 9 September 2026 and included all seven
 
 Reader shortcuts: [customer journeys](#4-public-site-and-customer-experience), [forms and pricing](#5-administrator-managed-games-and-forms), [payments](#8-cryptocurrency-payments-and-refunds), [account resale](#9-game-account-buying-and-selling), [architecture](#13-technical-architecture), [migrations](#15-sql-migrations-and-cobra-cli), [implementation sequence](#19-implementation-sequence), and [open decisions](#20-open-decisions-and-approved-additions).
 
+### Wallet revision of 3 November 2026
+
+The owner's WALLET221 decision supersedes the historical direct checkout, external seller payout and no-wallet requirements throughout this September baseline. New orders spend available USD wallet funds. NOWPayments creates invoices only for wallet funding. Finance defaults to a fixed rate and customer-paid processing fees. Only the owner can change funding terms or the two USD 10 minimums. Floating rates require merchant-paid fees. Staff explicitly approve refunds and seller credits. Withdrawals place an immediate hold and staff complete them manually in USDT on BNB Smart Chain, at one USDT per wallet dollar with PLAYORA paying the network fee. Accepted historical agreements and external transaction evidence retain their original terms.
+
 ## 1. Product and confirmed requirements
 
 Booster Plus sells game boosting services and game accounts. Mobile Legends is the first boosting game. Administrators must be able to add other games, configure their order forms and estimation rules, and publish fixed-price packages through the admin panel.
@@ -25,8 +29,8 @@ Booster Plus sells game boosting services and game accounts. Mobile Legends is t
 | Fulfillment modes | Support both playing on the customer's account and playing together with the customer. The meaning of the win-rate promise remains open. |
 | Fixed packages | Admin publishes packages with specific prices. Customers can pay directly without individual admin approval. |
 | Accounts | Customers can submit accounts for admin review and resale. Seller payment timing and the commercial arrangement remain open. |
-| Payments | Cryptocurrency only initially. Each payment pays for an order directly. |
-| No customer wallet | No top-ups, deposits to an internal balance, transferable credit, or spending from a site wallet. |
+| Payments | Customers fund a USD wallet through verified NOWPayments top-ups and approve each order debit. |
+| Customer wallet | Show available and held amounts, funding history, purchases, approved refunds, seller proceeds and manual withdrawals. |
 | Customer account | Order history, order details, and chat with administrators. |
 | Administration | Manage orders, communicate with customers, update order status, and upload photo evidence. |
 | Authentication | Google or email only; no site passwords. |

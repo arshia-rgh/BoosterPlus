@@ -20,10 +20,7 @@ export default function TransferHistory({
   return (
     <section aria-label="Transfer evidence and history">
       <h4>Transfer evidence and history</h4>
-      <p>
-        Transfer {record.id}. Earlier events without a saved destination
-        snapshot remain explicitly unavailable.
-      </p>
+      <p>Transfer {record.id}.</p>
       <ErrorNotice error={resource.error} />
       <Action onClick={resource.reload} disabled={resource.loading}>
         Refresh transfer evidence
@@ -60,9 +57,11 @@ export default function TransferHistory({
                       </p>
                     )}
                     <p className="payment-policy">
-                      {event.snapshot.recipient.address
-                        ? `Destination at this revision: ${event.snapshot.recipient.address}`
-                        : "No destination confirmed at this revision."}
+                      {event.snapshot.network === "wallet"
+                        ? "Destination: PLAYORA wallet"
+                        : event.snapshot.recipient.address
+                          ? `Destination at this revision: ${event.snapshot.recipient.address}`
+                          : "No destination confirmed at this revision."}
                       {event.snapshot.recipient.memo
                         ? ` · Memo: ${event.snapshot.recipient.memo}`
                         : ""}
@@ -101,12 +100,15 @@ export default function TransferHistory({
               created for that external transfer.
             </p>
           )}
-          {(!record.manual_receipt || resource.data.attempts.length > 0) && (
-            <h4>Provider attempts</h4>
-          )}
-          {!record.manual_receipt && !resource.data.attempts.length && (
-            <p>No outgoing attempt recorded.</p>
-          )}
+          {record.network !== "wallet" &&
+            (!record.manual_receipt || resource.data.attempts.length > 0) && (
+              <h4>Provider attempts</h4>
+            )}
+          {record.network !== "wallet" &&
+            !record.manual_receipt &&
+            !resource.data.attempts.length && (
+              <p>No outgoing attempt recorded.</p>
+            )}
           {resource.data.attempts.map((attempt) => (
             <article key={attempt.id}>
               <p>

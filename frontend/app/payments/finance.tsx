@@ -1,6 +1,12 @@
 import SellerPayoutQueue from "../resale/payout-queue";
 import CaseQueue from "./case-queue";
-import { useEffect, useRef, useState } from "react";
+import { AuthorizedIdentity } from "../identity/frame";
+import {
+  OwnerWalletSettings,
+  TopupExceptions,
+  WithdrawalQueue,
+} from "../wallet/finance";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { Action, ErrorNotice, Select } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
@@ -10,11 +16,18 @@ import IncomingPaymentEvidence from "./incoming-evidence";
 import Reconciliation from "./reconciliation";
 import PaymentPolicyWorkspace from "./policy-workspace";
 export default function Finance() {
+  const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
   const requested = params.get("view");
-  const view = ["payments", "cases", "payouts", "policy", "reconcile"].includes(
-    requested ?? "",
-  )
+  const view = [
+    "payments",
+    "cases",
+    "payouts",
+    "policy",
+    "reconcile",
+    "withdrawals",
+    ...(owner ? ["wallet-settings"] : []),
+  ].includes(requested ?? "")
     ? requested
     : "payments";
   const after = params.get("after") ?? "";
@@ -76,6 +89,8 @@ export default function Finance() {
           ["payments", "Payments"],
           ["cases", "Service cases"],
           ["payouts", "Seller payouts"],
+          ["withdrawals", "Withdrawals"],
+          ...(owner ? [["wallet-settings", "Wallet settings"]] : []),
           ["policy", "Payment policy"],
           ["reconcile", "Reconciliation"],
         ].map(([key, label]) => (
@@ -171,6 +186,7 @@ export default function Finance() {
               Older payments
             </Action>
           )}
+          {view === "payments" && <TopupExceptions />}
           <h3>Provider records requiring attention</h3>
           {queue.data?.records.length === 0 && (
             <p>No unresolved provider records.</p>
@@ -202,6 +218,8 @@ export default function Finance() {
           done={queue.reload}
         />
       </section>
+      {view === "withdrawals" && <WithdrawalQueue />}
+      {view === "wallet-settings" && owner && <OwnerWalletSettings />}
       <PaymentPolicyWorkspace active={view === "policy"} />
     </>
   );

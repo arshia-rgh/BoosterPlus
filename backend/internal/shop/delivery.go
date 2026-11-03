@@ -2,6 +2,11 @@ package shop
 
 import (
 	"context"
+	"errors"
+
+	"github.com/google/uuid"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletrefund"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
@@ -13,20 +18,22 @@ import (
 
 // DeliveryChange binds explicit staff work to both observed record revisions.
 type DeliveryChange struct {
+	RefundMinor    string `json:"refund_minor,omitempty"`
 	Version        int    `json:"version"`
 	OrderVersion   int    `json:"order_version"`
 	Note           string `json:"note"`
+	Refund         bool   `json:"refund"`
 	ProofMessageID string `json:"proof_message_id"`
 }
 
 // ChangeDelivery performs manual work only against verified allocated funds.
 // Completion is an explicit reviewed transition; there is no timed acceptance.
 func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, action string, input DeliveryChange) (out DeliveryView, err error) {
-	if !validID(id) || !validVersion(input.OrderVersion) || input.Version < 0 || input.Version >= 2147483645 || !text(input.Note, 10, 2000) || (action == "submit" && !validID(input.ProofMessageID)) || (action != "submit" && input.ProofMessageID != "") {
+	if !input.Refund && input.RefundMinor != "" || input.Refund && action != "fail" || !validID(id) || !validVersion(input.OrderVersion) || input.Version < 0 || input.Version >= 2147483645 || !text(input.Note, 10, 2000) || (action == "submit" && !validID(input.ProofMessageID)) || (action != "submit" && input.ProofMessageID != "") {
 		return out, ErrInvalid
 	}
 	switch action {
-	case "claim", "take_over", "hold", "resume", "submit", "approve", "return":
+	case "claim", "take_over", "hold", "resume", "submit", "approve", "return", "fail":
 	default:
 		return out, ErrInvalid
 	}
@@ -60,6 +67,13 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 			return e
 		}
 		next := row.State
+		if action == "fail" && work == nil && row.State == order.StateQueued && input.Version == 0 {
+			work, e = tx.ShopDelivery.Create().SetOrderID(id).SetAssignedID(current.User.ID).SetState("processing").SetNote(input.Note).SetCreatedAt(s.now()).SetUpdatedAt(s.now()).Save(ctx)
+			if e != nil {
+				return e
+			}
+			input.Version = work.Version
+		}
 		if action == "claim" {
 			if work != nil || input.Version != 0 || row.State != order.StateQueued {
 				return ErrConflict
@@ -81,6 +95,20 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 			}
 			update := tx.ShopDelivery.UpdateOne(work).AddVersion(1).SetNote(input.Note).SetUpdatedAt(s.now())
 			switch action {
+			case "fail":
+				if work.State != "processing" && work.State != "held" && work.State != "submitted" {
+					return ErrConflict
+				}
+				if input.Refund {
+					if e = walletrefund.FailShop(ctx, tx, row, uuid.NewString(), current.User.ID, input.Note, input.RefundMinor, s.now()); e != nil {
+						if errors.Is(e, walletrefund.ErrConflict) {
+							return ErrConflict
+						}
+						return e
+					}
+				}
+				update.SetState("failed").SetCustomerMessage(input.Note)
+				next = order.StateOnHold
 			case "take_over":
 				if current.User.Role != identity.RoleOwner {
 					return identity.ErrForbidden
@@ -141,6 +169,9 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 		}
 		eventAction := "shop_delivery_" + action
 		// Existing case eligibility uses this authoritative completion event.
+		if action == "fail" && input.Refund {
+			eventAction = "shop_delivery_fail_refunded"
+		}
 		if action == "approve" {
 			eventAction = "approve_completion"
 		}

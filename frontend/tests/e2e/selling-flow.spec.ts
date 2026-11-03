@@ -536,51 +536,32 @@ for (const width of [320, 1280]) {
 }
 
 for (const width of [320, 1280]) {
-  test(`buy-first destination next step at ${String(width)}px`, async ({
+  test(`buy-first historical agreement at ${String(width)}px`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/sell/${id}?stage=buy_first_destination`);
     await expect(
       page.getByRole("heading", {
-        name: "Confirm your payout destination",
+        name: "Review your payout agreement",
         exact: true,
       }),
     ).toBeVisible();
     await expect(
       page
-        .getByRole("link", { name: "Confirm payout destination", exact: true })
+        .getByRole("link", { name: "Review payout agreement", exact: true })
         .first(),
     ).toHaveAttribute("href", /\/sell\/.*\?section=payout$/);
     await page
-      .getByRole("link", { name: "Confirm payout destination", exact: true })
+      .getByRole("link", { name: "Review payout agreement", exact: true })
       .first()
       .click();
-    await page
-      .getByLabel("Seller payout destination address")
-      .fill("synthetic-confirmed-address");
-    await page
-      .getByLabel(
-        "I accept these seller payout terms and confirm this address, network and memo",
-      )
-      .check();
-    await page
-      .getByRole("button", { name: "Confirm seller payout recipient" })
-      .click();
     await expect(
-      page.getByRole("region", { name: "Seller payout destination saved" }),
-    ).toBeVisible();
-    await page.getByRole("link", { name: "Overview", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: "PLAYORA is preparing your listing" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", {
-        name: "Confirm payout destination",
-        exact: true,
-      }),
+      page.getByLabel("Seller payout destination address"),
     ).toHaveCount(0);
-
+    await expect(
+      page.getByText(/Staff review this historical obligation/),
+    ).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(
       await page.evaluate(
@@ -596,7 +577,7 @@ for (const width of [320, 1280]) {
     );
     await expect(
       page.getByRole("heading", {
-        name: "Waiting for the seller's payout destination",
+        name: "Review the historical seller obligation",
         exact: true,
       }),
     ).toBeVisible();
@@ -609,7 +590,7 @@ for (const width of [320, 1280]) {
     );
     await expect(
       page.getByRole("link", {
-        name: "Seller to confirm payout destination",
+        name: "Review historical seller obligation",
         exact: true,
       }),
     ).toBeVisible();

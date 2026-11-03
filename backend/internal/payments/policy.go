@@ -71,6 +71,15 @@ func (s *Store) SavePolicy(ctx context.Context, p *identity.Principal, input Pol
 		if err != nil {
 			return err
 		}
+		// Wallet funding terms have a single owner-controlled source. A stale
+		// policy editor may publish legal text but cannot set funding options.
+		if input.Data.Method == "wallet" {
+			cfg, settingsErr := walletSettings(ctx, tx)
+			if settingsErr != nil {
+				return settingsErr
+			}
+			input.Data.FeeMode, input.Data.RateMode = cfg.FeeMode, cfg.RateMode
+		}
 		for _, route := range input.Data.Routes {
 			if _, known := paymentroutes.Find(route.Code); !known && !slices.Contains(previous.Routes, route) {
 				return ErrInvalid

@@ -40,6 +40,15 @@ export const manualReceiptSchema = z.object({
   recorded_at: z.string(),
 });
 export const transferSchema = z.object({
+  may_convert: z.boolean().optional(),
+  wallet_conversion: z
+    .object({
+      version: z.number().int(),
+      amount_minor: z.string(),
+      terms: z.string(),
+      accepted_at: z.string().nullable(),
+    })
+    .optional(),
   manual_receipt: manualReceiptSchema.optional(),
   manual_recording: z
     .object({

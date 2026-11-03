@@ -1,4 +1,4 @@
-// Package payments owns direct checkout and durable provider evidence, never wallets.
+// Package payments manages order settlement and durable provider evidence.
 package payments
 
 import (
@@ -137,6 +137,7 @@ type Route struct {
 
 // Policy records explicit fees, validity and rate choices before customer acceptance.
 type Policy struct {
+	Method        string    `json:"method,omitempty"`
 	Remedies      *Remedies `json:"remedies"`
 	Label         string    `json:"label"`
 	Text          string    `json:"text"`
@@ -148,7 +149,7 @@ type Policy struct {
 }
 
 func validatePolicy(p Policy) error {
-	if !validText(p.Label, 1, 120) || !validText(p.Text, 20, 8000) || len(p.Currencies) < 1 || len(p.Currencies) > 3 || len(p.Routes) > paymentroutes.Maximum || !slices.Contains([]string{"merchant", "customer"}, p.FeeMode) || !slices.Contains([]string{"fixed", "floating"}, p.RateMode) || p.WindowMinutes < 15 || p.WindowMinutes > 1440 {
+	if (p.Method != "" && p.Method != "wallet") || !validText(p.Label, 1, 120) || !validText(p.Text, 20, 8000) || len(p.Currencies) < 1 || len(p.Currencies) > 3 || len(p.Routes) > paymentroutes.Maximum || !slices.Contains([]string{"merchant", "customer"}, p.FeeMode) || !slices.Contains([]string{"fixed", "floating"}, p.RateMode) || p.WindowMinutes < 15 || p.WindowMinutes > 1440 {
 		return ErrInvalid
 	}
 	seen := map[string]bool{}
@@ -196,6 +197,7 @@ type PolicyInput struct {
 
 // StartInput acknowledges the shown policy and immutable contract before creating an attempt.
 type StartInput struct {
+	Wallet       bool   `json:"wallet,omitempty"`
 	ContractID   string `json:"contract_id"`
 	PolicyID     string `json:"policy_id"`
 	AcceptPolicy bool   `json:"accept_policy"`

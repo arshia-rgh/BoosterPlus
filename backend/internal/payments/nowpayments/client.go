@@ -24,6 +24,9 @@ var ErrInvalid = errors.New("invalid crypto provider input")
 // ErrUnavailable indicates a failed authoritative read without leaking provider data.
 var ErrUnavailable = errors.New("crypto provider unavailable")
 
+// ErrInvoiceTerms means the returned invoice explicitly contradicts the accepted funding terms.
+var ErrInvoiceTerms = errors.New("crypto invoice funding terms mismatch")
+
 // ErrAmbiguous means invoice creation might have succeeded; reconcile before retrying.
 var ErrAmbiguous = errors.New("crypto invoice creation requires reconciliation")
 
@@ -95,6 +98,7 @@ func New(cfg Config) (*Client, error) {
 // PayCurrency names the provider's asset/network code. Empty permits the merchant-enabled chooser.
 // FeePaidByUser must come from the accepted fee policy; this adapter supplies no policy default.
 type InvoiceRequest struct {
+	WalletTopup   bool
 	OrderID       string
 	AttemptID     string
 	AmountMinor   string
@@ -126,6 +130,12 @@ func (c *Client) CreateInvoice(ctx context.Context, input InvoiceRequest) (Invoi
 		amount = "0" + amount
 	}
 	amount = amount[:len(amount)-2] + "." + amount[len(amount)-2:]
+	description := "PLAYORA order"
+	returnURL := c.origin + "/orders/" + input.OrderID + "?section=payment"
+	if input.WalletTopup {
+		description = "PLAYORA wallet top-up"
+		returnURL = c.origin + "/account/wallet?topup=" + input.AttemptID
+	}
 	payload := struct {
 		Amount      json.Number `json:"price_amount"`
 		Currency    string      `json:"price_currency"`
@@ -138,7 +148,7 @@ func (c *Client) CreateInvoice(ctx context.Context, input InvoiceRequest) (Invoi
 		Partial     string      `json:"partially_paid_url"`
 		Fixed       bool        `json:"is_fixed_rate"`
 		Fee         bool        `json:"is_fee_paid_by_user"`
-	}{json.Number(amount), strings.ToLower(input.Currency), input.PayCurrency, input.AttemptID, "PLAYORA order", c.origin + "/api/v1/webhooks/payments/nowpayments", c.origin + "/orders/" + input.OrderID + "?section=payment", c.origin + "/orders/" + input.OrderID + "?section=payment", c.origin + "/orders/" + input.OrderID + "?section=payment", input.FixedRate, input.FeePaidByUser}
+	}{json.Number(amount), strings.ToLower(input.Currency), input.PayCurrency, input.AttemptID, description, c.origin + "/api/v1/webhooks/payments/nowpayments", returnURL, returnURL, returnURL, input.FixedRate, input.FeePaidByUser}
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		return Invoice{}, ErrInvalid
@@ -158,6 +168,16 @@ func (c *Client) CreateInvoice(ctx context.Context, input InvoiceRequest) (Invoi
 	link, err := url.Parse(href)
 	if err != nil || link.Scheme != "https" || link.Host != c.checkoutHost || link.User != nil || link.Path != "/payment/" || link.RawPath != "" || link.Fragment != "" || link.Query().Get("iid") != invoiceID || len(link.Query()["iid"]) != 1 {
 		return Invoice{}, ErrAmbiguous
+	}
+	if input.WalletTopup {
+		for _, flag := range []struct {
+			name     string
+			expected bool
+		}{{"is_fixed_rate", input.FixedRate}, {"is_fee_paid_by_user", input.FeePaidByUser}} {
+			if actual, exists := value[flag.name]; exists && actual != flag.expected {
+				return Invoice{}, ErrInvoiceTerms
+			}
+		}
 	}
 	if orderID, exists := value["order_id"]; exists && orderID != input.AttemptID {
 		return Invoice{}, ErrAmbiguous

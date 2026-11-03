@@ -10,6 +10,7 @@ const primary = [
   ["/support", "Messages"],
 ] as const;
 const secondary = [
+  ["/account/wallet", "Wallet"],
   ["/sell", "Sell an account"],
   ["/favorites", "Favorites"],
   ["/reviews", "My reviews"],

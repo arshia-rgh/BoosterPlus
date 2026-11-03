@@ -140,10 +140,11 @@ export default function Reports() {
       <section>
         <p>
           Preview and download up to 100 records per page. Financial reports
-          show exact crypto quantities by asset and network and distinguish
-          confirmed evidence from pending obligations. Each report states its
-          date and recognition basis; no exchange conversion or revenue total is
-          inferred. Audit reports are restricted to the owner.
+          show wallet amounts in USD and historical crypto quantities by asset
+          and network, and distinguish confirmed evidence from pending
+          obligations. Each report states its date and recognition basis; no
+          exchange conversion or revenue total is inferred. Audit reports are
+          restricted to the owner.
         </p>
         <form className="report-form" onSubmit={submit} noValidate>
           <fieldset disabled={busy}>

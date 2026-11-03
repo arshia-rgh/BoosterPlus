@@ -1,5 +1,5 @@
 import "../../tests/dialog";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -97,7 +97,7 @@ const policy = {
   },
 };
 
-it("keeps checkout continuation through the real workspace's temporary access suspension", async () => {
+it("keeps a legacy hosted invoice read-only after the workspace refreshes", async () => {
   let data = historySchema.parse({
     server_time: new Date().toISOString(),
     enabled: true,
@@ -128,18 +128,6 @@ it("keeps checkout continuation through the real workspace's temporary access su
     </StrictMode>
   );
   const view = render(content(false));
-  fireEvent.click(
-    screen.getByLabelText(
-      "I accept this payment policy and the agreed order price",
-    ),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Go to payment" }));
-  await waitFor(() => {
-    expect(post).toHaveBeenCalledOnce();
-  });
-  await waitFor(() => {
-    expect(reload).toHaveBeenCalled();
-  });
   view.rerender(content(true));
   expect(
     screen.queryByRole("heading", { name: "Payment and receipts" }),
@@ -164,17 +152,10 @@ it("keeps checkout continuation through the real workspace's temporary access su
     ],
   });
   view.rerender(content(false));
-  await waitFor(() => {
-    expect(continueToProvider).toHaveBeenCalledExactlyOnceWith(
-      "https://nowpayments.io/payment/?iid=123",
-    );
-  });
-  expect(screen.getByRole("link", { name: "Go to payment" })).toBeVisible();
-  view.rerender(content(false));
-  expect(continueToProvider).toHaveBeenCalledOnce();
-  // Returning later offers a deliberate continuation, never another auto-redirect.
-  view.unmount();
-  render(content(false));
-  expect(screen.getByRole("link", { name: "Go to payment" })).toBeVisible();
-  expect(continueToProvider).toHaveBeenCalledOnce();
+  expect(await screen.findByText("Earlier crypto checkout")).toBeVisible();
+  expect(
+    screen.queryByRole("link", { name: "Go to payment" }),
+  ).not.toBeInTheDocument();
+  expect(continueToProvider).not.toHaveBeenCalled();
+  expect(post).not.toHaveBeenCalled();
 });

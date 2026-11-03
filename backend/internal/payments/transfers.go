@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"math/big"
-	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/manualpayout"
@@ -13,6 +12,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resale"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletrefund"
 )
 
 func refundAmount(value string) (*big.Rat, error) {
@@ -121,7 +122,11 @@ func transferView(ctx context.Context, client *ent.Client, row *ent.MoneyTransfe
 	if err != nil {
 		return TransferView{}, err
 	}
-	return TransferView{ManualReceipt: proof, SellerAgreement: agreement, ID: row.ID, CaseID: row.CaseID, ReceiptID: row.ReceiptID, OrderID: row.OrderID, Kind: row.Kind, Currency: row.Currency, Network: row.Network, Amount: row.Amount, Terms: row.Terms, State: row.State, Issue: issue, Version: row.Version, Recipient: recipient, RecipientAt: row.RecipientAt, ApprovedAt: row.ApprovedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}, nil
+	conversion, eligible, err := suitableConversion(ctx, client, row)
+	if err != nil {
+		return TransferView{}, err
+	}
+	return TransferView{WalletConversion: conversion, MayConvert: eligible, ManualReceipt: proof, SellerAgreement: agreement, ID: row.ID, CaseID: row.CaseID, ReceiptID: row.ReceiptID, OrderID: row.OrderID, Kind: row.Kind, Currency: row.Currency, Network: row.Network, Amount: row.Amount, Terms: row.Terms, State: row.State, Issue: issue, Version: row.Version, Recipient: recipient, RecipientAt: row.RecipientAt, ApprovedAt: row.ApprovedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}, nil
 }
 
 // ProposeRefund reserves an exact receipt-backed amount before any destination or approval.
@@ -165,64 +170,29 @@ func (s *Store) ProposeRefund(ctx context.Context, p *identity.Principal, caseID
 		if receipt.OrderID != record.OrderID || receipt.UserID != record.UserID {
 			return identity.ErrForbidden
 		}
-		source, e := tx.PaymentRecord.Get(ctx, receipt.RecordID)
-		if e != nil {
-			return e
-		}
-		if source.Account != s.account {
-			return ErrUnavailable
+		account := "wallet"
+		if walletrefund.IsWallet(receipt.Currency, receipt.Network) {
+			if _, e = walletrefund.Minor(input.Amount); e != nil {
+				return ErrInvalid
+			}
+		} else {
+			source, readErr := tx.PaymentRecord.Get(ctx, receipt.RecordID)
+			if readErr != nil {
+				return readErr
+			}
+			if source.Account != s.account {
+				return ErrUnavailable
+			}
+			account = source.Account
 		}
 		if e = s.refundCap(ctx, tx, receipt, amount); e != nil {
 			return e
 		}
-		row, e := tx.MoneyTransfer.Create().SetID(input.RequestKey).SetRequestHash(digest).SetKind("refund").SetCaseID(caseID).SetReceiptID(receipt.ID).SetOrderID(receipt.OrderID).SetUserID(receipt.UserID).SetAccount(source.Account).SetCurrency(receipt.Currency).SetNetwork(receipt.Network).SetAmount(input.Amount).SetTerms(input.Terms).SetRecipient(map[string]any{}).SetCreatedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
+		row, e := tx.MoneyTransfer.Create().SetID(input.RequestKey).SetRequestHash(digest).SetKind("refund").SetCaseID(caseID).SetReceiptID(receipt.ID).SetOrderID(receipt.OrderID).SetUserID(receipt.UserID).SetAccount(account).SetCurrency(receipt.Currency).SetNetwork(receipt.Network).SetAmount(input.Amount).SetTerms(input.Terms).SetRecipient(map[string]any{}).SetCreatedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
 		if e != nil {
 			return e
 		}
 		if e = s.transferEvent(ctx, tx, current, row, "proposed"); e != nil {
-			return e
-		}
-		result, e = transferView(ctx, tx.Client(), row)
-		return e
-	})
-	return result, err
-}
-
-// ConfirmRecipient invalidates old verification whenever the beneficiary supplies new routing data.
-func (s *Store) ConfirmRecipient(ctx context.Context, p *identity.Principal, id string, input RecipientInput) (TransferView, error) {
-	return s.confirmRecipient(ctx, p, id, "refund", input)
-}
-
-// ConfirmSellerRecipient keeps payout routing consent separate from refunds.
-func (s *Store) ConfirmSellerRecipient(ctx context.Context, p *identity.Principal, id string, input RecipientInput) (TransferView, error) {
-	return s.confirmRecipient(ctx, p, id, "seller_payout", input)
-}
-func (s *Store) confirmRecipient(ctx context.Context, p *identity.Principal, id, kind string, input RecipientInput) (TransferView, error) {
-	recipient := nowpayments.Recipient{Address: input.Address, Memo: input.Memo}
-	if !validID(id) || input.Version < 1 || input.Version >= maxVersion || !input.Accept || !nowpayments.ValidRecipient(recipient) {
-		return TransferView{}, ErrInvalid
-	}
-	data, err := document(recipient)
-	if err != nil {
-		return TransferView{}, err
-	}
-	var result TransferView
-	err = s.auth.AuthorizedTransaction(ctx, p, "account", false, func(tx *ent.Tx, current *identity.Principal) error {
-		if !current.Session.AuthenticatedAt.Add(identity.RecentTTL).After(s.instant()) {
-			return identity.ErrRecent
-		}
-		row, e := tx.MoneyTransfer.Query().Where(moneytransfer.IDEQ(id), moneytransfer.UserIDEQ(current.User.ID), moneytransfer.KindEQ(kind)).Only(ctx)
-		if e != nil {
-			return e
-		}
-		if row.Version != input.Version || row.State != "recipient_pending" && row.State != "verified" {
-			return ErrConflict
-		}
-		row, e = tx.MoneyTransfer.UpdateOneID(id).AddVersion(1).SetRecipient(data).SetRecipientAt(s.instant()).SetState("verified").SetApprovedBy("").ClearApprovedAt().SetUpdatedAt(s.instant()).Save(ctx)
-		if e != nil {
-			return e
-		}
-		if e = s.transferEvent(ctx, tx, current, row, "recipient_confirmed"); e != nil {
 			return e
 		}
 		result, e = transferView(ctx, tx.Client(), row)
@@ -253,66 +223,77 @@ func (s *Store) Transfers(ctx context.Context, p *identity.Principal, id string,
 
 // ApproveRefund authorizes the precise customer-confirmed recipient and amount once.
 func (s *Store) ApproveRefund(ctx context.Context, p *identity.Principal, id string, input TransferChange) (TransferView, error) {
-	return s.approveTransfer(ctx, p, id, "refund", input)
+	return s.approveFinancialRecord(ctx, p, id, "refund", input)
 }
 
 // ApproveSellerPayout rechecks accepted seller terms and due conditions before each exact approval.
 func (s *Store) ApproveSellerPayout(ctx context.Context, p *identity.Principal, id string, input TransferChange) (TransferView, error) {
-	return s.approveTransfer(ctx, p, id, "seller_payout", input)
+	return s.approveFinancialRecord(ctx, p, id, "seller_payout", input)
 }
-func (s *Store) approveTransfer(ctx context.Context, p *identity.Principal, id, kind string, input TransferChange) (TransferView, error) {
+
+// Wallet credits are final on approval. Legacy transfers retain their original
+// authorization and provider evidence under their accepted agreements.
+func (s *Store) approveFinancialRecord(ctx context.Context, p *identity.Principal, id, kind string, input TransferChange) (TransferView, error) {
+	if err := identity.Require(p, "admin"); err != nil {
+		return TransferView{}, err
+	}
 	if !validID(id) || input.Version < 1 || input.Version >= maxVersion || !validText(input.Reason, 10, 2000) || input.Code != "" {
 		return TransferView{}, ErrInvalid
 	}
-	if !s.outgoingEnabled || s.outgoing == nil {
-		return TransferView{}, ErrUnavailable
-	}
 	var result TransferView
-	err := s.auth.AuthorizedTransaction(ctx, p, "owner", true, func(tx *ent.Tx, current *identity.Principal) error {
+	err := s.auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
 		row, e := tx.MoneyTransfer.Get(ctx, id)
 		if e != nil {
 			return e
 		}
-		if row.Kind != kind || row.Account != s.account || row.Version != input.Version || (row.State != "verified" && row.State != "failed") || row.RecipientAt == nil {
+		if row.Kind != kind || row.Version != input.Version || row.CurrentAttempt != "" || row.State != "recipient_pending" && row.State != "verified" {
 			return ErrConflict
 		}
+		wallet := walletrefund.IsWallet(row.Currency, row.Network)
+
 		if e = s.transferEligible(ctx, tx, row); e != nil {
 			return e
 		}
-		if row.State == "failed" {
-			previous, readErr := tx.TransferAttempt.Get(ctx, row.CurrentAttempt)
+		switch {
+		case !wallet:
+			quote, ok, readErr := suitableConversion(ctx, tx.Client(), row)
 			if readErr != nil {
 				return readErr
 			}
-			if e = s.failedTransferEvidence(ctx, tx, row, previous); e != nil {
+			if !ok || quote == nil || quote.AcceptedAt == nil {
+				return ErrConflict
+			}
+			if e = walletledger.Credit(ctx, tx, row.UserID, "legacy_"+kind, id, quote.AmountMinor, s.instant()); e != nil {
 				return e
 			}
-			if _, e = tx.TransferAttempt.UpdateOneID(previous.ID).ClearActiveTransferID().Save(ctx); e != nil {
+		case kind == "refund":
+			receipt, readErr := tx.PaymentReceipt.Get(ctx, row.ReceiptID)
+			if readErr != nil {
+				return readErr
+			}
+			if receipt.UserID != row.UserID || receipt.OrderID != row.OrderID {
+				return ErrConflict
+			}
+			if e = walletrefund.Post(ctx, tx, receipt, id, row.Amount, s.instant()); e != nil {
+				return e
+			}
+		default:
+			amount, amountErr := walletrefund.Minor(row.Amount)
+			if amountErr != nil {
+				return ErrConflict
+			}
+			if e = walletledger.Credit(ctx, tx, row.UserID, "seller_proceeds", *row.SellerOfferID, amount, s.instant()); e != nil {
 				return e
 			}
 		}
-		if e = s.previousTransfersFailed(ctx, tx, row); e != nil {
-			return e
-		}
-		attempt, e := tx.TransferAttempt.Create().SetTransferID(id).SetActiveTransferID(id).SetAccount(s.account).SetRecipient(row.Recipient).SetData(map[string]any{}).SetCheckedAt(s.instant().Add(-time.Hour)).SetCreatedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
+		row, e = tx.MoneyTransfer.UpdateOne(row).AddVersion(1).SetState("confirmed").SetApprovedBy(current.User.ID).SetApprovedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
 		if e != nil {
 			return e
 		}
-		row, e = tx.MoneyTransfer.UpdateOneID(id).AddVersion(1).SetState("approved").SetApprovedBy(current.User.ID).SetApprovedAt(s.instant()).SetCurrentAttempt(attempt.ID).SetUpdatedAt(s.instant()).Save(ctx)
-		if e != nil {
-			return e
-		}
-		if e = s.transferEvent(ctx, tx, current, row, "approved"); e != nil {
+		if e = s.transferEvent(ctx, tx, current, row, "wallet_credited"); e != nil {
 			return e
 		}
 		if e = s.transferReason(ctx, tx, current, row, input.Reason); e != nil {
-			return e
-		}
-		jobKind := "payments.refund"
-		if kind == "seller_payout" {
-			jobKind = "payments.payout"
-		}
-		if e = enqueue(ctx, tx, jobKind, "refund-initiate:"+attempt.ID, map[string]string{"attempt_id": attempt.ID}); e != nil {
 			return e
 		}
 		result, e = transferView(ctx, tx.Client(), row)
@@ -320,6 +301,7 @@ func (s *Store) approveTransfer(ctx context.Context, p *identity.Principal, id, 
 	})
 	return result, err
 }
+
 func (s *Store) transferReason(ctx context.Context, tx *ent.Tx, p *identity.Principal, row *ent.MoneyTransfer, reason string) error {
 	_, err := tx.AuthAudit.Create().SetID(rand.Text()).SetActorID(p.User.ID).SetAction("payments.refund_reason").SetTargetID(row.ID).SetMetadata(map[string]string{"reason": reason}).SetCreatedAt(s.instant()).Save(ctx)
 	return err

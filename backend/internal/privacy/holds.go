@@ -2,6 +2,8 @@ package privacy
 
 import (
 	"context"
+	stdsql "database/sql"
+	"errors"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -20,11 +22,16 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopreservation"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/sitecontent"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
 // eligibility is recomputed under the shared authorization fence immediately before erasure.
 func (s *Store) eligibility(ctx context.Context, tx *ent.Tx, row *ent.PrivacyRequest, r sitecontent.Retention) (time.Time, bool, error) {
 	id := row.UserID
+	var openWallet bool
+	if e := walletledger.One(ctx, tx, "SELECT EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND (available_minor>0 OR held_minor>0 OR frozen=TRUE)) OR EXISTS(SELECT 1 FROM wallet_topups WHERE user_id=? AND state NOT IN ('settled','expired'))", []any{id, id}, &openWallet); e != nil || openWallet {
+		return time.Time{}, openWallet, e
+	}
 	checks := []func(context.Context) (bool, error){
 		tx.Order.Query().Where(order.StateNotIn(order.StateCompleted, order.StateCancelled, order.StateRejected, order.StateExpired), func(q *sql.Selector) { q.Where(sql.In(q.C(order.FieldID), sellerOrders(id))) }).Exist,
 		tx.ServiceCase.Query().Where(servicecase.Or(servicecase.ActiveOrderIDNotNil(), servicecase.AppealUntilGT(s.now())), func(q *sql.Selector) { q.Where(sql.In(q.C(servicecase.FieldOrderID), sellerOrders(id))) }).Exist,
@@ -60,6 +67,13 @@ func (s *Store) eligibility(ctx context.Context, tx *ent.Tx, row *ent.PrivacyReq
 		}
 	}
 	// A single newest record per category keeps retention evaluation bounded. Financial/audit rows themselves are preserved.
+	var latestWallet time.Time
+	e := walletledger.One(ctx, tx, "SELECT created_at FROM wallet_entries WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 1", []any{id}, &latestWallet)
+	if e == nil {
+		advance(latestWallet, *r.FinancialDays)
+	} else if !errors.Is(e, stdsql.ErrNoRows) {
+		return at, false, e
+	}
 	receipt, e := tx.PaymentReceipt.Query().Where(paymentreceipt.UserIDEQ(id)).Order(ent.Desc(paymentreceipt.FieldUpdatedAt)).First(ctx)
 	if e != nil && !ent.IsNotFound(e) {
 		return at, false, e

@@ -73,7 +73,7 @@ export function sellerIssues(
   if (
     !Number.isFinite(quotedAt) ||
     quotedAt > now + 60000 ||
-    quotedAt < now - 86400000
+    (terms.network !== "wallet" && quotedAt < now - 86400000)
   )
     add(
       "commission.quoted_at",

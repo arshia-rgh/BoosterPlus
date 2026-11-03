@@ -72,6 +72,9 @@ func (s *Store) Progress(ctx context.Context, p *identity.Principal, id string, 
 		}
 		if payout != nil {
 			result.PayoutState = payout.State
+			if payout.Network == "wallet" && payout.State == "recipient_pending" {
+				result.PayoutState = "wallet_pending"
+			}
 		}
 		game, e := tx.Game.Get(ctx, parent.GameID)
 		if e != nil {

@@ -112,7 +112,7 @@ func (s *Store) ProposeOffer(ctx context.Context, p *identity.Principal, id stri
 		if parent.Version != input.SubmissionVersion || parent.State != accountsubmission.StateApprovedPendingTerms || parent.UserID == current.User.ID {
 			return ErrConflict
 		}
-		if e = sellerRoute(ctx, tx, input.Terms); e != nil {
+		if e = validateSellerRoute(input.Terms); e != nil {
 			return e
 		}
 		count, e := tx.SellerOffer.Query().Where(selleroffer.SubmissionIDEQ(id)).Count(ctx)
@@ -208,6 +208,13 @@ func (s *Store) ChangeOffer(ctx context.Context, p *identity.Principal, id, acti
 				return identity.ErrRecent
 			}
 			if row.State != "offered" || !row.ExpiresAt.After(s.instant()) || parent.State != accountsubmission.StateApprovedPendingTerms {
+				return ErrConflict
+			}
+			terms, termsErr := decode[SellerTerms](row.Data)
+			if termsErr != nil {
+				return termsErr
+			}
+			if terms.Network != "wallet" || terms.Currency != "usd" {
 				return ErrConflict
 			}
 			update.SetState("accepted").SetAcceptedAt(s.instant())

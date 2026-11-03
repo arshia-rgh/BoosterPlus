@@ -39,6 +39,7 @@ import {
 } from "../account/return-path";
 import AccountNavigation from "../account/navigation";
 import AccountOverview from "../account/overview";
+import { WalletOverviewCard } from "../wallet/balance";
 import { useResource } from "../orders/resource";
 import { RetryButton, useRetryPending } from "../ui/retry-button";
 import { Feedback, PanelState } from "../ui/feedback";
@@ -1696,15 +1697,26 @@ function PortalIdentity({
                       </div>
                     </section>
                   ) : view === "overview" ? (
-                    <AccountOverview key={`${portal}:${session.user.id}`} />
-                  ) : (
-                    <Account
+                    <AccountOverview
                       key={`${portal}:${session.user.id}`}
-                      section={view}
-                      session={session}
-                      refresh={refresh}
-                      onCodes={setCodes}
+                      user={session.user.id}
                     />
+                  ) : (
+                    <>
+                      {portal === "customer" && view === "profile" && (
+                        <WalletOverviewCard
+                          user={session.user.id}
+                          key={`wallet:${portal}:${session.user.id}`}
+                        />
+                      )}
+                      <Account
+                        key={`${portal}:${session.user.id}`}
+                        section={view}
+                        session={session}
+                        refresh={refresh}
+                        onCodes={setCodes}
+                      />
+                    </>
                   )}
                 </>
               )}

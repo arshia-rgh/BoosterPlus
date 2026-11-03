@@ -152,12 +152,16 @@ func (s *Store) receipt(ctx context.Context, tx *ent.Tx, record *ent.PaymentReco
 	return tx.PaymentReceipt.UpdateOneID(existing.ID).SetAmount(string(p.ActuallyPaid)).SetState(state).SetObservationID(observation.ID).SetUpdatedAt(s.instant()).Save(ctx)
 }
 func (s *Store) observe(ctx context.Context, tx *ent.Tx, record *ent.PaymentRecord, observation *ent.PaymentObservation, p nowpayments.Payment) (string, string, string, error) {
+	// A provider payment reference cannot move from its first bound invoice to another order or wallet.
+	if record.AttemptID != "" && record.AttemptID != p.AttemptID {
+		return "exception", "reference_mismatch", record.AttemptID, nil
+	}
 	if !validID(p.AttemptID) {
 		return "exception", "unknown_attempt", "", nil
 	}
 	attempt, err := tx.PaymentAttempt.Get(ctx, p.AttemptID)
 	if ent.IsNotFound(err) {
-		return "exception", "unknown_attempt", "", nil
+		return s.observeTopup(ctx, tx, record, p)
 	}
 	if err != nil {
 		return "", "", "", err

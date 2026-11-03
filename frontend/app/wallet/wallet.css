@@ -1,0 +1,202 @@
+#customer-wallet-slot:empty {
+  display: none;
+}
+.wallet-nav {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 2.75rem;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.wallet-nav strong {
+  color: var(--champagne-detail, #e7c78a);
+  font-variant-numeric: tabular-nums;
+}
+.wallet-page,
+.wallet-form,
+.wallet-admin {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.wallet-page > *,
+.wallet-admin > * {
+  min-width: 0;
+}
+.wallet-page fieldset,
+.wallet-admin fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.wallet-overview {
+  background: linear-gradient(110deg, #173524, #10231a);
+}
+.wallet-overview .wallet-caption {
+  color: var(--muted);
+  margin: 0.75rem 0 0.25rem;
+}
+.wallet-figure {
+  font-size: clamp(1.65rem, 4vw, 2.5rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--champagne-detail, #e7c78a);
+  overflow-wrap: anywhere;
+}
+.wallet-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0.75rem 0 0;
+}
+.wallet-facts {
+  display: grid;
+  gap: 0.65rem;
+}
+.wallet-facts dt,
+.wallet-history small,
+.wallet-record small {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.wallet-facts dd {
+  margin: 0.25rem 0;
+}
+.wallet-record {
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wallet-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.wallet-history li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+.wallet-history small,
+.wallet-record small {
+  display: block;
+}
+.wallet-history li,
+.wallet-record code,
+.wallet-facts code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .site-header:has(.wallet-nav) > nav {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  #customer-wallet-slot {
+    margin-right: auto;
+    max-width: 100%;
+  }
+  .site-header nav .wallet-nav {
+    display: inline-flex;
+    padding: 0.4rem 0.35rem;
+  }
+}
+.account-panel.wallet-overview {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid #335141;
+  border-radius: 1rem;
+}
+.wallet-page .account-text-action,
+.wallet-overview .account-text-action {
+  width: fit-content;
+  min-height: 2.75rem;
+  justify-self: start;
+}
+@media (max-width: 850px) {
+  body:has(.account-layout) .minimal-header > nav:has(.wallet-nav) {
+    display: flex;
+  }
+  body:has(.account-layout) .minimal-header > nav:has(.wallet-nav) > a {
+    display: none;
+  }
+  body:has(.account-layout) .minimal-header .wallet-nav {
+    min-height: 2.75rem;
+  }
+}
+.wallet-request-dialog {
+  width: min(32rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.15rem;
+  color: var(--text, #edf7f0);
+  background: #10251e;
+  border: 1px solid #54705f;
+}
+.wallet-request-dialog::backdrop {
+  background: #04110bcc;
+  backdrop-filter: blur(6px);
+}
+.wallet-dialog-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.85rem;
+}
+.wallet-dialog-header h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 4vw, 1.6rem);
+  line-height: 1.3;
+}
+.wallet-dialog-header h2:focus,
+.wallet-form h3:focus {
+  outline: none;
+}
+.wallet-close {
+  flex: none;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #54705f;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--text, #edf7f0);
+  font: inherit;
+  cursor: pointer;
+}
+.wallet-request-dialog .wallet-form {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.wallet-request-dialog .wallet-form h3 {
+  margin-block: 0.5rem 0.85rem;
+}
+.wallet-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.wallet-funding-terms {
+  margin: 0.8rem 0;
+}
+.wallet-funding-terms > summary {
+  color: var(--champagne-detail, #e7c78a);
+  cursor: pointer;
+}
+.wallet-funding-terms > p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

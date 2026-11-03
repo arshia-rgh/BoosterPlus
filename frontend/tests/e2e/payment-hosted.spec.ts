@@ -1,4 +1,3 @@
-import { paymentRoutes, manualPayoutNetwork } from "../../app/payments/routes";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
@@ -32,6 +31,7 @@ test.afterAll(async () => {
 const policy = {
   id: "policy",
   data: {
+    method: "wallet",
     routes: [
       { code: "usdtbsc", label: "USDT on BNB Smart Chain", network: "bsc" },
     ],
@@ -81,6 +81,10 @@ async function isolate(page: Page, mode = "ready") {
         json: { code: "payments_unavailable" },
       });
     }
+    if (path.endsWith("/wallet/balance"))
+      return route.fulfill({
+        json: { available_minor: "12000", held_minor: "0", frozen: false },
+      });
     if (!path.endsWith("/payments")) {
       state.unexpected.push(path);
       return route.fulfill({ status: 404, json: { code: "unexpected_read" } });
@@ -158,44 +162,32 @@ for (const width of [390, 1440]) {
         page.getByRole("heading", { name: "Payment and receipts" }),
       ).toBeVisible();
       if (mode === "ready") {
-        await expect(page.getByText("Agreed price: USD 50.00")).toBeVisible();
-        await expect(page.getByRole("radio")).toHaveCount(0);
+        await expect(page.getByText("After this purchase")).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "Go to payment" }),
+          page.getByRole("button", { name: "Pay USD 50.00 from wallet" }),
         ).toBeDisabled();
         await page
           .getByLabel("I accept this payment policy and the agreed order price")
           .check();
         await expect(
-          page.getByRole("button", { name: "Go to payment" }),
+          page.getByRole("button", { name: "Pay USD 50.00 from wallet" }),
         ).toBeEnabled();
-      } else if (mode === "recovery")
-        await expect(
-          page.getByRole("heading", { name: "Recovering your payment link" }),
-        ).toBeVisible();
-      else if (mode === "waiting")
-        await expect(
-          page.getByRole("link", { name: "Go to payment" }),
-        ).toHaveAttribute("href", "https://nowpayments.io/payment/?iid=123");
-      else if (mode === "paid") {
-        await expect(page.getByText("50 USDT")).toBeVisible();
-        await expect(
-          page.getByText("BNB Smart Chain (BEP20) · confirmed"),
-        ).toBeVisible();
       } else if (mode === "error")
         await expect(
-          page.getByRole("button", { name: "Try payment information again" }),
+          page.getByRole("button", { name: "Retry payment information" }),
         ).toBeVisible();
       else if (mode === "paused")
         await expect(
           page.getByText(/Checkout is currently unavailable/),
         ).toBeVisible();
-      else
+      else {
         await expect(
-          page
-            .locator(".payment-current")
-            .getByRole("heading", { name: /Preparing/i }),
+          page.getByRole("heading", { name: "Earlier crypto checkout" }),
         ).toBeVisible();
+        await expect(page.locator('a[href*="nowpayments.io"]')).toHaveCount(0);
+        if (mode === "paid")
+          await expect(page.getByText("USDTBSC 50")).toBeVisible();
+      }
       await expect(
         page.getByText("Payment asset", { exact: true }),
       ).toHaveCount(0);
@@ -222,16 +214,10 @@ for (const width of [390, 1440]) {
     await isolate(page);
     await page.goto(`${origin}/?policy`);
     await expect(
-      page.getByText("Seller payout assets and networks", { exact: true }),
+      page.getByLabel("Use these terms for wallet purchases"),
     ).toBeVisible();
-    await expect(page.getByRole("checkbox")).toHaveCount(
-      paymentRoutes.filter((r) => manualPayoutNetwork(r.network)).length + 1,
-    );
-    await page.getByLabel("Find a coin or network").fill("USDT");
-    await page.screenshot({
-      path: info.outputPath(`payout-${String(width)}.png`),
-      fullPage: true,
-    });
+    await expect(page.getByLabel("Processing fees paid by")).toHaveCount(0);
+    await expect(page.getByLabel("Find a coin or network")).toHaveCount(0);
     await page
       .getByRole("button", { name: "Preview saved payment policy" })
       .click();
@@ -257,16 +243,19 @@ for (const kind of ["custom", "package", "account", "shop"]) {
     await page
       .getByLabel("I accept this payment policy and the agreed order price")
       .check();
-    await page.getByRole("button", { name: "Go to payment" }).click();
+    await page
+      .getByRole("button", { name: "Pay USD 50.00 from wallet" })
+      .click();
     await expect.poll(() => state.posts).toBe(1);
     expect(state.body).toEqual({
       contract_id: "contract",
       policy_id: "policy",
       accept_policy: true,
+      wallet: true,
     });
     expect(state.unexpected).toEqual([]);
     await expect(
-      page.getByRole("button", { name: "Go to payment" }),
+      page.getByRole("button", { name: "Pay USD 50.00 from wallet" }),
     ).toBeDisabled();
   });
 }

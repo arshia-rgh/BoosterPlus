@@ -42,6 +42,11 @@ const initial = (): z.infer<typeof resolutionSchema> => ({
   note: "",
   customer_message: "",
   uncertain_outcome: false,
+  wallet_refund: {
+    user_id: "customer-one",
+    remaining_minor: "1234",
+    credited_minor: "0",
+  },
 });
 function mount(value = initial(), role = "administrator") {
   const session = {
@@ -90,7 +95,9 @@ it("requires acknowledging duplicate risk before failing an uncertain order", as
     screen.queryByRole("button", { name: "Take over delivery" }),
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Mark order failed" }));
-  expect(screen.getByText(/doesn’t buy again, send a refund/)).toBeVisible();
+  expect(
+    screen.getByLabelText(/Refund the remaining paid amount/),
+  ).not.toBeChecked();
   fireEvent.change(screen.getByLabelText("Reason shown to the customer"), {
     target: {
       value: "We couldn’t deliver this item. Open Messages for options.",
@@ -129,6 +136,7 @@ it("requires acknowledging duplicate risk before failing an uncertain order", as
         "We couldn’t deliver this item. Open Messages for options.",
       note: "Supplier timed out; outcome still unknown.",
       accept_uncertain: true,
+      refund: false,
       confirm_delivered: false,
     }),
     expect.anything(),
@@ -161,7 +169,9 @@ it("requires a customer reason and focuses its inline field before failing an or
     "true",
   );
   expect(post).not.toHaveBeenCalled();
-  expect(screen.getByText(/doesn’t buy again, send a refund/)).toBeVisible();
+  expect(
+    screen.getByLabelText(/Refund the remaining paid amount/),
+  ).not.toBeChecked();
 });
 it("takes over once with exact versions and leaves the payment unchanged", async () => {
   let complete: (value: { accepted: true }) => void = () => {};

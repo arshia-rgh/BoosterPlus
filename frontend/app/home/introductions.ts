@@ -84,7 +84,7 @@ export const introductions: Record<
     label: "Crypto payment",
     title: "One clear payment. Every step visible.",
     description:
-      "Pay directly for your order with crypto. Follow confirmation in your account, without loading a wallet or managing a balance.",
+      "Add funds with crypto, then pay for orders from your PLAYORA wallet. Your profile shows your available balance and payment history.",
     caption: "From checkout to confirmation",
     features: [
       [
@@ -93,11 +93,11 @@ export const introductions: Record<
       ],
       [
         "Follow verification",
-        "Confirmation depends on the provider and network. Your order shows its current status.",
+        "Your top-up appears in your wallet once the provider confirms the payment.",
       ],
       [
         "Receive sale proceeds",
-        "Seller payouts use crypto under the accepted offer’s terms and timing.",
+        "Eligible sale proceeds go to your wallet under the terms of your accepted offer.",
       ],
     ],
   },

@@ -47,13 +47,14 @@ it("shows a useful empty state without fictional wallet or success data", async 
       <AccountOverview />
     </MemoryRouter>,
   );
+  expect(screen.getByRole("heading", { name: "Your wallet" })).toBeVisible();
   expect(screen.getByText("Loading your work…")).toBeVisible();
   await screen.findByRole("heading", { name: "Ready for your next climb?" });
   expect(
     screen.getByRole("link", { name: "Explore boosting" }),
   ).toHaveAttribute("href", "/games");
   expect(
-    screen.queryByText(/wallet|paid successfully/i),
+    screen.queryByText(/USD 0.00|paid successfully/i),
   ).not.toBeInTheDocument();
 });
 it("distinguishes quote review, active work and proposed sessions", async () => {

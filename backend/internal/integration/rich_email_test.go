@@ -80,7 +80,7 @@ func TestRichEmailSellerPayoutRequiresProviderConfirmation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	value, err = f.store.ApproveSellerPayout(ctx, f.base.admin, value.ID, payments.TransferChange{Version: value.Version, Reason: "Synthetic verified seller obligation."})
+	value, err = f.store.SeedLegacyApproval(ctx, f.base.admin, value.ID, "seller_payout", payments.TransferChange{Version: value.Version, Reason: "Synthetic verified seller obligation."})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestRichEmailRefundOnlyAfterVerifiedTransfer(t *testing.T) {
 	ctx := t.Context()
 	f.decision(t)
 	value := f.recipient(t, f.proposal(t, "1"))
-	approved, err := f.store.ApproveRefund(ctx, f.base.admin, value.ID, payments.TransferChange{Version: value.Version, Reason: "Synthetic approved partial refund."})
+	approved, err := f.store.SeedLegacyApproval(ctx, f.base.admin, value.ID, "refund", payments.TransferChange{Version: value.Version, Reason: "Synthetic approved partial refund."})
 	if err != nil {
 		t.Fatal(err)
 	}

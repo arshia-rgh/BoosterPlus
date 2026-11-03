@@ -943,7 +943,7 @@ function ProductFlow({
                 {product.definition.policy.delivery_max_hours} hours after
                 verified payment. Reservation:{" "}
                 {product.definition.policy.reservation_minutes} minutes before
-                checkout; payment instructions show the final invoice deadline.
+                payment. Review the reservation deadline in your order.
               </p>
               <div className="shop-review-total">
                 <ShopTotal
@@ -987,7 +987,7 @@ function ProductFlow({
             quantityIssue={quantityIssue}
             retry={priced.reload}
           />
-          <p>Paid in crypto at checkout.</p>
+          <p>Pay from your PLAYORA wallet.</p>
         </aside>
       </div>
     </FieldValidation>

@@ -14,12 +14,14 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletrefund"
 )
 
 // ResolutionView separates an explicit staff decision from supplier evidence.
 // A manual claim permanently fences automated spending; it never makes a purchase.
 type ResolutionView struct {
-	State string `json:"state"`
+	WalletRefund *walletrefund.ShopDecision `json:"wallet_refund,omitempty"`
+	State        string                     `json:"state"`
 	// Version is the ShopDelivery receipt version. Mutations use the outer
 	// StaffPurchase.Version (purchase/plan), together with OrderVersion.
 	Version        int    `json:"version"`
@@ -41,6 +43,7 @@ type ResolutionView struct {
 // ResolutionInput binds a staff decision to observed versions and a replay key.
 // None of the actions creates a supplier purchase, charge or refund.
 type ResolutionInput struct {
+	RefundMinor      string `json:"refund_minor,omitempty"`
 	Version          int    `json:"version"`
 	OrderVersion     int    `json:"order_version"`
 	RequestID        string `json:"request_id"`
@@ -48,6 +51,7 @@ type ResolutionInput struct {
 	Note             string `json:"note"`
 	CustomerMessage  string `json:"customer_message"`
 	ConfirmDelivered bool   `json:"confirm_delivered"`
+	Refund           bool   `json:"refund"`
 	AcceptUncertain  bool   `json:"accept_uncertain"`
 	ProofMessageID   string `json:"proof_message_id"`
 }
@@ -127,6 +131,13 @@ func (s *Purchaser) resolutionView(ctx context.Context, tx *ent.Tx, rows resolut
 	out := ResolutionView{OrderVersion: rows.order.Version}
 	if rows.work != nil {
 		out.State, out.Version, out.Note, out.CustomerMessage, out.ProofMessageID = rows.work.State, rows.work.Version, rows.work.Note, rows.work.CustomerMessage, rows.work.ProofMessageID
+	}
+	if out.State != "completed" && rows.order.State != order.StateAwaitingPayment {
+		quote, e := walletrefund.ShopQuote(ctx, tx, rows.order)
+		if e != nil {
+			return out, e
+		}
+		out.WalletRefund = quote
 	}
 	if out.State == "completed" || out.State == "failed" {
 		out.Blocked = "already_resolved"
@@ -210,12 +221,12 @@ func resolutionPaymentBlock(err error) (string, error) {
 // Resolve records staff decisions only; no supplier POST or customer refund is
 // performed. The unique delivery row permanently fences automated purchasing.
 func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *identity.Principal, id string, input ResolutionInput) error {
-	if auth == nil || !validID(id) || !validVersion(input.Version) || !validVersion(input.OrderVersion) || !validID(input.RequestID) || !boundedText(input.Note, 2000) || len(strings.TrimSpace(input.Note)) < 10 || input.Action != "claim_manual" && input.Action != "complete" && input.Action != "fail" || input.Action == "complete" && (!validID(input.ProofMessageID) || !input.ConfirmDelivered) || input.Action != "complete" && (input.ProofMessageID != "" || input.ConfirmDelivered) {
+	if !input.Refund && input.RefundMinor != "" || auth == nil || !validID(id) || !validVersion(input.Version) || !validVersion(input.OrderVersion) || !validID(input.RequestID) || !boundedText(input.Note, 2000) || len(strings.TrimSpace(input.Note)) < 10 || input.Action != "claim_manual" && input.Action != "complete" && input.Action != "fail" || input.Action == "complete" && (!validID(input.ProofMessageID) || !input.ConfirmDelivered) || input.Action != "complete" && (input.ProofMessageID != "" || input.ConfirmDelivered) {
 		return ErrInvalid
 	}
 	// A failure reason is shown to the customer verbatim; nothing else staff
 	// type reaches the customer.
-	if input.Action == "fail" && (!boundedText(input.CustomerMessage, 600) || len(strings.TrimSpace(input.CustomerMessage)) < 10) || input.Action != "fail" && (input.CustomerMessage != "" || input.AcceptUncertain) {
+	if input.Action == "fail" && (!boundedText(input.CustomerMessage, 600) || len(strings.TrimSpace(input.CustomerMessage)) < 10) || input.Action != "fail" && (input.CustomerMessage != "" || input.AcceptUncertain || input.Refund) {
 		return ErrInvalid
 	}
 	customer := strings.TrimSpace(input.CustomerMessage)
@@ -228,10 +239,20 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 	return auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
 		old, err := tx.OrderEvent.Get(ctx, input.RequestID)
 		if err == nil {
-			if old.OrderID == id && old.ActorID == current.User.ID && old.Action == resolutionAction(input.Action) && old.Message == customer {
+			if old.OrderID == id && old.ActorID == current.User.ID && old.Action == resolutionAction(input.Action, input.Refund) && old.Message == customer {
 				work, e := tx.ShopDelivery.Query().Where(shopdelivery.OrderIDEQ(id)).Only(ctx)
 				if e != nil {
 					return e
+				}
+				if input.Refund {
+					refund, refundErr := tx.MoneyTransfer.Get(ctx, input.RequestID)
+					if refundErr != nil {
+						return refundErr
+					}
+					actual, amountErr := walletrefund.Minor(refund.Amount)
+					if amountErr != nil || actual != input.RefundMinor {
+						return ErrConflict
+					}
 				}
 				if work.Note != input.Note || input.Action == "complete" && work.ProofMessageID != input.ProofMessageID {
 					return ErrConflict
@@ -273,6 +294,14 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 				return ErrConflict
 			}
 			state, next = "failed", order.StateOnHold
+			if input.Refund {
+				if err = walletrefund.FailShop(ctx, tx, rows.order, input.RequestID, current.User.ID, customer, input.RefundMinor, s.now()); err != nil {
+					if errors.Is(err, walletrefund.ErrConflict) {
+						return ErrConflict
+					}
+					return err
+				}
+			}
 		}
 		// Bump the obligation's version with a conditional write. A concurrent
 		// purchase claim or route selection writes the same row, so the two
@@ -292,7 +321,7 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 		if err != nil {
 			return err
 		}
-		event, err := tx.OrderEvent.Create().SetID(input.RequestID).SetOrderID(id).SetVersion(changed.Version).SetAction(resolutionAction(input.Action)).SetActorID(current.User.ID).SetActorRole(current.User.Role).SetMessage(customer).SetCreatedAt(s.now()).Save(ctx)
+		event, err := tx.OrderEvent.Create().SetID(input.RequestID).SetOrderID(id).SetVersion(changed.Version).SetAction(resolutionAction(input.Action, input.Refund)).SetActorID(current.User.ID).SetActorRole(current.User.Role).SetMessage(customer).SetCreatedAt(s.now()).Save(ctx)
 		if err != nil {
 			return err
 		}
@@ -305,7 +334,10 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 	})
 }
 
-func resolutionAction(action string) string {
+func resolutionAction(action string, refund bool) string {
+	if action == "fail" && refund {
+		return "supplier_staff_fail_refunded"
+	}
 	if action == "complete" {
 		return "approve_completion"
 	}

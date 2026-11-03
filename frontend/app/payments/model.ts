@@ -1,6 +1,6 @@
 import { z } from "../validation";
 export const routeSchema = z.object({
-  selection: z.literal("provider").optional(),
+  selection: z.enum(["provider", "wallet"]).optional(),
   code: z.string(),
   label: z.string(),
   network: z.string(),
@@ -36,6 +36,7 @@ export const emptyRemedies = {
   max_appeals: 0,
 };
 export const policySchema = z.object({
+  method: z.literal("wallet").optional(),
   remedies: remedySchema.nullable(),
   label: z.string(),
   text: z.string(),

@@ -88,13 +88,10 @@ func (s *Store) registerCases(mux *http.ServeMux) {
 	register("GET /api/v1/admin/cases", "admin", false, s.caseQueue)
 	register("GET /api/v1/admin/finance/outgoing", "admin", false, s.outgoingQueue)
 	register("POST /api/v1/admin/cases/{id}/refunds", "admin", true, actionJSON(s.ProposeRefund))
-	register("POST /api/v1/refunds/{id}/recipient", "account", true, actionJSON(s.ConfirmRecipient))
-	register("POST /api/v1/admin/refunds/{id}/approve", "owner", true, actionJSON(s.ApproveRefund))
+	register("POST /api/v1/admin/transfers/{id}/wallet-conversion", "admin", true, actionJSON(s.ProposeConversion))
+	register("POST /api/v1/transfers/{id}/wallet-conversion", "account", true, actionJSON(s.AcceptConversion))
+	register("POST /api/v1/admin/refunds/{id}/approve", "admin", true, actionJSON(s.ApproveRefund))
 	register("POST /api/v1/admin/refunds/{id}/cancel", "owner", true, actionJSON(s.CancelRefund))
-	register("POST /api/v1/admin/refunds/{id}/verify", "owner", true, actionJSON(func(ctx context.Context, p *identity.Principal, id string, input TransferChange) (map[string]bool, error) {
-		err := s.VerifyRefund(ctx, p, id, input)
-		return map[string]bool{"queued": err == nil}, err
-	}))
 	register("POST /api/v1/admin/finance/outgoing/reconcile", "admin", true, actionJSON(func(ctx context.Context, p *identity.Principal, _ string, input ReconcileInput) (map[string]bool, error) {
 		err := s.RequestOutgoingRead(ctx, p, input)
 		return map[string]bool{"queued": err == nil}, err

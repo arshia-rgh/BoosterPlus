@@ -42,12 +42,18 @@ const transfer: Transfer = {
   created_at: "2026-09-12T00:00:00Z",
   updated_at: "2026-09-12T00:00:00Z",
 };
-it("requires owner authorization on the payout endpoint and cannot cancel accepted seller debt", async () => {
+it("requires explicit approval to credit seller proceeds and cannot cancel accepted seller debt", async () => {
   vi.mocked(post).mockResolvedValue(transfer);
   const reload = vi.fn();
   render(
     <TransferRecord
-      record={transfer}
+      record={{
+        ...transfer,
+        currency: "usd",
+        network: "wallet",
+        state: "recipient_pending",
+        amount: "10.00",
+      }}
       admin
       owner
       reload={reload}
@@ -58,19 +64,18 @@ it("requires owner authorization on the payout endpoint and cannot cancel accept
     screen.queryByRole("button", { name: /Cancel/ }),
   ).not.toBeInTheDocument();
   const action = screen.getByRole("button", {
-    name: "Approve exact seller payout",
+    name: "Credit seller wallet",
   });
   expect(action).toBeDisabled();
-  fireEvent.change(
-    screen.getByLabelText("Seller payout authorization reason"),
-    { target: { value: "Authorize the accepted exact seller obligation." } },
-  );
+  fireEvent.change(screen.getByLabelText("Approval reason"), {
+    target: { value: "Authorize the accepted exact seller obligation." },
+  });
   expect(action).toBeDisabled();
   fireEvent.click(action);
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByLabelText(
-      "I reviewed the recipient, exact amount, fees and due conditions",
+      "I reviewed the eligibility and exact wallet credit of USD 10.00",
     ),
   );
   fireEvent.click(action);

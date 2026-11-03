@@ -3510,7 +3510,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Direct crypto payments with immutable policy acceptance and verified provider evidence */
+    /** Order payment agreements, receipts and reconciliation */
     get: operations["customerPaymentHistory"];
     put?: never;
     post?: never;
@@ -3527,7 +3527,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Direct crypto payments with immutable policy acceptance and verified provider evidence */
+    /** Order payment agreements, receipts and reconciliation */
     get: operations["adminPaymentHistory"];
     put?: never;
     post?: never;
@@ -3546,7 +3546,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Direct crypto payments with immutable policy acceptance and verified provider evidence */
+    /** Settle an accepted USD order from the customer wallet */
     post: operations["startCheckout"];
     delete?: never;
     options?: never;
@@ -3561,7 +3561,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Direct crypto payments with immutable policy acceptance and verified provider evidence */
+    /** Order payment agreements, receipts and reconciliation */
     get: operations["financeQueue"];
     put?: never;
     post?: never;
@@ -3578,10 +3578,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Direct crypto payments with immutable policy acceptance and verified provider evidence */
+    /** Order payment agreements, receipts and reconciliation */
     get: operations["paymentSettings"];
     put?: never;
-    /** Direct crypto payments with immutable policy acceptance and verified provider evidence */
+    /** Order payment agreements, receipts and reconciliation */
     post: operations["updatePaymentPolicy"];
     delete?: never;
     options?: never;
@@ -3598,7 +3598,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Direct crypto payments with immutable policy acceptance and verified provider evidence */
+    /** Order payment agreements, receipts and reconciliation */
     post: operations["requestPaymentReconciliation"];
     delete?: never;
     options?: never;
@@ -3795,23 +3795,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/refunds/{id}/recipient": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Confirm a refund destination after recent customer sign-in */
-    post: operations["postApiV1RefundsIdRecipient"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/v1/admin/refunds/{id}/approve": {
     parameters: {
       query?: never;
@@ -3840,23 +3823,6 @@ export interface paths {
     put?: never;
     /** Owner authorization with a recent verification factor after completed sign-in */
     post: operations["postApiV1AdminRefundsIdCancel"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/refunds/{id}/verify": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Authorize an independently verified outgoing attempt with an ephemeral provider code */
-    post: operations["postApiV1AdminRefundsIdVerify"];
     delete?: never;
     options?: never;
     head?: never;
@@ -4257,23 +4223,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/payouts/{id}/recipient": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Reviewed account resale; exact accepted terms and live authorization boundaries */
-    post: operations["postResaleApiV1PayoutsIdRecipient"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/v1/admin/payouts/{id}/approve": {
     parameters: {
       query?: never;
@@ -4285,23 +4234,6 @@ export interface paths {
     put?: never;
     /** Reviewed account resale; exact accepted terms and live authorization boundaries */
     post: operations["postResaleApiV1AdminPayoutsIdApprove"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/admin/payouts/{id}/verify": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Reviewed account resale; exact accepted terms and live authorization boundaries */
-    post: operations["postResaleApiV1AdminPayoutsIdVerify"];
     delete?: never;
     options?: never;
     head?: never;
@@ -5913,23 +5845,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/admin/payouts/{id}/manual": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Record owner-confirmed external seller payout; sends no funds and does not verify the blockchain */
-    post: operations["recordManualSellerPayout"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/v1/submissions/{id}/selling-progress": {
     parameters: {
       query?: never;
@@ -6955,6 +6870,211 @@ export interface paths {
      * @description Assigned administrator or owner only after safe manual takeover. Audited, no-store and short-lived UI presentation. Expired or erased values remain unavailable. Never place a purchase or persist returned values in notes.
      */
     post: operations["revealSupplierManualRecipient"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wallet": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Customer USD wallet activity and terms */
+    get: operations["getCustomerWallet"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wallet/balance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Customer available and held balance */
+    get: operations["getWalletBalance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wallet/topups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create a hosted wallet top-up under accepted settings */
+    post: operations["createWalletTopup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wallet/withdrawals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hold available USD for a manual withdrawal */
+    post: operations["requestWalletWithdrawal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/wallet-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Owner wallet settings */
+    get: operations["getWalletSettings"];
+    put?: never;
+    /** Owner updates prospective wallet settings */
+    post: operations["saveWalletSettings"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/withdrawals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Staff withdrawal queue */
+    get: operations["getWithdrawals"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/wallet-topups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Staff top-up exceptions */
+    get: operations["getTopupExceptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/withdrawals/{id}/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Claim a manual withdrawal before sending funds */
+    post: operations["claimWithdrawal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/withdrawals/{id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record proof or a failure reason */
+    post: operations["decideWithdrawal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/transfers/{id}/wallet-conversion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Propose USD wallet conversion for a historical agreement */
+    post: operations["proposeWalletConversion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/transfers/{id}/wallet-conversion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Beneficiary accepts the quoted USD amount and terms */
+    post: operations["acceptWalletConversion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/withdrawals/{id}/takeover": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Owner assumes a former staff member’s withdrawal after reviewing the external transfer */
+    post: operations["takeOverWithdrawal"];
     delete?: never;
     options?: never;
     head?: never;
@@ -8639,10 +8759,10 @@ export interface components {
       label: string;
       network: string;
       /**
-       * @description Only immutable new hosted attempts carry this marker. Policy routes remain seller payout configuration.
+       * @description Identifies hosted historical receipts or wallet order settlement.
        * @enum {string}
        */
-      selection?: "provider";
+      selection?: "provider" | "wallet";
     };
     PaymentPolicy: {
       label: string;
@@ -8653,6 +8773,8 @@ export interface components {
       rate_mode: string;
       window_minutes: number;
       remedies: components["schemas"]["PaymentRemedies"] | null;
+      /** @enum {string} */
+      method?: "wallet";
     };
     PublishedPaymentPolicy: {
       id: string;
@@ -8733,6 +8855,8 @@ export interface components {
       contract_id: string;
       policy_id: string;
       accept_policy: boolean;
+      /** @constant */
+      wallet: true;
     };
     PaymentPolicyInput: {
       version: number;
@@ -8842,6 +8966,8 @@ export interface components {
       seller_agreement?: components["schemas"]["SellerPaymentAgreement"];
       manual_receipt?: components["schemas"]["ManualPayoutReceipt"];
       manual_recording?: components["schemas"]["ManualPayoutRecording"];
+      may_convert: boolean;
+      wallet_conversion?: components["schemas"]["WalletConversion"];
     };
     RefundHistory: {
       transfers: components["schemas"]["RefundTransfer"][];
@@ -9835,6 +9961,7 @@ export interface components {
       recipient_provided: boolean;
       purchase: components["schemas"]["ShopPurchase"];
       supplier?: components["schemas"]["ShopSupplierDelivery"];
+      wallet_refund?: components["schemas"]["ShopWalletRefund"];
     };
     ShopRecipient: {
       order_id: string;
@@ -9863,6 +9990,8 @@ export interface components {
       order_version: number;
       note: string;
       proof_message_id?: string;
+      refund?: boolean;
+      refund_minor?: string;
     };
     ShopRecipientAccess: Record<string, never>;
     ArticleBlock: {
@@ -11330,6 +11459,7 @@ export interface components {
       customer_message: string;
       /** @description A purchase request was sent and the supplier may still deliver. */
       uncertain_outcome: boolean;
+      wallet_refund?: components["schemas"]["ShopWalletRefund"];
     };
     SupplierResolutionInput: {
       /** @description Current top-level SupplierStaffPurchase.version for the purchase or routing plan, not resolution.version. */
@@ -11349,6 +11479,8 @@ export interface components {
       accept_uncertain?: boolean;
       /** @description Exact-order published staff proof message UUID for complete; empty for claim_manual or fail. */
       proof_message_id: string;
+      refund?: boolean;
+      refund_minor?: string;
     };
     SupplierResolutionRecipient: {
       /** Format: uuid */
@@ -11359,6 +11491,141 @@ export interface components {
         secret: boolean;
         value: string;
       }[];
+    };
+    WalletBalance: {
+      available_minor: string;
+      held_minor: string;
+      frozen: boolean;
+    };
+    WalletSettings: {
+      rate_mode: string;
+      fee_mode: string;
+      min_topup_minor: string;
+      min_withdraw_minor: string;
+      version: number;
+    };
+    WalletEntry: {
+      kind: string;
+      reference_id: string;
+      available_delta: string;
+      held_delta: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    WalletTopup: {
+      id: string;
+      request_key: string;
+      amount_minor: string;
+      state: string;
+      checkout_url: string;
+      rate_mode: string;
+      fee_mode: string;
+      settings_version: number;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: uuid */
+      policy_id: string;
+    };
+    WalletTopupInput: {
+      request_key: string;
+      amount_minor: string;
+      settings_version: number;
+      /** Format: uuid */
+      policy_id: string;
+    };
+    WalletWithdrawalInput: {
+      request_key: string;
+      amount_minor: string;
+      currency: string;
+      network: string;
+      address: string;
+      memo: string;
+      settings_version: number;
+    };
+    WalletWithdrawal: {
+      id: string;
+      user_id: string;
+      request_key: string;
+      amount_minor: string;
+      currency: string;
+      network: string;
+      address: string;
+      memo: string;
+      state: string;
+      claimed_by: string;
+      transaction_hash: string;
+      reason: string;
+      settings_version: number;
+      /** Format: date-time */
+      created_at: string;
+      sent_at: string | null;
+    };
+    WalletDecision: {
+      state: string;
+      transaction_hash: string;
+      reason: string;
+      confirm: boolean;
+      /** Format: date-time */
+      sent_at?: string;
+    };
+    WalletView: {
+      available_minor: string;
+      held_minor: string;
+      frozen: boolean;
+      entries: components["schemas"]["WalletEntry"][];
+      topups: components["schemas"]["WalletTopup"][];
+      withdrawals: components["schemas"]["WalletWithdrawal"][];
+      routes: components["schemas"]["PaymentRoute"][];
+      settings: components["schemas"]["WalletSettings"];
+      funding_available: boolean;
+      funding_policy: components["schemas"]["WalletFundingPolicy"] | null;
+    };
+    WithdrawalQueue: {
+      withdrawals: components["schemas"]["WalletWithdrawal"][];
+      next: string;
+    };
+    TopupException: {
+      id: string;
+      user_id: string;
+      request_key: string;
+      amount_minor: string;
+      state: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    TopupQueue: {
+      topups: components["schemas"]["TopupException"][];
+    };
+    ConversionProposal: {
+      amount_minor: string;
+      terms: string;
+      version: number;
+    };
+    ConversionAcceptance: {
+      amount_minor: string;
+      version: number;
+      quote_version: number;
+      accept: boolean;
+    };
+    WalletConversion: {
+      amount_minor: string;
+      terms: string;
+      version: number;
+      accepted_at: string | null;
+    };
+    WalletTakeover: {
+      reason: string;
+      reviewed: boolean;
+    };
+    ShopWalletRefund: {
+      user_id: string;
+      remaining_minor: string;
+      credited_minor: string;
+    };
+    WalletFundingPolicy: {
+      id: string;
+      label: string;
+      text: string;
     };
   };
   responses: never;
@@ -23691,43 +23958,6 @@ export interface operations {
       };
     };
   };
-  postApiV1RefundsIdRecipient: {
-    parameters: {
-      query?: never;
-      header: {
-        "X-CSRF-Token": string;
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RefundRecipientInput"];
-      };
-    };
-    responses: {
-      /** @description Private payment result */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["RefundTransfer"];
-        };
-      };
-      /** @description Authentication, authorization or payment validation rejected */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PaymentProblem"];
-        };
-      };
-    };
-  };
   postApiV1AdminRefundsIdApprove: {
     parameters: {
       query?: never;
@@ -23789,43 +24019,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RefundTransfer"];
-        };
-      };
-      /** @description Authentication, authorization or payment validation rejected */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PaymentProblem"];
-        };
-      };
-    };
-  };
-  postApiV1AdminRefundsIdVerify: {
-    parameters: {
-      query?: never;
-      header: {
-        "X-CSRF-Token": string;
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RefundChange"];
-      };
-    };
-    responses: {
-      /** @description Private payment result */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["FinanceQueued"];
         };
       };
       /** @description Authentication, authorization or payment validation rejected */
@@ -24743,43 +24936,6 @@ export interface operations {
       };
     };
   };
-  postResaleApiV1PayoutsIdRecipient: {
-    parameters: {
-      query?: never;
-      header: {
-        "X-CSRF-Token": string;
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RefundRecipientInput"];
-      };
-    };
-    responses: {
-      /** @description Validated account commerce projection */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["RefundTransfer"];
-        };
-      };
-      /** @description Authorization, stale revision, inventory or financial evidence rejection */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ResaleProblem"];
-        };
-      };
-    };
-  };
   postResaleApiV1AdminPayoutsIdApprove: {
     parameters: {
       query?: never;
@@ -24804,43 +24960,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RefundTransfer"];
-        };
-      };
-      /** @description Authorization, stale revision, inventory or financial evidence rejection */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ResaleProblem"];
-        };
-      };
-    };
-  };
-  postResaleApiV1AdminPayoutsIdVerify: {
-    parameters: {
-      query?: never;
-      header: {
-        "X-CSRF-Token": string;
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RefundChange"];
-      };
-    };
-    responses: {
-      /** @description Validated account commerce projection */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["FinanceQueued"];
         };
       };
       /** @description Authorization, stale revision, inventory or financial evidence rejection */
@@ -28755,43 +28874,6 @@ export interface operations {
       };
     };
   };
-  recordManualSellerPayout: {
-    parameters: {
-      query?: never;
-      header: {
-        "X-CSRF-Token": string;
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ManualPayoutInput"];
-      };
-    };
-    responses: {
-      /** @description Validated account commerce projection */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["RefundTransfer"];
-        };
-      };
-      /** @description Authorization, stale revision, inventory or financial evidence rejection */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ResaleProblem"];
-        };
-      };
-    };
-  };
   getSellerSellingProgress: {
     parameters: {
       query?: never;
@@ -31356,6 +31438,446 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SupplierProblem"];
+        };
+      };
+    };
+  };
+  getCustomerWallet: {
+    parameters: {
+      query?: {
+        topup?: string;
+        withdrawal?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletView"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getWalletBalance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletBalance"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  createWalletTopup: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalletTopupInput"];
+      };
+    };
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletTopup"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  requestWalletWithdrawal: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalletWithdrawalInput"];
+      };
+    };
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletWithdrawal"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getWalletSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletSettings"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  saveWalletSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalletSettings"];
+      };
+    };
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletSettings"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getWithdrawals: {
+    parameters: {
+      query?: {
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WithdrawalQueue"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getTopupExceptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TopupQueue"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  claimWithdrawal: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletWithdrawal"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  decideWithdrawal: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalletDecision"];
+      };
+    };
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletWithdrawal"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  proposeWalletConversion: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConversionProposal"];
+      };
+    };
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundTransfer"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  acceptWalletConversion: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConversionAcceptance"];
+      };
+    };
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundTransfer"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  takeOverWithdrawal: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalletTakeover"];
+      };
+    };
+    responses: {
+      /** @description Private payment result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletWithdrawal"];
+        };
+      };
+      /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
         };
       };
     };

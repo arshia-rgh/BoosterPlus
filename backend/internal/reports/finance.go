@@ -9,8 +9,8 @@ import (
 )
 
 func (s *Store) receipts(ctx context.Context, tx *ent.Tx, q Query, b bounds, r *Report) error {
-	r.Basis = "Receipts first recorded in [from, to), UTC; current evidence state and exact crypto quantity at observation time. Only confirmed receipts represent verified received funds. No fiat conversion, net revenue or cross-currency total."
-	r.Columns = []Column{{"id", "Receipt ID"}, {"created_at", "First recorded (UTC)"}, {"updated_at", "Evidence updated (UTC)"}, {"order_id", "Order ID"}, {"state", "Evidence state"}, {"currency", "Crypto asset"}, {"network", "Network"}, {"amount", "Exact crypto quantity"}}
+	r.Basis = "Receipts first recorded in [from, to), UTC; Exact order receipts in their recorded currency. Wallet receipts record a USD debit from the customer balance. No fiat conversion, net revenue or cross-currency total."
+	r.Columns = []Column{{"id", "Receipt ID"}, {"created_at", "First recorded (UTC)"}, {"updated_at", "Evidence updated (UTC)"}, {"order_id", "Order ID"}, {"state", "Evidence state"}, {"currency", "Currency"}, {"network", "Network"}, {"amount", "Amount"}}
 	query := tx.PaymentReceipt.Query().Where(paymentreceipt.CreatedAtGTE(b.from), paymentreceipt.CreatedAtLT(b.to)).Order(ent.Asc(paymentreceipt.FieldCreatedAt), ent.Asc(paymentreceipt.FieldID)).Limit(101)
 	if q.State != "" {
 		query.Where(paymentreceipt.StateEQ(q.State))
@@ -35,8 +35,8 @@ func (s *Store) receipts(ctx context.Context, tx *ent.Tx, q Query, b bounds, r *
 	return nil
 }
 func (s *Store) transfers(ctx context.Context, tx *ent.Tx, q Query, b bounds, r *Report) error {
-	r.Basis = "Obligations created in [from, to), UTC; current execution state. Only confirmed records represent independently verified outgoing transfers. Pending obligations are not paid expenses. Quantities remain separated by crypto asset and network; no conversion or net revenue total."
-	r.Columns = []Column{{"id", "Obligation ID"}, {"created_at", "Obligation created (UTC)"}, {"updated_at", "State updated (UTC)"}, {"order_id", "Order ID"}, {"state", "Execution state"}, {"currency", "Crypto asset"}, {"network", "Network"}, {"amount", "Exact crypto quantity"}}
+	r.Basis = "Obligations created in [from, to), UTC; current execution state. Confirmed records include wallet credits and historical external transfers. Pending obligations are not paid expenses. Quantities remain separated by crypto asset and network; no conversion or net revenue total."
+	r.Columns = []Column{{"id", "Obligation ID"}, {"created_at", "Obligation created (UTC)"}, {"updated_at", "State updated (UTC)"}, {"order_id", "Order ID"}, {"state", "Execution state"}, {"currency", "Currency"}, {"network", "Network"}, {"amount", "Amount"}}
 	kind := "refund"
 	if q.Kind == "payouts" {
 		kind = "seller_payout"

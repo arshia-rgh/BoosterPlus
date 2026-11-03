@@ -2,16 +2,13 @@ package payments
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
-	"github.com/arshia-rgh/BoosterPlus/backend/ent/manualpayout"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/transferattempt"
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/paymentroutes"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 )
@@ -107,83 +104,4 @@ func (s *Store) manualRecording(ctx context.Context, tx *ent.Tx, row *ent.MoneyT
 		result.Available = true
 	}
 	return result, nil
-}
-
-// RecordManualSellerPayout preserves immutable terms, eligibility and one receipt.
-// Staff attest completion; this operation does not call a provider or verify a chain.
-func (s *Store) RecordManualSellerPayout(ctx context.Context, p *identity.Principal, id string, input ManualPayoutInput) (TransferView, error) {
-	hash, valid := manualHash(input.Network, input.TransactionHash)
-	if !validID(id) || !validID(input.RequestKey) || input.Version < 1 || input.Version >= maxVersion || !valid || !input.Confirm || !validText(input.Reason, 10, 2000) || input.CompletedAt.IsZero() || input.CompletedAt.After(s.instant()) {
-		return TransferView{}, ErrInvalid
-	}
-	input.TransactionHash = hash
-	input.CompletedAt = input.CompletedAt.UTC().Truncate(time.Microsecond)
-	raw, err := json.Marshal(input)
-	if err != nil {
-		return TransferView{}, ErrInvalid
-	}
-	digest := s.auth.RequestDigest("manual-seller-payout:"+id, raw)
-	var result TransferView
-	err = s.auth.AuthorizedTransaction(ctx, p, "owner", true, func(tx *ent.Tx, current *identity.Principal) error {
-		row, e := tx.MoneyTransfer.Get(ctx, id)
-		if e != nil {
-			return e
-		}
-		if row.Kind != "seller_payout" || row.Account != s.account {
-			return ErrConflict
-		}
-		existing, e := tx.ManualPayout.Get(ctx, input.RequestKey)
-		if e != nil && !ent.IsNotFound(e) {
-			return e
-		}
-		if existing != nil {
-			if existing.TransferID != id || existing.RequestHash != digest || row.State != "confirmed" {
-				return ErrConflict
-			}
-			result, e = transferView(ctx, tx.Client(), row)
-			return e
-		}
-		available, e := s.manualRecording(ctx, tx, row)
-		if e != nil {
-			return e
-		}
-		if !available.Available || row.Version != input.Version || row.Amount != input.Amount || row.Currency != input.Currency || row.Network != input.Network {
-			return ErrConflict
-		}
-		recipient, e := decode[nowpayments.Recipient](row.Recipient)
-		if e != nil {
-			return e
-		}
-		due, e := s.sellerEligible(ctx, tx, row)
-		if e != nil {
-			return e
-		}
-		if recipient != input.Recipient || !nowpayments.ValidRecipient(recipient) || input.CompletedAt.Before(*row.RecipientAt) || input.CompletedAt.Before(due) {
-			return ErrConflict
-		}
-		used, e := tx.ManualPayout.Query().Where(manualpayout.NetworkEQ(row.Network), manualpayout.TransactionHashEQ(hash)).Exist(ctx)
-		if e != nil {
-			return e
-		}
-		if used {
-			return ErrConflict
-		}
-		snapshot, e := document(TransferSnapshot{Amount: row.Amount, Currency: row.Currency, Network: row.Network, State: "confirmed", Recipient: recipient})
-		if e != nil {
-			return e
-		}
-		if _, e = tx.ManualPayout.Create().SetID(input.RequestKey).SetTransferID(id).SetRequestHash(digest).SetNetwork(row.Network).SetTransactionHash(hash).SetSnapshot(snapshot).SetRecordedBy(current.User.ID).SetReason(input.Reason).SetCompletedAt(input.CompletedAt).SetCreatedAt(s.instant()).Save(ctx); e != nil {
-			return e
-		}
-		row, e = tx.MoneyTransfer.UpdateOneID(id).AddVersion(1).SetState("confirmed").SetApprovedBy(current.User.ID).SetApprovedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
-		if e != nil {
-			return e
-		}
-		if e = s.transferEvent(ctx, tx, current, row, "manual_confirmed"); e != nil {
-			return e
-		}
-		result, e = transferView(ctx, tx.Client(), row)
-		return e
-	})
-	return result, err
 }

@@ -1,8 +1,8 @@
 import { requestAccessForm, sendBuyerAccess } from "./chat-form-journey";
-import { hostedCheckout } from "./hosted-checkout";
+import { payFromFixtureWallet } from "./hosted-checkout";
 import { addProfilePicture } from "./seller-media";
 import { authURL } from "./identity-fixtures";
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
   expect,
   type Page,
@@ -135,21 +135,13 @@ export async function resaleJourney(
     await page
       .getByLabel("Seller payment arrangement")
       .selectOption("consignment");
-    await page
-      .getByLabel("Payout asset and network")
-      .selectOption(JSON.stringify(["usdttrc20", "trx"]));
+    await expect(page.getByLabel("Payout asset and network")).toHaveCount(0);
     await page.getByLabel("Agreed account base price (USD)").fill("11.75");
-    await page.getByLabel("Crypto units per USD").fill("1");
-    await page
-      .getByLabel("Conversion quote source")
-      .fill("Synthetic browser quotation");
-    await page
-      .getByLabel("Conversion quote time")
-      .fill(new Date(Date.now() - 60000).toISOString().slice(0, 16));
+    await expect(page.getByText("USD 10.57", { exact: true })).toBeVisible();
     for (const label of [
       "Seller proceeds basis",
       "Fees and deductions",
-      "Seller ownership requirements",
+      "Account handover requirements",
       "Seller dispute terms",
       "Seller withdrawal terms",
     ])
@@ -442,31 +434,7 @@ export async function resaleJourney(
       .getByRole("navigation", { name: "Order sections" })
       .getByRole("link", { name: "Payment", exact: true })
       .click();
-    await buyer
-      .getByLabel("I accept this payment policy and the agreed order price")
-      .check();
-    const paymentID = await hostedCheckout(buyer);
-    const body = JSON.stringify({
-        payment_id: paymentID,
-        payment_status: "finished",
-      }),
-      signature = createHmac("sha512", "synthetic-payment-ipn-secret-for-tests")
-        .update(body)
-        .digest("hex");
-    expect(
-      (
-        await request.post("/api/v1/webhooks/payments/nowpayments", {
-          data: body,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Nowpayments-Sig": signature,
-          },
-        })
-      ).status(),
-    ).toBe(204);
-    await expect(
-      buyer.getByRole("heading", { name: /^Payment verified/ }),
-    ).toBeVisible({ timeout: 25000 });
+    await payFromFixtureWallet(buyer);
     await buyer
       .getByRole("navigation", { name: "Order sections" })
       .getByRole("link", { name: "Delivery", exact: true })

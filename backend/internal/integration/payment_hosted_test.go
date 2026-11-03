@@ -28,17 +28,17 @@ func TestHostedCheckoutUSDNoPreflightAndOneInvoice(t *testing.T) {
 	}
 	f.policy = *saved.Published
 	input := payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true}
-	if _, err := f.store.Start(t.Context(), f.base.other, detail.Order.ID, input); !ent.IsNotFound(err) {
+	if _, err := f.store.SeedLegacyCheckout(t.Context(), f.base.other, detail.Order.ID, input); !ent.IsNotFound(err) {
 		t.Fatal("ownership", err)
 	}
-	a, err := f.store.Start(t.Context(), f.base.buyer, detail.Order.ID, input)
+	a, err := f.store.SeedLegacyCheckout(t.Context(), f.base.buyer, detail.Order.ID, input)
 	if err != nil || a.Route.Selection != "provider" || a.Route.Code != "" || a.Route.Network != "" {
 		t.Fatal("new USD hosted marker", a.Route, err)
 	}
 	if f.provider.calls != 0 {
 		t.Fatal("Start made remote purchase")
 	}
-	repeat, err := f.store.Start(t.Context(), f.base.buyer, detail.Order.ID, input)
+	repeat, err := f.store.SeedLegacyCheckout(t.Context(), f.base.buyer, detail.Order.ID, input)
 	if err != nil || repeat.ID != a.ID {
 		t.Fatal("reuse", err)
 	}
@@ -48,7 +48,7 @@ func TestHostedCheckoutUSDNoPreflightAndOneInvoice(t *testing.T) {
 		t.Fatal("pinned or repeated invoice", f.provider.requests)
 	}
 	history, err := f.store.History(t.Context(), f.base.buyer, detail.Order.ID, false)
-	if err != nil || history.Attempts[0].CheckoutURL == "" || len(history.Receipts) != 0 {
+	if err != nil || history.Attempts[0].CheckoutURL != "" || len(history.Receipts) != 0 {
 		t.Fatal("redirect treated as receipt", err)
 	}
 	raw, err := json.Marshal(history)
@@ -61,7 +61,7 @@ func TestHostedCheckoutUSDNoPreflightAndOneInvoice(t *testing.T) {
 func TestHostedInvoiceCoinChangesCannotRetireOrAllocateTwice(t *testing.T) {
 	f := paymentDB(t)
 	detail := f.base.create(t, "package")
-	a, err := f.store.Start(t.Context(), f.base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
+	a, err := f.store.SeedLegacyCheckout(t.Context(), f.base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestHostedInvoiceCoinChangesCannotRetireOrAllocateTwice(t *testing.T) {
 func TestHostedMismatchCannotBindInvoiceOrCreateReceipt(t *testing.T) {
 	f := paymentDB(t)
 	detail := f.base.create(t, "package")
-	a, err := f.store.Start(t.Context(), f.base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
+	a, err := f.store.SeedLegacyCheckout(t.Context(), f.base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestHostedMismatchCannotBindInvoiceOrCreateReceipt(t *testing.T) {
 func TestHostedLateFundsStayUnallocated(t *testing.T) {
 	f := paymentDB(t)
 	detail := f.base.create(t, "package")
-	a, err := f.store.Start(t.Context(), f.base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
+	a, err := f.store.SeedLegacyCheckout(t.Context(), f.base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2,20 +2,13 @@ package payments
 
 import (
 	"context"
-	"errors"
-	"slices"
-	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
-	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentallocation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentreceipt"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/resaleevents"
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/shopevents"
 )
 
 func owned(ctx context.Context, client *ent.Client, p *identity.Principal, id string, admin bool) (*ent.Order, error) {
@@ -33,99 +26,9 @@ func owned(ctx context.Context, client *ent.Client, p *identity.Principal, id st
 	return query.Only(ctx)
 }
 
-// Start persists one active attempt and its invoice job atomically. Repeated calls reuse it.
-func (s *Store) Start(ctx context.Context, p *identity.Principal, id string, input StartInput) (Attempt, error) {
-	if !validID(id) || !validID(input.ContractID) || !validID(input.PolicyID) || !input.AcceptPolicy {
-		return Attempt{}, ErrInvalid
-	}
-	if s.provider == nil || !s.enabled || s.account == "" {
-		return Attempt{}, ErrUnavailable
-	}
-	var result Attempt
-	err := s.auth.AuthorizedTransaction(ctx, p, "account", false, func(tx *ent.Tx, current *identity.Principal) error {
-		row, err := owned(ctx, tx.Client(), current, id, false)
-		if err != nil {
-			return err
-		}
-		if row.State != order.StateAwaitingPayment || row.CurrentContract != input.ContractID {
-			return ErrConflict
-		}
-		existing, err := tx.PaymentAttempt.Query().Where(paymentattempt.ActiveContractIDEQ(input.ContractID)).Only(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			return err
-		}
-		if existing != nil {
-			if existing.PolicyID != input.PolicyID || !existing.ExpiresAt.After(s.instant()) {
-				return ErrConflict
-			}
-			var e error
-			result, e = attemptView(existing)
-			return e
-		}
-		contract, err := tx.OrderContract.Get(ctx, input.ContractID)
-		if err != nil {
-			return err
-		}
-		if contract.OrderID != id || contract.UserID != current.User.ID || contract.PaymentState != ordercontract.PaymentStateUnissued {
-			return ErrConflict
-		}
-		policy, err := published(ctx, tx.Client())
-		if err != nil {
-			return err
-		}
-		if policy == nil || policy.ID != input.PolicyID || validateCheckoutPolicy(policy.Data) != nil || validateRemedies(policy.Data.Remedies) != nil {
-			return ErrConflict
-		}
-		commercial, err := decode[orders.Commercial](contract.Data)
-		if err != nil {
-			return err
-		}
-		if !minorPattern.MatchString(commercial.AmountMinor) || commercial.Currency != "USD" || !slices.Contains(policy.Data.Currencies, commercial.Currency) {
-			return ErrConflict
-		}
-		policyDoc, err := document(policy.Data)
-		if err != nil {
-			return err
-		}
-		routeDoc, err := document(Route{Selection: "provider"})
-		if err != nil {
-			return err
-		}
-		now := s.instant()
-		// New checkout uses the provider-hosted page; persisted native attempts
-		// retain their original instructions and reconciliation behavior.
-		native := false
-		attempt, err := tx.PaymentAttempt.Create().SetPostClaimed(false).SetNativeCheckout(native).SetDepositClaimed(!native).SetOrderID(id).SetContractID(contract.ID).SetActiveContractID(contract.ID).SetUserID(current.User.ID).SetAccount(s.account).SetPolicyID(policy.ID).SetPolicy(policyDoc).SetRoute(routeDoc).SetCurrency(commercial.Currency).SetAmountMinor(commercial.AmountMinor).SetState("new").SetCreatedAt(now).SetUpdatedAt(now).SetExpiresAt(now.Add(time.Duration(policy.Data.WindowMinutes) * time.Minute)).Save(ctx)
-		if err != nil {
-			return err
-		}
-		if err = resaleevents.Checkout(ctx, tx, row, attempt.ExpiresAt, now); err != nil {
-			return err
-		}
-		if err = shopevents.Checkout(ctx, tx, row, attempt.ExpiresAt, now); err != nil {
-			if errors.Is(err, shopevents.ErrConflict) {
-				return ErrConflict
-			}
-			return err
-		}
-		if _, err = tx.OrderContract.UpdateOneID(contract.ID).SetPaymentState(ordercontract.PaymentStateInvoicePending).Save(ctx); err != nil {
-			return err
-		}
-		if err = enqueue(ctx, tx, "payments.invoice", "payments-invoice:"+attempt.ID, map[string]string{"attempt_id": attempt.ID}); err != nil {
-			return err
-		}
-		if err = s.audit(ctx, tx, current, "checkout_requested", attempt.ID); err != nil {
-			return err
-		}
-		result, err = attemptView(attempt)
-		return err
-	})
-	return result, err
-}
-
 // History enforces ownership before returning any checkout URL or receipt.
 func (s *Store) History(ctx context.Context, p *identity.Principal, id string, admin bool) (History, error) {
-	result := History{ServerTime: s.instant(), Enabled: s.enabled && s.provider != nil, Attempts: []Attempt{}, Receipts: []Receipt{}}
+	result := History{ServerTime: s.instant(), Enabled: s.enabled, Attempts: []Attempt{}, Receipts: []Receipt{}}
 	if _, err := owned(ctx, s.client, p, id, admin); err != nil {
 		return result, err
 	}
@@ -143,10 +46,11 @@ func (s *Store) History(ctx context.Context, p *identity.Principal, id string, a
 		if e != nil {
 			return result, e
 		}
-		if row.InvoiceID == nil || row.Account != s.account || hostedLink(row, *row.InvoiceID, s.instant()) == "" {
-			view.CheckoutURL = ""
+		// Preserve historic evidence without advertising previous payment instructions.
+		view.CheckoutURL = ""
+		if view.NativeCheckout {
+			view.InstructionStatus = "closed"
 		}
-		s.projectDeposit(row, &view)
 		result.Attempts = append(result.Attempts, view)
 	}
 	receipts, err := s.client.PaymentReceipt.Query().Where(paymentreceipt.OrderIDEQ(id)).Order(ent.Desc(paymentreceipt.FieldCreatedAt), ent.Desc(paymentreceipt.FieldID)).Limit(100).All(ctx)

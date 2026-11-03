@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 58
+const SchemaVersion = 59
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -55,6 +55,7 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
 		"media_videos.chunk_checksums": "json", "media_videos.received": "varchar", "media_videos.state": "enum", "media_videos.stage": "enum", "media_videos.clean_checksums": "json", "media_videos.edits": "json", "media_videos.bound_at": "datetime",
 		"media_files.submission_id": "varchar", "media_files.current_slot": "varchar", "media_files.bound_at": "datetime",
+		"wallet_settings.min_topup_minor": "bigint", "wallets.held_minor": "bigint", "wallet_entries.available_delta": "bigint", "wallet_topups.credited_payment_id": "varchar", "wallet_withdrawals.decided_at": "datetime",
 		"shop_public_identities.shop_product_id": "varchar", "shop_product_aliases.canonical_product_id": "varchar", "shop_deliveries.customer_message": "varchar", "supplier_purchases.create_claimed_at": "datetime",
 		"shop_automation_rules.templates": "json", "shop_automation_rules.version": "bigint", "shop_automation_rules.enabled": "tinyint", "shop_automation_rules.lease_until": "datetime", "shop_automation_products.shop_product_id": "varchar",
 		"supplier_native_attempts.request_secret_id": "varchar", "supplier_native_attempts.request_digest": "varchar", "supplier_native_attempts.scan": "json", "supplier_read_slots.next_at": "datetime",
@@ -138,6 +139,7 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 
 func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
+		"wallet_entries.wallet_entry_source": "kind,reference_id", "wallet_topups.wallet_topup_request": "user_id,request_key", "wallet_topups.wallet_topup_payment": "merchant_account,credited_payment_id", "wallet_topups.wallet_topup_invoice": "merchant_account,invoice_id", "wallet_withdrawals.wallet_withdraw_request": "user_id,request_key", "wallet_withdrawals.wallet_withdraw_proof": "network,transaction_hash",
 		"media_files.media_submission_slot": "submission_id,current_slot", "media_videos.media_video_request": "user_id,request_key", "media_videos.media_video_slot": "submission_id,current_slot",
 		"shop_automation_products.shop_automation_product_listing": "shop_product_id",
 		"shop_public_identities.shop_public_identity_listing":      "shop_product_id",

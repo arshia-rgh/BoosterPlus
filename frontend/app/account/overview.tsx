@@ -11,6 +11,7 @@ export { overviewSchema } from "./overview-model";
 import { ErrorNotice } from "../catalog/controls";
 import { timeLabel } from "../fulfillment/calendar-model";
 import "./account.css";
+import { WalletOverviewCard } from "../wallet/balance";
 
 const nextStep: Record<string, string> = {
   needs_information: "Add the requested information",
@@ -49,7 +50,11 @@ function Orders({ items }: { items: OrderSummary[] }) {
     </ul>
   );
 }
-export default function AccountOverview() {
+export default function AccountOverview({
+  user,
+}: {
+  user?: string | undefined;
+}) {
   const work = useResource("/me/overview", overviewSchema);
   const empty =
     work.data &&
@@ -58,6 +63,7 @@ export default function AccountOverview() {
     !work.data.upcoming.length;
   return (
     <div className="account-overview">
+      <WalletOverviewCard user={user} />
       <div className="account-intro">
         <p>Your next step, in one place.</p>
         <button

@@ -154,7 +154,7 @@ func paymentDB(t *testing.T) *paymentFixture {
 }
 func (f *paymentFixture) start(t *testing.T, detail orders.Detail) payments.Attempt {
 	t.Helper()
-	a, err := f.store.Start(t.Context(), f.base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
+	a, err := f.store.SeedLegacyCheckout(t.Context(), f.base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func (f *paymentFixture) issue(t *testing.T, a payments.Attempt) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = f.store.InvoiceHandler()(t.Context(), jobs.Job{Payload: raw}); err != nil {
+	if err = f.store.LegacyInvoiceHandler()(t.Context(), jobs.Job{Payload: raw}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -245,7 +245,7 @@ func TestPaymentsConcurrentCheckoutAuthoritativeAllocationAndReversal(t *testing
 	var ids sync.Map
 	for range 5 {
 		wg.Go(func() {
-			a, err := f.store.Start(ctx, f.base.buyer, detail.Order.ID, input)
+			a, err := f.store.SeedLegacyCheckout(ctx, f.base.buyer, detail.Order.ID, input)
 			if err != nil {
 				t.Error(err)
 				return
@@ -266,7 +266,7 @@ func TestPaymentsConcurrentCheckoutAuthoritativeAllocationAndReversal(t *testing
 	if f.provider.calls != 1 {
 		t.Fatal("invoice POST repeated")
 	}
-	if _, err := f.store.Start(ctx, f.base.other, detail.Order.ID, input); !ent.IsNotFound(err) {
+	if _, err := f.store.SeedLegacyCheckout(ctx, f.base.other, detail.Order.ID, input); !ent.IsNotFound(err) {
 		t.Fatal("other owner started payment", err)
 	}
 	if _, err := f.store.History(ctx, f.base.other, detail.Order.ID, false); !ent.IsNotFound(err) {
@@ -495,7 +495,7 @@ func TestPaymentsCancellationRaceAndConfirmationAfterDeadline(t *testing.T) {
 		var group sync.WaitGroup
 		results := make(chan error, 2)
 		group.Go(func() {
-			_, err := f.store.Start(ctx, f.base.buyer, d.Order.ID, payments.StartInput{ContractID: d.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
+			_, err := f.store.SeedLegacyCheckout(ctx, f.base.buyer, d.Order.ID, payments.StartInput{ContractID: d.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
 			results <- err
 		})
 		group.Go(func() {

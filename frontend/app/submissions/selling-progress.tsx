@@ -73,11 +73,17 @@ export const publicationBlocker = (
         actor: admin ? "Seller" : "You",
       };
     case "seller_payment":
+      if (payoutState === "wallet_pending")
+        return {
+          label: "Review seller wallet proceeds",
+          section: "payout",
+          actor: admin ? "Admin" : "PLAYORA",
+        };
       if (payoutState === "recipient_pending")
         return {
           label: admin
-            ? "Seller to confirm payout destination"
-            : "Confirm payout destination",
+            ? "Review historical seller obligation"
+            : "Review payout agreement",
           section: "payout",
           actor: admin ? "Seller" : "You",
         };
@@ -232,7 +238,7 @@ export function saleNextStep(
           ? "Prepare a sale proposal"
           : "Your account review is approved",
       admin
-        ? "Set the exact seller amount, payout route and terms."
+        ? "Set the net USD wallet proceeds and terms."
         : "PLAYORA will send the exact payout and terms for you to accept.",
       "agreement",
       admin ? "Prepare sale proposal" : "View sale agreement",
@@ -250,13 +256,26 @@ export function saleNextStep(
       2,
     );
   if (
+    p.blockers.includes("seller_payment") &&
+    p.payout_state === "wallet_pending"
+  ) {
+    return step(
+      "Seller proceeds await approval",
+      "Once the accepted handover conditions are met, staff credit the seller’s USD wallet before publication.",
+      "payout",
+      "Review seller proceeds",
+      admin ? "You" : "PLAYORA",
+      2,
+    );
+  }
+  if (
     admin &&
     p.blockers.includes("seller_payment") &&
     p.payout_state === "recipient_pending"
   )
     return step(
-      "Waiting for the seller's payout destination",
-      "The seller needs to confirm where to receive the agreed crypto payout.",
+      "Review the historical seller obligation",
+      "Review the accepted amount and any proposed wallet conversion.",
       "payout",
       "View seller payout",
       "Seller",
@@ -268,10 +287,10 @@ export function saleNextStep(
     p.payout_state === "recipient_pending"
   )
     return step(
-      "Confirm your payout destination",
-      "Add and confirm your crypto address in Payout. PLAYORA can then complete the agreed buy-first payment before publishing.",
+      "Review your payout agreement",
+      "Review the accepted amount and any proposed wallet credit in Payout.",
       "payout",
-      "Confirm payout destination",
+      "Review payout agreement",
       "You",
       2,
     );
@@ -463,7 +482,9 @@ export function SaleProgress({
                     ? true
                     : admin &&
                       code !== "listing" &&
-                      (code !== "seller_payment" || owner);
+                      (code !== "seller_payment" ||
+                        owner ||
+                        p.payout_state === "wallet_pending");
               return (
                 <li key={code}>
                   <span>

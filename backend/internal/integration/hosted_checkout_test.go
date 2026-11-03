@@ -19,8 +19,8 @@ func TestHostedCheckoutRecoversLostInvoiceResponse(t *testing.T) {
 	p := f.evidence(t, a, "100", "waiting", "0")
 	f.reconcile(t, p)
 	history, err := f.store.History(t.Context(), f.base.buyer, d.Order.ID, false)
-	if err != nil || len(history.Attempts) != 1 || history.Attempts[0].CheckoutURL != "https://nowpayments.io/payment/?iid=1" {
-		t.Fatal("verified recovery did not restore hosted continuation", err)
+	if err != nil || len(history.Attempts) != 1 || history.Attempts[0].CheckoutURL != "" || history.Attempts[0].State != "awaiting_payment" {
+		t.Fatal("verified recovery did not retain status privately", err)
 	}
 	contract, err := f.base.auth.client.OrderContract.Get(t.Context(), d.Contract.ID)
 	if err != nil || contract.PaymentState != ordercontract.PaymentStateAwaitingPayment {
@@ -54,7 +54,7 @@ func TestHostedInvoiceResponseRacePreservesFinancialEvidence(t *testing.T) {
 				t.Fatal(err)
 			}
 			result := make(chan error, 1)
-			go func() { result <- f.store.InvoiceHandler()(t.Context(), jobs.Job{Payload: raw}) }()
+			go func() { result <- f.store.LegacyInvoiceHandler()(t.Context(), jobs.Job{Payload: raw}) }()
 			<-entered
 			// Always release the held provider response, even on an assertion failure.
 			released := false
@@ -84,10 +84,7 @@ func TestHostedInvoiceResponseRacePreservesFinancialEvidence(t *testing.T) {
 				t.Fatal("missing raced attempt", err)
 			}
 			latest := history.Attempts[0]
-			if scenario == "waiting" && latest.CheckoutURL != "https://nowpayments.io/payment/?iid=1" {
-				t.Fatal("early observation lost hosted link")
-			}
-			if scenario != "waiting" && latest.CheckoutURL != "" {
+			if latest.CheckoutURL != "" {
 				t.Fatal("unsafe invoice response exposed a hosted pay link")
 			}
 			if scenario == "settled" && latest.State != "settled" {

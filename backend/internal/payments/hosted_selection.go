@@ -2,6 +2,8 @@ package payments
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"strings"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -28,9 +30,17 @@ func (s *Store) resolveNetwork(ctx context.Context, p *nowpayments.Payment) erro
 	}
 	attempt, err := s.client.PaymentAttempt.Get(ctx, p.AttemptID)
 	if ent.IsNotFound(err) {
-		return nil
-	}
-	if err != nil || !providerSelection(attempt) {
+		row, e := topupRow(ctx, s.client, p.AttemptID)
+		if errors.Is(e, sql.ErrNoRows) {
+			return nil
+		}
+		if e != nil {
+			return e
+		}
+		if row.account != s.account {
+			return nil
+		}
+	} else if err != nil || !providerSelection(attempt) {
 		return err
 	}
 	reader, ok := s.provider.(networkReader)

@@ -267,7 +267,7 @@ func TestDiscountPackageContractCouponBestOfAndCheckout(t *testing.T) {
 	if _, err = m.Act(ctx, base.admin, rule.ID, "end", discountmanager.ActionInput{Version: rule.Version}); err != nil {
 		t.Fatal(err)
 	}
-	attempt, err := f.store.Start(ctx, base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
+	attempt, err := f.store.SeedLegacyCheckout(ctx, base.buyer, detail.Order.ID, payments.StartInput{ContractID: detail.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true})
 	if err != nil || attempt.AmountMinor != "1110" {
 		t.Fatal("the hosted invoice must charge the discounted contract total", attempt.AmountMinor, err)
 	}

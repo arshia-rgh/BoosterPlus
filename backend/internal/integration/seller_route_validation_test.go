@@ -37,10 +37,10 @@ func TestSellerOfferRouteValidationAndRetry(t *testing.T) {
 	if _, err = f.base.auth.client.SellerOffer.Get(ctx, input.RequestKey); !ent.IsNotFound(err) {
 		t.Fatal("rejected proposal persisted an offer", err)
 	}
-	input.Terms.Currency = "usdttrc20"
+	input.Terms.Currency = "usd"
 	created, err := f.resale.ProposeOffer(ctx, f.base.admin, v.Submission.ID, input)
 	if err != nil {
-		t.Fatal("corrected published route was rejected", err)
+		t.Fatal("corrected wallet route was rejected", err)
 	}
 	replayed, err := f.resale.ProposeOffer(ctx, f.base.admin, v.Submission.ID, input)
 	if err != nil || replayed.ID != created.ID || replayed.Terms.Amount != input.Terms.Amount {

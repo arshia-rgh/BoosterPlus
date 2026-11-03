@@ -30,6 +30,7 @@ test.afterAll(async () => {
 const policy = {
   id: "policy",
   data: {
+    method: "wallet",
     label: "PLAYORA crypto payments and service protection — hosted checkout",
     text: "Pay your agreed USD price through secure checkout. Your accepted order and refund protections remain unchanged. This full policy remains available to read before accepting payment.",
     currencies: ["USD"],
@@ -76,7 +77,15 @@ async function fixture(page: Page, initial = "review") {
     issue: state.mode === "uncertain" ? "invoice_uncertain" : "",
     currency: "USD",
     amount_minor: "5000",
-    route: { selection: "provider", code: "", network: "", label: "" },
+    route:
+      state.mode === "settled"
+        ? {
+            selection: "wallet",
+            code: "usd",
+            network: "wallet",
+            label: "PLAYORA wallet",
+          }
+        : { selection: "provider", code: "", network: "", label: "" },
     policy,
     checkout_url:
       state.mode === "ready" ? "https://nowpayments.io/payment/?iid=123" : "",
@@ -118,15 +127,20 @@ async function fixture(page: Page, initial = "review") {
         contract_id: "contract",
         policy_id: "policy",
         accept_policy: true,
+        wallet: true,
       });
       if (state.failCreate)
         return route.fulfill({
           status: 503,
           json: { code: "payments_unavailable" },
         });
-      state.mode = "new";
+      state.mode = "settled";
       return route.fulfill({ json: attempt() });
     }
+    if (new URL(request.url()).pathname === "/api/v1/wallet/balance")
+      return route.fulfill({
+        json: { available_minor: "8000", held_minor: "0", frozen: false },
+      });
     expect([
       "/api/v1/orders/fixture-checkout/payments",
       "/api/v1/admin/orders/fixture-checkout/payments",
@@ -158,185 +172,40 @@ async function checkLayout(page: Page) {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 }
 for (const width of [320, 390, 1440]) {
-  test(`payment disclosures and preparation at ${String(width)}`, async ({
+  test(`wallet review and payment at ${String(width)}`, async ({
     page,
   }, info) => {
-    await page.setViewportSize({ width, height: 960 });
-    await page.clock.install();
+    await page.setViewportSize({ width, height: 940 });
     const state = await fixture(page);
     await page.goto(origin);
-    await expect(page.getByText("Agreed price: USD 50.00")).toBeVisible();
+    const pay = page.getByRole("button", { name: "Pay USD 50.00 from wallet" });
+    await expect(pay).toBeDisabled();
+    await expect(page.getByText("USD 30.00")).toBeVisible();
+    await page.getByText(policy.data.label, { exact: true }).click();
     await expect(
-      page.getByText("Processing fees", { exact: true }),
-    ).toHaveCount(0);
-    await expect(page.getByText("Exchange rate", { exact: true })).toHaveCount(
-      0,
-    );
-    const disclosures = page.locator("details.payment-policy-disclosure");
-    await expect(disclosures).toHaveCount(2);
-    await expect(
-      page.locator("details.payment-policy-disclosure[open]"),
-    ).toHaveCount(0);
-    await checkLayout(page);
-    await page.screenshot({
-      path: info.outputPath(`overview-${String(width)}.png`),
-      fullPage: true,
-    });
-    await disclosures.first().locator("summary").focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByText(policy.data.text)).toBeVisible();
-    await page.screenshot({
-      path: info.outputPath(`policy-${String(width)}.png`),
-      fullPage: true,
-    });
-    await page.keyboard.press("Enter");
-    await page
-      .getByLabel("I accept this payment policy and the agreed order price")
-      .check();
-    await page.getByRole("button", { name: "Go to payment" }).click();
-    const dialog = page.getByRole("dialog", {
-      name: "Preparing your secure checkout.",
-    });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("heading")).toBeFocused();
-    await checkLayout(page);
-    await page.screenshot({
-      path: info.outputPath(`preparing-${String(width)}.png`),
-      fullPage: false,
-    });
-    // Native modal focus cannot move onto the order behind the overlay.
-    await page.evaluate(() =>
-      document.querySelector<HTMLElement>(".payment-panel > h2")?.focus(),
-    );
-    await expect(dialog.getByRole("heading")).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(dialog.getByRole("button")).toBeFocused();
-    state.mode = "creating";
-    await page.clock.fastForward(16000);
-    await expect(dialog.getByText(/taking a little longer/)).toBeVisible();
-    await expect(
-      dialog.getByRole("link", { name: "Contact order support" }),
-    ).toHaveAttribute("href", "/orders/fixture-checkout?section=messages");
-    await checkLayout(page);
-    await page.screenshot({
-      path: info.outputPath(`delayed-${String(width)}.png`),
-      fullPage: false,
-    });
-    await page.keyboard.press("Escape");
-    await expect(dialog).not.toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Payment and receipts" }),
-    ).toBeFocused();
-    await page.clock.fastForward(30000);
-    await expect(dialog).not.toBeVisible();
-    expect(state.posts).toBe(1);
-    await page.screenshot({
-      path: info.outputPath(`dismissed-${String(width)}.png`),
-      fullPage: true,
-    });
-    state.mode = "ready";
-    await page.clock.fastForward(11000);
-    await expect(
-      page.getByRole("heading", { name: "Synthetic payment page" }),
+      page.getByText(policy.data.text, { exact: true }),
     ).toBeVisible();
-    expect(state.departures).toBe(1);
-    expect(state.posts).toBe(1);
-  });
-}
-for (const outcome of ["uncertain", "error", "paused", "settled", "closed"]) {
-  test(`preparation releases the customer on ${outcome}`, async ({
-    page,
-  }, info) => {
-    await page.setViewportSize({ width: 390, height: 960 });
-    await page.clock.install();
-    const state = await fixture(page, "creating");
-    await page.goto(origin);
-    await expect(page.getByRole("dialog")).toBeVisible();
-    state.mode = outcome;
-    await page.clock.fastForward(11000);
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.locator(".payment-panel")).toBeVisible();
     await checkLayout(page);
     await page.screenshot({
-      path: info.outputPath(`${outcome}-390.png`),
+      path: info.outputPath("wallet-review.png"),
       fullPage: true,
     });
-    expect(state.posts).toBe(0);
+    await page.getByRole("checkbox").check();
+    await pay.click();
+    await expect(
+      page.getByRole("heading", { name: "Paid from PLAYORA wallet" }),
+    ).toBeVisible();
+    expect(state.posts).toBe(1);
     expect(state.departures).toBe(0);
   });
 }
-test("admin, recovery and existing payment link do not open a preparation modal", async ({
-  page,
-}) => {
-  const state = await fixture(page, "creating");
-  await page.goto(`${origin}/?admin`);
-  await expect(
-    page.getByRole("heading", { name: "Payment and receipts" }),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  state.mode = "awaiting_payment";
-  await page.goto(origin);
-  await expect(
-    page.getByRole("heading", { name: "Recovering your payment link" }),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  state.mode = "ready";
-  await page.reload();
-  await expect(page.getByRole("link", { name: "Go to payment" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(state.departures).toBe(0);
-  expect(state.posts).toBe(0);
-});
-test("a failed create closes preparation and focuses its error", async ({
-  page,
-}) => {
+test("failed debit requires review before retrying", async ({ page }) => {
   const state = await fixture(page);
   state.failCreate = true;
   await page.goto(origin);
-  await page
-    .getByLabel("I accept this payment policy and the agreed order price")
-    .check();
-  await page.getByRole("button", { name: "Go to payment" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () =>
-        !!document.activeElement?.querySelector("[role=alert]") ||
-        document.activeElement?.getAttribute("role") === "alert",
-    ),
-  ).toBe(true);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: /Pay USD/ }).click();
+  await expect(page.getByRole("button", { name: /Pay USD/ })).toBeDisabled();
   expect(state.posts).toBe(1);
-});
-
-test("going offline closes preparation without creating or navigating", async ({
-  page,
-}) => {
-  const state = await fixture(page, "creating");
-  await page.goto(origin);
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.context().setOffline(true);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Payment and receipts" }),
-  ).toBeFocused();
-  expect(state.posts).toBe(0);
   expect(state.departures).toBe(0);
-  await page.context().setOffline(false);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-});
-test("reduced motion keeps the branded preparation state readable without animation", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await fixture(page, "creating");
-  await page.goto(origin);
-  await expect(page.getByRole("dialog")).toBeVisible();
-  expect(
-    await page
-      .locator(".payment-preparation-dialog .playora-loading-orbit")
-      .evaluate((element) => getComputedStyle(element).animationName),
-  ).toBe("none");
-  await page.getByRole("button", { name: "View order while we wait" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

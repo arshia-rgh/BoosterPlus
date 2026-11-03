@@ -7,10 +7,14 @@ export function PreparationDialog({
   active,
   returnFocus,
   supportHref,
+  wallet = false,
+  onDismiss,
 }: {
   active: boolean;
   returnFocus: RefObject<HTMLElement | null>;
   supportHref: string;
+  wallet?: boolean;
+  onDismiss?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -33,6 +37,7 @@ export function PreparationDialog({
   function dismiss() {
     finished.current = true;
     dialog.current?.close();
+    onDismiss?.();
   }
   return (
     <dialog
@@ -53,7 +58,9 @@ export function PreparationDialog({
         <Loading />
       </div>
       <h2 ref={heading} id={label} tabIndex={-1}>
-        Preparing your secure checkout.
+        {wallet
+          ? "Preparing your wallet top-up."
+          : "Preparing your secure checkout."}
       </h2>
       {delayed && (
         <div className="payment-preparation-delay" role="status">
@@ -62,7 +69,7 @@ export function PreparationDialog({
             link.
           </p>
           <Anchor href={supportHref} onClick={dismiss} className="text-link">
-            Contact order support
+            {wallet ? "Contact support" : "Contact order support"}
           </Anchor>
         </div>
       )}
@@ -71,7 +78,7 @@ export function PreparationDialog({
         className="payment-preparation-dismiss"
         onClick={dismiss}
       >
-        View order while we wait
+        {wallet ? "View wallet while we wait" : "View order while we wait"}
       </button>
     </dialog>
   );

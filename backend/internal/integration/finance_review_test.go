@@ -195,7 +195,7 @@ func TestFinanceReviewOutgoingInspectionAndPausedReconciliation(t *testing.T) {
 	ctx := t.Context()
 	transfer := f.recipient(t, f.proposal(t, "1.000000000000000001"))
 	f.decision(t)
-	transfer, err := f.store.ApproveRefund(ctx, f.base.admin, transfer.ID, payments.TransferChange{Version: transfer.Version, Reason: "Reviewed the exact terms and recipient."})
+	transfer, err := f.store.SeedLegacyApproval(ctx, f.base.admin, transfer.ID, "refund", payments.TransferChange{Version: transfer.Version, Reason: "Reviewed the exact terms and recipient."})
 	if err != nil {
 		t.Fatal(err)
 	}

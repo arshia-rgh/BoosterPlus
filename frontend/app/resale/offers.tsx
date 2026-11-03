@@ -1,6 +1,5 @@
 import { type useSellingProgress } from "../submissions/selling-progress";
 import { Loading } from "../ui/loading";
-import { useManualPayoutConfirmation } from "../payments/manual-payout";
 import { SellerPriceInput, SellerBreakdown } from "./commission-fields";
 import {
   FieldValidation,
@@ -8,10 +7,10 @@ import {
   focusValidationTarget,
   issueField,
 } from "../ui/form-validation";
-import { SellerRoute, sellerRouteIssue, useSellerRoutes } from "./seller-route";
 import { useActionValidation } from "../ui/action-validation";
 import { sellerIssues } from "./validation";
 import { Button } from "../ui/primitives";
+import { money } from "../ui/price";
 import { useEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import { Link, useLocation, type Location } from "../portal-router";
@@ -25,7 +24,7 @@ import {
 } from "../catalog/controls";
 import { APIError, post, sessionSchema } from "../identity/api";
 import { useResource } from "../orders/resource";
-import { TransferRecord, useRecipientConfirmation } from "../payments/refunds";
+import { TransferRecord } from "../payments/refunds";
 import { transfersSchema } from "../payments/cases-model";
 import {
   agreementDefaultsSchema,
@@ -57,7 +56,7 @@ function SellerOfferError({
               error instanceof APIError &&
               error.code === "resale_invalid" &&
               error.issues.length === 0
-            ? "The seller offer was not sent. Review the payout route and commercial terms, then try again. Your entries are preserved."
+            ? "The seller offer was not sent. Review the amount and commercial terms, then try again. Your entries are preserved."
             : undefined
       }
     />
@@ -95,8 +94,8 @@ function Proposal({
 }) {
   const [terms, setTerms] = useState<SellerTerms>({
       model: "consignment",
-      currency: "",
-      network: "",
+      currency: "usd",
+      network: "wallet",
       amount: "",
       proceeds_basis: "",
       fees: "",
@@ -113,7 +112,6 @@ function Proposal({
     [arrangementNeedsReview, setArrangementNeedsReview] = useState(false),
     [busy, setBusy] = useState(false);
   const validation = useActionValidation();
-  const routes = useSellerRoutes();
   const feedback = useRef<HTMLDivElement>(null);
   const hasFieldError =
     error instanceof APIError &&
@@ -162,32 +160,8 @@ function Proposal({
     setArrangementReviewed(!needsReview);
     setKey(crypto.randomUUID());
   }
-  function changeRoute(currency: string, network: string) {
-    if (currency === terms.currency && network === terms.network) return;
-    setTerms((terms) => ({
-      ...terms,
-      currency,
-      network,
-      amount: "",
-      commission: terms.commission
-        ? {
-            ...terms.commission,
-            rate: "",
-            rate_source: "",
-            quoted_at: "",
-            net_amount: "",
-          }
-        : undefined,
-    }));
-    setKey(crypto.randomUUID());
-  }
   async function propose() {
-    const issues = sellerIssues(terms, expires).filter(
-      (issue) => !["terms.currency", "terms.network"].includes(issue.path),
-    );
-    const routeIssue = sellerRouteIssue(routes, terms);
-    if (routeIssue)
-      issues.unshift({ path: "terms.currency", message: routeIssue });
+    const issues = sellerIssues(terms, expires);
     if (!arrangementReviewed)
       issues.unshift({
         path: "arrangement_reviewed",
@@ -221,10 +195,9 @@ function Proposal({
       <fieldset disabled={busy}>
         <legend>Propose seller agreement</legend>
         <p>
-          Choose the arrangement per offer. Enter the account base price and a
-          real conversion quote. Review the resulting net crypto obligation and
-          commercial terms. The seller must explicitly accept; acceptance does
-          not itself move funds.
+          Choose when the seller earns their proceeds and enter the USD base
+          price. The seller reviews the net wallet credit and terms before
+          accepting.
         </p>
         <ValidationSummary
           issues={validation.validation.issues}
@@ -242,7 +215,6 @@ function Proposal({
             ["buy_first", "Pay seller before publishing for resale"],
           ]}
         />
-        <SellerRoute resource={routes} terms={terms} change={changeRoute} />
         <SellerPriceInput
           key={`${terms.currency}/${terms.network}`}
           price={terms.commission}
@@ -332,22 +304,13 @@ function Proposal({
           }}
         />
         <p>
-          Before offering, confirm the payout route’s current minimum, funding
-          and sender-paid network fees. The seller must receive the full
-          accepted crypto amount.
+          Staff can credit the agreed net proceeds to the seller’s wallet when
+          the handover and eligibility conditions are met.
         </p>
         <div ref={feedback} tabIndex={-1}>
           <SellerOfferError error={error} hideIssues proposal />
         </div>
-        <Action
-          disabled={
-            busy ||
-            routes.loading ||
-            !!routes.error ||
-            !routes.data?.published?.data.routes.length
-          }
-          onClick={() => void propose()}
-        >
+        <Action disabled={busy} onClick={() => void propose()}>
           Propose exact seller terms
         </Action>
       </fieldset>
@@ -440,13 +403,15 @@ function OfferRecord({
   }, [offer.state]);
   const deadline = Date.parse(offer.expires_at),
     expired = !Number.isFinite(deadline) || deadline <= now;
+  const walletOffer =
+    offer.terms.currency === "usd" && offer.terms.network === "wallet";
   async function act(action: string) {
     if (
       lock.current ||
       !accept ||
       note.trim().length < 10 ||
       Array.from(note).length > 2000 ||
-      (action === "accept" && expired)
+      (action === "accept" && (expired || !walletOffer))
     )
       return;
     lock.current = true;
@@ -479,7 +444,9 @@ function OfferRecord({
           {offer.state === "offered"
             ? expired
               ? "This offer has expired. Ask the team for updated terms before accepting."
-              : "Review the exact amount, fees and timing below before making your decision."
+              : !walletOffer
+                ? "Ask staff for a new USD wallet offer before accepting."
+                : "Review the exact amount, fees and timing below before making your decision."
             : offer.state === "accepted"
               ? "Agreement accepted. Follow Overview for the current next step and publication status."
               : "This offer is no longer open for acceptance. Its terms remain available for your records."}
@@ -488,8 +455,9 @@ function OfferRecord({
       {view !== "handover" && (
         <>
           <p className="package-price">
-            {offer.terms.amount} {offer.terms.currency.toUpperCase()} ·{" "}
-            {offer.terms.network}
+            {walletOffer && offer.terms.commission
+              ? `Wallet proceeds · ${money("USD", offer.terms.commission.net_minor)}`
+              : `${offer.terms.amount} ${offer.terms.currency.toUpperCase()} · ${offer.terms.network}`}
           </p>
           {offer.terms.commission && (
             <SellerBreakdown
@@ -563,6 +531,7 @@ function OfferRecord({
                   <Action
                     disabled={
                       expired ||
+                      !walletOffer ||
                       !accept ||
                       note.trim().length < 10 ||
                       Array.from(note).length > 2000
@@ -616,42 +585,25 @@ export function SellerPayouts({
     `${admin ? "/admin" : ""}/submissions/${id}/payouts`,
     transfersSchema,
   );
-  const confirmation = useRecipientConfirmation(
-    `${admin ? "admin" : "customer"}:${id}`,
-    resource.loading,
-    resource.error,
-  );
-  const manualConfirmation = useManualPayoutConfirmation(
-    `payout:${admin ? "admin" : "customer"}:${id}`,
-    resource.error,
-  );
   return (
     <section>
-      <h3>Direct seller payouts</h3>
+      <h3>Seller proceeds</h3>
       <Action disabled={resource.loading} onClick={resource.reload}>
         Refresh seller payouts
       </Action>
       {resource.loading && <p role="status">Checking seller payouts…</p>}
       <ErrorNotice error={resource.error} />
-      {confirmation.feedback}
-      {manualConfirmation.feedback}
       {resource.data?.transfers.map((row) => (
         <TransferRecord
           key={`${row.id}:${String(row.version)}`}
           record={row}
           admin={admin}
           owner={owner}
-          reload={resource.reload}
+          reload={() => {
+            resource.reload();
+            changed?.();
+          }}
           refreshing={resource.loading}
-          onRecipientSaved={(saved) => {
-            confirmation.recipientSaved(saved);
-            changed?.();
-          }}
-          onManualSaved={(saved) => {
-            manualConfirmation.manualSaved(saved);
-            changed?.();
-          }}
-          {...manualConfirmation.controls(row.id)}
         />
       ))}
       {resource.data?.transfers.length === 0 && (
@@ -705,10 +657,11 @@ export default function SellerOffers({
   if (view === "payout")
     return (
       <section aria-label="Seller payout">
-        <h3>{admin ? "Seller payout" : "Your direct payout"}</h3>
+        <h3>{admin ? "Seller payout" : "Your seller proceeds"}</h3>
         <p>
-          Payouts follow the accepted arrangement and its eligibility, fees and
-          timing. There is no account wallet.
+          Staff credit eligible proceeds to your USD wallet under your accepted
+          agreement. You can follow the credit here and request a withdrawal in
+          your profile.
         </p>
         <SellerPayouts
           id={id}
@@ -754,7 +707,7 @@ export default function SellerOffers({
               state={location.state}
               preventScrollReset
             >
-              Track this agreement’s direct payout
+              Track this agreement’s proceeds
             </Link>
             {view === "agreement" && (
               <>
@@ -818,7 +771,7 @@ export default function SellerOffers({
                     <tr>
                       <th scope="col">Arrangement</th>
                       <th scope="col">Net payout</th>
-                      <th scope="col">Network</th>
+                      <th scope="col">Payment method</th>
                       <th scope="col">Delay / deadline</th>
                       <th scope="col">Status</th>
                     </tr>
@@ -832,10 +785,16 @@ export default function SellerOffers({
                             : "After buyer delivery"}
                         </td>
                         <td>
-                          {offer.terms.amount}{" "}
-                          {offer.terms.currency.toUpperCase()}
+                          {offer.terms.network === "wallet" &&
+                          offer.terms.commission
+                            ? money("USD", offer.terms.commission.net_minor)
+                            : `${offer.terms.amount} ${offer.terms.currency.toUpperCase()}`}
                         </td>
-                        <td>{offer.terms.network}</td>
+                        <td>
+                          {offer.terms.network === "wallet"
+                            ? "PLAYORA wallet"
+                            : offer.terms.network}
+                        </td>
                         <td>
                           {offer.terms.payout_delay_hours} /{" "}
                           {offer.terms.payout_deadline_hours} hours after

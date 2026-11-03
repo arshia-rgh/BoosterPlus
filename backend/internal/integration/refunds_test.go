@@ -182,17 +182,17 @@ func TestRefundConfirmedEvidenceRecipientAuthorityAndCaseClosure(t *testing.T) {
 	}
 	v = f.recipient(t, v)
 	approve := payments.TransferChange{Version: v.Version, Reason: "Approved the exact recipient and refund terms."}
-	if _, err := f.store.ApproveRefund(ctx, f.base.admin, v.ID, approve); !errors.Is(err, payments.ErrConflict) {
+	if _, err := f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", approve); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("undecided case refund approved", err)
 	}
 	decision := f.decision(t)
 	if _, err := f.store.ChangeCase(ctx, f.base.buyer, f.caseID, "accept", false, payments.CaseChange{Version: decision.Version, Note: "Accept the proposed cancellation resolution."}); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("case closed over unresolved refund", err)
 	}
-	if _, err := f.store.ApproveRefund(ctx, f.base.buyer, v.ID, approve); err == nil {
+	if _, err := f.store.SeedLegacyApproval(ctx, f.base.buyer, v.ID, "refund", approve); err == nil {
 		t.Fatal("customer approved outgoing funds")
 	}
-	v, err := f.store.ApproveRefund(ctx, f.base.admin, v.ID, approve)
+	v, err := f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", approve)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestRefundCumulativeReserveAndAmbiguousRecovery(t *testing.T) {
 	if _, err := f.store.ProposeRefund(ctx, f.base.admin, f.caseID, payments.RefundInput{RequestKey: uuid.NewString(), ReceiptID: f.receiptID, Amount: "5", Terms: "Cannot exceed received funds after reservations."}); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("refund cap exceeded", err)
 	}
-	v, err := f.store.ApproveRefund(ctx, f.base.admin, v.ID, payments.TransferChange{Version: v.Version, Reason: "Owner accepts exact refund obligation."})
+	v, err := f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", payments.TransferChange{Version: v.Version, Reason: "Owner accepts exact refund obligation."})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestRefundCumulativeReserveAndAmbiguousRecovery(t *testing.T) {
 	if _, err = f.store.CancelRefund(ctx, f.base.admin, v.ID, payments.TransferChange{Version: v.Version, Reason: "Must not release uncertain funds."}); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("uncertain reserve released", err)
 	}
-	if _, err = f.store.ApproveRefund(ctx, f.base.admin, v.ID, payments.TransferChange{Version: v.Version, Reason: "Must not resend uncertain payment."}); !errors.Is(err, payments.ErrConflict) {
+	if _, err = f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", payments.TransferChange{Version: v.Version, Reason: "Must not resend uncertain payment."}); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("uncertain financial write retried", err)
 	}
 	f.read(t)
@@ -284,7 +284,7 @@ func TestCaseAppealBlocksOutgoingAndPreservesAcceptedPolicy(t *testing.T) {
 	ctx := t.Context()
 	decision := f.decision(t)
 	v := f.recipient(t, f.proposal(t, "1"))
-	v, err := f.store.ApproveRefund(ctx, f.base.admin, v.ID, payments.TransferChange{Version: v.Version, Reason: "Owner approved precise refund terms."})
+	v, err := f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", payments.TransferChange{Version: v.Version, Reason: "Owner approved precise refund terms."})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -305,7 +305,7 @@ func TestCaseAppealBlocksOutgoingAndPreservesAcceptedPolicy(t *testing.T) {
 		t.Fatal("lost accepted policy")
 	}
 	f.base.auth.clock.Add(int64(49 * time.Hour / time.Second))
-	if _, err = f.store.ApproveRefund(ctx, f.base.admin, v.ID, payments.TransferChange{Version: v.Version, Reason: "Stale authentication cannot authorize refund."}); err == nil {
+	if _, err = f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", payments.TransferChange{Version: v.Version, Reason: "Stale authentication cannot authorize refund."}); err == nil {
 		t.Fatal("stale staff factors accepted")
 	}
 }
@@ -339,7 +339,7 @@ func TestRefundUnavailableOrMismatchedEvidenceCannotAuthorize(t *testing.T) {
 	ctx := t.Context()
 	f.decision(t)
 	v := f.recipient(t, f.proposal(t, "1"))
-	v, err := f.store.ApproveRefund(ctx, f.base.admin, v.ID, payments.TransferChange{Version: v.Version, Reason: "Approved exact customer recipient and amount."})
+	v, err := f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", payments.TransferChange{Version: v.Version, Reason: "Approved exact customer recipient and amount."})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +398,7 @@ func TestRefundRetryRequiresFreshFailureAndStopsWhenEarlierAttemptSettles(t *tes
 	ctx := t.Context()
 	f.decision(t)
 	v := f.recipient(t, f.proposal(t, "1"))
-	v, err := f.store.ApproveRefund(ctx, f.base.admin, v.ID, payments.TransferChange{Version: v.Version, Reason: "Owner approved the exact refund recipient."})
+	v, err := f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", payments.TransferChange{Version: v.Version, Reason: "Owner approved the exact refund recipient."})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -416,11 +416,11 @@ func TestRefundRetryRequiresFreshFailureAndStopsWhenEarlierAttemptSettles(t *tes
 	previous := row.CurrentAttempt
 	f.base.auth.clock.Add(61)
 	input := payments.TransferChange{Version: v.Version, Reason: "Owner reviewed a fresh definitive failure before retry."}
-	if _, err = f.store.ApproveRefund(ctx, f.base.admin, v.ID, input); !errors.Is(err, payments.ErrConflict) {
+	if _, err = f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", input); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("stale failure allowed another transfer", err)
 	}
 	f.read(t)
-	v, err = f.store.ApproveRefund(ctx, f.base.admin, v.ID, input)
+	v, err = f.store.SeedLegacyApproval(ctx, f.base.admin, v.ID, "refund", input)
 	if err != nil {
 		t.Fatal(err)
 	}

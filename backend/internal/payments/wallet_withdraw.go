@@ -1,0 +1,201 @@
+package payments
+
+import (
+	"context"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
+)
+
+var bscAddress = regexp.MustCompile("^0x[0-9A-Fa-f]{40}$")
+
+// WalletWithdrawInput requests a USD hold for a single USDT BSC destination.
+type WalletWithdrawInput struct {
+	RequestKey      string `json:"request_key"`
+	AmountMinor     string `json:"amount_minor"`
+	SettingsVersion int    `json:"settings_version"`
+	Currency        string `json:"currency"`
+	Network         string `json:"network"`
+	Address         string `json:"address"`
+	Memo            string `json:"memo"`
+}
+
+// WalletWithdrawal records the immutable request and its manual disposition.
+type WalletWithdrawal struct {
+	SentAt          *time.Time `json:"sent_at"`
+	SettingsVersion int        `json:"settings_version"`
+	RequestKey      string     `json:"request_key"`
+	ID              string     `json:"id"`
+	UserID          string     `json:"user_id"`
+	AmountMinor     string     `json:"amount_minor"`
+	Currency        string     `json:"currency"`
+	Network         string     `json:"network"`
+	Address         string     `json:"address"`
+	Memo            string     `json:"memo"`
+	State           string     `json:"state"`
+	ClaimedBy       string     `json:"claimed_by,omitempty"`
+	TransactionHash string     `json:"transaction_hash"`
+	Reason          string     `json:"reason"`
+	CreatedAt       time.Time  `json:"created_at"`
+}
+
+// WalletDecision contains the staff decision and evidence for one held withdrawal.
+type WalletDecision struct {
+	SentAt          *time.Time `json:"sent_at,omitempty"`
+	State           string     `json:"state"`
+	TransactionHash string     `json:"transaction_hash"`
+	Reason          string     `json:"reason"`
+	Confirm         bool       `json:"confirm"`
+}
+
+const withdrawalColumns = "SELECT request_key,id,user_id,amount_minor,currency,network,address,memo,state,COALESCE(claimed_by,''),COALESCE(transaction_hash,''),reason,created_at,settings_version,sent_at FROM wallet_withdrawals"
+
+func scanWithdrawal(row scanner) (WalletWithdrawal, error) {
+	var x WalletWithdrawal
+	err := row.Scan(&x.RequestKey, &x.ID, &x.UserID, &x.AmountMinor, &x.Currency, &x.Network, &x.Address, &x.Memo, &x.State, &x.ClaimedBy, &x.TransactionHash, &x.Reason, &x.CreatedAt, &x.SettingsVersion, &x.SentAt)
+	return x, err
+}
+
+// RequestWithdrawal holds the requested amount for one immutable destination.
+func (s *Store) RequestWithdrawal(ctx context.Context, p *identity.Principal, input WalletWithdrawInput) (WalletWithdrawal, error) {
+	amount, err := walletledger.Cents(input.AmountMinor)
+	if err != nil || !validID(input.RequestKey) || input.Currency != "usdtbsc" || input.Network != "bsc" || input.Memo != "" || !bscAddress.MatchString(input.Address) || input.Address == "0x0000000000000000000000000000000000000000" || input.SettingsVersion < 1 {
+		return WalletWithdrawal{}, ErrInvalid
+	}
+	var out WalletWithdrawal
+	err = s.auth.AuthorizedTransaction(ctx, p, "account", true, func(tx *ent.Tx, current *identity.Principal) error {
+		user := current.User.ID
+		found, e := walletRows(ctx, tx, withdrawalColumns+" WHERE user_id=? AND request_key=?", []any{user, input.RequestKey}, scanWithdrawal)
+		if e != nil {
+			return e
+		}
+		if len(found) > 0 {
+			out = found[0]
+			if out.AmountMinor != input.AmountMinor || out.Address != input.Address || out.SettingsVersion != input.SettingsVersion {
+				return ErrConflict
+			}
+			return nil
+		}
+		cfg, e := walletSettings(ctx, tx)
+		if e != nil {
+			return e
+		}
+		minimum, e := walletledger.Cents(cfg.MinWithdrawMinor)
+		if e != nil {
+			return e
+		}
+		if input.SettingsVersion != cfg.Version {
+			return ErrConflict
+		}
+		if amount < minimum {
+			return ErrInvalid
+		}
+		at := s.instant()
+		out = WalletWithdrawal{SettingsVersion: cfg.Version, RequestKey: input.RequestKey, ID: uuid.NewString(), UserID: user, AmountMinor: input.AmountMinor, Address: input.Address, Currency: input.Currency, Network: input.Network, State: "pending", CreatedAt: at}
+		if e = walletledger.Hold(ctx, tx, user, out.ID, out.AmountMinor, at); e != nil {
+			return e
+		}
+		_, e = tx.ExecContext(ctx, "INSERT INTO wallet_withdrawals(id,user_id,request_key,amount_minor,settings_version,currency,network,address,memo,state,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)", out.ID, user, input.RequestKey, out.AmountMinor, cfg.Version, out.Currency, out.Network, out.Address, out.Memo, at)
+		if e != nil {
+			return e
+		}
+		return s.audit(ctx, tx, current, "wallet_withdrawal_requested", out.ID)
+	})
+	out.ClaimedBy = ""
+	return out, err
+}
+
+// DecideWithdrawal claims a manual request or records the staff disposition.
+func (s *Store) DecideWithdrawal(ctx context.Context, p *identity.Principal, id string, input WalletDecision, claim bool) (WalletWithdrawal, error) {
+	if !validID(id) {
+		return WalletWithdrawal{}, ErrInvalid
+	}
+	if !claim {
+		if !input.Confirm || input.State != "completed" && input.State != "failed" {
+			return WalletWithdrawal{}, ErrInvalid
+		}
+		if input.State == "completed" {
+			hash, ok := manualHash("bsc", input.TransactionHash)
+			if !ok || input.SentAt == nil || input.SentAt.IsZero() || input.SentAt.After(s.instant()) || strings.Trim(hash, "0x") == "" || input.Reason != "" {
+				return WalletWithdrawal{}, ErrInvalid
+			}
+			sent := input.SentAt.UTC().Truncate(time.Microsecond)
+			input.SentAt = &sent
+			input.TransactionHash = hash
+		}
+		if input.State == "failed" && (!validText(input.Reason, 1, 2000) || input.TransactionHash != "" || input.SentAt != nil) {
+			return WalletWithdrawal{}, ErrInvalid
+		}
+	}
+	var out WalletWithdrawal
+	err := s.auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
+		found, e := walletRows(ctx, tx, withdrawalColumns+" WHERE id=? FOR UPDATE", []any{id}, scanWithdrawal)
+		if e != nil {
+			return e
+		}
+		if len(found) == 0 {
+			return ErrInvalid
+		}
+		out = found[0]
+		if claim {
+			if out.State == "processing" && out.ClaimedBy == current.User.ID {
+				return nil
+			}
+			if out.State != "pending" {
+				return ErrConflict
+			}
+			balance, readErr := walletBalance(ctx, tx, out.UserID)
+			if readErr != nil {
+				return readErr
+			}
+			if balance.Frozen {
+				return walletledger.ErrFrozen
+			}
+			_, e = tx.ExecContext(ctx, "UPDATE wallet_withdrawals SET state='processing',claimed_by=? WHERE id=?", current.User.ID, id)
+			if e != nil {
+				return e
+			}
+			out.State, out.ClaimedBy = "processing", current.User.ID
+			return s.audit(ctx, tx, current, "wallet_withdrawal_claimed", id)
+		}
+		if input.SentAt != nil && input.SentAt.Before(out.CreatedAt) {
+			return ErrInvalid
+		}
+		if out.State == "completed" || out.State == "failed" {
+			if out.State == input.State && out.TransactionHash == input.TransactionHash && out.Reason == input.Reason && ((out.SentAt == nil && input.SentAt == nil) || (out.SentAt != nil && input.SentAt != nil && out.SentAt.Equal(*input.SentAt))) {
+				return nil
+			}
+			return ErrConflict
+		}
+		if out.State == "pending" && input.State != "failed" || out.State == "processing" && out.ClaimedBy != current.User.ID {
+			return ErrConflict
+		}
+		at := s.instant()
+		if e = walletledger.DecideHold(ctx, tx, out.UserID, id, out.AmountMinor, input.State == "failed", at); e != nil {
+			return e
+		}
+		// A hash is single-use across new withdrawals and historical manual payouts.
+		if input.State == "completed" {
+			var prior int64
+			if e = walletledger.One(ctx, tx, "SELECT (SELECT COUNT(*) FROM wallet_withdrawals WHERE network=? AND transaction_hash=?) + (SELECT COUNT(*) FROM manual_payouts WHERE network=? AND transaction_hash=?)", []any{out.Network, input.TransactionHash, out.Network, input.TransactionHash}, &prior); e != nil {
+				return e
+			}
+			if prior != 0 {
+				return ErrConflict
+			}
+		}
+		_, e = tx.ExecContext(ctx, "UPDATE wallet_withdrawals SET state=?,transaction_hash=NULLIF(?,''),reason=?,decided_by=?,decided_at=?,sent_at=? WHERE id=?", input.State, input.TransactionHash, input.Reason, current.User.ID, at, input.SentAt, id)
+		if e != nil {
+			return e
+		}
+		out.State, out.TransactionHash, out.Reason, out.SentAt = input.State, input.TransactionHash, input.Reason, input.SentAt
+		return s.audit(ctx, tx, current, "wallet_withdrawal_"+input.State, id)
+	})
+	return out, err
+}

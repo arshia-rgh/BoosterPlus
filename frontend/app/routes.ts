@@ -48,6 +48,7 @@ export default [
     route("notifications", "routes/notifications.tsx"),
     route("privacy", "routes/privacy.tsx"),
     route("account", "routes/portal.tsx", { id: "account" }),
+    route("account/wallet", "routes/wallet.tsx"),
     route("account/settings", "routes/portal.tsx", { id: "account-settings" }),
     route("account/security", "routes/portal.tsx", { id: "account-security" }),
     route("account/sessions", "routes/portal.tsx", { id: "account-sessions" }),

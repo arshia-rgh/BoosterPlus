@@ -47,7 +47,7 @@ func TestShopRefundVerifiedRecoveryReportsAndNoRestock(t *testing.T) {
 	refund := &refundFixture{paymentFixture: f, provider: provider, caseID: support.ID, orderID: purchase.OrderID, receiptID: history.Receipts[0].ID}
 	decision := refund.decision(t)
 	transfer := refund.recipient(t, refund.proposal(t, "4.000000000000000001"))
-	transfer, err = f.store.ApproveRefund(ctx, f.base.admin, transfer.ID, payments.TransferChange{Version: transfer.Version, Reason: "Review exact synthetic shop refund and recipient."})
+	transfer, err = f.store.SeedLegacyApproval(ctx, f.base.admin, transfer.ID, "refund", payments.TransferChange{Version: transfer.Version, Reason: "Review exact synthetic shop refund and recipient."})
 	if err != nil {
 		t.Fatal(err)
 	}

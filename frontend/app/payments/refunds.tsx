@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { z } from "../validation";
+import { useRef, useState } from "react";
 import {
   Action,
   Check,
@@ -8,455 +7,263 @@ import {
   Select,
   Text,
 } from "../catalog/controls";
+import { Link } from "../portal-router";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { transferSchema, transfersSchema, type Transfer } from "./cases-model";
 import { historySchema } from "./model";
 
 import TransferHistory from "./transfer-history";
-import {
-  ManualPayoutEvidence,
-  ManualPayoutForm,
-  type ManualPayoutControls,
-} from "./manual-payout";
-import { manualPayoutPresentation, transferPresentation } from "./presentation";
+import { ManualPayoutEvidence } from "./manual-payout";
+import { maximumMinor } from "../resale/market-price";
+import { minorDisplay } from "../catalog/dynamic-form";
 import "./workspace.css";
-import { FieldValidation, focusValidationTarget } from "../ui/form-validation";
+import { FieldValidation } from "../ui/form-validation";
 import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
-import { recipientIssues, refundProposalIssues } from "./transfer-validation";
-import { denied } from "../support/chat-state";
+import { refundProposalIssues } from "./transfer-validation";
 
-// Keep this user-action receipt outside version-keyed records. A successful
-// save remains understood even when the subsequent status read is unavailable.
-export function useRecipientConfirmation(
-  scope: string,
-  refreshing: boolean,
-  error: unknown,
-) {
-  const [saved, setSaved] = useState<{
-    scope: string;
-    noun: string;
-    address: string;
-    memo: string;
-    currency: string;
-    network: string;
-  } | null>(null);
-  const inaccessible = denied(error);
-  if (saved && (saved.scope !== scope || inaccessible)) setSaved(null);
-  const feedback = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (saved?.scope === scope && !inaccessible)
-      focusValidationTarget(feedback.current);
-  }, [saved, scope, inaccessible]);
-  return {
-    recipientSaved: (record: Transfer) => {
-      setSaved({
-        scope,
-        noun: record.kind === "seller_payout" ? "Seller payout" : "Refund",
-        address: record.recipient.address,
-        memo: record.recipient.memo,
-        currency: record.currency,
-        network: record.network,
-      });
-    },
-    feedback: saved?.scope === scope && !inaccessible && (
-      <section
-        className="catalog-section"
-        aria-label={`${saved.noun} destination saved`}
-        ref={feedback}
-        tabIndex={-1}
-      >
-        <h4>{saved.noun} destination details saved</h4>
-        <p role="status">
-          Your destination details were saved. This does not mean the transfer
-          is complete; transfer processing and confirmation are separate.
-        </p>
-        <p className="payment-policy">
-          Saved destination: {saved.address}
-          {saved.memo ? ` · Memo: ${saved.memo}` : ""}
-        </p>
-        <p>
-          {saved.currency.toUpperCase()} · {saved.network}
-        </p>
-        {error ? (
-          <p>
-            The saved details are confirmed, but the latest transfer status is
-            unavailable. Refresh the history to check its progress.
-          </p>
-        ) : refreshing ? (
-          <p>Refreshing transfer status…</p>
-        ) : null}
-      </section>
-    ),
-  };
-}
 export function TransferRecord({
   record,
   admin,
   owner,
   reload,
   refreshing,
-  onRecipientSaved,
-  onManualSaved,
-  pendingManual,
-  onManualPending,
-}: ManualPayoutControls & {
+}: {
   record: Transfer;
   admin: boolean;
   owner: boolean;
   reload: () => void;
   refreshing: boolean;
-  onRecipientSaved?: (record: Transfer) => void;
-  onManualSaved?: (record: Transfer) => void;
 }) {
-  const [address, setAddress] = useState(record.recipient.address),
-    [memo, setMemo] = useState(record.recipient.memo),
-    [accepted, setAccepted] = useState(false),
-    [reviewed, setReviewed] = useState(false),
-    [showHistory, setShowHistory] = useState(false),
-    [reason, setReason] = useState(""),
-    [code, setCode] = useState(""),
-    [error, setError] = useState<unknown>(null),
-    [busy, setBusy] = useState(false);
-  const seller = record.kind === "seller_payout",
-    noun = seller ? "Seller payout" : "Refund",
-    endpoint = seller ? "payouts" : "refunds";
+  const [reason, setReason] = useState("");
+  const [reviewed, setReviewed] = useState(false);
+  const [usd, setUSD] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [history, setHistory] = useState(false);
   const lock = useRef(false);
-  const fields = useEditorValidation();
-  const failurePanel = useRef<HTMLElement>(null);
-  const focusFailure = useRef(false);
-  useEffect(() => {
-    if (!busy && error && focusFailure.current) {
-      focusFailure.current = false;
-      focusValidationTarget(failurePanel.current);
-    }
-  }, [busy, error]);
-  const candidateDate = record.manual_recording?.eligible_after;
-  const waitingUntil =
-    seller &&
-    record.state === "verified" &&
-    !record.manual_recording?.available &&
-    record.manual_recording?.reason === "eligibility_hold" &&
-    candidateDate &&
-    Number.isFinite(Date.parse(candidateDate))
-      ? candidateDate
-      : null;
-  const status = record.manual_receipt
-    ? {
-        title: "Completed payout recorded by staff",
-        description:
-          "An external transfer was recorded. It was not automatically verified by the provider or blockchain.",
-      }
-    : seller &&
-        record.manual_recording &&
-        record.manual_recording.reason !== "automatic_enabled" &&
-        record.state === "verified"
-      ? manualPayoutPresentation(
-          record.manual_recording,
-          !!waitingUntil,
-          record.seller_agreement?.terms.model === "consignment" &&
-            record.seller_agreement.terms.payout_delay_hours === 0,
-        )
-      : transferPresentation(
-          record.state,
-          admin ? (seller ? "seller" : "customer") : "you",
-        );
-  async function recipient() {
-    if (lock.current || refreshing || !accepted) return;
-    if (!fields.check(recipientIssues(address, memo))) return;
+  const validation = useEditorValidation();
+  const wallet =
+    record.network === "wallet" && record.currency.toLowerCase() === "usd";
+  const pending = ["recipient_pending", "verified"].includes(record.state);
+  const seller = record.kind === "seller_payout";
+  const conversion = record.wallet_conversion;
+  const converted = !!conversion?.accepted_at;
+  const credit = wallet
+    ? record.amount
+    : conversion
+      ? minorDisplay(conversion.amount_minor)
+      : "";
+  const noun = seller ? "Seller proceeds" : "Refund";
+  const destination =
+    wallet || converted ? "PLAYORA wallet" : "Historical agreement";
+  async function act(action: "offer" | "accept" | "approve" | "cancel") {
+    if (lock.current || refreshing) return;
+    const amount = maximumMinor(usd);
+    const issues =
+      action === "accept"
+        ? []
+        : boundedTextIssue(
+            "reason",
+            reason,
+            action === "offer" ? 20 : 10,
+            2000,
+          );
+    if (action === "offer" && (!amount || amount === "0"))
+      issues.push({
+        path: "usd",
+        message: "Enter a positive USD amount with up to two decimal places.",
+      });
+    if ((action === "accept" || action === "approve") && !reviewed)
+      issues.push({
+        path: "accept",
+        message: "Review and confirm the amount first.",
+      });
+    if (!validation.check(issues)) return;
     lock.current = true;
     setBusy(true);
     setError(null);
     try {
-      const saved = await post(
-        `/${endpoint}/${record.id}/recipient`,
-        { version: record.version, address, memo, accept: accepted },
-        transferSchema,
-      );
-      setAddress("");
-      setMemo("");
-      setAccepted(false);
-      onRecipientSaved?.(saved);
-      reload();
-    } catch (cause) {
-      setError(cause);
-      if (cause instanceof APIError) fields.check(cause.issues);
-      focusFailure.current = !(
-        cause instanceof APIError && cause.issues.length
-      );
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
-  async function act(action: string) {
-    if (
-      lock.current ||
-      refreshing ||
-      !owner ||
-      (["approve", "verify"].includes(action) && !reviewed)
-    )
-      return;
-    if (
-      !fields.check([
-        ...boundedTextIssue("reason", reason, 10, 2000),
-        ...(action === "verify" && !/^\d{6}$/.test(code)
-          ? [
-              {
-                path: "code",
-                message:
-                  "Enter the current six-digit NOWPayments authenticator code.",
-              },
-            ]
-          : []),
-      ])
-    )
-      return;
-    lock.current = true;
-    setBusy(true);
-    setError(null);
-    const ephemeral = code;
-    setCode("");
-    try {
-      const input = {
-        version: record.version,
-        reason,
-        code: action === "verify" ? ephemeral : "",
-      };
-      if (action === "verify")
+      const endpoint = seller ? "payouts" : "refunds";
+      if (action === "offer")
         await post(
-          `/admin/${endpoint}/${record.id}/verify`,
-          input,
-          z.object({ queued: z.boolean() }),
+          `/admin/transfers/${record.id}/wallet-conversion`,
+          { version: record.version, amount_minor: amount, terms: reason },
+          transferSchema,
+        );
+      else if (action === "accept" && conversion)
+        await post(
+          `/transfers/${record.id}/wallet-conversion`,
+          {
+            version: record.version,
+            quote_version: conversion.version,
+            amount_minor: conversion.amount_minor,
+            accept: true,
+          },
+          transferSchema,
         );
       else
         await post(
           `/admin/${endpoint}/${record.id}/${action}`,
-          input,
+          { version: record.version, reason, code: "" },
           transferSchema,
         );
-      setReason("");
       setReviewed(false);
       reload();
     } catch (cause) {
       setError(cause);
-      if (cause instanceof APIError) fields.check(cause.issues);
-      focusFailure.current = !(
-        cause instanceof APIError && cause.issues.length
-      );
+      if (cause instanceof APIError) validation.check(cause.issues);
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
   return (
-    <FieldValidation value={fields.validation}>
+    <FieldValidation value={validation.validation}>
       <article className="catalog-section transfer-record">
         <h3>
           {noun} · {record.amount} {record.currency.toUpperCase()} ·{" "}
-          {record.network}
+          {destination}
         </h3>
-        <p role="status">
-          <strong>{status.title}</strong> — {status.description}
-          {record.issue
-            ? " Staff are reviewing an issue with this transfer."
-            : ""}
-        </p>
-        {waitingUntil && !record.manual_receipt && (
-          <p>
-            Agreed waiting period ends:{" "}
-            <time dateTime={waitingUntil}>
-              {new Date(waitingUntil).toLocaleString()}
-            </time>
-            . An open case or another unmet condition can keep the payout on
-            hold after this time.
-          </p>
-        )}
+        <p>{record.terms}</p>
         {record.seller_agreement && (
-          <section>
-            <h4>Accepted seller agreement</h4>
-            <p>
-              Offer {record.seller_agreement.id} ·{" "}
-              {record.seller_agreement.terms.model === "buy_first"
-                ? "Buy-first acquisition"
-                : "Consignment"}
-            </p>
+          <details>
+            <summary>Accepted seller agreement</summary>
             <p>{record.seller_agreement.terms.proceeds_basis}</p>
-            <p className="payment-policy">
-              Fees: {record.seller_agreement.terms.fees}
-            </p>
-            <p className="payment-policy">
-              Ownership obligations:{" "}
-              {record.seller_agreement.terms.transfer_requirements}
-            </p>
-            <p className="payment-policy">
-              Dispute conditions: {record.seller_agreement.terms.dispute_terms}
-            </p>
-            <p>
-              Agreed delay after eligibility:{" "}
-              {record.seller_agreement.terms.payout_delay_hours} hours. Agreed
-              deadline after eligibility:{" "}
-              {record.seller_agreement.terms.payout_deadline_hours} hours.
-            </p>
-          </section>
-        )}
-        <h4>Agreed transfer terms</h4>
-        <p className="payment-policy">{record.terms}</p>
-        {record.recipient.address && (
-          <p className="payment-policy">
-            Confirmed destination: {record.recipient.address}
-            {record.recipient.memo ? ` · Memo: ${record.recipient.memo}` : ""}
-          </p>
-        )}
-        {record.state === "confirmed" && !record.manual_receipt && (
-          <p>
-            The provider confirmed this outgoing transfer. The original
-            agreement and payment history remain available separately.
-          </p>
-        )}
-        {!!error && (
-          <section
-            aria-label={`${noun} action feedback`}
-            ref={failurePanel}
-            tabIndex={-1}
-          >
-            <ErrorNotice error={error} hideIssues />
-          </section>
-        )}
-        <Issues issues={fields.issues} />
-        {!admin && ["recipient_pending", "verified"].includes(record.state) && (
-          <fieldset disabled={busy || refreshing}>
-            <legend>Confirm your {noun.toLowerCase()} destination</legend>
-            <p>
-              Use an address for {record.currency.toUpperCase()} on{" "}
-              {record.network}. Include the required memo or tag.
-            </p>
-            <Text
-              name="address"
-              label={`${noun} destination address`}
-              value={address}
-              change={(value) => {
-                setAddress(value);
-                setAccepted(false);
-              }}
-            />
-            <Text
-              name="memo"
-              label={`${noun} memo or destination tag (if your wallet needs one)`}
-              value={memo}
-              change={(value) => {
-                setMemo(value);
-                setAccepted(false);
-              }}
-            />
-            <Check
-              name="accept"
-              label={`I accept these ${noun.toLowerCase()} terms and confirm this address, network and memo`}
-              value={accepted}
-              change={setAccepted}
-            />
-            <div className="form-actions">
-              <Action disabled={!accepted} onClick={() => void recipient()}>
-                Confirm {noun.toLowerCase()} recipient
-              </Action>
-            </div>
-          </fieldset>
+            <p>{record.seller_agreement.terms.fees}</p>
+            <p>{record.seller_agreement.terms.dispute_terms}</p>
+          </details>
         )}
         {record.manual_receipt && <ManualPayoutEvidence record={record} />}
-        {owner &&
-          seller &&
-          record.manual_recording &&
-          !["confirmed", "cancelled"].includes(record.state) && (
-            <ManualPayoutForm
-              pendingManual={pendingManual}
-              onManualPending={onManualPending}
-              record={record}
-              refreshing={refreshing}
-              reload={reload}
-              {...(onManualSaved ? { onSaved: onManualSaved } : {})}
-            />
-          )}
-        {owner &&
-          !(
-            seller &&
-            record.manual_recording &&
-            record.manual_recording.reason !== "automatic_enabled"
-          ) &&
-          !["confirmed", "cancelled"].includes(record.state) && (
-            <fieldset disabled={busy || refreshing}>
-              <legend>Owner transfer authorization</legend>
-              <p>
-                Confirm with an authenticator or email code when requested.
-                Outgoing payments must be enabled. A failed transfer needs fresh
-                provider reconciliation before approval of a new attempt.
-              </p>
+        {record.state === "confirmed" ? (
+          wallet || converted ? (
+            <>
+              <p role="status">Credited to wallet · USD {credit}</p>
+              {!admin && <Link to="/account/wallet">View wallet activity</Link>}
+            </>
+          ) : (
+            <p role="status">Historical transfer completed.</p>
+          )
+        ) : record.state === "cancelled" ? (
+          <p role="status">This proposal was cancelled.</p>
+        ) : (
+          <p role="status">
+            {pending
+              ? wallet
+                ? "Awaiting staff approval for wallet credit."
+                : "Staff review this historical obligation under its accepted terms."
+              : "Staff are reviewing earlier external payment evidence."}
+          </p>
+        )}
+        {conversion && (
+          <section>
+            <h4>
+              Proposed wallet credit · USD{" "}
+              {minorDisplay(conversion.amount_minor)}
+            </h4>
+            <p>{conversion.terms}</p>
+            <p>
+              {converted
+                ? "Beneficiary accepted this amount."
+                : "The beneficiary must accept this exact amount before staff can credit the wallet."}
+            </p>
+          </section>
+        )}
+        <ErrorNotice error={error} hideIssues />
+        <Issues issues={validation.issues} />
+        {pending &&
+          admin &&
+          (wallet || converted || record.may_convert || (owner && !seller)) && (
+            <fieldset disabled={refreshing || busy}>
+              <legend>
+                {wallet || converted
+                  ? "Review wallet credit"
+                  : "Review historical obligation"}
+              </legend>
+              {!wallet && !converted && record.may_convert && (
+                <Text
+                  name="usd"
+                  label="Proposed wallet credit (USD)"
+                  value={usd}
+                  change={setUSD}
+                  help="Quote the exact amount to credit in place of the original obligation."
+                />
+              )}
               <Text
                 name="reason"
-                label={`${noun} authorization reason`}
+                label={
+                  wallet || converted
+                    ? "Approval reason"
+                    : "Terms and valuation"
+                }
                 multiline
                 value={reason}
                 change={setReason}
               />
-              {["verified", "failed", "awaiting_verification"].includes(
-                record.state,
-              ) && (
-                <Check
-                  name="reviewed"
-                  label="I reviewed the recipient, exact amount, fees and due conditions"
-                  value={reviewed}
-                  change={setReviewed}
-                />
-              )}
-              {["verified", "failed"].includes(record.state) && (
-                <Action
-                  disabled={!reviewed}
-                  onClick={() => void act("approve")}
-                >
-                  {record.state === "failed"
-                    ? "Approve new attempt after failure"
-                    : `Approve exact ${noun.toLowerCase()}`}
-                </Action>
-              )}
-              {!seller &&
-                ["recipient_pending", "verified", "approved"].includes(
-                  record.state,
-                ) && (
-                  <Action onClick={() => void act("cancel")}>
-                    Cancel unissued refund proposal
-                  </Action>
-                )}
-              {record.state === "awaiting_verification" && (
+              {wallet || converted ? (
                 <>
-                  <Text
-                    name="code"
-                    label="NOWPayments authenticator code"
-                    type="password"
-                    value={code}
-                    change={setCode}
-                    help="The merchant's current six-digit provider code. It is used once and never stored in the order."
+                  <Check
+                    name="accept"
+                    label={`I reviewed the eligibility and exact wallet credit of USD ${credit}`}
+                    value={reviewed}
+                    change={setReviewed}
                   />
                   <Action
                     disabled={!reviewed}
-                    onClick={() => void act("verify")}
+                    onClick={() => void act("approve")}
                   >
-                    Authorize provider transfer
+                    Credit {seller ? "seller" : "customer"} wallet
                   </Action>
                 </>
+              ) : (
+                record.may_convert && (
+                  <Action onClick={() => void act("offer")}>
+                    Offer USD wallet credit
+                  </Action>
+                )
               )}
+              {!seller && owner && (
+                <Action onClick={() => void act("cancel")}>
+                  Cancel refund proposal
+                </Action>
+              )}
+            </fieldset>
+          )}
+        {pending &&
+          !admin &&
+          conversion &&
+          record.may_convert &&
+          !converted && (
+            <fieldset disabled={busy || refreshing}>
+              <legend>Review the proposed wallet credit</legend>
+              <Check
+                name="accept"
+                label={`I agree to receive USD ${credit} in my PLAYORA wallet for the original ${record.amount} ${record.currency.toUpperCase()} obligation`}
+                value={reviewed}
+                change={setReviewed}
+              />
+              <Action disabled={!reviewed} onClick={() => void act("accept")}>
+                Accept exact wallet credit
+              </Action>
+              <p>
+                You can leave this proposal unaccepted and contact support about
+                your original agreement.
+              </p>
             </fieldset>
           )}
         <Action
           onClick={() => {
-            setShowHistory((value) => !value);
+            setHistory(!history);
           }}
         >
-          {showHistory ? "Hide transfer history" : "Review transfer history"}
+          {history ? "Hide transfer history" : "Review transfer history"}
         </Action>
-        {showHistory && <TransferHistory record={record} admin={admin} />}
+        {history && <TransferHistory record={record} admin={admin} />}
       </article>
     </FieldValidation>
   );
 }
+
 function Proposal({
   orderID,
   caseID,
@@ -530,10 +337,10 @@ function Proposal({
         <fieldset disabled={busy || history.loading || !history.data}>
           <legend>Propose a refund from received funds</legend>
           <p>
-            Enter the exact crypto amount and approved terms, including fees and
-            any partial-work deduction. The combined refund reserve cannot
-            exceed the confirmed receipt. The customer must confirm a
-            destination before owner approval.
+            Select the paid receipt and enter the exact amount in its currency.
+            For wallet purchases, a separate staff approval credits the
+            customer’s USD wallet. The combined refunds cannot exceed the paid
+            amount.
           </p>
           {pending && (
             <p role="status">
@@ -577,7 +384,7 @@ function Proposal({
             )}
             <Text
               name="amount"
-              label="Exact refund crypto amount"
+              label="Exact refund amount"
               value={amount}
               change={(value) => {
                 setAmount(value);
@@ -618,11 +425,6 @@ export default function Refunds({
     `${admin ? "/admin" : ""}/orders/${orderID}/refunds`,
     transfersSchema,
   );
-  const confirmation = useRecipientConfirmation(
-    `${admin ? "admin" : "customer"}:${orderID}`,
-    resource.loading,
-    resource.error,
-  );
   return (
     <section aria-label="Refund history">
       <h3>Refund history</h3>
@@ -630,7 +432,6 @@ export default function Refunds({
       <Action disabled={resource.loading} onClick={resource.reload}>
         Refresh refunds
       </Action>
-      {confirmation.feedback}
       {!resource.data ? (
         resource.loading ? (
           <p role="status">Loading refunds…</p>
@@ -648,7 +449,6 @@ export default function Refunds({
               admin={admin}
               owner={owner}
               reload={resource.reload}
-              onRecipientSaved={confirmation.recipientSaved}
             />
           ))}
           {admin && caseID && (
