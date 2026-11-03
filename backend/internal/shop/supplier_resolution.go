@@ -47,6 +47,8 @@ func supplierResolution(ctx context.Context, tx *ent.Tx, out DeliveryView, admin
 	out.Note, out.ProofMessageID = work.CustomerMessage, work.ProofMessageID
 	if admin {
 		out.Note = work.Note
+	} else {
+		out.ProofMessageID = ""
 	}
 	out.Supplier.Resolution = work.State
 	out.Supplier.CodesAvailable = false
@@ -58,6 +60,9 @@ func supplierResolution(ctx context.Context, tx *ent.Tx, out DeliveryView, admin
 		out.State, out.Supplier.State = "completed", "completed"
 		out.Supplier.Delayed = false
 		out.Supplier.NeedsReview = false
+		if !admin {
+			out.Supplier.Delivered = out.Supplier.Requested
+		}
 	case "failed":
 		out.State, out.Supplier.State = "failed", "failed"
 		out.Supplier.Delayed = false
@@ -65,6 +70,10 @@ func supplierResolution(ctx context.Context, tx *ent.Tx, out DeliveryView, admin
 		out.Supplier.FailureMessage = work.CustomerMessage
 	default:
 		return DeliveryView{}, ErrConflict
+	}
+	if !admin && work.State != "failed" {
+		out.Supplier.Resolution = ""
+		out.Note = ""
 	}
 	return out, nil
 }

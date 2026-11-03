@@ -221,6 +221,33 @@ func TestWalletWithdrawalConcurrencyAndManualProof(t *testing.T) {
 	if _, err = f.store.DecideWithdrawal(ctx, f.base.admin, held.ID, reason, false); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("captured hold released", err)
 	}
+	staff, err := f.store.InspectWallet(ctx, f.base.admin, f.base.buyer.User.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for _, entry := range staff.Activity.Entries {
+		switch entry.Kind {
+		case "withdrawal_hold":
+			counts[entry.Kind]++
+			if entry.ActorID != f.base.buyer.User.ID {
+				t.Fatal("hold lost request actor", entry)
+			}
+		case "withdrawal_release", "withdrawal_completed":
+			counts[entry.Kind]++
+			if entry.ActorID != f.base.admin.User.ID || entry.Kind == "withdrawal_release" && entry.Reason != reason.Reason {
+				t.Fatal("withdrawal decision lost immutable attribution", entry)
+			}
+		}
+	}
+	if counts["withdrawal_hold"] != 2 || counts["withdrawal_release"] != 1 || counts["withdrawal_completed"] != 1 {
+		t.Fatal("withdrawal retry recorded another movement", counts)
+	}
+	for _, entry := range after.Entries {
+		if entry.ActorID != "" || entry.Reason != "" || entry.Person != nil {
+			t.Fatal("customer activity exposed private actor or reason", entry)
+		}
+	}
 }
 
 func TestWalletUncertainInvoiceRecoveredFromAuthenticatedRead(t *testing.T) {

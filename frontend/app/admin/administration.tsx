@@ -17,7 +17,9 @@ export default function AdministrationEntry() {
         >
           Operations overview
         </Link>
-        <Link to="/admin/customers">Customers & staff</Link>
+        <Link to="/admin/customers">Customers</Link>
+        <Link to="/admin/team/boosters">Boosters</Link>
+        <Link to="/admin/team/staff">Staff access</Link>
         {identity.session.capabilities.includes("owner") && (
           <Link
             to="/admin?view=audit"

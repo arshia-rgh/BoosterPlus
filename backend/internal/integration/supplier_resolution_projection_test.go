@@ -123,7 +123,7 @@ func TestSupplierResolutionHeldSharedPlanCompletesWithoutSelection(t *testing.T)
 		t.Fatal(err)
 	}
 	public, err := f.store.Delivery(ctx, f.base.buyer, detail.OrderID, false)
-	if err != nil || public.Supplier == nil || public.Supplier.Resolution != "completed" || public.State != "completed" || public.Supplier.Delayed {
+	if err != nil || public.Supplier == nil || public.Supplier.Resolution != "" || public.State != "completed" || public.Supplier.Delayed || public.ProofMessageID != "" || public.Note != "" || public.Supplier.Delivered != public.Supplier.Requested {
 		t.Fatal("shared manual completion missing", err)
 	}
 	if err = f.worker.RoutePaid(ctx, plan.ID); err != nil {

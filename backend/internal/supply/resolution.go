@@ -41,9 +41,11 @@ type ResolutionView struct {
 }
 
 // ResolutionInput binds a staff decision to observed versions and a replay key.
-// None of the actions creates a supplier purchase, charge or refund.
+// No action creates a supplier purchase or charge. Only an explicitly reviewed
+// failure refund credits the customer's original wallet funding sources.
 type ResolutionInput struct {
 	RefundMinor      string `json:"refund_minor,omitempty"`
+	RefundToken      string `json:"refund_token,omitempty"`
 	Version          int    `json:"version"`
 	OrderVersion     int    `json:"order_version"`
 	RequestID        string `json:"request_id"`
@@ -58,8 +60,8 @@ type ResolutionInput struct {
 
 // Fixed customer wording for staff actions other than a failure reason.
 const (
-	customerManualMessage   = "Our team is completing your delivery. You don’t need to pay or order again."
-	customerCompleteMessage = "Our team confirmed your delivery."
+	customerManualMessage   = "Your delivery is processing. You don’t need to pay or order again."
+	customerCompleteMessage = "Your delivery is complete."
 )
 
 type resolutionRows struct {
@@ -218,10 +220,11 @@ func resolutionPaymentBlock(err error) (string, error) {
 	return "", err
 }
 
-// Resolve records staff decisions only; no supplier POST or customer refund is
-// performed. The unique delivery row permanently fences automated purchasing.
+// Resolve records staff decisions without a supplier POST or extra charge.
+// An explicit failure refund shares the receipt cap with every other refund.
+// The unique delivery row permanently fences automated purchasing.
 func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *identity.Principal, id string, input ResolutionInput) error {
-	if !input.Refund && input.RefundMinor != "" || auth == nil || !validID(id) || !validVersion(input.Version) || !validVersion(input.OrderVersion) || !validID(input.RequestID) || !boundedText(input.Note, 2000) || len(strings.TrimSpace(input.Note)) < 10 || input.Action != "claim_manual" && input.Action != "complete" && input.Action != "fail" || input.Action == "complete" && (!validID(input.ProofMessageID) || !input.ConfirmDelivered) || input.Action != "complete" && (input.ProofMessageID != "" || input.ConfirmDelivered) {
+	if !input.Refund && (input.RefundMinor != "" || input.RefundToken != "") || auth == nil || !validID(id) || !validVersion(input.Version) || !validVersion(input.OrderVersion) || !validID(input.RequestID) || !boundedText(input.Note, 2000) || len(strings.TrimSpace(input.Note)) < 10 || input.Action != "claim_manual" && input.Action != "complete" && input.Action != "fail" || input.Action == "complete" && (!validID(input.ProofMessageID) || !input.ConfirmDelivered) || input.Action != "complete" && (input.ProofMessageID != "" || input.ConfirmDelivered) {
 		return ErrInvalid
 	}
 	// A failure reason is shown to the customer verbatim; nothing else staff
@@ -295,7 +298,7 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 			}
 			state, next = "failed", order.StateOnHold
 			if input.Refund {
-				if err = walletrefund.FailShop(ctx, tx, rows.order, input.RequestID, current.User.ID, customer, input.RefundMinor, s.now()); err != nil {
+				if err = walletrefund.FailShop(ctx, tx, rows.order, input.RequestID, current.User.ID, customer, input.RefundMinor, s.now(), input.RefundToken); err != nil {
 					if errors.Is(err, walletrefund.ErrConflict) {
 						return ErrConflict
 					}

@@ -29,6 +29,18 @@ const item = z.object({
   at: z.string(),
 });
 export const overviewSchema = z.object({
+  withdrawals: z
+    .array(
+      z.object({
+        portal: z.enum(["customer", "booster"]),
+        state: z.string(),
+        count: z.number().int().nonnegative(),
+        amount_minor: z.string().regex(/^\d+$/),
+        oldest_at: z.string().nullable(),
+        href: z.string(),
+      }),
+    )
+    .default([]),
   observed_at: z.string(),
   cards: z.array(
     z.object({

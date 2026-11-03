@@ -10,37 +10,55 @@ import "../discounts/nav.css";
 
 const groups = [
   {
-    label: "Workspace",
+    label: "Overview",
+    items: [["/admin", "Overview", "◈"]],
+  },
+  {
+    label: "Work",
     items: [
-      ["/admin", "Overview", "◈"],
       ["/admin/orders", "Order queue", "▤"],
       ["/admin/support", "Support inbox", "◌"],
-      ["/admin/customers", "Customers and staff", "◎"],
+      ["/admin/submissions", "Account submissions", "▣"],
+    ],
+  },
+  {
+    label: "Customers",
+    items: [["/admin/customers", "Customers", "◎"]],
+  },
+  {
+    label: "Team",
+    items: [
+      ["/admin/team/boosters", "Boosters", "◎"],
+      ["/admin/team/staff", "Staff access", "◎"],
       ["/admin/calendar", "Staff calendars", "▦"],
     ],
   },
   {
-    label: "Manage",
+    label: "Finance",
+    items: [
+      ["/admin/finance", "Finance", "◉"],
+      ["/admin/reports", "Reports", "▥"],
+    ],
+  },
+  {
+    label: "Catalog & content",
     items: [
       ["/admin/catalog", "Catalog editor", "◇"],
       ["/admin/accounts", "Account inventory", "▣"],
       ["/admin/wanted-accounts", "Wanted accounts", "▣"],
       ["/admin/shop", "Shop products", "◇"],
       ["/admin/news", "News & guides", "▤"],
-      ["/admin/submissions", "Account submissions", "▣"],
       ["/admin/discounts", "Discounts", "↓"],
       ["/admin/coupons", "Coupons", "%"],
       ["/admin/reviews", "Review moderation", "☆"],
+      ["/admin/content", "Content and policies", "◇"],
+      ["/admin/media", "Media directory", "▣"],
     ],
   },
   {
-    label: "Operations",
+    label: "Settings & system",
     items: [
-      ["/admin/finance", "Finance", "◉"],
-      ["/admin/reports", "Reports", "▥"],
-      ["/admin/content", "Content and policies", "◇"],
       ["/admin/privacy", "Privacy requests", "◎"],
-      ["/admin/media", "Media directory", "▣"],
       ["/admin/alerts", "Availability alerts", "◌"],
       ["/admin/jobs", "Background tasks", "↻"],
     ],

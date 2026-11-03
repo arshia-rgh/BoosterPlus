@@ -10,7 +10,12 @@ import {
 import { Link } from "../portal-router";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
-import { transferSchema, transfersSchema, type Transfer } from "./cases-model";
+import {
+  refundApprovalReviewSchema,
+  transferSchema,
+  transfersSchema,
+  type Transfer,
+} from "./cases-model";
 import { historySchema } from "./model";
 
 import TransferHistory from "./transfer-history";
@@ -21,6 +26,8 @@ import "./workspace.css";
 import { FieldValidation } from "../ui/form-validation";
 import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
 import { refundProposalIssues } from "./transfer-validation";
+import { SellerSettlementReview } from "../resale/seller-settlement";
+import { walletAmount } from "./amount";
 
 export function TransferRecord({
   record,
@@ -49,11 +56,16 @@ export function TransferRecord({
   const seller = record.kind === "seller_payout";
   const conversion = record.wallet_conversion;
   const converted = !!conversion?.accepted_at;
-  const credit = wallet
-    ? record.amount
-    : conversion
-      ? minorDisplay(conversion.amount_minor)
-      : "";
+  const settlement = record.seller_settlement;
+  const credit = record.wallet_credit
+    ? minorDisplay(record.wallet_credit.amount_minor)
+    : (wallet || converted) && settlement?.decision_id
+      ? minorDisplay(settlement.payable_minor)
+      : wallet
+        ? walletAmount(record.amount)
+        : conversion
+          ? minorDisplay(conversion.amount_minor)
+          : "";
   const noun = seller ? "Seller proceeds" : "Refund";
   const destination =
     wallet || converted ? "PLAYORA wallet" : "Historical agreement";
@@ -105,7 +117,17 @@ export function TransferRecord({
       else
         await post(
           `/admin/${endpoint}/${record.id}/${action}`,
-          { version: record.version, reason, code: "" },
+          {
+            version: record.version,
+            reason,
+            code: "",
+            ...(seller && settlement?.decision_id
+              ? {
+                  settlement_id: settlement.decision_id,
+                  payable_minor: settlement.payable_minor,
+                }
+              : {}),
+          },
           transferSchema,
         );
       setReviewed(false);
@@ -122,10 +144,34 @@ export function TransferRecord({
     <FieldValidation value={validation.validation}>
       <article className="catalog-section transfer-record">
         <h3>
-          {noun} · {record.amount} {record.currency.toUpperCase()} ·{" "}
-          {destination}
+          {noun} · {wallet ? walletAmount(record.amount) : record.amount}{" "}
+          {record.currency.toUpperCase()} · {destination}
         </h3>
         <p>{record.terms}</p>
+        {admin && record.beneficiary_id && (
+          <p>
+            Beneficiary:{" "}
+            <Link to={`/admin/finance/wallets/${record.beneficiary_id}`}>
+              Wallet {record.beneficiary_id}
+            </Link>
+          </p>
+        )}
+        {seller && settlement?.decision_id && (
+          <p>
+            Accepted wallet amount: USD{" "}
+            {minorDisplay(settlement.original_minor)}. Reviewed settlement: USD{" "}
+            {minorDisplay(settlement.payable_minor)}
+            {settlement.decision === "cancel"
+              ? " · Cancelled after review."
+              : "."}
+          </p>
+        )}
+        {seller && settlement?.required && (
+          <p role="status">
+            Seller settlement needs a separate staff review before proceeds can
+            be released. Buyer refunds are handled independently.
+          </p>
+        )}
         {record.seller_agreement && (
           <details>
             <summary>Accepted seller agreement</summary>
@@ -139,7 +185,26 @@ export function TransferRecord({
           wallet || converted ? (
             <>
               <p role="status">Credited to wallet · USD {credit}</p>
-              {!admin && <Link to="/account/wallet">View wallet activity</Link>}
+              {!seller && record.wallet_credit && (
+                <p>
+                  Cash restored: USD{" "}
+                  {minorDisplay(record.wallet_credit.cash_minor)} · Restricted
+                  spending credit restored: USD{" "}
+                  {minorDisplay(record.wallet_credit.promo_minor)}. Spending
+                  credit keeps its original category restrictions.
+                </p>
+              )}
+              {!admin && (
+                <Link
+                  to={
+                    record.wallet_credit?.entry_id
+                      ? `/account/wallet?entry=${encodeURIComponent(record.wallet_credit.entry_id)}`
+                      : "/account/wallet"
+                  }
+                >
+                  View wallet credit
+                </Link>
+              )}
             </>
           ) : (
             <p role="status">Historical transfer completed.</p>
@@ -171,8 +236,25 @@ export function TransferRecord({
         )}
         <ErrorNotice error={error} hideIssues />
         <Issues issues={validation.issues} />
+        {admin && seller && settlement && (
+          <SellerSettlementReview
+            transfer={record}
+            reload={reload}
+            refreshing={refreshing}
+          />
+        )}
+        {pending && admin && wallet && !seller && (
+          <WalletRefundApproval
+            record={record}
+            owner={owner}
+            reload={reload}
+            refreshing={refreshing}
+          />
+        )}
         {pending &&
           admin &&
+          !(wallet && !seller) &&
+          !settlement?.required &&
           (wallet || converted || record.may_convert || (owner && !seller)) && (
             <fieldset disabled={refreshing || busy}>
               <legend>
@@ -204,7 +286,7 @@ export function TransferRecord({
                 <>
                   <Check
                     name="accept"
-                    label={`I reviewed the eligibility and exact wallet credit of USD ${credit}`}
+                    label={`I reviewed the eligibility and exact credit of USD ${credit} to wallet ${record.beneficiary_id ?? "shown in this record"}`}
                     value={reviewed}
                     change={setReviewed}
                   />
@@ -260,6 +342,168 @@ export function TransferRecord({
         </Action>
         {history && <TransferHistory record={record} admin={admin} />}
       </article>
+    </FieldValidation>
+  );
+}
+
+function WalletRefundApproval({
+  record,
+  owner,
+  reload,
+  refreshing,
+}: {
+  record: Transfer;
+  owner: boolean;
+  reload: () => void;
+  refreshing: boolean;
+}) {
+  const review = useResource(
+    `/admin/refunds/${record.id}/wallet-review`,
+    refundApprovalReviewSchema,
+  );
+  const [reason, setReason] = useState("");
+  const [reviewedToken, setReviewedToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const lock = useRef(false);
+  const validation = useEditorValidation();
+  const quote = review.data;
+  const confirmed = !!quote && reviewedToken === quote.review_token;
+  const stale =
+    !quote ||
+    quote.transfer_id !== record.id ||
+    quote.version !== record.version;
+  async function act(action: "approve" | "cancel") {
+    if (lock.current || refreshing || review.loading) return;
+    const issues = boundedTextIssue("reason", reason, 10, 2000);
+    if (action === "approve" && (!quote?.eligible || stale || !confirmed))
+      issues.push({
+        path: "accept",
+        message:
+          "Refresh and review the exact cash and spending-credit restoration first.",
+      });
+    if (!validation.check(issues)) return;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await post(
+        `/admin/refunds/${record.id}/${action}`,
+        {
+          version: record.version,
+          reason,
+          code: "",
+          ...(action === "approve" && quote
+            ? {
+                refund_review_token: quote.review_token,
+                refund_beneficiary_id: quote.beneficiary.id,
+                refund_amount_minor: quote.amount_minor,
+                refund_cash_minor: quote.cash_minor,
+                refund_promo_minor: quote.promo_minor,
+              }
+            : {}),
+        },
+        transferSchema,
+      );
+      setReviewedToken("");
+      reload();
+    } catch (cause) {
+      setError(cause);
+      setReviewedToken("");
+      if (cause instanceof APIError) {
+        validation.check(cause.issues);
+        if (cause.status === 409) {
+          review.reload();
+          reload();
+        }
+      }
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <FieldValidation value={validation.validation}>
+      <section className="catalog-section" aria-label="Review refund sources">
+        <h4>Review wallet refund</h4>
+        {review.loading && (
+          <p role="status">Checking the exact refund sources…</p>
+        )}
+        <ErrorNotice error={review.error} />
+        <Action
+          onClick={() => {
+            setReviewedToken("");
+            review.reload();
+          }}
+          disabled={review.loading || busy || refreshing}
+        >
+          Refresh refund review
+        </Action>
+        {quote && (
+          <>
+            <p>
+              Beneficiary:{" "}
+              <Link to={`/admin/finance/wallets/${quote.beneficiary.id}`}>
+                {quote.beneficiary.display_name || "Customer"} · Wallet{" "}
+                {quote.beneficiary.id}
+              </Link>
+            </p>
+            <p>
+              Total refund: USD {minorDisplay(quote.amount_minor)} · Cash
+              restored: USD {minorDisplay(quote.cash_minor)} · Spending credit
+              restored: USD {minorDisplay(quote.promo_minor)}.
+            </p>
+            <p>
+              Spending credit keeps its original category restrictions and
+              cannot be withdrawn. The amount and sources are checked again when
+              you approve.
+            </p>
+            {!quote.eligible && (
+              <p role="status">
+                Decide the active service case before approving this refund.
+              </p>
+            )}
+            {stale && (
+              <p role="status">
+                This refund changed. Refresh the order before approving.
+              </p>
+            )}
+          </>
+        )}
+        <fieldset disabled={refreshing || busy || review.loading}>
+          <legend>Approve the reviewed refund</legend>
+          <Text
+            name="reason"
+            label="Approval reason"
+            multiline
+            value={reason}
+            change={setReason}
+          />
+          {quote && (
+            <Check
+              name="accept"
+              label={`I reviewed USD ${minorDisplay(quote.cash_minor)} cash and USD ${minorDisplay(quote.promo_minor)} spending credit for ${quote.beneficiary.display_name || "this customer"} (wallet ${quote.beneficiary.id})`}
+              value={confirmed}
+              change={(value) => {
+                setReviewedToken(value ? quote.review_token : "");
+              }}
+            />
+          )}
+          <Issues issues={validation.issues} />
+          <ErrorNotice error={error} hideIssues />
+          <Action
+            disabled={!confirmed || !quote.eligible || stale}
+            onClick={() => void act("approve")}
+          >
+            Credit customer wallet
+          </Action>
+          {owner && (
+            <Action onClick={() => void act("cancel")}>
+              Cancel refund proposal
+            </Action>
+          )}
+        </fieldset>
+      </section>
     </FieldValidation>
   );
 }

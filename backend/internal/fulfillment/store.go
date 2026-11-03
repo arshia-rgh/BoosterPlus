@@ -91,6 +91,9 @@ func view(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillm
 			}
 		}
 	}
+	if err = addPayView(ctx, c, row, work, &result, audience); err != nil {
+		return View{}, err
+	}
 	return result, nil
 }
 
@@ -174,6 +177,10 @@ func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, in
 			return e
 		}
 		now := s.now().UTC()
+		previousBooster := ""
+		if work != nil {
+			previousBooster = work.AssignedID
+		}
 		if work == nil {
 			if input.Version != 0 {
 				return ErrConflict
@@ -200,6 +207,9 @@ func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, in
 			work, e = tx.Fulfillment.UpdateOneID(work.ID).AddVersion(1).SetAssignedID(target.ID).SetAccessVersion(accessVersion).SetCompletionPending(false).SetCurrentNote(input.Reason).SetUpdatedAt(now).Save(ctx)
 		}
 		if e != nil {
+			return e
+		}
+		if e = bindAssignmentPay(ctx, tx, current, row, work, previousBooster, input, now); e != nil {
 			return e
 		}
 		row, e = tx.Order.UpdateOneID(row.ID).AddVersion(1).SetUpdatedAt(now).Save(ctx)

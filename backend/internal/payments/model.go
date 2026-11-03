@@ -197,6 +197,7 @@ type PolicyInput struct {
 
 // StartInput acknowledges the shown policy and immutable contract before creating an attempt.
 type StartInput struct {
+	FundingToken string `json:"funding_token"`
 	Wallet       bool   `json:"wallet,omitempty"`
 	ContractID   string `json:"contract_id"`
 	PolicyID     string `json:"policy_id"`
@@ -240,15 +241,16 @@ func attemptView(row *ent.PaymentAttempt) (Attempt, error) {
 
 // Receipt records exact received crypto separately from its allocated order currency.
 type Receipt struct {
-	RefundableAmount  *string   `json:"refundable_amount,omitempty"`
-	ID                string    `json:"id"`
-	State             string    `json:"state"`
-	Currency          string    `json:"currency"`
-	Network           string    `json:"network"`
-	Amount            string    `json:"amount"`
-	AllocatedCurrency string    `json:"allocated_currency"`
-	AllocatedMinor    string    `json:"allocated_minor"`
-	CreatedAt         time.Time `json:"created_at"`
+	WalletFunding     *PaidWalletFunding `json:"wallet_funding,omitempty"`
+	RefundableAmount  *string            `json:"refundable_amount,omitempty"`
+	ID                string             `json:"id"`
+	State             string             `json:"state"`
+	Currency          string             `json:"currency"`
+	Network           string             `json:"network"`
+	Amount            string             `json:"amount"`
+	AllocatedCurrency string             `json:"allocated_currency"`
+	AllocatedMinor    string             `json:"allocated_minor"`
+	CreatedAt         time.Time          `json:"created_at"`
 }
 
 // History is bounded to an order's immutable commercial attempt history.

@@ -3,18 +3,27 @@ import {
   SupplierFeedback,
   type SupplierNotice,
 } from "./supplier-delivery";
-import { ActionFields, requireText } from "../ui/action-fields";
+import {
+  ActionFields,
+  requireText,
+  rejectInvalidFields,
+} from "../ui/action-fields";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, type Location } from "../portal-router";
 import { useRecordDraft } from "../ui/record-drafts";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { APIError, post, sessionSchema } from "../identity/api";
 import { useResource } from "../orders/resource";
-import { FailureCredit, RefundDecision } from "./refund-decision";
+import {
+  FailureCredit,
+  RefundDecision,
+  NoRefundReview,
+} from "./refund-decision";
 import { deliverySchema, recipientSchema, type ShopDelivery } from "./model";
 import { EvidenceChoice } from "./delivery-evidence";
 import { sessionEventMatches } from "../identity/portal";
 import { minorDisplay } from "../catalog/dynamic-form";
+import { CustomerFinancialOutcome, LaterShopRefund } from "./wallet-refund";
 
 function DeliveryWork({
   data,
@@ -34,6 +43,8 @@ function DeliveryWork({
   const [note, setNote] = useState("");
   const [proof, setProof] = useState("");
   const [refund, setRefund] = useState("");
+  const [refundToken, setRefundToken] = useState("");
+  const [noRefundReviewed, setNoRefundReviewed] = useState(false);
   const [action, setAction] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -79,7 +90,8 @@ function DeliveryWork({
       stale ||
       (action === "fail" &&
         refund &&
-        refund !== data.wallet_refund?.remaining_minor)
+        (refund !== data.wallet_refund?.remaining_minor ||
+          refundToken !== data.wallet_refund.review_token))
     )
       return;
     lock.current = true;
@@ -87,6 +99,14 @@ function DeliveryWork({
     setError(null);
     try {
       requireText("note", note, 10, 2000);
+      if (action === "fail" && !refund && !noRefundReviewed)
+        rejectInvalidFields([
+          {
+            path: "no_refund_review",
+            message:
+              "Review the customer-facing explanation for issuing no refund.",
+          },
+        ]);
       if (action === "submit") requireText("proof_message_id", proof, 1, 100);
       await post(
         `/admin/orders/${id}/shop/${action}`,
@@ -96,7 +116,9 @@ function DeliveryWork({
           note,
           proof_message_id: action === "submit" ? proof : "",
           refund: action === "fail" && !!refund,
-          refund_minor: action === "fail" ? refund : "",
+          ...(action === "fail" && refund
+            ? { refund_minor: refund, refund_token: refundToken }
+            : {}),
         },
         deliverySchema,
       );
@@ -157,6 +179,7 @@ function DeliveryWork({
                 onChange={(e) => {
                   setAction(e.target.value);
                   setRefund("");
+                  setNoRefundReviewed(false);
                 }}
               >
                 <option value="">Choose an action</option>
@@ -186,16 +209,30 @@ function DeliveryWork({
                   name="note"
                   label="Customer-visible update"
                   value={note}
-                  change={setNote}
+                  change={(value) => {
+                    setNote(value);
+                    setNoRefundReviewed(false);
+                  }}
                   multiline
                   help="Use 10–2,000 characters. Explain the outcome and next step, without private identifiers or credentials."
                 />
                 {action === "fail" && (
                   <RefundDecision
                     quote={data.wallet_refund}
+                    selectedToken={refundToken}
                     selected={refund}
-                    change={setRefund}
+                    change={(minor, token) => {
+                      setRefund(minor);
+                      setRefundToken(token);
+                      setNoRefundReviewed(false);
+                    }}
                     refresh={changed}
+                  />
+                )}
+                {action === "fail" && !refund && (
+                  <NoRefundReview
+                    value={noRefundReviewed}
+                    change={setNoRefundReviewed}
                   />
                 )}
                 {action === "submit" && (
@@ -208,7 +245,7 @@ function DeliveryWork({
                 )}
                 <p>
                   {action === "approve"
-                    ? "Approval completes this delivery and notifies the customer. Verify the proof in Messages before confirming."
+                    ? "Approval completes this delivery and notifies the customer. Verify the internal staff proof in Messages before confirming."
                     : "This change is recorded in order history and sent to the customer."}
                 </p>
                 <Action disabled={busy} onClick={() => void save()}>
@@ -425,6 +462,22 @@ export default function ShopDeliveryPanel({
             </dl>
             {admin && data.state === "failed" && (
               <FailureCredit quote={data.wallet_refund} />
+            )}
+            {!admin && (
+              <CustomerFinancialOutcome
+                quote={data.wallet_refund}
+                order={id}
+                failed={data.state === "failed"}
+              />
+            )}
+            {admin && data.state === "failed" && (
+              <LaterShopRefund
+                order={id}
+                changed={() => {
+                  resource.reload();
+                  changed();
+                }}
+              />
             )}
             {data.note && <p className="payment-policy">{data.note}</p>}
             <p>

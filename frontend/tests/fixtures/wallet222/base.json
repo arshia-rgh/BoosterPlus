@@ -1,0 +1,45 @@
+{
+  "/me/overview": {
+    "active": [],
+    "attention": [],
+    "upcoming": [],
+    "messages": [],
+    "more_active": false,
+    "more_attention": false,
+    "more_upcoming": false,
+    "more_messages": false
+  },
+  "/admin/finance": {
+    "enabled": true,
+    "next": "",
+    "attempts": [],
+    "records": []
+  },
+  "/admin/finance/wallet-settings": {
+    "version": 1,
+    "fee_mode": "customer",
+    "rate_mode": "fixed",
+    "min_topup_minor": "1000",
+    "min_withdraw_minor": "1000"
+  },
+  "/admin/finance/payouts": {
+    "enabled": true,
+    "items": [],
+    "next": ""
+  },
+  "/admin/finance/cases": {
+    "cases": [],
+    "next": ""
+  },
+  "/admin/discounts/seller-requests/count": {
+    "count": 0
+  },
+  "/admin/finance/outgoing": {
+    "enabled": false,
+    "next": "",
+    "records": []
+  },
+  "/admin/seller-discounts": {
+    "pending_count": 0
+  }
+}

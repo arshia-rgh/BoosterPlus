@@ -109,8 +109,8 @@ func TestSupplierResolutionTerminalFailureWaitsForStaff(t *testing.T) {
 	if err != nil || work.State != "failed" || work.Note != private || work.CustomerMessage != input.CustomerMessage {
 		t.Fatal("staff failure not recorded", err)
 	}
-	detail, err := f.base.store.Get(ctx, f.base.buyer, id, false)
-	if err != nil || detail.Order.ShopResolution != "failed" {
+	customerDetail, err := f.base.store.Get(ctx, f.base.buyer, id, false)
+	if err != nil || customerDetail.Order.ShopResolution != "failed" {
 		t.Fatal("customer history did not expose staff decision", err)
 	}
 	events, err := f.base.store.Events(ctx, f.base.buyer, id, false, 0)
@@ -282,6 +282,27 @@ func TestSupplierResolutionManualClaimPermanentlyFencesConcurrentDispatch(t *tes
 	row, err := f.base.auth.client.Order.Get(ctx, id)
 	if err != nil || row.State != order.StateCompleted {
 		t.Fatal("manual completion missing", err)
+	}
+	public, err := shopStore(f.base).Delivery(ctx, f.base.buyer, id, false)
+	if err != nil || public.State != "completed" || public.ProofMessageID != "" || public.Note != "" || public.Supplier == nil || public.Supplier.Resolution != "" {
+		t.Fatal("customer success exposed staff origin", public, err)
+	}
+	customerDetail, err := f.base.store.Get(ctx, f.base.buyer, id, false)
+	if err != nil || customerDetail.Order.ShopResolution != "completed" {
+		t.Fatal("manual success missing from customer order", err)
+	}
+	events, err := f.base.store.Events(ctx, f.base.buyer, id, false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, event := range events {
+		if event.Action == "approve_completion" && (event.ActorRole != "system" || event.Message != "Your delivery is complete.") {
+			t.Fatal("completion timeline exposed staff origin", event)
+		}
+	}
+	staff, err := worker.StaffPurchase(ctx, f.base.auth.service, f.base.admin, id, 0)
+	if err != nil || staff.Resolution.ProofMessageID != proof.ID || staff.Resolution.Note != completed.Note {
+		t.Fatal("staff completion proof lost", err)
 	}
 	if err = worker.Dispatch(ctx, purchase.ID); !errors.Is(err, supply.ErrConflict) {
 		t.Fatal("completed order dispatch", err)

@@ -38,6 +38,15 @@ export default function FulfillmentPanel({
   return (
     <section className="catalog-section">
       <h2>Fulfillment</h2>
+      {admin && (
+        <p>
+          <Link
+            to={`/admin/finance?view=booster-earnings&order_id=${detail.order.id}`}
+          >
+            All booster shares and order pay totals
+          </Link>
+        </p>
+      )}
       <Action disabled={resource.loading} onClick={refresh}>
         Refresh fulfillment
       </Action>

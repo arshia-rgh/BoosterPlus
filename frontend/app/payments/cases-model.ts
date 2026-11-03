@@ -39,7 +39,35 @@ export const manualReceiptSchema = z.object({
   completed_at: z.string(),
   recorded_at: z.string(),
 });
+export const walletCreditSchema = z.object({
+  entry_id: z.string(),
+  amount_minor: z.string(),
+  cash_minor: z.string(),
+  promo_minor: z.string(),
+});
+export const refundApprovalReviewSchema = z.object({
+  transfer_id: z.string(),
+  version: z.number().int(),
+  beneficiary: z.object({ id: z.string(), display_name: z.string() }),
+  amount_minor: z.string(),
+  cash_minor: z.string(),
+  promo_minor: z.string(),
+  review_token: z.string(),
+  eligible: z.boolean(),
+  blocked_reason: z.string(),
+});
+export const sellerSettlementSchema = z.object({
+  required: z.boolean(),
+  decision_id: z.string(),
+  decision: z.string(),
+  original_minor: z.string(),
+  payable_minor: z.string(),
+  decided_at: z.string().nullable(),
+});
 export const transferSchema = z.object({
+  beneficiary_id: z.string().optional(),
+  wallet_credit: walletCreditSchema.optional(),
+  seller_settlement: sellerSettlementSchema.optional(),
   may_convert: z.boolean().optional(),
   wallet_conversion: z
     .object({
@@ -110,6 +138,8 @@ export const transferHistorySchema = z.object({
       created_at: z.string(),
       snapshot: z
         .object({
+          wallet_credit: walletCreditSchema.optional(),
+          seller_settlement: sellerSettlementSchema.optional(),
           manual_receipt: manualReceiptSchema.optional(),
           amount: z.string(),
           currency: z.string(),

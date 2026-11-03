@@ -19,6 +19,7 @@ import (
 // DeliveryChange binds explicit staff work to both observed record revisions.
 type DeliveryChange struct {
 	RefundMinor    string `json:"refund_minor,omitempty"`
+	RefundToken    string `json:"refund_token,omitempty"`
 	Version        int    `json:"version"`
 	OrderVersion   int    `json:"order_version"`
 	Note           string `json:"note"`
@@ -29,7 +30,7 @@ type DeliveryChange struct {
 // ChangeDelivery performs manual work only against verified allocated funds.
 // Completion is an explicit reviewed transition; there is no timed acceptance.
 func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, action string, input DeliveryChange) (out DeliveryView, err error) {
-	if !input.Refund && input.RefundMinor != "" || input.Refund && action != "fail" || !validID(id) || !validVersion(input.OrderVersion) || input.Version < 0 || input.Version >= 2147483645 || !text(input.Note, 10, 2000) || (action == "submit" && !validID(input.ProofMessageID)) || (action != "submit" && input.ProofMessageID != "") {
+	if !input.Refund && (input.RefundMinor != "" || input.RefundToken != "") || input.Refund && action != "fail" || !validID(id) || !validVersion(input.OrderVersion) || input.Version < 0 || input.Version >= 2147483645 || !text(input.Note, 10, 2000) || (action == "submit" && !validID(input.ProofMessageID)) || (action != "submit" && input.ProofMessageID != "") {
 		return out, ErrInvalid
 	}
 	switch action {
@@ -100,7 +101,7 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 					return ErrConflict
 				}
 				if input.Refund {
-					if e = walletrefund.FailShop(ctx, tx, row, uuid.NewString(), current.User.ID, input.Note, input.RefundMinor, s.now()); e != nil {
+					if e = walletrefund.FailShop(ctx, tx, row, uuid.NewString(), current.User.ID, input.Note, input.RefundMinor, s.now(), input.RefundToken); e != nil {
 						if errors.Is(e, walletrefund.ErrConflict) {
 							return ErrConflict
 						}
@@ -175,7 +176,14 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 		if action == "approve" {
 			eventAction = "approve_completion"
 		}
-		entry, e := tx.OrderEvent.Create().SetOrderID(id).SetVersion(row.Version).SetAction(eventAction).SetActorID(current.User.ID).SetActorRole(current.User.Role).SetMessage(input.Note).SetCreatedAt(s.now()).Save(ctx)
+		message := "Your delivery is processing. You don’t need to pay or order again."
+		switch action {
+		case "approve":
+			message = "Your delivery is complete."
+		case "fail":
+			message = input.Note
+		}
+		entry, e := tx.OrderEvent.Create().SetOrderID(id).SetVersion(row.Version).SetAction(eventAction).SetActorID(current.User.ID).SetActorRole(current.User.Role).SetMessage(message).SetCreatedAt(s.now()).Save(ctx)
 		if e != nil {
 			return e
 		}

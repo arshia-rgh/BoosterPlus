@@ -179,7 +179,7 @@ func TestSchedulingRescheduleAndAtomicAssignmentCancellation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: v.Version, OrderVersion: v.OrderVersion, AssignedID: f.second.User.ID, Reason: "Assignment changed"}); err != nil {
+	if _, err = f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: v.Version, OrderVersion: v.OrderVersion, AssignedID: f.second.User.ID, Reason: "Assignment changed", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()}); err != nil {
 		t.Fatal(err)
 	}
 	row, err := f.auth.client.Booking.Get(ctx, replacement.ID)
@@ -205,7 +205,7 @@ func TestSchedulingCustomerCapacityAdjacencyAndAttendance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err = f.work.Assign(ctx, f.admin, second.OrderID, fulfillment.Assignment{Version: second.Version, OrderVersion: second.OrderVersion, AssignedID: f.second.User.ID, Reason: "Independent second staff"})
+	second, err = f.work.Assign(ctx, f.admin, second.OrderID, fulfillment.Assignment{Version: second.Version, OrderVersion: second.OrderVersion, AssignedID: f.second.User.ID, Reason: "Independent second staff", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -269,6 +269,15 @@ export const shopRefundSchema = z.object({
   user_id: z.string(),
   remaining_minor: z.string().regex(/^\d+$/),
   credited_minor: z.string().regex(/^\d+$/),
+  total_refunded_minor: z.string().regex(/^\d+$/).optional(),
+  refunded_cash_minor: z.string().regex(/^\d+$/).optional(),
+  refunded_promo_minor: z.string().regex(/^\d+$/).optional(),
+  remaining_cash_minor: z.string().regex(/^\d+$/).optional(),
+  remaining_promo_minor: z.string().regex(/^\d+$/).optional(),
+  financial_status: z.enum(["none", "partial", "full"]).optional(),
+  review_token: z.string().optional(),
+  last_refund_at: z.string().nullable().optional(),
+  last_refund_entry_id: z.string().optional(),
 });
 export type ShopRefund = z.infer<typeof shopRefundSchema>;
 export const deliverySchema = z.object({

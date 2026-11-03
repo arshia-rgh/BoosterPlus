@@ -7081,6 +7081,569 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{id}/wallet-funding": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Review exact eligible spending credit and cash for this immutable contract */
+    get: operations["getApiV1OrdersIdWalletFunding"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wallet/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read the complete own wallet ledger */
+    get: operations["getApiV1WalletActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wallet/activity/{entry}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one own wallet transaction */
+    get: operations["getApiV1WalletActivityEntry"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/wallet/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read the complete own wallet ledger */
+    get: operations["getApiV1BoosterWalletActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/wallet/activity/{entry}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one own wallet transaction */
+    get: operations["getApiV1BoosterWalletActivityEntry"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/wallet": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Booster earnings wallet and withdrawal terms */
+    get: operations["getApiV1BoosterWallet"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/wallet/balance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Booster available cash, held cash and pending earnings */
+    get: operations["getApiV1BoosterWalletBalance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/wallet/withdrawals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hold own booster cash for a manual withdrawal */
+    post: operations["postApiV1BoosterWalletWithdrawals"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/wallets/{user}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Inspect a selected customer or booster wallet */
+    get: operations["getApiV1AdminFinanceWalletsUser"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/wallets/{user}/grants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Owner grants nonwithdrawable category-restricted spending credit */
+    post: operations["postApiV1AdminFinanceWalletsUserGrants"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/wallets/{user}/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Inspect this person’s complete financial activity */
+    get: operations["getApiV1AdminFinanceWalletsUserActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/wallets/{user}/activity/{entry}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Inspect this person’s selected financial transaction */
+    get: operations["getApiV1AdminFinanceWalletsUserActivityEntry"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/wallet-activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Filter all customer and booster financial activity */
+    get: operations["getApiV1AdminFinanceWalletActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/deposits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read wallet top-ups across all payment states */
+    get: operations["getApiV1AdminFinanceDeposits"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/orders/{id}/wallet-refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Review or credit the remaining amount of a failed shop order */
+    get: operations["getApiV1AdminOrdersIdWalletRefund"];
+    put?: never;
+    /** Review or credit the remaining amount of a failed shop order */
+    post: operations["postApiV1AdminOrdersIdWalletRefund"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/seller-settlements/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Review unpaid seller settlement separately from buyer refunds */
+    get: operations["getApiV1AdminFinanceSellerSettlementsId"];
+    put?: never;
+    /** Review unpaid seller settlement separately from buyer refunds */
+    post: operations["postApiV1AdminFinanceSellerSettlementsId"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/earnings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read prospective pay agreements and separately released earnings */
+    get: operations["getApiV1BoosterEarnings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/earnings/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read an authorized assignment pay agreement and evidence */
+    get: operations["getApiV1BoosterEarningsId"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/earnings/{id}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept the named prospective pay agreement */
+    post: operations["postApiV1BoosterEarningsIdAccept"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/earnings/{id}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline the named prospective pay agreement */
+    post: operations["postApiV1BoosterEarningsIdDecline"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/booster-earnings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read prospective pay agreements and separately released earnings */
+    get: operations["getApiV1AdminFinanceBoosterEarnings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/booster-earnings/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read an authorized assignment pay agreement and evidence */
+    get: operations["getApiV1AdminFinanceBoosterEarningsId"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/booster-earnings/{id}/proposals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Propose immutable revised net pay for booster acceptance */
+    post: operations["postApiV1AdminFinanceBoosterEarningsIdProposals"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/booster-earnings/{id}/settlement": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record an evidenced decision to preserve accepted net pay */
+    post: operations["postApiV1AdminFinanceBoosterEarningsIdSettlement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/booster-earnings/{id}/verify-work": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify the completed agreed share without releasing cash */
+    post: operations["postApiV1AdminFinanceBoosterEarningsIdVerifyWork"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/booster-earnings/{id}/release": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Release approved accepted earnings once */
+    post: operations["postApiV1AdminFinanceBoosterEarningsIdRelease"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/booster-earnings/{id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Withdraw an unaccepted initial pay offer */
+    post: operations["postApiV1AdminFinanceBoosterEarningsIdCancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/earnings/{id}/agreements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read the exact own immutable pay revision history */
+    get: operations["getApiV1BoosterEarningsIdAgreements"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/booster-earnings/{id}/agreements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read the exact own immutable pay revision history */
+    get: operations["getApiV1AdminFinanceBoosterEarningsIdAgreements"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/booster/privacy/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Export own booster work, pay agreements and wallet data */
+    post: operations["exportOwnBoosterData"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wallet/grants/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read original and remaining spending credit, including a fully spent grant */
+    get: operations["getOwnGrantReceipt"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/finance/wallets/{user}/grants/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read original and remaining spending credit, including a fully spent grant */
+    get: operations["getSelectedPersonGrantReceipt"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/refunds/{id}/wallet-review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Review the exact beneficiary and cash/credit refund sources before approval */
+    get: operations["getRefundWalletApprovalReview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7709,6 +8272,8 @@ export interface components {
        * @enum {string}
        */
       shop_resolution?: "processing" | "completed" | "failed";
+      shop_failure_reason?: string;
+      shop_refund?: components["schemas"]["ShopFinancialOutcome"];
     };
     OrderCommercial: {
       quote_id: string;
@@ -8133,6 +8698,10 @@ export interface components {
       forecast?: components["schemas"]["DeliveryForecast"];
       forecast_review: boolean;
       next_session?: components["schemas"]["BoosterAgendaItem"];
+      earnings_id?: string;
+      pay_agreement_state?: string;
+      pay_net_minor?: string;
+      legacy_pay?: boolean;
     };
     FulfillmentListing: {
       items: components["schemas"]["FulfillmentView"][];
@@ -8143,6 +8712,9 @@ export interface components {
       order_version: number;
       assigned_id: string;
       reason: string;
+      pay_net_minor?: string;
+      pay_terms?: string;
+      pay_request_key?: string;
     };
     FulfillmentUpdate: {
       version: number;
@@ -8651,6 +9223,7 @@ export interface components {
       jobs: components["schemas"]["OperationalJob"][];
       /** Format: date-time */
       oldest_runnable_at: string | null;
+      withdrawals: components["schemas"]["WithdrawalSummary"][];
     };
     OperationalProblem: {
       /** @enum {string} */
@@ -8818,6 +9391,7 @@ export interface components {
       created_at: string;
       /** @description Staff-only exact remaining receipt reserve at read time. Absence means unavailable. Creation still rechecks eligibility and reserve transactionally. */
       refundable_amount?: string;
+      wallet_funding?: components["schemas"]["PaidWalletFunding"];
     };
     PaymentHistory: {
       enabled: boolean;
@@ -8857,6 +9431,7 @@ export interface components {
       accept_policy: boolean;
       /** @constant */
       wallet: true;
+      funding_token: string;
     };
     PaymentPolicyInput: {
       version: number;
@@ -8968,6 +9543,9 @@ export interface components {
       manual_recording?: components["schemas"]["ManualPayoutRecording"];
       may_convert: boolean;
       wallet_conversion?: components["schemas"]["WalletConversion"];
+      wallet_credit?: components["schemas"]["TransferWalletCredit"];
+      seller_settlement?: components["schemas"]["SellerSettlementSummary"];
+      beneficiary_id: string;
     };
     RefundHistory: {
       transfers: components["schemas"]["RefundTransfer"][];
@@ -8988,6 +9566,13 @@ export interface components {
       version: number;
       reason: string;
       code: string;
+      settlement_id?: string;
+      payable_minor?: string;
+      refund_review_token?: string;
+      refund_beneficiary_id?: string;
+      refund_amount_minor?: string;
+      refund_cash_minor?: string;
+      refund_promo_minor?: string;
     };
     FinanceQueued: {
       queued: boolean;
@@ -9629,7 +10214,8 @@ export interface components {
         | "game_access"
         | "confirmed_session"
         | "service_hold"
-        | "not_active";
+        | "not_active"
+        | "pay_agreement";
       /** Format: date-time */
       checked_at: string;
     };
@@ -9709,6 +10295,8 @@ export interface components {
       state: string;
       recipient: components["schemas"]["RefundRecipient"];
       manual_receipt?: components["schemas"]["ManualPayoutReceipt"];
+      wallet_credit?: components["schemas"]["TransferWalletCredit"];
+      seller_settlement?: components["schemas"]["SellerSettlementSummary"];
     };
     TransferEntry: {
       version: number;
@@ -9992,6 +10580,7 @@ export interface components {
       proof_message_id?: string;
       refund?: boolean;
       refund_minor?: string;
+      refund_token?: string;
     };
     ShopRecipientAccess: Record<string, never>;
     ArticleBlock: {
@@ -11481,6 +12070,7 @@ export interface components {
       proof_message_id: string;
       refund?: boolean;
       refund_minor?: string;
+      refund_token?: string;
     };
     SupplierResolutionRecipient: {
       /** Format: uuid */
@@ -11495,6 +12085,12 @@ export interface components {
     WalletBalance: {
       available_minor: string;
       held_minor: string;
+      promo_available_minor: string;
+      pending_earnings_minor: string;
+      eligible_promo_by_category: {
+        [key: string]: string;
+      };
+      version: number;
       frozen: boolean;
     };
     WalletSettings: {
@@ -11505,12 +12101,23 @@ export interface components {
       version: number;
     };
     WalletEntry: {
+      id: string;
       kind: string;
       reference_id: string;
+      amount_minor: string;
       available_delta: string;
+      cash_delta: string;
+      promo_delta: string;
       held_delta: string;
       /** Format: date-time */
       created_at: string;
+      balance_after: components["schemas"]["WalletAfter"] | null;
+      source: components["schemas"]["WalletSource"];
+      description: string;
+      person?: components["schemas"]["WalletPerson"];
+      actor_id?: string;
+      reason?: string;
+      sources?: components["schemas"]["WalletEntrySource"][];
     };
     WalletTopup: {
       id: string;
@@ -11559,6 +12166,7 @@ export interface components {
       /** Format: date-time */
       created_at: string;
       sent_at: string | null;
+      person?: components["schemas"]["WalletPerson"];
     };
     WalletDecision: {
       state: string;
@@ -11569,16 +12177,24 @@ export interface components {
       sent_at?: string;
     };
     WalletView: {
+      funding_available: boolean;
+      funding_policy: components["schemas"]["WalletFundingPolicy"] | null;
       available_minor: string;
       held_minor: string;
+      promo_available_minor: string;
+      pending_earnings_minor: string;
+      eligible_promo_by_category: {
+        [key: string]: string;
+      };
+      version: number;
       frozen: boolean;
+      settings: components["schemas"]["WalletSettings"];
+      routes: components["schemas"]["PaymentRoute"][];
       entries: components["schemas"]["WalletEntry"][];
       topups: components["schemas"]["WalletTopup"][];
       withdrawals: components["schemas"]["WalletWithdrawal"][];
-      routes: components["schemas"]["PaymentRoute"][];
-      settings: components["schemas"]["WalletSettings"];
-      funding_available: boolean;
-      funding_policy: components["schemas"]["WalletFundingPolicy"] | null;
+      grants: components["schemas"]["WalletGrant"][];
+      activity_next: string;
     };
     WithdrawalQueue: {
       withdrawals: components["schemas"]["WalletWithdrawal"][];
@@ -11618,14 +12234,300 @@ export interface components {
       reviewed: boolean;
     };
     ShopWalletRefund: {
+      last_refund_entry_id?: string;
       user_id: string;
       remaining_minor: string;
       credited_minor: string;
+      total_refunded_minor: string;
+      refunded_cash_minor: string;
+      refunded_promo_minor: string;
+      remaining_cash_minor: string;
+      remaining_promo_minor: string;
+      financial_status: string;
+      review_token?: string;
+      last_refund_at: string | null;
     };
     WalletFundingPolicy: {
       id: string;
       label: string;
       text: string;
+    };
+    WalletAfter: {
+      cash_minor: string;
+      promo_minor: string;
+      held_minor: string;
+    };
+    WalletSource: {
+      kind: string;
+      id: string;
+      title: string;
+      href: string;
+    };
+    WalletPerson: {
+      id: string;
+      portal: string;
+      display_name: string;
+      email: string;
+    };
+    WalletActivity: {
+      entries: components["schemas"]["WalletEntry"][];
+      next: string;
+    };
+    WalletGrant: {
+      id: string;
+      amount_minor: string;
+      remaining_minor: string;
+      categories: string[];
+      customer_message: string;
+      /** Format: date-time */
+      created_at: string;
+      expires_at: string | null;
+      user_id: string;
+    };
+    WalletGrantInput: {
+      request_key: string;
+      amount_minor: string;
+      categories: string[];
+      reason: string;
+      customer_message?: string;
+    };
+    WalletGrantResult: {
+      grant: components["schemas"]["WalletGrant"];
+      balance: components["schemas"]["WalletBalance"];
+    };
+    AdminWallet: {
+      person: components["schemas"]["WalletPerson"];
+      balance: components["schemas"]["WalletBalance"];
+      grants: components["schemas"]["WalletGrant"][];
+      activity: components["schemas"]["WalletActivity"];
+      withdrawals: components["schemas"]["WalletWithdrawal"][];
+    };
+    AdminTopup: {
+      policy_id: string;
+      id: string;
+      settings_version: number;
+      rate_mode: string;
+      fee_mode: string;
+      request_key: string;
+      amount_minor: string;
+      state: string;
+      checkout_url: string;
+      /** Format: date-time */
+      created_at: string;
+      user_id: string;
+      person: components["schemas"]["WalletPerson"];
+    };
+    WalletDeposits: {
+      topups: components["schemas"]["AdminTopup"][];
+      next: string;
+    };
+    PaidWalletFunding: {
+      entry_id: string;
+      cash_minor: string;
+      promo_minor: string;
+    };
+    WalletFunding: {
+      contract_id: string;
+      policy_id: string;
+      category: string;
+      total_minor: string;
+      cash_minor: string;
+      promo_minor: string;
+      eligible_promo_minor: string;
+      wallet_version: number;
+      funding_token: string;
+      /** Format: date-time */
+      expires_at: string;
+      sufficient: boolean;
+      shortfall_minor: string;
+      frozen: boolean;
+    };
+    SellerSettlementSummary: {
+      required: boolean;
+      decision_id: string;
+      decision: string;
+      original_minor: string;
+      payable_minor: string;
+      decided_at: string | null;
+    };
+    SellerSettlementDecision: {
+      id: string;
+      decision: string;
+      original_minor: string;
+      payable_minor: string;
+      refunded_minor: string;
+      reason: string;
+      basis: string;
+      evidence: string;
+      seller_response: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    SellerSettlementReview: {
+      beneficiary?: components["schemas"]["SettlementBeneficiary"];
+      refunded_minor: string;
+      transfer_id: string;
+      seller_offer_id: string;
+      transfer_version: number;
+      required: boolean;
+      decision_id: string;
+      decision: string;
+      original_minor: string;
+      payable_minor: string;
+      decided_at: string | null;
+      review_token: string;
+      may_decide: boolean;
+      history: components["schemas"]["SellerSettlementDecision"][];
+    };
+    SettlementBeneficiary: {
+      id: string;
+      display_name: string;
+    };
+    SellerSettlementInput: {
+      request_key: string;
+      review_token: string;
+      decision: string;
+      payable_minor: string;
+      reason: string;
+      basis: string;
+      evidence: string;
+      seller_response: string;
+    };
+    ShopRefundReview: {
+      order_id: string;
+      order_version: number;
+      delivery_version: number;
+      active_case_id: string;
+      eligible: boolean;
+      blocked_reason: string;
+      quote: components["schemas"]["ShopWalletRefund"] | null;
+    };
+    ShopRefundInput: {
+      request_key: string;
+      order_version: number;
+      delivery_version: number;
+      remaining_minor: string;
+      review_token: string;
+      reason: string;
+    };
+    TransferWalletCredit: {
+      entry_id: string;
+      amount_minor: string;
+      cash_minor: string;
+      promo_minor: string;
+    };
+    PayAgreement: {
+      id: string;
+      revision: number;
+      state: string;
+      net_minor: string;
+      terms: string;
+      reason: string;
+      replaces_id: string;
+      /** Format: date-time */
+      created_at: string;
+      accepted_at: string | null;
+    };
+    PayRelease: {
+      net_minor: string;
+      /** Format: date-time */
+      released_at: string;
+      reason: string;
+    };
+    PayEvent: {
+      id: string;
+      agreement_id: string;
+      action: string;
+      detail: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    EarningsView: {
+      id: string;
+      order_id: string;
+      booster_id?: string;
+      booster_name?: string;
+      game: string;
+      service: string;
+      order_state: string;
+      version: number;
+      current: boolean;
+      work_approved: boolean;
+      agreement: components["schemas"]["PayAgreement"];
+      accepted_agreement: components["schemas"]["PayAgreement"] | null;
+      agreements: components["schemas"]["PayAgreement"][];
+      agreements_next: number;
+      released: components["schemas"]["PayRelease"] | null;
+      settlement_required: boolean;
+      refunds_digest?: string;
+      release_eligible: boolean;
+      release_blocks: string[];
+      history: components["schemas"]["PayEvent"][];
+      /** Format: date-time */
+      created_at: string;
+    };
+    EarningsPage: {
+      earnings: components["schemas"]["EarningsView"][];
+      next: string;
+      totals?: components["schemas"]["OrderPayTotals"];
+    };
+    PayProposal: {
+      version: number;
+      request_key: string;
+      net_minor: string;
+      terms: string;
+      reason: string;
+      evidence?: string;
+    };
+    PayDecision: {
+      version: number;
+      agreement_id: string;
+      refunds_digest?: string;
+      reason?: string;
+      evidence?: string;
+    };
+    WithdrawalSummary: {
+      portal: string;
+      state: string;
+      count: number;
+      amount_minor: string;
+      oldest_at: string | null;
+      href: string;
+    };
+    ShopFinancialOutcome: {
+      status: string;
+      refunded_minor: string;
+      cash_minor: string;
+      promo_minor: string;
+    };
+    PayAgreementsPage: {
+      agreements: components["schemas"]["PayAgreement"][];
+      next: number;
+    };
+    RefundApprovalReview: {
+      transfer_id: string;
+      amount_minor: string;
+      cash_minor: string;
+      promo_minor: string;
+      review_token: string;
+      blocked_reason: string;
+      version: number;
+      beneficiary: components["schemas"]["SettlementBeneficiary"];
+      eligible: boolean;
+    };
+    WalletEntrySource: {
+      grant_id: string;
+      amount_minor: string;
+      categories: string[];
+      customer_message: string;
+      href: string;
+    };
+    OrderPayTotals: {
+      order_id: string;
+      assignments: number;
+      agreed_minor: string;
+      released_minor: string;
+      pending_minor: string;
     };
   };
   responses: never;
@@ -31641,6 +32543,11 @@ export interface operations {
     parameters: {
       query?: {
         after?: string;
+        /** @description Customer or booster wallet identity filter; authentication remains bound to the admin host. */
+        person_portal?: string;
+        user_id?: string;
+        state?: string;
+        withdrawal?: string;
       };
       header?: never;
       path?: never;
@@ -31872,6 +32779,1196 @@ export interface operations {
         };
       };
       /** @description Authentication, authorization or payment validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1OrdersIdWalletFunding: {
+    parameters: {
+      query?: {
+        contract_id?: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletFunding"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1WalletActivity: {
+    parameters: {
+      query?: {
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletActivity"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1WalletActivityEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entry: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletEntry"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1BoosterWalletActivity: {
+    parameters: {
+      query?: {
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletActivity"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1BoosterWalletActivityEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entry: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletEntry"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1BoosterWallet: {
+    parameters: {
+      query?: {
+        withdrawal?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1BoosterWalletBalance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletBalance"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1BoosterWalletWithdrawals: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalletWithdrawalInput"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletWithdrawal"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceWalletsUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminWallet"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceWalletsUserGrants: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        user: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalletGrantInput"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletGrantResult"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceWalletsUserActivity: {
+    parameters: {
+      query?: {
+        after?: string;
+      };
+      header?: never;
+      path: {
+        user: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletActivity"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceWalletsUserActivityEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user: string;
+        entry: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletEntry"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceWalletActivity: {
+    parameters: {
+      query?: {
+        /** @description Customer or booster wallet identity filter; authentication remains bound to the admin host. */
+        person_portal?: string;
+        user_id?: string;
+        kind?: string;
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletActivity"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceDeposits: {
+    parameters: {
+      query?: {
+        state?: string;
+        user_id?: string;
+        after?: string;
+        topup?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletDeposits"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminOrdersIdWalletRefund: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopRefundReview"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminOrdersIdWalletRefund: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShopRefundInput"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundTransfer"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceSellerSettlementsId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerSettlementReview"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceSellerSettlementsId: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SellerSettlementInput"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerSettlementReview"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1BoosterEarnings: {
+    parameters: {
+      query?: {
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsPage"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1BoosterEarningsId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1BoosterEarningsIdAccept: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayDecision"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1BoosterEarningsIdDecline: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayDecision"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceBoosterEarnings: {
+    parameters: {
+      query?: {
+        state?: string;
+        user_id?: string;
+        after?: string;
+        order_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsPage"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceBoosterEarningsId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceBoosterEarningsIdProposals: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayProposal"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceBoosterEarningsIdSettlement: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayDecision"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceBoosterEarningsIdVerifyWork: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayDecision"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceBoosterEarningsIdRelease: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayDecision"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceBoosterEarningsIdCancel: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayDecision"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1BoosterEarningsIdAgreements: {
+    parameters: {
+      query?: {
+        before?: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayAgreementsPage"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  getApiV1AdminFinanceBoosterEarningsIdAgreements: {
+    parameters: {
+      query?: {
+        before?: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayAgreementsPage"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  exportOwnBoosterData: {
+    parameters: {
+      query?: never;
+      header: {
+        Origin: string;
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PrivacyExportInput"];
+      };
+    };
+    responses: {
+      /** @description Successful bounded operation */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyExport"];
+        };
+      };
+      /** @description Reload current revision, resolve holds or correct validation. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyProblem"];
+        };
+      };
+      /** @description Reload current revision, resolve holds or correct validation. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyProblem"];
+        };
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  getOwnGrantReceipt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletGrant"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getSelectedPersonGrantReceipt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletGrant"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  getRefundWalletApprovalReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefundApprovalReview"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
       default: {
         headers: {
           [name: string]: unknown;

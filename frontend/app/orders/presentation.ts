@@ -18,7 +18,7 @@ export function nextAction(
   if (order.kind === "shop" && order.shop_resolution === "failed")
     return "Review the delivery decision and contact support";
   if (order.kind === "shop" && order.shop_resolution === "processing")
-    return "Follow staff delivery";
+    return "Follow delivery";
   switch (order.state) {
     case "submitted":
       return "Waiting for staff review";

@@ -56,6 +56,7 @@ func handleError(w http.ResponseWriter, err error) error {
 // Register attaches separate customer, assigned-booster and administrative routes.
 func (s *Store) Register(mux *http.ServeMux) {
 	s.registerCalendar(mux)
+	s.registerEarnings(mux)
 	for _, audience := range []string{"account", "booster", "admin"} {
 		prefix := "/api/v1/fulfillment"
 		if audience != "account" {

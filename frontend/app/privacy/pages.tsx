@@ -48,6 +48,8 @@ const sections = [
   "wallet_topups",
   "wallet_withdrawals",
   "wallet_conversions",
+  "wallet_grants",
+  "seller_settlements",
   "transfers",
   "reviews",
   "favorites",
@@ -60,7 +62,15 @@ const sections = [
   "videos",
   "fulfillment",
 ] as const;
-function Export() {
+const boosterSections = [
+  "profile",
+  "wallet_entries",
+  "wallet_withdrawals",
+  "booster_agreements",
+  "booster_releases",
+  "booster_pay_events",
+] as const;
+export function DataExport({ booster = false }: { booster?: boolean }) {
   const [section, setSection] = useState<string>("profile"),
     [next, setNext] = useState(""),
     [message, setMessage] = useState("");
@@ -70,7 +80,7 @@ function Export() {
       label={next ? "Download next page" : "Download selected category"}
       submit={async () => {
         const page = await post(
-          "/privacy/export",
+          booster ? "/booster/privacy/export" : "/privacy/export",
           { section, after: next },
           exportSchema,
         );
@@ -108,7 +118,7 @@ function Export() {
             setMessage("");
           }}
         >
-          {sections.map((item) => (
+          {(booster ? boosterSections : sections).map((item) => (
             <option key={item} value={item}>
               {sentence(item)}
             </option>
@@ -154,7 +164,7 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
           </Link>
         </p>
       ) : (
-        <Export />
+        <DataExport />
       )}
       <ErrorNotice error={policy.error} />
       {parsed.success && (

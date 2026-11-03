@@ -11,13 +11,15 @@ export default function RequestDialog({
   user,
   close,
   receipt,
+  endpoint = "/wallet",
 }: {
   kind: "topup" | "withdraw";
   user: string;
   close: () => void;
   receipt: (id: string, auto: boolean) => void;
+  endpoint?: string;
 }) {
-  const wallet = useResource("/wallet", walletSchema);
+  const wallet = useResource(endpoint, walletSchema);
   const dialog = useRef<HTMLDialogElement>(null),
     title = useRef<HTMLHeadingElement>(null);
   const alive = useRef(false),
@@ -108,6 +110,7 @@ export default function RequestDialog({
             reload={wallet.reload}
             preparing={setPreparing}
             withdrawing={setWithdrawing}
+            endpoint={endpoint}
           />
         )}
       </dialog>

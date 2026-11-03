@@ -17,6 +17,10 @@ export const forecastPreviewSchema = z.object({
 });
 export type Forecast = z.infer<typeof forecastSchema>;
 export const workSchema = z.object({
+  earnings_id: z.string().optional(),
+  pay_agreement_state: z.string().optional(),
+  pay_net_minor: z.string().regex(/^\d+$/).optional(),
+  legacy_pay: z.boolean().optional(),
   next_session: z
     .object({
       id: z.string(),

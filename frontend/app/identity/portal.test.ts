@@ -302,3 +302,13 @@ it.each(["admin", "booster"] as const)(
     }
   },
 );
+
+it("preserves an order-scoped staff earnings review through authentication", () => {
+  const id = "22200000-0000-4000-8000-000000000001";
+  expect(
+    portalReturn(
+      `/admin/finance?view=booster-earnings&order_id=${id}`,
+      "admin",
+    ),
+  ).toBe(`/admin/finance?view=booster-earnings&order_id=${id}`);
+});

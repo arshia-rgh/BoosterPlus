@@ -5,9 +5,13 @@ import { Link } from "../portal-router";
 import { balanceSchema, usd, walletChanged } from "./model";
 import "./wallet.css";
 import WalletActions from "./actions";
+import { SpendingCreditSummary } from "./summary";
 
-function useWalletBalance() {
-  const resource = useResource("/wallet/balance", balanceSchema);
+function useWalletBalance(booster = false) {
+  const resource = useResource(
+    (booster ? "/booster" : "") + "/wallet/balance",
+    balanceSchema,
+  );
   const { reload } = resource;
   useEffect(() => {
     const visible = () => {
@@ -29,19 +33,21 @@ function useWalletBalance() {
 const subscribe = () => () => undefined;
 const walletSlot = () => document.getElementById("customer-wallet-slot");
 const noServerSlot = () => null;
-export function WalletHeader() {
+export function WalletHeader({ booster = false }: { booster?: boolean }) {
   const host = useSyncExternalStore(subscribe, walletSlot, noServerSlot);
-  return host ? createPortal(<WalletNavBalance />, host) : null;
+  return host
+    ? createPortal(<WalletNavBalance booster={booster} />, host)
+    : null;
 }
-function WalletNavBalance() {
-  const { data, error } = useWalletBalance();
+function WalletNavBalance({ booster }: { booster: boolean }) {
+  const { data, error } = useWalletBalance(booster);
   return (
     <Link
       className="wallet-nav"
-      to="/account/wallet"
+      to={booster ? "/booster/wallet" : "/account/wallet"}
       aria-label={
         data
-          ? `Wallet, available ${usd(data.available_minor)}`
+          ? `Wallet, cash ${usd(data.available_minor)}, spending credit ${usd(data.promo_available_minor)}`
           : "Open wallet. Balance unavailable"
       }
     >
@@ -49,22 +55,40 @@ function WalletNavBalance() {
       <strong>
         {data ? usd(data.available_minor) : error ? "Unavailable" : "Loading…"}
       </strong>
+      {data && data.promo_available_minor !== "0" && (
+        <small>+ {usd(data.promo_available_minor)} credit</small>
+      )}
     </Link>
   );
 }
-export function WalletOverviewCard({ user }: { user?: string | undefined }) {
-  const { data, error, reload } = useWalletBalance();
+export function WalletOverviewCard({
+  user,
+  booster = false,
+}: {
+  user?: string | undefined;
+  booster?: boolean;
+}) {
+  const { data, error, reload } = useWalletBalance(booster);
   return (
     <section className="account-panel wallet-overview">
       <div className="account-panel-heading">
         <h2>Your wallet</h2>
-        <Link to="/account/wallet">Activity ↗</Link>
+        <Link to={booster ? "/booster/wallet" : "/account/wallet"}>
+          Activity ↗
+        </Link>
       </div>
-      <p className="wallet-caption">Available to spend</p>
+      <p className="wallet-caption">Available cash</p>
       <strong className="wallet-figure">
         {data ? usd(data.available_minor) : error ? "Unavailable" : "Loading…"}
       </strong>
       {data && <p>{usd(data.held_minor)} held for withdrawals</p>}
+      {booster && data && (
+        <p>
+          {usd(data.pending_earnings_minor)} agreed earnings awaiting release.
+          These funds are not available to withdraw.
+        </p>
+      )}
+      {data && <SpendingCreditSummary balance={data} />}
       {data?.frozen && (
         <p role="status">
           Spending and withdrawals are paused for a payment review.
@@ -75,7 +99,7 @@ export function WalletOverviewCard({ user }: { user?: string | undefined }) {
           Refresh balance
         </button>
       )}
-      <WalletActions user={user} frozen={data?.frozen} />
+      <WalletActions user={user} frozen={data?.frozen} booster={booster} />
     </section>
   );
 }

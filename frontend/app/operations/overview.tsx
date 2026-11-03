@@ -2,6 +2,18 @@ import { Link } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { overviewSchema, kindLabel, failureLabel } from "./model";
+import { usd } from "../wallet/model";
+function queueAge(value: string, observed: string) {
+  const minutes = Math.max(
+    0,
+    Math.floor((Date.parse(observed) - Date.parse(value)) / 60000),
+  );
+  return minutes < 60
+    ? `${String(minutes)} min`
+    : minutes < 1440
+      ? `${String(Math.floor(minutes / 60))} hr`
+      : `${String(Math.floor(minutes / 1440))} days`;
+}
 export default function OperationsOverview() {
   const resource = useResource("/admin/operations", overviewSchema),
     value = resource.data;
@@ -31,8 +43,36 @@ export default function OperationsOverview() {
             </time>
           </p>
           <div className="operations-metrics">
+            {value.withdrawals.map((row) => (
+              <section
+                className="operation-metric"
+                key={row.portal + row.state}
+              >
+                <h3>
+                  <Link to={row.href}>
+                    {row.portal === "booster" ? "Booster" : "Customer"}{" "}
+                    withdrawals ·{" "}
+                    {row.state === "pending" ? "Awaiting staff" : "Processing"}
+                  </Link>
+                </h3>
+                <p className="operation-count">{row.count}</p>
+                <p>{usd(row.amount_minor)} held</p>
+                <p>
+                  {row.oldest_at ? (
+                    <>
+                      Oldest: {queueAge(row.oldest_at, value.observed_at)} ·{" "}
+                      <time dateTime={row.oldest_at}>
+                        {new Date(row.oldest_at).toLocaleString()}
+                      </time>
+                    </>
+                  ) : (
+                    "No waiting requests"
+                  )}
+                </p>
+              </section>
+            ))}
             {value.cards
-              .filter((card) => card.count > 0)
+              .filter((card) => card.count > 0 && !/withdrawal/.test(card.key))
               .map((card) => (
                 <section className="operation-metric" key={card.key}>
                   <h3>
@@ -43,9 +83,10 @@ export default function OperationsOverview() {
                 </section>
               ))}
           </div>
-          {!value.cards.some((card) => card.count > 0) && (
-            <p>No activity in the monitored queues at this refresh.</p>
-          )}
+          {!value.cards.some((card) => card.count > 0) &&
+            !value.withdrawals.some((row) => row.count > 0) && (
+              <p>No activity in the monitored queues at this refresh.</p>
+            )}
           {value.cards.some((card) => card.count === 0) && (
             <details className="operations-quiet-queues">
               <summary>

@@ -1600,11 +1600,12 @@ function PortalIdentity({
                     <details>
                       <summary>Need access to this workspace?</summary>
                       <p>
-                        Ask the owner to add your email in Customers &amp; staff
-                        and select the{" "}
-                        {portal === "booster" ? "Booster" : "Admin"} workspace
-                        first. An account in another workspace does not give
-                        access here.
+                        Ask the owner to add your email through Team →{" "}
+                        {portal === "booster" ? "Boosters" : "Staff access"},
+                        selecting the{" "}
+                        {portal === "booster" ? "Booster" : "Admin"} workspace.
+                        An account in another workspace does not give access
+                        here.
                       </p>
                     </details>
                   )}

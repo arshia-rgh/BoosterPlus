@@ -23,7 +23,10 @@ vi.mock("../identity/api", async (original) => ({
   get: vi.fn(),
   command: vi.fn(),
 }));
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  delete document.body.dataset.portal;
+});
 function Back() {
   const navigate = useNavigate();
   return (
@@ -36,7 +39,13 @@ function Back() {
     </button>
   );
 }
-function mount(owner = true, audit = false, refresh = vi.fn(async () => {})) {
+function mount(
+  owner = true,
+  audit = false,
+  refresh = vi.fn(async () => {}),
+  audience: "customer" | "booster" | "admin" = "admin",
+) {
+  document.body.dataset.portal = "admin";
   const session = sessionSchema.parse({
     user: {
       id: "staff",
@@ -63,12 +72,16 @@ function mount(owner = true, audit = false, refresh = vi.fn(async () => {})) {
       initialEntries={[
         audit
           ? "/admin?view=audit&action=old"
-          : "/admin/customers?role=customer&state=active",
+          : audience === "admin"
+            ? "/admin/team/staff?role=administrator&state=active"
+            : audience === "booster"
+              ? "/admin/team/boosters"
+              : "/admin/customers",
       ]}
     >
       <AuthorizedIdentity.Provider value={{ session, refresh }}>
         <Back />
-        {audit ? <Governance /> : <Directory />}
+        {audit ? <Governance /> : <Directory audience={audience} />}
       </AuthorizedIdentity.Provider>
     </MemoryRouter>,
   );
@@ -137,7 +150,7 @@ it.each([
     expect(refresh).toHaveBeenCalledOnce();
     expect(screen.getByText("Loading identities…")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Customers & staff" }),
+      screen.getByRole("heading", { name: "Staff access" }),
     ).not.toHaveFocus();
     // The loading render precedes useResource's passive request effect.
     // Await the request itself before releasing its deliberately held response.
@@ -199,7 +212,7 @@ it.each(["absent", "unavailable"])(
     submitUserAction("Revoke all active sessions");
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Customers & staff" }),
+        screen.getByRole("heading", { name: "Staff access" }),
       ).toHaveFocus(),
     );
     expect(
@@ -279,14 +292,14 @@ it("keeps directory role filters across pagination and history and keeps verific
   vi.mocked(get).mockResolvedValue({ users: [], next: "next-page" });
   mount();
   await screen.findByText(/No matching identities/);
-  expect(screen.getByLabelText("Role")).toHaveValue("customer");
+  expect(screen.getByLabelText("Role")).toHaveValue("administrator");
   fireEvent.change(screen.getByLabelText("Role"), {
-    target: { value: "booster" },
+    target: { value: "owner" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Load users" }));
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
-      expect.stringContaining("role=booster"),
+      expect.stringContaining("role=owner"),
       expect.anything(),
       expect.any(String),
     );
@@ -294,7 +307,7 @@ it("keeps directory role filters across pagination and history and keeps verific
   fireEvent.click(screen.getByRole("link", { name: "Next users" }));
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
-      expect.stringMatching(/role=booster.*after=next-page/),
+      expect.stringMatching(/role=owner.*after=next-page/),
       expect.anything(),
       expect.any(String),
     );
@@ -302,7 +315,7 @@ it("keeps directory role filters across pagination and history and keeps verific
   fireEvent.click(screen.getByRole("button", { name: "History back" }));
   fireEvent.click(screen.getByRole("button", { name: "History back" }));
   await waitFor(() => {
-    expect(screen.getByLabelText("Role")).toHaveValue("customer");
+    expect(screen.getByLabelText("Role")).toHaveValue("administrator");
   });
   expect(
     screen.queryByRole("button", { name: /Verify email again/ }),
@@ -360,22 +373,26 @@ it("does not fetch owner evidence for an administrator", () => {
   expect(get).not.toHaveBeenCalled();
 });
 
-it("exposes staff provisioning only to owners and keeps the workspace filter separate from auth context", async () => {
+it("separates the booster directory from customer records while preserving admin auth context", async () => {
   vi.mocked(get).mockResolvedValue({ users: [], next: "" });
-  mount(false);
+  mount(
+    false,
+    false,
+    vi.fn(async () => {}),
+    "booster",
+  );
   await screen.findByText(/No matching identities/);
+  expect(screen.getByRole("heading", { name: "Boosters" })).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Create staff access" }),
   ).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Workspace"), {
-    target: { value: "booster" },
-  });
+  expect(screen.queryByLabelText("Workspace")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Load users" }));
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       expect.stringContaining("portal_filter=booster"),
       expect.anything(),
-      expect.any(String),
+      "admin",
     );
   });
 });

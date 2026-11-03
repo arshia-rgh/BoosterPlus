@@ -465,3 +465,18 @@
   color: var(--offer-soft-text, #f0d9aa);
   font-weight: 400;
 }
+
+.wallet-financial-review fieldset,
+.transfer-record fieldset {
+  min-width: 0;
+  margin: 0.75rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+.wallet-financial-review fieldset fieldset,
+.transfer-record fieldset fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

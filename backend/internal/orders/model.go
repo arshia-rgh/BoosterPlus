@@ -119,21 +119,31 @@ type ListPrice struct {
 
 // Summary omits form snapshots and personal selections from bounded lists.
 type Summary struct {
-	ShopResolution string        `json:"shop_resolution,omitempty"`
-	Staff          *StaffSummary `json:"staff,omitempty"`
-	AcceptedPrice  *ListPrice    `json:"accepted_price,omitempty"`
-	Unread         *bool         `json:"unread,omitempty"`
-	ID             string        `json:"id"`
-	Version        int           `json:"version"`
-	Kind           string        `json:"kind"`
-	State          string        `json:"state"`
-	Slug           string        `json:"slug"`
-	Service        string        `json:"service"`
-	Package        string        `json:"package"`
-	Variant        string        `json:"variant"`
-	GameName       string        `json:"game_name"`
-	CreatedAt      time.Time     `json:"created_at"`
-	UpdatedAt      time.Time     `json:"updated_at"`
+	ShopFailureReason string                `json:"shop_failure_reason,omitempty"`
+	ShopRefund        *ShopFinancialOutcome `json:"shop_refund,omitempty"`
+	ShopResolution    string                `json:"shop_resolution,omitempty"`
+	Staff             *StaffSummary         `json:"staff,omitempty"`
+	AcceptedPrice     *ListPrice            `json:"accepted_price,omitempty"`
+	Unread            *bool                 `json:"unread,omitempty"`
+	ID                string                `json:"id"`
+	Version           int                   `json:"version"`
+	Kind              string                `json:"kind"`
+	State             string                `json:"state"`
+	Slug              string                `json:"slug"`
+	Service           string                `json:"service"`
+	Package           string                `json:"package"`
+	Variant           string                `json:"variant"`
+	GameName          string                `json:"game_name"`
+	CreatedAt         time.Time             `json:"created_at"`
+	UpdatedAt         time.Time             `json:"updated_at"`
+}
+
+// ShopFinancialOutcome is the verified wallet refund total for the paid order.
+type ShopFinancialOutcome struct {
+	Status        string `json:"status"`
+	RefundedMinor string `json:"refunded_minor"`
+	CashMinor     string `json:"cash_minor"`
+	PromoMinor    string `json:"promo_minor"`
 }
 
 // StaffSummary contains internal references only in an authorized staff queue.

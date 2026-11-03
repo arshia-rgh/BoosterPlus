@@ -7,7 +7,22 @@ vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   post: vi.fn(),
 }));
-vi.mock("../media/attachment", () => ({ UploadImage: () => null }));
+vi.mock("../media/attachment", () => ({
+  UploadImage: ({
+    change,
+  }: {
+    change: (id: string, pending: boolean) => void;
+  }) => (
+    <button
+      type="button"
+      onClick={() => {
+        change("approved-image", false);
+      }}
+    >
+      Use approved fixture image
+    </button>
+  ),
+}));
 const done = vi.fn(),
   fail = vi.fn();
 beforeEach(() => {
@@ -227,4 +242,63 @@ it("shows message and proof errors beside their controls and never sends an inco
   );
   expect(input).toHaveValue("Proof description retained");
   expect(post).not.toHaveBeenCalled();
+});
+
+it("keeps new shop proof internal while preserving public fulfillment proof", async () => {
+  const first = render(
+    <Composer
+      base="/admin/conversations/shop"
+      admin
+      proofAllowed
+      proofVisibility="internal"
+      unavailable={false}
+      done={done}
+      fail={fail}
+    />,
+  );
+  expect(screen.queryByLabelText("Message type")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Message audience"), {
+    target: { value: "internal" },
+  });
+  fireEvent.change(screen.getByLabelText("Message type"), {
+    target: { value: "proof" },
+  });
+  fireEvent.change(screen.getByLabelText("Internal note", { exact: true }), {
+    target: { value: "Staff-only fulfillment evidence" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Use approved fixture image" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save staff proof (internal)" }),
+  );
+  await screen.findByText("Staff proof saved internally.");
+  expect(post).toHaveBeenCalledWith(
+    "/admin/conversations/shop/messages",
+    expect.objectContaining({
+      purpose: "proof",
+      visibility: "internal",
+      attachments: ["approved-image"],
+    }),
+    expect.anything(),
+  );
+  fireEvent.change(screen.getByLabelText("Message audience"), {
+    target: { value: "public" },
+  });
+  expect(screen.queryByLabelText("Message type")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Send message" })).toBeVisible();
+  first.unmount();
+  render(
+    <Composer
+      base="/booster/conversations/work"
+      admin={false}
+      proofAllowed
+      unavailable={false}
+      done={done}
+      fail={fail}
+    />,
+  );
+  expect(
+    screen.getByRole("option", { name: "Publish proof images" }),
+  ).toBeInTheDocument();
 });

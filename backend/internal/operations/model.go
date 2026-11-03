@@ -141,12 +141,23 @@ type Item struct {
 
 // Overview reports currently implemented operational workflows, never fabricated finance totals.
 type Overview struct {
-	ObservedAt       time.Time  `json:"observed_at"`
-	Cards            []Card     `json:"cards"`
-	Requests         []Item     `json:"requests"`
-	Sessions         []Item     `json:"sessions"`
-	Jobs             []Job      `json:"jobs"`
-	OldestRunnableAt *time.Time `json:"oldest_runnable_at"`
+	Withdrawals      []WithdrawalSummary `json:"withdrawals"`
+	ObservedAt       time.Time           `json:"observed_at"`
+	Cards            []Card              `json:"cards"`
+	Requests         []Item              `json:"requests"`
+	Sessions         []Item              `json:"sessions"`
+	Jobs             []Job               `json:"jobs"`
+	OldestRunnableAt *time.Time          `json:"oldest_runnable_at"`
+}
+
+// WithdrawalSummary separates the two beneficiary portals and request states.
+type WithdrawalSummary struct {
+	Portal      string     `json:"portal"`
+	State       string     `json:"state"`
+	Count       int        `json:"count"`
+	AmountMinor string     `json:"amount_minor"`
+	OldestAt    *time.Time `json:"oldest_at"`
+	Href        string     `json:"href"`
 }
 
 func (s *Store) private(ctx context.Context, p *identity.Principal, fresh bool, fn func(*ent.Tx, *identity.Principal) error) error {

@@ -17,16 +17,15 @@ import StaffInvitation from "./staff-invitation";
 const pageSchema = z.object({ users: z.array(userSchema), next: z.string() });
 function DirectoryView({
   identity,
+  audience,
 }: {
   identity: NonNullable<ContextType<typeof AuthorizedIdentity>>;
+  audience: "customer" | "booster" | "admin";
 }) {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("search") ?? "");
   const [state, setState] = useState(params.get("state") ?? "");
   const [role, setRole] = useState(params.get("role") ?? "");
-  const [portalFilter, setPortalFilter] = useState(
-    params.get("portal_filter") ?? "",
-  );
   const filters = JSON.stringify([
     params.get("search"),
     params.get("state"),
@@ -39,13 +38,12 @@ function DirectoryView({
     setSearch(params.get("search") ?? "");
     setState(params.get("state") ?? "");
     setRole(params.get("role") ?? "");
-    setPortalFilter(params.get("portal_filter") ?? "");
   }
   const query = new URLSearchParams({
     search: params.get("search") ?? "",
     state: params.get("state") ?? "",
     role: params.get("role") ?? "",
-    portal_filter: params.get("portal_filter") ?? "",
+    portal_filter: audience,
     after: params.get("after") ?? "",
   });
   const resource = useResource(`/admin/users?${query.toString()}`, pageSchema);
@@ -69,20 +67,31 @@ function DirectoryView({
     <section className="staff-directory">
       <Link to="/admin">← Operations overview</Link>
       <h2 ref={heading} tabIndex={-1}>
-        Customers & staff
+        {audience === "customer"
+          ? "Customers"
+          : audience === "booster"
+            ? "Boosters"
+            : "Staff access"}
       </h2>
-      <p>Search customer and staff accounts. Workspace access is separate.</p>
-      {identity.session.capabilities.includes("owner") && (
-        <details className="staff-invitation-disclosure">
-          <summary>Add staff access</summary>
-          <StaffInvitation refresh={resource.reload} />
-        </details>
-      )}
+      <p>
+        {audience === "customer"
+          ? "Find customer wallets, orders and support history."
+          : audience === "booster"
+            ? "Find booster work, earnings agreements and separate wallets."
+            : "Manage staff authority and account security. Staff access identities do not have wallets."}
+      </p>
+      {audience !== "customer" &&
+        identity.session.capabilities.includes("owner") && (
+          <details className="staff-invitation-disclosure">
+            <summary>Add staff access</summary>
+            <StaffInvitation refresh={resource.reload} />
+          </details>
+        )}
       <form
         className="orders-filters"
         onSubmit={(event) => {
           event.preventDefault();
-          setParams({ search, state, role, portal_filter: portalFilter });
+          setParams({ search, state, role, portal_filter: audience });
         }}
       >
         <Text
@@ -101,29 +110,18 @@ function DirectoryView({
             ["deleted", "Erased profiles"],
           ]}
         />
-        <Select
-          label="Workspace"
-          value={portalFilter}
-          change={setPortalFilter}
-          options={[
-            ["", "All workspaces"],
-            ["customer", "Customer"],
-            ["admin", "Admin"],
-            ["booster", "Booster"],
-          ]}
-        />
-        <Select
-          label="Role"
-          value={role}
-          change={setRole}
-          options={[
-            ["", "All roles"],
-            ["customer", "Customer"],
-            ["booster", "Booster"],
-            ["administrator", "Administrator"],
-            ["owner", "Owner"],
-          ]}
-        />
+        {audience === "admin" && (
+          <Select
+            label="Role"
+            value={role}
+            change={setRole}
+            options={[
+              ["", "All roles"],
+              ["administrator", "Administrator"],
+              ["owner", "Owner"],
+            ]}
+          />
+        )}
         <button className="button" type="submit">
           Load users
         </button>
@@ -189,7 +187,25 @@ function DirectoryView({
   );
 }
 
-export default function Directory() {
+export default function Directory({
+  audience = "customer",
+}: {
+  audience?: "customer" | "booster" | "admin";
+}) {
   const identity = useContext(AuthorizedIdentity);
-  return identity ? <DirectoryView identity={identity} /> : null;
+  const [params] = useSearchParams();
+  const legacy = params.get("portal_filter");
+  const legacyRole = params.get("role");
+  const selected =
+    legacy === "admin" || legacy === "booster"
+      ? legacy
+      : audience === "customer" &&
+          (legacyRole === "administrator" || legacyRole === "owner")
+        ? "admin"
+        : audience === "customer" && legacyRole === "booster"
+          ? "booster"
+          : audience;
+  return identity ? (
+    <DirectoryView key={selected} identity={identity} audience={selected} />
+  ) : null;
 }

@@ -14,6 +14,7 @@ import {
 import type { ShopDelivery } from "./model";
 import { productDeliveryLabel } from "./delivery-method";
 import type { z } from "../validation";
+import { CustomerFinancialOutcome, LaterShopRefund } from "./wallet-refund";
 
 const statusLabels = new Map(
   Object.entries({
@@ -309,11 +310,16 @@ function PrivateDelivery({
               : "Delivery is being processed. Some in-game trades need you to join a game."}
           </p>
         ) : null}
-        {!admin &&
-          data.note &&
-          ["processing", "completed"].includes(
-            data.supplier?.resolution ?? "",
-          ) && <p className="payment-policy">{data.note}</p>}
+        {!admin && (
+          <CustomerFinancialOutcome
+            quote={data.wallet_refund}
+            order={data.order_id}
+            failed={staffFailed}
+          />
+        )}
+        {admin && staffFailed && (
+          <LaterShopRefund order={data.order_id} changed={refresh} />
+        )}
         {admin && (
           <SupplierAttention
             orderID={data.order_id}
@@ -348,7 +354,9 @@ function PrivateDelivery({
             data-variant="secondary"
             to={`${admin ? "/admin" : ""}/orders/${data.order_id}?section=messages`}
           >
-            {data.supplier?.resolution === "completed" && data.proof_message_id
+            {admin &&
+            data.supplier?.resolution === "completed" &&
+            data.proof_message_id
               ? "View delivery proof in Messages"
               : "Open messages"}
           </Link>

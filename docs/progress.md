@@ -1,5 +1,17 @@
 # Implementation progress
 
+## WALLET222 — wallet flows and administration (3 November 2026)
+
+Implemented the owner's reviewed decisions: original-source wallet refunds and later shop-refund review; separate unpaid seller settlement after buyer refunds; prospective net-USD booster agreements and separate earnings release; owner category-restricted spending credit; complete wallet receipts/history and immutable purchase labels; Pro wallets/withdrawals; separate Customers and Team; detailed Finance and Overview queues. Recoverable supplier failures can become ordinary customer success without a second debit; staff-finalized failures stay closed. New shop operational proof remains staff-only, preserving already-published history. The accepted acknowledgement-based account inspection period is now applied consistently.
+
+All 31 selected persisted scenarios are qualified by the exact-source backend10–12 evidence union. Frontend focused evidence covers 104 component cases/22 files and 39 unique browser scenarios; the tested source and final scoped delivery corrections are recorded separately. Independent design review passed after all 14 findings were closed. Engineering/product reviews and source-bound private receipts record the resolved findings, with normal tracked server-hook, push and exact-commit CI still separate delivery checks. Original migration, filter, fixture, scanner, lint and visual failures are retained; no thresholds, authentication rule, scanner freshness or malware control was weakened. No local application tests, full suite or live financial/provider/messaging tests ran.
+
+The first normal hook reached frontend lint after passing backend checks, formatting and type checks, then caught callback-style and redundant optional-chain findings in the refund and seller-settlement screens. The failed delivery2 receipt remains preserved; the scoped corrections and unchanged normal hook require their own passing review/checks before source delivery.
+
+Delivery3 subsequently passed full lint and the seven new route cases, with 1,446 component cases passing and three older fixture/expectation failures retained. Independent review accepted the test-only corrections; frontend18 passed all 39 cases in the affected three files plus explicit formatting/lint for four test files. The related full payment browser journey was statically checked only. The normal hook remains a separate pending gate.
+
+The original audit and new 23-screenshot implementation report distinguish synthetic presentation from isolated financial proof. Operational policy drafts remain unpublished; live signed `2655b6a`/schema59 is unchanged and migration60 remains unapplied. No new activation is implied. See [the flow and qualification record](wallet-flows-2026-11-03.md) and private `.cache/wallet222/` receipts.
+
 ## Standing pause on pre-release backups — 3 November 2026
 
 The owner paused the automatic backup prerequisite before every release until an explicit instruction restores it, matching the existing pause on automatic full-suite qualification. Future release helpers must record `pre_release_backup_required=false` and `owner_paused_2026-11-03` for the exact candidate, without triggering an extra capture, waiting solely for a fresh/current-release backup, or asking for a repeated backup waiver. Strict manual backup validation and historical evidence remain available. The standing instructions and [release procedure](focused-deployments-2026-10-14.md) now record this direction.

@@ -43,7 +43,7 @@ for (const [Page, title] of [
   [Privacy, "Your data and privacy account"],
   [Media, "Media directory admin"],
   [Alerts, "Availability alerts admin"],
-  [Customers, "Customers and staff admin"],
+  [Customers, "Customers admin"],
 ] as const) {
   it("guards " + title, () => {
     render(<Page />);

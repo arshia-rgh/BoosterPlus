@@ -467,19 +467,38 @@ it("shows a failed delivery only after an explicit staff decision", () => {
     screen.queryByRole("button", { name: "Check required action" }),
   ).not.toBeInTheDocument();
 });
-it("shows staff completion and points to the existing delivery proof", () => {
+it("shows the same customer success after manual completion without operational proof", () => {
+  delivery = supplierDelivery("completed", "id");
+  if (!delivery.supplier) throw new Error("Missing fixture supplier");
+  const automatic = mount("delivery");
+  const automaticText = automatic.container.textContent;
+  automatic.unmount();
+  delivery.supplier.resolution = "completed";
+  delivery.note = "Staff-only operational completion evidence.";
+  delivery.proof_message_id = "internal-proof";
+  const manual = mount("delivery");
+  expect(screen.getByRole("heading", { name: "Delivered" })).toBeVisible();
+  expect(manual.container.textContent).toBe(automaticText);
+  expect(screen.queryByText(delivery.note)).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "View delivery proof in Messages" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Open messages" })).toHaveAttribute(
+    "href",
+    "/orders/synthetic-order?section=messages",
+  );
+  expect(post).not.toHaveBeenCalled();
+});
+it("keeps manual completion proof navigation available to staff", () => {
   delivery = supplierDelivery("completed", "id");
   if (!delivery.supplier) throw new Error("Missing fixture supplier");
   delivery.supplier.resolution = "completed";
-  delivery.note =
-    "Your diamonds have been delivered. Please check your game balance.";
-  delivery.proof_message_id = "published-proof";
-  mount("delivery");
+  delivery.proof_message_id = "internal-proof";
+  mount("delivery", true);
   expect(screen.getByRole("heading", { name: "Delivered" })).toBeVisible();
-  expect(screen.getByText(delivery.note)).toBeVisible();
   expect(
     screen.getByRole("link", { name: "View delivery proof in Messages" }),
-  ).toHaveAttribute("href", "/orders/synthetic-order?section=messages");
+  ).toHaveAttribute("href", "/admin/orders/synthetic-order?section=messages");
   expect(post).not.toHaveBeenCalled();
 });
 it("does not suggest a customer delivery action while staff are resolving the delay", () => {

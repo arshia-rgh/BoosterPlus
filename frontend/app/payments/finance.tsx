@@ -15,6 +15,8 @@ import { financeSchema, paymentMessage } from "./model";
 import IncomingPaymentEvidence from "./incoming-evidence";
 import Reconciliation from "./reconciliation";
 import PaymentPolicyWorkspace from "./policy-workspace";
+import { Deposits, FinanceWalletActivity } from "../wallet/staff-history";
+import { EarningsList } from "../earnings/page";
 export default function Finance() {
   const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
@@ -26,6 +28,9 @@ export default function Finance() {
     "policy",
     "reconcile",
     "withdrawals",
+    "deposits",
+    "wallet-activity",
+    "booster-earnings",
     ...(owner ? ["wallet-settings"] : []),
   ].includes(requested ?? "")
     ? requested
@@ -86,10 +91,13 @@ export default function Finance() {
     <>
       <nav className="admin-view-nav" aria-label="Finance workspace">
         {[
-          ["payments", "Payments"],
-          ["cases", "Service cases"],
-          ["payouts", "Seller payouts"],
           ["withdrawals", "Withdrawals"],
+          ["deposits", "Deposits"],
+          ["wallet-activity", "Wallet activity"],
+          ["cases", "Refund reviews"],
+          ["payouts", "Seller earnings"],
+          ["booster-earnings", "Booster earnings"],
+          ["payments", "Order payments"],
           ...(owner ? [["wallet-settings", "Wallet settings"]] : []),
           ["policy", "Payment policy"],
           ["reconcile", "Reconciliation"],
@@ -100,7 +108,6 @@ export default function Finance() {
             aria-current={view === key ? "page" : undefined}
             onClick={() => {
               setParams({
-                ...Object.fromEntries(params),
                 view: key ?? "payments",
               });
             }}
@@ -219,6 +226,9 @@ export default function Finance() {
         />
       </section>
       {view === "withdrawals" && <WithdrawalQueue />}
+      {view === "deposits" && <Deposits />}
+      {view === "wallet-activity" && <FinanceWalletActivity />}
+      {view === "booster-earnings" && <EarningsList admin />}
       {view === "wallet-settings" && owner && <OwnerWalletSettings />}
       <PaymentPolicyWorkspace active={view === "policy"} />
     </>

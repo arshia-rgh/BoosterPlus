@@ -26,6 +26,7 @@ export default function Composer({
   admin,
   audience = "Customer and PLAYORA support",
   proofAllowed,
+  proofVisibility = "public",
   unavailable,
   done,
   fail,
@@ -34,6 +35,7 @@ export default function Composer({
   admin: boolean;
   audience?: string;
   proofAllowed: boolean;
+  proofVisibility?: "public" | "internal";
   unavailable: boolean;
   done: () => void;
   fail: (error: unknown) => void;
@@ -157,7 +159,11 @@ export default function Composer({
     body.trim().length > 0 &&
     body.length <= 4000 &&
     !uploadPending &&
-    (purpose !== "proof" || !!attachment);
+    (purpose !== "proof" ||
+      (proofAllowed &&
+        visibility === proofVisibility &&
+        (proofVisibility !== "internal" || admin) &&
+        !!attachment));
   async function send(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || unavailable || uploadPending) return;
@@ -167,10 +173,24 @@ export default function Composer({
         path: "body",
         message: "Write a message of 1–4,000 characters.",
       });
+    if (
+      purpose === "proof" &&
+      (!proofAllowed ||
+        visibility !== proofVisibility ||
+        (proofVisibility === "internal" && !admin))
+    ) {
+      invalid.push({
+        path: "body",
+        message: "Choose the permitted audience before saving proof.",
+      });
+    }
     if (purpose === "proof" && !attachment) {
       invalid.push({
         path: "attachments",
-        message: "Attach an approved image before publishing proof.",
+        message:
+          proofVisibility === "internal"
+            ? "Attach an approved image before saving staff proof."
+            : "Attach an approved image before publishing proof.",
       });
       setAttachmentsOpen(true);
     }
@@ -201,7 +221,11 @@ export default function Composer({
       setAttachmentsOpen(false);
       key.current = crypto.randomUUID();
       setNotice(
-        visibility === "internal" ? "Internal note saved." : "Message sent.",
+        visibility === "internal"
+          ? purpose === "proof"
+            ? "Staff proof saved internally."
+            : "Internal note saved."
+          : "Message sent.",
       );
       done();
       refocus.current = true;
@@ -285,24 +309,31 @@ export default function Composer({
           ) : (
             <strong>To: {audience}</strong>
           )}
-          {proofAllowed && visibility === "public" && (
-            <Select
-              name="purpose"
-              label="Message type"
-              value={purpose}
-              disabled={!editable}
-              options={[
-                ["message", "Coordination message"],
-                ["proof", "Publish proof images"],
-              ]}
-              change={(next) => {
-                setPurpose(next);
-                setIssues([]);
-                key.current = crypto.randomUUID();
-                if (next === "proof") setAttachmentsOpen(true);
-              }}
-            />
-          )}
+          {proofAllowed &&
+            visibility === proofVisibility &&
+            (proofVisibility !== "internal" || admin) && (
+              <Select
+                name="purpose"
+                label="Message type"
+                value={purpose}
+                disabled={!editable}
+                options={[
+                  ["message", "Coordination message"],
+                  [
+                    "proof",
+                    proofVisibility === "internal"
+                      ? "Staff proof images (internal)"
+                      : "Publish proof images",
+                  ],
+                ]}
+                change={(next) => {
+                  setPurpose(next);
+                  setIssues([]);
+                  key.current = crypto.randomUUID();
+                  if (next === "proof") setAttachmentsOpen(true);
+                }}
+              />
+            )}
         </div>
         {admin && visibility === "public" && (
           <p className="composer-recipients">To: {audience}</p>
@@ -383,7 +414,9 @@ export default function Composer({
               : unknown
                 ? "Retry same message"
                 : visibility === "internal"
-                  ? "Save internal note"
+                  ? purpose === "proof"
+                    ? "Save staff proof (internal)"
+                    : "Save internal note"
                   : purpose === "proof"
                     ? "Publish proof"
                     : "Send message"}

@@ -105,6 +105,7 @@ func TestWalletManualShopFailRefundDecision(t *testing.T) {
 				t.Fatal("stale refund quote accepted")
 			}
 			input.RefundMinor = delivery.WalletRefund.RemainingMinor
+			input.RefundToken = delivery.WalletRefund.ReviewToken
 		}
 		result, err := store.ChangeDelivery(ctx, f.base.admin, data.Order.ID, "fail", input)
 		if err != nil || result.State != "failed" {
@@ -147,7 +148,11 @@ func payWalletOrderFixture(t *testing.T, f *paymentFixture, orderID, contractID 
 	if err = tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
-	_, err = f.store.Start(ctx, f.base.buyer, orderID, payments.StartInput{Wallet: true, ContractID: contractID, PolicyID: cfg.Published.ID, AcceptPolicy: true})
+	preview, err := f.store.PreviewWalletFunding(ctx, f.base.buyer, orderID, contractID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.store.Start(ctx, f.base.buyer, orderID, payments.StartInput{Wallet: true, ContractID: contractID, PolicyID: cfg.Published.ID, AcceptPolicy: true, FundingToken: preview.FundingToken})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +184,7 @@ func TestWalletCaseRefundReservesOnlyApprovedAmount(t *testing.T) {
 	if err != nil || before.AvailableMinor != "0" {
 		t.Fatal("proposal moved funds", err)
 	}
-	decision := payments.TransferChange{Version: proposal.Version, Reason: "Authorize precise approved amount."}
+	decision := reviewedWalletRefund(t, f, proposal, "Authorize precise approved amount.")
 	paid, err := f.store.ApproveRefund(ctx, f.base.admin, proposal.ID, decision)
 	if err != nil || paid.State != "confirmed" {
 		t.Fatal(err)
@@ -213,7 +218,7 @@ func TestWalletSupplierFailureCreditsOnlyOnExplicitDecision(t *testing.T) {
 	if err != nil || !v.Resolution.CanFail {
 		t.Fatal(err)
 	}
-	input := supply.ResolutionInput{Version: v.Version, OrderVersion: v.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "fail", CustomerMessage: "We could not complete your delivery.", Note: "Reviewed the paid shop obligation.", Refund: true, RefundMinor: v.Resolution.WalletRefund.RemainingMinor}
+	input := supply.ResolutionInput{Version: v.Version, OrderVersion: v.Resolution.OrderVersion, RequestID: uuid.NewString(), Action: "fail", CustomerMessage: "We could not complete your delivery.", Note: "Reviewed the paid shop obligation.", Refund: true, RefundMinor: v.Resolution.WalletRefund.RemainingMinor, RefundToken: v.Resolution.WalletRefund.ReviewToken}
 	if err = worker.Resolve(ctx, f.base.auth.service, f.base.admin, id, input); err != nil {
 		t.Fatal(err)
 	}

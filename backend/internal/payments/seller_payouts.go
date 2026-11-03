@@ -177,6 +177,13 @@ func (s *Store) sellerEligible(ctx context.Context, tx *ent.Tx, row *ent.MoneyTr
 		}
 		anchor = *handover.ReceivedAt
 	case "consignment":
+		review, reviewErr := sellerSettlementReview(ctx, tx.Client(), row)
+		if reviewErr != nil {
+			return time.Time{}, reviewErr
+		}
+		if review != nil && review.Required {
+			return time.Time{}, ErrConflict
+		}
 		listing, err := tx.AccountListing.Query().Where(accountlisting.OfferIDEQ(offer.ID), accountlisting.StateEQ("sold")).Only(ctx)
 		if err != nil {
 			return time.Time{}, err
@@ -188,9 +195,6 @@ func (s *Store) sellerEligible(ctx context.Context, tx *ent.Tx, row *ent.MoneyTr
 		delivery, err := tx.AccountDelivery.Query().Where(accountdelivery.OrderIDEQ(reservation.OrderID), accountdelivery.StateEQ("acknowledged")).Only(ctx)
 		if err != nil {
 			return time.Time{}, err
-		}
-		if delivery.DisputeUntil == nil {
-			return time.Time{}, ErrConflict
 		}
 		purchase, err := tx.Order.Get(ctx, reservation.OrderID)
 		if err != nil {
@@ -231,7 +235,14 @@ func (s *Store) sellerEligible(ctx context.Context, tx *ent.Tx, row *ent.MoneyTr
 		if refunds {
 			return time.Time{}, ErrConflict
 		}
-		anchor = *delivery.DisputeUntil
+		until, deadlineErr := resale.InspectionUntil(purchase, delivery)
+		if deadlineErr != nil {
+			return time.Time{}, deadlineErr
+		}
+		if until == nil {
+			return time.Time{}, ErrConflict
+		}
+		anchor = *until
 	default:
 		return time.Time{}, ErrInvalid
 	}

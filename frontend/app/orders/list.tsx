@@ -22,6 +22,7 @@ import "./order-workspace.css";
 import "./admin-workspace.css";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "./resource";
+import { shopRefundText } from "./shop-outcome";
 // Only order IDs and filters, never form bodies. Clear at every identity boundary.
 const listAnchors = new Map<string, string>();
 let listEpoch = 0;
@@ -348,6 +349,9 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
                       <span className="order-next-label">
                         {nextAction(order)}
                       </span>
+                      {shopRefundText(order) && (
+                        <span>{shopRefundText(order)}</span>
+                      )}
                       {order.accepted_price && (
                         <span className="order-list-price">
                           Accepted total

@@ -40,6 +40,9 @@ func handoffValidation(row *ent.Order, work *ent.Fulfillment) (catalog.Validatio
 	return catalog.ValidateAnswers(release.Configuration, row.Service, "fulfillment", answers, variant), nil
 }
 func (s *Store) startPrerequisites(ctx context.Context, tx *ent.Tx, row *ent.Order, work *ent.Fulfillment) (string, error) {
+	if err := requireAcceptedPay(ctx, tx, row, work); err != nil {
+		return "pay_agreement", err
+	}
 	blocked, err := tx.ServiceCase.Query().Where(servicecase.ActiveOrderIDEQ(row.ID)).Exist(ctx)
 	if err != nil {
 		return "", err
@@ -119,6 +122,9 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id, audie
 			return ErrConflict
 		}
 		if action == "progress" || action == "submit_completion" || action == "approve_completion" {
+			if payErr := requireAcceptedPay(ctx, tx, row, work); payErr != nil {
+				return payErr
+			}
 			blocked, caseErr := tx.ServiceCase.Query().Where(servicecase.ActiveOrderIDEQ(row.ID)).Exist(ctx)
 			if caseErr != nil {
 				return caseErr
@@ -166,6 +172,9 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id, audie
 				return e
 			}
 			next = order.StateCompleted
+			if e = approveCurrentPayWork(ctx, tx, current, row.ID, input.Note, now); e != nil {
+				return e
+			}
 			change.SetProgress(100).SetCompletionPending(false).AddAccessVersion(1)
 			if e = s.revokeInTx(ctx, tx, current, row, "completed"); e != nil {
 				return e

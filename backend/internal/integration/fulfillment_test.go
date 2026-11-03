@@ -82,7 +82,18 @@ func (f *fulfillmentFixture) paid(t *testing.T, mode string) orders.Detail {
 }
 func (f *fulfillmentFixture) assign(t *testing.T, detail orders.Detail) fulfillment.View {
 	t.Helper()
-	value, err := f.work.Assign(t.Context(), f.admin, detail.Order.ID, fulfillment.Assignment{OrderVersion: detail.Order.Version, AssignedID: f.booster.User.ID, Reason: "Assign reviewed work"})
+	value, err := f.work.Assign(t.Context(), f.admin, detail.Order.ID, fulfillment.Assignment{OrderVersion: detail.Order.Version, AssignedID: f.booster.User.ID, Reason: "Assign reviewed work", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	agreement, err := f.work.Earnings(t.Context(), f.booster, value.EarningsID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.work.AcceptPay(t.Context(), f.booster, value.EarningsID, fulfillment.PayDecision{Version: agreement.Version, AgreementID: agreement.Agreement.ID}, true); err != nil {
+		t.Fatal(err)
+	}
+	value, err = f.work.Get(t.Context(), f.admin, value.OrderID, "admin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +114,7 @@ func TestFulfillmentPaidAuthorizationAndBothModes(t *testing.T) {
 	f := fulfillmentDB(t)
 	ctx := t.Context()
 	unpaid := f.create(t, "package")
-	if _, err := f.work.Assign(ctx, f.admin, unpaid.Order.ID, fulfillment.Assignment{OrderVersion: 1, AssignedID: f.booster.User.ID, Reason: "Must deny unpaid"}); !errors.Is(err, fulfillment.ErrConflict) {
+	if _, err := f.work.Assign(ctx, f.admin, unpaid.Order.ID, fulfillment.Assignment{OrderVersion: 1, AssignedID: f.booster.User.ID, Reason: "Must deny unpaid", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()}); !errors.Is(err, fulfillment.ErrConflict) {
 		t.Fatal("unpaid assignment", err)
 	}
 	if _, err := f.store.Transition(ctx, f.buyer, unpaid.Order.ID, "cancel", false, orders.Action{Version: 1}); err != nil {
@@ -210,7 +221,7 @@ func TestFulfillmentConcurrentAssignmentRevocationAndAudit(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 5 {
 		wg.Go(func() {
-			_, err := f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: v.Version, OrderVersion: v.OrderVersion, AssignedID: f.second.User.ID, Reason: "Reassign with fresh handoff"})
+			_, err := f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: v.Version, OrderVersion: v.OrderVersion, AssignedID: f.second.User.ID, Reason: "Reassign with fresh handoff", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()})
 			if err == nil {
 				wins.Add(1)
 			} else if !errors.Is(err, fulfillment.ErrConflict) {
@@ -235,7 +246,7 @@ func TestFulfillmentConcurrentAssignmentRevocationAndAudit(t *testing.T) {
 	if _, err = f.auth.db.ExecContext(ctx, "DROP TABLE auth_audits"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: latest.Version, OrderVersion: latest.OrderVersion, AssignedID: f.booster.User.ID, Reason: "Must roll back"}); err == nil {
+	if _, err = f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: latest.Version, OrderVersion: latest.OrderVersion, AssignedID: f.booster.User.ID, Reason: "Must roll back", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()}); err == nil {
 		t.Fatal("assignment committed without audit")
 	}
 	after, err := f.work.Get(ctx, f.admin, v.OrderID, "admin")
@@ -285,7 +296,7 @@ func TestFulfillmentFreshFactorsAndUnsharedHandoff(t *testing.T) {
 	if _, err := f.work.Get(ctx, f.booster, v.OrderID, "booster"); !errors.Is(err, identity.ErrUnauthenticated) {
 		t.Fatal("suspended staff read work", err)
 	}
-	if _, err := f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: v.Version, OrderVersion: v.OrderVersion, AssignedID: f.second.User.ID, Reason: "Stale administrator must refresh factors"}); !errors.Is(err, identity.ErrRecent) {
+	if _, err := f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: v.Version, OrderVersion: v.OrderVersion, AssignedID: f.second.User.ID, Reason: "Stale administrator must refresh factors", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()}); !errors.Is(err, identity.ErrRecent) {
 		t.Fatal("stale administrator assignment", err)
 	}
 }

@@ -22,7 +22,11 @@ import { useRecordDraft } from "../ui/record-drafts";
 import { SupplierRecipient } from "./supplier-recipient";
 import { EvidenceChoice } from "./delivery-evidence";
 
-import { FailureCredit, RefundDecision } from "./refund-decision";
+import {
+  FailureCredit,
+  RefundDecision,
+  NoRefundReview,
+} from "./refund-decision";
 import { shopRefundSchema } from "./model";
 export const resolutionSchema = z.object({
   wallet_refund: shopRefundSchema.optional(),
@@ -53,7 +57,7 @@ const descriptions = new Map<ResolutionAction, string>([
   ],
   [
     "complete",
-    "Record that the customer actually received the full order, for example after the supplier confirmed delivery or staff delivered it. Select the proof you shared in this order’s Messages. Nothing is purchased.",
+    "Record that the customer actually received the full order, for example after the supplier confirmed delivery or staff delivered it. Select internal staff proof saved in this order’s Messages. Nothing is purchased.",
   ],
   [
     "fail",
@@ -107,6 +111,8 @@ export function SupplierResolution({
     [confirmed, setConfirmed] = useState(false),
     [accepted, setAccepted] = useState(false),
     [refund, setRefund] = useState(""),
+    [refundToken, setRefundToken] = useState(""),
+    [noRefundReviewed, setNoRefundReviewed] = useState(false),
     [proof, setProof] = useState(""),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
@@ -171,6 +177,8 @@ export function SupplierResolution({
     setConfirmed(false);
     setAccepted(false);
     setRefund("");
+    setRefundToken("");
+    setNoRefundReviewed(false);
     setProof("");
     setError(null);
     requestID.current = "";
@@ -194,6 +202,14 @@ export function SupplierResolution({
       // Validate in the on-screen order so focus lands on the first field.
       if (action === "fail") requireText("customer_message", message, 10, 600);
       requireText("note", note, 10, 2000);
+      if (action === "fail" && !refund && !noRefundReviewed)
+        rejectInvalidFields([
+          {
+            path: "no_refund_review",
+            message:
+              "Review the customer-facing explanation for issuing no refund.",
+          },
+        ]);
       if (action === "complete") requireText("proof_message_id", proof, 1, 100);
       if (action === "complete" && !confirmed)
         rejectInvalidFields([
@@ -212,7 +228,8 @@ export function SupplierResolution({
       if (
         action === "fail" &&
         refund &&
-        value.wallet_refund?.remaining_minor !== refund
+        (value.wallet_refund?.remaining_minor !== refund ||
+          value.wallet_refund.review_token !== refundToken)
       )
         rejectInvalidFields([
           {
@@ -233,7 +250,9 @@ export function SupplierResolution({
           confirm_delivered: action === "complete" && confirmed,
           accept_uncertain: action === "fail" && accepted,
           refund: action === "fail" && !!refund,
-          refund_minor: action === "fail" ? refund : "",
+          ...(action === "fail" && refund
+            ? { refund_minor: refund, refund_token: refundToken }
+            : {}),
           proof_message_id: action === "complete" ? proof : "",
         },
         acceptedSchema,
@@ -363,6 +382,7 @@ export function SupplierResolution({
                   value={message}
                   change={(text) => {
                     setMessage(text);
+                    setNoRefundReviewed(false);
                     requestID.current = "";
                   }}
                   multiline
@@ -386,11 +406,20 @@ export function SupplierResolution({
                 <RefundDecision
                   quote={value.wallet_refund}
                   selected={refund}
-                  change={(minor) => {
+                  selectedToken={refundToken}
+                  change={(minor, token) => {
                     setRefund(minor);
+                    setRefundToken(token);
+                    setNoRefundReviewed(false);
                     requestID.current = "";
                   }}
                   refresh={refresh}
+                />
+              )}
+              {action === "fail" && !refund && (
+                <NoRefundReview
+                  value={noRefundReviewed}
+                  change={setNoRefundReviewed}
                 />
               )}
               {action === "fail" && value.uncertain_outcome && (

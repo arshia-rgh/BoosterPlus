@@ -10,8 +10,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 )
 
@@ -75,87 +73,52 @@ func Debit(ctx context.Context, tx *ent.Tx, user, kind, reference, amount string
 }
 
 // RefundOrder caps all wallet refunds against the original paid amount.
-func RefundOrder(ctx context.Context, tx *ent.Tx, user, orderID, reference, amount, paidCap string, at time.Time) error {
-	n, err := Cents(amount)
-	if err != nil {
-		return err
+func RefundOrder(ctx context.Context, tx *ent.Tx, user, orderID, reference, amount, paidCap string, at time.Time, metadata ...Metadata) error {
+	if len(metadata) > 1 {
+		return ErrInvalid
 	}
-	limit, err := Cents(paidCap)
-	if err != nil {
-		return err
+	var attribution Metadata
+	if len(metadata) == 1 {
+		attribution = metadata[0]
 	}
-	return post(ctx, tx, user, "refund", reference, orderID, n, 0, limit, at)
+	return refundOrder(ctx, tx, user, orderID, reference, amount, paidCap, at, attribution)
 }
 
 // Hold removes funds from the available balance when a withdrawal is requested.
-func Hold(ctx context.Context, tx *ent.Tx, user, reference, amount string, at time.Time) error {
+func Hold(ctx context.Context, tx *ent.Tx, user, reference, amount string, at time.Time, metadata ...Metadata) error {
 	n, err := Cents(amount)
 	if err != nil {
 		return err
 	}
-	return post(ctx, tx, user, "withdrawal_hold", reference, "", -n, n, 0, at)
+	return post(ctx, tx, user, "withdrawal_hold", reference, "", -n, n, 0, at, metadata...)
 }
 
 // DecideHold captures a completed withdrawal or releases the hold on failure.
-func DecideHold(ctx context.Context, tx *ent.Tx, user, reference, amount string, release bool, at time.Time) error {
+func DecideHold(ctx context.Context, tx *ent.Tx, user, reference, amount string, release bool, at time.Time, metadata ...Metadata) error {
 	n, err := Cents(amount)
 	if err != nil {
 		return err
 	}
 	if release {
-		return post(ctx, tx, user, "withdrawal_release", reference, "", n, -n, 0, at)
+		return post(ctx, tx, user, "withdrawal_release", reference, "", n, -n, 0, at, metadata...)
 	}
-	return post(ctx, tx, user, "withdrawal_completed", reference, "", 0, -n, 0, at)
+	return post(ctx, tx, user, "withdrawal_completed", reference, "", 0, -n, 0, at, metadata...)
 }
 
 // Freeze prevents further spending and new withdrawal claims after a provider reversal.
 func Freeze(ctx context.Context, tx *ent.Tx, user string) error {
-	_, err := tx.ExecContext(ctx, "INSERT INTO wallets(user_id,frozen) VALUES (?,TRUE) ON DUPLICATE KEY UPDATE frozen=TRUE", user)
+	_, err := tx.ExecContext(ctx, "INSERT INTO wallets(user_id,frozen) VALUES (?,TRUE) ON DUPLICATE KEY UPDATE version=version+IF(frozen,0,1),frozen=TRUE", user)
 	return err
 }
 
-func post(ctx context.Context, tx *ent.Tx, user, kind, ref, order string, available, held, refundCap int64, at time.Time) error {
-	if user == "" || kind == "" || ref == "" {
+func post(ctx context.Context, tx *ent.Tx, user, kind, ref, order string, available, held, refundCap int64, at time.Time, metadata ...Metadata) error {
+	if refundCap != 0 || len(metadata) > 1 {
 		return ErrInvalid
 	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO wallets(user_id) VALUES (?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)", user); err != nil {
-		return err
+	var attribution Metadata
+	if len(metadata) == 1 {
+		attribution = metadata[0]
 	}
-	var balance, reserved int64
-	var frozen bool
-	if err := One(ctx, tx, "SELECT available_minor,held_minor,frozen FROM wallets WHERE user_id=? FOR UPDATE", []any{user}, &balance, &reserved, &frozen); err != nil {
-		return err
-	}
-	var prevUser, prevOrder string
-	var prevAvailable, prevHeld int64
-	err := One(ctx, tx, "SELECT user_id,order_id,available_delta,held_delta FROM wallet_entries WHERE kind=? AND reference_id=?", []any{kind, ref}, &prevUser, &prevOrder, &prevAvailable, &prevHeld)
-	if err == nil {
-		if prevUser != user || prevOrder != order || prevAvailable != available || prevHeld != held {
-			return ErrConflict
-		}
-		return nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return err
-	}
-	if frozen && available < 0 {
-		return ErrFrozen
-	}
-	if balance < -available || reserved < -held {
-		return ErrInsufficient
-	}
-	if refundCap > 0 {
-		var prior int64
-		if err = One(ctx, tx, "SELECT COALESCE(SUM(available_delta),0) FROM wallet_entries WHERE order_id=? AND kind='refund'", []any{order}, &prior); err != nil {
-			return err
-		}
-		if prior > refundCap-available {
-			return ErrConflict
-		}
-	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO wallet_entries(id,user_id,kind,reference_id,order_id,available_delta,held_delta,created_at) VALUES (?,?,?,?,?,?,?,?)", uuid.NewString(), user, kind, ref, order, available, held, at); err != nil {
-		return err
-	}
-	_, err = tx.ExecContext(ctx, "UPDATE wallets SET available_minor=available_minor+?,held_minor=held_minor+? WHERE user_id=?", available, held, user)
+	_, err := postMovement(ctx, tx, movement{user: user, kind: kind, reference: ref, order: order, cash: available, held: held, metadata: attribution, at: at})
 	return err
 }

@@ -52,9 +52,12 @@ func view(ctx context.Context, client *ent.Client, row *ent.Order) (Detail, erro
 		if e != nil && !ent.IsNotFound(e) {
 			return result, e
 		}
-		if work != nil {
-			result.Order.ShopResolution = work.State
+		shopOutcome(row, work, &result.Order)
+		refunds, e := shopRefundOutcomes(ctx, client, []string{row.ID})
+		if e != nil {
+			return result, e
 		}
+		result.Order.ShopRefund = refunds[row.ID]
 	}
 	var err error
 	result.Offer, err = decode[catalog.Release](row.Snapshot)
@@ -438,7 +441,8 @@ func createContract(ctx context.Context, tx *ent.Tx, row *ent.Order, data Commer
 
 // Events returns ordered timeline entries after an observed revision, with ownership checks.
 func (s *Store) Events(ctx context.Context, p *identity.Principal, id string, admin bool, after int) ([]Event, error) {
-	if _, err := owned(ctx, s.client, p, id, admin); err != nil {
+	purchase, err := owned(ctx, s.client, p, id, admin)
+	if err != nil {
 		return nil, err
 	}
 	if after < 0 {
@@ -451,13 +455,22 @@ func (s *Store) Events(ctx context.Context, p *identity.Principal, id string, ad
 	result := make([]Event, 0, len(rows))
 	for _, row := range rows {
 		message := row.Message
+		action, role := row.Action, row.ActorRole
+		if !admin && purchase.Kind == order.KindShop {
+			switch row.Action {
+			case "approve_completion":
+				message, role = "Your delivery is complete.", "system"
+			case "supplier_staff_claim_manual", "shop_delivery_claim", "shop_delivery_take_over", "shop_delivery_submit", "shop_delivery_resume", "shop_delivery_return":
+				action, message, role = "shop_delivery_processing", "Your delivery is processing. You don’t need to pay or order again.", "system"
+			}
+		}
 		if !admin && row.ActorRole == "system" && row.Action == "supplier_delivery_review" {
 			// Older releases wrote terminal supplier wording into the immutable
 			// audit event. Preserve that staff evidence while presenting the
 			// current pending-review meaning to the customer.
 			message = "Your payment is confirmed. Our team is reviewing a delivery delay. You do not need to pay or order again."
 		}
-		result = append(result, Event{row.ID, row.Version, row.Action, message, row.ActorRole, row.CreatedAt})
+		result = append(result, Event{row.ID, row.Version, action, message, role, row.CreatedAt})
 	}
 	return result, nil
 }

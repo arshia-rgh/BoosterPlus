@@ -41,7 +41,9 @@ export default function SellerPayoutQueue() {
         require account access requested securely in chat. Consignment also
         requires settled buyer payment, acknowledged delivery and completed
         inspection. Active disputes or unresolved refunds hold consignment
-        payouts for review.
+        payouts for review. Confirmed buyer refunds require a separate seller
+        settlement decision. Staff then release the reviewed proceeds when all
+        delivery conditions are met.
       </p>
       <Action onClick={resource.reload}>Refresh payout queue</Action>
       <ErrorNotice error={resource.error ?? session.error} />

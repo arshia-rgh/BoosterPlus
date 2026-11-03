@@ -15,9 +15,11 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/mediafile"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/conversations"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
 )
@@ -68,11 +70,11 @@ func shopDeliveryProof(t *testing.T, f *paymentFixture, id string) (*ent.Convers
 		t.Fatal(err)
 	}
 	mediaID := uuid.NewString()
-	image, err := f.base.auth.client.MediaFile.Create().SetID(mediaID).SetUserID(f.base.admin.User.ID).SetConversationID(thread.ID).SetVisibility(mediafile.VisibilityPublic).SetRequestKey(uuid.NewString()).SetRequestHash(strings.Repeat("d", 64)).SetChecksum(strings.Repeat("a", 64)).SetSize(10).SetContentType("image/png").SetState(mediafile.StateReady).SetCleanContentType("image/png").SetCleanChecksum(strings.Repeat("a", 64)).SetCleanSize(10).SetExpiresAt(time.Now().Add(time.Hour)).Save(ctx)
+	image, err := f.base.auth.client.MediaFile.Create().SetID(mediaID).SetUserID(f.base.admin.User.ID).SetConversationID(thread.ID).SetVisibility(mediafile.VisibilityInternal).SetRequestKey(uuid.NewString()).SetRequestHash(strings.Repeat("d", 64)).SetChecksum(strings.Repeat("a", 64)).SetSize(10).SetContentType("image/png").SetState(mediafile.StateReady).SetCleanContentType("image/png").SetCleanChecksum(strings.Repeat("a", 64)).SetCleanSize(10).SetExpiresAt(time.Now().Add(time.Hour)).Save(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	published, err := supportStore(f.base).Send(ctx, f.base.admin, thread.ID, true, conversations.SendInput{RequestKey: uuid.NewString(), Body: "Synthetic reviewed delivery evidence.", Visibility: "public", Purpose: "proof", Attachments: []string{mediaID}})
+	published, err := supportStore(f.base).Send(ctx, f.base.admin, thread.ID, true, conversations.SendInput{RequestKey: uuid.NewString(), Body: "Synthetic reviewed delivery evidence.", Visibility: "internal", Purpose: "proof", Attachments: []string{mediaID}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +140,7 @@ func TestShopDeliveryReviewedLifecycleAndRecipientIsolation(t *testing.T) {
 		t.Fatal("completion state")
 	}
 	public, err := store.Delivery(ctx, f.base.buyer, id, false)
-	if err != nil || public.AssignedID != "" || public.ProofMessageID != message.ID {
+	if err != nil || public.AssignedID != "" || public.ProofMessageID != "" || public.Note != "Your delivery is complete." {
 		t.Fatal("customer delivery", err)
 	}
 	if out, e := store.RevealRecipient(ctx, f.base.admin, id, true); e == nil || out.Values != nil {
@@ -276,7 +278,7 @@ func TestShopDeliveryProofCannotCrossOrderAudienceOrPurpose(t *testing.T) {
 		{"UPDATE conversation_messages SET purpose=? WHERE id=?", "message", "proof"},
 		{"UPDATE conversation_messages SET sender_id=? WHERE id=?", f.base.other.User.ID, f.base.admin.User.ID},
 		{"UPDATE conversation_messages SET sender_role=? WHERE id=?", "customer", f.base.admin.User.Role},
-		{"UPDATE conversation_messages SET visibility=? WHERE id=?", "internal", "public"},
+		{"UPDATE conversation_messages SET visibility=? WHERE id=?", "public", "internal"},
 		{"UPDATE conversation_messages SET attachments=? WHERE id=?", "[]", "[\"" + file.ID + "\"]"},
 		{"UPDATE conversation_messages SET attachments=? WHERE id=?", "[\"" + file.ID + "\",\"" + file.ID + "\"]", "[\"" + file.ID + "\"]"},
 	}
@@ -326,11 +328,11 @@ func TestShopDeliveryProofPublicationBoundaries(t *testing.T) {
 		t.Fatal("unclaimed proof")
 	}
 	deliveryChange(t, f, store, id, "claim", "")
-	proof.Visibility = "internal"
-	if _, err = support.Send(ctx, f.base.admin, thread.ID, true, proof); !errors.Is(err, identity.ErrForbidden) {
-		t.Fatal("private proof", err)
-	}
 	proof.Visibility = "public"
+	if _, err = support.Send(ctx, f.base.admin, thread.ID, true, proof); !errors.Is(err, identity.ErrForbidden) {
+		t.Fatal("public shop proof", err)
+	}
+	proof.Visibility = "internal"
 	deliveryChange(t, f, store, id, "hold", "")
 	if _, err = support.Send(ctx, f.base.admin, thread.ID, true, proof); !errors.Is(err, conversations.ErrConflict) {
 		t.Fatal("held proof", err)
@@ -345,7 +347,7 @@ func TestShopDeliveryProofPublicationBoundaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	message, _ := shopDeliveryProof(t, f, id)
-	retry := conversations.SendInput{RequestKey: message.RequestKey, Body: message.Body, Purpose: "proof", Visibility: "public", Attachments: message.Attachments}
+	retry := conversations.SendInput{RequestKey: message.RequestKey, Body: message.Body, Purpose: "proof", Visibility: "internal", Attachments: message.Attachments}
 	repeated, err := support.Send(ctx, f.base.admin, thread.ID, true, retry)
 	if err != nil || repeated.ID != message.ID {
 		t.Fatal("proof retry", err)
@@ -360,6 +362,69 @@ func TestShopDeliveryProofPublicationBoundaries(t *testing.T) {
 	}
 	if _, err = support.Send(ctx, f.base.admin, thread.ID, true, retry); err == nil {
 		t.Fatal("stale factor proof retry")
+	}
+}
+
+func TestShopCompletionProofStaysStaffOnlyAndPreservesSubmittedHistory(t *testing.T) {
+	for _, historical := range []bool{false, true} {
+		name := "new_internal_proof"
+		if historical {
+			name = "already_submitted_public_proof"
+		}
+		t.Run(name, func(t *testing.T) {
+			f, store, id := shopDeliveryFixture(t, true)
+			ctx := t.Context()
+			deliveryChange(t, f, store, id, "claim", "")
+			proof, file := shopDeliveryProof(t, f, id)
+			support := supportStore(f.base)
+			visible, err := support.Messages(ctx, f.base.buyer, proof.ConversationID, false, 0)
+			if err != nil || len(visible.Messages) != 0 || visible.Latest != 0 {
+				t.Fatal("operational proof entered customer messages", visible, err)
+			}
+			count, err := f.base.auth.client.Notification.Query().Where(notification.UserIDEQ(f.base.buyer.User.ID), notification.MessageIDEQ(proof.ID)).Count(ctx)
+			if err != nil || count != 0 {
+				t.Fatal("internal proof created customer activity", count, err)
+			}
+			staff, err := support.Messages(ctx, f.base.admin, proof.ConversationID, true, 0)
+			if err != nil || len(staff.Messages) != 1 || staff.Messages[0].ID != proof.ID {
+				t.Fatal("staff proof unavailable", staff, err)
+			}
+			// These authorization reads do not access object storage or a scanner.
+			images := media.New(f.base.auth.client, f.base.auth.service, nil, nil)
+			if _, err = images.Get(ctx, f.base.buyer, file.ID, false); !ent.IsNotFound(err) {
+				t.Fatal("customer read internal proof image", err)
+			}
+			if _, err = images.Grant(ctx, f.base.buyer, file.ID, false); !ent.IsNotFound(err) {
+				t.Fatal("customer obtained proof download access", err)
+			}
+			if _, err = images.Get(ctx, f.base.admin, file.ID, true); err != nil {
+				t.Fatal("staff lost proof image", err)
+			}
+			deliveryChange(t, f, store, id, "submit", proof.ID)
+			if historical {
+				// Model an already submitted record from the former public-proof
+				// workflow. The migration must not rewrite its audience or evidence.
+				if _, err = f.base.auth.db.ExecContext(ctx, "UPDATE conversation_messages SET visibility='public' WHERE id=?", proof.ID); err != nil {
+					t.Fatal(err)
+				}
+				if _, err = f.base.auth.db.ExecContext(ctx, "UPDATE media_files SET visibility='public' WHERE id=?", file.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			deliveryChange(t, f, store, id, "approve", "")
+			result, err := store.Delivery(ctx, f.base.buyer, id, false)
+			if err != nil || result.State != "completed" || result.ProofMessageID != "" || result.Note != "Your delivery is complete." {
+				t.Fatal("completion exposed operational method", result, err)
+			}
+			kept, err := f.base.auth.client.ConversationMessage.Get(ctx, proof.ID)
+			want := "internal"
+			if historical {
+				want = "public"
+			}
+			if err != nil || string(kept.Visibility) != want {
+				t.Fatal("historical proof rewritten", err)
+			}
+		})
 	}
 }
 

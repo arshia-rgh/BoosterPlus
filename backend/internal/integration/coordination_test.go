@@ -147,7 +147,7 @@ func TestCoordinationPrivateScopesProofAndAssignment(t *testing.T) {
 	if v.CoordinationID != thread.ID {
 		t.Fatal("missing coordination link")
 	}
-	if _, err = f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: v.Version, OrderVersion: v.OrderVersion, AssignedID: f.second.User.ID, Reason: "Reassigned work"}); err != nil {
+	if _, err = f.work.Assign(ctx, f.admin, v.OrderID, fulfillment.Assignment{Version: v.Version, OrderVersion: v.OrderVersion, AssignedID: f.second.User.ID, Reason: "Reassigned work", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = chat.Get(ctx, f.booster, thread.ID, false); !errors.Is(err, identity.ErrForbidden) {

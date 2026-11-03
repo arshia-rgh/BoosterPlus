@@ -3,6 +3,8 @@ import { Link } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { transferHistorySchema, type Transfer } from "./cases-model";
+import { minorDisplay } from "../catalog/dynamic-form";
+import { walletAmount } from "./amount";
 
 export default function TransferHistory({
   record,
@@ -40,11 +42,39 @@ export default function TransferHistory({
                 {event.snapshot ? (
                   <>
                     <p>
-                      {event.snapshot.amount}{" "}
+                      {event.snapshot.network === "wallet"
+                        ? walletAmount(event.snapshot.amount)
+                        : event.snapshot.amount}{" "}
                       {event.snapshot.currency.toUpperCase()} ·{" "}
                       {event.snapshot.network} ·{" "}
                       {event.snapshot.state.replaceAll("_", " ")}
                     </p>
+                    {event.snapshot.wallet_credit && (
+                      <p>
+                        Actual wallet credit: USD{" "}
+                        {minorDisplay(
+                          event.snapshot.wallet_credit.amount_minor,
+                        )}{" "}
+                        · Cash: USD{" "}
+                        {minorDisplay(event.snapshot.wallet_credit.cash_minor)}{" "}
+                        · Restricted credit: USD{" "}
+                        {minorDisplay(event.snapshot.wallet_credit.promo_minor)}
+                        .
+                      </p>
+                    )}
+                    {event.snapshot.seller_settlement?.decision_id && (
+                      <p>
+                        Reviewed seller payable: USD{" "}
+                        {minorDisplay(
+                          event.snapshot.seller_settlement.payable_minor,
+                        )}
+                        . Original accepted net: USD{" "}
+                        {minorDisplay(
+                          event.snapshot.seller_settlement.original_minor,
+                        )}
+                        .
+                      </p>
+                    )}
                     {event.snapshot.manual_receipt && (
                       <p className="payment-policy">
                         Staff-recorded transaction:{" "}

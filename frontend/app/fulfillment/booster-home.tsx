@@ -5,11 +5,16 @@ import { calendarSchema } from "./calendar-model";
 import { listingSchema } from "./model";
 import { workNextStep } from "./work-presentation";
 import Agenda, { sessionTime } from "./agenda";
+import { WalletOverviewCard } from "../wallet/balance";
+import { useContext } from "react";
+import { AuthorizedIdentity } from "../identity/frame";
 export default function BoosterHome() {
+  const identity = useContext(AuthorizedIdentity);
   const work = useResource("/booster/fulfillment?state=active", listingSchema);
   const calendar = useResource("/booster/calendar", calendarSchema);
   return (
     <div className="account-overview">
+      <WalletOverviewCard booster user={identity?.session.user?.id} />
       <Agenda compact />
       <section className="account-panel">
         <h2>Assigned work</h2>

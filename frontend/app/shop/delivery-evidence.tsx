@@ -89,7 +89,7 @@ function ProofList({
     records.data?.messages.filter(
       (m) =>
         m.purpose === "proof" &&
-        m.visibility === "public" &&
+        m.visibility === "internal" &&
         m.sender_id === user &&
         !!m.attachments?.length,
     ) ?? [];
@@ -105,7 +105,7 @@ function ProofList({
         </section>
       )}
       <ErrorNotice error={records.error} />
-      <Action onClick={records.reload}>Refresh published evidence</Action>
+      <Action onClick={records.reload}>Refresh staff evidence</Action>
       {records.loading ? (
         <p role="status">Loading proof…</p>
       ) : (
@@ -115,7 +115,7 @@ function ProofList({
           value={chosen}
           change={choose}
           options={[
-            ["", "Choose published proof"],
+            ["", "Choose internal staff proof"],
             ...proofs.map(
               (m) =>
                 [
@@ -128,7 +128,8 @@ function ProofList({
       )}
       {!records.loading && !proofs.length && (
         <p>
-          Publish a scanned proof image in Messages, then refresh this list.
+          Save a scanned proof image as an internal staff proof in Messages,
+          then refresh this list.
         </p>
       )}
       {!!records.data?.next && (

@@ -1,4 +1,5 @@
 import type { Detail } from "../orders/model";
+import ShopOutcome from "../orders/shop-outcome";
 const guidance = {
   submitted: [
     "Your request is with our team",
@@ -74,9 +75,16 @@ export default function OrderProgress({ detail }: { detail: Detail }) {
     detail.order.kind === "custom" &&
     !detail.contract &&
     ["submitted", "needs_information", "rejected"].includes(detail.order.state);
-  const terminal = ["rejected", "cancelled", "expired"].includes(
-    detail.order.state,
-  );
+  const shopFailed =
+    detail.order.kind === "shop" && detail.order.shop_resolution === "failed";
+  if (shopFailed) {
+    title = "Your shop delivery could not be completed";
+    description =
+      "The delivery decision is complete. Review the reason and separate financial result below.";
+  }
+  const terminal =
+    shopFailed ||
+    ["rejected", "cancelled", "expired"].includes(detail.order.state);
   const settled = detail.contract?.payment_state === "settled";
   const step =
     detail.order.state === "completed"
@@ -95,6 +103,7 @@ export default function OrderProgress({ detail }: { detail: Detail }) {
           <p>{description}</p>
         </>
       )}
+      <ShopOutcome order={detail.order} />
       {!terminal && (
         <ol className="order-steps">
           {[

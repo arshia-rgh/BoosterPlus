@@ -40,6 +40,8 @@ export default function AccountNavigation({
     ? [
         ["/booster", "Overview"],
         ["/booster/orders", "Assigned work"],
+        ["/booster/earnings", "Earnings"],
+        ["/booster/wallet", "Wallet"],
         ["/booster/calendar", "My calendar"],
       ]
     : primary;

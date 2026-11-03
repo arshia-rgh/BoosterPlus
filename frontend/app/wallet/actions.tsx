@@ -20,16 +20,18 @@ export function walletOrderContext(
 export default function WalletActions({
   user = "",
   frozen = false,
+  booster = false,
 }: {
   user?: string | undefined;
   frozen?: boolean | undefined;
+  booster?: boolean;
 }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const launcher = useRef<HTMLElement | null>(null);
   const first = useRef<HTMLButtonElement>(null);
   const action = params.get("action");
-  const open = action === "topup" || action === "withdraw";
+  const open = (!booster && action === "topup") || action === "withdraw";
   const previous = useRef(open);
   useEffect(() => {
     if (previous.current && !open)
@@ -61,7 +63,8 @@ export default function WalletActions({
       if (user && id && action === "topup") walletOrderContext(user, id, order);
     }
     void navigate(
-      "/account/wallet" + (next.size ? "?" + next.toString() : ""),
+      (booster ? "/booster/wallet" : "/account/wallet") +
+        (next.size ? "?" + next.toString() : ""),
       {
         replace: true,
         state:
@@ -72,20 +75,23 @@ export default function WalletActions({
   return (
     <>
       <div className="wallet-actions">
-        <button
-          type="button"
-          className="button compact"
-          ref={first}
-          aria-haspopup="dialog"
-          onClick={(event) => {
-            select("topup", event);
-          }}
-        >
-          Top up
-        </button>
+        {!booster && (
+          <button
+            type="button"
+            className="button compact"
+            ref={first}
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              select("topup", event);
+            }}
+          >
+            Top up
+          </button>
+        )}
         <button
           type="button"
           className="button compact secondary"
+          ref={booster ? first : undefined}
           disabled={frozen}
           aria-haspopup="dialog"
           onClick={(event) => {
@@ -99,10 +105,11 @@ export default function WalletActions({
         <Suspense fallback={null}>
           <RequestDialog
             key={action}
-            kind={action}
+            kind={action === "withdraw" ? "withdraw" : "topup"}
             user={user}
             close={close}
             receipt={receipt}
+            endpoint={booster ? "/booster/wallet" : "/wallet"}
           />
         </Suspense>
       )}

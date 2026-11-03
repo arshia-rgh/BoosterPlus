@@ -12,6 +12,7 @@ import { continueToProvider } from "../payments/provider-navigation";
 import { minorAmount } from "../ui/price";
 import {
   usd,
+  creditCategoryLabel,
   uuid,
   walletSchema,
   walletChanged,
@@ -19,6 +20,9 @@ import {
   type Withdrawal,
 } from "./model";
 import WalletActions, { walletOrderContext } from "./actions";
+import WalletActivity from "./activity";
+import { SpendingCreditSummary } from "./summary";
+import SelectedGrant from "./grant-receipt";
 import { PreparationDialog } from "../payments/preparation-dialog";
 import "../payments/workspace.css";
 import "./wallet.css";
@@ -73,7 +77,7 @@ function TopupRow({ item }: { item: Topup }) {
     </article>
   );
 }
-function WithdrawalRow({ item }: { item: Withdrawal }) {
+export function WithdrawalRow({ item }: { item: Withdrawal }) {
   return (
     <article className="wallet-record">
       <h3>{usd(item.amount_minor)} withdrawal</h3>
@@ -260,7 +264,7 @@ export default function WalletPage() {
         aria-label="Your wallet balance"
       >
         <div className="account-panel-heading">
-          <h2>Available to spend</h2>
+          <h2>Available cash</h2>
           <button
             className="account-text-action"
             type="button"
@@ -274,6 +278,7 @@ export default function WalletPage() {
           {data ? usd(data.available_minor) : "—"}
         </strong>
         {data && <p>{usd(data.held_minor)} held for withdrawals</p>}
+        {data && <SpendingCreditSummary balance={data} />}
         {data?.frozen && (
           <p role="alert">
             Spending and withdrawals are paused while Finance reviews a payment.{" "}
@@ -321,38 +326,43 @@ export default function WalletPage() {
       )}
       {data && (
         <>
-          <section className="account-panel">
-            <h2>Recent balance activity</h2>
-            {!data.entries.length ? (
-              <p>Your first wallet credit or payment will appear here.</p>
-            ) : (
-              <ul className="wallet-history">
-                {data.entries.map((e, i) => (
-                  <li key={e.reference_id + e.kind + String(i)}>
-                    <div>
-                      <strong>{e.kind.replaceAll("_", " ")}</strong>
-                      <small>{new Date(e.created_at).toLocaleString()}</small>
-                    </div>
-                    <div>
-                      <strong>
-                        {e.available_delta.startsWith("-") ||
-                        e.available_delta === "0"
-                          ? ""
-                          : "+"}
-                        {usd(e.available_delta)}
-                      </strong>
-                      {e.held_delta !== "0" && (
-                        <small>
-                          Held {BigInt(e.held_delta) > 0n ? "+" : ""}
-                          {usd(e.held_delta)}
-                        </small>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {uuid.test(params.get("grant") ?? "") && (
+            <SelectedGrant
+              key={params.get("grant")}
+              endpoint="/wallet"
+              id={params.get("grant") ?? ""}
+            />
+          )}
+          <WalletActivity />
+          {data.grants.length > 0 && (
+            <section
+              className="account-panel"
+              aria-label="Spending credit grants"
+            >
+              <h2>Your spending credit</h2>
+              {data.grants.map((grant) => (
+                <article
+                  className="wallet-record"
+                  key={grant.id}
+                  id={`grant-${grant.id}`}
+                >
+                  <h3>
+                    {usd(grant.remaining_minor)} remaining of{" "}
+                    {usd(grant.amount_minor)}
+                  </h3>
+                  <p>
+                    For {grant.categories.map(creditCategoryLabel).join(", ")}.
+                    One shared amount across these categories.
+                  </p>
+                  {grant.customer_message && <p>{grant.customer_message}</p>}
+                  <p>No expiry · Cannot be withdrawn</p>
+                  <small>
+                    Added {new Date(grant.created_at).toLocaleString()}
+                  </small>
+                </article>
+              ))}
+            </section>
+          )}
           <section className="account-panel">
             <h2>Recent top-ups</h2>
             {data.topups.length ? (

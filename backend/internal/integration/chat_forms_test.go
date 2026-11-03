@@ -210,7 +210,7 @@ func TestChatFormsBoostingAccessAndAssignmentFence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = f.work.Assign(ctx, f.admin, work.OrderID, fulfillment.Assignment{Version: work.Version, OrderVersion: work.OrderVersion, AssignedID: f.second.User.ID, Reason: "Synthetic reassignment"})
+	_, err = f.work.Assign(ctx, f.admin, work.OrderID, fulfillment.Assignment{Version: work.Version, OrderVersion: work.OrderVersion, AssignedID: f.second.User.ID, Reason: "Synthetic reassignment", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()})
 	if err != nil {
 		t.Fatal(err)
 	}

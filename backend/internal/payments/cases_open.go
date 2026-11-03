@@ -107,7 +107,11 @@ func (s *Store) caseEligible(ctx context.Context, tx *ent.Tx, row *ent.Order, ki
 			if e != nil {
 				return e
 			}
-			if delivery.DisputeUntil == nil || !delivery.DisputeUntil.After(s.instant()) {
+			until, deadlineErr := resale.InspectionUntil(row, delivery)
+			if deadlineErr != nil {
+				return deadlineErr
+			}
+			if until == nil || !until.After(s.instant()) {
 				return ErrConflict
 			}
 			return nil

@@ -24,6 +24,9 @@ func (s *Store) registerWallet(mux *http.ServeMux) {
 		handle     func(*http.Request, *identity.Principal) (any, error)
 	}
 	routes := map[string]endpoint{
+		"GET /api/v1/orders/{id}/wallet-funding": {"account", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.PreviewWalletFunding(r.Context(), p, r.PathValue("id"), r.URL.Query().Get("contract_id"))
+		}},
 		"GET /api/v1/wallet": {"account", func(r *http.Request, p *identity.Principal) (any, error) {
 			return s.walletView(r.Context(), p, r.URL.Query().Get("topup"), r.URL.Query().Get("withdrawal"))
 		}},
@@ -32,6 +35,55 @@ func (s *Store) registerWallet(mux *http.ServeMux) {
 		}},
 		"POST /api/v1/wallet/topups":      {"account", walletWrite(s.CreateTopup)},
 		"POST /api/v1/wallet/withdrawals": {"account", walletWrite(s.RequestWithdrawal)},
+		"GET /api/v1/wallet/grants/{id}": {"account", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.GrantReceipt(r.Context(), p, "", r.PathValue("id"), false)
+		}},
+		"GET /api/v1/wallet/activity": {"account", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.ownActivity(r.Context(), p, "account", r.URL.Query().Get("after"), "")
+		}},
+		"GET /api/v1/wallet/activity/{entry}": {"account", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.ActivityEntry(r.Context(), p, "", r.PathValue("entry"), false)
+		}},
+		"GET /api/v1/booster/wallet": {"booster", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.walletViewPortal(r.Context(), p, "", r.URL.Query().Get("withdrawal"), "booster")
+		}},
+		"GET /api/v1/booster/wallet/balance": {"booster", func(r *http.Request, p *identity.Principal) (any, error) {
+			return walletBalance(r.Context(), s.client, p.User.ID)
+		}},
+		"POST /api/v1/booster/wallet/withdrawals": {"booster", walletWrite(s.RequestBoosterWithdrawal)},
+		"GET /api/v1/booster/wallet/activity": {"booster", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.ownActivity(r.Context(), p, "booster", r.URL.Query().Get("after"), "")
+		}},
+		"GET /api/v1/booster/wallet/activity/{entry}": {"booster", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.ActivityEntry(r.Context(), p, "", r.PathValue("entry"), false)
+		}},
+		"GET /api/v1/admin/finance/wallets/{user}": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.InspectWallet(r.Context(), p, r.PathValue("user"))
+		}},
+		"POST /api/v1/admin/finance/wallets/{user}/grants": {"owner", func(r *http.Request, p *identity.Principal) (any, error) {
+			var input WalletGrantInput
+			if err := read(r, &input); err != nil {
+				return nil, err
+			}
+			return s.GrantWallet(r.Context(), p, r.PathValue("user"), input)
+		}},
+		"GET /api/v1/admin/finance/wallets/{user}/grants/{id}": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.GrantReceipt(r.Context(), p, r.PathValue("user"), r.PathValue("id"), true)
+		}},
+		"GET /api/v1/admin/finance/wallets/{user}/activity": {"admin", func(r *http.Request, _ *identity.Principal) (any, error) {
+			return walletActivity(r.Context(), s.client, activityFilter{User: r.PathValue("user"), After: r.URL.Query().Get("after")}, true)
+		}},
+		"GET /api/v1/admin/finance/wallets/{user}/activity/{entry}": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
+			return s.ActivityEntry(r.Context(), p, r.PathValue("user"), r.PathValue("entry"), true)
+		}},
+		"GET /api/v1/admin/finance/wallet-activity": {"admin", func(r *http.Request, _ *identity.Principal) (any, error) {
+			q := r.URL.Query()
+			return walletActivity(r.Context(), s.client, activityFilter{User: q.Get("user_id"), Portal: q.Get("person_portal"), Kind: q.Get("kind"), After: q.Get("after")}, true)
+		}},
+		"GET /api/v1/admin/finance/deposits": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
+			q := r.URL.Query()
+			return s.walletDeposits(r.Context(), p, q.Get("user_id"), q.Get("state"), q.Get("after"), q.Get("topup"))
+		}},
 		"GET /api/v1/admin/finance/wallet-settings": {"owner", func(r *http.Request, _ *identity.Principal) (any, error) {
 			return walletSettings(r.Context(), s.client)
 		}},
@@ -53,7 +105,8 @@ func (s *Store) registerWallet(mux *http.ServeMux) {
 		}},
 		"POST /api/v1/admin/finance/wallet-settings": {"owner", walletWrite(s.SaveWalletSettings)},
 		"GET /api/v1/admin/finance/withdrawals": {"admin", func(r *http.Request, _ *identity.Principal) (any, error) {
-			return s.withdrawalQueue(r.Context(), r.URL.Query().Get("after"))
+			q := r.URL.Query()
+			return s.withdrawalQueueFiltered(r.Context(), q.Get("after"), withdrawalFilter{Portal: q.Get("person_portal"), User: q.Get("user_id"), State: q.Get("state"), Selected: q.Get("withdrawal")})
 		}},
 		"POST /api/v1/admin/finance/withdrawals/{id}/claim": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
 			if err := read(r, &struct{}{}); err != nil {

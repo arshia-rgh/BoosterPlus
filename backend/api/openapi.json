@@ -458,7 +458,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -725,7 +725,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -794,7 +794,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -844,7 +844,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -4910,7 +4910,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "search",
@@ -4946,7 +4946,7 @@
       },
       "post": {
         "operationId": "customerCreateConversation",
-        "summary": "Create authenticated pre-sales support or an order’s single private thread. Idempotent, limited to 20 attempts/hour per address and account.",
+        "summary": "Create authenticated pre-sales support or an order\u2019s single private thread. Idempotent, limited to 20 attempts/hour per address and account.",
         "security": [
           {
             "sessionCookie": []
@@ -5024,7 +5024,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -5112,7 +5112,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -5204,7 +5204,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       },
@@ -5296,7 +5296,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -5393,7 +5393,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -5495,7 +5495,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "portal",
@@ -5632,7 +5632,7 @@
       },
       "post": {
         "operationId": "staffCreateConversation",
-        "summary": "Create authenticated pre-sales support or an order’s single private thread. Idempotent, limited to 20 attempts/hour per address and account.",
+        "summary": "Create authenticated pre-sales support or an order\u2019s single private thread. Idempotent, limited to 20 attempts/hour per address and account.",
         "security": [
           {
             "adminSessionCookie": []
@@ -6435,7 +6435,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -6522,7 +6522,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -6713,7 +6713,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -6801,7 +6801,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -6888,7 +6888,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -6994,7 +6994,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -7088,7 +7088,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -7189,7 +7189,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "portal",
@@ -7285,7 +7285,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -7372,7 +7372,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8162,7 +8162,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -8284,7 +8284,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -8389,7 +8389,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8498,7 +8498,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8607,7 +8607,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8716,7 +8716,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8818,7 +8818,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -8920,7 +8920,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -9056,7 +9056,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "portal",
@@ -9197,7 +9197,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           },
           {
             "name": "sid",
@@ -22666,7 +22666,7 @@
     "/api/v1/me/order-requests/{key}": {
       "get": {
         "operationId": "recoverCustomerOrder",
-        "summary": "Recover only the signed-in customer’s order identifier by creation request reference",
+        "summary": "Recover only the signed-in customer\u2019s order identifier by creation request reference",
         "security": [
           {
             "sessionCookie": []
@@ -26516,7 +26516,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -26594,7 +26594,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ]
       }
@@ -26697,7 +26697,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -26810,7 +26810,7 @@
             "schema": {
               "$ref": "#/components/schemas/AuthPortal"
             },
-            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+            "description": "Select this endpoint\u2019s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
           }
         ],
         "requestBody": {
@@ -30647,6 +30647,39 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "person_portal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Customer or booster wallet identity filter; authentication remains bound to the admin host."
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "withdrawal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -30932,7 +30965,7 @@
     "/api/v1/admin/finance/withdrawals/{id}/takeover": {
       "post": {
         "operationId": "takeOverWithdrawal",
-        "summary": "Owner assumes a former staff member’s withdrawal after reviewing the external transfer",
+        "summary": "Owner assumes a former staff member\u2019s withdrawal after reviewing the external transfer",
         "security": [
           {
             "sessionCookie": []
@@ -30988,6 +31021,1846 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/orders/{id}/wallet-funding": {
+      "get": {
+        "operationId": "getApiV1OrdersIdWalletFunding",
+        "summary": "Review exact eligible spending credit and cash for this immutable contract",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletFunding"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contract_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/wallet/activity": {
+      "get": {
+        "operationId": "getApiV1WalletActivity",
+        "summary": "Read the complete own wallet ledger",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletActivity"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/wallet/activity/{entry}": {
+      "get": {
+        "operationId": "getApiV1WalletActivityEntry",
+        "summary": "Read one own wallet transaction",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/wallet/activity": {
+      "get": {
+        "operationId": "getApiV1BoosterWalletActivity",
+        "summary": "Read the complete own wallet ledger",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletActivity"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/wallet/activity/{entry}": {
+      "get": {
+        "operationId": "getApiV1BoosterWalletActivityEntry",
+        "summary": "Read one own wallet transaction",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/wallet": {
+      "get": {
+        "operationId": "getApiV1BoosterWallet",
+        "summary": "Booster earnings wallet and withdrawal terms",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "withdrawal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/wallet/balance": {
+      "get": {
+        "operationId": "getApiV1BoosterWalletBalance",
+        "summary": "Booster available cash, held cash and pending earnings",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletBalance"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/booster/wallet/withdrawals": {
+      "post": {
+        "operationId": "postApiV1BoosterWalletWithdrawals",
+        "summary": "Hold own booster cash for a manual withdrawal",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletWithdrawal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletWithdrawalInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/wallets/{user}": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceWalletsUser",
+        "summary": "Inspect a selected customer or booster wallet",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminWallet"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/wallets/{user}/grants": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceWalletsUserGrants",
+        "summary": "Owner grants nonwithdrawable category-restricted spending credit",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletGrantResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletGrantInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/wallets/{user}/activity": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceWalletsUserActivity",
+        "summary": "Inspect this person\u2019s complete financial activity",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletActivity"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/wallets/{user}/activity/{entry}": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceWalletsUserActivityEntry",
+        "summary": "Inspect this person\u2019s selected financial transaction",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/wallet-activity": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceWalletActivity",
+        "summary": "Filter all customer and booster financial activity",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletActivity"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "person_portal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Customer or booster wallet identity filter; authentication remains bound to the admin host."
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/deposits": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceDeposits",
+        "summary": "Read wallet top-ups across all payment states",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDeposits"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "topup",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/wallet-refund": {
+      "get": {
+        "operationId": "getApiV1AdminOrdersIdWalletRefund",
+        "summary": "Review or credit the remaining amount of a failed shop order",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopRefundReview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postApiV1AdminOrdersIdWalletRefund",
+        "summary": "Review or credit the remaining amount of a failed shop order",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundTransfer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopRefundInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/seller-settlements/{id}": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceSellerSettlementsId",
+        "summary": "Review unpaid seller settlement separately from buyer refunds",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerSettlementReview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postApiV1AdminFinanceSellerSettlementsId",
+        "summary": "Review unpaid seller settlement separately from buyer refunds",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerSettlementReview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerSettlementInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/earnings": {
+      "get": {
+        "operationId": "getApiV1BoosterEarnings",
+        "summary": "Read prospective pay agreements and separately released earnings",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/earnings/{id}": {
+      "get": {
+        "operationId": "getApiV1BoosterEarningsId",
+        "summary": "Read an authorized assignment pay agreement and evidence",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/earnings/{id}/accept": {
+      "post": {
+        "operationId": "postApiV1BoosterEarningsIdAccept",
+        "summary": "Accept the named prospective pay agreement",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/earnings/{id}/decline": {
+      "post": {
+        "operationId": "postApiV1BoosterEarningsIdDecline",
+        "summary": "Decline the named prospective pay agreement",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/booster-earnings": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceBoosterEarnings",
+        "summary": "Read prospective pay agreements and separately released earnings",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/booster-earnings/{id}": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceBoosterEarningsId",
+        "summary": "Read an authorized assignment pay agreement and evidence",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/booster-earnings/{id}/proposals": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceBoosterEarningsIdProposals",
+        "summary": "Propose immutable revised net pay for booster acceptance",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayProposal"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/booster-earnings/{id}/settlement": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceBoosterEarningsIdSettlement",
+        "summary": "Record an evidenced decision to preserve accepted net pay",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/booster-earnings/{id}/verify-work": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceBoosterEarningsIdVerifyWork",
+        "summary": "Verify the completed agreed share without releasing cash",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/booster-earnings/{id}/release": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceBoosterEarningsIdRelease",
+        "summary": "Release approved accepted earnings once",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/booster-earnings/{id}/cancel": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceBoosterEarningsIdCancel",
+        "summary": "Withdraw an unaccepted initial pay offer",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/earnings/{id}/agreements": {
+      "get": {
+        "operationId": "getApiV1BoosterEarningsIdAgreements",
+        "summary": "Read the exact own immutable pay revision history",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayAgreementsPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/booster-earnings/{id}/agreements": {
+      "get": {
+        "operationId": "getApiV1AdminFinanceBoosterEarningsIdAgreements",
+        "summary": "Read the exact own immutable pay revision history",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayAgreementsPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/booster/privacy/export": {
+      "post": {
+        "operationId": "exportOwnBoosterData",
+        "summary": "Export own booster work, pay agreements and wallet data",
+        "security": [
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful bounded operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyExport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Reload current revision, resolve holds or correct validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Reload current revision, resolve holds or correct validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyExportInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallet/grants/{id}": {
+      "get": {
+        "operationId": "getOwnGrantReceipt",
+        "summary": "Read original and remaining spending credit, including a fully spent grant",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletGrant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/wallets/{user}/grants/{id}": {
+      "get": {
+        "operationId": "getSelectedPersonGrantReceipt",
+        "summary": "Read original and remaining spending credit, including a fully spent grant",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletGrant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/refunds/{id}/wallet-review": {
+      "get": {
+        "operationId": "getRefundWalletApprovalReview",
+        "summary": "Review the exact beneficiary and cash/credit refund sources before approval",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundApprovalReview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     }
   },
@@ -33178,6 +35051,12 @@
             "type": "string",
             "enum": ["processing", "completed", "failed"],
             "description": "Explicit staff shop delivery resolution. Supplier failures alone never set this field; financial order state remains independent."
+          },
+          "shop_failure_reason": {
+            "type": "string"
+          },
+          "shop_refund": {
+            "$ref": "#/components/schemas/ShopFinancialOutcome"
           }
         }
       },
@@ -34546,6 +36425,18 @@
           },
           "next_session": {
             "$ref": "#/components/schemas/BoosterAgendaItem"
+          },
+          "earnings_id": {
+            "type": "string"
+          },
+          "pay_agreement_state": {
+            "type": "string"
+          },
+          "pay_net_minor": {
+            "type": "string"
+          },
+          "legacy_pay": {
+            "type": "boolean"
           }
         }
       },
@@ -34582,6 +36473,15 @@
           "reason": {
             "type": "string",
             "maxLength": 2000
+          },
+          "pay_net_minor": {
+            "type": "string"
+          },
+          "pay_terms": {
+            "type": "string"
+          },
+          "pay_request_key": {
+            "type": "string"
           }
         }
       },
@@ -36351,6 +38251,12 @@
           "oldest_runnable_at": {
             "type": ["string", "null"],
             "format": "date-time"
+          },
+          "withdrawals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithdrawalSummary"
+            }
           }
         },
         "required": [
@@ -36359,7 +38265,8 @@
           "requests",
           "sessions",
           "jobs",
-          "oldest_runnable_at"
+          "oldest_runnable_at",
+          "withdrawals"
         ]
       },
       "OperationalProblem": {
@@ -36921,6 +38828,9 @@
           "refundable_amount": {
             "type": "string",
             "description": "Staff-only exact remaining receipt reserve at read time. Absence means unavailable. Creation still rechecks eligibility and reserve transactionally."
+          },
+          "wallet_funding": {
+            "$ref": "#/components/schemas/PaidWalletFunding"
           }
         }
       },
@@ -37067,7 +38977,13 @@
       "PaymentStartInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["contract_id", "policy_id", "accept_policy", "wallet"],
+        "required": [
+          "contract_id",
+          "policy_id",
+          "accept_policy",
+          "wallet",
+          "funding_token"
+        ],
         "properties": {
           "contract_id": {
             "type": "string"
@@ -37081,6 +38997,9 @@
           "wallet": {
             "type": "boolean",
             "const": true
+          },
+          "funding_token": {
+            "type": "string"
           }
         }
       },
@@ -37442,7 +39361,8 @@
           "approved_at",
           "created_at",
           "updated_at",
-          "may_convert"
+          "may_convert",
+          "beneficiary_id"
         ],
         "properties": {
           "id": {
@@ -37528,6 +39448,15 @@
           },
           "wallet_conversion": {
             "$ref": "#/components/schemas/WalletConversion"
+          },
+          "wallet_credit": {
+            "$ref": "#/components/schemas/TransferWalletCredit"
+          },
+          "seller_settlement": {
+            "$ref": "#/components/schemas/SellerSettlementSummary"
+          },
+          "beneficiary_id": {
+            "type": "string"
           }
         }
       },
@@ -37594,6 +39523,27 @@
             "type": "string"
           },
           "code": {
+            "type": "string"
+          },
+          "settlement_id": {
+            "type": "string"
+          },
+          "payable_minor": {
+            "type": "string"
+          },
+          "refund_review_token": {
+            "type": "string"
+          },
+          "refund_beneficiary_id": {
+            "type": "string"
+          },
+          "refund_amount_minor": {
+            "type": "string"
+          },
+          "refund_cash_minor": {
+            "type": "string"
+          },
+          "refund_promo_minor": {
             "type": "string"
           }
         }
@@ -39840,7 +41790,8 @@
               "game_access",
               "confirmed_session",
               "service_hold",
-              "not_active"
+              "not_active",
+              "pay_agreement"
             ]
           },
           "checked_at": {
@@ -40106,6 +42057,12 @@
           },
           "manual_receipt": {
             "$ref": "#/components/schemas/ManualPayoutReceipt"
+          },
+          "wallet_credit": {
+            "$ref": "#/components/schemas/TransferWalletCredit"
+          },
+          "seller_settlement": {
+            "$ref": "#/components/schemas/SellerSettlementSummary"
           }
         }
       },
@@ -41264,6 +43221,9 @@
             "type": "boolean"
           },
           "refund_minor": {
+            "type": "string"
+          },
+          "refund_token": {
             "type": "string"
           }
         },
@@ -46865,6 +48825,9 @@
           },
           "refund_minor": {
             "type": "string"
+          },
+          "refund_token": {
+            "type": "string"
           }
         },
         "required": [
@@ -46911,7 +48874,16 @@
       },
       "WalletBalance": {
         "type": "object",
-        "required": ["available_minor", "held_minor", "frozen"],
+        "additionalProperties": false,
+        "required": [
+          "available_minor",
+          "held_minor",
+          "promo_available_minor",
+          "pending_earnings_minor",
+          "eligible_promo_by_category",
+          "version",
+          "frozen"
+        ],
         "properties": {
           "available_minor": {
             "type": "string"
@@ -46919,11 +48891,25 @@
           "held_minor": {
             "type": "string"
           },
+          "promo_available_minor": {
+            "type": "string"
+          },
+          "pending_earnings_minor": {
+            "type": "string"
+          },
+          "eligible_promo_by_category": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer"
+          },
           "frozen": {
             "type": "boolean"
           }
-        },
-        "additionalProperties": false
+        }
       },
       "WalletSettings": {
         "type": "object",
@@ -46955,21 +48941,41 @@
       },
       "WalletEntry": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
+          "id",
           "kind",
           "reference_id",
+          "amount_minor",
           "available_delta",
+          "cash_delta",
+          "promo_delta",
           "held_delta",
-          "created_at"
+          "created_at",
+          "balance_after",
+          "source",
+          "description"
         ],
         "properties": {
+          "id": {
+            "type": "string"
+          },
           "kind": {
             "type": "string"
           },
           "reference_id": {
             "type": "string"
           },
+          "amount_minor": {
+            "type": "string"
+          },
           "available_delta": {
+            "type": "string"
+          },
+          "cash_delta": {
+            "type": "string"
+          },
+          "promo_delta": {
             "type": "string"
           },
           "held_delta": {
@@ -46978,9 +48984,39 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "balance_after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalletAfter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/WalletSource"
+          },
+          "description": {
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/WalletPerson"
+          },
+          "actor_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletEntrySource"
+            }
           }
-        },
-        "additionalProperties": false
+        }
       },
       "WalletTopup": {
         "type": "object",
@@ -47166,6 +49202,9 @@
                 "type": "null"
               }
             ]
+          },
+          "person": {
+            "$ref": "#/components/schemas/WalletPerson"
           }
         },
         "additionalProperties": false
@@ -47195,27 +49234,71 @@
       },
       "WalletView": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
+          "funding_available",
+          "funding_policy",
           "available_minor",
           "held_minor",
+          "promo_available_minor",
+          "pending_earnings_minor",
+          "eligible_promo_by_category",
+          "version",
           "frozen",
+          "settings",
+          "routes",
           "entries",
           "topups",
           "withdrawals",
-          "routes",
-          "settings",
-          "funding_available",
-          "funding_policy"
+          "grants",
+          "activity_next"
         ],
         "properties": {
+          "funding_available": {
+            "type": "boolean"
+          },
+          "funding_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalletFundingPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "available_minor": {
             "type": "string"
           },
           "held_minor": {
             "type": "string"
           },
+          "promo_available_minor": {
+            "type": "string"
+          },
+          "pending_earnings_minor": {
+            "type": "string"
+          },
+          "eligible_promo_by_category": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer"
+          },
           "frozen": {
             "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/WalletSettings"
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRoute"
+            }
           },
           "entries": {
             "type": "array",
@@ -47235,30 +49318,16 @@
               "$ref": "#/components/schemas/WalletWithdrawal"
             }
           },
-          "routes": {
+          "grants": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PaymentRoute"
+              "$ref": "#/components/schemas/WalletGrant"
             }
           },
-          "settings": {
-            "$ref": "#/components/schemas/WalletSettings"
-          },
-          "funding_available": {
-            "type": "boolean"
-          },
-          "funding_policy": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WalletFundingPolicy"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "activity_next": {
+            "type": "string"
           }
-        },
-        "additionalProperties": false
+        }
       },
       "WithdrawalQueue": {
         "type": "object",
@@ -47399,8 +49468,23 @@
       },
       "ShopWalletRefund": {
         "type": "object",
-        "required": ["user_id", "remaining_minor", "credited_minor"],
+        "additionalProperties": false,
+        "required": [
+          "user_id",
+          "remaining_minor",
+          "credited_minor",
+          "total_refunded_minor",
+          "refunded_cash_minor",
+          "refunded_promo_minor",
+          "remaining_cash_minor",
+          "remaining_promo_minor",
+          "financial_status",
+          "last_refund_at"
+        ],
         "properties": {
+          "last_refund_entry_id": {
+            "type": "string"
+          },
           "user_id": {
             "type": "string"
           },
@@ -47409,9 +49493,40 @@
           },
           "credited_minor": {
             "type": "string"
+          },
+          "total_refunded_minor": {
+            "type": "string"
+          },
+          "refunded_cash_minor": {
+            "type": "string"
+          },
+          "refunded_promo_minor": {
+            "type": "string"
+          },
+          "remaining_cash_minor": {
+            "type": "string"
+          },
+          "remaining_promo_minor": {
+            "type": "string"
+          },
+          "financial_status": {
+            "type": "string"
+          },
+          "review_token": {
+            "type": "string"
+          },
+          "last_refund_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
-        },
-        "additionalProperties": false
+        }
       },
       "WalletFundingPolicy": {
         "type": "object",
@@ -47428,6 +49543,1104 @@
           }
         },
         "additionalProperties": false
+      },
+      "WalletAfter": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cash_minor", "promo_minor", "held_minor"],
+        "properties": {
+          "cash_minor": {
+            "type": "string"
+          },
+          "promo_minor": {
+            "type": "string"
+          },
+          "held_minor": {
+            "type": "string"
+          }
+        }
+      },
+      "WalletSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "id", "title", "href"],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          }
+        }
+      },
+      "WalletPerson": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "portal", "display_name", "email"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "portal": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "WalletActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entries", "next"],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletEntry"
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        }
+      },
+      "WalletGrant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "amount_minor",
+          "remaining_minor",
+          "categories",
+          "customer_message",
+          "created_at",
+          "expires_at",
+          "user_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "remaining_minor": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "customer_message": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "WalletGrantInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_key", "amount_minor", "categories", "reason"],
+        "properties": {
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          },
+          "customer_message": {
+            "type": "string"
+          }
+        }
+      },
+      "WalletGrantResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["grant", "balance"],
+        "properties": {
+          "grant": {
+            "$ref": "#/components/schemas/WalletGrant"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/WalletBalance"
+          }
+        }
+      },
+      "AdminWallet": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["person", "balance", "grants", "activity", "withdrawals"],
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/WalletPerson"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/WalletBalance"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletGrant"
+            }
+          },
+          "activity": {
+            "$ref": "#/components/schemas/WalletActivity"
+          },
+          "withdrawals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletWithdrawal"
+            }
+          }
+        }
+      },
+      "AdminTopup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "policy_id",
+          "id",
+          "settings_version",
+          "rate_mode",
+          "fee_mode",
+          "request_key",
+          "amount_minor",
+          "state",
+          "checkout_url",
+          "created_at",
+          "user_id",
+          "person"
+        ],
+        "properties": {
+          "policy_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "settings_version": {
+            "type": "integer"
+          },
+          "rate_mode": {
+            "type": "string"
+          },
+          "fee_mode": {
+            "type": "string"
+          },
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "checkout_url": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/WalletPerson"
+          }
+        }
+      },
+      "WalletDeposits": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["topups", "next"],
+        "properties": {
+          "topups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTopup"
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        }
+      },
+      "PaidWalletFunding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entry_id", "cash_minor", "promo_minor"],
+        "properties": {
+          "entry_id": {
+            "type": "string"
+          },
+          "cash_minor": {
+            "type": "string"
+          },
+          "promo_minor": {
+            "type": "string"
+          }
+        }
+      },
+      "WalletFunding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "contract_id",
+          "policy_id",
+          "category",
+          "total_minor",
+          "cash_minor",
+          "promo_minor",
+          "eligible_promo_minor",
+          "wallet_version",
+          "funding_token",
+          "expires_at",
+          "sufficient",
+          "shortfall_minor",
+          "frozen"
+        ],
+        "properties": {
+          "contract_id": {
+            "type": "string"
+          },
+          "policy_id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "total_minor": {
+            "type": "string"
+          },
+          "cash_minor": {
+            "type": "string"
+          },
+          "promo_minor": {
+            "type": "string"
+          },
+          "eligible_promo_minor": {
+            "type": "string"
+          },
+          "wallet_version": {
+            "type": "integer"
+          },
+          "funding_token": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sufficient": {
+            "type": "boolean"
+          },
+          "shortfall_minor": {
+            "type": "string"
+          },
+          "frozen": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SellerSettlementSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "required",
+          "decision_id",
+          "decision",
+          "original_minor",
+          "payable_minor",
+          "decided_at"
+        ],
+        "properties": {
+          "required": {
+            "type": "boolean"
+          },
+          "decision_id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "original_minor": {
+            "type": "string"
+          },
+          "payable_minor": {
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SellerSettlementDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "decision",
+          "original_minor",
+          "payable_minor",
+          "refunded_minor",
+          "reason",
+          "basis",
+          "evidence",
+          "seller_response",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "original_minor": {
+            "type": "string"
+          },
+          "payable_minor": {
+            "type": "string"
+          },
+          "refunded_minor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "seller_response": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SellerSettlementReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "refunded_minor",
+          "transfer_id",
+          "seller_offer_id",
+          "transfer_version",
+          "required",
+          "decision_id",
+          "decision",
+          "original_minor",
+          "payable_minor",
+          "decided_at",
+          "review_token",
+          "may_decide",
+          "history"
+        ],
+        "properties": {
+          "beneficiary": {
+            "$ref": "#/components/schemas/SettlementBeneficiary"
+          },
+          "refunded_minor": {
+            "type": "string"
+          },
+          "transfer_id": {
+            "type": "string"
+          },
+          "seller_offer_id": {
+            "type": "string"
+          },
+          "transfer_version": {
+            "type": "integer"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "decision_id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "original_minor": {
+            "type": "string"
+          },
+          "payable_minor": {
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_token": {
+            "type": "string"
+          },
+          "may_decide": {
+            "type": "boolean"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SellerSettlementDecision"
+            }
+          }
+        }
+      },
+      "SettlementBeneficiary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "display_name"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          }
+        }
+      },
+      "SellerSettlementInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_key",
+          "review_token",
+          "decision",
+          "payable_minor",
+          "reason",
+          "basis",
+          "evidence",
+          "seller_response"
+        ],
+        "properties": {
+          "request_key": {
+            "type": "string"
+          },
+          "review_token": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "payable_minor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "seller_response": {
+            "type": "string"
+          }
+        }
+      },
+      "ShopRefundReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "order_id",
+          "order_version",
+          "delivery_version",
+          "active_case_id",
+          "eligible",
+          "blocked_reason",
+          "quote"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string"
+          },
+          "order_version": {
+            "type": "integer"
+          },
+          "delivery_version": {
+            "type": "integer"
+          },
+          "active_case_id": {
+            "type": "string"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "blocked_reason": {
+            "type": "string"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopWalletRefund"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ShopRefundInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_key",
+          "order_version",
+          "delivery_version",
+          "remaining_minor",
+          "review_token",
+          "reason"
+        ],
+        "properties": {
+          "request_key": {
+            "type": "string"
+          },
+          "order_version": {
+            "type": "integer"
+          },
+          "delivery_version": {
+            "type": "integer"
+          },
+          "remaining_minor": {
+            "type": "string"
+          },
+          "review_token": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "TransferWalletCredit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entry_id", "amount_minor", "cash_minor", "promo_minor"],
+        "properties": {
+          "entry_id": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "cash_minor": {
+            "type": "string"
+          },
+          "promo_minor": {
+            "type": "string"
+          }
+        }
+      },
+      "PayAgreement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "revision",
+          "state",
+          "net_minor",
+          "terms",
+          "reason",
+          "replaces_id",
+          "created_at",
+          "accepted_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "net_minor": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replaces_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PayRelease": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["net_minor", "released_at", "reason"],
+        "properties": {
+          "net_minor": {
+            "type": "string"
+          },
+          "released_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "PayEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "agreement_id", "action", "detail", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "agreement_id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EarningsView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "order_id",
+          "game",
+          "service",
+          "order_state",
+          "version",
+          "current",
+          "work_approved",
+          "agreement",
+          "accepted_agreement",
+          "agreements",
+          "agreements_next",
+          "released",
+          "settlement_required",
+          "release_eligible",
+          "release_blocks",
+          "history",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "booster_id": {
+            "type": "string"
+          },
+          "booster_name": {
+            "type": "string"
+          },
+          "game": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "order_state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "work_approved": {
+            "type": "boolean"
+          },
+          "agreement": {
+            "$ref": "#/components/schemas/PayAgreement"
+          },
+          "accepted_agreement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayAgreement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agreements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayAgreement"
+            }
+          },
+          "agreements_next": {
+            "type": "integer"
+          },
+          "released": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayRelease"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "settlement_required": {
+            "type": "boolean"
+          },
+          "refunds_digest": {
+            "type": "string"
+          },
+          "release_eligible": {
+            "type": "boolean"
+          },
+          "release_blocks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayEvent"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EarningsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["earnings", "next"],
+        "properties": {
+          "earnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarningsView"
+            }
+          },
+          "next": {
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/OrderPayTotals"
+          }
+        }
+      },
+      "PayProposal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "request_key", "net_minor", "terms", "reason"],
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "request_key": {
+            "type": "string"
+          },
+          "net_minor": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      },
+      "PayDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "agreement_id"],
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "agreement_id": {
+            "type": "string"
+          },
+          "refunds_digest": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      },
+      "WithdrawalSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "portal",
+          "state",
+          "count",
+          "amount_minor",
+          "oldest_at",
+          "href"
+        ],
+        "properties": {
+          "portal": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "oldest_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "href": {
+            "type": "string"
+          }
+        }
+      },
+      "ShopFinancialOutcome": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "refunded_minor", "cash_minor", "promo_minor"],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "refunded_minor": {
+            "type": "string"
+          },
+          "cash_minor": {
+            "type": "string"
+          },
+          "promo_minor": {
+            "type": "string"
+          }
+        }
+      },
+      "PayAgreementsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agreements", "next"],
+        "properties": {
+          "agreements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayAgreement"
+            }
+          },
+          "next": {
+            "type": "integer"
+          }
+        }
+      },
+      "RefundApprovalReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "transfer_id",
+          "amount_minor",
+          "cash_minor",
+          "promo_minor",
+          "review_token",
+          "blocked_reason",
+          "version",
+          "beneficiary",
+          "eligible"
+        ],
+        "properties": {
+          "transfer_id": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "cash_minor": {
+            "type": "string"
+          },
+          "promo_minor": {
+            "type": "string"
+          },
+          "review_token": {
+            "type": "string"
+          },
+          "blocked_reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "beneficiary": {
+            "$ref": "#/components/schemas/SettlementBeneficiary"
+          },
+          "eligible": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WalletEntrySource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grant_id",
+          "amount_minor",
+          "categories",
+          "customer_message",
+          "href"
+        ],
+        "properties": {
+          "grant_id": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "customer_message": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          }
+        }
+      },
+      "OrderPayTotals": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "order_id",
+          "assignments",
+          "agreed_minor",
+          "released_minor",
+          "pending_minor"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string"
+          },
+          "assignments": {
+            "type": "integer"
+          },
+          "agreed_minor": {
+            "type": "string"
+          },
+          "released_minor": {
+            "type": "string"
+          },
+          "pending_minor": {
+            "type": "string"
+          }
+        }
       }
     },
     "securitySchemes": {

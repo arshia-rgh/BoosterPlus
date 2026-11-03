@@ -72,7 +72,18 @@ func (s *Store) Start(ctx context.Context, p *identity.Principal, id string, inp
 		if err = shopevents.Checkout(ctx, tx, row, commercial.ExpiresAt, now); err != nil {
 			return err
 		}
-		if err = walletledger.Debit(ctx, tx, current.User.ID, "purchase", id, commercial.AmountMinor, now); err != nil {
+		if _, err = walletledger.Lock(ctx, tx, current.User.ID); err != nil {
+			return err
+		}
+		funding, err := walletledger.Plan(ctx, tx, current.User.ID, walletCategory(row.Kind), commercial.AmountMinor)
+		if err != nil {
+			return err
+		}
+		if err = s.checkFundingToken(current.User.ID, id, contract.ID, policy.ID, commercial.ExpiresAt, funding, input.FundingToken); err != nil {
+			return err
+		}
+		metadata := walletledger.Metadata{ActorID: current.User.ID, Context: map[string]string{"title": row.GameName + " · " + row.Service}}
+		if err = walletledger.Pay(ctx, tx, current.User.ID, id, funding, metadata, now); err != nil {
 			return err
 		}
 		var entryID string

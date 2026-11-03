@@ -6,6 +6,8 @@ import (
 	"errors"
 	"time"
 
+	entsql "entgo.io/ent/dialect/sql"
+
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountsubmission"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/booking"
@@ -18,6 +20,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/privacyrequest"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/review"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -25,7 +28,7 @@ import (
 func (s *Store) Overview(ctx context.Context, p *identity.Principal) (out Overview, err error) {
 	err = s.private(ctx, p, false, func(tx *ent.Tx, current *identity.Principal) error {
 		now := s.now().UTC()
-		out = Overview{ObservedAt: now, Cards: []Card{}, Requests: []Item{}, Sessions: []Item{}, Jobs: []Job{}}
+		out = Overview{ObservedAt: now, Cards: []Card{}, Requests: []Item{}, Sessions: []Item{}, Jobs: []Job{}, Withdrawals: []WithdrawalSummary{}}
 		queries := []struct {
 			key, label, detail, href string
 			count                    func(context.Context) (int, error)
@@ -39,7 +42,10 @@ func (s *Store) Overview(ctx context.Context, p *identity.Principal) (out Overvi
 			{"requests", "Requests to review", "Custom orders submitted for administrator review.", "/admin/orders", tx.Order.Query().Where(order.StateEQ(order.StateSubmitted)).Count},
 			{"customer", "Waiting for customers", "Orders needing information or awaiting quote acceptance.", "/admin/orders", tx.Order.Query().Where(order.StateIn(order.StateNeedsInformation, order.StateQuoted)).Count},
 			{"payment", "Awaiting payment", "Accepted commercial orders awaiting payment; this is not a settlement or revenue total.", "/admin/orders", tx.Order.Query().Where(order.StateEQ(order.StateAwaitingPayment)).Count},
-			{"execution", "Queued and active orders", "Orders currently queued, in progress or on hold.", "/admin/orders", tx.Order.Query().Where(order.StateIn(order.StateQueued, order.StateInProgress, order.StateOnHold)).Count},
+			{"execution", "Queued and active orders", "Orders currently queued, in progress or on hold, excluding shop deliveries staff marked failed.", "/admin/orders", tx.Order.Query().Where(order.StateIn(order.StateQueued, order.StateInProgress, order.StateOnHold), func(selector *entsql.Selector) {
+				work := entsql.Table(shopdelivery.Table)
+				selector.Where(entsql.Not(entsql.Exists(entsql.Select(work.C(shopdelivery.FieldID)).From(work).Where(entsql.And(entsql.ColumnsEQ(work.C(shopdelivery.FieldOrderID), selector.C(order.FieldID)), entsql.EQ(work.C(shopdelivery.FieldState), "failed"))))))
+			}).Count},
 			{"completion", "Completion reviews", "Assigned work submitted for administrator completion review.", "/admin/orders", tx.Fulfillment.Query().Where(fulfillment.CompletionPendingEQ(true)).Count},
 			{"intake", "Account submissions to review", "Submitted private account intake awaiting a staff decision.", "/admin/submissions", tx.AccountSubmission.Query().Where(accountsubmission.StateEQ(accountsubmission.StateSubmitted)).Count},
 			{"terms", "Account reviews awaiting terms", "Reviewed submissions with no finalized resale agreement.", "/admin/submissions", tx.AccountSubmission.Query().Where(accountsubmission.StateEQ(accountsubmission.StateApprovedPendingTerms)).Count},
@@ -55,6 +61,9 @@ func (s *Store) Overview(ctx context.Context, p *identity.Principal) (out Overvi
 				return e
 			}
 			out.Cards = append(out.Cards, Card{q.key, q.label, n, q.detail, q.href})
+		}
+		if e := walletOverview(ctx, tx, &out); e != nil {
+			return e
 		}
 		if current.User.Role == identity.RoleOwner {
 			n, e := tx.PrivacyRequest.Query().Where(privacyrequest.StateNotIn("completed", "cancelled")).Count(ctx)

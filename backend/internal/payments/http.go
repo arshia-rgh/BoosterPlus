@@ -37,6 +37,8 @@ func write(w http.ResponseWriter, value any) error {
 func problem(w http.ResponseWriter, err error) error {
 	status, code := 0, ""
 	switch {
+	case errors.Is(err, ErrFundingChanged):
+		status, code = http.StatusConflict, "wallet_funding_changed"
 	case errors.Is(err, walletledger.ErrInsufficient):
 		status, code = http.StatusConflict, "wallet_insufficient"
 	case errors.Is(err, walletledger.ErrFrozen):
@@ -62,6 +64,7 @@ func problem(w http.ResponseWriter, err error) error {
 func (s *Store) Register(mux *http.ServeMux) {
 	s.registerWallet(mux)
 	s.registerCases(mux)
+	s.registerFinancialFlows(mux)
 	routes := map[string]struct {
 		capability string
 		handle     func(http.ResponseWriter, *http.Request, *identity.Principal) error

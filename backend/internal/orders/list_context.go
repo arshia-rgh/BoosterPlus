@@ -105,15 +105,28 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 	for _, id := range unread {
 		flags[id] = true
 	}
+	shopIDs := []string{}
+	for _, row := range rows {
+		if row.Kind == order.KindShop {
+			shopIDs = append(shopIDs, row.ID)
+		}
+	}
+	refunds, err := shopRefundOutcomes(ctx, s.client, shopIDs)
+	if err != nil {
+		return err
+	}
 	for _, row := range rows {
 		item := summary(row)
 		if row.Kind == order.KindShop {
+			var work *ent.ShopDelivery
 			for _, delivery := range deliveries {
 				if delivery.OrderID == row.ID {
-					item.ShopResolution = delivery.State
+					work = delivery
 					break
 				}
 			}
+			shopOutcome(row, work, &item)
+			item.ShopRefund = refunds[row.ID]
 		}
 		if admin {
 			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], SupplierAttention: attention[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assignments[row.ID], PaymentState: "no_agreement"}

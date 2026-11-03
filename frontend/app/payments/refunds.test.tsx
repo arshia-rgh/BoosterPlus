@@ -1,8 +1,9 @@
+import { MemoryRouter } from "react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
-import Refunds from "./refunds";
+import Refunds, { TransferRecord } from "./refunds";
 import type { Transfer } from "./cases-model";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -94,20 +95,42 @@ it("requires explicit staff approval before crediting a wallet purchase", async 
     network: "wallet",
     amount: "4.25",
   };
-  vi.mocked(useResource).mockReturnValue({
-    data: { transfers: [transfer] },
+  const quote = {
+    transfer_id: transfer.id,
+    version: transfer.version,
+    beneficiary: { id: "buyer", display_name: "Reviewed customer" },
+    amount_minor: "425",
+    cash_minor: "125",
+    promo_minor: "300",
+    review_token: "current-sources",
+    eligible: true,
+    blocked_reason: "",
+  };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/wallet-review") ? quote : { transfers: [transfer] },
     error: null,
     loading: false,
     reload: vi.fn(),
-  });
+  }));
   vi.mocked(post).mockResolvedValue(transfer);
-  render(<Refunds orderID="order" caseID="" admin owner={false} />);
+  render(<Refunds orderID="order" caseID="" admin owner={false} />, {
+    wrapper: MemoryRouter,
+  });
   const action = screen.getByRole("button", { name: "Credit customer wallet" });
   expect(action).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Approval reason"), {
     target: { value: "Approve the exact reviewed refund." },
   });
-  fireEvent.click(screen.getByLabelText(/I reviewed the eligibility/));
+  expect(
+    screen.getByText(
+      /Cash restored: USD 1.25 · Spending credit restored: USD 3.00/,
+    ),
+  ).toBeInTheDocument();
+  fireEvent.click(
+    screen.getByLabelText(
+      /I reviewed USD 1.25 cash and USD 3.00 spending credit/,
+    ),
+  );
   fireEvent.click(action);
   await waitFor(() => {
     expect(post).toHaveBeenCalledOnce();
@@ -115,6 +138,103 @@ it("requires explicit staff approval before crediting a wallet purchase", async 
   expect(vi.mocked(post).mock.calls[0]?.[0]).toEqual(
     "/admin/refunds/refund/approve",
   );
+  expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
+    refund_review_token: "current-sources",
+    refund_beneficiary_id: "buyer",
+    refund_amount_minor: "425",
+    refund_cash_minor: "125",
+    refund_promo_minor: "300",
+  });
+});
+
+it("requires renewed confirmation when the reviewed refund sources change", () => {
+  const transfer = {
+    ...transferRecord("recipient_pending"),
+    currency: "USD",
+    network: "wallet",
+    amount: "0.01",
+  };
+  let quote = {
+    transfer_id: transfer.id,
+    version: transfer.version,
+    beneficiary: { id: "buyer", display_name: "Reviewed customer" },
+    amount_minor: "1",
+    cash_minor: "0",
+    promo_minor: "1",
+    review_token: "before-other-refund",
+    eligible: true,
+    blocked_reason: "",
+  };
+  vi.mocked(useResource).mockImplementation(() => ({
+    data: quote,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  const view = render(
+    <TransferRecord
+      record={transfer}
+      admin
+      owner={false}
+      reload={vi.fn()}
+      refreshing={false}
+    />,
+    { wrapper: MemoryRouter },
+  );
+  fireEvent.click(
+    screen.getByLabelText(
+      /I reviewed USD 0.00 cash and USD 0.01 spending credit/,
+    ),
+  );
+  expect(
+    screen.getByRole("button", { name: "Credit customer wallet" }),
+  ).toBeEnabled();
+  quote = {
+    ...quote,
+    cash_minor: "1",
+    promo_minor: "0",
+    review_token: "after-other-refund",
+  };
+  view.rerender(
+    <TransferRecord
+      record={transfer}
+      admin
+      owner={false}
+      reload={vi.fn()}
+      refreshing={false}
+    />,
+  );
+  expect(
+    screen.getByRole("button", { name: "Credit customer wallet" }),
+  ).toBeDisabled();
+  expect(
+    screen.getByLabelText(
+      /I reviewed USD 0.01 cash and USD 0.00 spending credit/,
+    ),
+  ).not.toBeChecked();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("does not load staff refund tokens in the customer view", () => {
+  const transfer = {
+    ...transferRecord("recipient_pending"),
+    currency: "USD",
+    network: "wallet",
+    amount: "4.25",
+  };
+  render(
+    <TransferRecord
+      record={transfer}
+      admin={false}
+      owner={false}
+      reload={vi.fn()}
+      refreshing={false}
+    />,
+  );
+  expect(useResource).not.toHaveBeenCalled();
+  expect(
+    screen.queryByRole("button", { name: "Credit customer wallet" }),
+  ).not.toBeInTheDocument();
 });
 it("locks an uncertain refund proposal and retries its unchanged request", async () => {
   const reload = vi.fn();

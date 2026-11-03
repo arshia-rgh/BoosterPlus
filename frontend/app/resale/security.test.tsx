@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
 import { post } from "../identity/api";
 import { TransferRecord } from "../payments/refunds";
 import type { Transfer } from "../payments/cases-model";
@@ -49,6 +50,7 @@ it("requires explicit approval to credit seller proceeds and cannot cancel accep
     <TransferRecord
       record={{
         ...transfer,
+        beneficiary_id: "seller-customer",
         currency: "usd",
         network: "wallet",
         state: "recipient_pending",
@@ -59,7 +61,11 @@ it("requires explicit approval to credit seller proceeds and cannot cancel accep
       reload={reload}
       refreshing={false}
     />,
+    { wrapper: MemoryRouter },
   );
+  expect(
+    screen.getByRole("link", { name: "Wallet seller-customer" }),
+  ).toHaveAttribute("href", "/admin/finance/wallets/seller-customer");
   expect(
     screen.queryByRole("button", { name: /Cancel/ }),
   ).not.toBeInTheDocument();
@@ -75,7 +81,7 @@ it("requires explicit approval to credit seller proceeds and cannot cancel accep
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByLabelText(
-      "I reviewed the eligibility and exact wallet credit of USD 10.00",
+      "I reviewed the eligibility and exact credit of USD 10.00 to wallet seller-customer",
     ),
   );
   fireEvent.click(action);

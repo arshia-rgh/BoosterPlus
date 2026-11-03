@@ -81,17 +81,19 @@ func (s *Store) Register(mux *http.ServeMux) {
 		}
 		return write(w, v)
 	}))
-	mux.HandleFunc("POST /api/v1/privacy/export", s.auth.ProtectRate("account", "privacy-export", 240, time.Hour, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
-		var input ExportInput
-		if e := read(r, &input); e != nil {
-			return failure(w, e)
-		}
-		v, e := s.Export(r.Context(), p, input)
-		if e != nil {
-			return failure(w, e)
-		}
-		w.Header().Set("Content-Disposition", `attachment; filename="boosterplus-personal-data.json"`)
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		return write(w, v)
-	}))
+	for _, route := range []struct{ path, capability string }{{"/api/v1/privacy/export", "account"}, {"/api/v1/booster/privacy/export", "booster"}} {
+		mux.HandleFunc("POST "+route.path, s.auth.ProtectRate(route.capability, "privacy-export", 240, time.Hour, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+			var input ExportInput
+			if e := read(r, &input); e != nil {
+				return failure(w, e)
+			}
+			v, e := s.Export(r.Context(), p, input)
+			if e != nil {
+				return failure(w, e)
+			}
+			w.Header().Set("Content-Disposition", `attachment; filename="boosterplus-personal-data.json"`)
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			return write(w, v)
+		}))
+	}
 }

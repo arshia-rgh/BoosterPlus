@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/fulfillment"
@@ -121,7 +123,7 @@ func TestDeliveryForecastAtomicityPrivacyAndStaleness(t *testing.T) {
 	if err != nil || len(events) != 1 || !strings.Contains(events[0].Message, preview.Forecast.FinishLatest.Format(time.RFC3339)) {
 		t.Fatal("forecast timeline", err)
 	}
-	if _, err = f.work.Assign(ctx, f.admin, otherWork.OrderID, fulfillment.Assignment{Version: otherWork.Version, OrderVersion: otherWork.OrderVersion, AssignedID: f.second.User.ID, Reason: "Move synthetic queue workload"}); err != nil {
+	if _, err = f.work.Assign(ctx, f.admin, otherWork.OrderID, fulfillment.Assignment{Version: otherWork.Version, OrderVersion: otherWork.OrderVersion, AssignedID: f.second.User.ID, Reason: "Move synthetic queue workload", PayNetMinor: "1000", PayTerms: "Complete the agreed synthetic prospective assignment for the displayed net USD amount.", PayRequestKey: uuid.NewString()}); err != nil {
 		t.Fatal(err)
 	}
 	current, err = f.work.Get(ctx, f.buyer, v.OrderID, "account")

@@ -105,6 +105,15 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 	if !admin {
 		out.Purchase.Product.AssetSource = ""
 	}
+	if purchase.Product.Supplier != nil && row.State != order.StateAwaitingPayment {
+		out.WalletRefund, err = walletrefund.ShopQuote(ctx, tx, row)
+		if err != nil {
+			return DeliveryView{}, err
+		}
+		if !admin && out.WalletRefund != nil {
+			out.WalletRefund.ReviewToken = ""
+		}
+	}
 	if purchase.Product.Supplier != nil {
 		projected, handled, routingErr := s.routingDeliveryView(ctx, tx, row, out, admin)
 		if routingErr != nil {
@@ -141,11 +150,14 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 		}
 		return supplierResolution(ctx, tx, out, admin)
 	}
-	if admin && row.State != order.StateAwaitingPayment {
+	if row.State != order.StateAwaitingPayment {
 		out.WalletRefund, err = walletrefund.ShopQuote(ctx, tx, row)
 		if err != nil {
 			return DeliveryView{}, err
 		}
+	}
+	if !admin && out.WalletRefund != nil {
+		out.WalletRefund.ReviewToken = ""
 	}
 	values, err := recipient(ctx, tx, row)
 	if err != nil && !ent.IsNotFound(err) {
@@ -162,6 +174,16 @@ func (s *Store) deliveryView(ctx context.Context, tx *ent.Tx, row *ent.Order, ad
 	out.Version, out.State, out.Note, out.ProofMessageID, out.UpdatedAt = work.Version, work.State, work.Note, work.ProofMessageID, work.UpdatedAt
 	if admin {
 		out.AssignedID = work.AssignedID
+	} else {
+		out.ProofMessageID = ""
+		switch work.State {
+		case "failed":
+			out.Note = work.CustomerMessage
+		case "completed":
+			out.Note = "Your delivery is complete."
+		default:
+			out.Note = "Your delivery is processing. You don’t need to pay or order again."
+		}
 	}
 	return out, nil
 }

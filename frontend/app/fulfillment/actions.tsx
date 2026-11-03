@@ -6,6 +6,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import {
   Action,
+  Check,
   ErrorNotice,
   NumberInput,
   Select,
@@ -15,6 +16,9 @@ import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { active, staffSchema, workSchema, type Work } from "./model";
 import { focusValidationTarget } from "../ui/form-validation";
+import MoneyInput from "../catalog/money-input";
+import { Link } from "../portal-router";
+import { usd } from "../wallet/model";
 export function Assignment({
   id,
   orderVersion,
@@ -31,11 +35,42 @@ export function Assignment({
     [reason, setReason] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
+  const [payNet, setPayNet] = useState("");
+  const [payTerms, setPayTerms] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const lock = useRef(false);
+  const newAgreement = !work || assigned !== work.assigned_id;
   async function save() {
+    if (lock.current) return;
+    lock.current = true;
     setBusy(true);
+    setError(null);
     try {
       requireText("assigned_id", assigned, 1, 100);
       requireText("reason", reason);
+      if (newAgreement) {
+        requireText("pay_terms", payTerms);
+        rejectInvalidFields([
+          ...(!/^\d+$/.test(payNet) || BigInt(payNet || "0") <= 0n
+            ? [
+                {
+                  path: "pay_net_minor",
+                  message: "Enter a positive net USD amount.",
+                },
+              ]
+            : []),
+          ...(!accepted
+            ? [
+                {
+                  path: "confirm_pay",
+                  message:
+                    "Review the booster and net amount before assigning.",
+                },
+              ]
+            : []),
+        ]);
+      }
       await post(
         `/admin/fulfillment/${id}/assign`,
         {
@@ -43,14 +78,24 @@ export function Assignment({
           order_version: work?.order_version ?? orderVersion,
           assigned_id: assigned,
           reason,
+          ...(newAgreement
+            ? {
+                pay_net_minor: payNet,
+                pay_terms: payTerms,
+                pay_request_key: requestKey,
+              }
+            : {}),
         },
         workSchema,
       );
       reload();
       setReason("");
+      setAccepted(false);
+      setRequestKey(crypto.randomUUID());
     } catch (cause) {
       setError(cause);
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
@@ -58,6 +103,11 @@ export function Assignment({
     <ActionFields error={error} busy={busy}>
       <section className="catalog-section">
         <h3>{work ? "Change assignment" : "Assign paid order"}</h3>
+        <p>
+          <Link to={`/admin/finance?view=booster-earnings&order_id=${id}`}>
+            Review all booster shares and order pay totals
+          </Link>
+        </p>
         <ErrorNotice error={error ?? staff.error} />
         {staff.data?.staff.length === 0 && !staff.error && (
           <p role="status">
@@ -82,8 +132,54 @@ export function Assignment({
                 [s.id, `${s.alias} · ${s.role} · ${s.id.slice(0, 8)}`] as const,
             ) ?? []),
           ]}
-          change={setAssigned}
+          change={(value) => {
+            setAssigned(value);
+            setAccepted(false);
+          }}
         />
+        {newAgreement && (
+          <>
+            <MoneyInput
+              name="pay_net_minor"
+              label="Agreed net pay for this booster"
+              currency="USD"
+              precision={2}
+              value={payNet}
+              change={(value) => {
+                setPayNet(value);
+                setAccepted(false);
+              }}
+            />
+            <Text
+              name="pay_terms"
+              label="Pay and work-share terms shown to the booster"
+              multiline
+              value={payTerms}
+              change={(value) => {
+                setPayTerms(value);
+                setAccepted(false);
+              }}
+              maxLength={4000}
+            />
+            <p>
+              The booster must accept before starting work. Staff verify
+              completion, then separately release the agreed earnings.
+              Reassignment preserves the previous booster’s agreement for a
+              separate share review.
+            </p>
+            <Check
+              name="confirm_pay"
+              value={accepted}
+              change={setAccepted}
+              label={`I reviewed this booster and the proposed net ${/^\d+$/.test(payNet) ? usd(payNet) : "USD amount"}`}
+            />
+          </>
+        )}
+        {work?.earnings_id && (
+          <Link to={`/admin/finance/booster-earnings/${work.earnings_id}`}>
+            Review the current pay agreement
+          </Link>
+        )}
         <Text
           name="reason"
           label="Assignment reason"
@@ -93,7 +189,11 @@ export function Assignment({
         />
         <Action
           disabled={
-            busy || staff.loading || !!staff.error || !staff.data?.staff.length
+            busy ||
+            staff.loading ||
+            !!staff.error ||
+            !staff.data?.staff.length ||
+            (newAgreement && !accepted)
           }
           onClick={() => {
             void save();
@@ -214,9 +314,22 @@ export function ExecutionActions({
     }
   }
   if (!active(work) && !notice && !error) return null;
+  const payBlocked =
+    !!work.earnings_id && work.pay_agreement_state !== "accepted";
   const action = (key: string, label: string, allowed = true) => (
     <Action
-      disabled={busy || !allowed}
+      disabled={
+        busy ||
+        !allowed ||
+        (payBlocked &&
+          [
+            "start",
+            "resume",
+            "progress",
+            "submit_completion",
+            "approve_completion",
+          ].includes(key))
+      }
       onClick={() => {
         void apply(key);
       }}
@@ -228,6 +341,21 @@ export function ExecutionActions({
     <ActionFields error={error} busy={busy}>
       <section ref={root} className="catalog-section">
         <h3>Update fulfillment</h3>
+        {payBlocked && (
+          <p role="status">
+            The booster must accept the current pay agreement before work can
+            proceed.{" "}
+            <Link
+              to={
+                (admin
+                  ? "/admin/finance/booster-earnings/"
+                  : "/booster/earnings/") + (work.earnings_id ?? "")
+              }
+            >
+              Review pay agreement
+            </Link>
+          </p>
+        )}
         <div
           ref={feedback}
           tabIndex={-1}

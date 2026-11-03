@@ -263,6 +263,10 @@ const messages = new Map([
     "The available wallet balance is too low. Refresh the balance before continuing.",
   ],
   [
+    "wallet_funding_changed",
+    "Your wallet funding changed. Review the current cash and spending-credit split before paying.",
+  ],
+  [
     "wallet_frozen",
     "Spending and withdrawals are paused while Finance reviews a payment.",
   ],

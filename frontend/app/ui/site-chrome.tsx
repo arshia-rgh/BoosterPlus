@@ -18,7 +18,7 @@ export function SiteHeader() {
       {booster && <span className="workspace-label">Booster workspace</span>}
       {!entry && (
         <nav aria-label="Main navigation">
-          {!booster && <div id="customer-wallet-slot" />}
+          <div id="customer-wallet-slot" />
           <NavLink to={booster ? "/booster/orders" : "/contact"}>
             {booster ? "Assigned work" : "Support"}
           </NavLink>

@@ -169,6 +169,9 @@ const details = {
     wallet_refund: {
       user_id: "synthetic-customer",
       remaining_minor: "575",
+      remaining_cash_minor: "575",
+      remaining_promo_minor: "0",
+      review_token: "reviewed-refund-sources",
       credited_minor: "0",
     },
     state: "",

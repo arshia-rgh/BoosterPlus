@@ -28,21 +28,22 @@ type WalletWithdrawInput struct {
 
 // WalletWithdrawal records the immutable request and its manual disposition.
 type WalletWithdrawal struct {
-	SentAt          *time.Time `json:"sent_at"`
-	SettingsVersion int        `json:"settings_version"`
-	RequestKey      string     `json:"request_key"`
-	ID              string     `json:"id"`
-	UserID          string     `json:"user_id"`
-	AmountMinor     string     `json:"amount_minor"`
-	Currency        string     `json:"currency"`
-	Network         string     `json:"network"`
-	Address         string     `json:"address"`
-	Memo            string     `json:"memo"`
-	State           string     `json:"state"`
-	ClaimedBy       string     `json:"claimed_by,omitempty"`
-	TransactionHash string     `json:"transaction_hash"`
-	Reason          string     `json:"reason"`
-	CreatedAt       time.Time  `json:"created_at"`
+	Person          *WalletPerson `json:"person,omitempty"`
+	SentAt          *time.Time    `json:"sent_at"`
+	SettingsVersion int           `json:"settings_version"`
+	RequestKey      string        `json:"request_key"`
+	ID              string        `json:"id"`
+	UserID          string        `json:"user_id"`
+	AmountMinor     string        `json:"amount_minor"`
+	Currency        string        `json:"currency"`
+	Network         string        `json:"network"`
+	Address         string        `json:"address"`
+	Memo            string        `json:"memo"`
+	State           string        `json:"state"`
+	ClaimedBy       string        `json:"claimed_by,omitempty"`
+	TransactionHash string        `json:"transaction_hash"`
+	Reason          string        `json:"reason"`
+	CreatedAt       time.Time     `json:"created_at"`
 }
 
 // WalletDecision contains the staff decision and evidence for one held withdrawal.
@@ -64,12 +65,21 @@ func scanWithdrawal(row scanner) (WalletWithdrawal, error) {
 
 // RequestWithdrawal holds the requested amount for one immutable destination.
 func (s *Store) RequestWithdrawal(ctx context.Context, p *identity.Principal, input WalletWithdrawInput) (WalletWithdrawal, error) {
+	return s.requestWithdrawal(ctx, p, input, "account")
+}
+
+// RequestBoosterWithdrawal uses only the separate pro identity's earned cash.
+func (s *Store) RequestBoosterWithdrawal(ctx context.Context, p *identity.Principal, input WalletWithdrawInput) (WalletWithdrawal, error) {
+	return s.requestWithdrawal(ctx, p, input, "booster")
+}
+
+func (s *Store) requestWithdrawal(ctx context.Context, p *identity.Principal, input WalletWithdrawInput, capability string) (WalletWithdrawal, error) {
 	amount, err := walletledger.Cents(input.AmountMinor)
 	if err != nil || !validID(input.RequestKey) || input.Currency != "usdtbsc" || input.Network != "bsc" || input.Memo != "" || !bscAddress.MatchString(input.Address) || input.Address == "0x0000000000000000000000000000000000000000" || input.SettingsVersion < 1 {
 		return WalletWithdrawal{}, ErrInvalid
 	}
 	var out WalletWithdrawal
-	err = s.auth.AuthorizedTransaction(ctx, p, "account", true, func(tx *ent.Tx, current *identity.Principal) error {
+	err = s.auth.AuthorizedTransaction(ctx, p, capability, true, func(tx *ent.Tx, current *identity.Principal) error {
 		user := current.User.ID
 		found, e := walletRows(ctx, tx, withdrawalColumns+" WHERE user_id=? AND request_key=?", []any{user, input.RequestKey}, scanWithdrawal)
 		if e != nil {
@@ -98,7 +108,7 @@ func (s *Store) RequestWithdrawal(ctx context.Context, p *identity.Principal, in
 		}
 		at := s.instant()
 		out = WalletWithdrawal{SettingsVersion: cfg.Version, RequestKey: input.RequestKey, ID: uuid.NewString(), UserID: user, AmountMinor: input.AmountMinor, Address: input.Address, Currency: input.Currency, Network: input.Network, State: "pending", CreatedAt: at}
-		if e = walletledger.Hold(ctx, tx, user, out.ID, out.AmountMinor, at); e != nil {
+		if e = walletledger.Hold(ctx, tx, user, out.ID, out.AmountMinor, at, walletledger.Metadata{ActorID: user, Context: map[string]string{"withdrawal_id": out.ID}}); e != nil {
 			return e
 		}
 		_, e = tx.ExecContext(ctx, "INSERT INTO wallet_withdrawals(id,user_id,request_key,amount_minor,settings_version,currency,network,address,memo,state,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)", out.ID, user, input.RequestKey, out.AmountMinor, cfg.Version, out.Currency, out.Network, out.Address, out.Memo, at)
@@ -177,7 +187,7 @@ func (s *Store) DecideWithdrawal(ctx context.Context, p *identity.Principal, id 
 			return ErrConflict
 		}
 		at := s.instant()
-		if e = walletledger.DecideHold(ctx, tx, out.UserID, id, out.AmountMinor, input.State == "failed", at); e != nil {
+		if e = walletledger.DecideHold(ctx, tx, out.UserID, id, out.AmountMinor, input.State == "failed", at, walletledger.Metadata{ActorID: current.User.ID, Reason: input.Reason, Context: map[string]string{"withdrawal_id": id}}); e != nil {
 			return e
 		}
 		// A hash is single-use across new withdrawals and historical manual payouts.

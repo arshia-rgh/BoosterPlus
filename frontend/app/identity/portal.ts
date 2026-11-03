@@ -27,10 +27,10 @@ const customerRoutes = new RegExp(
   `^/(?:account(?:/(?:wallet|settings|security|preferences|sessions|recovery))?|accounts(?:/${id})?|orders(?:/${id})?|games(?:/${id}(?:/(?:services|packages)/${id}|/reviews|/(?:boost|accounts|shop|news)(?:/${id})?)?)?|support(?:/${id})?|sell(?:/${id})?|privacy|favorites|availability|notifications|reviews(?:/${id})?)$`,
 );
 const adminRoutes = new RegExp(
-  `^/admin(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|customers(?:/${id})?|media|alerts|content|privacy|accounts(?:/${id})?|finance|reports|jobs|reviews(?:/${id})?|catalog(?:/${id})?|shop(?:/${id})?|news(?:/${id})?|coupons|discounts(?:/new|/requests/${id}|/${id})?|submissions(?:/${id})?|orders(?:/${id})?|support(?:/${id})?|calendar))?$`,
+  `^/admin(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|customers(?:/${id})?|team/(?:boosters|staff)|media|alerts|content|privacy|accounts(?:/${id})?|finance(?:/(?:wallets|booster-earnings)/${id})?|reports|jobs|reviews(?:/${id})?|catalog(?:/${id})?|shop(?:/${id})?|news(?:/${id})?|coupons|discounts(?:/new|/requests/${id}|/${id})?|submissions(?:/${id})?|orders(?:/${id})?|support(?:/${id})?|calendar))?$`,
 );
 const boosterRoutes = new RegExp(
-  `^/booster(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|orders(?:/${id})?|support/${id}|calendar))?$`,
+  `^/booster(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|orders(?:/${id})?|earnings(?:/${id})?|wallet|support/${id}|calendar))?$`,
 );
 export function portalReturn(
   value: string | null,
@@ -160,15 +160,33 @@ export function portalReturn(
       if (section && /^(editor|preview|history)$/.test(section))
         params.set("section", section);
     }
-    if (portal === "admin" && path === "/admin/finance") {
+    if (
+      portal === "admin" &&
+      (path === "/admin/finance" ||
+        /^\/admin\/finance\/wallets\/[^/]+$/.test(path))
+    ) {
       const view = url.searchParams.get("view");
       if (
         view &&
-        /^(payments|cases|payouts|policy|reconcile|withdrawals|wallet-settings)$/.test(
+        /^(payments|cases|payouts|policy|reconcile|withdrawals|wallet-settings|deposits|wallet-activity|booster-earnings)$/.test(
           view,
         )
       )
         params.set("view", view);
+      for (const key of [
+        "user_id",
+        "order_id",
+        "withdrawal",
+        "topup",
+        "entry",
+        "grant",
+      ]) {
+        const value = url.searchParams.get(key);
+        if (value && /^[0-9a-f-]{36}$/i.test(value)) params.set(key, value);
+      }
+      const personPortal = url.searchParams.get("portal");
+      if (personPortal === "customer" || personPortal === "booster")
+        params.set("portal", personPortal);
     }
     if (
       portal === "admin" &&
@@ -209,11 +227,17 @@ export function portalReturn(
       )
         params.set("request", reference);
     }
-    if (portal === "customer" && path === "/account/wallet") {
+    if (
+      (portal === "customer" && path === "/account/wallet") ||
+      (portal === "booster" && path === "/booster/wallet")
+    ) {
       const action = url.searchParams.get("action");
-      if (action === "topup" || action === "withdraw")
+      if (
+        (portal === "customer" && action === "topup") ||
+        action === "withdraw"
+      )
         params.set("action", action);
-      for (const key of ["topup", "order"]) {
+      for (const key of ["topup", "order", "withdrawal", "entry", "grant"]) {
         const id = url.searchParams.get(key);
         if (
           id &&

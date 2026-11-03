@@ -45,7 +45,7 @@ func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *e
 	next, action, message, notify := order.StateInProgress, "supplier_delivery_delayed", CustomerDelayMessage, false
 	switch {
 	case state == "completed" && issue == "":
-		next, action, message, notify = order.StateCompleted, "approve_completion", "Delivery is confirmed. Review your items or protected codes in Delivery.", true
+		next, action, message, notify = order.StateCompleted, "approve_completion", customerCompleteMessage, true
 	case state == "pending" && issue == "":
 		next, action, message, notify = order.StateInProgress, "supplier_delivery_started", "Payment is confirmed and your delivery is in progress. Check Delivery for any action needed.", true
 	}

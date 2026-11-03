@@ -125,6 +125,13 @@ export const attemptSchema = z.object({
   expires_at: z.string(),
 });
 export const receiptSchema = z.object({
+  wallet_funding: z
+    .object({
+      cash_minor: z.string().regex(/^\d+$/),
+      promo_minor: z.string().regex(/^\d+$/),
+      entry_id: z.string(),
+    })
+    .optional(),
   refundable_amount: z.string().optional(),
   id: z.string(),
   state: z.string(),

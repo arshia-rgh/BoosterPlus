@@ -8,6 +8,80 @@ export const balanceSchema = z.object({
   available_minor: minor,
   held_minor: minor,
   frozen: z.boolean(),
+  promo_available_minor: minor.default("0"),
+  pending_earnings_minor: minor.default("0"),
+  version: z.number().int().default(1),
+  eligible_promo_by_category: z
+    .object({ shop: minor, accounts: minor, boosting: minor })
+    .default({ shop: "0", accounts: "0", boosting: "0" }),
+});
+export const walletSourceSchema = z.object({
+  kind: z.string(),
+  id: z.string(),
+  title: z.string(),
+  href: z.string(),
+});
+export const walletEntrySchema = z.object({
+  sources: z
+    .array(
+      z.object({
+        grant_id: z.string(),
+        amount_minor: signed,
+        categories: z.array(z.enum(["shop", "accounts", "boosting"])),
+        customer_message: z.string(),
+        href: z.string(),
+      }),
+    )
+    .optional(),
+  id: z.string(),
+  kind: z.string(),
+  amount_minor: signed,
+  cash_delta: signed,
+  promo_delta: signed,
+  held_delta: signed,
+  created_at: z.string(),
+  balance_after: z
+    .object({ cash_minor: minor, promo_minor: minor, held_minor: minor })
+    .nullable(),
+  source: walletSourceSchema,
+  description: z.string(),
+});
+export const walletActivitySchema = z.object({
+  entries: z.array(walletEntrySchema),
+  next: z.string(),
+});
+export const walletFundingSchema = z.object({
+  shortfall_minor: minor,
+  frozen: z.boolean(),
+  contract_id: z.string(),
+  policy_id: z.string(),
+  category: z.enum(["shop", "accounts", "boosting"]),
+  total_minor: minor,
+  cash_minor: minor,
+  promo_minor: minor,
+  eligible_promo_minor: minor,
+  wallet_version: z.number().int(),
+  funding_token: z.string(),
+  expires_at: z.string(),
+  sufficient: z.boolean(),
+});
+export type WalletEntry = z.infer<typeof walletEntrySchema>;
+export type WalletBalance = z.infer<typeof balanceSchema>;
+export const grantSchema = z.object({
+  id: z.string(),
+  user_id: z.string(),
+  amount_minor: minor,
+  remaining_minor: minor,
+  categories: z.array(z.enum(["shop", "accounts", "boosting"])),
+  customer_message: z.string(),
+  created_at: z.string(),
+  expires_at: z.null(),
+});
+export const walletPersonSchema = z.object({
+  id: z.string(),
+  portal: z.enum(["customer", "booster"]),
+  display_name: z.string(),
+  email: z.string(),
 });
 export const walletSettings = z.object({
   version: z.number().int(),
@@ -29,6 +103,7 @@ export const topupSchema = z.object({
   created_at: z.string(),
 });
 export const withdrawalSchema = z.object({
+  person: walletPersonSchema.optional(),
   request_key: z.string(),
   id: z.string(),
   user_id: z.string(),
@@ -45,6 +120,8 @@ export const withdrawalSchema = z.object({
   created_at: z.string(),
 });
 export const walletSchema = balanceSchema.extend({
+  grants: z.array(grantSchema).default([]),
+  activity_next: z.string().default(""),
   funding_available: z.boolean().default(false),
   funding_policy: z
     .object({ id: z.string(), label: z.string(), text: z.string() })
@@ -72,6 +149,18 @@ export type Withdrawal = z.infer<typeof withdrawalSchema>;
 export type WalletSettings = z.infer<typeof walletSettings>;
 export const usd = (value: string) => money("USD", value);
 export const walletChanged = "playora:wallet-changed";
+export function creditCategoryLabel(category: string) {
+  switch (category) {
+    case "shop":
+      return "Shop";
+    case "accounts":
+      return "Accounts";
+    case "boosting":
+      return "Boosting";
+    default:
+      return "Unknown category";
+  }
+}
 export function refreshWallet() {
   window.dispatchEvent(new Event(walletChanged));
 }

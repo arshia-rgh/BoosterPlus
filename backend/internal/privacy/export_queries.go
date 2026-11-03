@@ -49,7 +49,7 @@ func exportRecord(v any, fields []string) (map[string]any, error) {
 }
 func exportRows(ctx context.Context, tx *ent.Tx, userID, section, after string) ([]map[string]any, error) {
 	switch section {
-	case "wallet_entries", "wallet_topups", "wallet_withdrawals", "wallet_conversions":
+	case "wallet_entries", "wallet_topups", "wallet_withdrawals", "wallet_conversions", "wallet_grants", "booster_agreements", "booster_releases", "booster_pay_events", "seller_settlements":
 		return exportWallet(ctx, tx, userID, section, after)
 	case "profile":
 		return exportUser(ctx, tx, userID, after)

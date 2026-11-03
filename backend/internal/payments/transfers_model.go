@@ -42,9 +42,24 @@ type RecipientInput struct {
 
 // TransferChange authorizes a specific immutable revision; the provider code is ephemeral.
 type TransferChange struct {
-	Version int    `json:"version"`
-	Reason  string `json:"reason"`
-	Code    string `json:"code"`
+	RefundReviewToken   string `json:"refund_review_token,omitempty"`
+	RefundBeneficiaryID string `json:"refund_beneficiary_id,omitempty"`
+	RefundAmountMinor   string `json:"refund_amount_minor,omitempty"`
+	RefundCashMinor     string `json:"refund_cash_minor,omitempty"`
+	RefundPromoMinor    string `json:"refund_promo_minor,omitempty"`
+	Version             int    `json:"version"`
+	Reason              string `json:"reason"`
+	Code                string `json:"code"`
+	SettlementID        string `json:"settlement_id,omitempty"`
+	PayableMinor        string `json:"payable_minor,omitempty"`
+}
+
+// TransferWalletCredit reports the actual posted sources, not the original obligation.
+type TransferWalletCredit struct {
+	EntryID     string `json:"entry_id"`
+	AmountMinor string `json:"amount_minor"`
+	CashMinor   string `json:"cash_minor"`
+	PromoMinor  string `json:"promo_minor"`
 }
 
 // SellerAgreement preserves the accepted per-offer model, fees and due conditions.
@@ -60,26 +75,29 @@ type SellerAgreement struct {
 
 // TransferView is private to the beneficiary and authorized finance staff.
 type TransferView struct {
-	WalletConversion *WalletConversion     `json:"wallet_conversion,omitempty"`
-	MayConvert       bool                  `json:"may_convert"`
-	ManualReceipt    *ManualPayoutReceipt  `json:"manual_receipt,omitempty"`
-	ManualRecording  *ManualRecording      `json:"manual_recording,omitempty"`
-	SellerAgreement  *SellerAgreement      `json:"seller_agreement,omitempty"`
-	ID               string                `json:"id"`
-	CaseID           string                `json:"case_id"`
-	ReceiptID        string                `json:"receipt_id"`
-	OrderID          string                `json:"order_id"`
-	Kind             string                `json:"kind"`
-	Currency         string                `json:"currency"`
-	Network          string                `json:"network"`
-	Amount           string                `json:"amount"`
-	Terms            string                `json:"terms"`
-	State            string                `json:"state"`
-	Issue            string                `json:"issue"`
-	Version          int                   `json:"version"`
-	Recipient        nowpayments.Recipient `json:"recipient"`
-	RecipientAt      *time.Time            `json:"recipient_at"`
-	ApprovedAt       *time.Time            `json:"approved_at"`
-	CreatedAt        time.Time             `json:"created_at"`
-	UpdatedAt        time.Time             `json:"updated_at"`
+	BeneficiaryID    string                   `json:"beneficiary_id"`
+	SellerSettlement *SellerSettlementSummary `json:"seller_settlement,omitempty"`
+	WalletCredit     *TransferWalletCredit    `json:"wallet_credit,omitempty"`
+	WalletConversion *WalletConversion        `json:"wallet_conversion,omitempty"`
+	MayConvert       bool                     `json:"may_convert"`
+	ManualReceipt    *ManualPayoutReceipt     `json:"manual_receipt,omitempty"`
+	ManualRecording  *ManualRecording         `json:"manual_recording,omitempty"`
+	SellerAgreement  *SellerAgreement         `json:"seller_agreement,omitempty"`
+	ID               string                   `json:"id"`
+	CaseID           string                   `json:"case_id"`
+	ReceiptID        string                   `json:"receipt_id"`
+	OrderID          string                   `json:"order_id"`
+	Kind             string                   `json:"kind"`
+	Currency         string                   `json:"currency"`
+	Network          string                   `json:"network"`
+	Amount           string                   `json:"amount"`
+	Terms            string                   `json:"terms"`
+	State            string                   `json:"state"`
+	Issue            string                   `json:"issue"`
+	Version          int                      `json:"version"`
+	Recipient        nowpayments.Recipient    `json:"recipient"`
+	RecipientAt      *time.Time               `json:"recipient_at"`
+	ApprovedAt       *time.Time               `json:"approved_at"`
+	CreatedAt        time.Time                `json:"created_at"`
+	UpdatedAt        time.Time                `json:"updated_at"`
 }

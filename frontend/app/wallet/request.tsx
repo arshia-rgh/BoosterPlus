@@ -19,6 +19,7 @@ export function WalletRequest({
   preparing,
   user,
   withdrawing,
+  endpoint = "/wallet",
 }: {
   wallet: Wallet;
   kind: "topup" | "withdraw";
@@ -27,6 +28,7 @@ export function WalletRequest({
   withdrawing: (active: boolean) => void;
   user: string;
   reload: () => void;
+  endpoint?: string;
 }) {
   const withdraw = kind === "withdraw";
   const [amount, setAmount] = useState("");
@@ -37,7 +39,9 @@ export function WalletRequest({
   const [uncertain, setUncertain] = useState(false);
   const [version] = useState(wallet.settings.version);
   const [policy] = useState(wallet.funding_policy);
-  const storageKey = user ? `playora.wallet.request.${user}.${kind}` : "";
+  const storageKey = user
+    ? `playora.wallet.request.${endpoint === "/wallet" ? "" : "booster."}${user}.${kind}`
+    : "";
   const [key] = useState(() => {
     try {
       const prior = storageKey && sessionStorage.getItem(storageKey);
@@ -107,12 +111,12 @@ export function WalletRequest({
     try {
       const result = withdraw
         ? await post(
-            "/wallet/withdrawals",
+            endpoint + "/withdrawals",
             { ...base, currency: "usdtbsc", network: "bsc", address, memo: "" },
             withdrawalSchema,
           )
         : await post(
-            "/wallet/topups",
+            endpoint + "/topups",
             { ...base, policy_id: policy?.id },
             topupSchema,
           );
@@ -335,8 +339,8 @@ export function WalletRequest({
             </dl>
             <p>
               Staff review and send this withdrawal manually. The held amount is
-              unavailable for purchases. If the request fails, it returns to
-              your available funds.
+              unavailable until this request is completed or released. If the
+              request fails, it returns to your available funds.
             </p>
             <div className="wallet-actions">
               <Action

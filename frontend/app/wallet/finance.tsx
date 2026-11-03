@@ -15,6 +15,8 @@ import {
 } from "./model";
 import { minorAmount } from "../ui/price";
 import "./wallet.css";
+import { Link, useSearchParams } from "../portal-router";
+import { PersonLink } from "./staff-history";
 
 const queueSchema = z.object({
   withdrawals: z.array(withdrawalSchema),
@@ -343,11 +345,17 @@ function WithdrawalReview({
     }
   }
   return (
-    <article className="wallet-record">
+    <article className="wallet-record" id={`withdrawal-${item.id}`}>
       <h3>{usd(item.amount_minor)} withdrawal</h3>
       <p>
-        Customer {item.user_id} · Requested{" "}
-        {new Date(item.created_at).toLocaleString()}
+        {item.person ? (
+          <PersonLink person={item.person} />
+        ) : (
+          <Link to={`/admin/finance/wallets/${item.user_id}`}>
+            Wallet {item.user_id}
+          </Link>
+        )}{" "}
+        · Requested {new Date(item.created_at).toLocaleString()}
       </p>
       <p>
         Request {item.id} · {item.state}
@@ -383,7 +391,7 @@ function WithdrawalReview({
           </time>
         </p>
       )}
-      {item.reason && <p>Customer-visible reason · {item.reason}</p>}
+      {item.reason && <p>Reason shown to the wallet holder · {item.reason}</p>}
       <ErrorNotice
         error={error}
         message={
@@ -464,7 +472,7 @@ function WithdrawalReview({
           ) : (
             <>
               <Text
-                label="Reason shown to the customer"
+                label="Reason shown to the wallet holder"
                 name="reason"
                 value={reason}
                 multiline
@@ -476,7 +484,7 @@ function WithdrawalReview({
               />
               <p>
                 Confirm only if no funds were sent. This makes{" "}
-                {usd(item.amount_minor)} available to the customer again.
+                {usd(item.amount_minor)} available to the wallet holder again.
               </p>
             </>
           )}
@@ -506,20 +514,103 @@ function WithdrawalReview({
   );
 }
 export function WithdrawalQueue() {
+  const [params] = useSearchParams();
+  return <WithdrawalQueueView key={params.toString()} />;
+}
+function WithdrawalQueueView() {
   const staff = useContext(AuthorizedIdentity)?.session.user?.id ?? "";
-  const [cursor, setCursor] = useState("");
+  const [params, setParams] = useSearchParams();
+  const cursor = params.get("after") ?? "";
+  const portal = params.get("portal") === "booster" ? "booster" : "customer";
+  const state = params.get("state") ?? "";
+  const [user, setUser] = useState(params.get("user_id") ?? "");
+  function filter(values: Record<string, string>) {
+    const next = new URLSearchParams({
+      ...Object.fromEntries(params),
+      view: "withdrawals",
+      portal,
+      ...values,
+      after: "",
+    });
+    next.delete("withdrawal");
+    setParams(next);
+  }
+  function setCursor(after: string) {
+    setParams({
+      ...Object.fromEntries(params),
+      view: "withdrawals",
+      portal,
+      after,
+    });
+  }
   const queue = useResource(
-    "/admin/finance/withdrawals" +
-      (cursor ? `?after=${encodeURIComponent(cursor)}` : ""),
+    "/admin/finance/withdrawals?" +
+      new URLSearchParams({
+        after: cursor,
+        person_portal: portal,
+        state,
+        user_id: params.get("user_id") ?? "",
+        withdrawal: params.get("withdrawal") ?? "",
+      }).toString(),
     queueSchema,
   );
   return (
     <section className="catalog-section wallet-admin">
       <h2>Manual withdrawals</h2>
+      {params.get("withdrawal") && (
+        <p>
+          Showing the selected withdrawal.{" "}
+          <Link to={`/admin/finance?view=withdrawals&portal=${portal}`}>
+            View all {portal} withdrawals
+          </Link>
+        </p>
+      )}
+      <nav className="admin-view-nav" aria-label="Withdrawal wallets">
+        {(["customer", "booster"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-current={portal === value ? "page" : undefined}
+            onClick={() => {
+              filter({ portal: value });
+            }}
+          >
+            {value === "customer"
+              ? "Customer withdrawals"
+              : "Booster withdrawals"}
+          </button>
+        ))}
+      </nav>
       <p>
         Claim a request before sending funds. One staff member handles the
         transfer and records its proof.
       </p>
+      <form
+        className="orders-filters"
+        onSubmit={(event) => {
+          event.preventDefault();
+          filter({ user_id: user });
+        }}
+      >
+        <Select
+          label="Withdrawal status"
+          value={state}
+          change={(value) => {
+            filter({ state: value });
+          }}
+          options={[
+            ["", "All statuses"],
+            ["pending", "Awaiting staff"],
+            ["processing", "Claimed / processing"],
+            ["completed", "Sent"],
+            ["failed", "Failed / hold released"],
+          ]}
+        />
+        <Text label="Person ID" value={user} change={setUser} />
+        <button className="button" type="submit">
+          Filter person
+        </button>
+      </form>
       <Action disabled={queue.loading} onClick={queue.reload}>
         Refresh withdrawal queue
       </Action>

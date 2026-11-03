@@ -1,0 +1,287 @@
+package fulfillment
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
+)
+
+// Refund evidence stays staff-only; the digest binds a deliberate review to it.
+func payRefundsDigest(ctx context.Context, client *ent.Client, orderID string) (string, error) {
+	rows, err := client.MoneyTransfer.Query().Where(moneytransfer.OrderIDEQ(orderID), moneytransfer.KindEQ("refund"), moneytransfer.StateNEQ("cancelled")).Order(ent.Asc(moneytransfer.FieldID)).Limit(101).All(ctx)
+	if err != nil {
+		return "", err
+	}
+	if len(rows) > 100 {
+		return "", ErrConflict
+	}
+	if len(rows) == 0 {
+		return "", nil
+	}
+	type evidence struct {
+		ID, State, Amount string
+		Version           int
+	}
+	values := make([]evidence, 0, len(rows))
+	for _, row := range rows {
+		values = append(values, evidence{row.ID, row.State, row.Amount, row.Version})
+	}
+	raw, err := json.Marshal(values)
+	if err != nil {
+		return "", err
+	}
+	digest := sha256.Sum256(raw)
+	return hex.EncodeToString(digest[:]), nil
+}
+
+func payActiveCase(ctx context.Context, client *ent.Client, id string) (bool, error) {
+	return client.ServiceCase.Query().Where(servicecase.ActiveOrderIDEQ(id)).Exist(ctx)
+}
+
+func earningsView(ctx context.Context, client *ent.Client, assignment payAssignment, admin bool) (EarningsView, error) {
+	return earningsProjection(ctx, client, assignment, admin, true)
+}
+
+func earningsProjection(ctx context.Context, client *ent.Client, assignment payAssignment, admin, history bool) (EarningsView, error) {
+	row, err := client.Order.Get(ctx, assignment.orderID)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	agreement, err := payAgreementByID(ctx, client, assignment.agreementID)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	if agreement.assignmentID != assignment.id {
+		return EarningsView{}, ErrConflict
+	}
+	released, err := payReleased(ctx, client, assignment.id)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	digest, err := payRefundsDigest(ctx, client, row.ID)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	activeCase, err := payActiveCase(ctx, client, row.ID)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	_, service, _, err := definition(row)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	out := EarningsView{ID: assignment.id, OrderID: row.ID, Game: row.GameName, Service: service.Name, OrderState: string(row.State), Version: assignment.version, Current: assignment.current.Valid, WorkApproved: assignment.workApproved.Valid, Agreement: agreement.PayAgreement, Released: released, CreatedAt: assignment.createdAt, History: []PayEvent{}, ReleaseBlocks: []string{}, Agreements: []PayAgreement{}}
+	if agreement.State == "accepted" {
+		out.AcceptedAgreement = &out.Agreement
+	} else if agreement.ReplacesID != "" {
+		prior, e := payAgreementByID(ctx, client, agreement.ReplacesID)
+		if e != nil {
+			return EarningsView{}, e
+		}
+		if prior.assignmentID != assignment.id {
+			return EarningsView{}, ErrConflict
+		}
+		if prior.State == "accepted" {
+			out.AcceptedAgreement = &prior.PayAgreement
+		}
+	}
+	out.SettlementRequired = assignment.settlementRequired || assignment.reviewedRefunds != digest
+	if released != nil {
+		out.ReleaseBlocks = append(out.ReleaseBlocks, "already_released")
+	}
+	if agreement.State != "accepted" {
+		out.ReleaseBlocks = append(out.ReleaseBlocks, "agreement_not_accepted")
+	}
+	if agreement.NetMinor != "0" && !assignment.workApproved.Valid {
+		out.ReleaseBlocks = append(out.ReleaseBlocks, "work_not_approved")
+	}
+	if activeCase {
+		out.ReleaseBlocks = append(out.ReleaseBlocks, "service_review_open")
+	}
+	if out.SettlementRequired {
+		out.ReleaseBlocks = append(out.ReleaseBlocks, "settlement_review_required")
+	}
+	pendingRefund, err := client.MoneyTransfer.Query().Where(moneytransfer.OrderIDEQ(row.ID), moneytransfer.KindEQ("refund"), moneytransfer.StateNotIn("confirmed", "cancelled")).Exist(ctx)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	if pendingRefund {
+		out.ReleaseBlocks = append(out.ReleaseBlocks, "financial_review_pending")
+	}
+	out.ReleaseEligible = len(out.ReleaseBlocks) == 0
+	if admin {
+		out.BoosterID, out.RefundsDigest = assignment.boosterID, digest
+		person, readErr := client.User.Get(ctx, assignment.boosterID)
+		if readErr != nil {
+			return EarningsView{}, readErr
+		}
+		out.BoosterName = person.StaffAlias
+	} else if out.Released != nil {
+		// The internal release rationale is not a customer/payment evidence channel.
+		out.Released.Reason = "Staff released your accepted earnings."
+	}
+	if !history {
+		return out, nil
+	}
+	page, err := payAgreementsPage(ctx, client, assignment.id, 0)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	out.Agreements, out.AgreementsNext = page.Agreements, page.Next
+	out.History, err = payHistory(ctx, client, assignment.id)
+	if err != nil {
+		return EarningsView{}, err
+	}
+	return out, nil
+}
+
+func earningsAuthority(p *identity.Principal, row payAssignment, admin bool) error {
+	if admin {
+		return identity.Require(p, "admin")
+	}
+	if err := identity.Require(p, "booster"); err != nil {
+		return err
+	}
+	if p.User.ID != row.boosterID {
+		return identity.ErrForbidden
+	}
+	return nil
+}
+
+// Earnings returns an own financial record even after work access is reassigned.
+func (s *Store) Earnings(ctx context.Context, p *identity.Principal, id string, admin bool) (EarningsView, error) {
+	if !payID(id) {
+		return EarningsView{}, ErrInvalid
+	}
+	var out EarningsView
+	capability := "booster"
+	if admin {
+		capability = "admin"
+	}
+	err := s.auth.AuthorizedTransaction(ctx, p, capability, false, func(tx *ent.Tx, current *identity.Principal) error {
+		assignment, err := payAssignmentByID(ctx, tx, id)
+		if payMissing(err) {
+			return &ent.NotFoundError{}
+		}
+		if err != nil {
+			return err
+		}
+		if err = earningsAuthority(current, assignment, admin); err != nil {
+			return err
+		}
+		out, err = earningsView(ctx, tx.Client(), assignment, admin)
+		return err
+	})
+	return out, err
+}
+
+type earningsCursor struct {
+	At time.Time `json:"at"`
+	ID string    `json:"id"`
+}
+
+func parseEarningsCursor(value string) (earningsCursor, error) {
+	var cursor earningsCursor
+	if value == "" {
+		return cursor, nil
+	}
+	if len(value) > 512 {
+		return cursor, ErrInvalid
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(value)
+	if err != nil || json.Unmarshal(raw, &cursor) != nil || !payID(cursor.ID) || cursor.At.IsZero() {
+		return earningsCursor{}, ErrInvalid
+	}
+	return cursor, nil
+}
+
+// EarningsList separates pro-owned agreements from the staff release queue.
+func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin bool, state, userID, orderID, after string) (EarningsPage, error) {
+	cursor, err := parseEarningsCursor(after)
+	if err != nil || userID != "" && !payID(userID) || orderID != "" && !payID(orderID) || !slices.Contains([]string{"", "unreleased", "released", "proposed"}, state) {
+		return EarningsPage{}, ErrInvalid
+	}
+	if !admin && (userID != "" || state != "" || orderID != "") {
+		return EarningsPage{}, ErrInvalid
+	}
+	out := EarningsPage{Earnings: []EarningsView{}}
+	capability := "booster"
+	if admin {
+		capability = "admin"
+	}
+	err = s.auth.AuthorizedTransaction(ctx, p, capability, false, func(tx *ent.Tx, current *identity.Principal) error {
+		query := "SELECT a.id FROM booster_pay_assignments a JOIN booster_pay_agreements g ON g.id=a.current_agreement_id LEFT JOIN booster_pay_releases r ON r.assignment_id=a.id WHERE 1=1"
+		args := []any{}
+		if orderID != "" {
+			if _, e := tx.Order.Get(ctx, orderID); e != nil {
+				return e
+			}
+			query += " AND a.order_id=?"
+			args = append(args, orderID)
+			totals := OrderPayTotals{OrderID: orderID}
+			if e := walletledger.One(ctx, tx, "SELECT COUNT(*),COALESCE(SUM(g.net_minor),0),COALESCE(SUM(r.net_minor),0),COALESCE(SUM(CASE WHEN r.assignment_id IS NULL THEN g.net_minor ELSE 0 END),0) FROM booster_pay_assignments a LEFT JOIN booster_pay_agreements g ON g.assignment_id=a.id AND g.state='accepted' LEFT JOIN booster_pay_releases r ON r.assignment_id=a.id WHERE a.order_id=?", []any{orderID}, &totals.Assignments, &totals.AgreedMinor, &totals.ReleasedMinor, &totals.PendingMinor); e != nil {
+				return e
+			}
+			out.Totals = &totals
+		}
+		if !admin {
+			userID = current.User.ID
+		}
+		if userID != "" {
+			query += " AND a.booster_id=?"
+			args = append(args, userID)
+		}
+		switch state {
+		case "unreleased":
+			query += " AND r.assignment_id IS NULL AND EXISTS(SELECT 1 FROM booster_pay_agreements accepted WHERE accepted.assignment_id=a.id AND accepted.state='accepted')"
+		case "released":
+			query += " AND r.assignment_id IS NOT NULL"
+		case "proposed":
+			query += " AND g.state='proposed' AND r.assignment_id IS NULL"
+		}
+		if cursor.ID != "" {
+			query += " AND (a.created_at>? OR (a.created_at=? AND a.id>?))"
+			args = append(args, cursor.At, cursor.At, cursor.ID)
+		}
+		query += " ORDER BY a.created_at ASC,a.id ASC LIMIT 51"
+		ids, readErr := payListIDs(ctx, tx.Client(), query, args)
+		if readErr != nil {
+			return readErr
+		}
+		for _, id := range ids[:min(len(ids), 50)] {
+			assignment, e := payAssignmentByID(ctx, tx, id)
+			if e != nil {
+				return e
+			}
+			v, e := earningsProjection(ctx, tx.Client(), assignment, admin, false)
+			if e != nil {
+				return e
+			}
+			out.Earnings = append(out.Earnings, v)
+		}
+		if len(ids) > 50 {
+			last := out.Earnings[len(out.Earnings)-1]
+			raw, e := json.Marshal(earningsCursor{At: last.CreatedAt, ID: last.ID})
+			if e != nil {
+				return e
+			}
+			out.Next = base64.RawURLEncoding.EncodeToString(raw)
+		}
+		return nil
+	})
+	return out, err
+}
+
+func payMissing(err error) bool { return errors.Is(err, sql.ErrNoRows) }

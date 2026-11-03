@@ -29,7 +29,7 @@ import (
 func (s *Store) eligibility(ctx context.Context, tx *ent.Tx, row *ent.PrivacyRequest, r sitecontent.Retention) (time.Time, bool, error) {
 	id := row.UserID
 	var openWallet bool
-	if e := walletledger.One(ctx, tx, "SELECT EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND (available_minor>0 OR held_minor>0 OR frozen=TRUE)) OR EXISTS(SELECT 1 FROM wallet_topups WHERE user_id=? AND state NOT IN ('settled','expired'))", []any{id, id}, &openWallet); e != nil || openWallet {
+	if e := walletledger.One(ctx, tx, "SELECT EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND (available_minor>0 OR held_minor>0 OR promo_minor>0 OR frozen=TRUE)) OR EXISTS(SELECT 1 FROM wallet_topups WHERE user_id=? AND state NOT IN ('settled','expired')) OR EXISTS(SELECT 1 FROM booster_pay_assignments a JOIN booster_pay_agreements g ON g.assignment_id=a.id AND g.state IN ('proposed','accepted') LEFT JOIN booster_pay_releases r ON r.assignment_id=a.id WHERE a.booster_id=? AND r.assignment_id IS NULL)", []any{id, id, id}, &openWallet); e != nil || openWallet {
 		return time.Time{}, openWallet, e
 	}
 	checks := []func(context.Context) (bool, error){
@@ -73,6 +73,13 @@ func (s *Store) eligibility(ctx context.Context, tx *ent.Tx, row *ent.PrivacyReq
 		advance(latestWallet, *r.FinancialDays)
 	} else if !errors.Is(e, stdsql.ErrNoRows) {
 		return at, false, e
+	}
+	var latestEarnings stdsql.NullTime
+	if e = walletledger.One(ctx, tx, "SELECT MAX(updated_at) FROM booster_pay_assignments WHERE booster_id=?", []any{id}, &latestEarnings); e != nil {
+		return at, false, e
+	}
+	if latestEarnings.Valid {
+		advance(latestEarnings.Time, *r.FinancialDays)
 	}
 	receipt, e := tx.PaymentReceipt.Query().Where(paymentreceipt.UserIDEQ(id)).Order(ent.Desc(paymentreceipt.FieldUpdatedAt)).First(ctx)
 	if e != nil && !ent.IsNotFound(e) {

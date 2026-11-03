@@ -61,7 +61,10 @@ func deliveryView(ctx context.Context, client *ent.Client, row *ent.Order, now t
 	result.Instructions = record.Instructions
 	result.DeliveredAt = record.DeliveredAt
 	result.AcknowledgedAt = record.AcknowledgedAt
-	result.DisputeUntil = record.DisputeUntil
+	result.DisputeUntil, err = InspectionUntil(row, record)
+	if err != nil {
+		return result, err
+	}
 	result.FormID = record.FormID
 	if record.FormID != "" {
 		form, e := client.ConversationForm.Get(ctx, record.FormID)
@@ -174,11 +177,7 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 			if bundle.State != secretbundle.StateActive || bundle.Version != input.SecretVersion || !bundle.ExpiresAt.After(s.instant().Add(24*time.Hour)) {
 				return ErrConflict
 			}
-			snapshot, decodeErr := decode[PublicListing](row.AccountSnapshot)
-			if decodeErr != nil {
-				return decodeErr
-			}
-			update.SetState("delivered").SetSecretVersion(bundle.Version).SetInstructions(input.Instructions).SetDeliveredAt(s.instant()).SetDisputeUntil(s.instant().Add(time.Duration(snapshot.Product.DisputeHours) * time.Hour))
+			update.SetState("delivered").SetSecretVersion(bundle.Version).SetInstructions(input.Instructions).SetDeliveredAt(s.instant()).ClearDisputeUntil()
 		case "acknowledge":
 			if admin {
 				return identity.ErrForbidden
@@ -189,7 +188,13 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 			if !current.Session.AuthenticatedAt.Add(identity.RecentTTL).After(s.instant()) {
 				return identity.ErrRecent
 			}
-			update.SetState("acknowledged").SetAcknowledgedAt(s.instant())
+			acknowledged := s.instant()
+			record.AcknowledgedAt = &acknowledged
+			until, inspectionErr := InspectionUntil(row, record)
+			if inspectionErr != nil || until == nil {
+				return ErrConflict
+			}
+			update.SetState("acknowledged").SetAcknowledgedAt(acknowledged).SetDisputeUntil(*until)
 			next = order.StateCompleted
 		default:
 			return ErrInvalid

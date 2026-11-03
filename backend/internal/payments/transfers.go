@@ -3,8 +3,11 @@ package payments
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"math/big"
+	"strconv"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/manualpayout"
@@ -64,7 +67,11 @@ func (s *Store) transferEvent(ctx context.Context, tx *ent.Tx, p *identity.Princ
 	if err != nil {
 		return err
 	}
-	snapshot, err := document(TransferSnapshot{Amount: row.Amount, Currency: row.Currency, Network: row.Network, State: row.State, Recipient: recipient, ManualReceipt: proof})
+	credit, settlement, err := transferWalletOutcome(ctx, tx.Client(), row)
+	if err != nil {
+		return err
+	}
+	snapshot, err := document(TransferSnapshot{Amount: row.Amount, Currency: row.Currency, Network: row.Network, State: row.State, Recipient: recipient, ManualReceipt: proof, WalletCredit: credit, SellerSettlement: settlement})
 	if err != nil {
 		return err
 	}
@@ -126,7 +133,46 @@ func transferView(ctx context.Context, client *ent.Client, row *ent.MoneyTransfe
 	if err != nil {
 		return TransferView{}, err
 	}
-	return TransferView{WalletConversion: conversion, MayConvert: eligible, ManualReceipt: proof, SellerAgreement: agreement, ID: row.ID, CaseID: row.CaseID, ReceiptID: row.ReceiptID, OrderID: row.OrderID, Kind: row.Kind, Currency: row.Currency, Network: row.Network, Amount: row.Amount, Terms: row.Terms, State: row.State, Issue: issue, Version: row.Version, Recipient: recipient, RecipientAt: row.RecipientAt, ApprovedAt: row.ApprovedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}, nil
+	credit, settlement, err := transferWalletOutcome(ctx, client, row)
+	if err != nil {
+		return TransferView{}, err
+	}
+	return TransferView{BeneficiaryID: row.UserID, WalletCredit: credit, SellerSettlement: settlement, WalletConversion: conversion, MayConvert: eligible, ManualReceipt: proof, SellerAgreement: agreement, ID: row.ID, CaseID: row.CaseID, ReceiptID: row.ReceiptID, OrderID: row.OrderID, Kind: row.Kind, Currency: row.Currency, Network: row.Network, Amount: row.Amount, Terms: row.Terms, State: row.State, Issue: issue, Version: row.Version, Recipient: recipient, RecipientAt: row.RecipientAt, ApprovedAt: row.ApprovedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}, nil
+}
+
+func transferWalletOutcome(ctx context.Context, client *ent.Client, row *ent.MoneyTransfer) (*TransferWalletCredit, *SellerSettlementSummary, error) {
+	var settlement *SellerSettlementSummary
+	review, err := sellerSettlementReview(ctx, client, row)
+	if err != nil {
+		return nil, nil, err
+	}
+	if review != nil {
+		settlement = &review.SellerSettlementSummary
+	}
+	if row.State != "confirmed" {
+		return nil, settlement, nil
+	}
+	kind, ref := "legacy_"+row.Kind, row.ID
+	if walletrefund.IsWallet(row.Currency, row.Network) {
+		kind = row.Kind
+		if kind == "seller_payout" {
+			kind = "seller_proceeds"
+			if row.SellerOfferID == nil {
+				return nil, nil, ErrConflict
+			}
+			ref = *row.SellerOfferID
+		}
+	}
+	var cash, promo int64
+	var entryID string
+	err = walletledger.One(ctx, client, "SELECT id,available_delta,promo_delta FROM wallet_entries WHERE user_id=? AND kind=? AND reference_id=?", []any{row.UserID, kind, ref}, &entryID, &cash, &promo)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, settlement, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return &TransferWalletCredit{EntryID: entryID, AmountMinor: strconv.FormatInt(cash+promo, 10), CashMinor: strconv.FormatInt(cash, 10), PromoMinor: strconv.FormatInt(promo, 10)}, settlement, nil
 }
 
 // ProposeRefund reserves an exact receipt-backed amount before any destination or approval.
@@ -250,6 +296,7 @@ func (s *Store) approveFinancialRecord(ctx context.Context, p *identity.Principa
 			return ErrConflict
 		}
 		wallet := walletrefund.IsWallet(row.Currency, row.Network)
+		metadata := walletledger.Metadata{ActorID: current.User.ID, Reason: input.Reason, Context: map[string]string{"order_id": row.OrderID, "transfer_id": row.ID}}
 
 		if e = s.transferEligible(ctx, tx, row); e != nil {
 			return e
@@ -263,10 +310,27 @@ func (s *Store) approveFinancialRecord(ctx context.Context, p *identity.Principa
 			if !ok || quote == nil || quote.AcceptedAt == nil {
 				return ErrConflict
 			}
-			if e = walletledger.Credit(ctx, tx, row.UserID, "legacy_"+kind, id, quote.AmountMinor, s.instant()); e != nil {
+			amount := quote.AmountMinor
+			if kind == "seller_payout" {
+				amount, e = reviewedSellerAmount(ctx, tx.Client(), row, input, amount)
+				if e != nil {
+					return e
+				}
+			}
+			if e = walletledger.CreditRecorded(ctx, tx, row.UserID, "legacy_"+kind, id, amount, metadata, s.instant()); e != nil {
 				return e
 			}
 		case kind == "refund":
+			if _, e = walletledger.Lock(ctx, tx, row.UserID); e != nil {
+				return e
+			}
+			review, reviewErr := s.refundApprovalReview(ctx, tx, row)
+			if reviewErr != nil {
+				return reviewErr
+			}
+			if !reviewedRefundMatches(review, input) {
+				return ErrConflict
+			}
 			receipt, readErr := tx.PaymentReceipt.Get(ctx, row.ReceiptID)
 			if readErr != nil {
 				return readErr
@@ -274,7 +338,7 @@ func (s *Store) approveFinancialRecord(ctx context.Context, p *identity.Principa
 			if receipt.UserID != row.UserID || receipt.OrderID != row.OrderID {
 				return ErrConflict
 			}
-			if e = walletrefund.Post(ctx, tx, receipt, id, row.Amount, s.instant()); e != nil {
+			if e = walletrefund.Post(ctx, tx, receipt, id, row.Amount, s.instant(), metadata); e != nil {
 				return e
 			}
 		default:
@@ -282,7 +346,11 @@ func (s *Store) approveFinancialRecord(ctx context.Context, p *identity.Principa
 			if amountErr != nil {
 				return ErrConflict
 			}
-			if e = walletledger.Credit(ctx, tx, row.UserID, "seller_proceeds", *row.SellerOfferID, amount, s.instant()); e != nil {
+			amount, e = reviewedSellerAmount(ctx, tx.Client(), row, input, amount)
+			if e != nil {
+				return e
+			}
+			if e = walletledger.CreditRecorded(ctx, tx, row.UserID, "seller_proceeds", *row.SellerOfferID, amount, metadata, s.instant()); e != nil {
 				return e
 			}
 		}

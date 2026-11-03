@@ -56,5 +56,21 @@ it("explains the enrollment prerequisite and supports refresh without enabling a
   );
   expect(screen.queryByRole("status")).toBeNull();
   expect(screen.getByRole("option", { name: /Ready booster/ })).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Save assignment" }),
+  ).toBeDisabled();
+  fireEvent.change(
+    screen.getByLabelText("Agreed net pay for this booster (USD)"),
+    {
+      target: { value: "10.00" },
+    },
+  );
+  fireEvent.change(
+    screen.getByLabelText("Pay and work-share terms shown to the booster"),
+    { target: { value: "USD 10 net for completing this assignment." } },
+  );
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /reviewed this booster/ }),
+  );
   expect(screen.getByRole("button", { name: "Save assignment" })).toBeEnabled();
 });

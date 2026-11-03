@@ -133,14 +133,21 @@ type View struct {
 	Handoff            catalog.Answers `json:"handoff,omitempty"`
 	Shared             []SharedField   `json:"shared"`
 	UpdatedAt          time.Time       `json:"updated_at"`
+	EarningsID         string          `json:"earnings_id,omitempty"`
+	PayAgreementState  string          `json:"pay_agreement_state,omitempty"`
+	PayNetMinor        string          `json:"pay_net_minor,omitempty"`
+	LegacyPay          bool            `json:"legacy_pay,omitempty"`
 }
 
 // Assignment binds a staff change to both observed execution and order versions.
 type Assignment struct {
-	Version      int    `json:"version"`
-	OrderVersion int    `json:"order_version"`
-	AssignedID   string `json:"assigned_id"`
-	Reason       string `json:"reason"`
+	Version       int    `json:"version"`
+	OrderVersion  int    `json:"order_version"`
+	AssignedID    string `json:"assigned_id"`
+	Reason        string `json:"reason"`
+	PayNetMinor   string `json:"pay_net_minor"`
+	PayTerms      string `json:"pay_terms"`
+	PayRequestKey string `json:"pay_request_key"`
 }
 
 // Update carries customer-visible execution updates, not a new commercial agreement.

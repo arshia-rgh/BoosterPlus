@@ -24,7 +24,7 @@ vi.mock("./delivery-evidence", () => ({
         choose("proof-for-this-order");
       }}
     >
-      Select published delivery proof
+      Select internal delivery proof
     </button>
   ),
 }));
@@ -45,7 +45,10 @@ const initial = (): z.infer<typeof resolutionSchema> => ({
   wallet_refund: {
     user_id: "customer-one",
     remaining_minor: "1234",
+    remaining_cash_minor: "734",
+    remaining_promo_minor: "500",
     credited_minor: "0",
+    review_token: "current-source-review",
   },
 });
 function mount(value = initial(), role = "administrator") {
@@ -106,6 +109,11 @@ it("requires acknowledging duplicate risk before failing an uncertain order", as
   fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
     target: { value: "Supplier timed out; outcome still unknown." },
   });
+  fireEvent.click(
+    screen.getByLabelText(
+      "I checked that the customer-facing update explains why this action issues no wallet refund",
+    ),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm: mark order failed" }),
   );
@@ -236,7 +244,7 @@ it("records completion with the selected order proof", async () => {
     target: { value: "The full order is delivered; proof is attached." },
   });
   fireEvent.click(
-    screen.getByRole("button", { name: "Select published delivery proof" }),
+    screen.getByRole("button", { name: "Select internal delivery proof" }),
   );
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm: record completed delivery" }),
@@ -279,6 +287,11 @@ it("locks an uncertain update instead of encouraging another action", async () =
     target: { value: "Region rejected by the supplier." },
   });
   fireEvent.click(
+    screen.getByLabelText(
+      "I checked that the customer-facing update explains why this action issues no wallet refund",
+    ),
+  );
+  fireEvent.click(
     screen.getByRole("button", { name: "Confirm: mark order failed" }),
   );
   await screen.findByText(/Couldn’t confirm the update/);
@@ -299,6 +312,11 @@ it("preserves the reason after cancelled staff verification", async () => {
   fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
     target: { value: "Region rejected by the supplier." },
   });
+  fireEvent.click(
+    screen.getByLabelText(
+      "I checked that the customer-facing update explains why this action issues no wallet refund",
+    ),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm: mark order failed" }),
   );
@@ -325,4 +343,47 @@ it("shows staff the internal note and exactly what the customer sees", () => {
   expect(
     screen.getByText(/This item can’t be delivered to your account’s region/),
   ).toBeVisible();
+});
+
+it("requires and renews the no-refund explanation review when the public reason changes", async () => {
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "Mark order failed" }));
+  expect(
+    screen.getByRole("checkbox", { name: /Refund the remaining paid amount/ }),
+  ).not.toBeChecked();
+  expect(
+    screen.getByText(
+      /If you select the refund, it will restore USD 7.34 cash and USD 5.00 spending credit/,
+    ),
+  ).toBeVisible();
+  const reason = screen.getByLabelText("Reason shown to the customer");
+  fireEvent.change(reason, {
+    target: {
+      value:
+        "The item could not be delivered. The refund decision is still under review.",
+    },
+  });
+  fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
+    target: { value: "Recorded evidence requires an additional review." },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Confirm: mark order failed" }),
+  );
+  const check = screen.getByLabelText(
+    "I checked that the customer-facing update explains why this action issues no wallet refund",
+  );
+  await waitFor(() => expect(check).toHaveFocus());
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(check);
+  fireEvent.change(reason, {
+    target: { value: "Changed customer-facing explanation of this decision." },
+  });
+  expect(check).not.toBeChecked();
+  fireEvent.click(check);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Confirm: mark order failed" }),
+  );
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledOnce();
+  });
 });

@@ -628,7 +628,9 @@ function ThreadSession({
                             )}
                             {message.purpose === "proof" && (
                               <span className="message-tag">
-                                Published proof
+                                {message.visibility === "internal"
+                                  ? "Staff proof · internal"
+                                  : "Published proof"}
                               </span>
                             )}
                             <time
@@ -693,6 +695,11 @@ function ThreadSession({
                 : chat.thread.kind === "submission"
                   ? "Seller and PLAYORA staff"
                   : "Customer and PLAYORA support"
+            }
+            proofVisibility={
+              admin && shopProof && chat.thread.kind === "order"
+                ? "internal"
+                : "public"
             }
             proofAllowed={
               ((admin || booster) && chat.thread.kind === "fulfillment") ||

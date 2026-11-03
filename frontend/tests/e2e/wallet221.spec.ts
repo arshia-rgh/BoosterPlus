@@ -150,6 +150,7 @@ async function fixture(page: Page, admin = false) {
       return state.failedRead
         ? send({ code: "unavailable" }, 503)
         : send(balance);
+    if (p === "/wallet/activity") return send({ entries: [], next: "" });
     if (p === "/wallet")
       return send({
         ...balance,
@@ -202,10 +203,10 @@ async function fixture(page: Page, admin = false) {
     }
     if (p === "/admin/finance/withdrawals")
       return send({
-        withdrawals: new URL(req.url()).searchParams.has("after")
+        withdrawals: new URL(req.url()).searchParams.get("after")
           ? []
           : [record()],
-        next: new URL(req.url()).searchParams.has("after") ? "" : "cursor",
+        next: new URL(req.url()).searchParams.get("after") ? "" : "cursor",
       });
     if (p.endsWith("/takeover")) {
       const body = req.postDataJSON() as { reviewed: boolean; reason: string };
@@ -264,7 +265,9 @@ for (const width of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(origin + "/account");
     await expect(
-      page.getByRole("link", { name: "Wallet, available USD 80.00" }),
+      page.getByRole("link", {
+        name: "Wallet, cash USD 80.00, spending credit USD 0.00",
+      }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Your wallet" }),
@@ -307,7 +310,9 @@ for (const width of [320, 390, 820, 1440]) {
     expect(state.writes).toBe(0);
     await page.getByRole("button", { name: "Request withdrawal" }).click();
     await expect(
-      page.getByRole("link", { name: "Wallet, available USD 65.00" }),
+      page.getByRole("link", {
+        name: "Wallet, cash USD 65.00, spending credit USD 0.00",
+      }),
     ).toBeVisible();
     await expect(
       page.getByText("USD 15.00 held for withdrawals"),
@@ -360,7 +365,9 @@ test("top-up creates one payment, shows pending and resumes a return to the same
   expect(departures).toBe(1);
   expect(state.writes).toBe(1);
   await expect(
-    page.getByRole("link", { name: "Wallet, available USD 80.00" }),
+    page.getByRole("link", {
+      name: "Wallet, cash USD 80.00, spending credit USD 0.00",
+    }),
   ).toBeVisible();
 });
 test("unknown balance and signed-out navigation never display a fake zero", async ({
@@ -408,14 +415,14 @@ test("admin claims, records proof, or explicitly releases with reason", async ({
   await page.reload();
   await page.getByRole("button", { name: "Fail and release hold" }).click();
   await page
-    .getByLabel("Reason shown to the customer")
+    .getByLabel("Reason shown to the wallet holder")
     .fill("The supplied destination does not accept USDT.");
   await page
     .getByRole("button", { name: "Confirm failure and release" })
     .click();
-  await expect(page.getByText(/Customer-visible reason/)).toContainText(
-    "does not accept USDT",
-  );
+  await expect(
+    page.getByText(/Reason shown to the wallet holder/),
+  ).toContainText("does not accept USDT");
 });
 test("owner reviews supported fee/rate combinations and both minimums", async ({
   page,
@@ -503,7 +510,9 @@ test("public home, game and order headers show exact available funds at enlarged
       document.documentElement.style.fontSize = "150%";
     });
     await expect(
-      page.getByRole("link", { name: "Wallet, available USD 123456789.01" }),
+      page.getByRole("link", {
+        name: "Wallet, cash USD 123456789.01, spending credit USD 0.00",
+      }),
     ).toBeVisible();
     expect(
       await page.evaluate(

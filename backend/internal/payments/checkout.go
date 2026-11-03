@@ -9,6 +9,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentreceipt"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
 func owned(ctx context.Context, client *ent.Client, p *identity.Principal, id string, admin bool) (*ent.Order, error) {
@@ -59,6 +60,13 @@ func (s *Store) History(ctx context.Context, p *identity.Principal, id string, a
 	}
 	for _, row := range receipts {
 		view := Receipt{ID: row.ID, State: row.State, Currency: row.Currency, Network: row.Network, Amount: row.Amount, CreatedAt: row.CreatedAt}
+		if row.Currency == "USD" && row.Network == "wallet" {
+			funding := &PaidWalletFunding{EntryID: row.RecordID}
+			if e := walletledger.One(ctx, s.client, "SELECT -available_delta,-promo_delta FROM wallet_entries WHERE id=? AND user_id=? AND order_id=? AND kind='purchase'", []any{row.RecordID, row.UserID, row.OrderID}, &funding.CashMinor, &funding.PromoMinor); e != nil {
+				return result, e
+			}
+			view.WalletFunding = funding
+		}
 		allocation, e := s.client.PaymentAllocation.Query().Where(paymentallocation.ReceiptIDEQ(row.ID)).Only(ctx)
 		if e != nil && !ent.IsNotFound(e) {
 			return result, e

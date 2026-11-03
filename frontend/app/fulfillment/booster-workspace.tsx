@@ -24,6 +24,7 @@ import { RecordShell } from "../ui/record-shell";
 import { workNextStep } from "./work-presentation";
 import { listingSchema, workSchema, type Work } from "./model";
 import { WorkSummary } from "./work-summary";
+import { usd } from "../wallet/model";
 import AssignmentActions from "./readiness";
 
 import Bookings from "./bookings";
@@ -151,6 +152,22 @@ export function BoosterQueue() {
                     : "Play together"}
                 </p>
                 <p>{workNextStep(work)}</p>
+                {work.earnings_id && (
+                  <p>
+                    <Link to={`/booster/earnings/${work.earnings_id}`}>
+                      {work.pay_net_minor !== undefined
+                        ? usd(work.pay_net_minor) +
+                          (work.pay_agreement_state === "accepted"
+                            ? " agreed net"
+                            : " proposed net")
+                        : "Net amount unavailable"}{" "}
+                      ·{" "}
+                      {work.pay_agreement_state === "accepted"
+                        ? "Agreement accepted"
+                        : "Review pay agreement"}
+                    </Link>
+                  </p>
+                )}
                 {work.next_session && (
                   <p>
                     Confirmed session:{" "}
@@ -257,6 +274,35 @@ function Assignment({
             <>
               <h3>Your next step</h3>
               <WorkSummary work={work} />
+              {work.earnings_id ? (
+                <section className="catalog-section">
+                  <h3>Your pay agreement</h3>
+                  <p>
+                    {work.pay_net_minor !== undefined
+                      ? usd(work.pay_net_minor) +
+                        (work.pay_agreement_state === "accepted"
+                          ? " agreed net"
+                          : " proposed net")
+                      : "Net amount unavailable"}{" "}
+                    for this assignment share
+                  </p>
+                  <Link to={`/booster/earnings/${work.earnings_id}`}>
+                    {work.pay_agreement_state === "accepted"
+                      ? "View accepted terms and earnings"
+                      : "Review and respond to pay agreement"}
+                  </Link>
+                  <p>
+                    Completion approval does not release funds automatically.
+                  </p>
+                </section>
+              ) : (
+                work.legacy_pay && (
+                  <p>
+                    This older work has no new pay agreement. No earnings amount
+                    has been inferred.
+                  </p>
+                )
+              )}
               <p>
                 Progress and completion requests are customer-visible.
                 Completion requires administrator review.

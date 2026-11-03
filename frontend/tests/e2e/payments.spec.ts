@@ -2,7 +2,8 @@ import { payFromFixtureWallet } from "./hosted-checkout";
 import { resaleJourney } from "./resale-journey";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { signIn, enroll, fixture } from "./identity-fixtures";
+import { authURL, signIn, enroll, fixture } from "./identity-fixtures";
+import { sessionSchema } from "../../app/identity/api";
 test("staff publishes policy and verifies customer payment, dispute and refund", async ({
   page,
   browser,
@@ -21,7 +22,9 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     .getByLabel("Policy title")
     .fill("Synthetic browser payment agreement");
   const views = page.getByRole("navigation", { name: "Finance workspace" });
-  await views.getByRole("button", { name: "Payments", exact: true }).click();
+  await views
+    .getByRole("button", { name: "Order payments", exact: true })
+    .click();
   await expect(page.getByLabel("Policy title")).not.toBeVisible();
   await views
     .getByRole("button", { name: "Payment policy", exact: true })
@@ -89,6 +92,10 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     await expect(
       customer.getByText("Your next step, in one place.", { exact: true }),
     ).toBeVisible();
+    const buyer = sessionSchema.parse(
+      await (await customer.request.get(authURL(customer, "session"))).json(),
+    ).user;
+    if (!buyer) throw new Error("Missing signed-in synthetic buyer");
     const id = fixture(info.project.name, "pay_order");
     await customer.goto(`/orders/${id}?section=payment`);
     await payFromFixtureWallet(customer);
@@ -149,12 +156,28 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     await page
       .getByLabel("Approval reason")
       .fill("Credit the reviewed amount to the buyer’s wallet.");
-    await page
-      .getByLabel(
-        "I reviewed the eligibility and exact wallet credit of USD 4.00",
-      )
+    const refundReview = page.getByRole("region", {
+      name: "Review refund sources",
+    });
+    await expect(
+      refundReview.getByText(
+        "Total refund: USD 4.00 · Cash restored: USD 4.00 · Spending credit restored: USD 0.00.",
+      ),
+    ).toBeVisible();
+    await expect(refundReview.getByRole("link")).toHaveAttribute(
+      "href",
+      `/admin/finance/wallets/${buyer.id}`,
+    );
+    const approveRefund = refundReview.getByRole("button", {
+      name: "Credit customer wallet",
+    });
+    await expect(approveRefund).toBeDisabled();
+    await refundReview
+      .getByRole("checkbox", {
+        name: `I reviewed USD 4.00 cash and USD 0.00 spending credit for ${buyer.display_name || "this customer"} (wallet ${buyer.id})`,
+      })
       .check();
-    await page.getByRole("button", { name: "Credit customer wallet" }).click();
+    await approveRefund.click();
     await expect(page.getByText("Credited to wallet · USD 4.00")).toBeVisible();
     await page
       .getByRole("button", { name: "Review transfer history", exact: true })

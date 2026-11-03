@@ -44,6 +44,28 @@ export function UserControls({
           <Link to={"/admin/support?customer=" + user.id}>Support history</Link>
         </p>
       )}
+      {(user.portal === "customer" || user.portal === "booster") && (
+        <p>
+          <Link to={`/admin/finance/wallets/${user.id}`}>
+            Wallet and full activity
+          </Link>
+          {user.portal === "booster" && (
+            <>
+              {" "}
+              ·{" "}
+              <Link
+                to={`/admin/finance?view=booster-earnings&user_id=${user.id}`}
+              >
+                Earnings agreements
+              </Link>{" "}
+              ·{" "}
+              <Link to={`/admin/orders?assigned=${user.id}`}>
+                Assigned work
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       <p>
         This {user.portal} account has its own profile, permissions, sessions
         and authenticator. A matching email in another workspace is a separate

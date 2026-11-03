@@ -1,0 +1,960 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createServer, type ViteDevServer } from "vite";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import AxeBuilder from "@axe-core/playwright";
+import base from "../fixtures/wallet222/base.json" with { type: "json" };
+import {
+  session,
+  person,
+  proPerson,
+  balance,
+  grant,
+  entry,
+  activity,
+  wallet,
+  topup,
+  withdrawal,
+  earnings,
+  accepted,
+  transfer,
+  refundQuote,
+  ids,
+  date,
+} from "../fixtures/wallet222/data";
+let server: ViteDevServer, origin: string;
+test.beforeAll(async () => {
+  server = await createServer({
+    configFile: false,
+    envDir: false,
+    root: fileURLToPath(new URL("../fixtures/wallet222", import.meta.url)),
+    publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
+    server: {
+      host: "127.0.0.1",
+      port: 0,
+      fs: { allow: [fileURLToPath(new URL("../../../", import.meta.url))] },
+    },
+    logLevel: "error",
+  });
+  await server.listen();
+  const address = server.httpServer?.address();
+  if (!address || typeof address === "string")
+    throw new Error("Missing isolated fixture address");
+  origin = `http://127.0.0.1:${String(address.port)}`;
+});
+test.afterAll(async () => {
+  await server.close();
+});
+async function fixture(
+  page: Page,
+  portal: "customer" | "booster" | "admin",
+  ready = false,
+) {
+  const requests: { path: string; body: unknown }[] = [];
+  const unexpected: string[] = [];
+  const walletFilters: {
+    path: string;
+    personPortal: string | null;
+    reservedPortal: boolean;
+  }[] = [];
+  const value = ready
+    ? {
+        ...earnings,
+        agreement: accepted,
+        accepted_agreement: accepted,
+        agreements: [accepted],
+        agreements_next: 0,
+        work_approved: true,
+        release_eligible: true,
+        release_blocks: [],
+      }
+    : earnings;
+  const policy = {
+    id: "wallet-policy",
+    data: {
+      method: "wallet",
+      label: "Wallet purchase terms",
+      text: "Reviewed synthetic terms. Your reviewed order total is paid from eligible credit and cash.",
+      currencies: [],
+      routes: [],
+      fee_mode: "",
+      rate_mode: "",
+      window_minutes: 0,
+      remedies: null,
+    },
+  };
+  const proWallet = {
+    ...wallet,
+    available_minor: "4500",
+    held_minor: "0",
+    promo_available_minor: "0",
+    eligible_promo_by_category: { shop: "0", accounts: "0", boosting: "0" },
+    pending_earnings_minor: "2500",
+    funding_available: false,
+    funding_policy: null,
+    grants: [],
+    topups: [],
+    withdrawals: [
+      {
+        ...withdrawal,
+        user_id: ids.booster,
+        state: "completed",
+        transaction_hash: "0x" + "cd".repeat(32),
+        sent_at: date,
+        reason: "Sent as requested.",
+      },
+    ],
+  };
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request(),
+      u = new URL(req.url()),
+      p = u.pathname.replace("/api/v1", "");
+    const send = (json: unknown, status = 200) =>
+      route.fulfill({ json, status });
+    if (
+      req.method() === "GET" &&
+      ["/admin/finance/withdrawals", "/admin/finance/wallet-activity"].includes(
+        p,
+      )
+    ) {
+      walletFilters.push({
+        path: p,
+        personPortal: u.searchParams.get("person_portal"),
+        reservedPortal: u.searchParams.has("portal"),
+      });
+      if (u.searchParams.has("portal") || !u.searchParams.has("person_portal"))
+        return send(
+          {
+            error: {
+              code: "portal_invalid",
+              message: "Reserved authentication query used as a person filter",
+            },
+          },
+          400,
+        );
+    }
+    if (req.method() !== "GET") {
+      requests.push({ path: p, body: req.postDataJSON() as unknown });
+      if (p.endsWith("/accept"))
+        return send({
+          ...value,
+          version: value.version + 1,
+          agreement: {
+            ...value.agreement,
+            state: "accepted",
+            accepted_at: date,
+          },
+          accepted_agreement: {
+            ...value.agreement,
+            state: "accepted",
+            accepted_at: date,
+          },
+        });
+      return send(
+        {
+          error: {
+            code: "synthetic_write_not_enabled",
+            message: "This isolated preview does not move funds.",
+          },
+        },
+        409,
+      );
+    }
+    if (p.endsWith("/session")) return send(session(portal));
+    if (p === "/wallet" || p === "/booster/wallet")
+      return send(p.startsWith("/booster") ? proWallet : wallet);
+    if (p === "/wallet/balance" || p === "/booster/wallet/balance")
+      return send(
+        p.startsWith("/booster")
+          ? proWallet
+          : new URL(page.url()).searchParams.get("scene") ===
+              "checkout-insufficient"
+            ? { ...balance, available_minor: "200" }
+            : balance,
+      );
+    if (p.endsWith("/grants/" + ids.grant)) return send(grant);
+    if (p.endsWith("/grants/22200000-0000-4000-8000-000000000099"))
+      return send(
+        { error: { code: "not_found", message: "Receipt unavailable" } },
+        404,
+      );
+    if (p.endsWith("/activity/" + ids.entry))
+      return send({
+        ...entry,
+        sources: [
+          {
+            grant_id: ids.grant,
+            amount_minor: "500",
+            categories: ["shop", "accounts"],
+            customer_message: grant.customer_message,
+            href: "/account/wallet?grant=" + ids.grant,
+          },
+        ],
+      });
+    if (p === "/booster/wallet/activity")
+      return send({
+        entries: [
+          {
+            ...entry,
+            id: "booster-release",
+            kind: "booster_earnings",
+            amount_minor: "4500",
+            cash_delta: "4500",
+            promo_delta: "0",
+            held_delta: "0",
+            balance_after: {
+              cash_minor: "4500",
+              promo_minor: "0",
+              held_minor: "0",
+            },
+            source: {
+              kind: "booster_earnings",
+              id: ids.earning,
+              title: "Ranked wins · accepted assignment share",
+              href: "/booster/earnings/" + ids.earning,
+            },
+            description: "Staff released the accepted work earnings",
+          },
+          {
+            ...entry,
+            id: "booster-withdrawn",
+            kind: "withdrawal_completed",
+            amount_minor: "-1500",
+            cash_delta: "0",
+            promo_delta: "0",
+            held_delta: "-1500",
+            balance_after: {
+              cash_minor: "0",
+              promo_minor: "0",
+              held_minor: "0",
+            },
+            source: {
+              kind: "withdrawal",
+              id: ids.withdrawal,
+              title: "USDT withdrawal · BNB Smart Chain",
+              href: "/booster/wallet?withdrawal=" + ids.withdrawal,
+            },
+            description:
+              "Manual withdrawal completed with recorded transfer proof",
+          },
+        ],
+        next: "",
+      });
+    if (p.endsWith("/activity")) {
+      if (
+        p === "/wallet/activity" ||
+        new URL(page.url()).searchParams.has("grant")
+      )
+        await new Promise((resolve) => setTimeout(resolve, 650));
+      return send(
+        u.searchParams.get("after")
+          ? {
+              entries: [
+                {
+                  ...entry,
+                  id: "old",
+                  kind: "grant",
+                  amount_minor: "2500",
+                  cash_delta: "0",
+                  promo_delta: "2500",
+                  held_delta: "0",
+                  description: "Original restricted spending credit",
+                  source: {
+                    kind: "grant",
+                    id: ids.grant,
+                    title: "Spending credit grant",
+                    href: "/account/wallet?grant=" + ids.grant,
+                  },
+                  balance_after: null,
+                },
+              ],
+              next: "",
+            }
+          : p.startsWith("/admin/")
+            ? {
+                ...activity,
+                entries: activity.entries.map((row) => ({
+                  ...row,
+                  source: {
+                    ...row.source,
+                    href: "/admin/orders/synthetic-order",
+                  },
+                })),
+              }
+            : activity,
+      );
+    }
+    if (p === "/admin/finance/wallets/" + ids.customer)
+      return send({
+        person,
+        balance,
+        grants: wallet.grants,
+        activity,
+        withdrawals: [withdrawal],
+      });
+    if (p === "/admin/finance/deposits")
+      return send({
+        topups: [
+          { ...topup, person },
+          { ...topup, id: "review-topup", person, state: "review" },
+        ],
+        next: "",
+      });
+    if (p === "/admin/finance/wallet-activity")
+      return send({
+        entries: [
+          {
+            ...entry,
+            person,
+            source: { ...entry.source, href: "/admin/orders/synthetic-order" },
+          },
+          {
+            ...entry,
+            id: "staff-grant",
+            person: {
+              ...person,
+              id: "22200000-0000-4000-8000-000000000007",
+              display_name: "Jo · Customer",
+              email: "jo@example.invalid",
+            },
+            kind: "grant",
+            amount_minor: "500",
+            cash_delta: "0",
+            promo_delta: "500",
+            held_delta: "0",
+            balance_after: {
+              cash_minor: "0",
+              promo_minor: "500",
+              held_minor: "0",
+            },
+            source: {
+              kind: "grant",
+              id: ids.grant,
+              title: "Spending credit · Shop and Accounts",
+              href:
+                "/admin/finance/wallets/22200000-0000-4000-8000-000000000007?grant=" +
+                ids.grant,
+            },
+            description: "Owner-approved restricted spending credit",
+            actor_id: "synthetic-owner",
+            reason: "Owner-reviewed goodwill credit",
+          },
+        ],
+        next: "",
+      });
+    if (p === "/admin/finance/withdrawals")
+      return send({
+        withdrawals: [
+          u.searchParams.get("person_portal") === "booster"
+            ? { ...withdrawal, user_id: ids.booster, person: proPerson }
+            : { ...withdrawal, person },
+        ],
+        next: "",
+      });
+    if (p === "/admin/finance/wallet-topups") return send({ topups: [] });
+    if (p.endsWith("/booster-earnings") || p === "/booster/earnings")
+      return send({
+        earnings: u.searchParams.get("order_id")
+          ? [
+              value,
+              {
+                ...value,
+                id: "22200000-0000-4000-8000-000000000015",
+                current: false,
+                agreement: { ...accepted, net_minor: "2000" },
+                accepted_agreement: { ...accepted, net_minor: "2000" },
+                agreements: [],
+                agreements_next: 0,
+                released: {
+                  net_minor: "2000",
+                  released_at: date,
+                  reason: "Reviewed completed work share",
+                },
+                release_eligible: false,
+                release_blocks: [],
+              },
+            ]
+          : [value],
+        next: "",
+        ...(u.searchParams.get("order_id")
+          ? {
+              totals: {
+                order_id: "synthetic-order",
+                assignments: 2,
+                agreed_minor: "4500",
+                released_minor: "2000",
+                pending_minor: "2500",
+              },
+            }
+          : {}),
+      });
+    if (p.endsWith("/" + ids.earning)) return send(value);
+    if (p.endsWith("/" + ids.earning + "/agreements"))
+      return send({ agreements: [accepted], next: 0 });
+    if (p === "/admin/users")
+      return send({
+        users: [
+          session(
+            u.searchParams.get("portal_filter") === "booster"
+              ? "booster"
+              : u.searchParams.get("portal_filter") === "admin"
+                ? "admin"
+                : "customer",
+          ).user,
+        ],
+        next: "",
+      });
+    if (p === "/admin/operations")
+      return send({
+        observed_at: "2026-11-03T14:00:00Z",
+        withdrawals: [
+          ...(["customer", "booster"] as const).flatMap((identity) =>
+            (["pending", "processing"] as const).map((state) => ({
+              portal: identity,
+              state,
+              count: state === "pending" ? 2 : 1,
+              amount_minor: state === "pending" ? "3000" : "1500",
+              oldest_at: date,
+              href: `/admin/finance?view=withdrawals&portal=${identity}&state=${state}`,
+            })),
+          ),
+        ],
+        cards: [],
+        requests: [],
+        sessions: [],
+        jobs: [],
+        oldest_runnable_at: null,
+      });
+    if (p === "/admin/finance/policy")
+      return send({
+        version: 1,
+        draft: policy.data,
+        published: policy,
+        configured: true,
+        enabled: true,
+        outgoing_enabled: false,
+      });
+    if (p === "/admin/cases") return send({ cases: [], next: "" });
+    if (p === "/admin/refunds/synthetic-refund/wallet-review")
+      return send({
+        transfer_id: transfer.id,
+        version: transfer.version,
+        beneficiary: { id: ids.customer, display_name: person.display_name },
+        amount_minor: "1234",
+        cash_minor: "734",
+        promo_minor: "500",
+        review_token: "refund-token",
+        eligible: true,
+        blocked_reason: "",
+      });
+    if (p === "/admin/orders/synthetic-order/wallet-refund")
+      return send({
+        order_id: "synthetic-order",
+        order_version: 3,
+        delivery_version: 2,
+        active_case_id: "",
+        eligible: true,
+        blocked_reason: "",
+        quote: refundQuote,
+      });
+    if (p === "/admin/finance/seller-settlements/synthetic-refund")
+      return send({
+        required: true,
+        decision_id: "",
+        decision: "",
+        original_minor: "9000",
+        payable_minor: "9000",
+        decided_at: null,
+        beneficiary: { id: ids.customer, display_name: person.display_name },
+        transfer_id: transfer.id,
+        seller_offer_id: "offer",
+        transfer_version: 3,
+        refunded_minor: "1234",
+        review_token: "seller-token",
+        may_decide: true,
+        history: [],
+      });
+    if (p === "/orders/synthetic-order/payments")
+      return send({ enabled: true, policy, attempts: [], receipts: [] });
+    if (p === "/orders/synthetic-order/wallet-funding")
+      return send({
+        shortfall_minor:
+          new URL(page.url()).searchParams.get("scene") ===
+          "checkout-insufficient"
+            ? "534"
+            : "0",
+        frozen: false,
+        contract_id: "contract",
+        policy_id: policy.id,
+        category: "shop",
+        total_minor: "1234",
+        cash_minor: "734",
+        promo_minor: "500",
+        eligible_promo_minor: "500",
+        wallet_version: 3,
+        funding_token: "funding-token",
+        expires_at: "2099-01-01T00:00:00Z",
+        sufficient:
+          new URL(page.url()).searchParams.get("scene") !==
+          "checkout-insufficient",
+      });
+    const data = new Map(Object.entries(base)).get(p);
+    if (data) return send(data);
+    unexpected.push(p);
+    return send({ error: { code: "fixture_missing", message: p } }, 404);
+  });
+  return { requests, unexpected, walletFilters };
+}
+async function capture(page: Page, name: string) {
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  const violations = (
+    await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze()
+  ).violations;
+  expect(violations).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBeTruthy();
+  if (process.env.WALLET222_CAPTURES)
+    await page.screenshot({
+      path: path.join(process.env.WALLET222_CAPTURES, name + ".png"),
+      fullPage: true,
+    });
+}
+for (const width of [390, 1440]) {
+  test(`staff selected grant stays visible after delayed history ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "admin");
+    await page.goto(
+      origin + "/admin/finance/wallets/" + ids.customer + "?grant=" + ids.grant,
+    );
+    await expect(
+      page.getByText("USD 0.00 remaining of USD 25.00"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /View full receipt for MLBB/ }).first(),
+    ).toBeVisible();
+    const heading = page.getByRole("heading", {
+      name: "Spending credit receipt",
+    });
+    if (process.env.WALLET222_CAPTURES)
+      await page.screenshot({
+        path: path.join(
+          process.env.WALLET222_CAPTURES,
+          `staff-grant-viewport-${String(width)}.png`,
+        ),
+      });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await capture(page, `staff-selected-grant-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+  test(`customer cash, credit, spent grant and complete history ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "customer");
+    await page.goto(origin + "/account/wallet?grant=" + ids.grant);
+    await expect(
+      page.getByText("USD 0.00 remaining of USD 25.00"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", {
+        name: /Wallet, cash USD 80.00, spending credit USD 5.00/,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /View full receipt for MLBB/ }).first(),
+    ).toBeVisible();
+    if (process.env.WALLET222_CAPTURES)
+      await page.screenshot({
+        path: path.join(
+          process.env.WALLET222_CAPTURES,
+          `grant-viewport-${String(width)}.png`,
+        ),
+      });
+    await expect(
+      page.getByRole("heading", { name: "Spending credit receipt" }),
+    ).toBeFocused();
+    await expect(
+      page.getByRole("heading", { name: "Spending credit receipt" }),
+    ).toBeInViewport();
+    const clearance = await page
+      .getByRole("heading", { name: "Spending credit receipt" })
+      .evaluate(
+        (node) =>
+          node.getBoundingClientRect().top -
+          Math.max(
+            0,
+            document.querySelector(".site-header")?.getBoundingClientRect()
+              .bottom ?? 0,
+          ),
+      );
+    expect(clearance).toBeGreaterThanOrEqual(8);
+    await capture(page, `customer-wallet-grant-${String(width)}`);
+    await page
+      .getByRole("link", { name: /View full receipt for MLBB/ })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Original spending credit sources" }),
+    ).toBeVisible();
+    await capture(page, `customer-original-credit-receipt-${String(width)}`);
+    if (process.env.WALLET222_CAPTURES)
+      await page.screenshot({
+        path: path.join(
+          process.env.WALLET222_CAPTURES,
+          `receipt-viewport-${String(width)}.png`,
+        ),
+      });
+    await page.getByRole("button", { name: "Older activity" }).click();
+    await expect(
+      page.getByRole("link", { name: "Spending credit grant", exact: true }),
+    ).toBeVisible();
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+  test(`separate booster wallet and accepted versus proposed pay ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "booster");
+    await page.goto(origin + "/booster/wallet");
+    await expect(
+      page.getByText(/USD 25.00 agreed earnings awaiting release/),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Top up" })).toHaveCount(0);
+    await capture(page, `booster-wallet-${String(width)}`);
+    await page.getByRole("button", { name: "Withdraw", exact: true }).click();
+    await page.getByLabel("Amount to withdraw (USD)").fill("15");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page
+      .getByLabel("BNB Smart Chain receiving address")
+      .fill("0x" + "ab".repeat(20));
+    await page.getByRole("button", { name: "Review request" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Review your withdrawal" }),
+    ).toBeFocused();
+    await capture(page, `booster-withdrawal-review-${String(width)}`);
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Withdraw", exact: true }),
+    ).toBeFocused();
+    await page.goto(origin + "/booster/earnings/" + ids.earning);
+    await expect(
+      page.getByRole("heading", {
+        name: "Your accepted commitment · USD 25.00",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Proposed agreement · USD 10.00" }),
+    ).toBeVisible();
+    await page.getByText("Agreement history and reference").click();
+    await page.getByRole("button", { name: "Load older agreements" }).click();
+    await expect(
+      page.getByText("Revision 1 · USD 25.00 net · accepted"),
+    ).toBeVisible();
+    await capture(page, `booster-amendment-history-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+  test(`Finance task navigation, queues, directory and person wallet ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "admin");
+    for (const [url, heading, name] of [
+      ["/admin", "Operations overview", "admin-overview"],
+      ["/admin/finance?view=deposits", "Wallet deposits", "deposits"],
+      [
+        "/admin/finance?view=wallet-activity",
+        "Wallet activity",
+        "finance-history",
+      ],
+      [
+        "/admin/finance?view=withdrawals&portal=booster",
+        "Manual withdrawals",
+        "booster-withdrawals",
+      ],
+      ["/admin/customers", "Customers", "customers"],
+      ["/admin/team/boosters", "Boosters", "team"],
+      [
+        "/admin/finance/wallets/" + ids.customer,
+        "Aria · Customer",
+        "person-wallet",
+      ],
+    ] as const) {
+      await page.goto(origin + url);
+      await expect(
+        page.getByRole("heading", { name: heading, exact: true }).last(),
+      ).toBeVisible();
+      if (name === "person-wallet")
+        await page.getByText("Add spending credit").click();
+      await capture(page, `${name}-${String(width)}`);
+    }
+    if (width === 390) {
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).not.toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Menu", exact: true }),
+      ).toBeFocused();
+    }
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+    expect(state.walletFilters).toContainEqual({
+      path: "/admin/finance/withdrawals",
+      personPortal: "booster",
+      reservedPortal: false,
+    });
+    expect(state.walletFilters).toContainEqual({
+      path: "/admin/finance/wallet-activity",
+      personPortal: "",
+      reservedPortal: false,
+    });
+  });
+  test(`reviewed refund, later credit and seller settlement ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "admin");
+    await page.goto(origin + "/admin/review?scene=refund");
+    await expect(
+      page.getByRole("button", { name: "Credit customer wallet" }),
+    ).toBeDisabled();
+    await expect(
+      page.getByText(
+        /Cash restored: USD 7.34 · Spending credit restored: USD 5.00/,
+      ),
+    ).toBeVisible();
+    await capture(page, `refund-source-review-${String(width)}`);
+    await page.goto(origin + "/admin/review?scene=later-refund");
+    await page
+      .getByRole("button", { name: "Review remaining USD 12.34" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Confirm wallet refund" }),
+    ).toBeDisabled();
+    await capture(page, `later-shop-refund-${String(width)}`);
+    await page.goto(origin + "/admin/review?scene=settlement");
+    await page
+      .getByRole("button", { name: "Review seller settlement" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Record settlement decision" }),
+    ).toBeDisabled();
+    await capture(page, `seller-settlement-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+  test(`staff earnings release is a separate reviewed decision ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "admin", true);
+    await page.goto(origin + "/admin/finance/booster-earnings/" + ids.earning);
+    await page.getByRole("button", { name: "Review wallet release" }).click();
+    await expect(
+      page.getByRole("button", { name: "Confirm wallet release" }),
+    ).toBeDisabled();
+    await expect(page.getByLabel("Internal decision reason")).toBeVisible();
+    await capture(page, `booster-staff-release-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+  test(`purchase source review and customer refund receipt ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "customer");
+    await page.goto(origin + "/orders/synthetic-order?scene=checkout");
+    await expect(
+      page.getByRole("button", { name: /Pay USD 12.34/ }),
+    ).toBeDisabled();
+    await capture(page, `checkout-funding-${String(width)}`);
+    await page.goto(origin + "/orders/synthetic-order?scene=shop-failed");
+    await expect(page.getByText("Accepted total: USD 12.34")).toBeVisible();
+    await expect(
+      page.getByText("Refunded USD 12.34 to your wallet"),
+    ).toBeVisible();
+    await capture(page, `shop-refund-outcome-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+}
+test("receipt completion preserves the keyboard focus chosen during loading", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 960 });
+  const state = await fixture(page, "customer");
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/v1/wallet/grants/" + ids.grant, async (route) => {
+    await pending;
+    await route.fulfill({ json: grant });
+  });
+  await page.goto(origin + "/account/wallet?grant=" + ids.grant);
+  const heading = page.getByRole("heading", {
+    name: "Spending credit receipt",
+  });
+  await expect(heading).toBeFocused();
+  await expect(
+    page.getByRole("link", { name: /View full receipt for MLBB/ }).first(),
+  ).toBeVisible();
+  await page.keyboard.press("Tab");
+  const refresh = page.getByRole("button", { name: "Refresh activity" });
+  await expect(refresh).toBeFocused();
+  release();
+  await expect(page.getByText("USD 0.00 remaining of USD 25.00")).toBeVisible();
+  await expect(refresh).toBeFocused();
+  expect(state.requests).toEqual([]);
+  expect(state.unexpected).toEqual([]);
+});
+test("missing old credit receipt keeps private details absent", async ({
+  page,
+}) => {
+  const state = await fixture(page, "customer");
+  await page.goto(
+    origin + "/account/wallet?grant=22200000-0000-4000-8000-000000000099",
+  );
+  await expect(
+    page.getByRole("button", { name: "Check this credit receipt again" }),
+  ).toBeVisible();
+  await expect(page.getByText("USD 0.00 remaining of USD 25.00")).toHaveCount(
+    0,
+  );
+  expect(state.requests).toEqual([]);
+});
+
+test("shop proof is composed internally and public replies stay ordinary messages", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 960 });
+  const state = await fixture(page, "admin");
+  await page.goto(origin + "/admin/review?scene=proof");
+  await expect(page.getByLabel("Message audience")).toBeVisible();
+  await expect(page.getByLabel("Message type")).toHaveCount(0);
+  await page.getByLabel("Message audience").selectOption("internal");
+  await page.getByLabel("Message type").selectOption("proof");
+  await expect(
+    page.getByRole("button", { name: "Save staff proof (internal)" }),
+  ).toBeVisible();
+  await capture(page, "internal-shop-proof-390");
+  await page.getByLabel("Message audience").selectOption("public");
+  await expect(page.getByLabel("Message type")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Send message" }),
+  ).toBeVisible();
+  expect(state.requests).toEqual([]);
+  expect(state.unexpected).toEqual([]);
+});
+
+for (const width of [390, 1440])
+  test(`current customer delivery outcomes and success parity ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "customer");
+    for (const scene of [
+      "shop-before",
+      "shop-no-refund",
+      "shop-auto-success",
+      "shop-manual-success",
+    ]) {
+      await page.goto(origin + "/orders/synthetic-order?scene=" + scene);
+      await expect(
+        page.getByRole("heading", {
+          name:
+            scene === "shop-before"
+              ? "Delivery processing"
+              : scene === "shop-no-refund"
+                ? "Delivery couldn’t be completed"
+                : "Delivered",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(page.getByText("Accepted total: USD 12.34")).toBeVisible();
+      await capture(page, `${scene}-${String(width)}`);
+    }
+    const manual = await page
+      .getByRole("region", { name: "Current delivery" })
+      .innerText();
+    await page.goto(origin + "/orders/synthetic-order?scene=shop-auto-success");
+    await expect(
+      page.getByRole("heading", { name: "Delivered", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.getByRole("region", { name: "Current delivery" }).innerText(),
+    ).toBe(manual);
+    await page.goto(
+      origin + "/orders/synthetic-order?scene=checkout-insufficient",
+    );
+    await expect(
+      page.getByText(/Additional cash needed: USD 5.34/),
+    ).toBeVisible();
+    await capture(page, `checkout-shortfall-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+test("failure without a refund requires a reviewed public explanation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 960 });
+  const state = await fixture(page, "admin");
+  await page.goto(origin + "/admin/review?scene=staff-failure");
+  await page.getByRole("button", { name: "Mark order failed" }).click();
+  await expect(
+    page.getByRole("checkbox", { name: /Refund the remaining paid amount/ }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByText(
+      /If you select the refund, it will restore USD 7.34 cash and USD 5.00 spending credit/,
+    ),
+  ).toBeVisible();
+  await page
+    .getByLabel("Reason shown to the customer")
+    .fill(
+      "We could not complete this delivery. The refund decision needs a further evidence review.",
+    );
+  await page
+    .getByLabel("Internal note (staff only)")
+    .fill(
+      "The supplier response remains inconsistent with the delivery evidence.",
+    );
+  await capture(page, "staff-no-refund-review-390");
+  await page
+    .getByRole("button", { name: "Confirm: mark order failed" })
+    .click();
+  await expect(
+    page.getByLabel(
+      "I checked that the customer-facing update explains why this action issues no wallet refund",
+    ),
+  ).toBeFocused();
+  expect(state.requests).toEqual([]);
+});
+
+for (const width of [390, 1440])
+  test(`all booster shares and order totals ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "admin");
+    await page.goto(
+      origin + "/admin/finance?view=booster-earnings&order_id=synthetic-order",
+    );
+    await expect(page.getByText("USD 45.00", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Earnings status")).toHaveCount(0);
+    await capture(page, `order-booster-pay-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });

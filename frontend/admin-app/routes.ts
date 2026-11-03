@@ -17,6 +17,12 @@ export default [
     id: "admin-preferences",
   }),
   route("admin?/customers", "../app/routes/customers-admin.tsx"),
+  route("admin?/team/boosters", "../app/routes/team-admin.tsx", {
+    id: "team-boosters",
+  }),
+  route("admin?/team/staff", "../app/routes/team-admin.tsx", {
+    id: "team-staff",
+  }),
   route("admin?/media", "../app/routes/media-admin.tsx"),
   route("admin?/alerts", "../app/routes/alerts-admin.tsx"),
   route("admin?/content", "../app/routes/content-admin.tsx"),
@@ -25,6 +31,11 @@ export default [
   route("admin?/accounts/:id", "../app/routes/account-listing-admin.tsx"),
   route("admin?/wanted-accounts", "../app/routes/wanted-accounts-admin.tsx"),
   route("admin?/finance", "../app/routes/finance-admin.tsx"),
+  route(
+    "admin?/finance/booster-earnings/:id",
+    "../app/routes/earnings-admin.tsx",
+  ),
+  route("admin?/finance/wallets/:id", "../app/routes/person-wallet-admin.tsx"),
   route("admin?/reports", "../app/routes/reports-admin.tsx"),
   route("admin?/jobs", "../app/routes/jobs-admin.tsx"),
   route("admin?/reviews", "../app/routes/reviews-admin.tsx"),

@@ -63,9 +63,40 @@ type walletQueue struct {
 
 const queueRank = "CASE state WHEN 'pending' THEN 0 WHEN 'processing' THEN 1 ELSE 2 END"
 
-func (s *Store) withdrawalQueue(ctx context.Context, after string) (walletQueue, error) {
-	query := withdrawalColumns
+type withdrawalFilter struct{ Portal, User, State, Selected string }
+
+func (s *Store) withdrawalQueueFiltered(ctx context.Context, after string, filter withdrawalFilter) (walletQueue, error) {
+	query := withdrawalColumns + " WHERE user_id IN (SELECT id FROM users WHERE portal IN ('customer','booster'))"
 	var args []any
+	if filter.Selected != "" {
+		if !validID(filter.Selected) {
+			return walletQueue{}, ErrInvalid
+		}
+		query += " AND id=?"
+		args = append(args, filter.Selected)
+		filter.State, after = "", ""
+	}
+	if filter.Portal != "" {
+		if filter.Portal != "customer" && filter.Portal != "booster" {
+			return walletQueue{}, ErrInvalid
+		}
+		query += " AND user_id IN (SELECT id FROM users WHERE portal=?)"
+		args = append(args, filter.Portal)
+	}
+	if filter.User != "" {
+		if !validID(filter.User) {
+			return walletQueue{}, ErrInvalid
+		}
+		query += " AND user_id=?"
+		args = append(args, filter.User)
+	}
+	if filter.State != "" {
+		if !slices.Contains([]string{"pending", "processing", "completed", "failed"}, filter.State) {
+			return walletQueue{}, ErrInvalid
+		}
+		query += " AND state=?"
+		args = append(args, filter.State)
+	}
 	if after != "" {
 		if len(after) > 180 {
 			return walletQueue{}, ErrInvalid
@@ -88,9 +119,9 @@ func (s *Store) withdrawalQueue(ctx context.Context, after string) (walletQueue,
 		}
 		// Pending requests are oldest first. Resolved history is most recent first.
 		if rank < 2 {
-			query += " WHERE (" + queueRank + ">? OR (" + queueRank + "=? AND (created_at>? OR (created_at=? AND id>?))))"
+			query += " AND (" + queueRank + ">? OR (" + queueRank + "=? AND (created_at>? OR (created_at=? AND id>?))))"
 		} else {
-			query += " WHERE (" + queueRank + "=2 AND (created_at<? OR (created_at=? AND id>?)))"
+			query += " AND (" + queueRank + "=2 AND (created_at<? OR (created_at=? AND id>?)))"
 		}
 		if rank < 2 {
 			args = append(args, rank, rank)
@@ -114,6 +145,17 @@ func (s *Store) withdrawalQueue(ctx context.Context, after string) (walletQueue,
 		}
 		result.Next = base64.RawURLEncoding.EncodeToString([]byte(rank + "|" + last.CreatedAt.Format(time.RFC3339Nano) + "|" + last.ID))
 		result.Withdrawals = rows[:50]
+	}
+	ids := make([]string, len(result.Withdrawals))
+	for i, row := range result.Withdrawals {
+		ids[i] = row.UserID
+	}
+	people, err := walletPeople(ctx, s.client, ids)
+	if err != nil {
+		return walletQueue{}, err
+	}
+	for i := range result.Withdrawals {
+		result.Withdrawals[i].Person = people[result.Withdrawals[i].UserID]
 	}
 	return result, nil
 }

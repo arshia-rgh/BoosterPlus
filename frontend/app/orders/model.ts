@@ -22,6 +22,15 @@ export const states = [
 ] as const;
 export const summarySchema = z.object({
   shop_resolution: z.enum(["", "processing", "completed", "failed"]).optional(),
+  shop_failure_reason: z.string().optional(),
+  shop_refund: z
+    .object({
+      status: z.enum(["none", "partial", "full"]),
+      refunded_minor: z.string().regex(/^\d+$/),
+      cash_minor: z.string().regex(/^\d+$/),
+      promo_minor: z.string().regex(/^\d+$/),
+    })
+    .optional(),
   staff: z
     .object({
       customer_id: z.string(),
@@ -160,6 +169,6 @@ export function orderStatus(order: {
   if (order.kind === "shop" && order.shop_resolution === "failed")
     return "Delivery failed";
   if (order.kind === "shop" && order.shop_resolution === "processing")
-    return "Staff managing delivery";
+    return "Delivery processing";
   return stateLabel(order.state);
 }

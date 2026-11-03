@@ -11,6 +11,7 @@ const schema = z.object({
     "game_access",
     "confirmed_session",
     "service_hold",
+    "pay_agreement",
     "not_active",
   ]),
   checked_at: z.string(),
@@ -25,6 +26,8 @@ const messages = {
     "A future confirmed session is required. Review proposals in Sessions.",
   service_hold:
     "An open service case blocks execution. Ask your administrator to resolve the case.",
+  pay_agreement:
+    "Accept the current net-pay agreement before starting or resuming this assignment.",
   not_active:
     "This assignment is no longer active. No start or resume action is available.",
 };

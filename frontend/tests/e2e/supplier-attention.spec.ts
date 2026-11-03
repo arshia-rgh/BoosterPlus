@@ -413,6 +413,12 @@ for (const [width, refund] of [
       .getByLabel("Internal note (staff only)")
       .fill("The supplier confirmed that no items were delivered.");
     if (refund) await box.check();
+    else
+      await page
+        .getByLabel(
+          "I checked that the customer-facing update explains why this action issues no wallet refund",
+        )
+        .check();
     await page.screenshot({
       path: info.outputPath("shop-refund-review.png"),
       fullPage: true,
@@ -433,7 +439,9 @@ for (const [width, refund] of [
     expect(writes).toHaveLength(1);
     expect(writes[0]?.body).toMatchObject({
       refund,
-      refund_minor: refund ? "575" : "",
+      ...(refund
+        ? { refund_minor: "575", refund_token: "reviewed-refund-sources" }
+        : {}),
     });
   });
 }

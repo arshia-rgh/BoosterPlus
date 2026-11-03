@@ -1,11 +1,16 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Anchor } from "../portal-router";
 import { Action, Check, ErrorNotice } from "../catalog/controls";
 import { post } from "../identity/api";
 import type { Detail } from "../orders/model";
 import { useResource } from "../orders/resource";
 import { money, PriceLines } from "../ui/price";
-import { balanceSchema, refreshWallet, usd } from "../wallet/model";
+import {
+  balanceSchema,
+  refreshWallet,
+  usd,
+  walletFundingSchema,
+} from "../wallet/model";
 import {
   attemptSchema,
   historySchema,
@@ -53,25 +58,48 @@ function PayFromWallet({
   onPaid: () => void;
 }) {
   const wallet = useResource("/wallet/balance", balanceSchema);
-  const [accepted, setAccepted] = useState(false);
+  const funding = useResource(
+    "/orders/" +
+      detail.order.id +
+      "/wallet-funding?contract_id=" +
+      encodeURIComponent(detail.contract?.id ?? ""),
+    walletFundingSchema,
+  );
+  const [acceptedToken, setAcceptedToken] = useState("");
+  const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const lock = useRef(false);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
   const contract = detail.contract;
   if (!contract) return null;
-  const available = wallet.data ? BigInt(wallet.data.available_minor) : null;
-  const remaining =
-    available === null ? null : available - BigInt(contract.data.amount_minor);
+  const quote = funding.data;
+  const expired = !!quote && new Date(quote.expires_at).getTime() <= now;
+  const accepted = !!quote && acceptedToken === quote.funding_token;
   const blocked =
     busy ||
     submitted ||
     wallet.loading ||
     !!wallet.error ||
+    funding.loading ||
+    !!funding.error ||
+    !quote ||
+    expired ||
+    quote.contract_id !== contract.id ||
+    quote.policy_id !== policy.id ||
+    quote.total_minor !== contract.data.amount_minor ||
+    !quote.sufficient ||
+    quote.frozen ||
     !wallet.data ||
     wallet.data.frozen ||
-    remaining === null ||
-    remaining < 0n ||
     !accepted ||
     contract.data.currency !== "USD";
   const pay = async () => {
@@ -87,6 +115,7 @@ function PayFromWallet({
           policy_id: policy.id,
           accept_policy: true,
           wallet: true,
+          funding_token: quote.funding_token,
         },
         attemptSchema,
       );
@@ -95,8 +124,9 @@ function PayFromWallet({
       onPaid();
     } catch (cause) {
       setError(cause);
-      setAccepted(false);
+      setAcceptedToken("");
       wallet.reload();
+      funding.reload();
       onPaid();
     } finally {
       lock.current = false;
@@ -114,37 +144,80 @@ function PayFromWallet({
         struck={contract.data.price_adjustment?.original_minor}
         percent={contract.data.price_adjustment?.percent_off}
       />
-      <ErrorNotice error={wallet.error ?? error} />
-      {!!wallet.error && (
-        <Action variant="secondary" onClick={wallet.reload}>
-          Retry wallet balance
+      <ErrorNotice error={wallet.error ?? funding.error ?? error} />
+      {(!!wallet.error || !!funding.error || expired) && (
+        <Action
+          variant="secondary"
+          onClick={() => {
+            setAcceptedToken("");
+            wallet.reload();
+            funding.reload();
+          }}
+        >
+          Review current wallet funding
         </Action>
       )}
-      {wallet.loading && <p role="status">Checking wallet balance…</p>}
+      {expired && (
+        <p role="status">
+          This funding review has expired. Review the current split before
+          paying.
+        </p>
+      )}
+      {(wallet.loading || funding.loading) && (
+        <p role="status">Checking wallet funding…</p>
+      )}
       {wallet.data && (
         <dl className="payment-facts">
           <div>
-            <dt>Available in wallet</dt>
+            <dt>Available cash</dt>
             <dd>{usd(wallet.data.available_minor)}</dd>
           </div>
-          {remaining !== null && remaining >= 0n && (
+          {quote && (
             <div>
-              <dt>After this purchase</dt>
-              <dd>{usd(String(remaining))}</dd>
+              <dt>Eligible spending credit</dt>
+              <dd>{usd(quote.eligible_promo_minor)}</dd>
             </div>
           )}
         </dl>
       )}
-      {wallet.data?.frozen ? (
+      {quote?.sufficient && (
+        <div className="wallet-funding-review">
+          <h3>How you will pay</h3>
+          <dl className="payment-facts">
+            <div>
+              <dt>Spending credit</dt>
+              <dd>{usd(quote.promo_minor)}</dd>
+            </div>
+            <div>
+              <dt>Cash</dt>
+              <dd>{usd(quote.cash_minor)}</dd>
+            </div>
+          </dl>
+          <p>
+            Eligible spending credit is used first. An approved refund restores
+            the original cash and credit restrictions.
+          </p>
+        </div>
+      )}
+      {quote?.frozen || wallet.data?.frozen ? (
         <p role="status">
           Your wallet is under review. Contact support before paying.
         </p>
       ) : (
-        remaining !== null &&
-        remaining < 0n && (
+        quote &&
+        !funding.loading &&
+        !expired &&
+        !quote.sufficient && (
           <div>
             <p>
-              You need {usd(String(-remaining))} more to pay for this order.
+              Your available cash and eligible spending credit do not cover this
+              order.
+            </p>
+            <p>
+              <strong>
+                Additional cash needed: {usd(quote.shortfall_minor)}.
+              </strong>{" "}
+              The minimum top-up still applies.
             </p>
             <Anchor
               className="button"
@@ -163,8 +236,10 @@ function PayFromWallet({
       <Check
         name="accept_policy"
         value={accepted}
-        change={setAccepted}
-        label="I accept this payment policy and the agreed order price"
+        change={(value) => {
+          setAcceptedToken(value ? (quote?.funding_token ?? "") : "");
+        }}
+        label="I accept this payment policy, the agreed price and the cash/credit split shown above"
         disabled={busy || submitted}
       />
       <Action disabled={blocked} onClick={() => void pay()}>
@@ -212,12 +287,13 @@ export default function Checkout({
           <p>Checkout is currently unavailable. Your order remains unpaid.</p>
         )}
       {data?.enabled &&
+        detail.contract &&
         data.policy?.data.method === "wallet" &&
         !data.attempts.length &&
         pending &&
         !admin && (
           <PayFromWallet
-            key={(detail.contract?.id ?? "") + ":" + data.policy.id}
+            key={detail.contract.id + ":" + data.policy.id}
             detail={detail}
             policy={data.policy}
             onPaid={() => {
@@ -258,10 +334,42 @@ export default function Checkout({
           {data.receipts.map((r) => (
             <article className="payment-receipt" key={r.id}>
               <strong>
-                {r.currency.toUpperCase()} {r.amount}
+                {r.wallet_funding ? (
+                  usd(
+                    (
+                      BigInt(r.wallet_funding.cash_minor) +
+                      BigInt(r.wallet_funding.promo_minor)
+                    ).toString(),
+                  )
+                ) : (
+                  <>
+                    {r.currency.toUpperCase()} {r.amount}
+                  </>
+                )}
               </strong>{" "}
               · {r.network === "wallet" ? "PLAYORA wallet" : r.network} ·{" "}
               {r.state}
+              {r.wallet_funding && (
+                <>
+                  <p>
+                    Paid with {usd(r.wallet_funding.cash_minor)} cash and{" "}
+                    {usd(r.wallet_funding.promo_minor)} spending credit.
+                  </p>
+                  {(!admin || detail.order.staff?.customer_id) && (
+                    <Anchor
+                      href={
+                        (admin
+                          ? `/admin/finance/wallets/${detail.order.staff?.customer_id ?? ""}`
+                          : "/account/wallet") +
+                        "?entry=" +
+                        encodeURIComponent(r.wallet_funding.entry_id)
+                      }
+                    >
+                      View this wallet payment
+                    </Anchor>
+                  )}
+                </>
+              )}
               <details>
                 <summary>Receipt details</summary>
                 <p>{r.id}</p>

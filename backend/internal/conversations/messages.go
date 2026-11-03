@@ -103,11 +103,17 @@ func (s *Store) Send(ctx context.Context, p *identity.Principal, id string, admi
 			return e
 		}
 		if input.Purpose == "proof" {
-			if input.Visibility != "public" || len(input.Attachments) == 0 || (!admin && current.User.ID == row.UserID) {
+			if len(input.Attachments) == 0 || (!admin && current.User.ID == row.UserID) {
 				return identity.ErrForbidden
 			}
-			if row.Kind != conversation.KindFulfillment {
-				if !admin {
+			if row.Kind == conversation.KindFulfillment {
+				if input.Visibility != "public" {
+					return identity.ErrForbidden
+				}
+			} else {
+				// Shop recovery proof is an operational record. The customer
+				// receives the same success result as automatic fulfillment.
+				if !admin || input.Visibility != "internal" {
 					return identity.ErrForbidden
 				}
 				if e = shop.AuthorizeProofPublication(ctx, tx, current, row); e != nil {

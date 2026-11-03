@@ -20,13 +20,20 @@ it("keeps an unresolved ordinary hold open and directs it to help", () => {
   expect(nextAction(order)).toBe("Review the hold and contact support");
   expect(orderDestination(order)).toBe("/orders/shop-one?section=help");
 });
-it("shows staff-managed delivery without labeling it failed", () => {
+it("shows processing without exposing the fulfillment operator", () => {
   const order = {
     id: "shop-one",
     kind: "shop",
     state: "in_progress",
     shop_resolution: "processing",
   } as const;
-  expect(orderStatus(order)).toBe("Staff managing delivery");
-  expect(nextAction(order)).toBe("Follow staff delivery");
+  expect(orderStatus(order)).toBe("Delivery processing");
+  expect(nextAction(order)).toBe("Follow delivery");
+});
+it("shows the same success for manually and automatically completed shop orders", () => {
+  const automatic = { id: "shop", kind: "shop", state: "completed" } as const;
+  const manual = { ...automatic, shop_resolution: "completed" } as const;
+  expect(orderStatus(manual)).toBe(orderStatus(automatic));
+  expect(nextAction(manual)).toBe(nextAction(automatic));
+  expect(orderDestination(manual)).toBe(orderDestination(automatic));
 });

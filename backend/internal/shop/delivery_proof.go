@@ -11,7 +11,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
-// deliveryProof accepts only the assigned staff member's published, scanned
+// deliveryProof accepts only the assigned staff member's saved, scanned
 // evidence images in this customer's exact order conversation. The immutable
 // proof purpose must already be established when the message is published.
 func deliveryProof(ctx context.Context, tx *ent.Tx, row *ent.Order, work *ent.ShopDelivery, id string) error {
@@ -25,7 +25,14 @@ func deliveryProof(ctx context.Context, tx *ent.Tx, row *ent.Order, work *ent.Sh
 	if err != nil {
 		return err
 	}
-	if message.SenderID != work.AssignedID || !slices.Contains([]string{identity.RoleAdmin, identity.RoleOwner}, message.SenderRole) || message.Visibility != conversationmessage.VisibilityPublic || len(message.Attachments) < 1 || len(message.Attachments) > 4 {
+	// Preserve evidence already submitted before staff-only proof was introduced.
+	// A new submission always requires internal evidence; historical messages
+	// are never hidden, rewritten or republished by this change.
+	visibility := conversationmessage.VisibilityInternal
+	if work.State == "submitted" && work.ProofMessageID == id && message.Visibility == conversationmessage.VisibilityPublic {
+		visibility = conversationmessage.VisibilityPublic
+	}
+	if message.SenderID != work.AssignedID || !slices.Contains([]string{identity.RoleAdmin, identity.RoleOwner}, message.SenderRole) || message.Visibility != visibility || len(message.Attachments) < 1 || len(message.Attachments) > 4 {
 		return ErrConflict
 	}
 	thread, err := tx.Conversation.Get(ctx, message.ConversationID)
@@ -46,7 +53,7 @@ func deliveryProof(ctx context.Context, tx *ent.Tx, row *ent.Order, work *ent.Sh
 			return e
 		}
 		digest, e := hex.DecodeString(file.CleanChecksum)
-		if e != nil || len(digest) != 32 || file.CleanSize < 1 || !slices.Contains([]string{"image/png", "image/jpeg", "image/webp"}, file.CleanContentType) || file.State != mediafile.StateReady || file.Visibility != mediafile.VisibilityPublic || file.UserID != work.AssignedID || file.ConversationID != thread.ID || file.MessageID == nil || *file.MessageID != message.ID {
+		if e != nil || len(digest) != 32 || file.CleanSize < 1 || !slices.Contains([]string{"image/png", "image/jpeg", "image/webp"}, file.CleanContentType) || file.State != mediafile.StateReady || string(file.Visibility) != string(visibility) || file.UserID != work.AssignedID || file.ConversationID != thread.ID || file.MessageID == nil || *file.MessageID != message.ID {
 			return ErrConflict
 		}
 	}

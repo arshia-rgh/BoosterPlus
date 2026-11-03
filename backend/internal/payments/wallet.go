@@ -25,18 +25,33 @@ type WalletSettings struct {
 
 // WalletBalance shows the spendable balance and funds held for withdrawals.
 type WalletBalance struct {
-	AvailableMinor string `json:"available_minor"`
-	HeldMinor      string `json:"held_minor"`
-	Frozen         bool   `json:"frozen"`
+	AvailableMinor       string            `json:"available_minor"`
+	HeldMinor            string            `json:"held_minor"`
+	PromoAvailableMinor  string            `json:"promo_available_minor"`
+	PendingEarningsMinor string            `json:"pending_earnings_minor"`
+	EligiblePromo        map[string]string `json:"eligible_promo_by_category"`
+	Version              int64             `json:"version"`
+	Frozen               bool              `json:"frozen"`
 }
 
 // WalletEntry is one immutable movement in the customer’s USD wallet.
 type WalletEntry struct {
-	Kind           string    `json:"kind"`
-	ReferenceID    string    `json:"reference_id"`
-	AvailableDelta string    `json:"available_delta"`
-	HeldDelta      string    `json:"held_delta"`
-	CreatedAt      time.Time `json:"created_at"`
+	Sources        *[]WalletEntrySource `json:"sources,omitempty"`
+	ID             string               `json:"id"`
+	Kind           string               `json:"kind"`
+	ReferenceID    string               `json:"reference_id"`
+	AmountMinor    string               `json:"amount_minor"`
+	AvailableDelta string               `json:"available_delta"`
+	CashDelta      string               `json:"cash_delta"`
+	PromoDelta     string               `json:"promo_delta"`
+	HeldDelta      string               `json:"held_delta"`
+	CreatedAt      time.Time            `json:"created_at"`
+	BalanceAfter   *WalletAfter         `json:"balance_after"`
+	Source         WalletSource         `json:"source"`
+	Description    string               `json:"description"`
+	Person         *WalletPerson        `json:"person,omitempty"`
+	ActorID        string               `json:"actor_id,omitempty"`
+	Reason         string               `json:"reason,omitempty"`
 }
 
 // FundingAgreement is the published customer-facing agreement shown before creating a top-up.
@@ -51,11 +66,13 @@ type WalletView struct {
 	FundingAvailable bool              `json:"funding_available"`
 	FundingPolicy    *FundingAgreement `json:"funding_policy"`
 	WalletBalance
-	Settings    WalletSettings     `json:"settings"`
-	Routes      []Route            `json:"routes"`
-	Entries     []WalletEntry      `json:"entries"`
-	Topups      []WalletTopup      `json:"topups"`
-	Withdrawals []WalletWithdrawal `json:"withdrawals"`
+	Settings     WalletSettings     `json:"settings"`
+	Routes       []Route            `json:"routes"`
+	Entries      []WalletEntry      `json:"entries"`
+	Topups       []WalletTopup      `json:"topups"`
+	Withdrawals  []WalletWithdrawal `json:"withdrawals"`
+	Grants       []WalletGrant      `json:"grants"`
+	ActivityNext string             `json:"activity_next"`
 }
 
 // fundingPolicy checks the published agreement independently of historical
@@ -116,10 +133,13 @@ func (s *Store) SaveWalletSettings(ctx context.Context, p *identity.Principal, i
 	return out, err
 }
 func walletBalance(ctx context.Context, db walletledger.DB, user string) (WalletBalance, error) {
-	out := WalletBalance{AvailableMinor: "0", HeldMinor: "0"}
-	err := walletledger.One(ctx, db, "SELECT available_minor,held_minor,frozen FROM wallets WHERE user_id=?", []any{user}, &out.AvailableMinor, &out.HeldMinor, &out.Frozen)
+	out := WalletBalance{AvailableMinor: "0", HeldMinor: "0", PromoAvailableMinor: "0", PendingEarningsMinor: "0", Version: 1, EligiblePromo: map[string]string{"shop": "0", "accounts": "0", "boosting": "0"}}
+	var shop, accounts, boosting string
+	err := walletledger.One(ctx, db, "SELECT COALESCE(w.available_minor,0),COALESCE(w.held_minor,0),COALESCE(w.promo_minor,0),COALESCE(w.version,1),COALESCE(w.frozen,FALSE),COALESCE((SELECT SUM(available_minor) FROM wallet_grants WHERE user_id=u.id AND (category_mask&1)<>0),0),COALESCE((SELECT SUM(available_minor) FROM wallet_grants WHERE user_id=u.id AND (category_mask&2)<>0),0),COALESCE((SELECT SUM(available_minor) FROM wallet_grants WHERE user_id=u.id AND (category_mask&4)<>0),0),COALESCE((SELECT SUM(g.net_minor) FROM booster_pay_assignments a JOIN booster_pay_agreements g ON g.assignment_id=a.id AND g.state='accepted' LEFT JOIN booster_pay_releases r ON r.assignment_id=a.id WHERE a.booster_id=u.id AND r.assignment_id IS NULL),0) FROM users u LEFT JOIN wallets w ON w.user_id=u.id WHERE u.id=?", []any{user}, &out.AvailableMinor, &out.HeldMinor, &out.PromoAvailableMinor, &out.Version, &out.Frozen, &shop, &accounts, &boosting, &out.PendingEarningsMinor)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = nil
+	} else if err == nil {
+		out.EligiblePromo = map[string]string{"shop": shop, "accounts": accounts, "boosting": boosting}
 	}
 	return out, err
 }
@@ -142,21 +162,25 @@ func walletRows[T any](ctx context.Context, db walletledger.DB, query string, ar
 	}
 	return list, rows.Err()
 }
-func scanEntry(row scanner) (WalletEntry, error) {
-	var e WalletEntry
-	err := row.Scan(&e.Kind, &e.ReferenceID, &e.AvailableDelta, &e.HeldDelta, &e.CreatedAt)
-	return e, err
-}
 
 // Wallet returns the signed-in customer’s balances and recent activity in one snapshot.
 func (s *Store) Wallet(ctx context.Context, p *identity.Principal) (WalletView, error) {
 	return s.walletView(ctx, p, "", "")
 }
 func (s *Store) walletView(ctx context.Context, p *identity.Principal, topupID, withdrawalID string) (view WalletView, result error) {
+	return s.walletViewPortal(ctx, p, topupID, withdrawalID, "account")
+}
+
+// BoosterWallet exposes earnings and withdrawals under the separate pro identity.
+func (s *Store) BoosterWallet(ctx context.Context, p *identity.Principal) (WalletView, error) {
+	return s.walletViewPortal(ctx, p, "", "", "booster")
+}
+
+func (s *Store) walletViewPortal(ctx context.Context, p *identity.Principal, topupID, withdrawalID, capability string) (view WalletView, result error) {
 	if topupID != "" && !validID(topupID) || withdrawalID != "" && !validID(withdrawalID) {
 		return WalletView{}, ErrInvalid
 	}
-	if err := identity.Require(p, "account"); err != nil {
+	if err := identity.Require(p, capability); err != nil {
 		return WalletView{}, err
 	}
 	tx, err := s.client.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
@@ -173,8 +197,8 @@ func (s *Store) walletView(ctx context.Context, p *identity.Principal, topupID, 
 	if e != nil {
 		return out, e
 	}
-	out.FundingAvailable = policy != nil
-	if policy != nil {
+	out.FundingAvailable = policy != nil && capability == "account"
+	if out.FundingAvailable {
 		out.FundingPolicy = &FundingAgreement{ID: policy.ID, Label: policy.Data.Label, Text: policy.Data.Text}
 	}
 	user := p.User.ID
@@ -184,9 +208,14 @@ func (s *Store) walletView(ctx context.Context, p *identity.Principal, topupID, 
 	if out.Settings, err = walletSettings(ctx, tx); err != nil {
 		return out, err
 	}
-	if out.Entries, err = walletRows(ctx, tx, "SELECT kind,reference_id,available_delta,held_delta,created_at FROM wallet_entries WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 50", []any{user}, scanEntry); err != nil {
+	if out.Grants, err = walletGrants(ctx, tx, user); err != nil {
 		return out, err
 	}
+	activity, err := walletActivity(ctx, tx, activityFilter{User: user}, false)
+	if err != nil {
+		return out, err
+	}
+	out.Entries, out.ActivityNext = activity.Entries, activity.Next
 	if out.Topups, err = walletRows(ctx, tx, topupColumns+" WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 50", []any{user}, scanTopup); err != nil {
 		return out, err
 	}

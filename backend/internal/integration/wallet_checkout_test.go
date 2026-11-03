@@ -28,6 +28,14 @@ func TestWalletShopCheckoutAtomicAndIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 	input.PolicyID = settings.Published.ID
+	preview, err := f.store.PreviewWalletFunding(ctx, f.base.buyer, detail.Order.ID, detail.Contract.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if preview.ShortfallMinor != "1234" || preview.Sufficient {
+		t.Fatal("unfunded quote did not preserve its exact shortfall", preview)
+	}
+	input.FundingToken = preview.FundingToken
 	if _, err = f.store.Start(ctx, f.base.other, detail.Order.ID, input); !ent.IsNotFound(err) {
 		t.Fatal("cross-customer purchase", err)
 	}
@@ -53,6 +61,30 @@ func TestWalletShopCheckoutAtomicAndIdempotent(t *testing.T) {
 	if err = tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
+	if _, err = f.store.Start(ctx, f.base.buyer, detail.Order.ID, input); !errors.Is(err, payments.ErrFundingChanged) {
+		t.Fatal("a changed wallet must require a fresh funding review", err)
+	}
+	if err = f.base.auth.service.SystemTransaction(ctx, func(tx *ent.Tx) error {
+		return walletledger.Freeze(ctx, tx, f.base.buyer.User.ID)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	frozen, err := f.store.PreviewWalletFunding(ctx, f.base.buyer, detail.Order.ID, detail.Contract.ID)
+	if err != nil || !frozen.Frozen || frozen.ShortfallMinor != "0" || frozen.Sufficient {
+		t.Fatal("funding snapshot did not distinguish a freeze from a cash shortage", frozen, err)
+	}
+	// Only this synthetic fixture releases the hold so checkout can be tested.
+	if _, err = f.base.auth.db.ExecContext(ctx, "UPDATE wallets SET frozen=FALSE,version=version+1 WHERE user_id=?", f.base.buyer.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	preview, err = f.store.PreviewWalletFunding(ctx, f.base.buyer, detail.Order.ID, detail.Contract.ID)
+	if err != nil || preview.Frozen {
+		t.Fatal("fresh funding snapshot retained a cleared synthetic freeze", preview, err)
+	}
+	if preview.ShortfallMinor != "0" || !preview.Sufficient {
+		t.Fatal("funded quote has an inaccurate shortfall", preview)
+	}
+	input.FundingToken = preview.FundingToken
 	var wg sync.WaitGroup
 	results := make(chan payments.Attempt, 3)
 	for range 3 {

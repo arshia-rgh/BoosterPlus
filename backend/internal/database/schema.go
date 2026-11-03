@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 59
+const SchemaVersion = 60
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -55,6 +55,10 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
 		"media_videos.chunk_checksums": "json", "media_videos.received": "varchar", "media_videos.state": "enum", "media_videos.stage": "enum", "media_videos.clean_checksums": "json", "media_videos.edits": "json", "media_videos.bound_at": "datetime",
 		"media_files.submission_id": "varchar", "media_files.current_slot": "varchar", "media_files.bound_at": "datetime",
+		"wallets.version": "bigint", "wallets.promo_minor": "bigint", "wallet_entries.promo_delta": "bigint", "wallet_entries.cash_after_minor": "bigint", "wallet_entries.source_context": "json",
+		"wallet_grants.category_mask": "int", "wallet_grants.available_minor": "bigint", "wallet_entry_sources.amount_delta": "bigint",
+		"booster_legacy_assignments.order_id": "varchar", "booster_pay_assignments.current_agreement_id": "varchar", "booster_pay_assignments.work_approved_at": "datetime", "booster_pay_agreements.net_minor": "bigint", "booster_pay_releases.net_minor": "bigint", "booster_pay_events.action": "varchar",
+		"seller_wallet_settlements.payable_minor": "bigint", "seller_wallet_settlements.refund_fingerprint": "varchar",
 		"wallet_settings.min_topup_minor": "bigint", "wallets.held_minor": "bigint", "wallet_entries.available_delta": "bigint", "wallet_topups.credited_payment_id": "varchar", "wallet_withdrawals.decided_at": "datetime",
 		"shop_public_identities.shop_product_id": "varchar", "shop_product_aliases.canonical_product_id": "varchar", "shop_deliveries.customer_message": "varchar", "supplier_purchases.create_claimed_at": "datetime",
 		"shop_automation_rules.templates": "json", "shop_automation_rules.version": "bigint", "shop_automation_rules.enabled": "tinyint", "shop_automation_rules.lease_until": "datetime", "shop_automation_products.shop_product_id": "varchar",
@@ -139,7 +143,10 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 
 func checkIndexes(ctx context.Context, db *sql.DB) (result error) {
 	expected := map[string]string{
-		"wallet_entries.wallet_entry_source": "kind,reference_id", "wallet_topups.wallet_topup_request": "user_id,request_key", "wallet_topups.wallet_topup_payment": "merchant_account,credited_payment_id", "wallet_topups.wallet_topup_invoice": "merchant_account,invoice_id", "wallet_withdrawals.wallet_withdraw_request": "user_id,request_key", "wallet_withdrawals.wallet_withdraw_proof": "network,transaction_hash",
+		"wallet_entries.wallet_entry_sequence": "user_id,sequence", "wallet_grants.wallet_grant_request": "owner_id,request_key", "wallet_entry_sources.PRIMARY": "entry_id,source_key",
+		"booster_legacy_assignments.PRIMARY": "order_id", "booster_pay_assignments.booster_pay_current_assignment": "current_order_id", "booster_pay_agreements.booster_pay_revision": "assignment_id,revision", "booster_pay_agreements.booster_pay_request": "created_by,request_key", "booster_pay_releases.PRIMARY": "assignment_id", "booster_pay_releases.booster_pay_agreement_release": "agreement_id",
+		"seller_wallet_settlements.seller_settlement_request": "actor_id,request_key",
+		"wallet_entries.wallet_entry_source":                  "kind,reference_id", "wallet_topups.wallet_topup_request": "user_id,request_key", "wallet_topups.wallet_topup_payment": "merchant_account,credited_payment_id", "wallet_topups.wallet_topup_invoice": "merchant_account,invoice_id", "wallet_withdrawals.wallet_withdraw_request": "user_id,request_key", "wallet_withdrawals.wallet_withdraw_proof": "network,transaction_hash",
 		"media_files.media_submission_slot": "submission_id,current_slot", "media_videos.media_video_request": "user_id,request_key", "media_videos.media_video_slot": "submission_id,current_slot",
 		"shop_automation_products.shop_automation_product_listing": "shop_product_id",
 		"shop_public_identities.shop_public_identity_listing":      "shop_product_id",

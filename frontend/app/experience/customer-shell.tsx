@@ -3,6 +3,7 @@ import "../ui/workspace.css";
 import "../account/account.css";
 import { useLocation } from "../portal-router";
 import type { FrameProps } from "../identity/frame";
+import { WalletHeader } from "../wallet/balance";
 export default function CustomerShell({
   session,
   children,
@@ -26,6 +27,7 @@ export default function CustomerShell({
       {children}
       {!signedIn ? navigation : null}
       {signedIn && !booster && <CustomerActivity session={session} />}
+      {signedIn && booster && <WalletHeader booster key={session.user?.id} />}
     </div>
   );
 }
