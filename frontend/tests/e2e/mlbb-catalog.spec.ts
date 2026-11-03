@@ -34,6 +34,7 @@ for (const width of [390, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/?catalog=167`);
+    await page.locator(".boost-preference-group > summary").click();
     const win = page.getByRole("group", {
       name: "Win-rate preference (required)",
       exact: true,
@@ -108,6 +109,7 @@ for (const width of [320, 768, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(origin);
+    await page.locator(".boost-preference-group > summary").click();
     const hero = page.getByRole("group", {
       name: "Preferred heroes",
       exact: true,

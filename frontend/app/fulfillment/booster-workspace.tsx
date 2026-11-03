@@ -1,4 +1,5 @@
 import { Loading } from "../ui/loading";
+import { FilterDisclosure } from "../ui/filter-disclosure";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -70,18 +71,35 @@ export function BoosterQueue() {
         Only your assigned work appears here. Each assignment keeps its
         instructions, progress, messages and sessions together.
       </p>
-      <form
-        className="orders-filters"
+      <FilterDisclosure
+        search={
+          <Text
+            label="Search game or full order ID"
+            value={search}
+            change={setSearch}
+          />
+        }
+        searchLabel="Filter assignments"
         onSubmit={(event) => {
           event.preventDefault();
           setParams({ search, state });
         }}
+        count={params.get("state") ? 1 : 0}
+        applied={[
+          ...(params.get("search")
+            ? [`Search: ${params.get("search") ?? ""}`]
+            : []),
+          ...(params.get("state")
+            ? [
+                `Status: ${params.get("state") === "review" ? "Awaiting completion review" : (params.get("state") ?? "").replaceAll("_", " ")}`,
+              ]
+            : []),
+        ]}
+        dirty={
+          search !== (params.get("search") ?? "") ||
+          state !== (params.get("state") ?? "")
+        }
       >
-        <Text
-          label="Search game or full order ID"
-          value={search}
-          change={setSearch}
-        />
         <Select
           label="Assignment status"
           value={state}
@@ -96,11 +114,8 @@ export function BoosterQueue() {
             ["completed", "Completed"],
           ]}
         />
-        <button type="submit" className="button">
-          Filter assignments
-        </button>
-      </form>
-      <div className="catalog-actions">
+      </FilterDisclosure>
+      <div className="catalog-actions compact-list-utilities">
         <Action disabled={resource.loading} onClick={resource.reload}>
           Refresh queue
         </Action>

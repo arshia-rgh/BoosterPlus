@@ -75,31 +75,102 @@ function WalletNavBalance({ booster }: { booster: boolean }) {
 export function WalletOverviewCard({
   user,
   booster = false,
+  compactProfile = false,
 }: {
   user?: string | undefined;
   booster?: boolean;
+  compactProfile?: boolean;
 }) {
   const { data, error, reload } = useWalletBalance(booster);
   return (
-    <section className="account-panel wallet-overview">
+    <section
+      className={`account-panel wallet-overview${compactProfile ? " wallet-profile-summary" : ""}`}
+    >
       <div className="account-panel-heading">
         <h2>Your wallet</h2>
         <Link to={booster ? "/booster/wallet" : "/account/wallet"}>
-          Activity ↗
+          {compactProfile ? "Wallet details ↗" : "Activity ↗"}
         </Link>
       </div>
-      <p className="wallet-caption">Available cash</p>
-      <strong className="wallet-figure">
-        {data ? usd(data.available_minor) : error ? "Unavailable" : "Loading…"}
-      </strong>
-      {data && <p>{usd(data.held_minor)} held for withdrawals</p>}
-      {booster && data && (
-        <p>
-          {usd(data.pending_earnings_minor)} agreed earnings awaiting release.
-          These funds are not available to withdraw.
-        </p>
+      {compactProfile ? (
+        data ? (
+          <>
+            <dl className="wallet-profile-facts">
+              <div>
+                <dt>Available cash</dt>
+                <dd>{usd(data.available_minor)}</dd>
+              </div>
+              <div>
+                <dt>
+                  Held for withdrawals{" "}
+                  <small>Already excluded from available cash</small>
+                </dt>
+                <dd>{usd(data.held_minor)}</dd>
+              </div>
+              <div>
+                <dt>
+                  Spending credit <small>Cannot be withdrawn</small>
+                </dt>
+                <dd>{usd(data.promo_available_minor)}</dd>
+              </div>
+            </dl>
+            {data.promo_available_minor !== "0" && (
+              <details className="wallet-credit-details">
+                <summary>Credit details</summary>
+                <dl className="wallet-credit-categories">
+                  {(
+                    [
+                      ["Shop", data.eligible_promo_by_category.shop],
+                      ["Accounts", data.eligible_promo_by_category.accounts],
+                      ["Boosting", data.eligible_promo_by_category.boosting],
+                    ] as const
+                  )
+                    .filter(([, amount]) => amount !== "0")
+                    .map(([label, amount]) => (
+                      <div key={label}>
+                        <dt>{label} category limit</dt>
+                        <dd>Up to {usd(amount)}</dd>
+                      </div>
+                    ))}
+                </dl>
+                <p>
+                  Categories may share the same credit. These limits are not
+                  separate balances.
+                </p>
+                <p>
+                  Used before cash for eligible purchases. Spending credit
+                  cannot be withdrawn and has no expiry.
+                </p>
+              </details>
+            )}
+          </>
+        ) : (
+          <p role="status">
+            {error
+              ? "Wallet information is unavailable. Refresh before reviewing available funds."
+              : "Loading wallet balance…"}
+          </p>
+        )
+      ) : (
+        <>
+          <p className="wallet-caption">Available cash</p>
+          <strong className="wallet-figure">
+            {data
+              ? usd(data.available_minor)
+              : error
+                ? "Unavailable"
+                : "Loading…"}
+          </strong>
+          {data && <p>{usd(data.held_minor)} held for withdrawals</p>}
+          {booster && data && (
+            <p>
+              {usd(data.pending_earnings_minor)} agreed earnings awaiting
+              release. These funds are not available to withdraw.
+            </p>
+          )}
+          {data && <SpendingCreditSummary balance={data} />}
+        </>
       )}
-      {data && <SpendingCreditSummary balance={data} />}
       {data?.frozen && (
         <p role="status">
           Spending and withdrawals are paused for a payment review.

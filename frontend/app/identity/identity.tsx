@@ -1126,6 +1126,13 @@ function Account({
         <NavLink to={`${base}/preferences`}>Preferences</NavLink>
         {portal === "customer" && <Link to="/privacy">Privacy</Link>}
       </nav>
+      {portal === "customer" && section === "profile" && (
+        <WalletOverviewCard
+          compactProfile
+          user={user.id}
+          key={`wallet:${portal}:${user.id}`}
+        />
+      )}
       {portal !== "customer" && (
         <p className="quiet">
           Your {portal === "admin" ? "admin" : "booster"} profile, sign-in
@@ -1704,12 +1711,6 @@ function PortalIdentity({
                     />
                   ) : (
                     <>
-                      {portal === "customer" && view === "profile" && (
-                        <WalletOverviewCard
-                          user={session.user.id}
-                          key={`wallet:${portal}:${session.user.id}`}
-                        />
-                      )}
                       <Account
                         key={`${portal}:${session.user.id}`}
                         section={view}

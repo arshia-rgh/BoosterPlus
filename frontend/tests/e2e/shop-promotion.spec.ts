@@ -43,6 +43,7 @@ test("shop availability and reviewed product offers preserve named catalog retur
     q: productID,
   });
   await page.goto(`/admin/shop?${source.toString()}`);
+  await page.locator(".shop-product-filters > summary").click();
   await page
     .getByLabel("Purchase availability", { exact: true })
     .selectOption("unavailable");
@@ -109,16 +110,20 @@ test("shop availability and reviewed product offers preserve named catalog retur
   await capture(page, "editor", info.project.name === "desktop");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
-  await page
-    .getByRole("link", { name: "Review & publish", exact: true })
-    .click();
+  const catalogSection = page.getByLabel("Catalog section", { exact: true });
+  if (await catalogSection.isVisible())
+    await catalogSection.selectOption({ label: "Review & publish" });
+  else
+    await page
+      .getByRole("link", { name: "Review & publish", exact: true })
+      .click();
   await page
     .getByLabel(
       "I verified the actual rank/option data, availability, prices and customer promises, including any win-rate terms.",
       { exact: true },
     )
     .check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
   await page
     .getByRole("button", { name: "Preview saved draft", exact: true })

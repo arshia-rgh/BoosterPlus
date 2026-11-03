@@ -496,3 +496,41 @@
     padding: 0.75rem;
   }
 }
+
+.wallet-profile-summary .wallet-profile-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.wallet-profile-facts div {
+  min-width: 0;
+}
+.wallet-profile-facts dt {
+  font-size: 0.85rem;
+}
+.wallet-profile-facts dt small {
+  display: block;
+  font-weight: 400;
+  margin-top: 0.2rem;
+}
+.wallet-profile-facts dd {
+  margin: 0.35rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .wallet-profile-summary .wallet-profile-facts {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+  .wallet-profile-facts div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+  .wallet-profile-facts dd {
+    margin: 0;
+  }
+}

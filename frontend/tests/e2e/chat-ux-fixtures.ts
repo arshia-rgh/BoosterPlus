@@ -195,6 +195,7 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     );
   const returnOffset = await readingOffset();
   await buyer.getByRole("link", { name: "← Inbox", exact: true }).click();
+  await buyer.locator(".compact-filter-disclosure > summary").click();
   await buyer.getByLabel("Conversation status").selectOption("open");
   await buyer
     .getByRole("button", { name: "Search conversations", exact: true })

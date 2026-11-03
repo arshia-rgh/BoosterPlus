@@ -112,6 +112,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     await card
       .getByRole("button", { name: `Edit ${name}`, exact: true })
       .click();
+    await disclosure("Game artwork and framing");
     await page.getByText("Existing artwork path", { exact: true }).click();
     await expect(
       page.getByLabel("Public asset path", { exact: true }),
@@ -209,10 +210,25 @@ test("staff builds, previews, publishes and archives another game through the ge
     if (viewport) await page.setViewportSize(viewport);
   }
   async function section(label: string) {
-    await page
-      .getByRole("navigation", { name: "Catalog sections" })
-      .getByRole("link", { name: label, exact: true })
-      .click();
+    const selector = page.getByLabel("Catalog section", { exact: true });
+    if (await selector.isVisible()) await selector.selectOption({ label });
+    else
+      await page
+        .getByRole("navigation", { name: "Catalog sections" })
+        .getByRole("link", { name: label, exact: true })
+        .click();
+  }
+  async function disclosure(label: string) {
+    const summary = page
+      .locator(".catalog-disclosure > summary")
+      .filter({ hasText: label })
+      .first();
+    if (
+      !(await summary.evaluate((element) =>
+        element.parentElement?.hasAttribute("open"),
+      ))
+    )
+      await summary.click();
   }
   await starter
     .getByRole("button", { name: "Edit Mobile Legends", exact: true })
@@ -220,7 +236,9 @@ test("staff builds, previews, publishes and archives another game through the ge
   await section("Review & publish");
   // The starter has over 16 KiB of real configuration; exercise the bounded catalog proxy path.
   if (info.project.name === "desktop") {
-    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Save changes", exact: true })
+      .click();
     await expect(
       page.getByText("Changes saved.", { exact: true }),
     ).toBeVisible();
@@ -252,6 +270,7 @@ test("staff builds, previews, publishes and archives another game through the ge
   await page
     .getByLabel("Game description", { exact: true })
     .fill("Isolated browser fixture — not a live offering.");
+  await disclosure("Game artwork and framing");
   await page.getByText("Existing artwork path", { exact: true }).click();
   await page
     .getByLabel("Public asset path", { exact: true })
@@ -379,18 +398,22 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByLabel("Shop availability")
       .getByRole("option", { name: "Available", exact: true }),
   ).toHaveCount(1);
+  await disclosure("Service descriptions and availability");
   await page.getByLabel("Boosting availability").selectOption("active");
   await page.getByLabel("Accounts availability").selectOption("paused");
   await page
     .getByLabel("Accounts unavailable reason")
     .fill("Synthetic inventory review.");
+  await disclosure("Public statistics");
   await page
     .getByLabel("Allow source-based public statistics after publication")
     .check();
   await page.getByLabel("Minimum eligible records").fill("25");
+  await disclosure("Public statistics");
   await page
     .getByLabel("Allow source-based public statistics after publication")
     .uncheck();
+  await disclosure("Public statistics");
   await page
     .getByLabel("Allow source-based public statistics after publication")
     .check();
@@ -500,7 +523,7 @@ test("staff builds, previews, publishes and archives another game through the ge
 
   await section("Review & publish");
   await page.getByLabel(/I verified the actual/).check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
   await page
     .getByRole("button", { name: "Preview saved draft", exact: true })
@@ -515,11 +538,9 @@ test("staff builds, previews, publishes and archives another game through the ge
   await expect(
     page.getByRole("link", { name: /Field dependencies contain a cycle/ }),
   ).toBeVisible();
-  await expect(
-    page
-      .getByRole("navigation", { name: "Catalog sections" })
-      .getByRole("link", { name: "Boosting forms", exact: true }),
-  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByLabel("Catalog section", { exact: true })).toHaveValue(
+    "catalog-services",
+  );
   await page.screenshot({
     path: info.outputPath("validation-catalog-nested-field.png"),
     fullPage: true,
@@ -535,7 +556,7 @@ test("staff builds, previews, publishes and archives another game through the ge
   await show.getByLabel("Condition values").fill("true");
   await section("Review & publish");
   await page.getByLabel(/I verified the actual/).check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
   await section("Price estimation");
   const pricing = page.locator("#catalog-pricing details").first();
@@ -564,7 +585,7 @@ test("staff builds, previews, publishes and archives another game through the ge
   await priceCase.getByLabel("Expected total (USD)").fill("3.00");
   await section("Review & publish");
   await page.getByLabel(/I verified the actual/).check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
   await page
     .getByRole("button", { name: "Preview saved draft", exact: true })
@@ -585,7 +606,7 @@ test("staff builds, previews, publishes and archives another game through the ge
   await priceCase.getByLabel("Expected total (USD)").fill("3.01");
   await section("Review & publish");
   await page.getByLabel(/I verified the actual/).check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
   await page
     .getByRole("button", { name: "Preview saved draft", exact: true })
@@ -833,7 +854,9 @@ test("staff builds, previews, publishes and archives another game through the ge
     await page.getByLabel("Package price (USD)", { exact: true }).fill("15.00");
     await section("Review & publish");
     await page.getByLabel(/I verified the actual/).check();
-    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Save changes", exact: true })
+      .click();
     await expect(
       page.getByText("Changes saved.", { exact: true }),
     ).toBeVisible();
@@ -883,6 +906,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     ).toEqual(["1500", "1234"]);
     await customer.reload();
     await expect(customer.locator(".package-price")).toHaveText("USD 15.00");
+    await disclosure("Maintenance");
     await page
       .getByRole("button", { name: "Pause ordering", exact: true })
       .click();

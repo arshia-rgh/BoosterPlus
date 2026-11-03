@@ -121,8 +121,8 @@ for (const width of [1440, 390]) {
     expect(
       await refresh.evaluate((node) => getComputedStyle(node).backgroundColor),
     ).toBe("rgba(0, 0, 0, 0)");
-    // Filter actions start at the field column edge, below the fields, and
-    // paired actions share one baseline.
+    // Existing multi-field filters retain their stacked action row. The
+    // approved customer order search aligns its submit button with the input.
     const bars = [
       ["Customer ID", ["Apply filters", "Clear filters"]],
       ["Search game or full order ID", ["Filter orders"]],
@@ -135,11 +135,27 @@ for (const width of [1440, 390]) {
         ),
       );
       expect(field).toBeTruthy();
-      expect(Math.abs((boxes[0]?.x ?? 0) - (field?.x ?? 0))).toBeLessThan(2);
-      for (const box of boxes)
-        expect(box?.y ?? 0).toBeGreaterThanOrEqual(
-          (field?.y ?? 0) + (field?.height ?? 0),
+      if (first === "Search game or full order ID") {
+        const button = boxes[0];
+        expect(button).toBeTruthy();
+        expect(button?.x ?? 0).toBeGreaterThanOrEqual(
+          (field?.x ?? 0) + (field?.width ?? 0),
         );
+        expect(Math.abs((button?.y ?? 0) - (field?.y ?? 0))).toBeLessThan(2);
+        expect(
+          Math.abs(
+            (button?.y ?? 0) +
+              (button?.height ?? 0) -
+              ((field?.y ?? 0) + (field?.height ?? 0)),
+          ),
+        ).toBeLessThan(2);
+      } else {
+        expect(Math.abs((boxes[0]?.x ?? 0) - (field?.x ?? 0))).toBeLessThan(2);
+        for (const box of boxes)
+          expect(box?.y ?? 0).toBeGreaterThanOrEqual(
+            (field?.y ?? 0) + (field?.height ?? 0),
+          );
+      }
       const [a, b] = boxes;
       if (a && b && width >= 640)
         expect(Math.abs(a.y + a.height - b.y - b.height)).toBeLessThan(2);

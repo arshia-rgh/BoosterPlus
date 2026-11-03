@@ -10,6 +10,7 @@ import {
   uploadedArtwork,
 } from "../artwork/model";
 import type { Location } from "react-router";
+import FAQEditor from "./faq-editor";
 import { PricingEditor } from "./pricing-editor";
 import "./admin-workspace.css";
 import { useResource } from "../orders/resource";
@@ -25,16 +26,7 @@ import {
 } from "../portal-router";
 import { z } from "../validation";
 import { APIError, get, post } from "../identity/api";
-import {
-  Action,
-  Check,
-  ErrorNotice,
-  Issues,
-  Ordering,
-  Select,
-  Text,
-  move,
-} from "./controls";
+import { Action, Check, ErrorNotice, Issues, Select, Text } from "./controls";
 import {
   PackagesEditor,
   ReferencesEditor,
@@ -167,7 +159,8 @@ function Editor({
     ),
     [history, setHistory] = useState<Release[] | null>(null),
     [deleteConfirmed, setDeleteConfirmed] = useState(false),
-    [reload, setReload] = useState(0);
+    [reload, setReload] = useState(0),
+    [faqSession, setFaqSession] = useState(0);
   const [params, setParams] = useSearchParams();
   const location: Location<unknown> = useLocation();
   const tabs = [
@@ -188,8 +181,30 @@ function Editor({
     next.set("section", section);
     setParams(next, { preventScrollReset: true, state: location.state });
   };
+  const validationDestination = useRef<{
+    field: string;
+    section: string;
+  } | null>(null);
   useEffect(() => {
     const target = document.getElementById(section);
+    const destination = validationDestination.current;
+    validationDestination.current = null;
+    const invalid =
+      destination?.section === section
+        ? document.getElementById(destination.field)
+        : null;
+    // A large catalog can finish its section transition after the shared
+    // validation focus retries. Complete that handoff when the section commits.
+    if (
+      invalid &&
+      target?.contains(invalid) &&
+      invalid.getAttribute("aria-invalid") === "true" &&
+      !invalid.closest("[hidden]") &&
+      !invalid.matches(":disabled")
+    ) {
+      focusValidationTarget(invalid);
+      return;
+    }
     // Validation may focus a revealed field before this section effect runs.
     // Preserve that more specific destination while normal navigation focuses
     // the section when the previous focus remains outside it.
@@ -214,7 +229,13 @@ function Editor({
     },
     (target) => {
       const panel = target.closest<HTMLElement>(".catalog-edit-section");
-      if (panel && panel.id !== section) choose(panel.id);
+      if (panel && panel.id !== section) {
+        validationDestination.current = {
+          field: target.id,
+          section: panel.id,
+        };
+        choose(panel.id);
+      }
     },
     !busy,
   );
@@ -259,6 +280,7 @@ function Editor({
       .then((value) => {
         if (active) {
           setDraft(value);
+          setFaqSession((version) => version + 1);
           setError(null);
           setDirty(false);
         }
@@ -332,6 +354,7 @@ function Editor({
         );
         if (requestGeneration === generation.current) {
           setDraft(result);
+          setFaqSession((version) => version + 1);
           setDirty(false);
           setPreview(null);
           setHistory(null);
@@ -401,11 +424,12 @@ function Editor({
           </>
         ) : (
           <>
-            <div className="catalog-heading">
+            <header className="catalog-heading catalog-record-heading">
               <div>
-                <h2>{draft.configuration.name}</h2>
+                <p className="eyebrow">Catalog editor · private draft</p>
+                <h1>{draft.configuration.name}</h1>
                 <p className="quiet">
-                  /{draft.slug} · draft revision {draft.revision} ·{" "}
+                  /{draft.slug} · Draft revision {draft.revision} ·{" "}
                   {draft.archived
                     ? "Archived"
                     : draft.published
@@ -414,13 +438,37 @@ function Editor({
                   {draft.paused ? " · Ordering paused" : ""}
                 </p>
               </div>
-              <p>Admin catalog workspace · private draft</p>
+            </header>
+            <div className="catalog-save-bar">
+              <div>
+                <span role="status">
+                  {dirty ? "Unsaved draft changes" : "Draft saved"}
+                </span>
+                <p className="quiet">
+                  {dirty
+                    ? "Save or discard edits before leaving."
+                    : "Editing does not change published offerings."}
+                </p>
+              </div>
+              <div className="catalog-actions">
+                <Action
+                  disabled={busy}
+                  onClick={() => {
+                    void run("save");
+                  }}
+                >
+                  Save changes
+                </Action>
+                <Action
+                  disabled={busy || dirty}
+                  onClick={() => {
+                    void run("preview");
+                  }}
+                >
+                  Preview saved draft
+                </Action>
+              </div>
             </div>
-            <p className="quiet">
-              {dirty
-                ? "Unsaved changes. Save your draft or discard edits before leaving this editor."
-                : "Draft saved. Editing does not change published offerings."}
-            </p>
             <nav
               className="admin-view-nav catalog-section-nav"
               aria-label="Catalog sections"
@@ -437,23 +485,17 @@ function Editor({
                 </Link>
               ))}
             </nav>
-            <div className="catalog-save-bar">
-              <span role="status">
-                {dirty ? "Unsaved draft changes" : "Draft saved"}
-              </span>
-              <Action disabled={busy} onClick={() => void run("save")}>
-                Save changes
-              </Action>
-              <Action
-                disabled={busy || dirty}
-                onClick={() => void run("preview")}
-              >
-                Preview saved changes
-              </Action>
+            <div className="catalog-section-select">
+              <Select
+                label="Catalog section"
+                value={section}
+                options={[...tabs]}
+                change={choose}
+              />
             </div>
             {status && <p role="status">{status}</p>}
             <fieldset disabled={busy} className="catalog-editor-fields">
-              <legend>Catalog configuration</legend>
+              <legend className="sr-only">Catalog configuration</legend>
               <section
                 id="catalog-basics"
                 hidden={section !== "catalog-basics"}
@@ -462,59 +504,14 @@ function Editor({
                 aria-label="Game and rank references"
               >
                 <h3>Game and rank references</h3>
-                <ConfigurationImport
-                  slug={draft.slug}
-                  revision={draft.revision}
-                  current={draft.configuration}
-                  dirty={dirty}
-                  change={update}
+                <Text
+                  name="name"
+                  label="Game name"
+                  value={draft.configuration.name}
+                  change={(name) => {
+                    update({ name });
+                  }}
                 />
-                <div className="catalog-grid">
-                  <Text
-                    name="name"
-                    label="Game name"
-                    value={draft.configuration.name}
-                    change={(name) => {
-                      update({ name });
-                    }}
-                  />
-                  <ArtworkUpload
-                    purpose="game"
-                    pathLabel="Public asset path"
-                    value={draft.configuration.asset}
-                    defaultAsset={defaultGameArtwork(draft.slug)}
-                    change={(asset) => {
-                      if (asset === defaultGameArtwork(draft.slug)) {
-                        const layout = defaultGameLayout(draft.slug);
-                        update({
-                          asset,
-                          ...(layout ? { hero_layout: layout } : {}),
-                        });
-                      } else if (uploadedArtwork(asset)) {
-                        update({
-                          asset,
-                          hero_layout: {
-                            desktop_x: 50,
-                            desktop_y: 50,
-                            mobile_x: 50,
-                            mobile_y: 50,
-                            copy_side:
-                              draft.configuration.hero_layout?.copy_side ??
-                              "left",
-                          },
-                        });
-                      } else update({ asset });
-                    }}
-                  />
-                  <Text
-                    name="asset_alt"
-                    label="Image alternative text"
-                    value={draft.configuration.asset_alt}
-                    change={(asset_alt) => {
-                      update({ asset_alt });
-                    }}
-                  />
-                </div>
                 <Text
                   name="description"
                   label="Game description"
@@ -524,7 +521,64 @@ function Editor({
                     update({ description });
                   }}
                 />
+                <details className="catalog-disclosure catalog-artwork-group">
+                  <summary>
+                    <strong>Game artwork and framing</strong>
+                    <span className="quiet">
+                      {draft.configuration.hero_layout
+                        ? "Custom desktop and phone framing"
+                        : "Default artwork framing"}
+                    </span>
+                  </summary>
+                  <div className="catalog-disclosure-body">
+                    <div className="catalog-grid">
+                      <ArtworkUpload
+                        purpose="game"
+                        pathLabel="Public asset path"
+                        value={draft.configuration.asset}
+                        defaultAsset={defaultGameArtwork(draft.slug)}
+                        change={(asset) => {
+                          if (asset === defaultGameArtwork(draft.slug)) {
+                            const layout = defaultGameLayout(draft.slug);
+                            update({
+                              asset,
+                              ...(layout ? { hero_layout: layout } : {}),
+                            });
+                          } else if (uploadedArtwork(asset)) {
+                            update({
+                              asset,
+                              hero_layout: {
+                                desktop_x: 50,
+                                desktop_y: 50,
+                                mobile_x: 50,
+                                mobile_y: 50,
+                                copy_side:
+                                  draft.configuration.hero_layout?.copy_side ??
+                                  "left",
+                              },
+                            });
+                          } else update({ asset });
+                        }}
+                      />
+                      <Text
+                        name="asset_alt"
+                        label="Image alternative text"
+                        value={draft.configuration.asset_alt}
+                        change={(asset_alt) => {
+                          update({ asset_alt });
+                        }}
+                      />
+                    </div>
+                    <HeroLayoutEditor
+                      config={draft.configuration}
+                      change={(hero_layout) => {
+                        update({ hero_layout });
+                      }}
+                    />
+                  </div>
+                </details>
                 <DiscoveryEditor
+                  grouped
                   hideOffers
                   config={draft.configuration}
                   slug={draft.slug}
@@ -532,17 +586,18 @@ function Editor({
                     update({ discovery });
                   }}
                 />
-                <HeroLayoutEditor
-                  config={draft.configuration}
-                  change={(hero_layout) => {
-                    update({ hero_layout });
-                  }}
-                />
                 <ReferencesEditor
                   value={draft.configuration.references}
                   change={(references) => {
                     update({ references });
                   }}
+                />
+                <ConfigurationImport
+                  slug={draft.slug}
+                  revision={draft.revision}
+                  current={draft.configuration}
+                  dirty={dirty}
+                  change={update}
                 />
               </section>
               <section
@@ -660,66 +715,13 @@ function Editor({
                 tabIndex={-1}
                 className="catalog-edit-section"
               >
-                <h2>Frequently asked questions</h2>
-                {draft.configuration.faqs.map((faq, i) => (
-                  <fieldset className="catalog-item" key={i}>
-                    <legend>FAQ {i + 1}</legend>
-                    <Text
-                      name={`faqs.${String(i)}.question`}
-                      label="Question"
-                      value={faq.question}
-                      change={(question) => {
-                        update({
-                          faqs: draft.configuration.faqs.map((value, index) =>
-                            index === i ? { ...value, question } : value,
-                          ),
-                        });
-                      }}
-                    />
-                    <Text
-                      name={`faqs.${String(i)}.answer`}
-                      label="Answer"
-                      multiline
-                      value={faq.answer}
-                      change={(answer) => {
-                        update({
-                          faqs: draft.configuration.faqs.map((value, index) =>
-                            index === i ? { ...value, answer } : value,
-                          ),
-                        });
-                      }}
-                    />
-                    <Ordering
-                      index={i}
-                      count={draft.configuration.faqs.length}
-                      change={(direction) => {
-                        update({
-                          faqs: move(draft.configuration.faqs, i, direction),
-                        });
-                      }}
-                      remove={() => {
-                        update({
-                          faqs: draft.configuration.faqs.filter(
-                            (_, index) => index !== i,
-                          ),
-                        });
-                      }}
-                    />
-                  </fieldset>
-                ))}
-                <Action
-                  disabled={draft.configuration.faqs.length >= 20}
-                  onClick={() => {
-                    update({
-                      faqs: [
-                        ...draft.configuration.faqs,
-                        { question: "New question", answer: "" },
-                      ],
-                    });
+                <FAQEditor
+                  key={faqSession}
+                  value={draft.configuration.faqs}
+                  change={(faqs) => {
+                    update({ faqs });
                   }}
-                >
-                  Add FAQ
-                </Action>
+                />
               </section>
               <section
                 id="catalog-publish"
@@ -728,6 +730,10 @@ function Editor({
                 className="catalog-publication catalog-edit-section"
               >
                 <h2>Review and publication</h2>
+                <p>
+                  <strong>Saved revision {draft.revision}</strong> · Review the
+                  saved draft and its publication checks before publishing.
+                </p>
                 <Check
                   name="reviewed"
                   label="I verified the actual rank/option data, availability, prices and customer promises, including any win-rate terms."
@@ -742,20 +748,6 @@ function Editor({
                   review.
                 </p>
                 <div className="catalog-actions">
-                  <Action onClick={() => void run("save")}>Save draft</Action>
-                  <Action
-                    disabled={!dirty}
-                    onClick={() => {
-                      setReload((v) => v + 1);
-                      setPreview(null);
-                      setStatus("");
-                    }}
-                  >
-                    Discard unsaved edits
-                  </Action>
-                  <Action disabled={dirty} onClick={() => void run("preview")}>
-                    Preview saved draft
-                  </Action>
                   <Action
                     disabled={
                       dirty ||
@@ -773,37 +765,65 @@ function Editor({
                     View release history
                   </Action>
                 </div>
-                <div className="catalog-actions">
-                  <Action
-                    disabled={dirty || draft.archived}
-                    onClick={() => void run(draft.paused ? "resume" : "pause")}
-                  >
-                    {draft.paused ? "Resume ordering" : "Pause ordering"}
-                  </Action>
-                  <Action
-                    disabled={dirty}
-                    onClick={() =>
-                      void run(draft.archived ? "restore" : "archive")
-                    }
-                  >
-                    {draft.archived ? "Restore as paused" : "Archive game"}
-                  </Action>
-                </div>
-                {!draft.current_release && (
-                  <>
-                    <Check
-                      label="Delete this unpublished draft permanently"
-                      value={deleteConfirmed}
-                      change={setDeleteConfirmed}
-                    />
-                    <Action
-                      disabled={!deleteConfirmed || dirty}
-                      onClick={() => void run("delete")}
-                    >
-                      Delete unpublished draft
-                    </Action>
-                  </>
-                )}
+                <details className="catalog-disclosure catalog-maintenance">
+                  <summary>
+                    <strong>Maintenance</strong>
+                    <span className="quiet">
+                      {draft.archived
+                        ? "Archived game"
+                        : draft.paused
+                          ? "Ordering paused"
+                          : "Ordering, archive and unpublished-draft controls"}
+                    </span>
+                  </summary>
+                  <div className="catalog-disclosure-body">
+                    <div className="catalog-actions">
+                      <Action
+                        disabled={dirty || draft.archived}
+                        onClick={() =>
+                          void run(draft.paused ? "resume" : "pause")
+                        }
+                      >
+                        {draft.paused ? "Resume ordering" : "Pause ordering"}
+                      </Action>
+                      <Action
+                        disabled={dirty}
+                        onClick={() =>
+                          void run(draft.archived ? "restore" : "archive")
+                        }
+                      >
+                        {draft.archived ? "Restore as paused" : "Archive game"}
+                      </Action>
+                    </div>
+                    {!draft.current_release && (
+                      <>
+                        <Check
+                          label="Delete this unpublished draft permanently"
+                          value={deleteConfirmed}
+                          change={setDeleteConfirmed}
+                        />
+                        <Action
+                          disabled={!deleteConfirmed || dirty}
+                          onClick={() => void run("delete")}
+                        >
+                          Delete unpublished draft
+                        </Action>
+                      </>
+                    )}
+                    <div className="catalog-actions">
+                      <Action
+                        disabled={!dirty}
+                        onClick={() => {
+                          setReload((v) => v + 1);
+                          setPreview(null);
+                          setStatus("");
+                        }}
+                      >
+                        Discard unsaved edits
+                      </Action>
+                    </div>
+                  </div>
+                </details>
               </section>
             </fieldset>
             {section === "catalog-publish" && preview && (

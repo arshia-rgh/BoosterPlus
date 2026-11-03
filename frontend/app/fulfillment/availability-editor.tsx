@@ -1,7 +1,7 @@
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { useActionValidation } from "../ui/action-validation";
 import { windowIssues } from "./validation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import { Action, Check, ErrorNotice, Text } from "../catalog/controls";
 import { post } from "../identity/api";
@@ -35,10 +35,14 @@ export default function AvailabilityEditor({
   base,
   zone,
   reload,
+  onBusyChange,
+  onAttention,
 }: {
   base: string;
   zone: string;
   reload: () => void;
+  onBusyChange?: (busy: boolean) => void;
+  onAttention?: (attention: boolean) => void;
 }) {
   const [start, setStart] = useState<LocalTime>({
       local: "",
@@ -56,6 +60,14 @@ export default function AvailabilityEditor({
     [success, setSuccess] = useState(""),
     lock = useRef(false);
   const validation = useActionValidation();
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+  useEffect(() => {
+    onAttention?.(
+      unknown || !!error || validation.validation.issues.length > 0,
+    );
+  }, [unknown, error, validation.validation.issues, onAttention]);
   function review() {
     setError(null);
     setSuccess("");

@@ -10,6 +10,7 @@ import {
   walletPersonSchema,
 } from "./model";
 import { WalletEntryReceipt } from "./activity";
+import { FilterDisclosure } from "../ui/filter-disclosure";
 
 const depositsSchema = z.object({
   topups: z.array(
@@ -85,12 +86,28 @@ function DepositsView() {
           <Link to="/admin/finance?view=deposits">View all deposits</Link>
         </p>
       )}
-      <form
-        className="orders-filters"
+      <FilterDisclosure
+        search={<Text label="Customer ID" value={user} change={setUser} />}
+        searchLabel="Filter deposits"
         onSubmit={(event) => {
           event.preventDefault();
           setParams({ view: "deposits", state, user_id: user });
         }}
+        count={params.get("state") ? 1 : 0}
+        applied={[
+          ...(params.get("user_id")
+            ? [`Customer: ${params.get("user_id") ?? ""}`]
+            : []),
+          ...(params.get("state")
+            ? [
+                `Status: ${statusLabels[params.get("state") ?? ""] ?? params.get("state") ?? ""}`,
+              ]
+            : []),
+        ]}
+        dirty={
+          state !== (params.get("state") ?? "") ||
+          user !== (params.get("user_id") ?? "")
+        }
       >
         <Select
           label="Deposit status"
@@ -98,14 +115,21 @@ function DepositsView() {
           change={setState}
           options={[["", "All statuses"], ...Object.entries(statusLabels)]}
         />
-        <Text label="Customer ID" value={user} change={setUser} />
-        <button className="button" type="submit">
-          Filter deposits
-        </button>
-      </form>
-      <Action onClick={resource.reload} disabled={resource.loading}>
-        Refresh deposits
-      </Action>
+      </FilterDisclosure>
+      <div className="compact-list-utilities">
+        <Action onClick={resource.reload} disabled={resource.loading}>
+          Refresh deposits
+        </Action>
+        {(params.get("state") || params.get("user_id")) && (
+          <Action
+            onClick={() => {
+              setParams({ view: "deposits" });
+            }}
+          >
+            Clear filters
+          </Action>
+        )}
+      </div>
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading deposits…</p>}
       {resource.data && !resource.error && (
@@ -209,24 +233,45 @@ function FinanceWalletActivityView() {
   return (
     <section className="catalog-section wallet-admin">
       <h2>Wallet activity</h2>
-      <form
-        className="orders-filters"
+      <FilterDisclosure
+        alwaysVisible={
+          <Select
+            label="Wallet identity"
+            value={portal}
+            change={setPortal}
+            options={[
+              ["", "Customers and boosters"],
+              ["customer", "Customers"],
+              ["booster", "Boosters"],
+            ]}
+          />
+        }
+        search={<Text label="Person ID" value={user} change={setUser} />}
+        searchLabel="Filter activity"
         onSubmit={(event) => {
           event.preventDefault();
           setParams({ view: "wallet-activity", portal, user_id: user, kind });
         }}
+        count={params.get("kind") ? 1 : 0}
+        applied={[
+          ...(params.get("portal")
+            ? [
+                `Wallet identity: ${params.get("portal") === "booster" ? "Boosters" : "Customers"}`,
+              ]
+            : []),
+          ...(params.get("user_id")
+            ? [`Person: ${params.get("user_id") ?? ""}`]
+            : []),
+          ...(params.get("kind")
+            ? [`Activity: ${(params.get("kind") ?? "").replaceAll("_", " ")}`]
+            : []),
+        ]}
+        dirty={
+          portal !== (params.get("portal") ?? "") ||
+          user !== (params.get("user_id") ?? "") ||
+          kind !== (params.get("kind") ?? "")
+        }
       >
-        <Select
-          label="Wallet identity"
-          value={portal}
-          change={setPortal}
-          options={[
-            ["", "Customers and boosters"],
-            ["customer", "Customers"],
-            ["booster", "Boosters"],
-          ]}
-        />
-        <Text label="Person ID" value={user} change={setUser} />
         <Select
           label="Activity type"
           value={kind}
@@ -244,13 +289,23 @@ function FinanceWalletActivityView() {
             ["withdrawal_release", "Released holds"],
           ]}
         />
-        <button className="button" type="submit">
-          Filter activity
-        </button>
-      </form>
-      <Action disabled={resource.loading} onClick={resource.reload}>
-        Refresh activity
-      </Action>
+      </FilterDisclosure>
+      <div className="compact-list-utilities">
+        <Action disabled={resource.loading} onClick={resource.reload}>
+          Refresh activity
+        </Action>
+        {(params.get("portal") ||
+          params.get("user_id") ||
+          params.get("kind")) && (
+          <Action
+            onClick={() => {
+              setParams({ view: "wallet-activity" });
+            }}
+          >
+            Clear filters
+          </Action>
+        )}
+      </div>
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading wallet activity…</p>}
       {resource.data && !resource.error && (

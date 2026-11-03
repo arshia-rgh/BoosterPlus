@@ -56,148 +56,172 @@ export function ShopProducts() {
   };
   return (
     <div className="shop-editor">
-      <PriceChecks search={query.toString()} onChanged={resource.reload} />
       <p>
         Manage supplier deliveries and your own staff-delivered products. Drafts
         stay private until approved for publication.
       </p>
       <CreateProduct search={query.toString()} />
-      <section aria-label="Find shop products">
+      <div className="shop-products-toolbar">
         <Link className="button" to="/admin/shop/suppliers">
           Supplier catalog
         </Link>
         <Link className="button" to="/admin/shop/orders">
           Shop delivery queue
         </Link>
-        <h2>Products</h2>
-        <GameFilter
-          selected={params.get("game") ?? ""}
-          change={(value) => {
-            update("game", value);
-          }}
-        />
+      </div>
+      <PriceChecks search={query.toString()} onChanged={resource.reload}>
+        <section aria-label="Find shop products">
+          <h2>Products</h2>
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            setSubmittedSearch(search);
-            update("q", search);
-          }}
-        >
-          <Text
-            label="Search products by title or reference"
-            value={search}
-            change={setSearch}
-          />
-          <button className="button compact" type="submit">
-            Search products
-          </button>
-        </form>
-        <Select
-          label="Product state"
-          value={params.get("state") ?? ""}
-          options={productStates}
-          change={(value) => {
-            update("state", value);
-          }}
-        />
-        <Select
-          label="Purchase availability"
-          value={params.get("availability") ?? ""}
-          options={[
-            ["", "Any availability"],
-            ["available", "Available for new orders"],
-            ["unavailable", "Unavailable for new orders"],
-          ]}
-          change={(value) => {
-            update("availability", value);
-          }}
-        />
-        <p className="quiet">
-          Availability checks publication, the game’s Shop service and either
-          manual stock or the configured supplier purchasing switch. Supplier
-          prices and stock are checked again before checkout.
-        </p>
-        {params.get("game") && (
-          <Action
-            onClick={() => {
-              update("game", "");
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSubmittedSearch(search);
+              update("q", search);
             }}
           >
-            Show all games
-          </Action>
-        )}
-        <ErrorNotice error={resource.error} />
-        {!!resource.error && (
-          <Action disabled={resource.loading} onClick={resource.reload}>
-            Retry products
-          </Action>
-        )}
-        {resource.loading && <p role="status">Loading products…</p>}
-        {resource.data?.items.length === 0 && (
-          <p>
-            {query.toString()
-              ? "No products match these filters. Change your search or choose another game, state or purchase availability."
-              : "No products yet. Create your first private draft above."}
-          </p>
-        )}
-        <DiscountBadges category="shop">
-          <ul className="shop-list">
-            {resource.data?.items.map((row) => (
-              <li key={row.id}>
-                <h3>{row.title || "Untitled product"}</h3>
-                <p>
-                  {row.game} ·{" "}
-                  {row.supplier ? "Supplier delivery" : "Manual delivery"} ·{" "}
-                  {row.state === "paused" ? "Paused by staff" : row.state} ·
-                  Revision {row.version}
-                </p>
-                <PriceBadges
-                  status={row.price_status}
-                  attention={row.price_attention}
-                  repricedAt={row.repriced_at}
-                  supplierHold={row.supplier_hold}
-                />
-                <RowDiscountBadge
-                  kind="shop_product"
-                  itemRef={row.id}
-                  enabled={row.state === "published" || row.state === "paused"}
-                />
-                <Link
-                  className="button compact"
-                  to={`/admin/shop/${row.id}`}
-                  state={{ shopSearch: query.toString() }}
+            <Text
+              label="Search products by title or reference"
+              value={search}
+              change={setSearch}
+            />
+            <button className="button compact" type="submit">
+              Search products
+            </button>
+          </form>
+          <details className="shop-product-filters">
+            <summary>
+              <strong>Filters</strong>
+              <span>
+                {[
+                  params.get("game") ? "Game selected" : "All games",
+                  params.get("state") || "All states",
+                  params.get("availability") === "available"
+                    ? "Available"
+                    : params.get("availability") === "unavailable"
+                      ? "Unavailable"
+                      : "Any availability",
+                ].join(" · ")}
+              </span>
+            </summary>
+            <div>
+              <GameFilter
+                selected={params.get("game") ?? ""}
+                change={(value) => {
+                  update("game", value);
+                }}
+              />
+              <Select
+                label="Product state"
+                value={params.get("state") ?? ""}
+                options={productStates}
+                change={(value) => {
+                  update("state", value);
+                }}
+              />
+              <Select
+                label="Purchase availability"
+                value={params.get("availability") ?? ""}
+                options={[
+                  ["", "Any availability"],
+                  ["available", "Available for new orders"],
+                  ["unavailable", "Unavailable for new orders"],
+                ]}
+                change={(value) => {
+                  update("availability", value);
+                }}
+              />
+              <p className="quiet">
+                Availability checks publication, the game’s Shop service and
+                either manual stock or the configured supplier purchasing
+                switch. Supplier prices and stock are checked again before
+                checkout.
+              </p>
+              {params.get("game") && (
+                <Action
+                  onClick={() => {
+                    update("game", "");
+                  }}
                 >
-                  Edit {row.title || "untitled product"}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </DiscountBadges>
-        {!!resource.data?.next && (
-          <Action
-            disabled={resource.loading}
-            onClick={() => {
-              const next = new URLSearchParams(query);
-              next.set("after", resource.data?.next ?? "");
-              setParams(next);
-            }}
-          >
-            Next products
-          </Action>
-        )}
-        {params.get("after") && (
-          <Action
-            onClick={() => {
-              const next = new URLSearchParams(query);
-              next.delete("after");
-              setParams(next);
-            }}
-          >
-            First products
-          </Action>
-        )}
-      </section>
+                  Show all games
+                </Action>
+              )}
+            </div>
+          </details>
+          <ErrorNotice error={resource.error} />
+          {!!resource.error && (
+            <Action disabled={resource.loading} onClick={resource.reload}>
+              Retry products
+            </Action>
+          )}
+          {resource.loading && <p role="status">Loading products…</p>}
+          {resource.data?.items.length === 0 && (
+            <p>
+              {query.toString()
+                ? "No products match these filters. Change your search or choose another game, state or purchase availability."
+                : "No products yet. Create your first private draft above."}
+            </p>
+          )}
+          <DiscountBadges category="shop">
+            <ul className="shop-list">
+              {resource.data?.items.map((row) => (
+                <li key={row.id}>
+                  <h3>{row.title || "Untitled product"}</h3>
+                  <p>
+                    {row.game} ·{" "}
+                    {row.supplier ? "Supplier delivery" : "Manual delivery"} ·{" "}
+                    {row.state === "paused" ? "Paused by staff" : row.state} ·
+                    Revision {row.version}
+                  </p>
+                  <PriceBadges
+                    status={row.price_status}
+                    attention={row.price_attention}
+                    repricedAt={row.repriced_at}
+                    supplierHold={row.supplier_hold}
+                  />
+                  <RowDiscountBadge
+                    kind="shop_product"
+                    itemRef={row.id}
+                    enabled={
+                      row.state === "published" || row.state === "paused"
+                    }
+                  />
+                  <Link
+                    className="button compact"
+                    to={`/admin/shop/${row.id}`}
+                    state={{ shopSearch: query.toString() }}
+                  >
+                    Edit {row.title || "untitled product"}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </DiscountBadges>
+          {!!resource.data?.next && (
+            <Action
+              disabled={resource.loading}
+              onClick={() => {
+                const next = new URLSearchParams(query);
+                next.set("after", resource.data?.next ?? "");
+                setParams(next);
+              }}
+            >
+              Next products
+            </Action>
+          )}
+          {params.get("after") && (
+            <Action
+              onClick={() => {
+                const next = new URLSearchParams(query);
+                next.delete("after");
+                setParams(next);
+              }}
+            >
+              First products
+            </Action>
+          )}
+        </section>
+      </PriceChecks>
     </div>
   );
 }
@@ -205,10 +229,6 @@ function CreateProduct({ search }: { search: string }) {
   const [open, setOpen] = useState(false);
   return (
     <section>
-      <h2>Create a product</h2>
-      <p>
-        Choose an existing game, then define its delivery details and variants.
-      </p>
       <Action
         disabled={open}
         onClick={() => {

@@ -40,3 +40,126 @@
   margin-top: 0.375rem;
   margin-bottom: 1rem;
 }
+
+/* Only a loaded catalog record replaces its repeated route heading. Other
+   admin records and loading/access states keep their existing page chrome. */
+.identity-page:has(.catalog-editor .catalog-record-heading) > .page-heading {
+  display: none;
+}
+.catalog-editor .catalog-record-heading {
+  margin: 1rem 0;
+}
+.catalog-editor .catalog-record-heading h1 {
+  margin: 0.3rem 0 0.5rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+.catalog-editor .catalog-record-heading .eyebrow {
+  margin: 0;
+}
+.catalog-editor .catalog-save-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.8rem 0;
+  margin: 0.75rem 0 1rem;
+  border-block: 1px solid #466751;
+}
+.catalog-editor .catalog-save-bar .catalog-actions {
+  margin: 0;
+}
+.catalog-editor .catalog-save-bar .quiet {
+  font-size: 0.8rem;
+  margin: 0.2rem 0 0;
+}
+.catalog-editor .catalog-section-select {
+  display: none;
+}
+.catalog-editor .catalog-disclosure {
+  border: 1px solid #466751;
+  border-radius: 0.85rem;
+  margin: 0.9rem 0;
+  min-width: 0;
+  background: #10271e;
+}
+.catalog-editor .catalog-disclosure > summary {
+  position: relative;
+  min-height: 3.5rem;
+  padding: 1rem 3rem 1rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.catalog-editor .catalog-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.catalog-editor .catalog-disclosure > summary::after {
+  content: "+";
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  font-size: 1.25rem;
+}
+.catalog-editor .catalog-disclosure[open] > summary::after {
+  content: "−";
+}
+.catalog-editor .catalog-disclosure > summary strong,
+.catalog-editor .catalog-disclosure > summary .quiet {
+  display: block;
+}
+.catalog-editor .catalog-disclosure > summary .quiet {
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+}
+.catalog-editor .catalog-disclosure[open] > summary {
+  border-bottom: 1px solid #466751;
+  margin-bottom: 1rem;
+}
+.catalog-editor .catalog-disclosure-body {
+  padding: 0 1rem 1rem;
+  min-width: 0;
+}
+.catalog-editor .catalog-faq-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.catalog-editor .catalog-service-statuses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.catalog-editor .catalog-service-statuses > div {
+  border-left: 3px solid #a9c99b;
+  padding-left: 0.75rem;
+}
+.catalog-editor .catalog-service-statuses dt {
+  font-weight: 700;
+}
+.catalog-editor .catalog-service-statuses dd {
+  margin: 0.25rem 0 0;
+}
+@media (max-width: 800px) {
+  .catalog-editor .catalog-section-nav {
+    display: none;
+  }
+  .catalog-editor .catalog-section-select {
+    display: block;
+    margin-bottom: 1rem;
+  }
+}
+@media (max-width: 480px) {
+  .catalog-editor .catalog-save-bar .catalog-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .catalog-editor .catalog-disclosure > summary {
+    padding-left: 0.8rem;
+  }
+  .catalog-editor .catalog-disclosure-body {
+    padding-inline: 0.8rem;
+  }
+}

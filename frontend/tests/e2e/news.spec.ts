@@ -87,6 +87,7 @@ test("staff article draft, exact preview, publication, game reading, correction 
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
     "Synthetic reader guide",
   );
+  await page.locator("details > summary").filter({ hasText: "Cover" }).click();
   const cover = page.locator('.artwork-upload[data-purpose="cover"]');
   await cover
     .getByLabel("Choose a replacement image")
@@ -179,16 +180,20 @@ test("staff article draft, exact preview, publication, game reading, correction 
   await capture(page, "featured-editor", info.project.name === "desktop");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
-  await page
-    .getByRole("link", { name: "Review & publish", exact: true })
-    .click();
+  const catalogSection = page.getByLabel("Catalog section", { exact: true });
+  if (await catalogSection.isVisible())
+    await catalogSection.selectOption({ label: "Review & publish" });
+  else
+    await page
+      .getByRole("link", { name: "Review & publish", exact: true })
+      .click();
   await page
     .getByLabel(
       "I verified the actual rank/option data, availability, prices and customer promises, including any win-rate terms.",
       { exact: true },
     )
     .check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
   await page
     .getByRole("button", { name: "Preview saved draft", exact: true })
@@ -250,6 +255,10 @@ test("staff article draft, exact preview, publication, game reading, correction 
     page.getByLabel("Search news and guides", { exact: true }),
   ).toHaveValue("Synthetic reader");
   await page.goto(`/admin/news/${id}`);
+  await page
+    .locator("details > summary")
+    .filter({ hasText: "Article details" })
+    .click();
   await page
     .getByLabel("Article URL slug", { exact: true })
     .fill("synthetic-corrected-guide");
@@ -313,6 +322,10 @@ test("staff article draft, exact preview, publication, game reading, correction 
       { exact: true },
     )
     .check();
+  await page
+    .locator("details > summary")
+    .filter({ hasText: "Lifecycle & schedule controls" })
+    .click();
   await page
     .getByRole("button", { name: "Unpublish article", exact: true })
     .click();

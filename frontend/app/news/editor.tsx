@@ -1,3 +1,4 @@
+import { ArticleGroup } from "./editor-group";
 import { Loading } from "../ui/loading";
 import ArtworkUpload from "../artwork/upload";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -148,6 +149,7 @@ function Editor({
     [status, setStatus] = useState(""),
     [at, setAt] = useState(""),
     [confirm, setConfirm] = useState(false);
+  const [publicationChoice, setPublicationChoice] = useState("now");
   const [validationAttempt, setValidationAttempt] = useState(0);
   const [corrected, setCorrected] = useState<string[]>([]);
   const [correctedErrors, setCorrectedErrors] = useState<string[]>([]);
@@ -260,6 +262,15 @@ function Editor({
       lock.current = false;
       if (alive.current) setBusy(false);
     }
+  }
+  const scheduleRequest =
+    new URLSearchParams(location.search).get("field") === "at"
+      ? `${location.key}:${String(validationAttempt)}`
+      : "";
+  const [shownScheduleRequest, setShownScheduleRequest] = useState("");
+  if (shownScheduleRequest !== scheduleRequest) {
+    setShownScheduleRequest(scheduleRequest);
+    if (scheduleRequest) setPublicationChoice("schedule");
   }
   const origin =
     z.object({ newsSearch: z.string().max(2048) }).safeParse(location.state)
@@ -396,105 +407,6 @@ function Editor({
                         update({ title });
                       }}
                     />
-                    <Text
-                      name="slug"
-                      label="Article URL slug"
-                      help="Filled from the title when blank on save. You can edit it: up to 100 lowercase letters, digits or hyphens, starting with a letter. Changing a published slug keeps the old URL as a redirect."
-                      value={value.slug}
-                      change={(slug) => {
-                        update({ slug });
-                      }}
-                    />
-                    <Select
-                      label="Article type"
-                      value={value.kind}
-                      options={kinds}
-                      change={(kind) => {
-                        if (
-                          kind === "update" ||
-                          kind === "patch" ||
-                          kind === "guide"
-                        )
-                          update({ kind });
-                      }}
-                    />
-                    <Text
-                      name="summary"
-                      label="Summary"
-                      help="A short introduction for readers, up to 600 characters."
-                      multiline
-                      value={value.summary}
-                      change={(summary) => {
-                        update({ summary });
-                      }}
-                    />
-                    <Text
-                      name="author"
-                      label="Author attribution"
-                      help="Public author credit shown after By. Use a person or editorial team, up to 120 characters."
-                      value={value.author}
-                      change={(author) => {
-                        update({ author });
-                      }}
-                    />
-                    <Text
-                      name="source"
-                      label="Sources and rights"
-                      help="Name the article’s information sources and any reuse permission, up to 1,000 characters. For your own writing, say it is original. Cover image credit is entered separately below."
-                      multiline
-                      value={value.source}
-                      change={(source) => {
-                        update({ source });
-                      }}
-                    />
-                    <Text
-                      name="source_url"
-                      label="Source URL (optional)"
-                      value={value.source_url}
-                      change={(source_url) => {
-                        update({ source_url });
-                      }}
-                    />
-                    <Text
-                      name="game_version"
-                      label="Game / patch version (optional)"
-                      value={value.game_version}
-                      change={(game_version) => {
-                        update({ game_version });
-                      }}
-                    />
-                    <h3>Article cover</h3>
-                    <p>
-                      This title image appears on news cards and at the start of
-                      the article. Add separate images inside the article body
-                      below.
-                    </p>
-                    <ArtworkUpload
-                      purpose="cover"
-                      pathLabel="Cover image path (optional)"
-                      value={value.asset}
-                      change={(asset) => {
-                        update({ asset });
-                      }}
-                    />
-                    <Text
-                      name="asset_alt"
-                      label="Cover image description"
-                      help="Describe what the image shows for readers who cannot see it, up to 300 characters. Required when using a cover."
-                      value={value.asset_alt}
-                      change={(asset_alt) => {
-                        update({ asset_alt });
-                      }}
-                    />
-                    <Text
-                      name="asset_source"
-                      label="Cover image attribution / rights"
-                      help="Name the image creator or source and your permission to use it, up to 1,000 characters. Required separately from the article’s sources."
-                      value={value.asset_source}
-                      change={(asset_source) => {
-                        update({ asset_source });
-                      }}
-                    />
                     <BlocksEditor
                       key={saved.revision_id}
                       scope={row.id}
@@ -503,6 +415,136 @@ function Editor({
                         update({ blocks });
                       }}
                     />
+                    <ArticleGroup
+                      title="Article details"
+                      summary={`${kinds.find(([key]) => key === value.kind)?.[1] ?? value.kind} · ${value.author || "Author not set"} · ${value.source.trim() ? "Sources added" : "Sources needed"}`}
+                      problems={issues
+                        .filter((issue) =>
+                          [
+                            "slug",
+                            "kind",
+                            "summary",
+                            "author",
+                            "source",
+                            "source_url",
+                            "game_version",
+                          ].includes(issue.path),
+                        )
+                        .map((issue) => issue.path + issue.message)
+                        .join("|")}
+                    >
+                      <Text
+                        name="slug"
+                        label="Article URL slug"
+                        help="Filled from the title when blank on save. You can edit it: up to 100 lowercase letters, digits or hyphens, starting with a letter. Changing a published slug keeps the old URL as a redirect."
+                        value={value.slug}
+                        change={(slug) => {
+                          update({ slug });
+                        }}
+                      />
+                      <Select
+                        label="Article type"
+                        value={value.kind}
+                        options={kinds}
+                        change={(kind) => {
+                          if (
+                            kind === "update" ||
+                            kind === "patch" ||
+                            kind === "guide"
+                          )
+                            update({ kind });
+                        }}
+                      />
+                      <Text
+                        name="summary"
+                        label="Summary"
+                        help="A short introduction for readers, up to 600 characters."
+                        multiline
+                        value={value.summary}
+                        change={(summary) => {
+                          update({ summary });
+                        }}
+                      />
+                      <Text
+                        name="author"
+                        label="Author attribution"
+                        help="Public author credit shown after By. Use a person or editorial team, up to 120 characters."
+                        value={value.author}
+                        change={(author) => {
+                          update({ author });
+                        }}
+                      />
+                      <Text
+                        name="source"
+                        label="Sources and rights"
+                        help="Name the article’s information sources and any reuse permission, up to 1,000 characters. For your own writing, say it is original. Cover image credit is entered separately below."
+                        multiline
+                        value={value.source}
+                        change={(source) => {
+                          update({ source });
+                        }}
+                      />
+                      <Text
+                        name="source_url"
+                        label="Source URL (optional)"
+                        value={value.source_url}
+                        change={(source_url) => {
+                          update({ source_url });
+                        }}
+                      />
+                      <Text
+                        name="game_version"
+                        label="Game / patch version (optional)"
+                        value={value.game_version}
+                        change={(game_version) => {
+                          update({ game_version });
+                        }}
+                      />
+                    </ArticleGroup>
+                    <ArticleGroup
+                      title="Cover"
+                      summary={
+                        value.asset
+                          ? "Image added · description and rights required"
+                          : "No cover image"
+                      }
+                      problems={issues
+                        .filter((issue) => issue.path.startsWith("asset"))
+                        .map((issue) => issue.path + issue.message)
+                        .join("|")}
+                    >
+                      <p>
+                        This title image appears on news cards and at the start
+                        of the article. Add separate images inside the article
+                        body.
+                      </p>
+                      <ArtworkUpload
+                        purpose="cover"
+                        pathLabel="Cover image path (optional)"
+                        value={value.asset}
+                        change={(asset) => {
+                          update({ asset });
+                        }}
+                      />
+                      <Text
+                        name="asset_alt"
+                        label="Cover image description"
+                        help="Describe what the image shows for readers who cannot see it, up to 300 characters. Required when using a cover."
+                        value={value.asset_alt}
+                        change={(asset_alt) => {
+                          update({ asset_alt });
+                        }}
+                      />
+                      <Text
+                        name="asset_source"
+                        label="Cover image attribution / rights"
+                        help="Name the image creator or source and your permission to use it, up to 1,000 characters. Required separately from the article’s sources."
+                        value={value.asset_source}
+                        change={(asset_source) => {
+                          update({ asset_source });
+                        }}
+                      />
+                    </ArticleGroup>
                     <div data-news-field="reviewed" tabIndex={-1}>
                       <Check
                         label="I reviewed accuracy, attribution and all media rights for this revision"
@@ -556,9 +598,6 @@ function Editor({
                     </Link>
                     <p>
                       Publish the saved revision after previewing its content.
-                      Unpublishing or archiving removes public reading, search
-                      and sitemap access. Old URLs only redirect while an
-                      article is published.
                     </p>
                     {saved.scheduled_at && (
                       <p role="status">
@@ -589,7 +628,37 @@ function Editor({
                         value={confirm}
                         change={setConfirm}
                       />
-                      <div className="catalog-actions">
+                      <fieldset className="news-publication-choice">
+                        <legend>Publication choice</legend>
+                        <label>
+                          <input
+                            type="radio"
+                            name="publication-choice"
+                            value="now"
+                            checked={publicationChoice === "now"}
+                            onChange={() => {
+                              setPublicationChoice("now");
+                            }}
+                          />{" "}
+                          Publish now
+                        </label>
+                        <label>
+                          <input
+                            type="radio"
+                            name="publication-choice"
+                            value="schedule"
+                            checked={publicationChoice === "schedule"}
+                            onChange={() => {
+                              setPublicationChoice("schedule");
+                            }}
+                          />{" "}
+                          Schedule
+                        </label>
+                      </fieldset>
+                      <div
+                        className="catalog-actions"
+                        hidden={publicationChoice !== "now"}
+                      >
                         <Action
                           disabled={
                             !confirm ||
@@ -603,63 +672,75 @@ function Editor({
                           Publish saved revision now
                         </Action>
                       </div>
-                      <Text
-                        name="at"
-                        label="Publish at · UTC"
-                        type="datetime-local"
-                        help="Enter UTC, not your local timezone. Scheduling replaces any earlier schedule."
-                        value={at}
-                        change={setAt}
-                      />
-                      <Action
-                        disabled={
-                          !confirm ||
-                          !at ||
-                          previewed !== saved.revision_id ||
-                          saved.state === "archived"
-                        }
-                        onClick={() => {
-                          void mutate("schedule");
-                        }}
-                      >
-                        Schedule saved revision
-                      </Action>
-                      <div className="catalog-actions">
-                        <Action
-                          disabled={!confirm || !saved.scheduled_revision}
-                          onClick={() => {
-                            void mutate("unschedule");
-                          }}
-                        >
-                          Cancel scheduled publication
-                        </Action>
+                      <div hidden={publicationChoice !== "schedule"}>
+                        <Text
+                          name="at"
+                          label="Publish at · UTC"
+                          type="datetime-local"
+                          help="Enter UTC, not your local timezone. Scheduling replaces any earlier schedule."
+                          value={at}
+                          change={setAt}
+                        />
                         <Action
                           disabled={
                             !confirm ||
-                            (!saved.current_revision &&
-                              !saved.scheduled_revision)
+                            !at ||
+                            previewed !== saved.revision_id ||
+                            saved.state === "archived"
                           }
                           onClick={() => {
-                            void mutate("unpublish");
+                            void mutate("schedule");
                           }}
                         >
-                          Unpublish article
-                        </Action>
-                        <Action
-                          disabled={!confirm}
-                          onClick={() => {
-                            void mutate(
-                              saved.state === "archived"
-                                ? "restore"
-                                : "archive",
-                            );
-                          }}
-                        >
-                          {saved.state === "archived"
-                            ? "Restore as private draft"
-                            : "Archive and remove public article"}
+                          Schedule saved revision
                         </Action>
                       </div>
+                      <ArticleGroup
+                        title="Lifecycle & schedule controls"
+                        summary={`${saved.state === "published" ? "Published article" : saved.state === "archived" ? "Archived article" : "Private draft"}${saved.scheduled_revision ? " · Publication scheduled" : " · No active schedule"}`}
+                      >
+                        <p>
+                          Unpublishing or archiving removes public reading,
+                          search and sitemap access. Old URLs only redirect
+                          while an article is published.
+                        </p>
+                        <div className="catalog-actions">
+                          <Action
+                            disabled={!confirm || !saved.scheduled_revision}
+                            onClick={() => {
+                              void mutate("unschedule");
+                            }}
+                          >
+                            Cancel scheduled publication
+                          </Action>
+                          <Action
+                            disabled={
+                              !confirm ||
+                              (!saved.current_revision &&
+                                !saved.scheduled_revision)
+                            }
+                            onClick={() => {
+                              void mutate("unpublish");
+                            }}
+                          >
+                            Unpublish article
+                          </Action>
+                          <Action
+                            disabled={!confirm}
+                            onClick={() => {
+                              void mutate(
+                                saved.state === "archived"
+                                  ? "restore"
+                                  : "archive",
+                              );
+                            }}
+                          >
+                            {saved.state === "archived"
+                              ? "Restore as private draft"
+                              : "Archive and remove public article"}
+                          </Action>
+                        </div>
+                      </ArticleGroup>
                     </fieldset>
                     {dirty && (
                       <p>Save your draft before making a publication change.</p>

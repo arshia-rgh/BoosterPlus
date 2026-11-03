@@ -66,12 +66,17 @@ it("searches on submit before pagination and preserves filters on next/first", a
     target: { value: "Needle" },
   });
   expect(get).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText("Filters (1)"));
   fireEvent.change(screen.getByLabelText("Conversation type"), {
     target: { value: "order" },
   });
   fireEvent.change(screen.getByLabelText("Read status"), {
     target: { value: "true" },
   });
+  fireEvent.click(screen.getByText("Filters (1)"));
+  expect(screen.getByLabelText("Conversation type")).toHaveValue("order");
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("Filter edits are not applied yet.")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Search conversations" }));
   await waitFor(() => {
     expect(get).toHaveBeenCalledWith(

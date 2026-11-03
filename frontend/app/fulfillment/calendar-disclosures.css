@@ -1,0 +1,28 @@
+.calendar-setup-groups {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+}
+.calendar-setup {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+}
+.calendar-setup > summary {
+  cursor: pointer;
+  padding: 0.85rem 1rem;
+  min-height: 46px;
+}
+.calendar-setup > summary span {
+  display: block;
+  margin: 0.25rem 0 0 1rem;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.calendar-setup > .catalog-section {
+  margin: 0;
+  border: 0;
+}
+.calendar-setup[open] > summary {
+  border-bottom: 1px solid var(--line);
+}

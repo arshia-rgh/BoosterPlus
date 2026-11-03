@@ -1,0 +1,39 @@
+.boost-preference-group {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+.boost-preference-group > summary,
+.boost-counting-help > summary {
+  padding: 1rem;
+  min-height: 44px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.boost-preference-group > summary strong {
+  margin-right: 1rem;
+}
+.boost-preference-group > summary span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.boost-preference-group > div {
+  display: grid;
+  gap: 1rem;
+  padding: 0 1rem 1rem;
+}
+.boost-counting-help {
+  margin-block: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+.boost-counting-help > p {
+  padding-inline: 1rem;
+}
+@media (max-width: 600px) {
+  .boost-preference-group > summary span {
+    display: block;
+    margin-top: 0.35rem;
+  }
+}

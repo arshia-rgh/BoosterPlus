@@ -158,3 +158,78 @@ it("records an optional purchase limit for packages and shop items only", () => 
     );
   }
 });
+
+it("keeps draft service states visible while grouped fields and statistics retain unsent values", () => {
+  function Grouped() {
+    const [config, setConfig] = useState<Configuration>({
+      ...emptyConfiguration("Example"),
+      discovery: {
+        capabilities: [
+          {
+            service: "boost",
+            state: "active",
+            description: "Boosting introduction",
+            reason: "",
+          },
+          { service: "accounts", state: "active", description: "", reason: "" },
+          {
+            service: "shop",
+            state: "paused",
+            description: "Shop introduction",
+            reason: "Reviewing availability.",
+          },
+          { service: "news", state: "active", description: "", reason: "" },
+        ],
+        promotions: [],
+      },
+    });
+    return (
+      <DiscoveryEditor
+        grouped
+        hideOffers
+        config={config}
+        slug="example"
+        change={(discovery) => {
+          setConfig({ ...config, discovery });
+        }}
+      />
+    );
+  }
+  render(<Grouped />);
+  expect(screen.getByLabelText("Draft service availability")).toHaveTextContent(
+    /Shop\s*Temporarily unavailable/,
+  );
+  const description = screen.getByLabelText("Shop description");
+  expect(description).not.toBeVisible();
+  const services = screen
+    .getByText("Service descriptions and availability")
+    .closest("details");
+  if (!services) throw new Error("Expected service editor disclosure.");
+  fireEvent.click(services.querySelector("summary") ?? services);
+  fireEvent.change(description, {
+    target: { value: "Retain this service draft." },
+  });
+  fireEvent.click(services.querySelector("summary") ?? services);
+  fireEvent.click(services.querySelector("summary") ?? services);
+  expect(description).toHaveValue("Retain this service draft.");
+  const statistics = screen
+    .getByText(/Source-based reporting in this draft/)
+    .closest("details");
+  if (!statistics) throw new Error("Expected statistics editor disclosure.");
+  expect(statistics.open).toBe(false);
+  fireEvent.click(statistics.querySelector("summary") ?? statistics);
+  fireEvent.click(
+    screen.getByLabelText(
+      "Allow source-based public statistics after publication",
+    ),
+  );
+  fireEvent.change(screen.getByLabelText("Minimum eligible records"), {
+    target: { value: "55" },
+  });
+  fireEvent.click(statistics.querySelector("summary") ?? statistics);
+  expect(statistics.querySelector("summary")).toHaveTextContent(
+    "in this draft enabled",
+  );
+  fireEvent.click(statistics.querySelector("summary") ?? statistics);
+  expect(screen.getByLabelText("Minimum eligible records")).toHaveValue("55");
+});

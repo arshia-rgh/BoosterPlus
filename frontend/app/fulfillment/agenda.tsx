@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calendarRange } from "./calendar-range";
 import "./booster.css";
 import { Link } from "../portal-router";
 import { z } from "../validation";
@@ -72,16 +73,22 @@ export default function Agenda({ compact = false }: { compact?: boolean }) {
               <span className="status">
                 {item.state === "confirmed" ? "Confirmed" : "Response needed"}
               </span>
-              <p>
-                <time dateTime={item.starts_at}>
-                  {sessionTime(item.starts_at, item.timezone)}
-                </time>{" "}
-                –{" "}
-                <time dateTime={item.ends_at}>
-                  {sessionTime(item.ends_at, item.timezone)}
-                </time>
-              </p>
-              <small>{item.timezone} · Play together</small>
+              {!compact ? (
+                <p>
+                  {calendarRange(item.starts_at, item.ends_at, item.timezone)}
+                </p>
+              ) : (
+                <p>
+                  <time dateTime={item.starts_at}>
+                    {sessionTime(item.starts_at, item.timezone)}
+                  </time>{" "}
+                  –{" "}
+                  <time dateTime={item.ends_at}>
+                    {sessionTime(item.ends_at, item.timezone)}
+                  </time>
+                </p>
+              )}
+              <small>{compact ? `${item.timezone} · ` : ""}Play together</small>
               <Link
                 to={`/booster/orders/${item.order_id}?section=sessions`}
                 state={{ assignmentOrigin: compact ? "overview" : "calendar" }}

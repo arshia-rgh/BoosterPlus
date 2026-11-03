@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "../ui/detail-dialog";
 import { AutomationStatus } from "./automation-status";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "../portal-router";
@@ -245,11 +246,16 @@ function statusLine(data: PriceSync, alerts: number): ReactNode {
 export function PriceChecks({
   search,
   onChanged,
+  children,
 }: {
   search: string;
   onChanged?: () => void;
+  children?: ReactNode;
 }) {
   const resource = useResource("/admin/shop/price-sync", priceSyncSchema);
+  const [section, setSection] = useState("products");
+  const [selected, setSelected] = useState<string | null>(null);
+  const tabsId = useId();
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null),
     titles = useRef(new Map<string, HTMLHeadingElement>()),
@@ -296,6 +302,7 @@ export function PriceChecks({
     else titles.current.get(target)?.focus();
   }, [focusRequest]);
   if (reloading && !resource.loading) {
+    setSelected(null);
     setReloading(false);
     setFailure(null);
     setRemoved([]);
@@ -308,6 +315,7 @@ export function PriceChecks({
     setFailure(null);
     try {
       await acknowledge(review);
+      setSelected(null);
       const index = shown.indexOf(review);
       const next = shown[index + 1] ?? shown[index - 1];
       setRemoved((values) => [...values, review.product_id]);
@@ -352,231 +360,387 @@ export function PriceChecks({
     ),
   );
   return (
-    <section
-      className="price-checks"
-      data-prominent={prominent ? "true" : undefined}
-      aria-labelledby={headingId}
-    >
-      <h2 id={headingId} ref={heading} tabIndex={-1}>
-        Supplier checks
-      </h2>
-      {data && statusLine(data, count)}
-      {data?.configured && (
+    <>
+      {children && (
         <>
-          <div className="price-actions">
+          <section
+            className="shop-attention-summary"
+            aria-label="Supplier check summary"
+          >
+            {data && statusLine(data, count)}
+            {!data && resource.loading && (
+              <p role="status">Loading supplier checks…</p>
+            )}
+            {!data && !!resource.error && (
+              <>
+                <ErrorNotice
+                  error={resource.error}
+                  message="Supplier checks couldn't be loaded."
+                />
+                <Action onClick={resource.reload}>Retry supplier checks</Action>
+              </>
+            )}
+            {shown.some((review) =>
+              belowCost(review.selling_minor, review.supplier_total),
+            ) && (
+              <p className="price-below-cost">
+                Some listed selling prices are below supplier cost. Review the
+                affected products before keeping those prices.
+              </p>
+            )}
+            {shown.some(
+              (review) => review.status === "requirements_changed",
+            ) && <p>Supplier delivery requirements need review.</p>}
+            {count > 0 && (
+              <Action
+                onClick={() => {
+                  setSection("attention");
+                }}
+              >
+                Review {count} {count === 1 ? "issue" : "issues"}
+              </Action>
+            )}
+          </section>
+          <nav
+            className="shop-product-sections"
+            aria-label="Shop product sections"
+          >
             <button
               type="button"
-              className="ui-button"
-              disabled={syncing}
-              onClick={() => void syncNow()}
-            >
-              {syncing ? "Queueing…" : "Sync now"}
-            </button>
-            <button
-              type="button"
-              className="ui-button"
-              data-variant="secondary"
-              disabled={resource.loading}
+              className="button secondary"
+              aria-current={section === "products" ? "page" : undefined}
+              aria-controls={tabsId + "-products"}
               onClick={() => {
-                resource.reload();
-                onChanged?.();
+                setSection("products");
               }}
             >
-              Reload status
+              Products
             </button>
+            <button
+              type="button"
+              className="button secondary"
+              aria-current={section === "attention" ? "page" : undefined}
+              aria-controls={tabsId + "-attention"}
+              onClick={() => {
+                setSection("attention");
+              }}
+            >
+              Needs attention ({count})
+            </button>
+          </nav>
+          <div id={tabsId + "-products"} hidden={section !== "products"}>
+            {children}
           </div>
-          <p className="quiet">
-            Applies automatic updates to eligible markup listings. Fixed prices
-            stay unchanged.
-          </p>
         </>
       )}
-      {!!syncError && (
-        <ErrorNotice
-          error={syncError}
-          message="Supplier sync could not be started."
-        />
-      )}
-      {count > 0 && <h3>Needs attention ({String(count)})</h3>}
-      {!data && resource.loading && (
-        <p role="status" className="quiet">
-          Loading supplier checks…
-        </p>
-      )}
-      {!data && !!resource.error && (
-        <>
+      <section
+        id={tabsId + "-attention"}
+        hidden={!!children && section !== "attention"}
+        className="price-checks"
+        data-prominent={prominent ? "true" : undefined}
+        aria-labelledby={headingId}
+      >
+        <h2 id={headingId} ref={heading} tabIndex={-1}>
+          Supplier checks
+        </h2>
+        {!children && data && statusLine(data, count)}
+        {data?.configured && (
+          <>
+            <div className="price-actions">
+              <button
+                type="button"
+                className="ui-button"
+                disabled={syncing}
+                onClick={() => void syncNow()}
+              >
+                {syncing ? "Queueing…" : "Sync now"}
+              </button>
+              <button
+                type="button"
+                className="ui-button"
+                data-variant="secondary"
+                disabled={resource.loading}
+                onClick={() => {
+                  resource.reload();
+                  onChanged?.();
+                }}
+              >
+                Reload status
+              </button>
+            </div>
+            <p className="quiet">
+              Applies automatic updates to eligible markup listings. Fixed
+              prices stay unchanged.
+            </p>
+          </>
+        )}
+        {!!syncError && (
           <ErrorNotice
-            error={resource.error}
-            message="Supplier checks couldn't be loaded."
+            error={syncError}
+            message="Supplier sync could not be started."
           />
-          <Action variant="secondary" onClick={resource.reload}>
-            Retry supplier checks
-          </Action>
-        </>
-      )}
-      <p role="status" className="ui-feedback price-feedback">
-        {message}
-      </p>
-      {shown.length > 0 && (
-        <ul className="price-alerts">
-          {shown.map((review) => {
-            const badge = priceBadge(review.status);
-            const title = review.title || "Untitled product";
-            const own = failure?.id === review.product_id ? failure : null;
-            return (
-              <li key={review.product_id}>
-                {badge && (
-                  <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
-                )}
-                <h3
-                  tabIndex={-1}
-                  ref={(node) => {
-                    if (node) titles.current.set(review.product_id, node);
-                    else titles.current.delete(review.product_id);
-                  }}
-                >
-                  {title}
-                </h3>
-                <p className="quiet">
-                  {review.game} · {review.state} · since{" "}
-                  <When iso={review.detected_at ?? review.checked_at} />
-                </p>
-                <p>{alertBody(review)}</p>
-                <AutomationStatus review={review} body={false} />
-                <Amounts review={review} />
-                {own && (
-                  <div
-                    className="price-error"
+        )}
+        {count > 0 && <h3>Needs attention ({String(count)})</h3>}
+        {!data && resource.loading && (
+          <p role="status" className="quiet">
+            Loading supplier checks…
+          </p>
+        )}
+        {!data && !!resource.error && (
+          <>
+            <ErrorNotice
+              error={resource.error}
+              message="Supplier checks couldn't be loaded."
+            />
+            <Action variant="secondary" onClick={resource.reload}>
+              Retry supplier checks
+            </Action>
+          </>
+        )}
+        <p role="status" className="ui-feedback price-feedback">
+          {message}
+        </p>
+        {shown.length > 0 && (
+          <ul className="price-alerts">
+            {shown.map((review) => {
+              const badge = priceBadge(review.status);
+              const title = review.title || "Untitled product";
+              const own = failure?.id === review.product_id ? failure : null;
+              return (
+                <li key={review.product_id}>
+                  {badge && (
+                    <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+                  )}
+                  <h3
                     tabIndex={-1}
                     ref={(node) => {
-                      if (node) errors.current.set(review.product_id, node);
-                      else errors.current.delete(review.product_id);
+                      if (node) titles.current.set(review.product_id, node);
+                      else titles.current.delete(review.product_id);
                     }}
                   >
-                    <ErrorNotice
-                      error={own.error}
-                      message={
-                        own.conflict
-                          ? "This alert changed since you loaded it."
-                          : undefined
-                      }
-                    />
-                    {own.conflict && (
+                    {title}
+                  </h3>
+                  <p className="quiet">
+                    {review.game} · {review.state} · since{" "}
+                    <When iso={review.detected_at ?? review.checked_at} />
+                  </p>
+                  {children ? (
+                    <>
                       <button
                         type="button"
                         className="ui-button"
-                        ref={reloadButton}
+                        aria-haspopup="dialog"
+                        aria-label={`Review ${title}`}
                         onClick={() => {
-                          setReloading(true);
-                          resource.reload();
+                          setSelected(review.product_id);
                         }}
                       >
-                        Reload alerts
+                        Review<Hidden> {title}</Hidden>
                       </button>
-                    )}
-                  </div>
-                )}
-                <Actions
-                  review={review}
-                  busy={busy === review.product_id}
-                  locked={!!own?.conflict}
-                  search={search}
-                  act={(kind) => void act(review, kind)}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {count > shown.length && shown.length > 0 && (
-        <p className="quiet">
-          Showing the {String(shown.length)} oldest of {String(count)} alerts.
-        </p>
-      )}
-      {hint && <p className="quiet price-hint">{refreshHint}</p>}
-      {!!data?.automatic.length && (
-        <details className="price-recent">
-          <summary>Automatic updates ({String(data.automatic_count)})</summary>
-          <ul>
-            {data.automatic.map((review) => (
-              <li key={review.product_id}>
-                <Link
-                  to={`/admin/shop/${review.product_id}`}
-                  state={{ shopSearch: search }}
-                >
-                  {review.title || "Untitled product"}
-                </Link>
-                <p className="quiet">
-                  {review.game} ·{" "}
-                  {review.state === "paused" ? "Paused by staff" : review.state}
-                </p>
-                <AutomationStatus review={review} />
-              </li>
-            ))}
-          </ul>
-          {data.automatic_count > data.automatic.length && (
-            <p className="quiet">
-              Showing {String(data.automatic.length)} of{" "}
-              {String(data.automatic_count)} offers.
-            </p>
-          )}
-        </details>
-      )}
-      {recent.length > 0 && (
-        <details className="price-recent">
-          <summary>
-            Recent automatic updates · last 7 days ({String(recent.length)})
-          </summary>
-          <ul>
-            {recent.map((review) => (
-              <li key={review.product_id}>
-                <Link
-                  to={`/admin/shop/${review.product_id}`}
-                  state={{ shopSearch: search }}
-                >
-                  {review.title || "Untitled product"}
-                </Link>
-                <p className="quiet">
-                  {review.game}
-                  {(review.automation?.last_action_at ??
-                    review.repriced_at) && (
+                      <WorkspaceDialog
+                        open={selected === review.product_id}
+                        title={title}
+                        onClose={() => {
+                          setSelected(null);
+                        }}
+                        busy={busy === review.product_id}
+                        fallbackFocus={heading}
+                      >
+                        {selected === review.product_id && (
+                          <>
+                            <p>{alertBody(review)}</p>
+                            <AutomationStatus review={review} body={false} />
+                            <Amounts review={review} />
+                            {own && (
+                              <div
+                                className="price-error"
+                                tabIndex={-1}
+                                ref={(node) => {
+                                  if (node)
+                                    errors.current.set(review.product_id, node);
+                                  else errors.current.delete(review.product_id);
+                                }}
+                              >
+                                <ErrorNotice
+                                  error={own.error}
+                                  message={
+                                    own.conflict
+                                      ? "This alert changed since you loaded it."
+                                      : undefined
+                                  }
+                                />
+                                {own.conflict && (
+                                  <button
+                                    type="button"
+                                    className="ui-button"
+                                    ref={reloadButton}
+                                    onClick={() => {
+                                      setReloading(true);
+                                      resource.reload();
+                                    }}
+                                  >
+                                    Reload alerts
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                            <Actions
+                              review={review}
+                              busy={busy === review.product_id}
+                              locked={!!own?.conflict}
+                              search={search}
+                              act={(kind) => void act(review, kind)}
+                            />
+                          </>
+                        )}
+                      </WorkspaceDialog>
+                    </>
+                  ) : (
                     <>
-                      {" · "}
-                      <When
-                        iso={
-                          review.automation?.last_action_at ??
-                          review.repriced_at ??
-                          review.checked_at
-                        }
+                      <p>{alertBody(review)}</p>
+                      <AutomationStatus review={review} body={false} />
+                      <Amounts review={review} />
+                      {own && (
+                        <div
+                          className="price-error"
+                          tabIndex={-1}
+                          ref={(node) => {
+                            if (node)
+                              errors.current.set(review.product_id, node);
+                            else errors.current.delete(review.product_id);
+                          }}
+                        >
+                          <ErrorNotice
+                            error={own.error}
+                            message={
+                              own.conflict
+                                ? "This alert changed since you loaded it."
+                                : undefined
+                            }
+                          />
+                          {own.conflict && (
+                            <button
+                              type="button"
+                              className="ui-button"
+                              ref={reloadButton}
+                              onClick={() => {
+                                setReloading(true);
+                                resource.reload();
+                              }}
+                            >
+                              Reload alerts
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      <Actions
+                        review={review}
+                        busy={busy === review.product_id}
+                        locked={!!own?.conflict}
+                        search={search}
+                        act={(kind) => void act(review, kind)}
                       />
                     </>
                   )}
-                </p>
-                {review.automation?.last_action &&
-                review.automation.last_action !== "price_updated" ? (
-                  <p>{automaticAction(review.automation.last_action)}</p>
-                ) : (
-                  <>
-                    <p>
-                      Customer price {usdCents(review.repriced_from_minor)}
-                      <Arrow />
-                      {usdCents(review.repriced_to_minor)}
-                    </p>
-                    <p className="quiet">
-                      {costLabel(review.quantity)}{" "}
-                      {usdDecimal(review.repriced_from_total)}
-                      <Arrow />
-                      {usdDecimal(review.repriced_to_total)}
-                    </p>
-                  </>
-                )}
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
-          {recent.length >= 20 && <p className="quiet">Latest 20 shown.</p>}
-        </details>
-      )}
-    </section>
+        )}
+        {count > shown.length && shown.length > 0 && (
+          <p className="quiet">
+            Showing the {String(shown.length)} oldest of {String(count)} alerts.
+          </p>
+        )}
+        {hint && <p className="quiet price-hint">{refreshHint}</p>}
+        {!!data?.automatic.length && (
+          <details className="price-recent">
+            <summary>
+              Automatic updates ({String(data.automatic_count)})
+            </summary>
+            <ul>
+              {data.automatic.map((review) => (
+                <li key={review.product_id}>
+                  <Link
+                    to={`/admin/shop/${review.product_id}`}
+                    state={{ shopSearch: search }}
+                  >
+                    {review.title || "Untitled product"}
+                  </Link>
+                  <p className="quiet">
+                    {review.game} ·{" "}
+                    {review.state === "paused"
+                      ? "Paused by staff"
+                      : review.state}
+                  </p>
+                  <AutomationStatus review={review} />
+                </li>
+              ))}
+            </ul>
+            {data.automatic_count > data.automatic.length && (
+              <p className="quiet">
+                Showing {String(data.automatic.length)} of{" "}
+                {String(data.automatic_count)} offers.
+              </p>
+            )}
+          </details>
+        )}
+        {recent.length > 0 && (
+          <details className="price-recent">
+            <summary>
+              Recent automatic updates · last 7 days ({String(recent.length)})
+            </summary>
+            <ul>
+              {recent.map((review) => (
+                <li key={review.product_id}>
+                  <Link
+                    to={`/admin/shop/${review.product_id}`}
+                    state={{ shopSearch: search }}
+                  >
+                    {review.title || "Untitled product"}
+                  </Link>
+                  <p className="quiet">
+                    {review.game}
+                    {(review.automation?.last_action_at ??
+                      review.repriced_at) && (
+                      <>
+                        {" · "}
+                        <When
+                          iso={
+                            review.automation?.last_action_at ??
+                            review.repriced_at ??
+                            review.checked_at
+                          }
+                        />
+                      </>
+                    )}
+                  </p>
+                  {review.automation?.last_action &&
+                  review.automation.last_action !== "price_updated" ? (
+                    <p>{automaticAction(review.automation.last_action)}</p>
+                  ) : (
+                    <>
+                      <p>
+                        Customer price {usdCents(review.repriced_from_minor)}
+                        <Arrow />
+                        {usdCents(review.repriced_to_minor)}
+                      </p>
+                      <p className="quiet">
+                        {costLabel(review.quantity)}{" "}
+                        {usdDecimal(review.repriced_from_total)}
+                        <Arrow />
+                        {usdDecimal(review.repriced_to_total)}
+                      </p>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {recent.length >= 20 && <p className="quiet">Latest 20 shown.</p>}
+          </details>
+        )}
+      </section>
+    </>
   );
 }
 

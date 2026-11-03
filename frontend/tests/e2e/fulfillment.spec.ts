@@ -402,12 +402,20 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       info.project.name,
     );
     await staff.goto("/booster/calendar");
+    await staff
+      .locator("summary")
+      .filter({ hasText: "Profile settings" })
+      .click();
     await staff.getByLabel("Accept new session bookings").check();
     await staff
       .getByLabel("Game capabilities (comma separated)")
       .fill("mobile-legends");
     await staff
       .getByRole("button", { name: "Save calendar profile", exact: true })
+      .click();
+    await staff
+      .locator("summary")
+      .filter({ hasText: "Add availability" })
       .click();
     await expect(staff.getByLabel("Window start date")).toBeVisible();
     const start = new Date(Date.now() + 2 * 3600_000),

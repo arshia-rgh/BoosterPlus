@@ -308,3 +308,56 @@ it("focuses a delayed save rejection without reviving corrected preview findings
     "true",
   );
 });
+
+it("keeps article details mounted and opens cover errors without losing body edits", async () => {
+  mount();
+  const details = screen
+    .getByText("Article details", { selector: "strong" })
+    .closest("details");
+  if (!details) throw new Error("Missing article details disclosure");
+  expect(details.open).toBe(false);
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Unsaved body-first article" },
+  });
+  vi.mocked(post).mockRejectedValueOnce(
+    Object.assign(new APIError("Missing cover rights"), {
+      status: 422,
+      code: "article_invalid",
+      issues: [{ path: "asset_source", message: "Enter cover image rights." }],
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  const rights = screen.getByLabelText("Cover image attribution / rights");
+  await waitFor(() => expect(rights).toHaveFocus());
+  expect(rights.closest("details")).toHaveAttribute("open");
+  expect(screen.getByLabelText("Title")).toHaveValue(
+    "Unsaved body-first article",
+  );
+});
+it("requires the exact saved preview and consent for either publication choice", async () => {
+  row.definition.author = "Editor";
+  mount("publication");
+  fireEvent.click(screen.getByLabelText("Schedule", { selector: "input" }));
+  expect(screen.getByLabelText("Publish at · UTC")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Schedule saved revision" }),
+  ).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Publish at · UTC"), {
+    target: { value: "2026-11-05T12:00" },
+  });
+  fireEvent.click(
+    screen.getByLabelText(
+      "I previewed and approve this exact saved revision and publication change",
+    ),
+  );
+  expect(
+    screen.getByRole("button", { name: "Schedule saved revision" }),
+  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("link", { name: "Preview" }));
+  await screen.findByText(/Private preview · saved revision/);
+  fireEvent.click(screen.getByRole("link", { name: "Publication" }));
+  expect(
+    await screen.findByRole("button", { name: "Schedule saved revision" }),
+  ).toBeEnabled();
+  expect(post).not.toHaveBeenCalled();
+});

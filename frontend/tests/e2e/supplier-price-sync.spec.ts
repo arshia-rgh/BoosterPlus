@@ -42,10 +42,51 @@ test.afterAll(async () => {
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const section = (page: Page) => page.locator("section.price-checks").first();
-async function open(page: Page, stage = "mixed", width = 1440) {
+async function products(page: Page) {
+  await page
+    .getByRole("navigation", { name: "Shop product sections" })
+    .getByRole("button", { name: "Products", exact: true })
+    .click();
+}
+async function attention(page: Page) {
+  await page
+    .getByRole("navigation", { name: "Shop product sections" })
+    .getByRole("button", { name: /^Needs attention/ })
+    .click();
+  await expect(section(page).getByRole("heading", { level: 2 })).toBeVisible();
+}
+async function review(page: Page, title: string) {
+  await section(page)
+    .getByRole("button", { name: `Review ${title}`, exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: title, exact: true });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+async function closeReview(page: Page, title: string) {
+  await page
+    .getByRole("dialog", { name: title, exact: true })
+    .getByRole("button", { name: `Close ${title}`, exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: title, exact: true }),
+  ).not.toBeVisible();
+  await expect(
+    section(page).getByRole("button", { name: `Review ${title}`, exact: true }),
+  ).toBeFocused();
+}
+async function open(
+  page: Page,
+  stage = "mixed",
+  width = 1440,
+  view: "products" | "attention" = "attention",
+) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`${origin}/admin/shop?stage=${stage}`);
-  await expect(section(page).getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Products", exact: true }),
+  ).toBeVisible();
+  if (view === "attention") await attention(page);
 }
 const shots = process.env.PRICE_SYNC_SHOTS;
 async function shot(page: Page, name: string) {
@@ -54,22 +95,20 @@ async function shot(page: Page, name: string) {
 }
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`price alerts lead Shop products without overflow at ${String(width)}px`, async ({
+  test(`products and supplier review dialogs stay usable without overflow at ${String(width)}px`, async ({
     page,
   }) => {
-    await open(page, "mixed", width);
+    await open(page, "mixed", width, "products");
     const checks = section(page);
+    await expect(checks).toBeHidden();
+    await expect(page.locator(".shop-attention-summary")).toContainText(
+      "Checks every 8 hours.",
+    );
     await expect(
-      checks.getByRole("heading", { level: 2, name: "Supplier checks" }),
+      page.getByRole("heading", { name: "Products", exact: true }),
     ).toBeVisible();
-    // D1: the section is the first child, before the intro and creation.
-    expect(
-      await page.evaluate(
-        () =>
-          document.querySelector(".shop-editor")?.firstElementChild?.className,
-      ),
-    ).toBe("price-checks");
-    await expect(checks.locator(".price-alerts > li h3")).toHaveText([
+    await attention(page);
+    await expect(checks.locator(".price-alerts > li > h3")).toHaveText([
       "Diamonds · Türkiye",
       /^Supercalifragilistic/,
       "86 Diamonds · Global",
@@ -77,16 +116,29 @@ for (const width of [320, 390, 768, 1440]) {
       "Starlight Membership · Philippines",
       "Weekly Diamond Pass · Indonesia",
     ]);
-    await expect(checks).toContainText("Checks every 8 hours.");
-    expect(await noOverflow(page)).toBe(true);
-    for (const box of await checks.locator(".price-actions > *").all()) {
-      const size = await box.boundingBox();
-      expect(size?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // One explicit review action per compact alert; business actions are in its dialog.
+    for (const row of await checks.locator(".price-alerts > li").all()) {
+      const action = row.getByRole("button", { name: /^Review / });
+      await expect(action).toHaveCount(1);
+      expect((await action.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
+        44,
+      );
+      await expect(
+        row.getByRole("button", { name: /Keep my price|Dismiss/ }),
+      ).toHaveCount(0);
     }
-    // One filled primary per item; wrapped rows start on the item's left edge.
-    const layout = await page.evaluate(() =>
-      [...document.querySelectorAll(".price-alerts > li")].map((item) => {
-        const actions = [...item.querySelectorAll(".price-actions > *")];
+    const alertTitles = await checks
+      .locator(".price-alerts > li > h3")
+      .allTextContents();
+    expect(alertTitles).toHaveLength(6);
+    for (const title of alertTitles) {
+      const dialog = await review(page, title);
+      for (const action of await dialog.locator(".price-actions > *").all())
+        expect(
+          (await action.boundingBox())?.height ?? 0,
+        ).toBeGreaterThanOrEqual(44);
+      const layout = await dialog.locator(".price-actions").evaluate((item) => {
+        const actions = [...item.children];
         const left = item.getBoundingClientRect().left;
         return {
           primary: actions.filter((node) => !node.hasAttribute("data-variant"))
@@ -105,12 +157,12 @@ for (const width of [320, 390, 768, 1440]) {
               Math.round(node.getBoundingClientRect().left - left),
             ),
         };
-      }),
-    );
-    // Our price stays beside the supplier cost it is compared with.
-    const amounts = await page.evaluate(() =>
-      [...document.querySelectorAll(".price-alerts .price-amounts")].map(
-        (list) => {
+      });
+      expect(layout.primary).toBe(1);
+      expect(layout.margins).toBe(true);
+      expect(new Set(layout.rowStarts).size).toBe(1);
+      for (const amountList of await dialog.locator(".price-amounts").all()) {
+        const amounts = await amountList.evaluate((list) => {
           const pairs = [...list.children].map((pair) =>
             pair.getBoundingClientRect(),
           );
@@ -118,23 +170,24 @@ for (const width of [320, 390, 768, 1440]) {
             width: list.getBoundingClientRect().width,
             sideBySide: (pairs[1]?.top ?? 0) === (pairs[0]?.top ?? 0),
           };
-        },
-      ),
-    );
-    for (const list of amounts) {
-      expect(list.width).toBeLessThanOrEqual(448.5);
-      expect(list.sideBySide).toBe(width >= 480);
+        });
+        expect(amounts.width).toBeLessThanOrEqual(448.5);
+        expect(amounts.sideBySide).toBe(width >= 480);
+      }
+      expect(await noOverflow(page)).toBe(true);
+      if (title === "86 Diamonds · Global") {
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        );
+        await shot(page, `mixed-review-${String(width)}`);
+      }
+      await closeReview(page, title);
     }
-    for (const item of layout) {
-      expect(item.primary).toBe(1);
-      expect(item.margins).toBe(true);
-      expect(new Set(item.rowStarts).size).toBe(1);
-    }
-    const results = await new AxeBuilder({ page })
-      .include("section.price-checks")
-      .analyze();
-    expect(results.violations).toEqual([]);
-    await shot(page, `mixed-${String(width)}`);
+    await products(page);
+    await expect(
+      page.getByRole("heading", { name: "Products", exact: true }),
+    ).toBeVisible();
+    expect(await noOverflow(page)).toBe(true);
   });
 }
 
@@ -142,10 +195,11 @@ test("overridden prices show exact old and new supplier costs", async ({
   page,
 }) => {
   await open(page);
-  const plain = section(page)
-    .locator("li")
+  const plainRow = section(page)
+    .locator(".price-alerts > li")
     .filter({ hasText: "86 Diamonds · Global" });
-  await expect(plain.getByText("Supplier price changed")).toBeVisible();
+  await expect(plainRow.getByText("Supplier price changed")).toBeVisible();
+  const plain = await review(page, "86 Diamonds · Global");
   await expect(plain).toContainText("Your fixed price was not changed.");
   await expect(plain.locator("dt")).toHaveText(["Supplier cost", "Your price"]);
   await expect(plain.locator("dd").first()).toHaveText(
@@ -158,9 +212,8 @@ test("overridden prices show exact old and new supplier costs", async ({
     "Open product for 86 Diamonds · Global",
   ]);
   await expect(plain.getByText(/below the new supplier cost/)).toHaveCount(0);
-  const below = section(page)
-    .locator("li")
-    .filter({ hasText: "Twilight Pass bundle" });
+  await closeReview(page, "86 Diamonds · Global");
+  const below = await review(page, "Twilight Pass bundle");
   await expect(below.locator("dt").first()).toHaveText(
     "Supplier cost for 5 units",
   );
@@ -173,11 +226,13 @@ test("overridden prices show exact old and new supplier costs", async ({
   await expect(
     below.getByRole("link", { name: /Change fixed price/ }),
   ).toHaveAttribute("href", /\/admin\/shop\/suppliers\?q=mlbb%3Adiamonds%3A/);
-  // Problems that block sales offer no dismissal.
-  const blocked = section(page)
-    .locator("li")
-    .filter({ hasText: "Diamonds · Türkiye" });
-  await expect(blocked.getByRole("button")).toHaveCount(0);
+  await closeReview(page, "Twilight Pass bundle");
+  // Problems that block sales still offer no dismissal inside the review.
+  const blocked = await review(page, "Diamonds · Türkiye");
+  await expect(
+    blocked.locator(".price-actions").getByRole("button"),
+  ).toHaveCount(0);
+  await closeReview(page, "Diamonds · Türkiye");
   await expect(section(page)).toContainText(
     "choose Refresh draft from supplier settings",
   );
@@ -188,6 +243,7 @@ test("keeping a price moves focus to the next alert and announces it", async ({
 }) => {
   await open(page);
   const checks = section(page);
+  await review(page, "86 Diamonds · Global");
   await checks
     .getByRole("button", { name: /Keep my price for 86 Diamonds/ })
     .click();
@@ -201,6 +257,7 @@ test("keeping a price moves focus to the next alert and announces it", async ({
     checks.getByRole("heading", { level: 2, name: "Supplier checks" }),
   ).toBeVisible();
   // The last item moves focus back to the previous one.
+  await review(page, "Weekly Diamond Pass · Indonesia");
   await checks
     .getByRole("button", { name: /Dismiss for Weekly Diamond Pass/ })
     .click();
@@ -220,11 +277,14 @@ test("the only alert returns focus to the section heading", async ({
 }) => {
   await open(page, "single");
   const checks = section(page);
+  await review(page, "86 Diamonds · Global");
   await checks.getByRole("button", { name: /Keep my price/ }).click();
   await expect(
     checks.getByRole("heading", { level: 2, name: "Supplier checks" }),
   ).toBeFocused();
-  await expect(checks).toContainText("No items need your attention.");
+  await expect(page.locator(".shop-attention-summary")).toContainText(
+    "No items need your attention.",
+  );
   await shot(page, "single-after");
 });
 
@@ -233,6 +293,7 @@ test("a stale alert asks for a reload; other failures keep the alert", async ({
 }) => {
   await open(page, "conflict");
   const checks = section(page);
+  await review(page, "86 Diamonds · Global");
   await checks
     .getByRole("button", { name: /Keep my price for 86 Diamonds/ })
     .click();
@@ -245,21 +306,25 @@ test("a stale alert asks for a reload; other failures keep the alert", async ({
   ).toBeDisabled();
   await shot(page, "conflict");
   await reload.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(checks.locator(".price-feedback")).toHaveText(
     "Alerts reloaded.",
   );
   await expect(checks.getByRole("heading", { level: 2 })).toBeFocused();
   await open(page, "ack-error");
+  await review(page, "86 Diamonds · Global");
   await section(page)
     .getByRole("button", { name: /Keep my price for 86 Diamonds/ })
     .click();
   await expect(section(page).locator(".price-error")).toBeFocused();
   await expect(
-    section(page).getByRole("heading", {
-      level: 3,
-      name: "86 Diamonds · Global",
-    }),
+    page.getByRole("dialog", { name: "86 Diamonds · Global", exact: true }),
   ).toBeVisible();
+  await expect(
+    section(page)
+      .locator(".price-alerts > li > h3")
+      .filter({ hasText: /^86 Diamonds · Global$/ }),
+  ).toHaveCount(1);
 });
 
 test("schedule, run and loading states stay quiet and truthful", async ({
@@ -273,7 +338,7 @@ test("schedule, run and loading states stay quiet and truthful", async ({
   );
   await open(page, "quiet");
   await expect(section(page)).not.toHaveAttribute("data-prominent", "true");
-  await expect(section(page)).toContainText(
+  await expect(page.locator(".shop-attention-summary")).toContainText(
     "No items need your attention. Checks every 8 hours.",
   );
   const recent = section(page).locator("details");
@@ -286,23 +351,31 @@ test("schedule, run and loading states stay quiet and truthful", async ({
   await shot(page, "quiet-open");
   await open(page, "fresh");
   await shot(page, "state-fresh");
-  await expect(section(page)).toContainText("No successful sync recorded yet.");
+  await expect(page.locator(".shop-attention-summary")).toContainText(
+    "No successful sync recorded yet.",
+  );
   await expect(section(page).locator("details")).toHaveCount(0);
   await open(page, "off");
   await shot(page, "state-off");
-  await expect(section(page)).toContainText(
+  await expect(page.locator(".shop-attention-summary")).toContainText(
     "Automatic supplier checks are off.",
   );
   await expect(section(page)).toContainText("Needs attention (2)");
   await open(page, "running");
   await shot(page, "state-running");
-  await expect(section(page)).toContainText("Syncing supplier offers");
+  await expect(page.locator(".shop-attention-summary")).toContainText(
+    "Syncing supplier offers",
+  );
   await open(page, "failed");
   await shot(page, "state-failed");
-  await expect(section(page)).toContainText("Couldn’t check the supplier.");
+  await expect(page.locator(".shop-attention-summary")).toContainText(
+    "Couldn’t check the supplier.",
+  );
   await open(page, "stopped");
   await shot(page, "state-stopped");
-  await expect(section(page)).toContainText("The last sync did not finish.");
+  await expect(page.locator(".shop-attention-summary")).toContainText(
+    "The last sync did not finish.",
+  );
   await page.goto(`${origin}/admin/shop?stage=loading`);
   await expect(
     page.getByRole("status").filter({ hasText: "Loading supplier checks…" }),
@@ -324,7 +397,7 @@ test("schedule, run and loading states stay quiet and truthful", async ({
 test("product rows carry alert and automatic update badges", async ({
   page,
 }) => {
-  await open(page);
+  await open(page, "mixed", 1440, "products");
   const rows = page.locator(".shop-list > li");
   await expect(
     rows.filter({ hasText: "86 Diamonds · Global" }).locator(".price-badges"),
@@ -429,6 +502,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(
       checks.getByRole("link", { name: /Review publication/ }),
     ).toHaveAttribute("href", /section=publication/);
+    await products(page);
     const rows = page.locator(".shop-list");
     await expect(
       rows.getByText("Supplier hold", { exact: true }).first(),
@@ -439,6 +513,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(
       rows.getByText("Availability check pending", { exact: true }).first(),
     ).toBeVisible();
+    await attention(page);
     await expect(
       checks.getByRole("button", { name: "Reload status" }),
     ).toHaveAttribute("data-variant", "secondary");
@@ -499,7 +574,9 @@ test("partial checks and archived automation remain explicit", async ({
 }) => {
   await open(page, "partial", 390);
   await expect(
-    section(page).getByText(/Some supplier offers couldn’t be checked/),
+    page
+      .locator(".shop-attention-summary")
+      .getByText(/Some supplier offers couldn’t be checked/),
   ).toBeVisible();
   await shot(page, "automation-partial");
   await page.goto(`${origin}/admin/shop/synthetic-product?status=archived`);

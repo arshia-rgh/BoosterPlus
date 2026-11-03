@@ -1,6 +1,8 @@
 import "../ui/secondary.css";
 import Agenda from "./agenda";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { calendarRange } from "./calendar-range";
+import "./calendar-disclosures.css";
 import { z } from "../validation";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
 import { post } from "../identity/api";
@@ -22,12 +24,16 @@ function ProfileEditor({
   reload,
   saving,
   saved,
+  onBusyChange,
+  onAttention,
 }: {
   profile: CalendarProfile;
   base: string;
   reload: () => void;
   saving: () => void;
   saved: (restoreFocus: boolean) => void;
+  onBusyChange?: (busy: boolean) => void;
+  onAttention?: (attention: boolean) => void;
 }) {
   const [value, setValue] = useState(profile),
     [games, setGames] = useState(profile.game_tags.join(", ")),
@@ -37,6 +43,12 @@ function ProfileEditor({
   const validation = useActionValidation();
   const lock = useRef(false),
     editor = useRef<HTMLElement>(null);
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+  useEffect(() => {
+    onAttention?.(!!error || validation.validation.issues.length > 0);
+  }, [error, validation.validation.issues, onAttention]);
   async function save() {
     if (lock.current) return;
     saving();
@@ -130,7 +142,56 @@ function ProfileEditor({
     </FieldValidation>
   );
 }
-function Calendar({ base }: { base: string }) {
+function CalendarSetup({
+  title,
+  summary,
+  open,
+  setOpen,
+  busy,
+  attention,
+  children,
+}: {
+  title: string;
+  summary: string;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  busy: boolean;
+  attention: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      className="calendar-setup"
+      open={open || busy || attention}
+      onToggle={(event) => {
+        if (!event.currentTarget.open && (busy || attention)) {
+          event.currentTarget.open = true;
+          return;
+        }
+        setOpen(event.currentTarget.open);
+      }}
+    >
+      <summary
+        onClick={(event) => {
+          if (busy || attention) event.preventDefault();
+        }}
+      >
+        <strong>{title}</strong>
+        <span>{summary}</span>
+        {busy && <span role="status">Saving…</span>}
+        {attention && <span>Review the highlighted issue below.</span>}
+      </summary>
+      {children}
+    </details>
+  );
+}
+function Calendar({
+  base,
+  grouped = false,
+}: {
+  base: string;
+  grouped?: boolean;
+}) {
   const [after, setAfter] = useState(""),
     [profileSaved, setProfileSaved] = useState(false),
     [error, setError] = useState<unknown>(null),
@@ -140,6 +201,12 @@ function Calendar({ base }: { base: string }) {
       calendarSchema,
     ),
     data = resource.error ? null : resource.data;
+  const [profileOpen, setProfileOpen] = useState(false),
+    [availabilityOpen, setAvailabilityOpen] = useState(false),
+    [profileBusy, setProfileBusy] = useState(false),
+    [availabilityBusy, setAvailabilityBusy] = useState(false),
+    [profileAttention, setProfileAttention] = useState(false),
+    [availabilityAttention, setAvailabilityAttention] = useState(false);
   const saveResult = useRef<HTMLElement>(null),
     focusSaved = useRef(false);
   useEffect(() => {
@@ -162,6 +229,34 @@ function Calendar({ base }: { base: string }) {
       setBusy(false);
     }
   }
+  const profileEditor = data && (
+    <ProfileEditor
+      key={data.profile.version}
+      base={base}
+      profile={data.profile}
+      reload={resource.reload}
+      saving={() => {
+        focusSaved.current = false;
+        setProfileSaved(false);
+      }}
+      onBusyChange={setProfileBusy}
+      onAttention={setProfileAttention}
+      saved={(restoreFocus) => {
+        focusSaved.current = restoreFocus;
+        setProfileSaved(true);
+      }}
+    />
+  );
+  const availabilityEditor = data?.profile.enabled && (
+    <AvailabilityEditor
+      key={`window-${String(data.profile.version)}`}
+      base={base}
+      zone={data.profile.timezone}
+      reload={resource.reload}
+      onBusyChange={setAvailabilityBusy}
+      onAttention={setAvailabilityAttention}
+    />
+  );
   return (
     <section>
       <h2>
@@ -194,31 +289,24 @@ function Calendar({ base }: { base: string }) {
           disabled={resource.loading || busy}
           aria-label="Calendar controls"
         >
-          <ProfileEditor
-            key={data.profile.version}
-            base={base}
-            profile={data.profile}
-            reload={resource.reload}
-            saving={() => {
-              focusSaved.current = false;
-              setProfileSaved(false);
-            }}
-            saved={(restoreFocus) => {
-              focusSaved.current = restoreFocus;
-              setProfileSaved(true);
-            }}
-          />
-          {data.profile.enabled && (
-            <AvailabilityEditor
-              key={`window-${String(data.profile.version)}`}
-              base={base}
-              zone={data.profile.timezone}
-              reload={resource.reload}
-            />
+          {!grouped && (
+            <>
+              {profileEditor}
+              {availabilityEditor}
+            </>
           )}
           <h3>Published availability</h3>
           <p className="calendar-timezone">
             Calendar timezone: <strong>{data.profile.timezone}</strong>.
+            {grouped && (
+              <span>
+                {" "}
+                {data.profile.enabled
+                  ? "Accepting new session bookings"
+                  : "New session bookings are paused"}
+                .
+              </span>
+            )}
           </p>
           <p>
             A window with a future confirmed session cannot be removed until
@@ -229,9 +317,19 @@ function Calendar({ base }: { base: string }) {
             {data.windows.map((window) => (
               <li key={window.id} data-active={window.active}>
                 <span>
-                  {timeLabel(window.starts_at, window.timezone)} –{" "}
-                  {timeLabel(window.ends_at, window.timezone)} ·{" "}
-                  {window.active ? "Available" : "Removed"}
+                  {grouped ? (
+                    calendarRange(
+                      window.starts_at,
+                      window.ends_at,
+                      window.timezone,
+                    )
+                  ) : (
+                    <>
+                      {timeLabel(window.starts_at, window.timezone)} –{" "}
+                      {timeLabel(window.ends_at, window.timezone)}
+                    </>
+                  )}{" "}
+                  · {window.active ? "Available" : "Removed"}
                 </span>
                 {window.active && (
                   <Action
@@ -263,6 +361,32 @@ function Calendar({ base }: { base: string }) {
               Earliest windows
             </Action>
           )}
+          {grouped && (
+            <div className="calendar-setup-groups">
+              <CalendarSetup
+                title="Profile settings"
+                summary={`${data.profile.timezone} · ${data.profile.enabled ? "Accepting bookings" : "Bookings paused"}`}
+                open={profileOpen}
+                setOpen={setProfileOpen}
+                busy={profileBusy}
+                attention={profileAttention}
+              >
+                {profileEditor}
+              </CalendarSetup>
+              {data.profile.enabled && (
+                <CalendarSetup
+                  title="Add availability"
+                  summary="Choose dates, then review the exact windows"
+                  open={availabilityOpen}
+                  setOpen={setAvailabilityOpen}
+                  busy={availabilityBusy}
+                  attention={availabilityAttention}
+                >
+                  {availabilityEditor}
+                </CalendarSetup>
+              )}
+            </div>
+          )}
         </fieldset>
       )}
     </section>
@@ -272,7 +396,7 @@ export function BoosterCalendar() {
   return (
     <>
       <Agenda />
-      <Calendar base="/booster/calendar" />
+      <Calendar base="/booster/calendar" grouped />
     </>
   );
 }

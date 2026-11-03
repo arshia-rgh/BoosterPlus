@@ -5,6 +5,7 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   await page
     .getByLabel("Search game or full order ID")
     .fill("Order journey game");
+  await page.locator(".compact-filter-disclosure > summary").click();
   await page.getByLabel("Order status").selectOption("awaiting_payment");
   await page
     .getByRole("button", { name: "Filter orders", exact: true })

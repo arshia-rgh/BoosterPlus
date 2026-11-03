@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -323,4 +324,81 @@ it("identifies historical metadata checks as pending, not failed", () => {
   ).toBeTruthy();
   expect(screen.getByText(/Previous supplier check:/)).toBeTruthy();
   expect(screen.queryByText("Couldn’t check availability")).toBeNull();
+});
+
+it("keeps price risk visible above products and reviews an exact alert in a dialog", async () => {
+  mount(
+    <PriceChecks search="q=pass">
+      <input aria-label="Product search draft" defaultValue="Keep my search" />
+    </PriceChecks>,
+  );
+  expect(
+    screen.getByText(/Some listed selling prices are below supplier cost/),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: /Keep my price/ }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Review 2 issues" }));
+  screen.getByRole("button", { name: "Review Cheap pass" }).focus();
+  fireEvent.click(screen.getByRole("button", { name: "Review Cheap pass" }));
+  expect(
+    await screen.findByRole("dialog", { name: "Cheap pass" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText("Your price is below the new supplier cost."),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: /Keep my price/ })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Close Cheap pass" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Review Cheap pass" }),
+    ).toHaveFocus(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Products" }));
+  expect(screen.getByLabelText("Product search draft")).toHaveValue(
+    "Keep my search",
+  );
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("closes a refreshed stale-alert dialog before restoring page focus", async () => {
+  const stale = Object.assign(new APIError("conflict"), {
+    status: 409,
+    code: "shop_conflict",
+  });
+  vi.mocked(post).mockRejectedValueOnce(stale);
+  mount(
+    <PriceChecks search="q=pass">
+      <input aria-label="Product search draft" defaultValue="Keep my search" />
+    </PriceChecks>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review 2 issues" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review Cheap pass" }));
+  expect(
+    await screen.findByRole("dialog", { name: "Cheap pass" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /Keep my price/ }));
+  const reloadAlert = await screen.findByRole("button", {
+    name: "Reload alerts",
+  });
+  await waitFor(() => expect(reloadAlert).toHaveFocus());
+  expect(post).toHaveBeenCalledWith(
+    "/admin/shop/price-sync/cheap-pass/acknowledge",
+    { version: 2 },
+    expect.anything(),
+  );
+  fireEvent.click(reloadAlert);
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(screen.getByText("Alerts reloaded.")).toBeVisible();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("heading", { name: "Supplier checks" }),
+    ).toHaveFocus(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Products" }));
+  expect(screen.getByLabelText("Product search draft")).toHaveValue(
+    "Keep my search",
+  );
 });

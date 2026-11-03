@@ -157,14 +157,53 @@ it("keeps invalid preview on the field instead of switching to publication", asy
   const name = await screen.findByLabelText("Game name");
   fireEvent.click(screen.getByRole("link", { name: "FAQ" }));
   await waitFor(() => expect(name).not.toBeVisible());
-  fireEvent.click(
-    screen.getByRole("button", { name: "Preview saved changes" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Preview saved draft" }));
   await waitFor(() => {
     expect(router.state.location.search).toContain("section=catalog-basics");
     expect(name).toBeVisible();
     expect(name).toHaveFocus();
     expect(name).toHaveAccessibleDescription("Enter a game name.");
+  });
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("finishes validation focus on section commit without relying on animation-frame retries", async () => {
+  const draft: Draft = {
+    id,
+    slug: "synthetic-game",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration(""),
+  };
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.endsWith("/preview")
+        ? { draft, issues: [{ path: "name", message: "Enter a game name." }] }
+        : draft,
+    ),
+  );
+  const router = createMemoryRouter(
+    [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
+    { initialEntries: [`/admin/catalog?game=${id}&section=catalog-faq`] },
+  );
+  render(<RouterProvider router={router} />);
+  const name = await screen.findByLabelText("Game name");
+  expect(name).not.toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Preview saved draft" }));
+  // The shared animation-frame callbacks are deliberately never run. The
+  // committed destination must own focus even if those retries already ended.
+  await waitFor(() => {
+    expect(name).toBeVisible();
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription("Enter a game name.");
+  });
+  fireEvent.click(screen.getByRole("link", { name: "FAQ" }));
+  await waitFor(() => {
+    expect(document.getElementById("catalog-faq")).toHaveFocus();
+    expect(name).not.toBeVisible();
   });
   expect(post).not.toHaveBeenCalled();
 });
@@ -218,4 +257,75 @@ it("does not pull focus away from later navigation when a save fails", async () 
   });
   expect(document.getElementById("catalog-faq")).toHaveFocus();
   expect(screen.getByRole("alert")).toHaveTextContent("Unavailable");
+});
+
+it("keeps the draft and section identity when the narrow catalog selector changes", async () => {
+  const router = mount();
+  fireEvent.change(await screen.findByLabelText("Game name"), {
+    target: { value: "Retained catalog draft" },
+  });
+  fireEvent.change(screen.getByLabelText("Catalog section"), {
+    target: { value: "catalog-faq" },
+  });
+  await waitFor(() => {
+    expect(router.state.location.search).toContain("section=catalog-faq");
+  });
+  expect(screen.getByLabelText("Game name")).toHaveValue(
+    "Retained catalog draft",
+  );
+  expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: "Preview saved draft" }),
+  ).toBeDisabled();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("retains exact saved-preview publish guards and keeps maintenance separate", async () => {
+  const draft: Draft = {
+    id,
+    slug: "synthetic-game",
+    revision: 4,
+    published: false,
+    paused: true,
+    archived: false,
+    current_release: "",
+    configuration: { ...emptyConfiguration("Synthetic game"), reviewed: true },
+  };
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(path.endsWith("/preview") ? { draft, issues: [] } : draft),
+  );
+  mount();
+  await screen.findByLabelText("Game name");
+  fireEvent.change(screen.getByLabelText("Catalog section"), {
+    target: { value: "catalog-publish" },
+  });
+  expect(
+    screen.getByRole("button", { name: "Publish catalog" }),
+  ).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Save draft" }),
+  ).not.toBeInTheDocument();
+  const maintenance = screen.getByText("Maintenance").closest("details");
+  if (!maintenance) throw new Error("Expected catalog maintenance disclosure.");
+  expect(maintenance.open).toBe(false);
+  expect(screen.getByText(/Ordering paused/, { selector: "p" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Preview saved draft" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Publish catalog" }),
+    ).toBeEnabled(),
+  );
+  fireEvent.change(screen.getByLabelText("Catalog section"), {
+    target: { value: "catalog-basics" },
+  });
+  fireEvent.change(screen.getByLabelText("Game description"), {
+    target: { value: "An unsent change" },
+  });
+  fireEvent.change(screen.getByLabelText("Catalog section"), {
+    target: { value: "catalog-publish" },
+  });
+  expect(
+    screen.getByRole("button", { name: "Publish catalog" }),
+  ).toBeDisabled();
+  expect(post).not.toHaveBeenCalled();
 });

@@ -23,6 +23,7 @@ import "./admin-workspace.css";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "./resource";
 import { shopRefundText } from "./shop-outcome";
+import { FilterDisclosure } from "../ui/filter-disclosure";
 // Only order IDs and filters, never form bodies. Clear at every identity boundary.
 const listAnchors = new Map<string, string>();
 let listEpoch = 0;
@@ -119,27 +120,57 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
   return (
     <section className="orders-workspace-list">
       {admin && <h2>Requests and active work</h2>}
-      <form
-        onSubmit={filter}
-        className={
-          admin ? "catalog-grid order-filters" : "orders-filters filter-grid"
-        }
-      >
-        <Text
-          label="Search game or full order ID"
-          value={search}
-          change={setSearch}
-        />
-        <Select
-          label="Order status"
-          value={state}
-          change={setState}
-          options={[
-            ["", "All statuses"],
-            ...states.map((v) => [v, stateOption(v)] as const),
+      {!admin ? (
+        <FilterDisclosure
+          search={
+            <Text
+              label="Search game or full order ID"
+              value={search}
+              change={setSearch}
+            />
+          }
+          searchLabel="Filter orders"
+          onSubmit={filter}
+          count={params.get("state") ? 1 : 0}
+          applied={[
+            ...(params.get("search")
+              ? [`Search: ${params.get("search") ?? ""}`]
+              : []),
+            ...(params.get("state")
+              ? [`Status: ${stateOption(params.get("state") ?? "")}`]
+              : []),
           ]}
-        />
-        {admin && (
+          dirty={
+            search !== (params.get("search") ?? "") ||
+            state !== (params.get("state") ?? "")
+          }
+        >
+          <Select
+            label="Order status"
+            value={state}
+            change={setState}
+            options={[
+              ["", "All statuses"],
+              ...states.map((v) => [v, stateOption(v)] as const),
+            ]}
+          />
+        </FilterDisclosure>
+      ) : (
+        <form onSubmit={filter} className="catalog-grid order-filters">
+          <Text
+            label="Search game or full order ID"
+            value={search}
+            change={setSearch}
+          />
+          <Select
+            label="Order status"
+            value={state}
+            change={setState}
+            options={[
+              ["", "All statuses"],
+              ...states.map((v) => [v, stateOption(v)] as const),
+            ]}
+          />
           <details
             className="order-advanced-filters"
             key={appliedFilters}
@@ -206,14 +237,19 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
               </label>
             </div>
           </details>
-        )}
-        <div className="form-actions">
-          <button className="button" type="submit">
-            Filter orders
-          </button>
-        </div>
-      </form>
-      <div className="order-toolbar">
+
+          <div className="form-actions">
+            <button className="button" type="submit">
+              Filter orders
+            </button>
+          </div>
+        </form>
+      )}
+      <div
+        className={
+          admin ? "order-toolbar" : "order-toolbar compact-list-utilities"
+        }
+      >
         <Action variant="secondary" onClick={resource.reload}>
           Refresh orders
         </Action>

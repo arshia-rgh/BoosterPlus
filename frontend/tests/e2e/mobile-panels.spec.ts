@@ -72,7 +72,7 @@ for (const portal of ["customer", "booster", "admin"] as const) {
     await page.goto(portal === "customer" ? "/orders" : `/${portal}/orders`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const filters = page.locator(
-      portal === "admin" ? ".order-filters" : ".orders-filters",
+      portal === "admin" ? ".order-filters" : ".compact-list-filters",
     );
     await expect(filters).toBeVisible();
     expect((await filters.boundingBox())?.height).toBeLessThan(390);

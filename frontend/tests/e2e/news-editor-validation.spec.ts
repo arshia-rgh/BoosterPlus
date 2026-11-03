@@ -242,6 +242,10 @@ for (const width of [320, 390, 768, 1280]) {
     page,
   }) => {
     const state = await open(page, { width, blank: true });
+    await page
+      .locator(".news-editor-group > summary")
+      .filter({ hasText: "Article details" })
+      .click();
     await expect(page.getByLabel("Article URL slug")).toHaveValue(
       "mlbb-new-hero-guide",
     );
@@ -314,6 +318,10 @@ test("prepared uploaded cover reports separate description and credit errors", a
 }) => {
   await open(page, { width: 390 });
   await page
+    .locator(".news-editor-group > summary")
+    .filter({ hasText: "Cover" })
+    .click();
+  await page
     .getByLabel("Choose a replacement image")
     .setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Prepare image versions" }).click();
@@ -350,6 +358,10 @@ test("save failure preserves edits and does not claim a saved revision", async (
   page,
 }) => {
   await open(page, { fail: true });
+  await page
+    .locator(".news-editor-group > summary")
+    .filter({ hasText: "Article details" })
+    .click();
   await page.getByLabel("Author attribution").fill("Private draft author");
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(

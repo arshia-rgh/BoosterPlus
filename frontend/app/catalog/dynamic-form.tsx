@@ -1,5 +1,5 @@
 import ChoiceInput from "./choice-input";
-import RankGoalFields from "./rank-goal-fields";
+import { BoostConfigurationFields } from "./boost-preferences";
 import PriceEstimate from "./price-estimate";
 import { percentLabel, type PriceView } from "../ui/price";
 import { useLiveEstimate } from "./live-estimate";
@@ -768,7 +768,20 @@ function ConfigurationForm({
                   aria-label={group.title}
                 >
                   <h2>{group.title}</h2>
-                  <RankGoalFields
+                  <BoostConfigurationFields
+                    preferences={
+                      slug === "mobile-legends" &&
+                      stage === "estimate" &&
+                      !variant &&
+                      group.title === "Your preferences"
+                    }
+                    countingHelp={
+                      slug === "mobile-legends" &&
+                      stage === "estimate" &&
+                      !variant &&
+                      group.title === "Your goal"
+                    }
+                    issues={issues}
                     fields={group.fields}
                     service={service}
                     config={config}
@@ -782,7 +795,23 @@ function ConfigurationForm({
                     renderField={(field) => (
                       <Input
                         key={`${field.key}:${String(uploadEpoch)}`}
-                        field={rankUnitsField(service, config, field, values)}
+                        field={rankUnitsField(
+                          service,
+                          config,
+                          slug === "mobile-legends" &&
+                            stage === "estimate" &&
+                            !variant &&
+                            service.rules.some(
+                              (rule) =>
+                                rule.kind === "progression" &&
+                                [rule.from_units, rule.to_units].includes(
+                                  field.key,
+                                ),
+                            )
+                            ? { ...field, help: "" }
+                            : field,
+                          values,
+                        )}
                         intake={
                           !previewPath &&
                           field.type === "attachment" &&

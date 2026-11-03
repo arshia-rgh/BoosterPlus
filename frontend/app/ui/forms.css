@@ -392,6 +392,10 @@ body.storefront-app .form-actions > .ui-button.ui-button {
   margin: 0.25rem 0 0;
   overflow-wrap: anywhere;
 }
+.profile-facts dd > a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 
 /* Round 2 review corrections (R2-02, R2-03, R2-07, R2-09, R2-11, R2-14, R2-15). */
 body.storefront-app section.shop-summary > :is(div, .form-actions) {
