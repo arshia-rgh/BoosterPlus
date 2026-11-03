@@ -70,3 +70,18 @@ it("keeps reconciliation failures visible in the active view and locks repeated 
     screen.queryByRole("heading", { name: "Payment queue" }),
   ).not.toBeInTheDocument();
 });
+
+it("keeps wallet settings out of non-owner Finance even when requested directly", () => {
+  render(
+    <MemoryRouter initialEntries={["/admin/finance?view=wallet-settings"]}>
+      <Finance />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole("button", { name: "Wallet settings" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Wallet settings" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Withdrawals" })).toBeVisible();
+});
