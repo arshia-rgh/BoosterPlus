@@ -26,6 +26,14 @@ func (s *Store) visibleSupplierProduct(product *sql.Selector) *sql.Predicate {
 		sql.ColumnsEQ(release.C(shopproductrelease.FieldProductID), product.C(shopproduct.FieldID)),
 		sql.Or(sql.Not(sqljson.HasKey(release.C(shopproductrelease.FieldData), sqljson.Path("supplier"))), sqljson.ValueIsNull(release.C(shopproductrelease.FieldData), sqljson.Path("supplier"))),
 	))
+	legacyAllowed, sharedAllowed := s.visibleMerchants(legacy, shared)
+	currentLegacy := sql.Select(legacy.C(supplierbinding.FieldID)).From(legacy).Where(sql.And(legacyAllowed, sql.ColumnsEQ(legacy.C(supplierbinding.FieldShopProductID), product.C(shopproduct.FieldID)), sql.ColumnsEQ(legacy.C(supplierbinding.FieldReleaseID), product.C(shopproduct.FieldCurrentRelease))))
+	currentShared := sql.Select(shared.C(supplierroutingbinding.FieldID)).From(shared).Where(sql.And(sharedAllowed, sql.ColumnsEQ(shared.C(supplierroutingbinding.FieldShopProductID), product.C(shopproduct.FieldID)), sql.ColumnsEQ(shared.C(supplierroutingbinding.FieldReleaseID), product.C(shopproduct.FieldCurrentRelease))))
+	return sql.Or(sql.And(noLegacy, noShared, sql.In(product.C(shopproduct.FieldCurrentRelease), manual)), sql.And(noShared, sql.In(product.C(shopproduct.FieldCurrentRelease), currentLegacy)), sql.And(noLegacy, sql.In(product.C(shopproduct.FieldCurrentRelease), currentShared)))
+}
+
+// visibleMerchants is the same configured-account predicate for browsing and figures.
+func (s *Store) visibleMerchants(legacy, shared *sql.SelectTable) (*sql.Predicate, *sql.Predicate) {
 	legacyAllowed, sharedAllowed := []*sql.Predicate{sql.ExprP("FALSE")}, []*sql.Predicate{sql.ExprP("FALSE")}
 	if s.supplier != nil {
 		for _, id := range []suppliers.Connection{suppliers.NexusSandbox, suppliers.NexusProduction, suppliers.FazerProduction} {
@@ -39,9 +47,7 @@ func (s *Store) visibleSupplierProduct(product *sql.Selector) *sql.Predicate {
 			sharedAllowed = append(sharedAllowed, sharedCandidatePredicate(shared.C(supplierroutingbinding.FieldData), id, merchant))
 		}
 	}
-	currentLegacy := sql.Select(legacy.C(supplierbinding.FieldID)).From(legacy).Where(sql.And(sql.Or(legacyAllowed...), sql.ColumnsEQ(legacy.C(supplierbinding.FieldShopProductID), product.C(shopproduct.FieldID)), sql.ColumnsEQ(legacy.C(supplierbinding.FieldReleaseID), product.C(shopproduct.FieldCurrentRelease))))
-	currentShared := sql.Select(shared.C(supplierroutingbinding.FieldID)).From(shared).Where(sql.And(sql.Or(sharedAllowed...), sql.ColumnsEQ(shared.C(supplierroutingbinding.FieldShopProductID), product.C(shopproduct.FieldID)), sql.ColumnsEQ(shared.C(supplierroutingbinding.FieldReleaseID), product.C(shopproduct.FieldCurrentRelease))))
-	return sql.Or(sql.And(noLegacy, noShared, sql.In(product.C(shopproduct.FieldCurrentRelease), manual)), sql.And(noShared, sql.In(product.C(shopproduct.FieldCurrentRelease), currentLegacy)), sql.And(noLegacy, sql.In(product.C(shopproduct.FieldCurrentRelease), currentShared)))
+	return sql.Or(legacyAllowed...), sql.Or(sharedAllowed...)
 }
 
 func sharedCandidatePredicate(column string, connection suppliers.Connection, merchant string) *sql.Predicate {

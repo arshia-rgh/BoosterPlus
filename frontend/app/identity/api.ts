@@ -289,11 +289,12 @@ async function read(
   portal: Portal,
   body?: unknown,
   csrf?: string,
+  signal?: AbortSignal,
 ): Promise<unknown> {
   const response = await fetch("/api/v1" + portalAPIPath(path, portal), {
     credentials: "same-origin",
     cache: "no-store",
-    signal: AbortSignal.timeout(15000),
+    signal: signal ?? AbortSignal.timeout(15000),
     headers: portalHeaders(path, portal),
     ...(body === undefined
       ? {}
@@ -309,7 +310,11 @@ async function read(
   });
   if (response.status === 204) return null;
   // Preserve authority/status even when a proxy returns a non-JSON error page.
-  const result: unknown = await response.json().catch(() => null);
+  const result: unknown = await response.json().catch((cause: unknown) => {
+    // A cancellable reader distinguishes interrupted delivery from malformed JSON.
+    if (signal && response.ok && !(cause instanceof SyntaxError)) throw cause;
+    return null;
+  });
   if (!response.ok) {
     const problem = z
       .object({
@@ -375,11 +380,12 @@ export async function get<T>(
   path: string,
   schema: z.ZodType<T>,
   portal: Portal = activePortal(),
+  signal?: AbortSignal,
 ): Promise<T> {
   const sessionPath = portalAPIPath(path, portal).endsWith("/session");
   const result = await (sessionPath
     ? sessionRead(path, portal)
-    : read(path, portal));
+    : read(path, portal, undefined, undefined, signal));
   if (sessionPath) {
     const session = sessionSchema.parse(result);
     if (session.portal !== portal)

@@ -2,7 +2,6 @@ package platformstats
 
 import (
 	"math"
-	"slices"
 	"testing"
 )
 
@@ -16,11 +15,7 @@ func TestPublicFigureMilestones(t *testing.T) {
 		t.Fatalf("invalid final rung %d", got)
 	}
 }
-func TestPublicFigureRegionsAndPublishedSupport(t *testing.T) {
-	n, labels := regionalFigures([]string{"global", " GLOBAL ", "", " Brazil", "Brazil", "brazil", "Malaysia", "Indonesia", "Poland", "Singapore", "Thailand"})
-	if n != 5 || !slices.Equal(labels, []string{"Brazil", "Indonesia", "Malaysia"}) {
-		t.Fatal(n, labels)
-	}
+func TestPublicFigurePublishedSupport(t *testing.T) {
 	for _, text := range []string{"24/7 may be introduced soon.", "Our support is no longer available 24/7.", "We no longer say Our support is available 24/7."} {
 		if supportAroundClock(text) {
 			t.Fatal("unqualified coverage", text)

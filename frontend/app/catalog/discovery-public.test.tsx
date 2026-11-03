@@ -156,7 +156,7 @@ it("filters featured offers by selected service, expiry and exact release", () =
   });
   expect(screen.queryByText("Scoped offer")).not.toBeInTheDocument();
 });
-it("refreshes the game release when a figures response belongs to a newer catalog", () => {
+it("resyncs a mismatched game release automatically and preserves manual recovery", async () => {
   const refreshRelease = vi.fn();
   const activeRelease = {
     ...release,
@@ -172,15 +172,19 @@ it("refreshes the game release when a figures response belongs to a newer catalo
       },
     },
   };
-  state.data = {
+  const figuresResponse = {
     game_id: release.game_id,
     release_id: "newer-release",
-    promotions: [],
     offer_floor: 100,
     services: ["boost"],
     stale_at: "2099-01-01T00:00:00Z",
     as_of: "2026-11-03T00:00:00Z",
+    region_examples: [],
+    support_24_7: false,
   };
+  const read = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(() => Promise.resolve(Response.json(figuresResponse)));
   render(
     <MemoryRouter initialEntries={["/games/example"]}>
       <GameDiscovery
@@ -190,10 +194,13 @@ it("refreshes the game release when a figures response belongs to a newer catalo
       />
     </MemoryRouter>,
   );
+  const retry = await screen.findByRole("button", { name: "Refresh snapshot" });
   expect(screen.queryByText("At least 100")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Refresh snapshot" }));
   expect(refreshRelease).toHaveBeenCalledOnce();
-  expect(state.reload).toHaveBeenCalled();
+  fireEvent.click(retry);
+  expect(refreshRelease).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledTimes(2);
+  read.mockRestore();
 });
 it("does not render another game's account or its purchase controls inside a game", () => {
   state.data = { slug: "another-game", product: { title: "Foreign account" } };

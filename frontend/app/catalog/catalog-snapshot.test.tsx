@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { Profiler } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { CatalogSnapshot } from "./catalog-snapshot";
 import {
@@ -85,4 +86,42 @@ it("does not display numeric claims on a failed response", () => {
   expect(screen.queryByText("At least 100")).not.toBeInTheDocument();
   expect(screen.queryByText("Customer activity")).not.toBeInTheDocument();
   expect(screen.getByText("Catalog snapshot unavailable.")).toBeVisible();
+});
+
+it("never commits an expired replacement even when an independent activity window remains fresh", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(asOf));
+  const observed: boolean[] = [];
+  function panel(value: CatalogFigures) {
+    return (
+      <MemoryRouter>
+        <Profiler
+          id="catalog"
+          onRender={() => {
+            observed.push(screen.queryByText("At least 250") != null);
+          }}
+        >
+          <CatalogSnapshot snapshot={value} />
+        </Profiler>
+      </MemoryRouter>
+    );
+  }
+  const view = render(panel(snapshot));
+  // Advance the wall clock without firing the earlier evidence timer.
+  vi.setSystemTime(new Date("2026-11-02T12:02:00Z"));
+  view.rerender(
+    panel({
+      ...snapshot,
+      offer_floor: 250,
+      stale_at: "2026-11-02T12:01:00Z",
+      activity: {
+        orders_floor: 25,
+        window_days: 30,
+        stale_at: "2026-11-02T13:00:00Z",
+      },
+    }),
+  );
+  expect(observed).not.toContain(true);
+  expect(screen.getByText("Catalog snapshot needs an update.")).toBeVisible();
+  expect(screen.getByText("At least 25")).toBeInTheDocument();
 });

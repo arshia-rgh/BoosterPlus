@@ -14,7 +14,7 @@ import {
 } from "./public-discovery";
 import { publicTime } from "./public-metrics";
 import { CatalogSnapshot } from "./catalog-snapshot";
-import { gameFiguresSchema } from "./catalog-figures";
+import { useCatalogFigures } from "./use-catalog-figures";
 import {
   endLabel,
   endsWithinDay,
@@ -53,26 +53,16 @@ function GameSnapshot({
   release,
   refreshRelease,
 }: Pick<GameDiscoveryProps, "release" | "refreshRelease">) {
-  const figures = useResource(
-    `/catalog/games/${encodeURIComponent(release.slug)}/figures`,
-    gameFiguresSchema,
-  );
-  const snapshot =
-    figures.data?.game_id === release.game_id &&
-    figures.data.release_id === release.id
-      ? figures.data
-      : null;
+  const figures = useCatalogFigures(release, refreshRelease);
   return (
     <div className="game-discovery">
       <CatalogSnapshot
-        snapshot={snapshot}
+        snapshot={figures.data}
         gameName={release.configuration.name}
         loading={figures.loading}
-        failed={!!figures.error || (!!figures.data && !snapshot)}
-        retry={() => {
-          if (figures.data && !snapshot) refreshRelease?.();
-          figures.reload();
-        }}
+        failed={figures.failed}
+        retryAt={figures.retryAt}
+        retry={figures.reload}
       />
     </div>
   );

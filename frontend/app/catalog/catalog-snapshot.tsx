@@ -11,6 +11,7 @@ type SnapshotProps = {
   gameName?: string | undefined;
   loading?: boolean;
   failed?: boolean;
+  retryAt?: number;
   retry?: () => void;
 };
 
@@ -240,6 +241,7 @@ export function CatalogSnapshot({
   gameName,
   loading = false,
   failed = false,
+  retryAt = 0,
   retry,
 }: SnapshotProps) {
   const activityData = snapshot?.activity;
@@ -252,6 +254,7 @@ export function CatalogSnapshot({
   const now = useEvidenceClock([
     snapshot?.stale_at ?? "",
     activity?.stale_at ?? "",
+    retryAt ? new Date(retryAt).toISOString() : "",
   ]);
   const pending = (!snapshot && loading) || (!!snapshot && now === 0);
   const stale = !!snapshot && Date.parse(snapshot.stale_at) <= now;
@@ -264,6 +267,9 @@ export function CatalogSnapshot({
   else if (stale) message = "Catalog snapshot needs an update.";
   else if (!snapshot?.services.length)
     message = "No active game services at the moment.";
+  const waiting = retryAt > now;
+  if (waiting && message)
+    message = `Refresh available at ${new Date(retryAt).toLocaleTimeString("en-GB", { timeZone: "UTC" })} UTC.`;
 
   const refresh = retry &&
     (failed || stale || activityStale || (!snapshot && !loading)) && (
@@ -271,7 +277,7 @@ export function CatalogSnapshot({
         type="button"
         className="button compact snapshot-refresh"
         onClick={retry}
-        disabled={loading}
+        disabled={loading || waiting}
       >
         Refresh snapshot
       </button>

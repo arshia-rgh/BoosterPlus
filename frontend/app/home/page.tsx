@@ -5,8 +5,7 @@ import type { HomeContent } from "../site/model";
 import type { Listing } from "../catalog/model";
 import GameCards from "../catalog/game-cards";
 import { CatalogSnapshot } from "../catalog/catalog-snapshot";
-import { siteFiguresSchema } from "../catalog/catalog-figures";
-import { useResource } from "../orders/resource";
+import { useCatalogFigures } from "../catalog/use-catalog-figures";
 import { useMotionPreference, useSectionReveals } from "./motion";
 import { ServiceExplorer } from "./service-explorer";
 import ReviewCarousel from "./review-carousel";
@@ -26,7 +25,7 @@ export function HomePage({
   const preference = useMotionPreference();
   const enabled = preference === "system-full";
   const root = useSectionReveals(enabled);
-  const statistics = useResource("/site/figures", siteFiguresSchema);
+  const statistics = useCatalogFigures();
   const catalog = content.catalog;
   const chooseGame = useCallback(() => {
     const target = document.getElementById("game-selection-title");
@@ -73,7 +72,8 @@ export function HomePage({
       <CatalogSnapshot
         snapshot={statistics.data}
         loading={statistics.loading}
-        failed={!!statistics.error}
+        failed={statistics.failed}
+        retryAt={statistics.retryAt}
         retry={statistics.reload}
       />
       <ServiceExplorer content={content} chooseGame={chooseGame} />

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -87,7 +86,8 @@ func (s *Store) Read(ctx context.Context, slug string, now time.Time) (Figures, 
 			var accounts int
 			accounts, err = accountOffers(ctx, tx, scope.accountGames)
 			out.OfferFloor = floor(scope.boosts + offers + accounts)
-			out.RegionFloor, out.RegionExamples = regionalFigures(regions)
+			out.RegionFloor = floor(len(regions))
+			out.RegionExamples = append(out.RegionExamples, regions[:min(3, len(regions))]...)
 		}
 	}
 	if err == nil && slug == "" {
@@ -192,31 +192,6 @@ func accountOffers(ctx context.Context, tx *ent.Tx, ids []string) (int, error) {
 			entsql.ColumnsEQ(r.C(accountlistingrelease.FieldID), s.C(accountlisting.FieldCurrentRelease)),
 		))))
 	}).Count(ctx)
-}
-
-func regionalFigures(labels []string) (int, []string) {
-	// Return deterministic public examples, including when labels differ only by case.
-	sort.Strings(labels)
-	regions := map[string]string{}
-	for _, v := range labels {
-		label := strings.TrimSpace(v)
-		key := strings.ToLower(label)
-		if key != "" && key != "global" {
-			if _, seen := regions[key]; !seen {
-				regions[key] = label
-			}
-		}
-	}
-	keys := make([]string, 0, len(regions))
-	for k := range regions {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	examples := make([]string, 0, 3)
-	for _, k := range keys[:min(3, len(keys))] {
-		examples = append(examples, regions[k])
-	}
-	return floor(len(keys)), examples
 }
 
 // floor chooses an attained milestone. Large counts use 1, 1.5, 2, 2.5 and

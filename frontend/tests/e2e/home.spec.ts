@@ -367,11 +367,11 @@ test("public evidence states and manual review carousel remain clear and keyboar
   let failed = true;
   await page.route("**/api/v1/site/figures", (route) =>
     route.fulfill({
-      status: failed ? 503 : 200,
+      status: 200,
       contentType: "application/json",
       body: JSON.stringify(
         failed
-          ? { code: "unavailable" }
+          ? { services: "invalid fixture" }
           : {
               as_of: new Date().toISOString(),
               stale_at: new Date(Date.now() + 300_000).toISOString(),
