@@ -162,3 +162,34 @@ it("keeps sourcing terminology out of customer history headings", () => {
   expect(stateLabel("supplier_delivery_started")).toBe("Delivery started");
   expect(stateLabel("supplier_delivery_review")).toBe("Delivery processing");
 });
+
+it("keeps selected procurement evidence available when no attention is needed", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      ...initial(),
+      state: "completed",
+      attention: {
+        ...initial().attention,
+        needed: false,
+        explanation: "Delivery recorded.",
+        customer_status: "completed",
+      },
+      procurement: {
+        stage: "selected",
+        offer_id: "saved-offer",
+        ceiling_usd: "2.00",
+        actual_usd: "1.90",
+        variance_usd: "-0.10",
+      },
+    },
+    error: null,
+    loading: false,
+    reload,
+  });
+  mount();
+  fireEvent.click(screen.getByText("Supplier evidence and references"));
+  const source = screen.getByRole("region", { name: "Purchase source" });
+  expect(source).toHaveTextContent("saved-offer");
+  expect(source).toHaveTextContent("USD 1.90");
+  expect(source).toHaveTextContent("USD 0.10 below saved ceiling");
+});

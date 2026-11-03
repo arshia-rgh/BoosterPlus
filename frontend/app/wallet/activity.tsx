@@ -2,6 +2,12 @@ import { useEffect, useRef } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { Link, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import {
+  WalletHistory,
+  WalletRecordLink,
+  walletReceiptHref,
+} from "./presentation";
 import {
   usd,
   walletActivitySchema,
@@ -139,30 +145,25 @@ export function WalletEntryReceipt({
   );
 }
 
-function SelectedEntry({ endpoint, id }: { endpoint: string; id: string }) {
+function SelectedEntry({
+  endpoint,
+  id,
+  onClose,
+  fallbackFocus,
+}: {
+  endpoint: string;
+  id: string;
+  onClose: () => void;
+  fallbackFocus: React.RefObject<HTMLElement | null>;
+}) {
   const resource = useResource(`${endpoint}/${id}`, walletEntrySchema);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-    if (typeof heading.current?.scrollIntoView === "function")
-      heading.current.scrollIntoView({ block: "start", behavior: "instant" });
-  }, []);
-  useEffect(() => {
-    if (
-      !resource.loading &&
-      document.activeElement === heading.current &&
-      typeof heading.current?.scrollIntoView === "function"
-    )
-      heading.current.scrollIntoView({
-        block: "start",
-        behavior: "instant",
-      });
-  }, [resource.loading]);
   return (
-    <section className="account-panel" aria-label="Selected wallet activity">
-      <h2 ref={heading} tabIndex={-1}>
-        Wallet receipt
-      </h2>
+    <WorkspaceDialog
+      open
+      title="Wallet receipt"
+      onClose={onClose}
+      fallbackFocus={fallbackFocus}
+    >
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading this wallet receipt…</p>}
       {resource.data && !resource.error && (
@@ -171,7 +172,7 @@ function SelectedEntry({ endpoint, id }: { endpoint: string; id: string }) {
       {!!resource.error && (
         <Action onClick={resource.reload}>Check this receipt again</Action>
       )}
-    </section>
+    </WorkspaceDialog>
   );
 }
 
@@ -183,6 +184,7 @@ export default function WalletActivity({
   const [params, setParams] = useSearchParams();
   const after = params.get("activity_after") ?? "";
   const selected = params.get("entry") ?? "";
+  const summary = useRef<HTMLElement>(null);
   const resource = useResource(
     endpoint +
       (endpoint.includes("?") ? "&" : "?") +
@@ -205,12 +207,27 @@ export default function WalletActivity({
   }
   return (
     <>
-      {uuid.test(selected) && (
-        <SelectedEntry key={selected} endpoint={endpoint} id={selected} />
-      )}
-      <section className="account-panel" aria-label="Wallet activity">
+      {uuid.test(selected) &&
+        !["topup", "withdraw"].includes(params.get("action") ?? "") && (
+          <SelectedEntry
+            key={selected}
+            endpoint={endpoint}
+            id={selected}
+            fallbackFocus={summary}
+            onClose={() => {
+              const next = new URLSearchParams(params);
+              next.delete("entry");
+              setParams(next);
+            }}
+          />
+        )}
+      <WalletHistory
+        title="Recent balance activity"
+        count={resource.data?.entries.length}
+        description="Purchases, refunds and wallet changes"
+        summaryRef={summary}
+      >
         <div className="account-panel-heading">
-          <h2>Wallet activity</h2>
           <Action disabled={resource.loading} onClick={reload}>
             Refresh activity
           </Action>
@@ -221,18 +238,29 @@ export default function WalletActivity({
           <>
             {resource.data.entries.length ? (
               resource.data.entries.map((entry) => (
-                <WalletEntryReceipt
+                <WalletRecordLink
                   key={entry.id}
-                  entry={entry}
-                  receiptHref={
-                    "?" +
-                    new URLSearchParams([
-                      ...Array.from(params).filter(
-                        ([key]) => key !== "grant" && key !== "entry",
-                      ),
-                      ["entry", entry.id],
-                    ]).toString()
+                  title={entry.source.title || "Historical wallet activity"}
+                  description={`${labels[entry.kind] ?? "Wallet activity"} · ${new Date(entry.created_at).toLocaleString()}`}
+                  status={
+                    <span className="wallet-row-amounts">
+                      {entry.cash_delta !== "0" && (
+                        <span>{signedUSD(entry.cash_delta)} cash</span>
+                      )}
+                      {entry.promo_delta !== "0" && (
+                        <span>
+                          {signedUSD(entry.promo_delta)} spending credit
+                        </span>
+                      )}
+                      {entry.held_delta !== "0" && (
+                        <span>
+                          {signedUSD(entry.held_delta)} withdrawal hold
+                        </span>
+                      )}
+                    </span>
                   }
+                  href={walletReceiptHref(params, "entry", entry.id)}
+                  action="View receipt"
                 />
               ))
             ) : (
@@ -260,7 +288,7 @@ export default function WalletActivity({
             </nav>
           </>
         )}
-      </section>
+      </WalletHistory>
     </>
   );
 }

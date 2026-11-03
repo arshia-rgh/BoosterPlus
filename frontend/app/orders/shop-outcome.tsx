@@ -2,6 +2,7 @@ import type { z } from "../validation";
 import type { summarySchema } from "./model";
 import { usd } from "../wallet/model";
 import { Link } from "../portal-router";
+import "./progressive-details.css";
 type Order = z.infer<typeof summarySchema>;
 export function shopRefundText(order: Order) {
   if (order.kind !== "shop" || !order.shop_refund) return "";
@@ -19,7 +20,7 @@ export default function ShopOutcome({ order }: { order: Order }) {
     return null;
   return (
     <section
-      className="catalog-section"
+      className="order-shop-outcome"
       aria-label="Delivery and refund outcome"
     >
       <h3>
@@ -35,11 +36,22 @@ export default function ShopOutcome({ order }: { order: Order }) {
         </strong>
       </p>
       {order.shop_refund && order.shop_refund.status !== "none" && (
-        <p>
-          {usd(order.shop_refund.cash_minor)} cash returned ·{" "}
-          {usd(order.shop_refund.promo_minor)} spending credit restored with its
-          original restrictions.
-        </p>
+        <>
+          <dl className="order-fact-grid">
+            <div>
+              <dt>Cash returned</dt>
+              <dd>{usd(order.shop_refund.cash_minor)}</dd>
+            </div>
+            <div>
+              <dt>Spending credit restored</dt>
+              <dd>{usd(order.shop_refund.promo_minor)}</dd>
+            </div>
+          </dl>
+          <p className="quiet">
+            Spending credit keeps its original restrictions and cannot be
+            withdrawn.
+          </p>
+        </>
       )}
       <Link to={`/orders/${order.id}?section=delivery`}>
         View delivery and financial details

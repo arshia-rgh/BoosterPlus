@@ -146,3 +146,34 @@ it("uses authoritative whole-order totals rather than adding the current page an
     expect.anything(),
   );
 });
+
+it("keeps approved work separate from pending earnings and reveals unchanged accepted terms on demand", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      ...value,
+      agreement: accepted,
+      accepted_agreement: accepted,
+      work_approved: true,
+      release_blocks: [],
+    },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  render(
+    <MemoryRouter initialEntries={["/booster/earnings/assignment"]}>
+      <Routes>
+        <Route path="/booster/earnings/:id" element={<EarningsDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("Approved")).toBeVisible();
+  expect(screen.getByText("Pending staff release")).toBeVisible();
+  const summary = screen.getByText(/Accepted work & pay terms/, {
+    selector: "summary",
+  });
+  expect(summary.closest("details")).not.toHaveAttribute("open");
+  expect(screen.getByText(accepted.terms)).not.toBeVisible();
+  fireEvent.click(summary);
+  expect(screen.getByText(accepted.terms)).toBeVisible();
+});

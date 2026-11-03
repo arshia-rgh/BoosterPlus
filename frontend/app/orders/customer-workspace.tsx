@@ -391,7 +391,7 @@ export default function CustomerWorkspace({
               )}
               {section === "delivery" && (
                 <>
-                  <h2>{shop ? "Item delivery" : "Account delivery"}</h2>
+                  {shop && <h2>Item delivery</h2>}
                   {shop ? (
                     <ShopDeliveryPanel
                       id={detail.order.id}
@@ -433,19 +433,23 @@ export default function CustomerWorkspace({
               {section === "help" && (
                 <>
                   <h2>Help with this order</h2>
-                  <p>
-                    Contact PLAYORA support privately about this order. Use a
-                    formal case for a payment or service issue.
-                  </p>
-                  {localLink("messages", "Chat with support for this order")}
                   {contract && (
                     <Cases
                       detail={detail}
                       admin={false}
                       owner={false}
                       changed={reload}
+                      visible={visible && !suspended && !refreshing}
                     />
                   )}
+                  <details className="order-detail-disclosure">
+                    <summary>General questions about this order</summary>
+                    <p>
+                      Contact PLAYORA support privately. Use a formal case for a
+                      payment or service issue.
+                    </p>
+                    {localLink("messages", "Chat with support for this order")}
+                  </details>
                   {contract && state !== "completed" && (
                     <PurchaseReview
                       orderID={detail.order.id}

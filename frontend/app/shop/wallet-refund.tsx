@@ -8,6 +8,7 @@ import { transferSchema } from "../payments/cases-model";
 import { refreshWallet, usd } from "../wallet/model";
 import { shopRefundSchema, type ShopRefund } from "./model";
 import "../payments/workspace.css";
+import "../orders/progressive-details.css";
 
 export function CustomerFinancialOutcome({
   quote,
@@ -24,7 +25,7 @@ export function CustomerFinancialOutcome({
   )
     return null;
   return (
-    <section className="catalog-section" aria-label="Refund outcome">
+    <section className="order-financial-outcome" aria-label="Refund outcome">
       <h4>Financial outcome</h4>
       <p>
         <strong>
@@ -34,14 +35,33 @@ export function CustomerFinancialOutcome({
         </strong>
       </p>
       {quote.financial_status !== "none" && (
-        <p>
-          {usd(quote.refunded_cash_minor ?? "0")} cash returned ·{" "}
-          {usd(quote.refunded_promo_minor ?? "0")} spending credit restored with
-          its original category restrictions.
-        </p>
+        <>
+          <dl className="order-fact-grid">
+            <div>
+              <dt>Cash returned</dt>
+              <dd>{usd(quote.refunded_cash_minor ?? "0")}</dd>
+            </div>
+            <div>
+              <dt>Spending credit restored</dt>
+              <dd>{usd(quote.refunded_promo_minor ?? "0")}</dd>
+            </div>
+          </dl>
+          <p className="quiet">
+            Spending credit keeps its original category restrictions and cannot
+            be withdrawn.
+          </p>
+        </>
       )}
       {quote.last_refund_at && (
-        <p>Latest credit {new Date(quote.last_refund_at).toLocaleString()}</p>
+        <details className="order-detail-disclosure">
+          <summary>Refund record</summary>
+          <p>
+            Latest credit{" "}
+            <time dateTime={quote.last_refund_at}>
+              {new Date(quote.last_refund_at).toLocaleString()}
+            </time>
+          </p>
+        </details>
       )}
       <p>
         <Link to={`/orders/${order}?section=help`}>

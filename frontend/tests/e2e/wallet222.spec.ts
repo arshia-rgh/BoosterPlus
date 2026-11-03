@@ -536,9 +536,6 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByText("USD 0.00 remaining of USD 25.00"),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /View full receipt for MLBB/ }).first(),
-    ).toBeVisible();
     const heading = page.getByRole("heading", {
       name: "Spending credit receipt",
     });
@@ -564,14 +561,6 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByText("USD 0.00 remaining of USD 25.00"),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", {
-        name: /Wallet, cash USD 80.00, spending credit USD 5.00/,
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /View full receipt for MLBB/ }).first(),
-    ).toBeVisible();
     if (process.env.WALLET222_CAPTURES)
       await page.screenshot({
         path: path.join(
@@ -586,20 +575,24 @@ for (const width of [390, 1440]) {
       page.getByRole("heading", { name: "Spending credit receipt" }),
     ).toBeInViewport();
     const clearance = await page
-      .getByRole("heading", { name: "Spending credit receipt" })
-      .evaluate(
-        (node) =>
-          node.getBoundingClientRect().top -
-          Math.max(
-            0,
-            document.querySelector(".site-header")?.getBoundingClientRect()
-              .bottom ?? 0,
-          ),
-      );
-    expect(clearance).toBeGreaterThanOrEqual(8);
+      .getByRole("dialog", { name: "Spending credit receipt" })
+      .evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= innerHeight + 1;
+      });
+    expect(clearance).toBe(true);
     await capture(page, `customer-wallet-grant-${String(width)}`);
     await page
-      .getByRole("link", { name: /View full receipt for MLBB/ })
+      .getByRole("button", { name: "Close Spending credit receipt" })
+      .click();
+    await expect(
+      page.getByRole("link", {
+        name: /Wallet, cash USD 80.00, spending credit USD 5.00/,
+      }),
+    ).toBeVisible();
+    await page.getByText("Recent balance activity", { exact: true }).click();
+    await page
+      .getByRole("link", { name: /View receipt: MLBB/ })
       .first()
       .click();
     await expect(
@@ -613,9 +606,13 @@ for (const width of [390, 1440]) {
           `receipt-viewport-${String(width)}.png`,
         ),
       });
+    await page.getByRole("button", { name: "Close Wallet receipt" }).click();
     await page.getByRole("button", { name: "Older activity" }).click();
     await expect(
-      page.getByRole("link", { name: "Spending credit grant", exact: true }),
+      page.getByRole("link", {
+        name: "View receipt: Spending credit grant",
+        exact: true,
+      }),
     ).toBeVisible();
     expect(state.requests).toEqual([]);
     expect(state.unexpected).toEqual([]);
@@ -683,7 +680,7 @@ for (const width of [390, 1440]) {
         "booster-withdrawals",
       ],
       ["/admin/customers", "Customers", "customers"],
-      ["/admin/team/boosters", "Boosters", "team"],
+      ["/admin/team/boosters", "Booster directory", "team"],
       [
         "/admin/finance/wallets/" + ids.customer,
         "Aria · Customer",
@@ -695,8 +692,14 @@ for (const width of [390, 1440]) {
         page.getByRole("heading", { name: heading, exact: true }).last(),
       ).toBeVisible();
       if (name === "person-wallet")
-        await page.getByText("Add spending credit").click();
+        await page
+          .getByRole("button", { name: "Grant spending credit", exact: true })
+          .click();
       await capture(page, `${name}-${String(width)}`);
+      if (name === "person-wallet")
+        await page
+          .getByRole("button", { name: "Close Grant spending credit" })
+          .click();
     }
     if (width === 390) {
       await page.getByRole("button", { name: "Menu", exact: true }).click();
@@ -781,7 +784,11 @@ for (const width of [390, 1440]) {
     ).toBeDisabled();
     await capture(page, `checkout-funding-${String(width)}`);
     await page.goto(origin + "/orders/synthetic-order?scene=shop-failed");
-    await expect(page.getByText("Accepted total: USD 12.34")).toBeVisible();
+    await expect(
+      page
+        .locator(".order-fact-grid > div")
+        .filter({ has: page.getByText("Accepted total", { exact: true }) }),
+    ).toHaveText(/Accepted total\s*USD 12\.34/);
     await expect(
       page.getByText("Refunded USD 12.34 to your wallet"),
     ).toBeVisible();
@@ -808,15 +815,14 @@ test("receipt completion preserves the keyboard focus chosen during loading", as
     name: "Spending credit receipt",
   });
   await expect(heading).toBeFocused();
-  await expect(
-    page.getByRole("link", { name: /View full receipt for MLBB/ }).first(),
-  ).toBeVisible();
   await page.keyboard.press("Tab");
-  const refresh = page.getByRole("button", { name: "Refresh activity" });
-  await expect(refresh).toBeFocused();
+  const close = page.getByRole("button", {
+    name: "Close Spending credit receipt",
+  });
+  await expect(close).toBeFocused();
   release();
   await expect(page.getByText("USD 0.00 remaining of USD 25.00")).toBeVisible();
-  await expect(refresh).toBeFocused();
+  await expect(close).toBeFocused();
   expect(state.requests).toEqual([]);
   expect(state.unexpected).toEqual([]);
 });
@@ -883,7 +889,11 @@ for (const width of [390, 1440])
           exact: true,
         }),
       ).toBeVisible();
-      await expect(page.getByText("Accepted total: USD 12.34")).toBeVisible();
+      await expect(
+        page
+          .locator(".order-fact-grid > div")
+          .filter({ has: page.getByText("Accepted total", { exact: true }) }),
+      ).toHaveText(/Accepted total\s*USD 12\.34/);
       await capture(page, `${scene}-${String(width)}`);
     }
     const manual = await page

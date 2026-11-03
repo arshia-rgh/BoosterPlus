@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { balanceSchema } from "./model";
 import { SpendingCreditSummary } from "./summary";
@@ -14,6 +14,13 @@ it("shows one shared credit total while explaining overlapping category limits",
   expect(
     screen.getByRole("heading", { name: "USD 5.00 spending credit" }),
   ).toBeVisible();
+  expect(
+    screen.getByText(/cannot be withdrawn and has no expiry/),
+  ).toBeVisible();
+  expect(
+    screen.getByText(/These limits are not separate balances/),
+  ).not.toBeVisible();
+  fireEvent.click(screen.getByText("Eligible categories and shared limits"));
   expect(screen.getAllByText("Up to USD 5.00")).toHaveLength(2);
   expect(
     screen.getByText(/These limits are not separate balances/),

@@ -24,10 +24,16 @@ import WalletActivity from "./activity";
 import { SpendingCreditSummary } from "./summary";
 import SelectedGrant from "./grant-receipt";
 import { PreparationDialog } from "../payments/preparation-dialog";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import {
+  WalletHistory,
+  WalletRecordLink,
+  walletReceiptHref,
+} from "./presentation";
 import "../payments/workspace.css";
 import "./wallet.css";
 
-const topupStatus: Record<string, string> = {
+export const topupStatus: Record<string, string> = {
   new: "Preparing your invoice",
   creating: "Preparing your invoice",
   awaiting_payment: "Awaiting payment",
@@ -39,7 +45,7 @@ const topupStatus: Record<string, string> = {
   failed: "Failed",
   expired: "Expired",
 };
-const withdrawalStatus: Record<string, string> = {
+export const withdrawalStatus: Record<string, string> = {
   pending: "Held for review",
   processing: "Staff handling withdrawal",
   completed: "Withdrawal completed",
@@ -117,6 +123,7 @@ function AutoCheckout({
   error,
   returnFocus,
   missing,
+  onActiveChange,
 }: {
   id: string;
   user: string;
@@ -124,6 +131,7 @@ function AutoCheckout({
   error: unknown;
   returnFocus: React.RefObject<HTMLElement | null>;
   missing: boolean;
+  onActiveChange: (active: boolean) => void;
 }) {
   const location = useLocation(),
     navigate = useNavigate();
@@ -181,6 +189,13 @@ function AutoCheckout({
       window.removeEventListener("pageshow", returned);
     };
   }, []);
+  const active = armed && !error && !missing && !reviewing;
+  useEffect(() => {
+    onActiveChange(active);
+    return () => {
+      onActiveChange(false);
+    };
+  }, [active, onActiveChange]);
   if (!armed || error || missing || reviewing) return null;
   return (
     <PreparationDialog
@@ -197,9 +212,32 @@ function AutoCheckout({
 }
 export default function WalletPage() {
   const user = useContext(AuthorizedIdentity)?.session.user?.id ?? "";
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const [checkoutActive, setCheckoutActive] = useState(() => {
+    const state = location.state as {
+      prepareWalletTopup?: unknown;
+      walletUser?: unknown;
+    } | null;
+    return (
+      !!user &&
+      !!params.get("topup") &&
+      state?.prepareWalletTopup === params.get("topup") &&
+      state.walletUser === user
+    );
+  });
   const returnFocus = useRef<HTMLHeadingElement>(null);
+  const topupSummary = useRef<HTMLElement>(null);
+  const withdrawalSummary = useRef<HTMLElement>(null);
   const topupID = params.get("topup") ?? "";
+  const navigationState = location.state as {
+    prepareWalletTopup?: unknown;
+    walletUser?: unknown;
+  } | null;
+  const autoPreparing =
+    !!user &&
+    navigationState?.prepareWalletTopup === topupID &&
+    navigationState.walletUser === user;
   const withdrawalID = params.get("withdrawal") ?? "";
   const orderParam = params.get("order") ?? "";
   const order = uuid.test(orderParam)
@@ -264,7 +302,9 @@ export default function WalletPage() {
         aria-label="Your wallet balance"
       >
         <div className="account-panel-heading">
-          <h2>Available cash</h2>
+          <h2 ref={returnFocus} tabIndex={-1}>
+            Your wallet
+          </h2>
           <button
             className="account-text-action"
             type="button"
@@ -274,10 +314,25 @@ export default function WalletPage() {
             Refresh wallet
           </button>
         </div>
-        <strong className="wallet-figure">
-          {data ? usd(data.available_minor) : "—"}
-        </strong>
-        {data && <p>{usd(data.held_minor)} held for withdrawals</p>}
+        <div className="wallet-balance-grid">
+          <div>
+            <p className="wallet-caption">Available cash</p>
+            <strong className="wallet-figure">
+              {data ? usd(data.available_minor) : "—"}
+            </strong>
+          </div>
+          {data && (
+            <div>
+              <p className="wallet-caption">Held for withdrawals</p>
+              <strong className="wallet-secondary-figure">
+                {usd(data.held_minor)}
+              </strong>
+              <p className="wallet-caption">
+                Already excluded from available cash
+              </p>
+            </div>
+          )}
+        </div>
         {data && <SpendingCreditSummary balance={data} />}
         {data?.frozen && (
           <p role="alert">
@@ -304,13 +359,28 @@ export default function WalletPage() {
           error={wallet.error}
           missing={!!wallet.data && !wallet.loading && !selectedTopup}
           returnFocus={returnFocus}
+          onActiveChange={setCheckoutActive}
         />
       )}
       {(topupID || withdrawalID) && (
-        <section className="account-panel" aria-label="Selected wallet request">
-          <h2 ref={returnFocus} tabIndex={-1}>
-            Your request
-          </h2>
+        <WorkspaceDialog
+          open={
+            !checkoutActive &&
+            !autoPreparing &&
+            !uuid.test(params.get("entry") ?? "") &&
+            !uuid.test(params.get("grant") ?? "") &&
+            !["topup", "withdraw"].includes(params.get("action") ?? "")
+          }
+          title={topupID ? "Your top-up" : "Your withdrawal"}
+          fallbackFocus={topupID ? topupSummary : withdrawalSummary}
+          onClose={() => {
+            const next = new URLSearchParams(params);
+            if (order) next.set("order", order);
+            next.delete("topup");
+            next.delete("withdrawal");
+            setParams(next);
+          }}
+        >
           {selectedTopup ? (
             <TopupRow item={selectedTopup} />
           ) : selectedWithdrawal ? (
@@ -322,7 +392,7 @@ export default function WalletPage() {
                 : "This request could not be found in your wallet. Contact support with its reference."}
             </p>
           )}
-        </section>
+        </WorkspaceDialog>
       )}
       {data && (
         <>
@@ -331,56 +401,87 @@ export default function WalletPage() {
               key={params.get("grant")}
               endpoint="/wallet"
               id={params.get("grant") ?? ""}
+              fallbackFocus={returnFocus}
             />
           )}
           <WalletActivity />
           {data.grants.length > 0 && (
-            <section
-              className="account-panel"
-              aria-label="Spending credit grants"
+            <WalletHistory
+              title="Your spending credit"
+              count={data.grants.length}
+              description="Grant amounts and eligible purchases"
             >
-              <h2>Your spending credit</h2>
               {data.grants.map((grant) => (
-                <article
-                  className="wallet-record"
+                <WalletRecordLink
                   key={grant.id}
-                  id={`grant-${grant.id}`}
-                >
-                  <h3>
-                    {usd(grant.remaining_minor)} remaining of{" "}
-                    {usd(grant.amount_minor)}
-                  </h3>
-                  <p>
-                    For {grant.categories.map(creditCategoryLabel).join(", ")}.
-                    One shared amount across these categories.
-                  </p>
-                  {grant.customer_message && <p>{grant.customer_message}</p>}
-                  <p>No expiry · Cannot be withdrawn</p>
-                  <small>
-                    Added {new Date(grant.created_at).toLocaleString()}
-                  </small>
-                </article>
+                  title={`${usd(grant.remaining_minor)} remaining of ${usd(grant.amount_minor)}`}
+                  description={`For ${grant.categories.map(creditCategoryLabel).join(", ")} · No expiry · Cannot be withdrawn`}
+                  href={walletReceiptHref(params, "grant", grant.id)}
+                  action="View credit grant"
+                />
               ))}
-            </section>
+            </WalletHistory>
           )}
-          <section className="account-panel">
-            <h2>Recent top-ups</h2>
-            {data.topups.length ? (
-              data.topups.map((v) => <TopupRow key={v.id} item={v} />)
-            ) : (
-              <p>No top-ups yet.</p>
-            )}
-          </section>
-          <section className="account-panel">
-            <h2>Withdrawal requests</h2>
-            {data.withdrawals.length ? (
-              data.withdrawals.map((v) => <WithdrawalRow key={v.id} item={v} />)
-            ) : (
-              <p>No withdrawal requests yet.</p>
-            )}
-          </section>
         </>
       )}
+      <WalletHistory
+        title="Recent top-ups"
+        {...(data ? { count: data.topups.length } : {})}
+        description="Payment status and receipts"
+        summaryRef={topupSummary}
+      >
+        {!data ? (
+          <p role="status">
+            {wallet.loading
+              ? "Loading top-ups…"
+              : "Refresh your wallet to check top-ups."}
+          </p>
+        ) : data.topups.length ? (
+          data.topups.map((v) => (
+            <WalletRecordLink
+              key={v.id}
+              title={`${usd(v.amount_minor)} top-up`}
+              description={new Date(v.created_at).toLocaleString()}
+              status={topupStatus[v.state] ?? v.state.replaceAll("_", " ")}
+              href={walletReceiptHref(params, "topup", v.id)}
+              action={
+                v.state === "awaiting_payment"
+                  ? "Continue top-up"
+                  : "View top-up"
+              }
+            />
+          ))
+        ) : (
+          <p>No top-ups yet.</p>
+        )}
+      </WalletHistory>
+      <WalletHistory
+        title="Withdrawal requests"
+        {...(data ? { count: data.withdrawals.length } : {})}
+        description="Held funds, transfer status and proof"
+        summaryRef={withdrawalSummary}
+      >
+        {!data ? (
+          <p role="status">
+            {wallet.loading
+              ? "Loading withdrawals…"
+              : "Refresh your wallet to check withdrawals."}
+          </p>
+        ) : data.withdrawals.length ? (
+          data.withdrawals.map((v) => (
+            <WalletRecordLink
+              key={v.id}
+              title={`${usd(v.amount_minor)} withdrawal`}
+              description={`${new Date(v.created_at).toLocaleString()} · BNB Smart Chain`}
+              status={withdrawalStatus[v.state] ?? v.state.replaceAll("_", " ")}
+              href={walletReceiptHref(params, "withdrawal", v.id)}
+              action="View withdrawal"
+            />
+          ))
+        ) : (
+          <p>No withdrawal requests yet.</p>
+        )}
+      </WalletHistory>
     </div>
   );
 }

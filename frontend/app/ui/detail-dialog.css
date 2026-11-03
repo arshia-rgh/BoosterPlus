@@ -1,0 +1,61 @@
+.workspace-detail-dialog {
+  box-sizing: border-box;
+  width: min(44rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.workspace-detail-dialog::backdrop {
+  background: #020b08cf;
+}
+.workspace-detail-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.workspace-detail-header h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.workspace-detail-header > button {
+  flex: 0 0 auto;
+  min-height: 44px;
+}
+.workspace-detail-body {
+  padding: 1.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-detail-body :is(fieldset, form, section, article) {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace-detail-body > :first-child {
+  margin-top: 0;
+}
+@media (max-width: 480px) {
+  .workspace-detail-dialog {
+    width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+  .workspace-detail-header,
+  .workspace-detail-body {
+    padding: 1rem;
+  }
+}

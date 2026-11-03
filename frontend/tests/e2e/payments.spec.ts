@@ -111,7 +111,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     ).toEqual([]);
     await customer.getByRole("link", { name: "Help", exact: true }).click();
     await customer
-      .getByText("Request a service review", { exact: true })
+      .getByRole("button", { name: "Request a service review", exact: true })
       .click();
     await customer.getByLabel("Review reason").selectOption("cancellation");
     await customer
@@ -121,8 +121,11 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       .getByRole("button", { name: "Open service case", exact: true })
       .click();
     await expect(
-      customer.getByRole("heading", { name: "cancellation · open" }),
+      customer.getByRole("region", { name: "Active service case" }),
     ).toBeVisible();
+    const openedCase = customer.getByRole("dialog");
+    if (await openedCase.isVisible())
+      await openedCase.getByRole("button", { name: /^Close / }).click();
     await page.goto(`/admin/orders/${id}?section=payment`);
     await page
       .getByLabel("Customer explanation")
@@ -188,6 +191,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     await expect(
       transferHistory.getByText("Destination: PLAYORA wallet").first(),
     ).toBeVisible();
+    await customer.getByText(/^Refund history ·/).click();
     await customer
       .getByRole("button", { name: "Refresh refunds", exact: true })
       .click();
@@ -198,7 +202,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       .getByRole("button", { name: "Refresh cases and order", exact: true })
       .click();
     await expect(
-      customer.getByRole("heading", { name: "cancellation · decided" }),
+      customer.getByRole("region", { name: "Active service case" }),
     ).toBeVisible();
     await expect(
       customer.getByText(
@@ -206,6 +210,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
         { exact: true },
       ),
     ).toHaveCount(0);
+    await customer.getByRole("button", { name: "Review resolution" }).click();
     await customer
       .getByLabel("Case message")
       .fill("I accept the confirmed refund and the cancellation resolution.");
@@ -213,13 +218,18 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       .getByRole("button", { name: "Accept resolution and close case" })
       .click();
     await expect(
-      customer.getByRole("heading", { name: "cancellation · closed" }),
-    ).toBeVisible();
+      customer.getByRole("region", { name: "Active service case" }),
+    ).toHaveCount(0);
     await customer.screenshot({
       path: `.cache/case-refund-${info.project.name}.png`,
       fullPage: true,
     });
 
+    const refundHistory = customer.locator("details").filter({
+      has: customer.locator("summary", { hasText: /^Refund history ·/ }),
+    });
+    if ((await refundHistory.getAttribute("open")) === null)
+      await customer.getByText(/^Refund history ·/).click();
     await expect(
       customer.getByText("Credited to wallet · USD 4.00", { exact: true }),
     ).toBeVisible();

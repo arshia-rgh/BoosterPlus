@@ -1,3 +1,4 @@
+import "../../../tests/dialog";
 import {
   act,
   cleanup,
@@ -7,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { APIError, get, post } from "../../identity/api";
 import { ChatFormCard } from "./card";
 import { CreateChatForm } from "./create";
@@ -18,14 +19,6 @@ vi.mock("../../identity/api", async (original) => ({
   get: vi.fn(),
   post: vi.fn(),
 }));
-beforeEach(() => {
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-});
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();

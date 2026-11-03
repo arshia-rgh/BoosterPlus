@@ -30,6 +30,7 @@ test("draft filters show unprepared offers separately from existing listings", a
 }, info) => {
   await page.goto(origin + "/admin/shop/suppliers?stage=listing-filter");
   const products = page.getByRole("list", { name: "Imported products" });
+  await page.locator("summary").filter({ hasText: "More filters" }).click();
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.getByLabel("PLAYORA drafts").selectOption("not_added");
@@ -131,6 +132,10 @@ test("private library and exact pricing are readable across responsive layouts",
     page.getByText("Private offer saved. Nothing was published."),
   ).toBeVisible();
   await expect(page.getByText("USD 12.50")).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Connection settings" })
+    .click();
   await page.getByRole("button", { name: "Default markup: 15.00%" }).click();
   await page.getByLabel("Default markup (%)").fill("1001");
   await page.getByRole("button", { name: "Save default markup" }).click();
@@ -146,6 +151,10 @@ test("private library and exact pricing are readable across responsive layouts",
     ),
   ).toBeVisible();
   await expect(page.getByText("USD 12.50")).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Refresh supplier catalog" })
+    .click();
   await page.getByRole("button", { name: "Import private catalog" }).click();
   await expect(
     page.getByRole("button", { name: "Cancel import" }),
@@ -165,6 +174,10 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
   await expect(
     page.getByRole("heading", { name: "Start with a private import" }),
   ).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Refresh supplier catalog" })
+    .click();
   await page.getByRole("button", { name: "Import private catalog" }).click();
   await page.getByRole("button", { name: "Cancel import" }).click();
   await expect(
@@ -194,6 +207,10 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
     window.supplierFixtureRequests = [];
   });
   await page.getByRole("button", { name: "Discard changes" }).click();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Connection settings" })
+    .click();
   await page.getByRole("button", { name: "Reload saved settings" }).click();
   await page.getByRole("button", { name: "Review Account sign-in" }).click();
   await expect(page.getByLabel("Reviewed account region")).toHaveValue(
@@ -240,6 +257,10 @@ test("live Nexus purchasing has clear owner controls and keeps pause available",
         "/admin/shop/suppliers?stage=live-paused&connection=nexus-production",
     );
     await expect(page.getByText("New live purchases paused")).toBeVisible();
+    await page
+      .locator("summary")
+      .filter({ hasText: "Connection settings" })
+      .click();
     await expect(
       page.getByText(/Live purchases spend your Nexus balance/),
     ).toBeVisible();
@@ -265,6 +286,10 @@ test("live Nexus purchasing has clear owner controls and keeps pause available",
     await page
       .getByLabel("Supplier environment")
       .selectOption("nexus-production");
+    await page
+      .locator("summary")
+      .filter({ hasText: "Connection settings" })
+      .click();
     await expect(
       page.getByRole("button", { name: "Pause new live purchases" }),
     ).toBeEnabled();

@@ -482,6 +482,9 @@ export async function resaleJourney(
       .getByRole("link", { name: "Delivery", exact: true })
       .click();
     await buyer
+      .getByRole("button", { name: "Review & confirm receipt" })
+      .click();
+    await buyer
       .getByLabel("Your acknowledgement note")
       .fill("I received and tested ownership using the agreed checklist.");
     await buyer
@@ -493,7 +496,7 @@ export async function resaleJourney(
       .getByRole("button", { name: "Acknowledge account received" })
       .click();
     await expect(
-      buyer.getByText("Handoff: acknowledged", { exact: true }),
+      buyer.getByText("Receipt confirmed", { exact: true }),
     ).toBeVisible();
     await buyer.reload();
     await buyer.getByLabel("Purchase rating").selectOption("1");

@@ -5,6 +5,7 @@ import MoneyInput from "../catalog/money-input";
 import { APIError, post } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "../orders/resource";
+import { WorkspaceDialog } from "../ui/detail-dialog";
 import {
   usd,
   withdrawalSchema,
@@ -188,7 +189,15 @@ export function OwnerWalletSettings() {
   );
 }
 
-function Takeover({ item, reload }: { item: Withdrawal; reload: () => void }) {
+function Takeover({
+  item,
+  reload,
+  onBusyChange,
+}: {
+  item: Withdrawal;
+  reload: () => void;
+  onBusyChange: (busy: boolean) => void;
+}) {
   const [open, setOpen] = useState(false),
     [reason, setReason] = useState(""),
     [reviewed, setReviewed] = useState(false);
@@ -199,6 +208,7 @@ function Takeover({ item, reload }: { item: Withdrawal; reload: () => void }) {
     if (lock.current || !reviewed || reason.trim().length < 10) return;
     lock.current = true;
     setBusy(true);
+    onBusyChange(true);
     setError(null);
     try {
       await post(
@@ -214,6 +224,7 @@ function Takeover({ item, reload }: { item: Withdrawal; reload: () => void }) {
     } finally {
       lock.current = false;
       setBusy(false);
+      onBusyChange(false);
     }
   }
   return open ? (
@@ -270,11 +281,16 @@ function WithdrawalReview({
   item,
   staff,
   reload,
+  selected,
 }: {
   item: Withdrawal;
   staff: string;
   reload: () => void;
+  selected: boolean;
 }) {
+  const [open, setOpen] = useState(selected);
+  const [takeoverBusy, setTakeoverBusy] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<"completed" | "failed" | null>(null);
   const [hash, setHash] = useState("");
   const [sentAt, setSentAt] = useState("");
@@ -345,171 +361,227 @@ function WithdrawalReview({
     }
   }
   return (
-    <article className="wallet-record" id={`withdrawal-${item.id}`}>
-      <h3>{usd(item.amount_minor)} withdrawal</h3>
-      <p>
-        {item.person ? (
-          <PersonLink person={item.person} />
-        ) : (
-          <Link to={`/admin/finance/wallets/${item.user_id}`}>
-            Wallet {item.user_id}
-          </Link>
-        )}{" "}
-        · Requested {new Date(item.created_at).toLocaleString()}
-      </p>
-      <p>
-        Request {item.id} · {item.state}
-        {item.claimed_by && (
-          <> · Assigned to {mine ? "you" : item.claimed_by}</>
+    <article
+      className="wallet-summary-row wallet-queue-row"
+      id={`withdrawal-${item.id}`}
+    >
+      <div>
+        <h3>
+          {item.person?.display_name || item.person?.email || "Wallet holder"}
+        </h3>
+        <p>Requested {new Date(item.created_at).toLocaleString()}</p>
+      </div>
+      <div>
+        <strong>{usd(item.amount_minor)}</strong>
+        <p>BNB Smart Chain</p>
+      </div>
+      <div className="wallet-row-status">
+        {item.state === "pending"
+          ? "Awaiting staff"
+          : item.state === "processing"
+            ? mine
+              ? "Assigned to you"
+              : "Claimed / processing"
+            : item.state === "completed"
+              ? "Transfer sent"
+              : "Failed · hold released"}
+      </div>
+      <button
+        ref={trigger}
+        type="button"
+        className="button secondary"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Review withdrawal
+      </button>
+      <WorkspaceDialog
+        open={open}
+        title={`Review ${usd(item.amount_minor)} withdrawal`}
+        busy={busy || takeoverBusy}
+        fallbackFocus={trigger}
+        onClose={() => {
+          setOpen(false);
+        }}
+      >
+        <p>
+          {item.person ? (
+            <PersonLink person={item.person} />
+          ) : (
+            <Link to={`/admin/finance/wallets/${item.user_id}`}>
+              Wallet {item.user_id}
+            </Link>
+          )}{" "}
+          · Requested {new Date(item.created_at).toLocaleString()}
+        </p>
+        <p>
+          Request {item.id} · {item.state}
+          {item.claimed_by && (
+            <> · Assigned to {mine ? "you" : item.claimed_by}</>
+          )}
+        </p>
+        {pending && (
+          <p>
+            <strong>{minorAmount(item.amount_minor)} USDT</strong> · BNB Smart
+            Chain · {usd(item.amount_minor)} cash held
+          </p>
         )}
-      </p>
-      {mine && (
-        <>
+        {mine && (
+          <>
+            <p>
+              Send exactly{" "}
+              <strong>
+                {minorAmount(item.amount_minor)} USDT on BNB Smart Chain
+              </strong>
+              . PLAYORA covers the network fee. Check your transfer history
+              before sending.
+            </p>
+            <p>
+              Receiving address <code>{item.address}</code>
+            </p>
+          </>
+        )}
+        {item.transaction_hash && (
           <p>
-            Send exactly{" "}
-            <strong>
-              {minorAmount(item.amount_minor)} USDT on BNB Smart Chain
-            </strong>
-            . PLAYORA covers the network fee. Check your transfer history before
-            sending.
+            Recorded transfer <code>{item.transaction_hash}</code>
           </p>
+        )}
+        {item.sent_at && (
           <p>
-            Receiving address <code>{item.address}</code>
+            Transfer sent{" "}
+            <time dateTime={item.sent_at}>
+              {new Date(item.sent_at).toLocaleString()}
+            </time>
           </p>
-        </>
-      )}
-      {item.transaction_hash && (
-        <p>
-          Recorded transfer <code>{item.transaction_hash}</code>
-        </p>
-      )}
-      {item.sent_at && (
-        <p>
-          Transfer sent{" "}
-          <time dateTime={item.sent_at}>
-            {new Date(item.sent_at).toLocaleString()}
-          </time>
-        </p>
-      )}
-      {item.reason && <p>Reason shown to the wallet holder · {item.reason}</p>}
-      <ErrorNotice
-        error={error}
-        message={
-          error instanceof APIError && error.code === "payment_conflict"
-            ? "This request changed. Review the current status before acting."
-            : undefined
-        }
-      />
-      {owner && item.state === "processing" && !mine && (
-        <Takeover item={item} reload={reload} />
-      )}
-      {pending && (
-        <Action disabled={busy} onClick={() => void update("claim")}>
-          Claim for manual transfer
-        </Action>
-      )}
-      {(mine || pending) && !mode && (
-        <div className="wallet-actions">
-          {mine && (
+        )}
+        {item.reason && (
+          <p>Reason shown to the wallet holder · {item.reason}</p>
+        )}
+        <ErrorNotice
+          error={error}
+          message={
+            error instanceof APIError && error.code === "payment_conflict"
+              ? "This request changed. Review the current status before acting."
+              : undefined
+          }
+        />
+        {owner && item.state === "processing" && !mine && (
+          <Takeover
+            item={item}
+            reload={reload}
+            onBusyChange={setTakeoverBusy}
+          />
+        )}
+        {pending && (
+          <Action disabled={busy} onClick={() => void update("claim")}>
+            Claim for manual transfer
+          </Action>
+        )}
+        {(mine || pending) && !mode && (
+          <div className="wallet-actions">
+            {mine && (
+              <Action
+                disabled={busy}
+                onClick={() => {
+                  setMode("completed");
+                  setProblem("");
+                }}
+              >
+                Record completed transfer
+              </Action>
+            )}
             <Action
               disabled={busy}
+              variant="secondary"
               onClick={() => {
-                setMode("completed");
+                setMode("failed");
                 setProblem("");
               }}
             >
-              Record completed transfer
-            </Action>
-          )}
-          <Action
-            disabled={busy}
-            variant="secondary"
-            onClick={() => {
-              setMode("failed");
-              setProblem("");
-            }}
-          >
-            Fail and release hold
-          </Action>
-        </div>
-      )}
-      {mode && (mine || (pending && mode === "failed")) && (
-        <fieldset disabled={busy}>
-          <legend>
-            {mode === "completed"
-              ? "Record a transfer already sent"
-              : "Release held funds"}
-          </legend>
-          {mode === "completed" ? (
-            <>
-              <Text
-                label="BNB Smart Chain transaction hash"
-                name="transaction_hash"
-                value={hash}
-                change={(v) => {
-                  setHash(v);
-                  setProblem("");
-                }}
-                autoComplete="off"
-              />
-              <Text
-                label="Time the transfer was sent"
-                name="sent_at"
-                type="datetime-local"
-                step={1}
-                value={sentAt}
-                change={(v) => {
-                  setSentAt(v);
-                  setProblem("");
-                }}
-                help={`Enter local time in ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`}
-              />
-              <p>
-                Completing records your external transfer and consumes the{" "}
-                {usd(item.amount_minor)} hold.
-              </p>
-            </>
-          ) : (
-            <>
-              <Text
-                label="Reason shown to the wallet holder"
-                name="reason"
-                value={reason}
-                multiline
-                change={(v) => {
-                  setReason(v);
-                  setProblem("");
-                }}
-                maxLength={2000}
-              />
-              <p>
-                Confirm only if no funds were sent. This makes{" "}
-                {usd(item.amount_minor)} available to the wallet holder again.
-              </p>
-            </>
-          )}
-          {problem && <p role="alert">{problem}</p>}
-          <div className="wallet-actions">
-            <Action
-              variant="secondary"
-              onClick={() => {
-                setMode(null);
-              }}
-            >
-              Back
-            </Action>
-            <Action
-              disabled={busy}
-              variant={mode === "failed" ? "destructive" : "secondary"}
-              onClick={() => void update(mode)}
-            >
-              {mode === "completed"
-                ? "Confirm completed transfer"
-                : "Confirm failure and release"}
+              Fail and release hold
             </Action>
           </div>
-        </fieldset>
-      )}
+        )}
+        {mode && (mine || (pending && mode === "failed")) && (
+          <fieldset disabled={busy}>
+            <legend>
+              {mode === "completed"
+                ? "Record a transfer already sent"
+                : "Release held funds"}
+            </legend>
+            {mode === "completed" ? (
+              <>
+                <Text
+                  label="BNB Smart Chain transaction hash"
+                  name="transaction_hash"
+                  value={hash}
+                  change={(v) => {
+                    setHash(v);
+                    setProblem("");
+                  }}
+                  autoComplete="off"
+                />
+                <Text
+                  label="Time the transfer was sent"
+                  name="sent_at"
+                  type="datetime-local"
+                  step={1}
+                  value={sentAt}
+                  change={(v) => {
+                    setSentAt(v);
+                    setProblem("");
+                  }}
+                  help={`Enter local time in ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`}
+                />
+                <p>
+                  Completing records your external transfer and consumes the{" "}
+                  {usd(item.amount_minor)} hold.
+                </p>
+              </>
+            ) : (
+              <>
+                <Text
+                  label="Reason shown to the wallet holder"
+                  name="reason"
+                  value={reason}
+                  multiline
+                  change={(v) => {
+                    setReason(v);
+                    setProblem("");
+                  }}
+                  maxLength={2000}
+                />
+                <p>
+                  Confirm only if no funds were sent. This makes{" "}
+                  {usd(item.amount_minor)} available to the wallet holder again.
+                </p>
+              </>
+            )}
+            {problem && <p role="alert">{problem}</p>}
+            <div className="wallet-actions">
+              <Action
+                variant="secondary"
+                onClick={() => {
+                  setMode(null);
+                }}
+              >
+                Back
+              </Action>
+              <Action
+                disabled={busy}
+                variant={mode === "failed" ? "destructive" : "secondary"}
+                onClick={() => void update(mode)}
+              >
+                {mode === "completed"
+                  ? "Confirm completed transfer"
+                  : "Confirm failure and release"}
+              </Action>
+            </div>
+          </fieldset>
+        )}
+      </WorkspaceDialog>
     </article>
   );
 }
@@ -585,6 +657,41 @@ function WithdrawalQueueView() {
         Claim a request before sending funds. One staff member handles the
         transfer and records its proof.
       </p>
+      {queue.data && !queue.error && (
+        <dl className="wallet-queue-summary" aria-label="Requests on this page">
+          <div>
+            <dt>Awaiting staff on this page</dt>
+            <dd>
+              {
+                queue.data.withdrawals.filter(
+                  (item) => item.state === "pending",
+                ).length
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Cash held on this page</dt>
+            <dd>
+              {usd(
+                queue.data.withdrawals
+                  .filter(
+                    (item) =>
+                      item.state === "pending" || item.state === "processing",
+                  )
+                  .reduce(
+                    (total, item) => total + BigInt(item.amount_minor),
+                    0n,
+                  )
+                  .toString(),
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Requests on this page</dt>
+            <dd>{queue.data.withdrawals.length}</dd>
+          </div>
+        </dl>
+      )}
       <form
         className="orders-filters"
         onSubmit={(event) => {
@@ -617,14 +724,16 @@ function WithdrawalQueueView() {
       <ErrorNotice error={queue.error} />
       {queue.loading && <p role="status">Checking withdrawal requests…</p>}
       {queue.data?.withdrawals.length === 0 && <p>No withdrawal requests.</p>}
-      {queue.data?.withdrawals.map((item) => (
-        <WithdrawalReview
-          key={item.id}
-          item={item}
-          staff={staff}
-          reload={queue.reload}
-        />
-      ))}
+      {!queue.error &&
+        queue.data?.withdrawals.map((item) => (
+          <WithdrawalReview
+            key={item.id}
+            item={item}
+            staff={staff}
+            reload={queue.reload}
+            selected={params.get("withdrawal") === item.id}
+          />
+        ))}
       <div className="wallet-actions">
         {cursor && (
           <Action

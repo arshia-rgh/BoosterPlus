@@ -13,6 +13,7 @@ import {
   type Earnings,
 } from "./model";
 import AgreementHistory from "./history";
+import "./earnings.css";
 
 const prefix = (admin: boolean) =>
   admin ? "/admin/finance/booster-earnings" : "/booster/earnings";
@@ -526,22 +527,24 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
   const resource = useResource(prefix(admin) + "/" + id, earningsSchema);
   const item = resource.data;
   return (
-    <section className="catalog-section wallet-admin">
-      <Link
-        to={
-          admin ? "/admin/finance?view=booster-earnings" : "/booster/earnings"
-        }
-      >
-        ← Earnings
-      </Link>
+    <section className="catalog-section wallet-admin earnings-detail">
+      <div className="earnings-utilities">
+        <Link
+          to={
+            admin ? "/admin/finance?view=booster-earnings" : "/booster/earnings"
+          }
+        >
+          ← Earnings
+        </Link>
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
+          Refresh agreement
+        </Action>
+      </div>
       <ErrorNotice error={resource.error} />
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        Refresh agreement
-      </Action>
       {resource.loading && <p role="status">Loading pay agreement…</p>}
       {item && !resource.error && (
         <>
@@ -563,6 +566,37 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
           <p>
             {earningsStatus(item)} · Revision {item.agreement.revision}
           </p>
+          <dl className="earnings-status-facts">
+            <div>
+              <dt>Work approval</dt>
+              <dd>
+                {item.work_approved === undefined
+                  ? "Check source work"
+                  : item.work_approved
+                    ? "Approved"
+                    : "Not yet approved"}
+              </dd>
+            </div>
+            <div>
+              <dt>Earnings release</dt>
+              <dd>
+                {item.released
+                  ? item.released.net_minor === "0"
+                    ? "Agreement closed"
+                    : "Released to wallet"
+                  : item.accepted_agreement ||
+                      item.agreement.state === "accepted"
+                    ? "Pending staff release"
+                    : "Not released"}
+              </dd>
+            </div>
+          </dl>
+          {!item.released && (
+            <p className="quiet">
+              Agreed pay becomes available in the wallet only after staff
+              release it.
+            </p>
+          )}
           {!item.current && (
             <p>
               This is {admin ? "the booster’s" : "your"} recorded share from a
@@ -592,7 +626,14 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
             </p>
           )}
           {item.accepted_agreement && (
-            <section className="catalog-section">
+            <details
+              className="earnings-disclosure"
+              open={item.agreement.state === "proposed"}
+            >
+              <summary>
+                Accepted work &amp; pay terms ·{" "}
+                {usd(item.accepted_agreement.net_minor)} net
+              </summary>
               <h3>
                 {admin
                   ? "Accepted booster commitment"
@@ -612,7 +653,7 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
                   </>
                 )}
               </p>
-            </section>
+            </details>
           )}
           {(!item.accepted_agreement ||
             item.agreement.id !== item.accepted_agreement.id) && (
@@ -664,7 +705,7 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
             admin={admin}
             reload={resource.reload}
           />
-          <details>
+          <details className="earnings-disclosure">
             <summary>Agreement history and reference</summary>
             <p>Agreement reference {item.id}</p>
             <AgreementHistory

@@ -1,5 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
+import "../../tests/dialog";
 import { useResource } from "../orders/resource";
 import SelectedGrant from "./grant-receipt";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -21,7 +23,11 @@ it("recovers a fully spent grant with its original value and category restrictio
     loading: false,
     reload: vi.fn(),
   });
-  render(<SelectedGrant endpoint="/wallet" id="spent-grant" />);
+  render(
+    <MemoryRouter>
+      <SelectedGrant endpoint="/wallet" id="spent-grant" />
+    </MemoryRouter>,
+  );
   expect(vi.mocked(useResource)).toHaveBeenCalledWith(
     "/wallet/grants/spent-grant",
     expect.anything(),
@@ -46,7 +52,9 @@ it("does not expose stale grant details after a missing or foreign receipt fails
     reload,
   });
   render(
-    <SelectedGrant endpoint="/admin/finance/wallets/person" id="missing" />,
+    <MemoryRouter>
+      <SelectedGrant endpoint="/admin/finance/wallets/person" id="missing" />
+    </MemoryRouter>,
   );
   expect(
     screen.queryByText("Thank you for your feedback"),

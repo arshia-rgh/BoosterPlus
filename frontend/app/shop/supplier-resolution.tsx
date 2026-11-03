@@ -21,6 +21,8 @@ import {
 import { useRecordDraft } from "../ui/record-drafts";
 import { SupplierRecipient } from "./supplier-recipient";
 import { EvidenceChoice } from "./delivery-evidence";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import "../orders/progressive-details.css";
 
 import {
   FailureCredit,
@@ -53,11 +55,11 @@ const headings = new Map<ResolutionAction, string>([
 const descriptions = new Map<ResolutionAction, string>([
   [
     "claim_manual",
-    "Deliver this order yourself. Offered only when the supplier can no longer deliver it. No purchase is made.",
+    "Deliver this order yourself. Offered only when the supplier can no longer deliver it. No new supplier order is submitted and the customer is not charged again.",
   ],
   [
     "complete",
-    "Record that the customer actually received the full order, for example after the supplier confirmed delivery or staff delivered it. Select internal staff proof saved in this order’s Messages. Nothing is purchased.",
+    "Record that the customer actually received the full order, for example after the supplier confirmed delivery or staff delivered it. Select internal staff proof saved in this order’s Messages. Nothing is purchased and the customer is not charged again.",
   ],
   [
     "fail",
@@ -105,6 +107,7 @@ export function SupplierResolution({
     !identity.session.mfa_required &&
     !!user &&
     ["owner", "administrator"].includes(user.role);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [action, setAction] = useState<ResolutionAction | null>(null),
     [note, setNote] = useState(""),
     [message, setMessage] = useState(""),
@@ -125,8 +128,7 @@ export function SupplierResolution({
   const alive = useRef(true),
     lock = useRef(false),
     requestID = useRef(""),
-    title = useRef<HTMLHeadingElement>(null),
-    triggers = useRef(new Map<ResolutionAction, HTMLButtonElement>());
+    sectionHeading = useRef<HTMLHeadingElement>(null);
   const id = useId();
   const identityKey = `${identity?.session.portal ?? ""}:${user?.id ?? ""}:${user?.role ?? ""}`;
   const initialIdentity = useRef(identityKey);
@@ -160,9 +162,6 @@ export function SupplierResolution({
       window.removeEventListener("boosterplus:session-changed", changed);
     };
   }, [invalidate]);
-  useEffect(() => {
-    if (action) title.current?.focus({ preventScroll: true });
-  }, [action]);
   if (!allowed || lost) return null;
   const choices: ResolutionAction[] = [
     ...(value.can_claim_manual ? ["claim_manual" as const] : []),
@@ -170,8 +169,8 @@ export function SupplierResolution({
     ...(value.can_fail ? ["fail" as const] : []),
   ];
   function close() {
-    const previous = action;
     setAction(null);
+    setReviewOpen(false);
     setNote("");
     setMessage("");
     setConfirmed(false);
@@ -182,12 +181,11 @@ export function SupplierResolution({
     setProof("");
     setError(null);
     requestID.current = "";
-    if (previous)
-      requestAnimationFrame(() => triggers.current.get(previous)?.focus());
   }
   async function save() {
     if (
       !action ||
+      !reviewOpen ||
       lock.current ||
       disabled ||
       uncertain ||
@@ -290,7 +288,9 @@ export function SupplierResolution({
       className="supplier-resolution"
       aria-labelledby={`${id}-resolution`}
     >
-      <h4 id={`${id}-resolution`}>Resolve delivery</h4>
+      <h4 ref={sectionHeading} tabIndex={-1} id={`${id}-resolution`}>
+        Resolve delivery
+      </h4>
       {value.state === "processing" && (
         <>
           <p>
@@ -319,9 +319,10 @@ export function SupplierResolution({
         </p>
       )}
       {value.note && (
-        <p className="supplier-resolution-note">
-          <strong>Internal note:</strong> {value.note}
-        </p>
+        <details className="order-detail-disclosure">
+          <summary>Internal decision note</summary>
+          <p className="supplier-resolution-note">{value.note}</p>
+        </details>
       )}
       {value.customer_message && (
         <p className="supplier-resolution-note">
@@ -336,23 +337,22 @@ export function SupplierResolution({
       {!choices.length && !value.state && (
         <p className="quiet">{blockedGuidance(value.blocked)}</p>
       )}
-      {!action && choices.length > 0 && (
+      {choices.length > 0 && (
         <div className="button-row">
           {choices.map((choice) => (
             <button
               key={choice}
-              ref={(element) => {
-                if (element) triggers.current.set(choice, element);
-                else triggers.current.delete(choice);
-              }}
               type="button"
               className="button secondary"
-              disabled={disabled || busy || uncertain}
-              aria-expanded={false}
-              aria-controls={id}
+              disabled={disabled || busy || (uncertain && action !== choice)}
+              aria-haspopup="dialog"
               onClick={() => {
-                setAction(choice);
-                setError(null);
+                if (action !== choice) {
+                  setAction(choice);
+                  setError(null);
+                  requestID.current = "";
+                }
+                setReviewOpen(true);
               }}
             >
               {headings.get(choice)}
@@ -360,131 +360,161 @@ export function SupplierResolution({
           ))}
         </div>
       )}
-      {action && (
-        <ActionFields error={error} busy={busy}>
-          <form
-            id={id}
-            className="supplier-resolution-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
-          >
-            <h5 ref={title} tabIndex={-1}>
-              {headings.get(action)}
-            </h5>
-            <p>{descriptions.get(action)}</p>
-            <fieldset disabled={disabled || busy || uncertain}>
-              {action === "fail" && (
+      {uncertain && !reviewOpen && (
+        <p role="alert">
+          Couldn’t confirm the update. Refresh delivery before trying another
+          action.
+        </p>
+      )}
+      <WorkspaceDialog
+        open={reviewOpen && !!action}
+        title={headings.get(action ?? "claim_manual") ?? "Delivery decision"}
+        description={
+          <p className="order-record-reference">
+            Order <code>{orderID}</code>
+          </p>
+        }
+        onClose={() => {
+          setReviewOpen(false);
+        }}
+        busy={busy}
+        fallbackFocus={sectionHeading}
+      >
+        {action && (
+          <ActionFields error={error} busy={busy}>
+            <form
+              id={id}
+              className="supplier-resolution-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <p>{descriptions.get(action)}</p>
+              <fieldset
+                disabled={
+                  disabled || busy || uncertain || !choices.includes(action)
+                }
+              >
+                {action === "fail" && (
+                  <Text
+                    name="customer_message"
+                    label="Reason shown to the customer"
+                    value={message}
+                    change={(text) => {
+                      setMessage(text);
+                      setNoRefundReviewed(false);
+                      requestID.current = "";
+                    }}
+                    multiline
+                    maxLength={600}
+                    help="10–600 characters, shown exactly as written. Don’t mention suppliers, balances, costs or internal errors."
+                  />
+                )}
                 <Text
-                  name="customer_message"
-                  label="Reason shown to the customer"
-                  value={message}
+                  name="note"
+                  label="Internal note (staff only)"
+                  value={note}
                   change={(text) => {
-                    setMessage(text);
-                    setNoRefundReviewed(false);
+                    setNote(text);
                     requestID.current = "";
                   }}
                   multiline
-                  maxLength={600}
-                  help="10–600 characters, shown exactly as written. Don’t mention suppliers, balances, costs or internal errors."
+                  maxLength={2000}
+                  help="10–2,000 characters. Never shown to the customer. Keep credentials out."
                 />
-              )}
-              <Text
-                name="note"
-                label="Internal note (staff only)"
-                value={note}
-                change={(text) => {
-                  setNote(text);
-                  requestID.current = "";
-                }}
-                multiline
-                maxLength={2000}
-                help="10–2,000 characters. Never shown to the customer. Keep credentials out."
-              />
-              {action === "fail" && (
-                <RefundDecision
-                  quote={value.wallet_refund}
-                  selected={refund}
-                  selectedToken={refundToken}
-                  change={(minor, token) => {
-                    setRefund(minor);
-                    setRefundToken(token);
-                    setNoRefundReviewed(false);
-                    requestID.current = "";
-                  }}
-                  refresh={refresh}
-                />
-              )}
-              {action === "fail" && !refund && (
-                <NoRefundReview
-                  value={noRefundReviewed}
-                  change={setNoRefundReviewed}
-                />
-              )}
-              {action === "fail" && value.uncertain_outcome && (
-                <Check
-                  name="accept_uncertain"
-                  label="I understand some or all of this order may still reach the customer"
-                  value={accepted}
-                  change={(next) => {
-                    setAccepted(next);
-                    requestID.current = "";
-                  }}
-                />
-              )}
-              {action === "complete" && (
-                <>
-                  <EvidenceChoice
-                    id={orderID}
-                    user={user.id}
-                    chosen={proof}
-                    choose={(value) => {
-                      setProof(value);
+                {action === "fail" && (
+                  <RefundDecision
+                    quote={value.wallet_refund}
+                    selected={refund}
+                    selectedToken={refundToken}
+                    change={(minor, token) => {
+                      setRefund(minor);
+                      setRefundToken(token);
+                      setNoRefundReviewed(false);
                       requestID.current = "";
                     }}
+                    refresh={refresh}
                   />
-                  <Link to={`/admin/orders/${orderID}?section=messages`}>
-                    Open order messages
-                  </Link>
+                )}
+                {action === "fail" && !refund && (
+                  <NoRefundReview
+                    value={noRefundReviewed}
+                    change={setNoRefundReviewed}
+                  />
+                )}
+                {action === "fail" && value.uncertain_outcome && (
                   <Check
-                    name="confirm_delivered"
-                    label="I confirmed the customer received the full order"
-                    value={confirmed}
+                    name="accept_uncertain"
+                    label="I understand some or all of this order may still reach the customer"
+                    value={accepted}
                     change={(next) => {
-                      setConfirmed(next);
+                      setAccepted(next);
                       requestID.current = "";
                     }}
                   />
-                </>
+                )}
+                {action === "complete" && (
+                  <>
+                    <EvidenceChoice
+                      id={orderID}
+                      user={user.id}
+                      chosen={proof}
+                      choose={(value) => {
+                        setProof(value);
+                        requestID.current = "";
+                      }}
+                    />
+                    <Link to={`/admin/orders/${orderID}?section=messages`}>
+                      Open order messages
+                    </Link>
+                    <Check
+                      name="confirm_delivered"
+                      label="I confirmed the customer received the full order"
+                      value={confirmed}
+                      change={(next) => {
+                        setConfirmed(next);
+                        requestID.current = "";
+                      }}
+                    />
+                  </>
+                )}
+              </fieldset>
+              {uncertain ? (
+                <p role="alert">
+                  Couldn’t confirm the update. Refresh delivery before trying
+                  another action.
+                </p>
+              ) : (
+                <ErrorNotice error={error} hideIssues />
               )}
-            </fieldset>
-            {uncertain ? (
-              <p role="alert">
-                Couldn’t confirm the update. Refresh delivery before trying
-                another action.
-              </p>
-            ) : (
-              <ErrorNotice error={error} hideIssues />
-            )}
-            <div className="button-row">
-              <button
-                type="submit"
-                className="button"
-                data-variant={action === "fail" ? "destructive" : undefined}
-                disabled={disabled || busy || uncertain}
-              >
-                {busy
-                  ? "Saving decision…"
-                  : `Confirm: ${(headings.get(action) ?? "delivery decision").toLowerCase()}`}
-              </button>
-              <Action disabled={busy} onClick={close} variant="secondary">
-                Cancel
-              </Action>
-            </div>
-          </form>
-        </ActionFields>
-      )}
+              <div className="button-row">
+                <button
+                  type="submit"
+                  className="button"
+                  data-variant={action === "fail" ? "destructive" : undefined}
+                  disabled={
+                    disabled || busy || uncertain || !choices.includes(action)
+                  }
+                >
+                  {busy
+                    ? "Saving decision…"
+                    : `Confirm: ${(headings.get(action) ?? "delivery decision").toLowerCase()}`}
+                </button>
+                <Action
+                  disabled={busy}
+                  onClick={() => {
+                    setReviewOpen(false);
+                  }}
+                  variant="secondary"
+                >
+                  Close review
+                </Action>
+              </div>
+            </form>
+          </ActionFields>
+        )}
+      </WorkspaceDialog>
     </section>
   );
 }

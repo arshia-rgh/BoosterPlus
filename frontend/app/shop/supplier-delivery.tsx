@@ -212,7 +212,7 @@ function PrivateDelivery({
       (action.kind === "join_game" && safeRobloxURL(action.profile_url)));
   return (
     <ActionFields error={error} busy={busy}>
-      <section className="supplier-delivery shop-purchase">
+      <section className="supplier-delivery shop-purchase order-layered-section">
         <p className="eyebrow">{methodLabel}</p>
         <h3>
           {closedOrder
@@ -243,15 +243,23 @@ function PrivateDelivery({
           {data.purchase.product.title} · Quantity{" "}
           {data.purchase.supplier_quantity}
         </p>
-        <p>
-          Accepted total: {data.purchase.variant.currency}{" "}
-          {minorDisplay(
-            data.purchase.payable_minor ?? data.purchase.amount_minor,
-          )}
-        </p>
-        <p>
-          {data.purchase.variant.region} · {data.purchase.variant.platform}
-        </p>
+        <dl className="order-fact-grid">
+          <div>
+            <dt>Accepted total</dt>
+            <dd>
+              {data.purchase.variant.currency}{" "}
+              {minorDisplay(
+                data.purchase.payable_minor ?? data.purchase.amount_minor,
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Region &amp; platform</dt>
+            <dd>
+              {data.purchase.variant.region} · {data.purchase.variant.platform}
+            </dd>
+          </div>
+        </dl>
         {data.state === "partial" &&
           data.supplier?.requested &&
           data.supplier.delivered && (
@@ -260,12 +268,6 @@ function PrivateDelivery({
               requested. Support will review the remaining amount.
             </p>
           )}
-        <p>
-          Updated{" "}
-          <time dateTime={data.updated_at}>
-            {new Date(data.updated_at).toLocaleString()}
-          </time>
-        </p>
         {data.supplier?.testing && (
           <p className="supplier-badge">Sandbox delivery</p>
         )}
@@ -491,8 +493,14 @@ function PrivateDelivery({
             <p role="status">{copied}</p>
           </section>
         )}
-        <details>
+        <details className="order-detail-disclosure">
           <summary>Accepted delivery and refund terms</summary>
+          <p>
+            Delivery last updated{" "}
+            <time dateTime={data.updated_at}>
+              {new Date(data.updated_at).toLocaleString()}
+            </time>
+          </p>
           <p>{data.purchase.product.policy.delivery_terms}</p>
           <p>{data.purchase.product.policy.cancellation_terms}</p>
           <p>{data.purchase.product.policy.refund_terms}</p>

@@ -35,7 +35,7 @@ const initial = (): AutomationRule => ({
   issue: "",
 });
 let rule = initial();
-function mount() {
+function mount(compact = false) {
   const session = {
     ...fixtureSession,
     portal: "admin",
@@ -45,7 +45,7 @@ function mount() {
   return render(
     <MemoryRouter>
       <AuthorizedIdentity value={{ session, refresh: async () => {} }}>
-        <ShopAutomation accessLost={accessLost} />
+        <ShopAutomation accessLost={accessLost} compact={compact} />
       </AuthorizedIdentity>
     </MemoryRouter>,
   );
@@ -200,4 +200,32 @@ it("queues one refresh without repeating publication or purchasing requests", as
     await Promise.resolve();
   });
   expect(screen.getByText(/Catalog refresh requested/)).toBeVisible();
+});
+
+it("keeps the automation disclosure open and restores its management control after cancel or save", async () => {
+  rule = { ...initial(), summary: { published: 0, updated: 0, exceptions: 0 } };
+  mount(true);
+  const summary = screen.getByText(/Shop automation/, { selector: "summary" });
+  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole("button", { name: "Manage automation" }));
+  fireEvent.change(screen.getByLabelText("Default markup (%)"), {
+    target: { value: "18.50" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(summary.closest("details")).toHaveAttribute("open");
+  expect(
+    screen.getByRole("button", { name: "Manage automation" }),
+  ).toHaveFocus();
+  expect(
+    screen.queryByText(/Automation settings saved/),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Manage automation" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save automation" }));
+  await waitFor(() => {
+    expect(screen.getByText(/Automation settings saved/)).toBeVisible();
+  });
+  expect(summary.closest("details")).toHaveAttribute("open");
+  expect(
+    screen.getByRole("button", { name: "Manage automation" }),
+  ).toHaveFocus();
 });

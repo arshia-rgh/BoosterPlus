@@ -1,18 +1,26 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { AuthorizedIdentity } from "../identity/frame";
 import { Link, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
 import WalletActivity from "./activity";
 import WalletActions from "./actions";
-import { WithdrawalRow } from "./page";
+import { WithdrawalRow, withdrawalStatus } from "./page";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import {
+  WalletHistory,
+  WalletRecordLink,
+  walletReceiptHref,
+} from "./presentation";
 import { usd, uuid, walletChanged, walletSchema } from "./model";
 import "./wallet.css";
 import { DataExport } from "../privacy/pages";
 
 export default function BoosterWallet() {
   const identity = useContext(AuthorizedIdentity);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const withdrawalSummary = useRef<HTMLElement>(null);
   const selected = params.get("withdrawal") ?? "";
   const resource = useResource(
     "/booster/wallet" + (uuid.test(selected) ? "?withdrawal=" + selected : ""),
@@ -32,30 +40,56 @@ export default function BoosterWallet() {
       <ErrorNotice error={resource.error} />
       <section className="account-panel wallet-overview">
         <div className="account-panel-heading">
-          <h2>Available earnings</h2>
+          <h2 ref={heading} tabIndex={-1}>
+            Your earnings wallet
+          </h2>
           <Action disabled={resource.loading} onClick={reload}>
             Refresh wallet
           </Action>
         </div>
-        <strong className="wallet-figure">
-          {data
-            ? usd(data.available_minor)
-            : resource.loading
-              ? "Loading…"
-              : "Unavailable"}
-        </strong>
-        {data && <p>{usd(data.held_minor)} held for withdrawals</p>}
+        <div className="wallet-balance-grid">
+          <div>
+            <p className="wallet-caption">Available earnings</p>
+            <strong className="wallet-figure">
+              {data
+                ? usd(data.available_minor)
+                : resource.loading
+                  ? "Loading…"
+                  : "Unavailable"}
+            </strong>
+          </div>
+          {data && (
+            <div>
+              <p className="wallet-caption">Held for withdrawals</p>
+              <strong className="wallet-secondary-figure">
+                {usd(data.held_minor)}
+              </strong>
+              <p className="wallet-caption">
+                Already excluded from available earnings
+              </p>
+            </div>
+          )}
+        </div>
         {data && (
-          <p>
-            {usd(data.pending_earnings_minor)} agreed earnings awaiting release
-            · Not yet withdrawable
-          </p>
+          <div className="wallet-pending-notice">
+            <p>
+              <strong>
+                {usd(data.pending_earnings_minor)} agreed earnings awaiting
+                release
+              </strong>
+              <br />
+              Not yet withdrawable
+            </p>
+            <p>
+              Accepted work earnings enter your wallet after staff approve a
+              separate release.
+            </p>
+            <Link to="/booster/earnings">View earnings and agreements</Link>
+          </div>
         )}
-        <p>
-          Accepted work earnings enter your wallet after staff approve a
-          separate release.
-        </p>
-        <Link to="/booster/earnings">View earnings and agreements</Link>
+        {!data && (
+          <Link to="/booster/earnings">View earnings and agreements</Link>
+        )}
         {data?.frozen && (
           <p role="status">
             Withdrawals are paused while Finance reviews your wallet.
@@ -68,8 +102,19 @@ export default function BoosterWallet() {
         />
       </section>
       {uuid.test(selected) && (
-        <section className="account-panel">
-          <h2>Your withdrawal</h2>
+        <WorkspaceDialog
+          open={
+            !uuid.test(params.get("entry") ?? "") &&
+            params.get("action") !== "withdraw"
+          }
+          title="Your withdrawal"
+          fallbackFocus={withdrawalSummary}
+          onClose={() => {
+            const next = new URLSearchParams(params);
+            next.delete("withdrawal");
+            setParams(next);
+          }}
+        >
           {receipt ? (
             <WithdrawalRow item={receipt} />
           ) : (
@@ -79,25 +124,41 @@ export default function BoosterWallet() {
                 : "This withdrawal could not be found in your wallet."}
             </p>
           )}
-        </section>
+        </WorkspaceDialog>
       )}
       <WalletActivity endpoint="/booster/wallet/activity" />
-      <details className="account-panel">
-        <summary>Download earnings and wallet records</summary>
+      <WalletHistory title="Download earnings and wallet records">
         <DataExport booster />
-      </details>
-      {data && (
-        <section className="account-panel">
-          <h2>Withdrawal requests</h2>
-          {data.withdrawals.length ? (
-            data.withdrawals.map((row) => (
-              <WithdrawalRow key={row.id} item={row} />
-            ))
-          ) : (
-            <p>No withdrawal requests yet.</p>
-          )}
-        </section>
-      )}
+      </WalletHistory>
+      <WalletHistory
+        title="Withdrawal requests"
+        {...(data ? { count: data.withdrawals.length } : {})}
+        description="Held funds, transfer status and proof"
+        summaryRef={withdrawalSummary}
+      >
+        {!data ? (
+          <p role="status">
+            {resource.loading
+              ? "Loading withdrawals…"
+              : "Refresh your wallet to check withdrawals."}
+          </p>
+        ) : data.withdrawals.length ? (
+          data.withdrawals.map((row) => (
+            <WalletRecordLink
+              key={row.id}
+              title={`${usd(row.amount_minor)} withdrawal`}
+              description={`${new Date(row.created_at).toLocaleString()} · BNB Smart Chain`}
+              status={
+                withdrawalStatus[row.state] ?? row.state.replaceAll("_", " ")
+              }
+              href={walletReceiptHref(params, "withdrawal", row.id)}
+              action="View withdrawal"
+            />
+          ))
+        ) : (
+          <p>No withdrawal requests yet.</p>
+        )}
+      </WalletHistory>
     </div>
   );
 }

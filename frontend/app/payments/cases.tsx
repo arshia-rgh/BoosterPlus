@@ -11,17 +11,53 @@ import { remedyLabels, remedyText } from "./model";
 import Refunds from "./refunds";
 import { caseNextStep } from "./presentation";
 import "./workspace.css";
+import "../orders/progressive-details.css";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import { useRecordDraft } from "../ui/record-drafts";
+
+function caseState(state: string) {
+  return (
+    new Map([
+      ["open", "Under review"],
+      ["awaiting_customer", "Your reply is needed"],
+      ["awaiting_staff", "Waiting for support"],
+      ["decided", "Resolution ready"],
+      ["appealed", "Appeal under review"],
+      ["closed", "Closed"],
+    ]).get(state) ?? state.replaceAll("_", " ")
+  );
+}
+function caseKind(kind: string) {
+  return (
+    new Map([
+      ["dispute", "Service dispute"],
+      ["cancellation", "Cancellation request"],
+      ["no_show", "Missed appointment"],
+      ["missed_target", "Missed target"],
+      ["payment", "Payment issue"],
+    ]).get(kind) ?? kind.replaceAll("_", " ")
+  );
+}
+function customerNextStep(state: string) {
+  return state === "awaiting_customer"
+    ? "Support needs your reply. Add the requested details to continue this review."
+    : caseNextStep(state, false);
+}
 
 function CaseConversation({
   id,
   admin,
   changed,
   refreshing,
+  visible = true,
+  onBusyChange,
 }: {
   id: string;
   admin: boolean;
   changed: () => void;
   refreshing: boolean;
+  visible?: boolean;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const prefix = admin ? "/admin" : "";
   const [now, setNow] = useState(() => Date.now());
@@ -43,7 +79,11 @@ function CaseConversation({
     `${prefix}/cases/${id}?after=${String(after)}`,
     caseDetailSchema,
   );
-  const record = resource.data?.case;
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+  const record = resource.error || denied(error) ? null : resource.data?.case;
+  useRecordDraft(!!note || !!rationale, busy);
   const accessDenied = denied(resource.error) || denied(error);
   if (accessDenied && (note || rationale)) {
     setNote("");
@@ -53,7 +93,15 @@ function CaseConversation({
   const fields = useEditorValidation();
   const lock = useRef(false);
   async function act(action: string) {
-    if (!record || lock.current || refreshing || resource.loading) return;
+    if (
+      !record ||
+      lock.current ||
+      refreshing ||
+      resource.loading ||
+      !visible ||
+      accessDenied
+    )
+      return;
     if (
       !fields.check([
         ...boundedTextIssue("note", note, 10, 2000),
@@ -91,6 +139,48 @@ function CaseConversation({
       setBusy(false);
     }
   }
+  const updates = (
+    <>
+      <ol className="case-timeline">
+        {resource.data?.events.map((event) => (
+          <li key={event.id}>
+            <strong>
+              {event.role === "customer" ? "Customer" : "Support team"} ·{" "}
+              {event.action.replaceAll("_", " ")}
+              <time dateTime={event.created_at}>
+                {new Date(event.created_at).toLocaleString()}
+              </time>
+            </strong>
+            <p className="payment-policy">{event.note}</p>
+            {admin && event.internal_rationale && (
+              <aside>
+                <strong>Staff-only rationale</strong>
+                <p className="payment-policy">{event.internal_rationale}</p>
+              </aside>
+            )}
+          </li>
+        ))}
+      </ol>
+      {after > 0 && (
+        <Action
+          onClick={() => {
+            setAfter(0);
+          }}
+        >
+          First case updates
+        </Action>
+      )}
+      {!!resource.data?.next && (
+        <Action
+          onClick={() => {
+            setAfter(resource.data?.next ?? 0);
+          }}
+        >
+          More case updates
+        </Action>
+      )}
+    </>
+  );
   return (
     <FieldValidation value={fields.validation}>
       <section
@@ -117,15 +207,23 @@ function CaseConversation({
         ) : (
           <>
             <h3>
-              {record.kind.replaceAll("_", " ")} · {record.state}
+              {admin ? record.kind.replaceAll("_", " ") : caseKind(record.kind)}{" "}
+              · {admin ? record.state : caseState(record.state)}
             </h3>
+            {!admin && (
+              <p className="order-record-reference">
+                Case <code>{record.id}</code>
+              </p>
+            )}
             <p className="case-next-step" role="status">
-              {caseNextStep(record.state, admin)}
+              {admin
+                ? caseNextStep(record.state, true)
+                : customerNextStep(record.state)}
             </p>
             {record.outcome && (
               <p>
-                Proposed outcome: {record.outcome}. Refunds have their own
-                approval and confirmation records below.
+                Proposed outcome: {record.outcome.replaceAll("_", " ")}. Refunds
+                have their own approval and confirmation records below.
               </p>
             )}
             {record.appeal_until && (
@@ -167,58 +265,38 @@ function CaseConversation({
                 </p>
                 <p>
                   Account dispute window: {record.account_terms.dispute_hours}{" "}
-                  hours from delivery.
+                  hours{" "}
+                  {record.account_terms.commission
+                    ? "after acknowledgement; any later existing deadline is preserved"
+                    : "from delivery"}
+                  .
                 </p>
                 <p className="payment-policy">
                   {record.account_terms.acknowledgement_terms}
                 </p>
               </details>
             )}
-            <h4>Case updates</h4>
-            <ol className="case-timeline">
-              {resource.data?.events.map((event) => (
-                <li key={event.id}>
-                  <strong>
-                    {event.role === "customer" ? "Customer" : "Support team"} ·{" "}
-                    {event.action.replaceAll("_", " ")}
-                    <time dateTime={event.created_at}>
-                      {new Date(event.created_at).toLocaleString()}
-                    </time>
-                  </strong>
-                  <p className="payment-policy">{event.note}</p>
-                  {admin && event.internal_rationale && (
-                    <aside>
-                      <strong>Staff-only rationale</strong>
-                      <p className="payment-policy">
-                        {event.internal_rationale}
-                      </p>
-                    </aside>
-                  )}
-                </li>
-              ))}
-            </ol>
-            {after > 0 && (
-              <Action
-                onClick={() => {
-                  setAfter(0);
-                }}
-              >
-                First case updates
-              </Action>
-            )}
-            {!!resource.data?.next && (
-              <Action
-                onClick={() => {
-                  setAfter(resource.data?.next ?? 0);
-                }}
-              >
-                More case updates
-              </Action>
+            {admin ? (
+              <>
+                <h4>Case updates</h4>
+                {updates}
+              </>
+            ) : (
+              <details className="order-detail-disclosure">
+                <summary>
+                  Case updates · {resource.data?.events.length ?? 0} shown
+                </summary>
+                {updates}
+              </details>
             )}
             {record.state !== "closed" && (
               <fieldset
                 disabled={
-                  busy || refreshing || resource.loading || accessDenied
+                  busy ||
+                  refreshing ||
+                  resource.loading ||
+                  accessDenied ||
+                  !visible
                 }
               >
                 <legend>Respond to this case</legend>
@@ -302,11 +380,13 @@ export default function Cases({
   admin,
   owner,
   changed,
+  visible = true,
 }: {
   detail: Detail;
   admin: boolean;
   owner: boolean;
   changed: () => void;
+  visible?: boolean;
 }) {
   const prefix = admin ? "/admin" : "";
   const resource = useResource(
@@ -319,6 +399,16 @@ export default function Cases({
     [key, setKey] = useState(() => crypto.randomUUID()),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
+  const [caseBusy, setCaseBusy] = useState(false);
+  const [dialog, setDialog] = useState<"case" | "request" | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const accessDenied = denied(resource.error) || denied(error);
+  useRecordDraft(!!note, busy);
+  if (dialog && (!visible || accessDenied)) setDialog(null);
+  if (accessDenied && (note || selected)) {
+    setNote("");
+    setSelected("");
+  }
   const active = resource.data?.cases.find((value) => value.state !== "closed");
   const current = selected || active?.id || resource.data?.cases[0]?.id || "";
   function reload() {
@@ -333,7 +423,10 @@ export default function Cases({
       resource.loading ||
       !resource.data ||
       active ||
-      !detail.contract
+      !detail.contract ||
+      !visible ||
+      !!resource.error ||
+      accessDenied
     )
       return;
     if (!fields.check(boundedTextIssue("note", note, 10, 2000))) return;
@@ -347,6 +440,7 @@ export default function Cases({
         caseSchema,
       );
       setSelected(result.id);
+      setDialog("case");
       setNote("");
       setKey(crypto.randomUUID());
       reload();
@@ -358,21 +452,101 @@ export default function Cases({
       setBusy(false);
     }
   }
+  const requestForm = (
+    <fieldset disabled={busy || resource.loading || !visible || accessDenied}>
+      <legend>Tell us what happened</legend>
+      <p>Work pauses during review. Refunds aren’t automatic.</p>
+      <Select
+        name="kind"
+        label="Review reason"
+        value={kind}
+        change={(value) => {
+          setKind(value);
+          setKey(crypto.randomUUID());
+        }}
+        options={[
+          ["dispute", "Service dispute"],
+          ["cancellation", "Cancellation"],
+          ["no_show", "Missed appointment"],
+          ["missed_target", "Missed target"],
+          ["payment", "Payment issue"],
+        ]}
+      />
+      <Text
+        name="note"
+        label="Describe your case"
+        multiline
+        value={note}
+        change={(value) => {
+          setNote(value);
+          setKey(crypto.randomUUID());
+        }}
+      />
+      <div className="form-actions">
+        <Action onClick={() => void open()}>
+          {busy ? "Opening case…" : "Open service case"}
+        </Action>
+      </div>
+    </fieldset>
+  );
+  const selectedRecord = resource.data?.cases.find(
+    (value) => value.id === current,
+  );
+  const conversation =
+    current && !accessDenied ? (
+      <CaseConversation
+        key={current}
+        id={current}
+        refreshing={resource.loading}
+        admin={admin}
+        changed={reload}
+        visible={visible && (admin || dialog === "case")}
+        onBusyChange={setCaseBusy}
+      />
+    ) : null;
   return (
     <FieldValidation value={fields.validation}>
-      <section className="catalog-section" aria-label="Disputes and refunds">
-        <h2>Service review and refunds</h2>
-        <ErrorNotice error={resource.error ?? error} hideIssues />
-        <Issues issues={fields.issues} />
-        <Action disabled={resource.loading} onClick={reload}>
-          Refresh cases and order
-        </Action>
+      <section
+        className={
+          admin ? "catalog-section" : "catalog-section order-layered-section"
+        }
+        aria-label="Disputes and refunds"
+      >
+        {admin ? (
+          <h2 ref={heading} tabIndex={-1}>
+            Service review and refunds
+          </h2>
+        ) : (
+          <div className="order-section-heading">
+            <h2 ref={heading} tabIndex={-1} className="sr-only">
+              Service review and refunds
+            </h2>
+            <Action
+              variant="secondary"
+              disabled={resource.loading || busy}
+              onClick={reload}
+            >
+              Refresh cases and order
+            </Action>
+          </div>
+        )}
+        {!dialog && (
+          <>
+            <ErrorNotice error={resource.error ?? error} hideIssues />
+            <Issues issues={fields.issues} />
+          </>
+        )}
+        {admin && (
+          <Action disabled={resource.loading} onClick={reload}>
+            Refresh cases and order
+          </Action>
+        )}
         {!resource.data && resource.loading && (
           <p role="status">Loading service cases…</p>
         )}
-        {resource.data && (
+        {resource.data && !accessDenied && (
           <>
-            {resource.data.cases.length > 1 && (
+            {admin && resource.data.cases.length > 1 && (
               <Select
                 label="Service case"
                 value={current}
@@ -386,60 +560,156 @@ export default function Cases({
                 )}
               />
             )}
-            {!active && detail.contract && (
-              <details className="case-request">
-                <summary>Request a service review</summary>
-                <fieldset disabled={busy || resource.loading}>
-                  <legend>Tell us what happened</legend>
-                  <p>Work pauses during review. Refunds aren’t automatic.</p>
-                  <Select
-                    name="kind"
-                    label="Review reason"
-                    value={kind}
-                    change={(value) => {
-                      setKind(value);
-                      setKey(crypto.randomUUID());
-                    }}
-                    options={[
-                      ["dispute", "Service dispute"],
-                      ["cancellation", "Cancellation"],
-                      ["no_show", "Missed appointment"],
-                      ["missed_target", "Missed target"],
-                      ["payment", "Payment issue"],
-                    ]}
-                  />
-                  <Text
-                    name="note"
-                    label="Describe your case"
-                    multiline
-                    value={note}
-                    change={(value) => {
-                      setNote(value);
-                      setKey(crypto.randomUUID());
-                    }}
-                  />
-                  <div className="form-actions">
-                    <Action onClick={() => void open()}>
-                      {busy ? "Opening case…" : "Open service case"}
-                    </Action>
-                  </div>
-                </fieldset>
-              </details>
+            {!admin && active && (
+              <section
+                className="order-case-summary"
+                aria-label="Active service case"
+              >
+                <div className="order-section-heading">
+                  <h3>{caseKind(active.kind)}</h3>
+                  <strong className="order-state-label">
+                    {caseState(active.state)}
+                  </strong>
+                </div>
+                <p className="case-next-step">
+                  {customerNextStep(active.state)}
+                </p>
+                <p>
+                  {detail.order.kind === "account"
+                    ? "Work and protected account access stay paused during review."
+                    : "Work stays paused during review."}{" "}
+                  Refunds aren’t automatic.
+                </p>
+                {active.outcome && (
+                  <p>
+                    Proposed outcome: {active.outcome.replaceAll("_", " ")}.
+                  </p>
+                )}
+                {active.appeal_until && (
+                  <p>
+                    Appeal deadline:{" "}
+                    <time dateTime={active.appeal_until}>
+                      {new Date(active.appeal_until).toLocaleString()}
+                    </time>
+                    . Appeals used: {active.appeals}.
+                  </p>
+                )}
+                <button
+                  className="button"
+                  type="button"
+                  aria-haspopup="dialog"
+                  disabled={!visible || resource.loading}
+                  onClick={() => {
+                    setSelected(active.id);
+                    setDialog("case");
+                  }}
+                >
+                  {active.state === "decided"
+                    ? "Review resolution"
+                    : "View case & reply"}
+                </button>
+              </section>
             )}
+            {!admin &&
+              resource.data.cases.some((value) => value.state === "closed") && (
+                <details className="order-detail-disclosure">
+                  <summary>
+                    Past cases ·{" "}
+                    {
+                      resource.data.cases.filter(
+                        (value) => value.state === "closed",
+                      ).length
+                    }
+                  </summary>
+                  <ul className="order-compact-records">
+                    {resource.data.cases
+                      .filter((value) => value.state === "closed")
+                      .map((value) => (
+                        <li key={value.id}>
+                          <span>
+                            {caseKind(value.kind)} ·{" "}
+                            {new Date(value.created_at).toLocaleDateString()}
+                          </span>
+                          <button
+                            type="button"
+                            className="button secondary"
+                            aria-haspopup="dialog"
+                            onClick={() => {
+                              setSelected(value.id);
+                              setDialog("case");
+                            }}
+                          >
+                            View closed case
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              )}
+            {!active &&
+              detail.contract &&
+              (admin ? (
+                <details className="case-request">
+                  <summary>Request a service review</summary>
+                  {requestForm}
+                </details>
+              ) : (
+                <button
+                  className="button secondary"
+                  type="button"
+                  aria-haspopup="dialog"
+                  disabled={resource.loading || !visible}
+                  onClick={() => {
+                    setDialog("request");
+                  }}
+                >
+                  Request a service review
+                </button>
+              ))}
             {!current && (
               <p>
                 No service cases yet. For an ordinary question, use your order
                 conversation. Open a case when you need a formal review.
               </p>
             )}
-            {current && (
-              <CaseConversation
-                key={`${current}:${String(resource.data.cases.find((value) => value.id === current)?.version ?? 0)}`}
-                id={current}
-                refreshing={resource.loading}
-                admin={admin}
-                changed={reload}
-              />
+            {admin ? (
+              conversation
+            ) : (
+              <>
+                <WorkspaceDialog
+                  open={dialog === "case" && visible && !!selectedRecord}
+                  title={
+                    selectedRecord
+                      ? `Service case · ${caseState(selectedRecord.state)}`
+                      : "Service case"
+                  }
+                  onClose={() => {
+                    setDialog(null);
+                  }}
+                  busy={caseBusy}
+                  fallbackFocus={heading}
+                >
+                  {conversation}
+                </WorkspaceDialog>
+                <WorkspaceDialog
+                  open={dialog === "request" && visible && !active}
+                  title="Request a service review"
+                  description={
+                    <p className="order-record-reference">
+                      Order <code>{detail.order.id}</code>
+                    </p>
+                  }
+                  onClose={() => {
+                    setDialog(null);
+                  }}
+                  busy={busy}
+                  fallbackFocus={heading}
+                >
+                  <ErrorNotice error={resource.error ?? error} hideIssues />
+                  <Issues issues={fields.issues} />
+                  {requestForm}
+                </WorkspaceDialog>
+              </>
             )}
             <Refunds
               key={`${detail.order.id}:${String(detail.order.version)}`}
@@ -447,6 +717,7 @@ export default function Cases({
               caseID={active?.id ?? ""}
               admin={admin}
               owner={owner}
+              compact={!admin}
             />
           </>
         )}

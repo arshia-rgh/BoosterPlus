@@ -13,6 +13,11 @@ const Drafts = createContext<
   | ((key: string, value: { dirty: boolean; busy: boolean } | null) => void)
   | null
 >(null);
+const NavigationBlocked = createContext(false);
+/** Focused reviews suspend their native modal while the record's leave guard is active. */
+export function useRecordNavigationBlocked() {
+  return useContext(NavigationBlocked);
+}
 /** One leave guard owns all kept-mounted local sections of a record. */
 export function RecordDraftBoundary({
   children,
@@ -62,38 +67,40 @@ export function RecordDraftBoundary({
     };
   }, [dirty]);
   return (
-    <Drafts.Provider value={update}>
-      {blocker.state === "blocked" && (
-        <section
-          role="alert"
-          ref={prompt}
-          tabIndex={-1}
-          className="catalog-section"
-        >
-          <h2>Keep your {record} drafts?</h2>
-          <p>{description}</p>
-          {busy && <p>{pendingDescription}</p>}
-          <div className="catalog-actions">
-            <Action
-              onClick={() => {
-                blocker.reset();
-              }}
-            >
-              Stay on {record}
-            </Action>
-            <Action
-              disabled={busy}
-              onClick={() => {
-                blocker.proceed();
-              }}
-            >
-              Discard drafts and leave
-            </Action>
-          </div>
-        </section>
-      )}
-      {children}
-    </Drafts.Provider>
+    <NavigationBlocked.Provider value={blocker.state === "blocked"}>
+      <Drafts.Provider value={update}>
+        {blocker.state === "blocked" && (
+          <section
+            role="alert"
+            ref={prompt}
+            tabIndex={-1}
+            className="catalog-section"
+          >
+            <h2>Keep your {record} drafts?</h2>
+            <p>{description}</p>
+            {busy && <p>{pendingDescription}</p>}
+            <div className="catalog-actions">
+              <Action
+                onClick={() => {
+                  blocker.reset();
+                }}
+              >
+                Stay on {record}
+              </Action>
+              <Action
+                disabled={busy}
+                onClick={() => {
+                  blocker.proceed();
+                }}
+              >
+                Discard drafts and leave
+              </Action>
+            </div>
+          </section>
+        )}
+        {children}
+      </Drafts.Provider>
+    </NavigationBlocked.Provider>
   );
 }
 export function useRecordDraft(dirty: boolean, busy = false) {

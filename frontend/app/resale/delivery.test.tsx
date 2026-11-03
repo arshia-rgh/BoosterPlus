@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import AccountDelivery from "./delivery";
+import "../../tests/dialog";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -27,7 +28,7 @@ it.each([false, true])(
         secret: { state: "active", version: 1 },
         instructions: "Verify access",
         dispute_until: null,
-        listing: {},
+        listing: { product: {} },
       },
       loading: false,
       error: null,
@@ -131,7 +132,7 @@ it.each([false, true])(
         secret: { state: "active", version: 1 },
         instructions: "Verify ownership",
         dispute_until: null,
-        listing: {},
+        listing: { product: {} },
       },
       loading,
       error,
@@ -144,6 +145,10 @@ it.each([false, true])(
       </MemoryRouter>
     );
     const view = render(component());
+    if (!admin)
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review & confirm receipt" }),
+      );
     fireEvent.change(
       screen.getByLabelText(
         admin ? "Buyer ownership checklist" : "Your acknowledgement note",
@@ -212,7 +217,7 @@ it.each([false, true])(
         secret: { state: "active", version: 1 },
         instructions: "Verify ownership",
         dispute_until: null,
-        listing: {},
+        listing: { product: {} },
       },
       error: null,
       loading: false,
@@ -224,6 +229,10 @@ it.each([false, true])(
         <AccountDelivery id="order" admin={admin} paid changed={vi.fn()} />
       </MemoryRouter>,
     );
+    if (!admin)
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review & confirm receipt" }),
+      );
     const note = screen.getByLabelText(
       admin ? "Buyer ownership checklist" : "Your acknowledgement note",
     );
@@ -273,7 +282,7 @@ it("hides delivery after a denied write and allows fresh input after explicit re
       secret: { state: "active", version: 1 },
       instructions: "Verify access",
       dispute_until: null,
-      listing: {},
+      listing: { product: {} },
     },
     loading: false,
     error: null,
@@ -286,6 +295,9 @@ it("hides delivery after a denied write and allows fresh input after explicit re
     <MemoryRouter>
       <AccountDelivery id="order" admin={false} paid changed={vi.fn()} />
     </MemoryRouter>,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review & confirm receipt" }),
   );
   fireEvent.change(screen.getByLabelText("Your acknowledgement note"), {
     target: { value: "Ordinary acknowledgement" },
@@ -328,7 +340,7 @@ it("preserves ordinary delivery instructions while keeping credential entry excl
       secret: { state: "active", version: 1 },
       instructions: "Buyer-visible checklist",
       dispute_until: null,
-      listing: {},
+      listing: { product: {} },
     };
   let loading = false;
   vi.mocked(useResource).mockImplementation(() => ({
@@ -378,7 +390,7 @@ it("conceals buyer access when delivery is hidden or payment eligibility changes
       secret: { version: 1, state: "active" },
       instructions: "Verify access",
       dispute_until: null,
-      listing: {},
+      listing: { product: {} },
     },
     loading: false,
     error: null,
@@ -423,7 +435,7 @@ it("keeps ordinary input for503 but clears it and confirmation for delivery-spec
     secret: { version: 1, state: "active" },
     instructions: "Verify access",
     dispute_until: null,
-    listing: {},
+    listing: { product: {} },
   };
   vi.mocked(useResource).mockImplementation(() => ({
     data,
@@ -437,6 +449,9 @@ it("keeps ordinary input for503 but clears it and confirmation for delivery-spec
     </MemoryRouter>
   );
   const view = render(renderView());
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review & confirm receipt" }),
+  );
   fireEvent.change(screen.getByLabelText("Your acknowledgement note"), {
     target: { value: "Retained ordinary receipt draft" },
   });
@@ -464,4 +479,65 @@ it("keeps ordinary input for503 but clears it and confirmation for delivery-spec
       "I received and tested account access and accept the acknowledgement terms",
     ),
   ).not.toBeChecked();
+});
+
+it("retains the acknowledgement draft on close and removes the action when a case pauses access", () => {
+  let activeCase = false;
+  vi.mocked(useResource).mockImplementation(() => ({
+    data: {
+      state: "delivered",
+      active_case: activeCase,
+      version: 2,
+      secret: { state: "active", version: 1 },
+      instructions: "Read these exact ownership steps.",
+      dispute_until: "2026-12-01T12:00:00Z",
+      listing: {
+        product: {
+          commission: { version: "account_commission_v1" },
+          dispute_hours: 72,
+          acknowledgement_terms:
+            "The original acknowledgement text stays readable.",
+        },
+      },
+    },
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  }));
+  const component = () => (
+    <MemoryRouter>
+      <AccountDelivery id="order" admin={false} paid changed={vi.fn()} />
+    </MemoryRouter>
+  );
+  const view = render(component());
+  const trigger = screen.getByRole("button", {
+    name: "Review & confirm receipt",
+  });
+  trigger.focus();
+  fireEvent.click(trigger);
+  expect(
+    screen.getByRole("dialog", { name: "Confirm account receipt" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText("The original acknowledgement text stays readable."),
+  ).toBeVisible();
+  expect(screen.getByText(/Existing inspection deadline:/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Your acknowledgement note"), {
+    target: { value: "Retained receipt review draft." },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Close Confirm account receipt" }),
+  );
+  expect(trigger).toHaveFocus();
+  fireEvent.click(trigger);
+  expect(screen.getByLabelText("Your acknowledgement note")).toHaveValue(
+    "Retained receipt review draft.",
+  );
+  activeCase = true;
+  view.rerender(component());
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Review & confirm receipt" }),
+  ).not.toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
 });

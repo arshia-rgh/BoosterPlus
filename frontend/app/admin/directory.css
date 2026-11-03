@@ -1,0 +1,44 @@
+.staff-directory .staff-directory-filters {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(10rem, 13rem) auto;
+  align-items: end;
+  gap: 1rem;
+  margin-block: 1.5rem 0.75rem;
+}
+.staff-directory .staff-directory-filters.has-role {
+  grid-template-columns: minmax(14rem, 1fr) repeat(2, minmax(9rem, 12rem)) auto;
+}
+.staff-directory-filters .catalog-label {
+  min-width: 0;
+  margin: 0;
+}
+.staff-directory-filters > .button {
+  width: auto;
+  min-height: 46px;
+  margin: 0;
+  white-space: nowrap;
+}
+.staff-directory-utilities {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.staff-directory-utilities > .button {
+  width: auto;
+  min-height: 44px;
+}
+@media (max-width: 1000px) {
+  .staff-directory .staff-directory-filters,
+  .staff-directory .staff-directory-filters.has-role {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .staff-directory-filters > :first-child {
+    grid-column: 1 / -1;
+  }
+  .staff-directory-filters.has-role > :nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

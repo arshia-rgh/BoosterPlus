@@ -6,6 +6,12 @@ import { APIError, post } from "../identity/api";
 import { Action, Check, ErrorNotice, Text } from "../catalog/controls";
 import MoneyInput from "../catalog/money-input";
 import { useResource } from "../orders/resource";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import {
+  WalletHistory,
+  WalletRecordLink,
+  walletReceiptHref,
+} from "./presentation";
 import WalletActivity from "./activity";
 import { SpendingCreditSummary } from "./summary";
 import {
@@ -72,6 +78,7 @@ function GrantCredit({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
+  const [open, setOpen] = useState(false);
   const lock = useRef(false);
   async function submit() {
     if (lock.current || !confirmed) return;
@@ -150,90 +157,124 @@ function GrantCredit({
     }
   }
   return (
-    <details className="catalog-section">
-      <summary>Add spending credit</summary>
-      <p>
-        Owner-only credit for {name}. One shared amount across selected
-        categories, with no expiry. It cannot be withdrawn.
-      </p>
+    <div className="wallet-grant-action">
+      <Action
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Grant spending credit
+      </Action>
       {saved && (
         <p role="status">
-          An earlier request is saved. Check this same request to recover its
-          result; its amount and categories stay unchanged.
+          A credit request needs review. Open it to check the saved result.
         </p>
       )}
-      <ErrorNotice error={error} />
-      {notice && <p role="status">{notice}</p>}
-      <fieldset disabled={busy || !!saved}>
-        <MoneyInput
-          name="grant_amount"
-          label="Shared spending-credit amount"
-          currency="USD"
-          precision={2}
-          value={amount}
-          change={(value) => {
-            setAmount(value);
-            setConfirmed(false);
-          }}
-        />
-        <fieldset>
-          <legend>Eligible categories</legend>
-          {(
-            Object.keys(categoryLabels) as Array<keyof typeof categoryLabels>
-          ).map((key) => (
-            <Check
-              key={key}
-              name={`category_${key}`}
-              label={creditCategoryLabel(key)}
-              value={categories.includes(key)}
-              change={(checked) => {
-                setCategories(
-                  checked
-                    ? [...categories, key]
-                    : categories.filter((category) => category !== key),
-                );
-                setConfirmed(false);
-              }}
-            />
-          ))}
+      <WorkspaceDialog
+        open={open}
+        title="Grant spending credit"
+        busy={busy}
+        onClose={() => {
+          setOpen(false);
+        }}
+      >
+        <p>
+          Owner-only credit for {name}. One shared amount across selected
+          categories, with no expiry. It cannot be withdrawn.
+        </p>
+        {saved && (
+          <p role="status">
+            An earlier request is saved. Check this same request to recover its
+            result; its amount and categories stay unchanged.
+          </p>
+        )}
+        <ErrorNotice error={error} />
+        {notice && <p role="status">{notice}</p>}
+        <fieldset disabled={busy || !!saved}>
+          <MoneyInput
+            name="grant_amount"
+            label="Shared spending-credit amount"
+            currency="USD"
+            precision={2}
+            value={amount}
+            change={(value) => {
+              setAmount(value);
+              setConfirmed(false);
+            }}
+          />
+          <fieldset>
+            <legend>Eligible categories</legend>
+            {(
+              Object.keys(categoryLabels) as Array<keyof typeof categoryLabels>
+            ).map((key) => (
+              <Check
+                key={key}
+                name={`category_${key}`}
+                label={creditCategoryLabel(key)}
+                value={categories.includes(key)}
+                change={(checked) => {
+                  setCategories(
+                    checked
+                      ? [...categories, key]
+                      : categories.filter((category) => category !== key),
+                  );
+                  setConfirmed(false);
+                }}
+              />
+            ))}
+          </fieldset>
+          <Text
+            label="Internal reason"
+            multiline
+            value={reason}
+            change={setReason}
+            maxLength={2000}
+          />
+          <Text
+            label="Message shown to the customer (optional)"
+            multiline
+            value={message}
+            change={setMessage}
+            maxLength={300}
+            help="Up to 300 characters. This message appears with the credit grant."
+          />
         </fieldset>
-        <Text
-          label="Internal reason"
-          multiline
-          value={reason}
-          change={setReason}
-          maxLength={2000}
+        <div className="wallet-pending-notice">
+          <strong>Review this credit grant</strong>
+          <p>{name} · Customer wallet</p>
+          <p>
+            {/^\d+$/.test(amount) ? usd(amount) : "Enter an amount"} shared
+            across{" "}
+            {categories.length
+              ? categories.map(creditCategoryLabel).join(", ")
+              : "the selected categories"}
+            .
+          </p>
+          <p>No expiry · Cannot be withdrawn</p>
+        </div>
+        <Check
+          name="confirm_grant"
+          value={confirmed}
+          change={setConfirmed}
+          disabled={busy}
+          label={`I reviewed ${name}, ${/^\d+$/.test(amount) ? usd(amount) : "the amount"} and the selected categories`}
         />
-        <Text
-          label="Message shown to the customer (optional)"
-          multiline
-          value={message}
-          change={setMessage}
-          maxLength={300}
-          help="Up to 300 characters. This message appears with the credit grant."
-        />
-      </fieldset>
-      <Check
-        name="confirm_grant"
-        value={confirmed}
-        change={setConfirmed}
-        disabled={busy}
-        label={`I reviewed ${name}, ${/^\d+$/.test(amount) ? usd(amount) : "the amount"} and the selected categories`}
-      />
-      <Action disabled={busy || !confirmed} onClick={() => void submit()}>
-        {busy
-          ? "Recording credit…"
-          : saved
-            ? "Check the saved credit request"
-            : "Confirm spending credit"}
-      </Action>
-    </details>
+        <Action disabled={busy || !confirmed} onClick={() => void submit()}>
+          {busy
+            ? "Recording credit…"
+            : saved
+              ? "Check the saved credit request"
+              : "Confirm spending credit"}
+        </Action>
+      </WorkspaceDialog>
+    </div>
   );
 }
 export default function PersonWallet() {
   const id = useParams().id ?? "";
   const [params] = useSearchParams();
   const identity = useContext(AuthorizedIdentity);
+  const heading = useRef<HTMLHeadingElement>(null);
   const resource = useResource(
     `/admin/finance/wallets/${id}`,
     personWalletSchema,
@@ -255,32 +296,43 @@ export default function PersonWallet() {
       {resource.loading && <p role="status">Loading wallet…</p>}
       {value && !resource.error && (
         <>
-          <section className="catalog-section">
-            <h2>{value.person.display_name || value.person.email}</h2>
+          <section className="catalog-section wallet-overview">
+            <h2 ref={heading} tabIndex={-1}>
+              {value.person.display_name || value.person.email}
+            </h2>
             <p>
               {value.person.portal === "booster"
                 ? "Booster earnings wallet"
                 : "Customer wallet"}{" "}
               · {value.person.email}
             </p>
-            <small>Identity {value.person.id}</small>
-            <dl className="wallet-facts">
+            <dl className="wallet-facts wallet-balance-grid">
               <div>
                 <dt>Available cash</dt>
-                <dd>{usd(value.balance.available_minor)}</dd>
+                <dd className="wallet-figure">
+                  {usd(value.balance.available_minor)}
+                </dd>
               </div>
               <div>
                 <dt>Held for withdrawals</dt>
-                <dd>{usd(value.balance.held_minor)}</dd>
+                <dd className="wallet-secondary-figure">
+                  {usd(value.balance.held_minor)}
+                </dd>
               </div>
             </dl>
             <SpendingCreditSummary balance={value.balance} />
             {value.person.portal === "booster" && (
-              <p>
+              <p className="wallet-pending-notice">
                 {usd(value.balance.pending_earnings_minor)} agreed earnings
                 awaiting release · Not yet withdrawable
               </p>
             )}
+            <details className="wallet-identity">
+              <summary>Wallet identity</summary>
+              <p>
+                Identity <code>{value.person.id}</code>
+              </p>
+            </details>
             {value.balance.frozen && (
               <p role="status">
                 Spending and withdrawals paused for Finance review.
@@ -327,27 +379,26 @@ export default function PersonWallet() {
               key={params.get("grant")}
               endpoint={`/admin/finance/wallets/${id}`}
               id={params.get("grant") ?? ""}
+              fallbackFocus={heading}
             />
           )}
           <WalletActivity endpoint={`/admin/finance/wallets/${id}/activity`} />
           {value.grants.length > 0 && (
-            <section className="catalog-section">
-              <h2>Spending credit grants</h2>
+            <WalletHistory
+              title="Spending credit grants"
+              count={value.grants.length}
+              description="Shared amounts, eligible categories and receipts"
+            >
               {value.grants.map((grant) => (
-                <article className="wallet-record" key={grant.id}>
-                  <strong>
-                    {usd(grant.remaining_minor)} remaining of{" "}
-                    {usd(grant.amount_minor)}
-                  </strong>
-                  <p>
-                    {grant.categories.map(creditCategoryLabel).join(", ")} · No
-                    expiry
-                  </p>
-                  <p>{grant.customer_message}</p>
-                  <small>{grant.id}</small>
-                </article>
+                <WalletRecordLink
+                  key={grant.id}
+                  title={`${usd(grant.remaining_minor)} remaining of ${usd(grant.amount_minor)}`}
+                  description={`${grant.categories.map(creditCategoryLabel).join(", ")} · No expiry · Cannot be withdrawn`}
+                  href={walletReceiptHref(params, "grant", grant.id)}
+                  action="View credit grant"
+                />
               ))}
-            </section>
+            </WalletHistory>
           )}
         </>
       )}

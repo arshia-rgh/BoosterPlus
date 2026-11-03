@@ -8,8 +8,11 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
-import { APIError, post } from "../identity/api";
+import { APIError, post, sessionSchema } from "../identity/api";
+import { AuthorizedIdentity } from "../identity/frame";
+import { fixtureSession } from "../../tests/fixtures/seller-offer/data";
 import { SupplierLibrary } from "./library";
+import "../../tests/dialog";
 import { OfferEditor } from "./editor";
 import { connections, type Library } from "./model";
 import {
@@ -75,6 +78,12 @@ it("separates environments, private imports and manual products without a purcha
   expect(screen.getByText("2 imported products · 2 offers")).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Import private catalog" }),
+  ).not.toBeVisible();
+  fireEvent.click(
+    screen.getByText(/Refresh supplier catalog/, { selector: "summary" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Import private catalog" }),
   ).toBeEnabled();
   expect(
     screen.queryByRole("button", { name: /publish|purchase|buy now/i }),
@@ -83,6 +92,7 @@ it("separates environments, private imports and manual products without a purcha
 it("filters the entire import by draft status and resets pinned pagination", () => {
   data.next = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   mount();
+  fireEvent.click(screen.getByText(/More filters/, { selector: "summary" }));
   fireEvent.change(screen.getByLabelText("PLAYORA drafts"), {
     target: { value: "not_added" },
   });
@@ -98,10 +108,17 @@ it("filters the entire import by draft status and resets pinned pagination", () 
   fireEvent.change(screen.getByLabelText("PLAYORA drafts"), {
     target: { value: "added" },
   });
-  expect(useResource).toHaveBeenLastCalledWith(
+  expect(
+    vi
+      .mocked(useResource)
+      .mock.calls.filter(([url]) =>
+        url.startsWith("/admin/shop/suppliers/nexus-sandbox/library?"),
+      )
+      .at(-1),
+  ).toEqual([
     "/admin/shop/suppliers/nexus-sandbox/library?listing=added",
     expect.anything(),
-  );
+  ]);
   expect(post).not.toHaveBeenCalled();
 });
 it("shows exact adjacent previews, persistent field errors and ordinary fixed-price input", async () => {
@@ -180,6 +197,9 @@ it("keeps unsaved edits after conflict and guards return to the library", async 
   fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   expect(reload).toHaveBeenCalledTimes(1);
   fireEvent.click(
+    screen.getByText(/Connection settings/, { selector: "summary" }),
+  );
+  fireEvent.click(
     screen.getByRole("button", { name: "Reload saved settings" }),
   );
   expect(reload).toHaveBeenCalledTimes(2);
@@ -187,6 +207,9 @@ it("keeps unsaved edits after conflict and guards return to the library", async 
 });
 it("clears corrected default-markup feedback and reloads saved settings after discard", async () => {
   mount();
+  fireEvent.click(
+    screen.getByText(/Connection settings/, { selector: "summary" }),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Default markup: 15.00%" }),
   );
@@ -230,6 +253,9 @@ it("clears costs and unsaved drafts when the admin session changes", () => {
 it("reuses the import request identity after a lost response", async () => {
   mount();
   vi.mocked(post).mockRejectedValue(new APIError("Connection lost"));
+  fireEvent.click(
+    screen.getByText(/Refresh supplier catalog/, { selector: "summary" }),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Import private catalog" }),
   );
@@ -316,4 +342,74 @@ it("sends offer-specific markup as basis points and keeps delivery mapping expli
     }),
     expect.anything(),
   );
+});
+
+it("preserves an automation draft across connection changes and transient refresh failure, but clears it after access loss", () => {
+  let connectionError: unknown = null;
+  const rule = {
+    game_id: "mlbb",
+    game: "Mobile Legends",
+    supported: true,
+    version: 3,
+    enabled: false,
+    markup_bps: 1500,
+    templates: {},
+    updated_at: "2026-11-03T12:00:00Z",
+    issue: "",
+  };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data:
+      path === "/admin/shop/suppliers"
+        ? connectionError
+          ? null
+          : source
+        : path === "/admin/shop/automation"
+          ? { rules: [rule] }
+          : path.startsWith("/admin/catalog")
+            ? games
+            : data,
+    loading: false,
+    error: path === "/admin/shop/suppliers" ? connectionError : null,
+    reload,
+  }));
+  const session = sessionSchema.parse({
+    ...fixtureSession,
+    portal: "admin",
+    user: { ...fixtureSession.user, portal: "admin", role: "owner" },
+    capabilities: ["admin", "owner"],
+  });
+  const router = createMemoryRouter(
+    [{ path: "/admin/shop/suppliers", element: <SupplierLibrary /> }],
+    { initialEntries: ["/admin/shop/suppliers"] },
+  );
+  const view = () => (
+    <AuthorizedIdentity.Provider value={{ session, refresh: async () => {} }}>
+      <RouterProvider router={router} />
+    </AuthorizedIdentity.Provider>
+  );
+  const rendered = render(view());
+  fireEvent.click(screen.getByText(/Shop automation/, { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: "Manage automation" }));
+  fireEvent.change(screen.getByLabelText("Default markup (%)"), {
+    target: { value: "22.50" },
+  });
+  data = { ...data, connection: supplierConnection("nexus-production") };
+  fireEvent.change(screen.getByLabelText("Supplier environment"), {
+    target: { value: "nexus-production" },
+  });
+  expect(screen.getByLabelText("Default markup (%)")).toHaveValue("22.50");
+  connectionError = new Error("Temporary connection-list failure");
+  rendered.rerender(view());
+  expect(
+    screen.getByRole("button", { name: "Retry supplier connections" }),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Default markup (%)")).toHaveValue("22.50");
+  const forbidden = new APIError("Access revoked");
+  forbidden.status = 403;
+  connectionError = forbidden;
+  rendered.rerender(view());
+  expect(screen.queryByLabelText("Default markup (%)")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Admin access changed" }),
+  ).toBeVisible();
 });

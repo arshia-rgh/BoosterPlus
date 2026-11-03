@@ -14,13 +14,16 @@ import { Action, ErrorNotice, Text, Select } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { UserControls } from "./user-controls";
 import StaffInvitation from "./staff-invitation";
+import "./directory.css";
 const pageSchema = z.object({ users: z.array(userSchema), next: z.string() });
 function DirectoryView({
   identity,
   audience,
+  showAudience,
 }: {
   identity: NonNullable<ContextType<typeof AuthorizedIdentity>>;
   audience: "customer" | "booster" | "admin";
+  showAudience: boolean;
 }) {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("search") ?? "");
@@ -66,12 +69,16 @@ function DirectoryView({
   return (
     <section className="staff-directory">
       <Link to="/admin">← Operations overview</Link>
-      <h2 ref={heading} tabIndex={-1}>
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        className={showAudience ? undefined : "sr-only"}
+      >
         {audience === "customer"
-          ? "Customers"
+          ? "Customer directory"
           : audience === "booster"
-            ? "Boosters"
-            : "Staff access"}
+            ? "Booster directory"
+            : "Staff directory"}
       </h2>
       <p>
         {audience === "customer"
@@ -88,7 +95,7 @@ function DirectoryView({
           </details>
         )}
       <form
-        className="orders-filters"
+        className={`orders-filters staff-directory-filters${audience === "admin" ? " has-role" : ""}`}
         onSubmit={(event) => {
           event.preventDefault();
           setParams({ search, state, role, portal_filter: audience });
@@ -126,9 +133,28 @@ function DirectoryView({
           Load users
         </button>
       </form>
-      <Action disabled={resource.loading} onClick={resource.reload}>
-        Refresh directory
-      </Action>
+      <div className="staff-directory-utilities">
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
+          Refresh directory
+        </Action>
+        {(search || state || role || params.get("after")) && (
+          <Action
+            variant="secondary"
+            onClick={() => {
+              setSearch("");
+              setState("");
+              setRole("");
+              setParams({ portal_filter: audience });
+            }}
+          >
+            Clear filters
+          </Action>
+        )}
+      </div>
       {completed && <p role="status">{completed.message}</p>}
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading identities…</p>}
@@ -206,6 +232,11 @@ export default function Directory({
           ? "booster"
           : audience;
   return identity ? (
-    <DirectoryView key={selected} identity={identity} audience={selected} />
+    <DirectoryView
+      key={selected}
+      identity={identity}
+      audience={selected}
+      showAudience={selected !== audience}
+    />
   ) : null;
 }

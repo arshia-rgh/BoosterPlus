@@ -12,6 +12,7 @@ import { APIError, post, type Session } from "../identity/api";
 import { fixtureSession } from "../../tests/fixtures/seller-offer/data";
 import { SupplierResolution, resolutionSchema } from "./supplier-resolution";
 import type { z } from "../validation";
+import "../../tests/dialog";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   post: vi.fn(),
@@ -339,6 +340,10 @@ it("shows staff the internal note and exactly what the customer sees", () => {
     note: "Supplier refused REGION_RESTRICTED.",
     customer_message: "This item can’t be delivered to your account’s region.",
   });
+  expect(
+    screen.getByText(/Supplier refused REGION_RESTRICTED/),
+  ).not.toBeVisible();
+  fireEvent.click(screen.getByText("Internal decision note"));
   expect(screen.getByText(/Supplier refused REGION_RESTRICTED/)).toBeVisible();
   expect(
     screen.getByText(/This item can’t be delivered to your account’s region/),
@@ -386,4 +391,34 @@ it("requires and renews the no-refund explanation review when the public reason 
   await waitFor(() => {
     expect(post).toHaveBeenCalledOnce();
   });
+});
+
+it("opens takeover as a focused review, preserves its note on close and exposes no completion without eligibility", () => {
+  mount();
+  const trigger = screen.getByRole("button", { name: "Take over delivery" });
+  trigger.focus();
+  fireEvent.click(trigger);
+  expect(
+    screen.getByRole("dialog", { name: "Take over delivery" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      /No new supplier order is submitted and the customer is not charged again/,
+    ),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Record completed delivery" }),
+  ).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Internal note (staff only)"), {
+    target: { value: "Keep this takeover draft for review." },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Close Take over delivery" }),
+  );
+  expect(trigger).toHaveFocus();
+  fireEvent.click(trigger);
+  expect(screen.getByLabelText("Internal note (staff only)")).toHaveValue(
+    "Keep this takeover draft for review.",
+  );
+  expect(post).not.toHaveBeenCalled();
 });

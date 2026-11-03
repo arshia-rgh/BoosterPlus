@@ -14,20 +14,23 @@ export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
         Used before cash for eligible purchases. Spending credit cannot be
         withdrawn and has no expiry.
       </p>
-      <dl className="wallet-credit-categories">
-        {categories
-          .filter(([, , amount]) => amount !== "0")
-          .map(([key, label, amount]) => (
-            <div key={key}>
-              <dt>{label}</dt>
-              <dd>Up to {usd(amount)}</dd>
-            </div>
-          ))}
-      </dl>
-      <p className="wallet-caption">
-        Categories may share the same credit. These limits are not separate
-        balances.
-      </p>
+      <details className="wallet-credit-details">
+        <summary>Eligible categories and shared limits</summary>
+        <dl className="wallet-credit-categories">
+          {categories
+            .filter(([, , amount]) => amount !== "0")
+            .map(([key, label, amount]) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>Up to {usd(amount)}</dd>
+              </div>
+            ))}
+        </dl>
+        <p className="wallet-caption">
+          Categories may share the same credit. These limits are not separate
+          balances.
+        </p>
+      </details>
     </div>
   );
 }

@@ -9,7 +9,10 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { useRecordDraft } from "../../ui/record-drafts";
+import {
+  useRecordDraft,
+  useRecordNavigationBlocked,
+} from "../../ui/record-drafts";
 const Guard = createContext<
   | ((state: { dirty: boolean; busy: boolean; uncertain: boolean }) => void)
   | null
@@ -84,6 +87,9 @@ export function FormDialog({
   header?: ReactNode;
   footer?: ReactNode;
 }) {
+  const navigationBlocked = useRecordNavigationBlocked();
+  const resumeFocus = useRef<HTMLElement | null>(null);
+  const originFocus = useRef<Element | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     label = useId();
   const [guard, setGuard] = useState({
@@ -104,13 +110,24 @@ export function FormDialog({
     setGuard(value);
   }, []);
   useEffect(() => {
-    const previous = document.activeElement;
-    dialog.current?.showModal();
+    const element = dialog.current;
+    if (!element || navigationBlocked) return;
+    originFocus.current ??= document.activeElement;
+    const previous = originFocus.current;
+    element.showModal();
+    const resume = resumeFocus.current;
+    if (resume?.isConnected && element.contains(resume)) resume.focus();
     return () => {
+      const focused = document.activeElement;
+      resumeFocus.current =
+        focused instanceof HTMLElement && element.contains(focused)
+          ? focused
+          : null;
+      if (element.open) element.close();
       if (previous instanceof HTMLElement && previous.isConnected)
         previous.focus();
     };
-  }, []);
+  }, [navigationBlocked]);
   const requestClose = () => {
     if (confirm) return;
     if (guard.busy && !busyPrompts) return;

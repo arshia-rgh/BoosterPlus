@@ -48,15 +48,26 @@ function WalletNavBalance({ booster }: { booster: boolean }) {
       aria-label={
         data
           ? `Wallet, cash ${usd(data.available_minor)}, spending credit ${usd(data.promo_available_minor)}`
-          : "Open wallet. Balance unavailable"
+          : error
+            ? "Open wallet. Balance unavailable"
+            : "Open wallet. Loading balance"
       }
     >
-      <span>Wallet</span>
-      <strong>
-        {data ? usd(data.available_minor) : error ? "Unavailable" : "Loading…"}
-      </strong>
+      <span className="wallet-nav-label">Wallet</span>
+      <span className="wallet-nav-cash">
+        <strong>
+          {data
+            ? usd(data.available_minor)
+            : error
+              ? "Unavailable"
+              : "Loading…"}
+        </strong>
+        {data && <span> cash</span>}
+      </span>
       {data && data.promo_available_minor !== "0" && (
-        <small>+ {usd(data.promo_available_minor)} credit</small>
+        <small className="wallet-nav-credit">
+          {usd(data.promo_available_minor)} credit
+        </small>
       )}
     </Link>
   );

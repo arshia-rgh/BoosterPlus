@@ -310,13 +310,18 @@ for (const width of [320, 390, 820, 1440]) {
     expect(state.writes).toBe(0);
     await page.getByRole("button", { name: "Request withdrawal" }).click();
     await expect(
+      page.getByRole("dialog", { name: "Your withdrawal" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close Your withdrawal" }).click();
+    await expect(
       page.getByRole("link", {
         name: "Wallet, cash USD 65.00, spending credit USD 0.00",
       }),
     ).toBeVisible();
     await expect(
-      page.getByText("USD 15.00 held for withdrawals"),
+      page.getByText("Held for withdrawals", { exact: true }),
     ).toBeVisible();
+    await expect(page.getByText("USD 15.00", { exact: true })).toBeVisible();
     expect(state.writes).toBe(1);
   });
 }
@@ -355,13 +360,14 @@ test("top-up creates one payment, shows pending and resumes a return to the same
   await expect(page).toHaveURL("https://nowpayments.io/payment/?iid=12345");
   await page.goto(origin + "/account/wallet?topup=" + id);
   await expect(
-    page.getByRole("link", { name: "Return to order payment" }),
-  ).toHaveAttribute("href", `/orders/${id}?section=payment`);
-  await expect(
     page
-      .getByRole("region", { name: "Selected wallet request" })
+      .getByRole("dialog", { name: "Your top-up" })
       .getByRole("button", { name: "Continue to NOWPayments" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Close Your top-up" }).click();
+  await expect(
+    page.getByRole("link", { name: "Return to order payment" }),
+  ).toHaveAttribute("href", `/orders/${id}?section=payment`);
   expect(departures).toBe(1);
   expect(state.writes).toBe(1);
   await expect(
@@ -387,6 +393,9 @@ test("admin claims, records proof, or explicitly releases with reason", async ({
   const state = await fixture(page, true);
   state.withdrawal = "pending";
   await page.goto(origin + "/admin/finance");
+  await page
+    .getByRole("button", { name: "Review withdrawal", exact: true })
+    .click();
   await page.getByRole("button", { name: "Claim for manual transfer" }).click();
   await expect(page.getByText(address, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Record completed transfer" }).click();
@@ -413,6 +422,9 @@ test("admin claims, records proof, or explicitly releases with reason", async ({
   state.claimedBy = "";
   state.hash = "";
   await page.reload();
+  await page
+    .getByRole("button", { name: "Review withdrawal", exact: true })
+    .click();
   await page.getByRole("button", { name: "Fail and release hold" }).click();
   await page
     .getByLabel("Reason shown to the wallet holder")
@@ -462,9 +474,9 @@ test("lost response resumes the committed top-up and preserves the accepted fee 
   state.fee = "merchant";
   state.version = 2;
   await page.reload();
-  await expect(
-    page.getByRole("region", { name: "Selected wallet request" }),
-  ).toContainText("Fixed exchange rate · Processing fee paid by you");
+  await expect(page.getByRole("dialog", { name: "Your top-up" })).toContainText(
+    "Fixed exchange rate · Processing fee paid by you",
+  );
   expect(state.writes).toBe(1);
 });
 test("owner takes over a withdrawal only after reviewing earlier transfers, and can page the queue", async ({
@@ -474,6 +486,9 @@ test("owner takes over a withdrawal only after reviewing earlier transfers, and 
   state.withdrawal = "processing";
   state.claimedBy = "former-staff";
   await page.goto(origin + "/admin/finance");
+  await page
+    .getByRole("button", { name: "Review withdrawal", exact: true })
+    .click();
   await page.getByRole("button", { name: "Review owner takeover" }).click();
   await page
     .getByLabel("Reason for takeover")
@@ -492,9 +507,15 @@ test("owner takes over a withdrawal only after reviewing earlier transfers, and 
   await expect(
     page.getByRole("button", { name: "Record completed transfer" }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Close Review USD 15.00 withdrawal" })
+    .click();
   await page.getByRole("button", { name: "Next requests" }).click();
   await expect(page.getByText("No withdrawal requests.")).toBeVisible();
   await page.getByRole("button", { name: "Latest requests" }).click();
+  await page
+    .getByRole("button", { name: "Review withdrawal", exact: true })
+    .click();
   await expect(page.getByText(address, { exact: true })).toBeVisible();
 });
 
@@ -559,14 +580,19 @@ test("dismissing preparation or receiving an exceptional invoice preserves a sin
   await page.getByRole("button", { name: "Next · Create top-up" }).click();
   await expect(page).toHaveURL(new RegExp("/account/wallet\\?topup="));
   await page.getByRole("button", { name: "View wallet while we wait" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Your top-up" })).toBeVisible();
+  await page.getByRole("button", { name: "Close Your top-up" }).click();
   state.topupState = "awaiting_payment";
   await page
     .getByRole("button", { name: "Refresh wallet", exact: true })
     .click();
+  await page.getByText("Recent top-ups", { exact: true }).click();
+  await page
+    .getByRole("link", { name: "Continue top-up: USD 15.00 top-up" })
+    .click();
   await expect(
     page
-      .getByRole("region", { name: "Selected wallet request" })
+      .getByRole("dialog", { name: "Your top-up" })
       .getByRole("button", { name: "Continue to NOWPayments" }),
   ).toBeVisible();
   expect(departures).toBe(0);
@@ -580,10 +606,12 @@ test("provider terms review exits preparation with a support path", async ({
   await page.goto(origin + "/account/wallet?action=topup");
   await page.getByLabel("Amount to add (USD)").fill("15");
   await page.getByRole("button", { name: "Next · Create top-up" }).click();
+  await expect(page.getByRole("dialog", { name: "Your top-up" })).toContainText(
+    "Finance review of invoice terms",
+  );
   await expect(
-    page.getByRole("region", { name: "Selected wallet request" }),
-  ).toContainText("Finance review of invoice terms");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+    page.getByRole("dialog", { name: "Preparing your wallet top-up." }),
+  ).toHaveCount(0);
   expect(state.writes).toBe(1);
 });
 
@@ -630,10 +658,10 @@ test("keeps branded preparation visible during a slow external handoff and does 
   release();
   await expect(page).toHaveURL("https://nowpayments.io/payment/?iid=12345");
   await page.goBack();
+  await expect(page.getByRole("dialog", { name: "Your top-up" })).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Selected wallet request" }),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+    page.getByRole("dialog", { name: "Preparing your wallet top-up." }),
+  ).toHaveCount(0);
   expect(
     await page.evaluate(() =>
       sessionStorage.getItem("fixture-loader-at-departure"),
@@ -676,6 +704,9 @@ test("leaving an in-flight withdrawal opens wallet activity and does not cancel 
   await expect(dialog).toContainText("Submitting your withdrawal.");
   await dialog.getByRole("button", { name: "View wallet activity" }).click();
   await expect(page).toHaveURL(origin + "/account/wallet");
-  await expect(page.getByText("USD 15.00 held for withdrawals")).toBeVisible();
+  await expect(
+    page.getByText("Held for withdrawals", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("USD 15.00", { exact: true })).toBeVisible();
   expect(state.writes).toBe(1);
 });

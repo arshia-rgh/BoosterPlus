@@ -38,6 +38,9 @@ for (const width of [390, 1440]) {
     }, info) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(origin + "/admin/delivery?state=" + state);
+      await page
+        .getByText("Supplier evidence and references", { exact: true })
+        .click();
       const summary = page.getByRole("region", {
         name: "Purchase source",
         exact: true,
@@ -50,8 +53,10 @@ for (const width of [390, 1440]) {
         }),
       ).toHaveCount(0);
       await expect(
-        page.getByText("Accepted total: USD 17.25", { exact: true }),
-      ).toBeVisible();
+        page
+          .locator(".order-fact-grid > div")
+          .filter({ has: page.getByText("Accepted total", { exact: true }) }),
+      ).toHaveText(/Accepted total\s*USD 17.25/);
       if (state === "source-overrun") {
         await expect(
           summary.getByText("FazerCards · Production", { exact: true }),
@@ -158,6 +163,10 @@ for (const state of ["source-overrun", "source-unknown", "source-unselected"]) {
 }
 test("purchase source clears on an admin identity change", async ({ page }) => {
   await page.goto(origin + "/admin/delivery?state=source-overrun");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Supplier evidence and references" })
+    .click();
   await expect(
     page.getByRole("region", { name: "Purchase source", exact: true }),
   ).toBeVisible();
@@ -246,7 +255,9 @@ for (const width of [390, 1440]) {
         "I understand some or all of this order may still reach the customer",
       ),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Close review", exact: true })
+      .click();
     await page
       .getByRole("button", { name: "Check supplier status", exact: true })
       .click();

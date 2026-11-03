@@ -237,3 +237,85 @@
 .supplier-status {
   overflow-wrap: anywhere;
 }
+
+/* Keep setup controls secondary while status and purchase warnings stay visible. */
+.supplier-management {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.supplier-disclosure {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 1rem;
+  background: var(--surface);
+}
+.supplier-disclosure > summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.supplier-disclosure > summary > span {
+  display: inline-block;
+  margin-left: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.supplier-disclosure[open] > summary {
+  margin-bottom: 1rem;
+}
+.supplier-management > details[open] {
+  grid-column: 1 / -1;
+}
+.supplier-disclosure .supplier-import {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.supplier-library .supplier-filter-fields {
+  display: block;
+  margin-block: 1.5rem !important;
+}
+.supplier-filter-fields > form {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.supplier-filter-fields > form > .button {
+  flex-shrink: 0;
+  width: auto;
+  min-height: 44px;
+}
+.supplier-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.supplier-automation-disclosure {
+  margin-block: 1rem;
+}
+.supplier-automation-disclosure .shop-automation {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.chat-form-dialog .supplier-notice {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .supplier-management,
+  .supplier-filter-grid {
+    grid-template-columns: 1fr;
+  }
+  .supplier-disclosure > summary > span {
+    display: block;
+    margin: 0.5rem 0 0;
+  }
+}

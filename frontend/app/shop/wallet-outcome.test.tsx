@@ -57,7 +57,15 @@ it("explains a deliberate no-refund outcome and preserves separate cash/credit f
     </MemoryRouter>,
   );
   expect(screen.getByText("Refunded USD 12.34 to your wallet")).toBeVisible();
+  expect(screen.getByText("Cash returned").parentElement).toHaveTextContent(
+    "USD 7.34",
+  );
   expect(
-    screen.getByText(/USD 7.34 cash returned · USD 5.00 spending credit/),
+    screen.getByText("Spending credit restored").parentElement,
+  ).toHaveTextContent("USD 5.00");
+  expect(
+    screen.getByText(
+      /keeps its original category restrictions and cannot be withdrawn/,
+    ),
   ).toBeVisible();
 });

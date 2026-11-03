@@ -44,6 +44,7 @@ function mount(
   audit = false,
   refresh = vi.fn(async () => {}),
   audience: "customer" | "booster" | "admin" = "admin",
+  initialEntry?: string,
 ) {
   document.body.dataset.portal = "admin";
   const session = sessionSchema.parse({
@@ -70,13 +71,14 @@ function mount(
   render(
     <MemoryRouter
       initialEntries={[
-        audit
-          ? "/admin?view=audit&action=old"
-          : audience === "admin"
-            ? "/admin/team/staff?role=administrator&state=active"
-            : audience === "booster"
-              ? "/admin/team/boosters"
-              : "/admin/customers",
+        initialEntry ??
+          (audit
+            ? "/admin?view=audit&action=old"
+            : audience === "admin"
+              ? "/admin/team/staff?role=administrator&state=active"
+              : audience === "booster"
+                ? "/admin/team/boosters"
+                : "/admin/customers"),
       ]}
     >
       <AuthorizedIdentity.Provider value={{ session, refresh }}>
@@ -150,7 +152,7 @@ it.each([
     expect(refresh).toHaveBeenCalledOnce();
     expect(screen.getByText("Loading identities…")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Staff access" }),
+      screen.getByRole("heading", { name: "Staff directory" }),
     ).not.toHaveFocus();
     // The loading render precedes useResource's passive request effect.
     // Await the request itself before releasing its deliberately held response.
@@ -212,7 +214,7 @@ it.each(["absent", "unavailable"])(
     submitUserAction("Revoke all active sessions");
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Staff access" }),
+        screen.getByRole("heading", { name: "Staff directory" }),
       ).toHaveFocus(),
     );
     expect(
@@ -382,7 +384,9 @@ it("separates the booster directory from customer records while preserving admin
     "booster",
   );
   await screen.findByText(/No matching identities/);
-  expect(screen.getByRole("heading", { name: "Boosters" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Booster directory" }),
+  ).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Create staff access" }),
   ).not.toBeInTheDocument();
@@ -396,3 +400,48 @@ it("separates the booster directory from customer records while preserving admin
     );
   });
 });
+
+it("clears directory filters without crossing the selected staff audience", async () => {
+  vi.mocked(get).mockResolvedValue({ users: [], next: "" });
+  mount();
+  await screen.findByText(/No matching identities/);
+  fireEvent.change(
+    screen.getByLabelText("Search email, display name or full user ID"),
+    { target: { value: "someone" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(
+    screen.getByLabelText("Search email, display name or full user ID"),
+  ).toHaveValue("");
+  expect(screen.getByRole("combobox", { name: "Account state" })).toHaveValue(
+    "",
+  );
+  await waitFor(() => {
+    expect(get).toHaveBeenLastCalledWith(
+      "/admin/users?search=&state=&role=&portal_filter=admin&after=",
+      expect.anything(),
+      "admin",
+    );
+  });
+});
+
+it.each([
+  ["portal_filter=booster", "Booster directory"],
+  ["role=owner", "Staff directory"],
+])(
+  "keeps the actual audience visible for legacy %s links",
+  async (query, heading) => {
+    vi.mocked(get).mockResolvedValue({ users: [], next: "" });
+    mount(
+      true,
+      false,
+      vi.fn(async () => {}),
+      "customer",
+      `/admin/customers?${query}`,
+    );
+    await screen.findByText(/No matching identities/);
+    expect(screen.getByRole("heading", { name: heading })).not.toHaveClass(
+      "sr-only",
+    );
+  },
+);

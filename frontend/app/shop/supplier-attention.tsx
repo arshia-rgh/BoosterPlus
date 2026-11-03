@@ -248,12 +248,6 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
       )}
       {state && !accessChanged && (
         <>
-          {state.procurement && (
-            <ProcurementSummary
-              value={state.procurement}
-              connection={state.connection}
-            />
-          )}
           {attention && (
             <section
               className="supplier-attention"
@@ -281,7 +275,7 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                     : "A purchase request was sent and the supplier may still deliver it. Don’t deliver manually until the supplier confirms nothing was delivered. PLAYORA never buys this order again."}
                 </p>
               )}
-              <dl>
+              <dl className="order-fact-grid">
                 <div>
                   <dt>Customer sees</dt>
                   <dd>
@@ -289,20 +283,6 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                       "Processing"}
                   </dd>
                 </div>
-                <div>
-                  <dt>Supplier</dt>
-                  <dd>
-                    {state.connection
-                      ? supplierName(state.connection)
-                      : "Not selected yet"}
-                  </dd>
-                </div>
-                {!state.procurement && (
-                  <div>
-                    <dt>Offer</dt>
-                    <dd>Not recorded</dd>
-                  </div>
-                )}
                 <div>
                   <dt>Purchase request</dt>
                   <dd>{requestLabel(attention)}</dd>
@@ -317,40 +297,6 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                         : "Unknown · may still be delivered"}
                   </dd>
                 </div>
-                {attention.provider_order_id && (
-                  <div>
-                    <dt>Supplier order</dt>
-                    <dd>
-                      <code>{attention.provider_order_id}</code>
-                      {attention.provider_status
-                        ? ` · ${attention.provider_status}`
-                        : ""}
-                    </dd>
-                  </div>
-                )}
-                {(attention.error_code || !!attention.http_status) && (
-                  <div>
-                    <dt>Supplier response</dt>
-                    <dd>
-                      {[
-                        attention.error_code,
-                        attention.http_status
-                          ? `HTTP ${String(attention.http_status)}`
-                          : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </dd>
-                  </div>
-                )}
-                <div>
-                  <dt>Last update</dt>
-                  <dd>
-                    <time dateTime={attention.updated_at}>
-                      {new Date(attention.updated_at).toLocaleString()}
-                    </time>
-                  </dd>
-                </div>
               </dl>
               <p className="quiet">
                 Checking supplier status only reads delivery evidence. To issue
@@ -358,6 +304,69 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                 under Resolve delivery.
               </p>
             </section>
+          )}
+          {(state.procurement || attention) && (
+            <details className="order-detail-disclosure">
+              <summary>Supplier evidence and references</summary>
+              {state.procurement && (
+                <ProcurementSummary
+                  value={state.procurement}
+                  connection={state.connection}
+                />
+              )}
+              {attention && (
+                <dl>
+                  <div>
+                    <dt>Supplier</dt>
+                    <dd>
+                      {state.connection
+                        ? supplierName(state.connection)
+                        : "Not selected yet"}
+                    </dd>
+                  </div>
+                  {!state.procurement && (
+                    <div>
+                      <dt>Offer</dt>
+                      <dd>Not recorded</dd>
+                    </div>
+                  )}
+                  {attention.provider_order_id && (
+                    <div>
+                      <dt>Supplier order</dt>
+                      <dd>
+                        <code>{attention.provider_order_id}</code>
+                        {attention.provider_status
+                          ? ` · ${attention.provider_status}`
+                          : ""}
+                      </dd>
+                    </div>
+                  )}
+                  {(attention.error_code || !!attention.http_status) && (
+                    <div>
+                      <dt>Supplier response</dt>
+                      <dd>
+                        {[
+                          attention.error_code,
+                          attention.http_status
+                            ? `HTTP ${String(attention.http_status)}`
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Last update</dt>
+                    <dd>
+                      <time dateTime={attention.updated_at}>
+                        {new Date(attention.updated_at).toLocaleString()}
+                      </time>
+                    </dd>
+                  </div>
+                </dl>
+              )}
+            </details>
           )}
           {state.resolution && (
             <SupplierResolution

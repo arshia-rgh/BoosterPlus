@@ -29,10 +29,28 @@ import {
 import { AutomationTemplate } from "./automation-template";
 import "./automation.css";
 
-export function ShopAutomation({ accessLost }: { accessLost: () => void }) {
+export function ShopAutomation({
+  accessLost,
+  compact = false,
+}: {
+  accessLost: () => void;
+  compact?: boolean;
+}) {
   const identity = useContext(AuthorizedIdentity);
   const resource = useResource("/admin/shop/automation", automationRulesSchema);
+  const enabledGames =
+    resource.data?.rules.filter((rule) => rule.enabled).length ?? 0;
   const [editing, setEditing] = useState<string | null>(null);
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const attention =
+    !!resource.error ||
+    !!resource.data?.rules.some(
+      (rule) => rule.issue || (rule.summary?.exceptions ?? 0) > 0,
+    );
+  useEffect(() => {
+    if ((attention || editing) && disclosure.current)
+      disclosure.current.open = true;
+  }, [attention, editing]);
   useEffect(() => {
     if (denied(resource.error)) accessLost();
   }, [resource.error, accessLost]);
@@ -43,7 +61,7 @@ export function ShopAutomation({ accessLost }: { accessLost: () => void }) {
     !["owner", "administrator"].includes(identity.session.user.role)
   )
     return null;
-  return (
+  const content = (
     <section className="shop-automation" aria-label="Shop automation">
       <header>
         <div>
@@ -109,6 +127,26 @@ export function ShopAutomation({ accessLost }: { accessLost: () => void }) {
       )}
     </section>
   );
+  return compact ? (
+    <details
+      className="supplier-disclosure supplier-automation-disclosure"
+      ref={disclosure}
+    >
+      <summary>
+        Shop automation{" "}
+        <span>
+          {attention
+            ? "Needs attention"
+            : resource.loading
+              ? "Checking settings…"
+              : `${String(enabledGames)} enabled ${enabledGames === 1 ? "game" : "games"}`}
+        </span>
+      </summary>
+      {content}
+    </details>
+  ) : (
+    content
+  );
 }
 function AutomationGame({
   rule,
@@ -130,6 +168,12 @@ function AutomationGame({
   const [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  const manage = useRef<HTMLButtonElement>(null);
+  const previousEditing = useRef(editing);
+  useEffect(() => {
+    if (previousEditing.current && !editing) manage.current?.focus();
+    previousEditing.current = editing;
+  }, [editing]);
   const alive = useRef(true),
     lock = useRef(false);
   useEffect(() => {
@@ -191,7 +235,13 @@ function AutomationGame({
           key={rule.game_id}
           rule={rule}
           changed={changed}
-          close={close}
+          close={(saved) => {
+            if (saved)
+              setNotice(
+                "Automation settings saved. Purchasing controls are unchanged.",
+              );
+            close();
+          }}
           accessLost={accessLost}
         />
       ) : (
@@ -239,9 +289,18 @@ function AutomationGame({
           <ErrorNotice error={error} />
           {notice && <p role="status">{notice}</p>}
           <div className="button-row">
-            <Action disabled={busy || otherEditing} onClick={edit}>
+            <button
+              ref={manage}
+              type="button"
+              className="button compact"
+              disabled={busy || otherEditing}
+              onClick={() => {
+                setNotice("");
+                edit();
+              }}
+            >
               Manage automation
-            </Action>
+            </button>
             <Action
               disabled={busy || otherEditing || !rule.enabled}
               onClick={() => void run()}
@@ -268,7 +327,7 @@ function AutomationEditor({
 }: {
   rule: AutomationRule;
   changed: () => void;
-  close: () => void;
+  close: (saved?: boolean) => void;
   accessLost: () => void;
 }) {
   const [savedVersion] = useState(rule.version);
@@ -336,7 +395,7 @@ function AutomationEditor({
       );
       if (alive.current) {
         changed();
-        close();
+        close(true);
       }
     } catch (cause) {
       if (alive.current) {
@@ -444,7 +503,13 @@ function AutomationEditor({
           <button type="submit" className="button" disabled={busy || stale}>
             {busy ? "Saving automation…" : "Save automation"}
           </button>
-          <Action disabled={busy} onClick={close} variant="secondary">
+          <Action
+            disabled={busy}
+            onClick={() => {
+              close();
+            }}
+            variant="secondary"
+          >
             Cancel
           </Action>
         </div>

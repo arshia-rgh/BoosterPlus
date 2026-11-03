@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
+import "../../tests/dialog";
 import { afterEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import WalletActivity, { WalletEntryReceipt } from "./activity";
@@ -23,6 +24,9 @@ const entry = walletEntrySchema.parse({
   },
   description: "Approved refund for the account purchase",
 });
+function PageQuery() {
+  return <output aria-label="Page query">{useLocation().search}</output>;
+}
 it("identifies the original source and distinguishes restored cash from restricted credit", () => {
   render(
     <MemoryRouter>
@@ -71,18 +75,61 @@ it("loads an old selected receipt independently and keeps existing wallet contex
       initialEntries={[`/account/wallet?entry=${id}&withdrawal=receipt`]}
     >
       <WalletActivity />
+      <PageQuery />
     </MemoryRouter>,
   );
   expect(vi.mocked(useResource)).toHaveBeenCalledWith(
     `/wallet/activity/${id}`,
     expect.anything(),
   );
+  expect(screen.getByRole("heading", { name: "Wallet receipt" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Close Wallet receipt" }));
+  expect(
+    screen.getByText("Recent balance activity").closest("summary"),
+  ).toHaveFocus();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText("Recent balance activity"));
   fireEvent.click(screen.getByRole("button", { name: "Older activity" }));
   expect(vi.mocked(useResource)).toHaveBeenCalledWith(
     "/wallet/activity?after=older-cursor",
     expect.anything(),
   );
-  expect(screen.getByRole("heading", { name: "Wallet receipt" })).toBeVisible();
+  expect(screen.getByLabelText("Page query")).toHaveTextContent(
+    "withdrawal=receipt&activity_after=older-cursor",
+  );
+});
+
+it("keeps history compact and restores the receipt link after a detail closes", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith(id)
+      ? { ...entry, id }
+      : { entries: [{ ...entry, id }], next: "" },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  render(
+    <MemoryRouter>
+      <WalletActivity />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole("link", { name: /View receipt:/ }),
+  ).not.toBeVisible();
+  fireEvent.click(screen.getByText("Recent balance activity"));
+  const trigger = screen.getByRole("link", { name: /View receipt:/ });
+  trigger.focus();
+  fireEvent.click(trigger);
+  expect(screen.getByRole("dialog", { name: "Wallet receipt" })).toBeVisible();
+  expect(
+    screen.getByText("Approved refund for the account purchase"),
+  ).toBeVisible();
+  fireEvent(
+    screen.getByRole("dialog"),
+    new Event("cancel", { cancelable: true }),
+  );
+  expect(trigger).toHaveFocus();
 });
 
 it("shows exact original grant restrictions on a selected refund without adding the allocation twice", () => {

@@ -659,19 +659,21 @@ export default function Refunds({
   caseID,
   admin,
   owner,
+  compact = false,
 }: {
   orderID: string;
   caseID: string;
   admin: boolean;
   owner: boolean;
+  compact?: boolean;
 }) {
   const resource = useResource(
     `${admin ? "/admin" : ""}/orders/${orderID}/refunds`,
     transfersSchema,
   );
-  return (
+  const contents = (
     <section aria-label="Refund history">
-      <h3>Refund history</h3>
+      {!compact && <h3>Refund history</h3>}
       <ErrorNotice error={resource.error} />
       <Action disabled={resource.loading} onClick={resource.reload}>
         Refresh refunds
@@ -705,5 +707,31 @@ export default function Refunds({
         </>
       )}
     </section>
+  );
+  if (!compact || admin) return contents;
+  const pending =
+    resource.data?.transfers.filter(
+      (record) => !["confirmed", "cancelled"].includes(record.state),
+    ).length ?? 0;
+  return (
+    <div className="order-refund-summary">
+      {pending > 0 && (
+        <p role="status">
+          {pending} refund {pending === 1 ? "record needs" : "records need"}{" "}
+          review. Open refund history for the current status and any proposed
+          wallet credit.
+        </p>
+      )}
+      {!!resource.error && <ErrorNotice error={resource.error} />}
+      <details className="order-detail-disclosure">
+        <summary>
+          Refund history
+          {resource.data
+            ? ` · ${String(resource.data.transfers.length)} ${resource.data.transfers.length === 1 ? "record" : "records"}`
+            : ""}
+        </summary>
+        {contents}
+      </details>
+    </div>
   );
 }

@@ -6,9 +6,11 @@ import { connectionSchema, type Connection } from "./model";
 export function PurchasingControl({
   connection,
   changed,
+  hideStatus = false,
 }: {
   connection: Connection;
   changed: () => void;
+  hideStatus?: boolean;
 }) {
   const identity = useContext(AuthorizedIdentity),
     alive = useRef(true),
@@ -33,7 +35,7 @@ export function PurchasingControl({
   if (fazer && !allowed && !connection.purchases_enabled)
     return (
       <div>
-        <strong>Live purchasing disabled</strong>
+        {!hideStatus && <strong>Live purchasing disabled</strong>}
         <p className="quiet">
           Catalog access only. You can review and link offers; delivery is not
           enabled in this deployment. Trial access uses the live environment.
@@ -42,15 +44,17 @@ export function PurchasingControl({
     );
   return (
     <div>
-      <strong>
-        {connection.purchases_enabled
-          ? connection.testing
-            ? "Sandbox purchasing enabled"
-            : "Live purchasing enabled"
-          : connection.testing
-            ? "New Sandbox purchases paused"
-            : "New live purchases paused"}
-      </strong>
+      {!hideStatus && (
+        <strong>
+          {connection.purchases_enabled
+            ? connection.testing
+              ? "Sandbox purchasing enabled"
+              : "Live purchasing enabled"
+            : connection.testing
+              ? "New Sandbox purchases paused"
+              : "New live purchases paused"}
+        </strong>
+      )}
       <p className="quiet">
         {connection.testing
           ? "Sandbox purchases use test funds only."

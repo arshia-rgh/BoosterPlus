@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
 import { useResource } from "../orders/resource";
+import { useSearchParams } from "../portal-router";
+import { WorkspaceDialog } from "../ui/detail-dialog";
 import { Action, ErrorNotice } from "../catalog/controls";
 import type { z } from "../validation";
-import { creditCategoryLabel, grantSchema, usd } from "./model";
+import { creditCategoryLabel, grantSchema, usd, uuid } from "./model";
 
 export function GrantReceipt({
   grant,
@@ -33,33 +34,28 @@ export function GrantReceipt({
 export default function SelectedGrant({
   endpoint,
   id,
+  fallbackFocus,
 }: {
   endpoint: string;
   id: string;
+  fallbackFocus?: React.RefObject<HTMLElement | null>;
 }) {
+  const [params, setParams] = useSearchParams();
   const resource = useResource(`${endpoint}/grants/${id}`, grantSchema);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-    if (typeof heading.current?.scrollIntoView === "function")
-      heading.current.scrollIntoView({ block: "start", behavior: "instant" });
-  }, []);
-  useEffect(() => {
-    if (
-      !resource.loading &&
-      document.activeElement === heading.current &&
-      typeof heading.current?.scrollIntoView === "function"
-    )
-      heading.current.scrollIntoView({
-        block: "start",
-        behavior: "instant",
-      });
-  }, [resource.loading]);
   return (
-    <section className="account-panel" aria-label="Selected spending credit">
-      <h2 ref={heading} tabIndex={-1}>
-        Spending credit receipt
-      </h2>
+    <WorkspaceDialog
+      open={
+        !uuid.test(params.get("entry") ?? "") &&
+        !["topup", "withdraw"].includes(params.get("action") ?? "")
+      }
+      title="Spending credit receipt"
+      {...(fallbackFocus ? { fallbackFocus } : {})}
+      onClose={() => {
+        const next = new URLSearchParams(params);
+        next.delete("grant");
+        setParams(next);
+      }}
+    >
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading this credit receipt…</p>}
       {resource.data && !resource.error && (
@@ -70,6 +66,6 @@ export default function SelectedGrant({
           Check this credit receipt again
         </Action>
       )}
-    </section>
+    </WorkspaceDialog>
   );
 }

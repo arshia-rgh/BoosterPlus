@@ -46,6 +46,8 @@ export default function WalletActions({
     const next = new URLSearchParams(params);
     next.delete("topup");
     next.delete("withdrawal");
+    next.delete("entry");
+    next.delete("grant");
     next.set("action", kind);
     setParams(next);
   }
