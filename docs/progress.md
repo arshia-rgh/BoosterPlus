@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Standing pause on pre-release backups — 3 November 2026
+
+The owner paused the automatic backup prerequisite before every release until an explicit instruction restores it, matching the existing pause on automatic full-suite qualification. Future release helpers must record `pre_release_backup_required=false` and `owner_paused_2026-11-03` for the exact candidate, without triggering an extra capture, waiting solely for a fresh/current-release backup, or asking for a repeated backup waiver. Strict manual backup validation and historical evidence remain available. The standing instructions and [release procedure](focused-deployments-2026-10-14.md) now record this direction.
+
+Four-hour scheduled captures, continuous encrypted SQL logs, scheduled daily full bases, 30-day retention, independent keys, logs-only warnings and exact signed-release scheduler binding continue. Operation locks/interrupted-operation recovery, scoped qualification, signatures, schema compatibility and deployment health checks remain required. This is a release-procedure policy change; it does not restart services, run a backup, alter production data or claim fresh backup/rollback qualification.
+
 ## Backup schedule — every four hours (3 November 2026)
 
 The owner requested and authorized deployment of combined SQL/media capture every four hours. The live timer override now schedules 00:00, 04:00, 08:00, 12:00, 16:00 and 20:00 Asia/Tehran, with the next run verified for 16:00 on 3 November. Native systemd validation covered seven successive calendar occurrences across midnight. The enabled, active timer retains persistent catch-up and one-second accuracy. Only that timer restarted; the ongoing backup retained its PID and invocation. Continuous encrypted SQL logs, daily full bases, daily 08:38 Tehran retention, the two serialization overrides, 30-day history and logs-only warnings retain their existing settings.
