@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Backup schedule — every four hours (3 November 2026)
+
+The owner requested and authorized deployment of combined SQL/media capture every four hours. The live timer override now schedules 00:00, 04:00, 08:00, 12:00, 16:00 and 20:00 Asia/Tehran, with the next run verified for 16:00 on 3 November. Native systemd validation covered seven successive calendar occurrences across midnight. The enabled, active timer retains persistent catch-up and one-second accuracy. Only that timer restarted; the ongoing backup retained its PID and invocation. Continuous encrypted SQL logs, daily full bases, daily 08:38 Tehran retention, the two serialization overrides, 30-day history and logs-only warnings retain their existing settings.
+
+The application remains signed `f0602b9` at schema 58. This is a deployed scheduling configuration change, with no application rollout or migration. The generic source timer remains a template; reinstallations and later release checks must preserve the four-hour override and its recorded hash. Private evidence: `/srv/playora-qualification/backup-setup-2026-11-01/fourhour-cadence1/` and `.cache/backup-four-hours-2026-11-03/`. See [backup operations](automatic-backups-2026-11-01.md).
+
 ## WALLET221 — customer wallet settlement (3 November 2026)
 
 Profile and wallet actions open top-up and withdrawal dialogs. A newly requested top-up shows the PLAYORA loading screen until its hosted invoice is ready, then redirects once. Opening a historical receipt or returning from NOWPayments does not start another payment. New purchases debit the customer's available USD balance. NOWPayments is used for wallet funding. The owner confirmed fixed quotes with customer-paid fees as the default, floating only with PLAYORA-paid fees, USD 10 minimums and 1 USDT per USD withdrawn on BNB Smart Chain with PLAYORA covering the network fee. The customer, admin and provider each have distinct financial actions. Provider confirmation can fund a wallet. Only an explicit staff decision can refund a purchase. A customer’s withdrawal request immediately reserves its funds. Staff claim and send it manually before recording proof or releasing the hold with a reason.
