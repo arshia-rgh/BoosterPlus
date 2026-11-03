@@ -1,0 +1,34 @@
+# WALLET221 engineering review
+
+## Decisions
+
+Use one customer-owned USD wallet with integer cents. An available balance, held balance and immutable source entries move in the same TiDB transaction as each purchase, refund, sale credit or withdrawal. Serialize on the wallet row. Use stable business references to make client retries and duplicate provider observations idempotent. Enforce a shared order refund cap across shop failures and case decisions.
+
+Create NOWPayments invoices only for funding. Snapshot the amount, merchant, fee payer, exchange mode and reviewed settings revision before a worker claims its one provider write. A lost response goes to reconciliation. Verify signed notifications, re-read the specific payment with merchant credentials and bind its invoice, USD amount, asset, network and completed payment before credit. Use the requested dollar amount for the wallet. Excess funds, reversals and evidence conflicts remain Finance exceptions. A reversal of credited funds freezes new spending and withdrawals for investigation.
+
+A withdrawal moves the full request from available to held. Send one USDT on BNB Smart Chain per USD, with PLAYORA paying the transfer fee. Require fresh customer verification for the withdrawal and fresh staff verification for handling it. Staff claim a request before sending to prevent two operators from independently sending the same funds. Completion records a single-use transaction hash, actual send time, staff identity and decision time, then consumes the hold. Failure requires a customer-readable reason and releases it. A claimed request belongs to its operator. If that operator loses staff access, an owner with fresh verification may take over the same hold after recording the reason and attesting that they checked the external transfer. A freeze prevents new spending while allowing an operator to record proof of a transfer already sent from an existing claim.
+
+Keep merchant order settlement separate from wallet funding. Issued historical invoices continue authenticated reads. Newly paid orders retain the existing inventory, discount, consent, supplier and fulfillment transactions. Financial history remains available under the original agreements, and an existing external obligation requires a specific reviewed conversion accepted by its beneficiary before any wallet credit.
+
+## Review rounds
+
+1. The first source review identified outstanding external creation paths in historical workers, stale settlement guidance, incomplete exception visibility, customer export and erasure holds, and the risk that an early or reordered provider observation could erase a reversal. Revisions separate fixture-only legacy sends, add staff exception visibility and financial privacy protections, preserve reversal evidence, and fence external spending with available funds and fresh customer/staff authorization.
+2. An integrated source pass found claim recovery, payout timestamp, projection privacy and cross-invoice reference checks to strengthen. Corrections retain the former operator and handover reason in owner audit, enforce unique transaction hashes and actual send times, suppress staff IDs and private notes on customer projections, preserve the first payment reference and reject an invoice bound to a historical order. The backend compiled in production and integration configurations and passed vet. Original lint and fixture-endpoint failures are retained.
+3. The first isolated TiDB run that reached the application passed all ten financial scenarios. These covered wallet order settlement, historical conversion, both shop failure paths, case reserves, exact-once funding, uncertain invoice recovery, concurrent holds, duplicate proofs and owner recovery of a stranded withdrawal after a reversal.
+4. Final cutover review required the top-up to bind to the published USD wallet agreement displayed to the customer. Funding is unavailable under previous direct-payment terms. A changed agreement or owner settings revision requires a fresh review for a new request, while an exact retry recovers the original request. Staff legal-policy edits copy the owner-controlled fee and rate settings. An authenticated amount or invoice mismatch suppresses further payment instructions. The authenticated HTTP contract and funding/recovery checks passed in backend6. The shared eligibility predicate checks the wallet method, USD, agreement validity and remedy terms before either new operation. The order and the top-up still match their individually accepted IDs.
+
+
+## Engineering verdict
+
+**PASS.** The final dedicated wallet candidate in `.cache/wallet221/backend8/source.json` passed the isolated funding and atomic order checkout scenarios with the two unrelated catalog-statistics changes excluded. Reviewed wallet, receipt, refund, withdrawal, migration and provider-boundary source hashes match `.cache/wallet221/backend8/result.json`. The wider backend5 run passed 12 persisted scenarios, and backend6 verified the revised HTTP authorization and published funding agreement. Original unsuccessful runs remain available for inspection.
+
+This verdict covers source and isolated engineering qualification. Runtime activation remains subject to the signed release, migration, reviewed policy publication and owner recovery decision. No live financial, supplier or messaging transaction was used as a test.
+
+
+### Resale follow-up
+
+**Engineering PASS retained.** The revised commission fixture checks the seven-day offer limit, a USD wallet offer that remains valid without an FX refresh, and the separate 24-hour freshness check for historical crypto quotes. New seller proposals still require USD, the wallet route and an exact rate of one. The shop terms distinguish the order price, any top-up charges, and the sending fee that a customer’s own wallet or exchange may charge. The buyer and refund wording matches wallet checkout and staff-approved USD refunds. These changes affect a test and prospective agreement text. Qualification of the revised repository hook is tracked separately.
+
+### Parent integration and route coverage
+
+**Engineering PASS retained.** Delivery7 rebases the reviewed wallet source onto `8697573`, including the statistics update in `f6bf983`. All 153 delivery6 source hashes remain identical in delivery7 and the working tree. The sole added source is the wallet route test, which checks the account capability wrapper and page metadata using the existing route-test convention. The shared identity API retains the reviewed wallet error messages and preserves default request behavior when the statistics reader's optional cancellation signal is absent. The inherited catalog changes do not alter wallet settlement or authorization. No implementation changes were needed for this review. The delivery7 normal repository hook remains a separate qualification result.
