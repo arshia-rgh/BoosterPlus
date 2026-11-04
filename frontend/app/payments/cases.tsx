@@ -53,6 +53,7 @@ function customerNextStep(state: string) {
 
 function CaseConversation({
   id,
+  version,
   admin,
   changed,
   refreshing,
@@ -61,6 +62,7 @@ function CaseConversation({
   onDraftChange,
 }: {
   id: string;
+  version: number | undefined;
   admin: boolean;
   changed: () => void;
   refreshing: boolean;
@@ -88,6 +90,12 @@ function CaseConversation({
     `${prefix}/cases/${id}?after=${String(after)}`,
     caseDetailSchema,
   );
+  const reloadCase = resource.reload;
+  useEffect(() => {
+    // Keep the mounted draft, but read current details when its review opens or
+    // the parent refreshes. A list update must not leave an older decision live.
+    if (visible && !refreshing) reloadCase();
+  }, [visible, refreshing, version, reloadCase]);
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
@@ -109,6 +117,7 @@ function CaseConversation({
       ? (resource.data ?? (snapshot?.id === id ? snapshot.data : null))
       : resource.data;
   const record = (resource.error && !admin) || readDenied ? null : data?.case;
+  const stale = version === undefined || !record || record.version < version;
   useRecordDraft(!!note || !!rationale, busy);
   useEffect(() => {
     onDraftChange?.(!!note || !!rationale);
@@ -124,6 +133,7 @@ function CaseConversation({
   async function act(action: string) {
     if (
       !record ||
+      stale ||
       lock.current ||
       refreshing ||
       resource.loading ||
@@ -314,6 +324,7 @@ function CaseConversation({
               <fieldset
                 disabled={
                   busy ||
+                  stale ||
                   refreshing ||
                   resource.loading ||
                   !!resource.error ||
@@ -547,6 +558,7 @@ export default function Cases({
       <CaseConversation
         key={current}
         id={current}
+        version={selectedRecord?.version}
         refreshing={resource.loading || disabled || !!resource.error}
         admin={admin}
         changed={reload}
@@ -847,6 +859,7 @@ export default function Cases({
             <Refunds
               key={detail.order.id}
               orderID={detail.order.id}
+              orderVersion={detail.order.version}
               caseID={active?.id ?? ""}
               admin={admin}
               owner={owner}

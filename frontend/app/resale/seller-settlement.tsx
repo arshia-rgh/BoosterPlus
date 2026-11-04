@@ -46,11 +46,13 @@ export function SellerSettlementReview({
   transfer,
   reload,
   refreshing,
+  visible = true,
   onStateChange,
 }: {
   transfer: Transfer;
   reload: () => void;
   refreshing: boolean;
+  visible?: boolean;
   onStateChange?: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -87,6 +89,7 @@ export function SellerSettlementReview({
             transfer={transfer}
             reload={reload}
             refreshing={refreshing}
+            visible={visible && open}
             onStateChange={setState}
           />
         )}
@@ -99,11 +102,13 @@ function SettlementDetail({
   transfer,
   reload,
   refreshing,
+  visible,
   onStateChange,
 }: {
   transfer: Transfer;
   reload: () => void;
   refreshing: boolean;
+  visible: boolean;
   onStateChange: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
   const [state, setState] = useState({ dirty: false, busy: false });
@@ -114,6 +119,22 @@ function SettlementDetail({
     `/admin/finance/seller-settlements/${transfer.id}`,
     reviewSchema,
   );
+  const reloadEvidence = resource.reload;
+  const previous = useRef({ visible, refreshing, version: transfer.version });
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = { visible, refreshing, version: transfer.version };
+    // Initial mount already reads. Retain the draft on close, then refresh its
+    // authority when reopened or when the containing transfer refreshes.
+    if (
+      visible &&
+      !refreshing &&
+      (!before.visible ||
+        before.refreshing ||
+        before.version !== transfer.version)
+    )
+      reloadEvidence();
+  }, [visible, refreshing, transfer.version, reloadEvidence]);
   const [snapshot, setSnapshot] = useState<{
     transferID: string;
     data: z.infer<typeof reviewSchema>;
@@ -130,6 +151,10 @@ function SettlementDetail({
     ? null
     : (resource.data ??
       (snapshot?.transferID === transfer.id ? snapshot.data : null));
+  const stale =
+    !data ||
+    data.transfer_id !== transfer.id ||
+    data.transfer_version < transfer.version;
   return (
     <>
       {resource.loading && (
@@ -144,7 +169,7 @@ function SettlementDetail({
       )}
       <Action
         onClick={resource.reload}
-        disabled={resource.loading || refreshing || state.busy}
+        disabled={!visible || resource.loading || refreshing || state.busy}
       >
         Refresh settlement evidence
       </Action>
@@ -166,7 +191,13 @@ function SettlementDetail({
             <DecisionForm
               key={data.review_token}
               review={data}
-              disabled={refreshing || resource.loading || !!resource.error}
+              disabled={
+                !visible ||
+                stale ||
+                refreshing ||
+                resource.loading ||
+                !!resource.error
+              }
               onStateChange={setState}
               done={() => {
                 resource.reload();

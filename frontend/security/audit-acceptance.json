@@ -2,11 +2,11 @@
   "note": "Owner-accepted npm audit findings. Every other advisory, package, severity or production-dependency finding fails the audit. Remove an entry as soon as a compatible fixed release exists.",
   "advisories": [
     {
-      "source": 1244012,
+      "source": 1244623,
       "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
       "name": "minimatch",
       "severity": "moderate",
-      "range": "<11.0.1",
+      "range": ">=7.0.0 <11.0.1",
       "accepted": "2026-10-31",
       "owner_answer": "Accept exactly this one",
       "reason": "Development tooling only (eslint, eslint-plugin-jsx-a11y, typescript-eslint, openapi-typescript); production dependencies are unaffected and no runtime image contains it. No compatible fix exists: minimatch 11 removes the default export these tools call, and the latest eslint still requires minimatch 10.",

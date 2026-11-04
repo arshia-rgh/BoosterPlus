@@ -36,6 +36,7 @@ export type TransferReviewState = { dirty: boolean; busy: boolean };
 
 export function TransferRecord({
   record,
+  orderVersion,
   admin,
   owner,
   reload,
@@ -45,6 +46,7 @@ export function TransferRecord({
   onReviewChange,
 }: {
   record: Transfer;
+  orderVersion?: number | undefined;
   admin: boolean;
   owner: boolean;
   reload: () => void;
@@ -176,6 +178,7 @@ export function TransferRecord({
         </div>
         <WalletRefundApproval
           record={record}
+          orderVersion={orderVersion}
           owner={owner}
           reload={reload}
           refreshing={refreshing}
@@ -193,7 +196,15 @@ export function TransferRecord({
           >
             {history ? "Hide transfer history" : "Review transfer history"}
           </Action>
-          {history && <TransferHistory record={record} admin={admin} />}
+          {history && (
+            <TransferHistory
+              record={record}
+              admin={admin}
+              orderVersion={orderVersion}
+              refreshing={refreshing}
+              visible={visible}
+            />
+          )}
         </details>
       </article>
     );
@@ -306,12 +317,14 @@ export function TransferRecord({
             transfer={record}
             reload={reload}
             refreshing={refreshing}
+            visible={visible}
             onStateChange={setSettlementState}
           />
         )}
         {pending && admin && wallet && !seller && (
           <WalletRefundApproval
             record={record}
+            orderVersion={orderVersion}
             owner={owner}
             reload={reload}
             refreshing={refreshing}
@@ -408,7 +421,15 @@ export function TransferRecord({
         >
           {history ? "Hide transfer history" : "Review transfer history"}
         </Action>
-        {history && <TransferHistory record={record} admin={admin} />}
+        {history && (
+          <TransferHistory
+            record={record}
+            admin={admin}
+            orderVersion={orderVersion}
+            refreshing={refreshing}
+            visible={visible}
+          />
+        )}
       </article>
     </FieldValidation>
   );
@@ -416,6 +437,7 @@ export function TransferRecord({
 
 function WalletRefundApproval({
   record,
+  orderVersion,
   owner,
   reload,
   refreshing,
@@ -423,6 +445,7 @@ function WalletRefundApproval({
   visible = true,
 }: {
   record: Transfer;
+  orderVersion?: number | undefined;
   owner: boolean;
   reload: () => void;
   refreshing: boolean;
@@ -433,6 +456,10 @@ function WalletRefundApproval({
     `/admin/refunds/${record.id}/wallet-review`,
     refundApprovalReviewSchema,
   );
+  const reloadReview = review.reload;
+  useEffect(() => {
+    if (orderVersion !== undefined && visible && !refreshing) reloadReview();
+  }, [orderVersion, visible, refreshing, reloadReview]);
   const [reason, setReason] = useState("");
   const [reviewedToken, setReviewedToken] = useState("");
   const [busy, setBusy] = useState(false);
@@ -629,6 +656,7 @@ function WalletRefundApproval({
                 refreshing || review.loading || !visible || accessDenied
               }
               onClick={() => {
+                if (orderVersion !== undefined) review.reload();
                 setOpen(true);
               }}
             >
@@ -708,11 +736,13 @@ function WalletRefundApproval({
 
 function Proposal({
   orderID,
+  orderVersion,
   caseID,
   reload,
   disabled = false,
 }: {
   orderID: string;
+  orderVersion?: number | undefined;
   caseID: string;
   reload: () => void;
   disabled?: boolean;
@@ -721,6 +751,10 @@ function Proposal({
     `/admin/orders/${orderID}/payments`,
     historySchema,
   );
+  const reloadHistory = history.reload;
+  useEffect(() => {
+    if (orderVersion !== undefined && !disabled) reloadHistory();
+  }, [orderVersion, disabled, reloadHistory]);
   const [receipt, setReceipt] = useState(""),
     [amount, setAmount] = useState(""),
     [terms, setTerms] = useState(""),
@@ -905,6 +939,7 @@ function Proposal({
 }
 export default function Refunds({
   orderID,
+  orderVersion,
   caseID,
   admin,
   owner,
@@ -914,6 +949,7 @@ export default function Refunds({
   disabled = false,
 }: {
   orderID: string;
+  orderVersion?: number;
   caseID: string;
   admin: boolean;
   owner: boolean;
@@ -928,6 +964,11 @@ export default function Refunds({
     `${admin ? "/admin" : ""}/orders/${orderID}/refunds`,
     transfersSchema,
   );
+  const reloadRefunds = resource.reload;
+  useEffect(() => {
+    // The order workspace keeps proposal drafts mounted across refreshes.
+    if (orderVersion !== undefined && visible && !disabled) reloadRefunds();
+  }, [orderVersion, caseID, visible, disabled, reloadRefunds]);
   const [snapshot, setSnapshot] = useState<{
     orderID: string;
     data: ReturnType<typeof transfersSchema.parse>;
@@ -981,6 +1022,7 @@ export default function Refunds({
               <TransferRecord
                 key={`${record.id}:${String(record.version)}`}
                 record={record}
+                orderVersion={orderVersion}
                 refreshing={blocked}
                 admin
                 owner={owner}
@@ -994,6 +1036,7 @@ export default function Refunds({
                 <summary>Propose another refund</summary>
                 <Proposal
                   orderID={orderID}
+                  orderVersion={orderVersion}
                   caseID={caseID}
                   reload={resource.reload}
                   disabled={blocked || !visible}
@@ -1012,10 +1055,12 @@ export default function Refunds({
                 <TransferRecord
                   key={`${record.id}:${String(record.version)}`}
                   record={record}
+                  orderVersion={orderVersion}
                   refreshing={blocked}
                   admin
                   owner={owner}
                   reload={resource.reload}
+                  visible={visible}
                 />
               ))}
             </details>
@@ -1044,17 +1089,27 @@ export default function Refunds({
             <TransferRecord
               key={`${record.id}:${String(record.version)}`}
               record={record}
-              refreshing={resource.loading}
+              orderVersion={orderVersion}
+              refreshing={
+                resource.loading ||
+                (orderVersion !== undefined && (disabled || !!resource.error))
+              }
               admin={admin}
               owner={owner}
               reload={resource.reload}
+              visible={visible}
             />
           ))}
           {admin && caseID && (
             <Proposal
               orderID={orderID}
+              orderVersion={orderVersion}
               caseID={caseID}
               reload={resource.reload}
+              disabled={
+                orderVersion !== undefined &&
+                (resource.loading || disabled || !!resource.error || !visible)
+              }
             />
           )}
         </>

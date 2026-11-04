@@ -386,12 +386,17 @@ test("@global-policy owner publishes content and retention, customer exports dat
   ).toBeVisible();
   await secondaryCapture(page, "how-it-works", info.project.name);
   await page.goto("/terms?version=" + version);
-  await expect(
-    page.getByRole("heading", {
+  const publishedPrivacyLink = page
+    .getByRole("navigation", { name: "Policy contents" })
+    .getByRole("link", {
       name: "Reviewed privacy details",
       exact: true,
-    }),
-  ).toBeVisible();
+    });
+  await expect(publishedPrivacyLink).toBeVisible();
+  await expect(publishedPrivacyLink).toHaveAttribute(
+    "href",
+    `/policies/privacy?version=${version}`,
+  );
   await page.screenshot({
     path: info.outputPath("di03-historical-policy.png"),
     fullPage: true,

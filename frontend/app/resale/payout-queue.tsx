@@ -148,6 +148,7 @@ function PayoutCard({
               owner={owner}
               reload={reload}
               refreshing={refreshing}
+              visible={open}
               onReviewChange={setReviewState}
             />
           </>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
@@ -9,9 +9,15 @@ import { walletAmount } from "./amount";
 export default function TransferHistory({
   record,
   admin,
+  orderVersion,
+  refreshing = false,
+  visible = true,
 }: {
   record: Transfer;
   admin: boolean;
+  orderVersion?: number | undefined;
+  refreshing?: boolean;
+  visible?: boolean;
 }) {
   const [after, setAfter] = useState(0);
   const noun = record.kind === "seller_payout" ? "payouts" : "refunds";
@@ -19,6 +25,10 @@ export default function TransferHistory({
     `${admin ? "/admin" : ""}/${noun}/${record.id}/history?after=${String(after)}`,
     transferHistorySchema,
   );
+  const reloadHistory = resource.reload;
+  useEffect(() => {
+    if (orderVersion !== undefined && visible && !refreshing) reloadHistory();
+  }, [orderVersion, visible, refreshing, reloadHistory]);
   return (
     <section aria-label="Transfer evidence and history">
       <h4>Transfer evidence and history</h4>

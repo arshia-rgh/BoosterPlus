@@ -201,16 +201,14 @@ function bookingView(
   );
 }
 it("keeps reasons keyed to their session across closed dialogs and reviews only the chosen record", async () => {
-  sessions([
-    firstSession,
-    {
-      ...firstSession,
-      id: "session-two",
-      state: "confirmed",
-      starts_at: "2099-01-02T10:00:00Z",
-      ends_at: "2099-01-02T11:00:00Z",
-    },
-  ]);
+  const secondSession: Booking = {
+    ...firstSession,
+    id: "session-two",
+    state: "confirmed",
+    starts_at: "2099-01-02T10:00:00Z",
+    ends_at: "2099-01-02T11:00:00Z",
+  };
+  sessions([firstSession, secondSession]);
   render(bookingView("admin"));
   const first = await screen.findByRole("button", {
     name: /^Review proposed session:/,
@@ -225,9 +223,10 @@ it("keeps reasons keyed to their session across closed dialogs and reviews only 
   });
   fireEvent.click(screen.getByRole("button", { name: "Close Review session" }));
   expect(first).toHaveFocus();
-  fireEvent.click(
-    screen.getByRole("button", { name: /^Review confirmed session:/ }),
-  );
+  const second = screen.getByRole("button", {
+    name: /^Review confirmed session:/,
+  });
+  fireEvent.click(second);
   expect(screen.getByLabelText("Session action reason")).toHaveValue("");
   fireEvent.change(screen.getByLabelText("Session action reason"), {
     target: { value: "The second session needs cancellation" },
@@ -253,10 +252,19 @@ it("keeps reasons keyed to their session across closed dialogs and reviews only 
     "Confirm the first agreed time",
   );
   fireEvent.click(screen.getByRole("button", { name: "Review confirmation" }));
-  vi.mocked(post).mockResolvedValue({
+  const confirmedFirst: Booking = {
     ...firstSession,
     state: "confirmed",
     version: 4,
+  };
+  vi.mocked(post).mockResolvedValue(confirmedFirst);
+  let finishRefresh!: () => void;
+  const refreshPending = new Promise<void>((resolve) => {
+    finishRefresh = resolve;
+  });
+  vi.mocked(get).mockImplementationOnce(async () => {
+    await refreshPending;
+    return { items: [confirmedFirst, secondSession], next: "" };
   });
   fireEvent.click(screen.getByRole("button", { name: "Confirm session" }));
   await waitFor(() => {
@@ -267,10 +275,21 @@ it("keeps reasons keyed to their session across closed dialogs and reviews only 
     { version: 3, note: "Confirm the first agreed time" },
     expect.anything(),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: /^Review confirmed session:/ }),
+  expect(second).toBeDisabled();
+  await act(async () => {
+    finishRefresh();
+    await refreshPending;
+  });
+  await waitFor(() => {
+    expect(second).toBeInTheDocument();
+    expect(second).toBeEnabled();
+  });
+  fireEvent.click(second);
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Review session" }),
   );
-  expect(screen.getByLabelText("Session action reason")).toHaveValue(
+  expect(dialog.getByText(secondSession.id)).toBeVisible();
+  expect(dialog.getByLabelText("Session action reason")).toHaveValue(
     "The second session needs cancellation",
   );
 });
