@@ -3,7 +3,7 @@ import {
   requireText,
   rejectInvalidFields,
 } from "../ui/action-fields";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Action,
   Check,
@@ -19,6 +19,7 @@ import { focusValidationTarget } from "../ui/form-validation";
 import MoneyInput from "../catalog/money-input";
 import { Link } from "../portal-router";
 import { usd } from "../wallet/model";
+import "./progress-sessions.css";
 export function Assignment({
   id,
   orderVersion,
@@ -210,11 +211,13 @@ export function ExecutionActions({
   admin,
   reload,
   startAllowed = true,
+  readiness,
 }: {
   work: Work;
   admin: boolean;
   reload: () => void;
   startAllowed?: boolean;
+  readiness?: ReactNode;
 }) {
   const [note, setNote] = useState(""),
     [progress, setProgress] = useState(Math.min(99, work.progress)),
@@ -223,6 +226,39 @@ export function ExecutionActions({
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [error, setError] = useState<unknown>(null);
+  type ReviewAction =
+    "hold" | "submit_completion" | "approve_completion" | "return_completion";
+  const [review, setReview] = useState<{
+    action: ReviewAction;
+    version: number;
+  } | null>(null);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const reviewTrigger = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (review) reviewHeading.current?.focus();
+  }, [review]);
+  const payBlocked =
+    !!work.earnings_id && work.pay_agreement_state !== "accepted";
+  const allowed = (action: string) => {
+    if (!active(work)) return false;
+    if (action === "start")
+      return work.state === "queued" && startAllowed && !payBlocked;
+    if (action === "resume")
+      return work.state === "on_hold" && startAllowed && !payBlocked;
+    if (action === "hold") return work.state !== "on_hold";
+    if (action === "progress" || action === "submit_completion")
+      return (
+        work.state === "in_progress" && !work.completion_pending && !payBlocked
+      );
+    if (action === "approve_completion")
+      return admin && work.completion_pending && !payBlocked;
+    if (action === "return_completion") return admin && work.completion_pending;
+    return action === "estimate" && admin;
+  };
+  const reviewVisible =
+    review && review.version === work.version && allowed(review.action)
+      ? review.action
+      : null;
   const root = useRef<HTMLElement>(null),
     feedback = useRef<HTMLDivElement>(null),
     focusPending = useRef(false),
@@ -241,7 +277,7 @@ export function ExecutionActions({
       focusValidationTarget(feedback.current);
   }, [busy, notice, error]);
   async function apply(action: string) {
-    if (lock.current) return;
+    if (lock.current || !allowed(action)) return;
     lock.current = true;
     origin.current = document.activeElement;
     focusPending.current = true;
@@ -303,6 +339,7 @@ export function ExecutionActions({
               : "Fulfillment update saved. The assignment is refreshing.",
       );
       setNote("");
+      setReview(null);
       reload();
     } catch (cause) {
       setError(cause);
@@ -314,22 +351,14 @@ export function ExecutionActions({
     }
   }
   if (!active(work) && !notice && !error) return null;
-  const payBlocked =
-    !!work.earnings_id && work.pay_agreement_state !== "accepted";
-  const action = (key: string, label: string, allowed = true) => (
+  const action = (
+    key: string,
+    label: string,
+    variant?: "secondary" | "destructive",
+  ) => (
     <Action
-      disabled={
-        busy ||
-        !allowed ||
-        (payBlocked &&
-          [
-            "start",
-            "resume",
-            "progress",
-            "submit_completion",
-            "approve_completion",
-          ].includes(key))
-      }
+      disabled={busy || !allowed(key)}
+      {...(variant ? { variant } : {})}
       onClick={() => {
         void apply(key);
       }}
@@ -337,10 +366,72 @@ export function ExecutionActions({
       {label}
     </Action>
   );
+  const reviews = new Map<
+    ReviewAction,
+    { title: string; description: string; confirm: string }
+  >([
+    [
+      "hold",
+      {
+        title: "Review hold",
+        description:
+          "The customer-visible update above will explain why this assignment is being put on hold.",
+        confirm: "Confirm hold",
+      },
+    ],
+    [
+      "submit_completion",
+      {
+        title: "Review completion request",
+        description:
+          "Submit the completed work for administrator review. Keep proof in the assignment conversation. Submitting completion does not release earnings.",
+        confirm: "Submit completion",
+      },
+    ],
+    [
+      "approve_completion",
+      {
+        title: "Review completion approval",
+        description:
+          "Review the delivered work and proof before approving completion. Approval does not release booster earnings automatically.",
+        confirm: "Approve completion",
+      },
+    ],
+    [
+      "return_completion",
+      {
+        title: "Review return for more work",
+        description:
+          "Use the customer-visible update above to explain the work that still needs to be completed.",
+        confirm: "Return for more work",
+      },
+    ],
+  ]);
+  const reviewDetails = reviewVisible ? reviews.get(reviewVisible) : null;
+  const reviewButton = (key: ReviewAction, label: string) => (
+    <button
+      type="button"
+      className="button secondary"
+      disabled={busy || !allowed(key)}
+      aria-expanded={reviewVisible === key}
+      onClick={(event) => {
+        reviewTrigger.current = event.currentTarget;
+        setReview({ action: key, version: work.version });
+      }}
+    >
+      {label}
+    </button>
+  );
   return (
     <ActionFields error={error} busy={busy}>
-      <section ref={root} className="catalog-section">
+      <section ref={root} className="catalog-section fulfillment-update">
         <h3>Update fulfillment</h3>
+        {work.completion_pending && (
+          <p className="fulfillment-pending">
+            Completion is awaiting administrator review.
+          </p>
+        )}
+        {readiness}
         {payBlocked && (
           <p role="status">
             The booster must accept the current pay agreement before work can
@@ -366,7 +457,7 @@ export function ExecutionActions({
           {notice && <p role="status">{notice}</p>}
         </div>
         {active(work) && (
-          <>
+          <fieldset disabled={busy} aria-label="Fulfillment update controls">
             <Text
               name="note"
               label="Customer-visible update"
@@ -375,35 +466,77 @@ export function ExecutionActions({
               multiline
               help="Share progress and the next step. Keep credentials out of this update."
             />
-            <div className="catalog-actions">
-              {work.state === "queued" &&
-                action("start", "Start work", startAllowed)}
-              {work.state === "on_hold" &&
-                action("resume", "Resume work", startAllowed)}
-              {work.state !== "on_hold" && action("hold", "Put on hold")}
-            </div>
             {work.state === "in_progress" && !work.completion_pending && (
-              <>
+              <div className="fulfillment-progress-primary">
                 <NumberInput
                   name="progress"
                   label="Progress percent (0–99)"
                   value={progress}
                   change={setProgress}
                 />
-                {action("progress", "Save progress", true)}{" "}
-                {action("submit_completion", "Submit completion for review")}
-              </>
+                {action("progress", "Save progress")}
+              </div>
             )}
-            {work.completion_pending && (
-              <>
-                <p>Completion is awaiting administrator review.</p>
-                {admin && (
-                  <div className="catalog-actions">
-                    {action("approve_completion", "Approve completion")}
-                    {action("return_completion", "Return for more work")}
-                  </div>
+            <div className="catalog-actions fulfillment-progress-secondary">
+              {work.state === "queued" && action("start", "Start work")}
+              {work.state === "on_hold" && action("resume", "Resume work")}
+              {work.state !== "on_hold" && reviewButton("hold", "Put on hold")}
+              {work.state === "in_progress" &&
+                !work.completion_pending &&
+                reviewButton(
+                  "submit_completion",
+                  "Submit completion for review",
                 )}
-              </>
+              {admin && work.completion_pending && (
+                <>
+                  {reviewButton(
+                    "approve_completion",
+                    "Review completion approval",
+                  )}
+                  {reviewButton(
+                    "return_completion",
+                    "Review return for more work",
+                  )}
+                </>
+              )}
+            </div>
+            {reviewVisible && reviewDetails && (
+              <section
+                className="fulfillment-action-review"
+                aria-label={reviewDetails.title}
+              >
+                <h4 ref={reviewHeading} tabIndex={-1}>
+                  {reviewDetails.title}
+                </h4>
+                <p>{reviewDetails.description}</p>
+                <p>
+                  <strong>Customer-visible update</strong>
+                </p>
+                <blockquote className="fulfillment-review-note">
+                  {note.trim() || "No customer-visible update entered yet."}
+                </blockquote>
+                <p>
+                  Uses the same update above. Closing this review keeps your
+                  draft.
+                </p>
+                <div className="catalog-actions">
+                  {action(
+                    reviewVisible,
+                    reviewDetails.confirm,
+                    reviewVisible === "hold" ? "secondary" : undefined,
+                  )}
+                  <Action
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setReview(null);
+                      reviewTrigger.current?.focus();
+                    }}
+                  >
+                    Close review
+                  </Action>
+                </div>
+              </section>
             )}
             {admin && (
               <details>
@@ -426,10 +559,10 @@ export function ExecutionActions({
                   value={finish}
                   change={setFinish}
                 />
-                {action("estimate", "Save delivery estimate", true)}
+                {action("estimate", "Save delivery estimate")}
               </details>
             )}
-          </>
+          </fieldset>
         )}
       </section>
     </ActionFields>

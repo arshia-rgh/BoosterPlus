@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
@@ -121,4 +127,60 @@ it("distinguishes failure from a filtered empty page and retries current criteri
   await screen.findByText(/No conversations match these filters/);
   expect(get).toHaveBeenCalledTimes(2);
   expect(vi.mocked(get).mock.calls[1]?.[0]).toContain("search=Missing");
+});
+
+it("keeps staff assignment drafts while collapsed and submits them with customer context from the adjacent action", async () => {
+  vi.mocked(get).mockResolvedValue({
+    conversations: [thread],
+    next: "next-page",
+  });
+  render(
+    <MemoryRouter
+      initialEntries={[
+        "/admin/support?customer=customer-reference&after=old-page",
+      ]}
+    >
+      <Inbox admin />
+      <Location />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Owned conversation");
+  const assignment = screen.getByLabelText("Staff assignment");
+  expect(assignment).not.toBeVisible();
+  fireEvent.click(screen.getByText("Filters"));
+  fireEvent.change(assignment, { target: { value: "me" } });
+  fireEvent.change(screen.getByLabelText("Conversation type"), {
+    target: { value: "presales" },
+  });
+  fireEvent.click(screen.getByText("Filters"));
+  expect(assignment).toHaveValue("me");
+  expect(screen.getByText("Filter edits are not applied yet.")).toBeVisible();
+  expect(get).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText("Filters"));
+  const disclosure = assignment.closest("details");
+  if (!disclosure) throw new Error("Staff filters missing");
+  fireEvent.click(
+    within(disclosure).getByRole("button", { name: "Search conversations" }),
+  );
+  await waitFor(() => {
+    expect(screen.getByLabelText("Current query")).toHaveTextContent(
+      "assigned=me",
+    );
+  });
+  expect(screen.getByLabelText("Current query")).toHaveTextContent(
+    "customer=customer-reference",
+  );
+  expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
+    "after=",
+  );
+  expect(screen.getByLabelText("Applied filters")).toHaveTextContent(
+    "Assigned to me",
+  );
+  expect(
+    screen.getByRole("link", { name: "Next conversations" }),
+  ).toHaveAttribute(
+    "href",
+    expect.stringContaining("assigned=me&customer=customer-reference"),
+  );
+  expect(screen.getByLabelText("Staff assignment")).not.toBeVisible();
 });

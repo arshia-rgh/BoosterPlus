@@ -37,12 +37,16 @@ export default function AvailabilityEditor({
   reload,
   onBusyChange,
   onAttention,
+  onDirtyChange,
+  onUncertainChange,
 }: {
   base: string;
   zone: string;
   reload: () => void;
   onBusyChange?: (busy: boolean) => void;
   onAttention?: (attention: boolean) => void;
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
+  onUncertainChange?: ((unknown: boolean) => void) | undefined;
 }) {
   const [start, setStart] = useState<LocalTime>({
       local: "",
@@ -59,7 +63,16 @@ export default function AvailabilityEditor({
     [error, setError] = useState<unknown>(null),
     [success, setSuccess] = useState(""),
     lock = useRef(false);
+  const draft = JSON.stringify({ start, end, weekly, count });
+  const [savedDraft, setSavedDraft] = useState(draft);
+  const dirty = entries !== null || draft !== savedDraft;
   const validation = useActionValidation();
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => {
+    onUncertainChange?.(unknown);
+  }, [unknown, onUncertainChange]);
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
@@ -126,6 +139,7 @@ export default function AvailabilityEditor({
       setSuccess(
         `${String(result.windows.length)} availability ${result.windows.length === 1 ? "window" : "windows"} published. This does not confirm any customer session.`,
       );
+      setSavedDraft(draft);
       setEntries(null);
       setKey(crypto.randomUUID());
       setUnknown(false);
@@ -144,8 +158,9 @@ export default function AvailabilityEditor({
       <section className="catalog-section" aria-label="Publish availability">
         <h3>Publish availability</h3>
         <p>
-          Choose dates in {zone}: 15 minutes to 12 hours per window, within the
-          next 90 days. Availability does not confirm a customer booking.
+          Choose dates in {start.zone}: 15 minutes to 12 hours per window,
+          within the next 90 days. Availability does not confirm a customer
+          booking.
         </p>
         <ErrorNotice error={error} />
         <ValidationSummary
@@ -189,7 +204,7 @@ export default function AvailabilityEditor({
               <p>
                 Remove any dates you cannot work. All dates must be valid and
                 free of overlaps before the series can be published.
-                {zone !== "UTC" &&
+                {start.zone !== "UTC" &&
                   " If a clock hour repeats, choose its first or second occurrence."}
               </p>
               {entries.map((entry, index) => (

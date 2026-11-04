@@ -184,6 +184,8 @@ export function Form({
   footer,
   busyLabel,
   failureField,
+  revealField,
+  submitPosition = "end",
 }: {
   title: string;
   children?: ReactNode;
@@ -199,6 +201,8 @@ export function Form({
   footer?: ReactNode;
   busyLabel?: string;
   failureField?: string;
+  revealField?: (target: HTMLElement) => void;
+  submitPosition?: "start" | "end";
 }) {
   const entry = useContext(EntryProgress);
   const [busy, setBusy] = useState(false),
@@ -233,7 +237,7 @@ export function Form({
   const validation = useFormValidation(
     issues,
     correct,
-    undefined,
+    revealField,
     !busy && !entry?.busy,
   );
   const fields = validation.fields;
@@ -296,6 +300,21 @@ export function Form({
       setBusy(false);
     }
   }
+  const submitButton = (
+    <Button
+      variant={variant}
+      className={`button${google ? " google-sign-in" : ""}`}
+      type="submit"
+      disabled={cooling}
+      busy={busy}
+      {...(busyLabel ? { busyLabel } : {})}
+    >
+      {google && !cooling && (
+        <img src="/brand/google-signin.png" alt="" width="20" height="20" />
+      )}
+      {cooling ? "Wait before trying again" : label}
+    </Button>
+  );
   return (
     <FieldValidation value={validation}>
       <form
@@ -314,25 +333,9 @@ export function Form({
           </h2>
         )}
         <fieldset disabled={busy || entry?.busy || disabled}>
+          {submitPosition === "start" && submitButton}
           {children}
-          <Button
-            variant={variant}
-            className={`button${google ? " google-sign-in" : ""}`}
-            type="submit"
-            disabled={cooling}
-            busy={busy}
-            {...(busyLabel ? { busyLabel } : {})}
-          >
-            {google && !cooling && (
-              <img
-                src="/brand/google-signin.png"
-                alt=""
-                width="20"
-                height="20"
-              />
-            )}
-            {cooling ? "Wait before trying again" : label}
-          </Button>
+          {submitPosition === "end" && submitButton}
         </fieldset>
         {footer}
         {cooling && (
@@ -344,7 +347,12 @@ export function Form({
           {inlineFailure ? "" : message}
         </Feedback>
         {!inlineFailure && (
-          <ValidationSummary issues={issues} fields={fields} autoFocusUnknown />
+          <ValidationSummary
+            issues={issues}
+            fields={fields}
+            focus={revealField ? validation.focus : undefined}
+            autoFocusUnknown
+          />
         )}
         <VerificationLink error={problem} />
       </form>

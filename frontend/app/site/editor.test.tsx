@@ -150,6 +150,7 @@ it("publishes only the reviewed saved revision and resets approval afterward", a
 });
 it("associates FAQ authoring errors with the visible fields and retains the draft", async () => {
   setup();
+  fireEvent.click(screen.getByRole("button", { name: "FAQs" }));
   fireEvent.click(screen.getByRole("button", { name: "Add question" }));
   const questions = screen.getAllByLabelText("Question");
   const question = questions.at(-1);
@@ -164,5 +165,242 @@ it("associates FAQ authoring errors with the visible fields and retains the draf
   expect(
     screen.getByRole("link", { name: /Answer: Use 1–2000/ }),
   ).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("changes homepage sections without dirtying a saved revision or invalidating publication review", async () => {
+  setup();
+  fireEvent.click(screen.getByRole("link", { name: "Preview & publish" }));
+  fireEvent.click(
+    await screen.findByLabelText("I reviewed this saved content preview"),
+  );
+  fireEvent.change(screen.getByLabelText("Unique published version"), {
+    target: { value: "reviewed-home" },
+  });
+  fireEvent.click(
+    screen.getByLabelText(
+      "I reviewed the complete content and approve publication.",
+    ),
+  );
+  fireEvent.click(screen.getByRole("link", { name: "Write" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Story & artwork" }),
+  );
+  fireEvent.change(screen.getByLabelText("Homepage section"), {
+    target: { value: "contact" },
+  });
+  expect(
+    screen.queryByText(/Unsaved changes are not in this preview/),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("link", { name: "Preview & publish" }));
+  expect(
+    await screen.findByRole("button", { name: "Publish reviewed content" }),
+  ).toBeEnabled();
+  expect(post).not.toHaveBeenCalled();
+});
+it("keeps values mounted across groups and saves one whole-home object without editor-only row identifiers", async () => {
+  setup();
+  fireEvent.change(screen.getByLabelText("Headline", { exact: true }), {
+    target: { value: "Retained headline" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Contact" }));
+  fireEvent.change(screen.getByLabelText("Support hours and timezone"), {
+    target: { value: "Reviewed UTC hours" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "FAQs" }));
+  fireEvent.click(screen.getByRole("button", { name: "Introduction" }));
+  expect(screen.getByLabelText("Headline", { exact: true })).toHaveValue(
+    "Retained headline",
+  );
+  vi.mocked(post).mockResolvedValue({
+    ...current,
+    version: 2,
+    data: {
+      ...defaultHome,
+      headline: "Retained headline",
+      support_hours: "Reviewed UTC hours",
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/admin/site/home",
+      {
+        version: 1,
+        label: "",
+        publish: false,
+        data: {
+          ...defaultHome,
+          headline: "Retained headline",
+          support_hours: "Reviewed UTC hours",
+        },
+      },
+      expect.anything(),
+    );
+  });
+});
+it("reveals a hidden invalid group and nested row without posting or losing its sibling draft", async () => {
+  setup();
+  fireEvent.click(screen.getByRole("button", { name: "FAQs" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add question" }));
+  const answer = screen.getAllByLabelText("Answer").at(-1);
+  const question = screen.getAllByLabelText("Question").at(-1);
+  if (!answer || !question) throw new Error("New FAQ fields missing");
+  fireEvent.change(question, { target: { value: "Preserved question" } });
+  const details = answer.closest("details");
+  const summary = details?.querySelector("summary");
+  if (!summary) throw new Error("FAQ disclosure missing");
+  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole("button", { name: "Introduction" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
+  await waitFor(() => {
+    expect(answer).toHaveFocus();
+  });
+  expect(details?.open).toBe(true);
+  expect(question).toHaveValue("Preserved question");
+  expect(screen.getByRole("region", { name: "FAQs" })).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("retains both service and statistics edits across sections in the same saved home revision", async () => {
+  const introductions = ["boost", "accounts", "shop", "payment", "news"].map(
+    (kind) => ({
+      kind,
+      title: `Reviewed ${kind}`,
+      description: `Approved ${kind} description.`,
+    }),
+  );
+  const metrics = {
+    window_days: 30,
+    minimum_sample: 20,
+    maximum_age_seconds: 300,
+  };
+  const initial = { ...defaultHome, introductions, metrics };
+  current = { ...current, data: initial };
+  setup();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Service introductions" }),
+  );
+  const boostSummary = screen
+    .getByLabelText("boost section title")
+    .closest("details")
+    ?.querySelector("summary");
+  if (!boostSummary) throw new Error("Boost service disclosure missing");
+  fireEvent.click(boostSummary);
+  fireEvent.change(screen.getByLabelText("boost section title"), {
+    target: { value: "Updated boost introduction" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Public statistics" }));
+  fireEvent.change(screen.getByLabelText("Minimum eligible records"), {
+    target: { value: "50" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Service introductions" }),
+  );
+  expect(screen.getByLabelText("boost section title")).toHaveValue(
+    "Updated boost introduction",
+  );
+  fireEvent.click(screen.getByLabelText("Use reviewed service introductions"));
+  fireEvent.click(screen.getByLabelText("Use reviewed service introductions"));
+  expect(screen.getByLabelText("boost section title")).toHaveValue(
+    "Updated boost introduction",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Introduction" }));
+  const expected = {
+    ...initial,
+    introductions: introductions.map((row) =>
+      row.kind === "boost"
+        ? { ...row, title: "Updated boost introduction" }
+        : row,
+    ),
+    metrics: { ...metrics, minimum_sample: 50 },
+  };
+  vi.mocked(post).mockResolvedValue({ ...current, version: 2, data: expected });
+  fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/admin/site/home",
+      { version: 1, label: "", publish: false, data: expected },
+      expect.anything(),
+    );
+  });
+});
+it("keeps a remaining FAQ draft and its disclosure attached to the same row after an earlier row is removed", () => {
+  setup();
+  fireEvent.click(screen.getByRole("button", { name: "FAQs" }));
+  const questions = screen.getAllByLabelText("Question");
+  const first = questions[0]?.closest("details");
+  const retained = questions[1];
+  const second = retained?.closest("details");
+  const firstSummary = first?.querySelector("summary");
+  const secondSummary = second?.querySelector("summary");
+  if (!firstSummary || !secondSummary || !retained || !second)
+    throw new Error("Two FAQ rows required");
+  fireEvent.click(firstSummary);
+  fireEvent.click(secondSummary);
+  fireEvent.change(retained, {
+    target: { value: "Keep this edited question" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Remove question 1" }));
+  expect(screen.getAllByLabelText("Question")[0]).toBe(retained);
+  expect(retained).toHaveValue("Keep this edited question");
+  expect(second.open).toBe(true);
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("reveals a closed service disclosure and hidden homepage section for validation and revisited error links", async () => {
+  const introductions = ["boost", "accounts", "shop", "payment", "news"].map(
+    (kind) => ({
+      kind,
+      title: `Reviewed ${kind}`,
+      description: `Approved ${kind} description.`,
+    }),
+  );
+  current = { ...current, data: { ...defaultHome, introductions } };
+  const { container } = render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [{ path: "/admin/content", element: <ContentEditor /> }],
+        { initialEntries: ["/admin/content?kind=home"] },
+      )}
+    />,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Service introductions" }),
+  );
+  const rows = container.querySelectorAll<HTMLDetailsElement>(
+    ".home-service-disclosure",
+  );
+  expect(rows).toHaveLength(5);
+  expect([...rows].every((row) => !row.open)).toBe(true);
+  const title = screen.getByLabelText("shop section title");
+  const description = screen.getByLabelText("shop section description");
+  const row = title.closest("details");
+  const summary = row?.querySelector("summary");
+  if (!row || !summary) throw new Error("Shop service disclosure missing");
+  fireEvent.click(summary);
+  fireEvent.change(title, { target: { value: "" } });
+  fireEvent.change(description, {
+    target: { value: "Retained reviewed shop description." },
+  });
+  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole("button", { name: "Introduction" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
+  await waitFor(() => {
+    expect(title).toHaveFocus();
+  });
+  expect(row.open).toBe(true);
+  expect(title).toBeVisible();
+  expect(description).toHaveValue("Retained reviewed shop description.");
+  expect([...rows].filter((item) => item.open)).toEqual([row]);
+  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole("button", { name: "Introduction" }));
+  fireEvent.click(screen.getByRole("link", { name: /^shop section title:/ }));
+  await waitFor(() => {
+    expect(title).toHaveFocus();
+  });
+  expect(title).toBeVisible();
+  expect(row.open).toBe(true);
+  expect(description).toHaveValue("Retained reviewed shop description.");
   expect(post).not.toHaveBeenCalled();
 });

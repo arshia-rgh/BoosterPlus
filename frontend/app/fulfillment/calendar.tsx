@@ -1,5 +1,7 @@
 import "../ui/secondary.css";
 import Agenda from "./agenda";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import { useRecordDraft } from "../ui/record-drafts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { calendarRange } from "./calendar-range";
 import "./calendar-disclosures.css";
@@ -7,6 +9,7 @@ import { z } from "../validation";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
+import { denied } from "../support/chat-state";
 import { staffSchema } from "./model";
 import {
   calendarSchema,
@@ -26,6 +29,7 @@ function ProfileEditor({
   saved,
   onBusyChange,
   onAttention,
+  onDirtyChange,
 }: {
   profile: CalendarProfile;
   base: string;
@@ -34,13 +38,25 @@ function ProfileEditor({
   saved: (restoreFocus: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
   onAttention?: (attention: boolean) => void;
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }) {
   const [value, setValue] = useState(profile),
     [games, setGames] = useState(profile.game_tags.join(", ")),
     [regions, setRegions] = useState(profile.region_tags.join(", ")),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
+  const draft = JSON.stringify({
+    timezone: value.timezone,
+    enabled: value.enabled,
+    games,
+    regions,
+  });
+  const [savedDraft, setSavedDraft] = useState(draft);
+  const dirty = draft !== savedDraft;
   const validation = useActionValidation();
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const lock = useRef(false),
     editor = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -72,6 +88,7 @@ function ProfileEditor({
     setError(null);
     try {
       await post(base, input, profileSchema);
+      setSavedDraft(draft);
       saved(
         restoreFocus &&
           (document.activeElement === document.body ||
@@ -185,12 +202,15 @@ function CalendarSetup({
     </details>
   );
 }
+type CalendarEditState = { dirty: boolean; busy: boolean; uncertain: boolean };
 function Calendar({
   base,
   grouped = false,
+  onEditState,
 }: {
   base: string;
   grouped?: boolean;
+  onEditState?: (state: CalendarEditState) => void;
 }) {
   const [after, setAfter] = useState(""),
     [profileSaved, setProfileSaved] = useState(false),
@@ -199,14 +219,75 @@ function Calendar({
     resource = useResource(
       `${base}?after=${encodeURIComponent(after)}`,
       calendarSchema,
-    ),
-    data = resource.error ? null : resource.data;
+    );
+  const [snapshot, setSnapshot] = useState<typeof resource.data>(null);
+  const accessDenied = denied(resource.error);
+  if (resource.data && resource.data !== snapshot) setSnapshot(resource.data);
+  if (accessDenied && snapshot) setSnapshot(null);
+  // Only the selected-person editor opts into retaining a disabled draft
+  // after a recoverable read failure. Access failures always clear it.
+  const data = resource.error
+    ? onEditState && !accessDenied
+      ? snapshot
+      : null
+    : (resource.data ?? (onEditState ? snapshot : null));
   const [profileOpen, setProfileOpen] = useState(false),
     [availabilityOpen, setAvailabilityOpen] = useState(false),
     [profileBusy, setProfileBusy] = useState(false),
     [availabilityBusy, setAvailabilityBusy] = useState(false),
     [profileAttention, setProfileAttention] = useState(false),
-    [availabilityAttention, setAvailabilityAttention] = useState(false);
+    [availabilityAttention, setAvailabilityAttention] = useState(false),
+    [profileDirty, setProfileDirty] = useState(false),
+    [availabilityDirty, setAvailabilityDirty] = useState(false),
+    [publicationUncertain, setPublicationUncertain] = useState(false);
+  if (
+    accessDenied &&
+    (profileDirty ||
+      availabilityDirty ||
+      publicationUncertain ||
+      profileBusy ||
+      availabilityBusy)
+  ) {
+    setProfileDirty(false);
+    setAvailabilityDirty(false);
+    setPublicationUncertain(false);
+    setProfileBusy(false);
+    setAvailabilityBusy(false);
+  }
+  // Keep an unsent editor tied to its original revision. A refresh must not
+  // remount a draft; the existing server version check resolves stale saves.
+  const [editorVersions, setEditorVersions] = useState({
+    profile: 0,
+    availability: 0,
+  });
+  const profileVersion =
+    data && !profileDirty ? data.profile.version : editorVersions.profile;
+  const availabilityVersion =
+    data && !availabilityDirty && !publicationUncertain
+      ? data.profile.version
+      : editorVersions.availability;
+  if (
+    profileVersion !== editorVersions.profile ||
+    availabilityVersion !== editorVersions.availability
+  ) {
+    setEditorVersions({
+      profile: profileVersion,
+      availability: availabilityVersion,
+    });
+  }
+  const editorDirty = profileDirty || availabilityDirty;
+  const editorBusy = busy || profileBusy || availabilityBusy;
+  useRecordDraft(
+    !!onEditState && editorDirty,
+    !!onEditState && (editorBusy || publicationUncertain),
+  );
+  useEffect(() => {
+    onEditState?.({
+      dirty: editorDirty,
+      busy: editorBusy,
+      uncertain: publicationUncertain,
+    });
+  }, [onEditState, editorDirty, editorBusy, publicationUncertain]);
   const saveResult = useRef<HTMLElement>(null),
     focusSaved = useRef(false);
   useEffect(() => {
@@ -231,7 +312,7 @@ function Calendar({
   }
   const profileEditor = data && (
     <ProfileEditor
-      key={data.profile.version}
+      key={onEditState ? editorVersions.profile : data.profile.version}
       base={base}
       profile={data.profile}
       reload={resource.reload}
@@ -241,20 +322,25 @@ function Calendar({
       }}
       onBusyChange={setProfileBusy}
       onAttention={setProfileAttention}
+      onDirtyChange={onEditState ? setProfileDirty : undefined}
       saved={(restoreFocus) => {
         focusSaved.current = restoreFocus;
         setProfileSaved(true);
       }}
     />
   );
-  const availabilityEditor = data?.profile.enabled && (
+  const retainAvailability =
+    !!data && (data.profile.enabled || (!!onEditState && availabilityDirty));
+  const availabilityEditor = data && retainAvailability && (
     <AvailabilityEditor
-      key={`window-${String(data.profile.version)}`}
+      key={`window-${String(onEditState ? editorVersions.availability : data.profile.version)}`}
       base={base}
       zone={data.profile.timezone}
       reload={resource.reload}
       onBusyChange={setAvailabilityBusy}
       onAttention={setAvailabilityAttention}
+      onDirtyChange={onEditState ? setAvailabilityDirty : undefined}
+      onUncertainChange={onEditState ? setPublicationUncertain : undefined}
     />
   );
   return (
@@ -264,11 +350,24 @@ function Calendar({
           ? "Manage your availability"
           : "Staff calendar"}
       </h2>
-      <Action disabled={resource.loading} onClick={resource.reload}>
+      <Action
+        disabled={
+          resource.loading ||
+          (!!onEditState &&
+            (editorBusy || (publicationUncertain && !resource.error)))
+        }
+        onClick={resource.reload}
+      >
         Refresh calendar
       </Action>
       {resource.loading && <p role="status">Checking calendar…</p>}
       <ErrorNotice error={resource.error ?? error} />
+      {!!onEditState && !!resource.error && data && (
+        <p role="status">
+          Calendar refresh failed. The previously loaded details and your drafts
+          are retained. Refresh the calendar before making changes.
+        </p>
+      )}
       {profileSaved && (
         <section
           ref={saveResult}
@@ -286,7 +385,7 @@ function Calendar({
       )}
       {data && (
         <fieldset
-          disabled={resource.loading || busy}
+          disabled={resource.loading || busy || !!resource.error}
           aria-label="Calendar controls"
         >
           {!grouped && (
@@ -333,6 +432,7 @@ function Calendar({
                 </span>
                 {window.active && (
                   <Action
+                    disabled={!!onEditState && publicationUncertain}
                     onClick={() => {
                       void remove(window.id, window.version);
                     }}
@@ -345,6 +445,7 @@ function Calendar({
           </ul>
           {data.next && (
             <Action
+              disabled={!!onEditState && publicationUncertain}
               onClick={() => {
                 setAfter(data.next);
               }}
@@ -354,6 +455,7 @@ function Calendar({
           )}
           {after && (
             <Action
+              disabled={!!onEditState && publicationUncertain}
               onClick={() => {
                 setAfter("");
               }}
@@ -364,16 +466,26 @@ function Calendar({
           {grouped && (
             <div className="calendar-setup-groups">
               <CalendarSetup
-                title="Profile settings"
+                title={onEditState ? "Edit profile" : "Profile settings"}
                 summary={`${data.profile.timezone} · ${data.profile.enabled ? "Accepting bookings" : "Bookings paused"}`}
                 open={profileOpen}
                 setOpen={setProfileOpen}
                 busy={profileBusy}
                 attention={profileAttention}
               >
-                {profileEditor}
+                {onEditState ? (
+                  <fieldset
+                    className="calendar-edit-guard"
+                    disabled={availabilityBusy || publicationUncertain}
+                  >
+                    <legend className="sr-only">Profile settings</legend>
+                    {profileEditor}
+                  </fieldset>
+                ) : (
+                  profileEditor
+                )}
               </CalendarSetup>
-              {data.profile.enabled && (
+              {retainAvailability && (
                 <CalendarSetup
                   title="Add availability"
                   summary="Choose dates, then review the exact windows"
@@ -382,7 +494,29 @@ function Calendar({
                   busy={availabilityBusy}
                   attention={availabilityAttention}
                 >
-                  {availabilityEditor}
+                  {onEditState ? (
+                    <>
+                      {!data.profile.enabled && (
+                        <p>
+                          New bookings are paused. Your unsent dates are
+                          retained; enable bookings before publishing new
+                          availability.
+                        </p>
+                      )}
+                      <fieldset
+                        className="calendar-edit-guard"
+                        disabled={
+                          profileBusy ||
+                          (!data.profile.enabled && !publicationUncertain)
+                        }
+                      >
+                        <legend className="sr-only">Availability editor</legend>
+                        {availabilityEditor}
+                      </fieldset>
+                    </>
+                  ) : (
+                    availabilityEditor
+                  )}
                 </CalendarSetup>
               )}
             </div>
@@ -402,24 +536,111 @@ export function BoosterCalendar() {
 }
 export function AdminCalendar() {
   const staff = useResource("/admin/fulfillment/staff", staffSchema),
-    [id, setID] = useState("");
+    [id, setID] = useState(""),
+    [pendingID, setPendingID] = useState<string | null>(null),
+    [editState, setEditState] = useState<CalendarEditState>({
+      dirty: false,
+      busy: false,
+      uncertain: false,
+    });
+  const selector = useRef<HTMLDivElement>(null),
+    switchTrigger = useRef<HTMLElement | null>(null);
+  const selected = staff.data?.staff.find((person) => person.id === id),
+    pending = staff.data?.staff.find((person) => person.id === pendingID);
+  const switchLocked = editState.busy || editState.uncertain;
+  function select(next: string) {
+    if (next === id || switchLocked) return;
+    if (editState.dirty) {
+      switchTrigger.current = selector.current?.querySelector("select") ?? null;
+      setPendingID(next);
+      return;
+    }
+    setEditState({ dirty: false, busy: false, uncertain: false });
+    setID(next);
+  }
   return (
     <section>
       <h2>Manage staff calendars</h2>
       <ErrorNotice error={staff.error} />
-      <Select
-        label="Staff calendar to manage"
-        value={id}
-        options={[
-          ["", "Choose staff"],
-          ...(staff.data?.staff.map(
-            (s) =>
-              [s.id, `${s.alias} · ${s.role} · ${s.id.slice(0, 8)}`] as const,
-          ) ?? []),
-        ]}
-        change={setID}
-      />
-      {id && <Calendar key={id} base={`/admin/staff/${id}/calendar`} />}
+      <div ref={selector} tabIndex={-1}>
+        <fieldset disabled={staff.loading || switchLocked}>
+          <Select
+            label="Staff calendar to manage"
+            value={id}
+            options={[
+              ["", "Choose staff"],
+              ...(staff.data?.staff.map(
+                (s) =>
+                  [
+                    s.id,
+                    `${s.alias} · ${s.role} · ${s.id.slice(0, 8)}`,
+                  ] as const,
+              ) ?? []),
+            ]}
+            change={select}
+          />
+        </fieldset>
+      </div>
+      {id && (
+        <>
+          <p className="calendar-selected-person">
+            <strong>{selected?.alias ?? "Selected staff member"}</strong>
+            {selected && <span>{selected.role}</span>}
+            <span>Staff reference: {id}</span>
+          </p>
+          {switchLocked && (
+            <p role="status">
+              {editState.uncertain
+                ? "Resolve this person's uncertain publication with Retry same publication before switching calendars."
+                : "Wait for this person's calendar update to finish before switching calendars."}
+            </p>
+          )}
+          <Calendar
+            key={id}
+            base={`/admin/staff/${id}/calendar`}
+            grouped
+            onEditState={setEditState}
+          />
+        </>
+      )}
+      <WorkspaceDialog
+        open={pendingID !== null}
+        title="Switch staff calendar?"
+        onClose={() => {
+          setPendingID(null);
+        }}
+        busy={switchLocked}
+        returnFocus={switchTrigger}
+        fallbackFocus={selector}
+      >
+        <p>
+          {selected?.alias ?? id} has unsaved calendar changes. Switching to{" "}
+          {pending?.alias ?? (pendingID || "Choose staff")} discards those
+          changes. They will not be copied to another person.
+        </p>
+        <div className="catalog-actions">
+          <Action
+            disabled={switchLocked}
+            onClick={() => {
+              setPendingID(null);
+            }}
+          >
+            Stay with {selected?.alias ?? "this person"}
+          </Action>
+          <Action
+            disabled={switchLocked}
+            variant="destructive"
+            onClick={() => {
+              if (pendingID === null || switchLocked) return;
+              setID(pendingID);
+              setPendingID(null);
+              setEditState({ dirty: false, busy: false, uncertain: false });
+            }}
+          >
+            Discard changes and switch
+          </Action>
+        </div>
+      </WorkspaceDialog>
     </section>
   );
 }

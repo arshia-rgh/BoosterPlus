@@ -27,89 +27,51 @@ function InboxFilters({
   apply: (next: Filters) => void;
 }) {
   const [draft, setDraft] = useState(value);
-  if (!admin)
-    return (
-      <FilterDisclosure
-        search={
-          <Text
-            label="Search conversations"
-            value={draft.search}
-            change={(search) => {
-              setDraft({ ...draft, search });
-            }}
-            help="Subject or full reference. Message text isn’t searched."
-          />
-        }
-        searchLabel="Search conversations"
-        onSubmit={(event) => {
-          event.preventDefault();
-          apply(draft);
-        }}
-        count={[value.state, value.kind, value.unread].filter(Boolean).length}
-        applied={[
-          ...(value.search ? [`Search: ${value.search}`] : []),
-          ...(value.state ? [`Status: ${stateLabel(value.state)}`] : []),
-          ...(value.kind ? [`Type: ${kindLabel(value.kind)}`] : []),
-          ...(value.unread ? ["Unread only"] : []),
-        ]}
-        dirty={JSON.stringify(draft) !== JSON.stringify(value)}
-      >
-        <Select
-          label="Conversation status"
-          value={draft.state}
-          options={[
-            ["", "All statuses"],
-            ["open", "Needs staff reply"],
-            ["waiting", "Waiting for customer"],
-            ["resolved", "Resolved"],
-          ]}
-          change={(state) => {
-            setDraft({ ...draft, state });
-          }}
-        />
-        <Select
-          label="Conversation type"
-          value={draft.kind}
-          options={[
-            ["", "All conversations"],
-            ["order", "Private order support"],
-            ["submission", "Private seller review"],
-            ["presales", "Pre-sales support"],
-            ["fulfillment", "Shared boosting coordination"],
-          ]}
-          change={(kind) => {
-            setDraft({ ...draft, kind });
-          }}
-        />
-        <Select
-          label="Read status"
-          value={draft.unread}
-          options={[
-            ["", "All messages"],
-            ["true", "Unread only"],
-          ]}
-          change={(unread) => {
-            setDraft({ ...draft, unread });
-          }}
-        />
-      </FilterDisclosure>
-    );
   return (
-    <form
-      className="chat-inbox-filters filter-grid"
+    <FilterDisclosure
+      search={
+        <Text
+          label="Search conversations"
+          value={draft.search}
+          change={(search) => {
+            setDraft({ ...draft, search });
+          }}
+          help="Subject or full reference. Message text isn’t searched."
+        />
+      }
+      searchLabel="Search conversations"
+      {...(admin
+        ? { searchButtonText: "Search", applyLabel: "Search conversations" }
+        : {})}
       onSubmit={(event) => {
         event.preventDefault();
         apply(draft);
       }}
+      count={
+        [
+          value.state,
+          value.kind,
+          value.unread,
+          admin ? value.assigned : "",
+        ].filter(Boolean).length
+      }
+      applied={[
+        ...(value.search ? [`Search: ${value.search}`] : []),
+        ...(value.state ? [`Status: ${stateLabel(value.state)}`] : []),
+        ...(value.kind ? [`Type: ${kindLabel(value.kind)}`] : []),
+        ...(value.unread ? ["Unread only"] : []),
+        ...(admin && value.assigned
+          ? [
+              value.assigned === "me"
+                ? "Assigned to me"
+                : value.assigned === "unassigned"
+                  ? "Unassigned"
+                  : `Assignment: ${value.assigned}`,
+            ]
+          : []),
+      ]}
+      dirty={JSON.stringify(draft) !== JSON.stringify(value)}
     >
-      <Text
-        label="Search conversations"
-        value={draft.search}
-        change={(search) => {
-          setDraft({ ...draft, search });
-        }}
-        help="Subject or full reference. Message text isn’t searched."
-      />
       <Select
         label="Conversation status"
         value={draft.state}
@@ -148,27 +110,24 @@ function InboxFilters({
           setDraft({ ...draft, unread });
         }}
       />
-      <Select
-        label="Staff assignment"
-        value={draft.assigned}
-        options={[
-          ["", "All assignments"],
-          ["me", "Assigned to me"],
-          ["unassigned", "Unassigned"],
-        ]}
-        change={(assigned) => {
-          setDraft({ ...draft, assigned });
-        }}
-      />
-
-      <div className="form-actions">
-        <button className="button" type="submit">
-          Search conversations
-        </button>
-      </div>
-    </form>
+      {admin && (
+        <Select
+          label="Staff assignment"
+          value={draft.assigned}
+          options={[
+            ["", "All assignments"],
+            ["me", "Assigned to me"],
+            ["unassigned", "Unassigned"],
+          ]}
+          change={(assigned) => {
+            setDraft({ ...draft, assigned });
+          }}
+        />
+      )}
+    </FilterDisclosure>
   );
 }
+
 export default function Inbox({ admin = false }: { admin?: boolean }) {
   const ResultsHeading = admin ? "h2" : "h3";
   const [params, setParams] = useSearchParams();
@@ -238,13 +197,7 @@ export default function Inbox({ admin = false }: { admin?: boolean }) {
           setParams({ ...next, search: next.search.trim() });
         }}
       />
-      <div
-        className={
-          admin
-            ? "chat-inbox-actions"
-            : "chat-inbox-actions compact-list-utilities"
-        }
-      >
+      <div className="chat-inbox-actions compact-list-utilities">
         <Action
           variant="secondary"
           disabled={resource.loading}

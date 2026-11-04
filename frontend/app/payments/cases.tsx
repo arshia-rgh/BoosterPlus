@@ -27,6 +27,13 @@ function caseState(state: string) {
     ]).get(state) ?? state.replaceAll("_", " ")
   );
 }
+function staffCaseState(state: string) {
+  return state === "awaiting_customer"
+    ? "Waiting for customer"
+    : state === "awaiting_staff"
+      ? "Staff reply needed"
+      : caseState(state);
+}
 function caseKind(kind: string) {
   return (
     new Map([
@@ -51,6 +58,7 @@ function CaseConversation({
   refreshing,
   visible = true,
   onBusyChange,
+  onDraftChange,
 }: {
   id: string;
   admin: boolean;
@@ -58,6 +66,7 @@ function CaseConversation({
   refreshing: boolean;
   visible?: boolean;
   onBusyChange?: (busy: boolean) => void;
+  onDraftChange?: (dirty: boolean) => void;
 }) {
   const prefix = admin ? "/admin" : "";
   const [now, setNow] = useState(() => Date.now());
@@ -82,8 +91,28 @@ function CaseConversation({
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
-  const record = resource.error || denied(error) ? null : resource.data?.case;
+  const [snapshot, setSnapshot] = useState<{
+    id: string;
+    data: ReturnType<typeof caseDetailSchema.parse>;
+  } | null>(null);
+  const readDenied = denied(resource.error) || denied(error);
+  if (readDenied && snapshot) setSnapshot(null);
+  else if (
+    !readDenied &&
+    admin &&
+    resource.data &&
+    (snapshot?.id !== id || snapshot.data !== resource.data)
+  )
+    setSnapshot({ id, data: resource.data });
+  const data =
+    admin && !readDenied
+      ? (resource.data ?? (snapshot?.id === id ? snapshot.data : null))
+      : resource.data;
+  const record = (resource.error && !admin) || readDenied ? null : data?.case;
   useRecordDraft(!!note || !!rationale, busy);
+  useEffect(() => {
+    onDraftChange?.(!!note || !!rationale);
+  }, [note, rationale, onDraftChange]);
   const accessDenied = denied(resource.error) || denied(error);
   if (accessDenied && (note || rationale)) {
     setNote("");
@@ -98,6 +127,7 @@ function CaseConversation({
       lock.current ||
       refreshing ||
       resource.loading ||
+      !!resource.error ||
       !visible ||
       accessDenied
     )
@@ -142,7 +172,7 @@ function CaseConversation({
   const updates = (
     <>
       <ol className="case-timeline">
-        {resource.data?.events.map((event) => (
+        {data?.events.map((event) => (
           <li key={event.id}>
             <strong>
               {event.role === "customer" ? "Customer" : "Support team"} ·{" "}
@@ -170,10 +200,10 @@ function CaseConversation({
           First case updates
         </Action>
       )}
-      {!!resource.data?.next && (
+      {!!data?.next && (
         <Action
           onClick={() => {
-            setAfter(resource.data?.next ?? 0);
+            setAfter(data.next);
           }}
         >
           More case updates
@@ -208,7 +238,7 @@ function CaseConversation({
           <>
             <h3>
               {admin ? record.kind.replaceAll("_", " ") : caseKind(record.kind)}{" "}
-              · {admin ? record.state : caseState(record.state)}
+              · {admin ? staffCaseState(record.state) : caseState(record.state)}
             </h3>
             {!admin && (
               <p className="order-record-reference">
@@ -276,30 +306,25 @@ function CaseConversation({
                 </p>
               </details>
             )}
-            {admin ? (
-              <>
-                <h4>Case updates</h4>
-                {updates}
-              </>
-            ) : (
-              <details className="order-detail-disclosure">
-                <summary>
-                  Case updates · {resource.data?.events.length ?? 0} shown
-                </summary>
-                {updates}
-              </details>
-            )}
+            <details className="order-detail-disclosure">
+              <summary>Case updates · {data?.events.length ?? 0} shown</summary>
+              {updates}
+            </details>
             {record.state !== "closed" && (
               <fieldset
                 disabled={
                   busy ||
                   refreshing ||
                   resource.loading ||
+                  !!resource.error ||
                   accessDenied ||
                   !visible
                 }
               >
                 <legend>Respond to this case</legend>
+                {admin && busy && (
+                  <p role="status">Submitting the case update…</p>
+                )}
                 <Text
                   name="note"
                   label={admin ? "Customer explanation" : "Case message"}
@@ -381,12 +406,14 @@ export default function Cases({
   owner,
   changed,
   visible = true,
+  disabled = false,
 }: {
   detail: Detail;
   admin: boolean;
   owner: boolean;
   changed: () => void;
   visible?: boolean;
+  disabled?: boolean;
 }) {
   const prefix = admin ? "/admin" : "";
   const resource = useResource(
@@ -400,17 +427,37 @@ export default function Cases({
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
   const [caseBusy, setCaseBusy] = useState(false);
+  const [caseDirty, setCaseDirty] = useState(false);
+  const [nextCase, setNextCase] = useState("");
   const [dialog, setDialog] = useState<"case" | "request" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const accessDenied = denied(resource.error) || denied(error);
   useRecordDraft(!!note, busy);
   if (dialog && (!visible || accessDenied)) setDialog(null);
+  if (nextCase && (!visible || accessDenied)) setNextCase("");
   if (accessDenied && (note || selected)) {
     setNote("");
     setSelected("");
   }
-  const active = resource.data?.cases.find((value) => value.state !== "closed");
-  const current = selected || active?.id || resource.data?.cases[0]?.id || "";
+  const [snapshot, setSnapshot] = useState<{
+    orderID: string;
+    data: ReturnType<typeof caseListSchema.parse>;
+  } | null>(null);
+  if (accessDenied && snapshot) setSnapshot(null);
+  else if (
+    !accessDenied &&
+    admin &&
+    resource.data &&
+    (snapshot?.orderID !== detail.order.id || snapshot.data !== resource.data)
+  )
+    setSnapshot({ orderID: detail.order.id, data: resource.data });
+  const data =
+    admin && !accessDenied
+      ? (resource.data ??
+        (snapshot?.orderID === detail.order.id ? snapshot.data : null))
+      : resource.data;
+  const active = data?.cases.find((value) => value.state !== "closed");
+  const current = selected || active?.id || data?.cases[0]?.id || "";
   function reload() {
     resource.reload();
     changed();
@@ -421,10 +468,11 @@ export default function Cases({
     if (
       lock.current ||
       resource.loading ||
-      !resource.data ||
+      !data ||
       active ||
       !detail.contract ||
       !visible ||
+      disabled ||
       !!resource.error ||
       accessDenied
     )
@@ -453,7 +501,11 @@ export default function Cases({
     }
   }
   const requestForm = (
-    <fieldset disabled={busy || resource.loading || !visible || accessDenied}>
+    <fieldset
+      disabled={
+        busy || disabled || resource.loading || !visible || accessDenied
+      }
+    >
       <legend>Tell us what happened</legend>
       <p>Work pauses during review. Refunds aren’t automatic.</p>
       <Select
@@ -489,19 +541,18 @@ export default function Cases({
       </div>
     </fieldset>
   );
-  const selectedRecord = resource.data?.cases.find(
-    (value) => value.id === current,
-  );
+  const selectedRecord = data?.cases.find((value) => value.id === current);
   const conversation =
     current && !accessDenied ? (
       <CaseConversation
         key={current}
         id={current}
-        refreshing={resource.loading}
+        refreshing={resource.loading || disabled || !!resource.error}
         admin={admin}
         changed={reload}
-        visible={visible && (admin || dialog === "case")}
+        visible={visible && dialog === "case"}
         onBusyChange={setCaseBusy}
+        onDraftChange={setCaseDirty}
       />
     ) : null;
   return (
@@ -530,7 +581,7 @@ export default function Cases({
             </Action>
           </div>
         )}
-        {!dialog && (
+        {(!dialog || admin) && (
           <>
             <ErrorNotice error={resource.error ?? error} hideIssues />
             <Issues issues={fields.issues} />
@@ -541,17 +592,21 @@ export default function Cases({
             Refresh cases and order
           </Action>
         )}
-        {!resource.data && resource.loading && (
+        {!data && resource.loading && (
           <p role="status">Loading service cases…</p>
         )}
-        {resource.data && !accessDenied && (
+        {data && !accessDenied && (
           <>
-            {admin && resource.data.cases.length > 1 && (
+            {admin && data.cases.length > 1 && (
               <Select
                 label="Service case"
                 value={current}
-                change={setSelected}
-                options={resource.data.cases.map(
+                disabled={caseBusy || resource.loading || disabled}
+                change={(id) => {
+                  if (caseDirty) setNextCase(id);
+                  else setSelected(id);
+                }}
+                options={data.cases.map(
                   (value) =>
                     [
                       value.id,
@@ -610,42 +665,40 @@ export default function Cases({
                 </button>
               </section>
             )}
-            {!admin &&
-              resource.data.cases.some((value) => value.state === "closed") && (
-                <details className="order-detail-disclosure">
-                  <summary>
-                    Past cases ·{" "}
-                    {
-                      resource.data.cases.filter(
-                        (value) => value.state === "closed",
-                      ).length
-                    }
-                  </summary>
-                  <ul className="order-compact-records">
-                    {resource.data.cases
-                      .filter((value) => value.state === "closed")
-                      .map((value) => (
-                        <li key={value.id}>
-                          <span>
-                            {caseKind(value.kind)} ·{" "}
-                            {new Date(value.created_at).toLocaleDateString()}
-                          </span>
-                          <button
-                            type="button"
-                            className="button secondary"
-                            aria-haspopup="dialog"
-                            onClick={() => {
-                              setSelected(value.id);
-                              setDialog("case");
-                            }}
-                          >
-                            View closed case
-                          </button>
-                        </li>
-                      ))}
-                  </ul>
-                </details>
-              )}
+            {!admin && data.cases.some((value) => value.state === "closed") && (
+              <details className="order-detail-disclosure">
+                <summary>
+                  Past cases ·{" "}
+                  {
+                    data.cases.filter((value) => value.state === "closed")
+                      .length
+                  }
+                </summary>
+                <ul className="order-compact-records">
+                  {data.cases
+                    .filter((value) => value.state === "closed")
+                    .map((value) => (
+                      <li key={value.id}>
+                        <span>
+                          {caseKind(value.kind)} ·{" "}
+                          {new Date(value.created_at).toLocaleDateString()}
+                        </span>
+                        <button
+                          type="button"
+                          className="button secondary"
+                          aria-haspopup="dialog"
+                          onClick={() => {
+                            setSelected(value.id);
+                            setDialog("case");
+                          }}
+                        >
+                          View closed case
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            )}
             {!active &&
               detail.contract &&
               (admin ? (
@@ -673,7 +726,87 @@ export default function Cases({
               </p>
             )}
             {admin ? (
-              conversation
+              <>
+                {selectedRecord && (
+                  <section
+                    className="finance-review-summary"
+                    aria-label="Selected service case"
+                  >
+                    <div className="order-section-heading">
+                      <h3>{caseKind(selectedRecord.kind)}</h3>
+                      <strong className="order-state-label">
+                        {staffCaseState(selectedRecord.state)}
+                      </strong>
+                    </div>
+                    <p className="case-next-step">
+                      {caseNextStep(selectedRecord.state, true)}
+                    </p>
+                    {selectedRecord.outcome && (
+                      <p>
+                        Proposed outcome:{" "}
+                        {selectedRecord.outcome.replaceAll("_", " ")}.
+                      </p>
+                    )}
+                    {selectedRecord.appeal_until && (
+                      <p>
+                        Appeal deadline:{" "}
+                        <time dateTime={selectedRecord.appeal_until}>
+                          {new Date(
+                            selectedRecord.appeal_until,
+                          ).toLocaleString()}
+                        </time>
+                        . Appeals used: {selectedRecord.appeals}.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="button secondary"
+                      aria-expanded={dialog === "case"}
+                      aria-controls={`case-review-${current}`}
+                      disabled={caseBusy || !visible}
+                      onClick={() => {
+                        setDialog(dialog === "case" ? null : "case");
+                      }}
+                    >
+                      {dialog === "case" ? "Close case review" : "Review case"}
+                    </button>
+                  </section>
+                )}
+                <div id={`case-review-${current}`} hidden={dialog !== "case"}>
+                  {conversation}
+                </div>
+                <WorkspaceDialog
+                  open={!!nextCase && visible && !accessDenied}
+                  title="Keep your case draft?"
+                  busy={caseBusy}
+                  onClose={() => {
+                    setNextCase("");
+                  }}
+                  fallbackFocus={heading}
+                >
+                  <p>
+                    Switching cases discards the unsent reply and rationale for
+                    this case.
+                  </p>
+                  <Action
+                    onClick={() => {
+                      setNextCase("");
+                    }}
+                  >
+                    Stay on this case
+                  </Action>
+                  <Action
+                    disabled={caseBusy}
+                    onClick={() => {
+                      setSelected(nextCase);
+                      setNextCase("");
+                      setCaseDirty(false);
+                    }}
+                  >
+                    Discard draft and switch case
+                  </Action>
+                </WorkspaceDialog>
+              </>
             ) : (
               <>
                 <WorkspaceDialog
@@ -712,12 +845,15 @@ export default function Cases({
               </>
             )}
             <Refunds
-              key={`${detail.order.id}:${String(detail.order.version)}`}
+              key={detail.order.id}
               orderID={detail.order.id}
               caseID={active?.id ?? ""}
               admin={admin}
               owner={owner}
               compact={!admin}
+              layered={admin}
+              visible={visible}
+              disabled={resource.loading || disabled || !!resource.error}
             />
           </>
         )}

@@ -54,7 +54,7 @@ const settings: Settings = {
     window_minutes: 30,
   },
 };
-function mount(done = vi.fn()) {
+function mount(done = vi.fn(), expand = true) {
   const router = createMemoryRouter(
     [
       {
@@ -66,6 +66,14 @@ function mount(done = vi.fn()) {
     { initialEntries: ["/admin/finance?view=policy"] },
   );
   render(<RouterProvider router={router} />);
+  if (expand) {
+    for (const group of document.querySelectorAll<HTMLDetailsElement>(
+      ".policy-editor-group",
+    )) {
+      const toggle = group.querySelector("summary");
+      if (toggle) fireEvent.click(toggle);
+    }
+  }
   return router;
 }
 it("publishes only a reviewed saved draft and uses the acknowledged revision despite an older parent value", async () => {
@@ -240,4 +248,58 @@ it("explains invalid fields before posting, focuses the first error and preserve
   expect(
     screen.queryByLabelText("Processing fees paid by"),
   ).not.toBeInTheDocument();
+});
+
+it("starts compact, retains nested remedy drafts and reveals the invalid remedy before save", async () => {
+  mount(vi.fn(), false);
+  const groups = document.querySelectorAll<HTMLDetailsElement>(
+    ".policy-editor-group",
+  );
+  expect(groups).toHaveLength(3);
+  expect([...groups].every((group) => !group.open)).toBe(true);
+  const first = remedyLabels[0];
+  const field = screen.getByLabelText(first[1]);
+  const row = field.closest("details");
+  const group = row?.parentElement?.closest("details");
+  const groupToggle = group?.querySelector("summary");
+  const rowToggle = row?.querySelector("summary");
+  if (!row || !group || !groupToggle || !rowToggle)
+    throw new Error("Remedy disclosures missing");
+  fireEvent.click(groupToggle);
+  fireEvent.click(rowToggle);
+  fireEvent.change(field, { target: { value: "Short draft" } });
+  fireEvent.click(rowToggle);
+  fireEvent.click(groupToggle);
+  expect(field).toHaveValue("Short draft");
+  expect(groupToggle).toHaveTextContent("1 need review");
+  fireEvent.click(screen.getByRole("button", { name: "Save policy draft" }));
+  await waitFor(() => {
+    expect(field).toHaveFocus();
+  });
+  expect(group.open && row.open).toBe(true);
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.change(field, {
+    target: { value: "Complete reviewed remedy terms remain here." },
+  });
+  expect(groupToggle).toHaveTextContent("Complete");
+  expect(groupToggle).not.toHaveTextContent("error");
+});
+it("keeps exact saved-preview consent when only disclosure visibility changes", () => {
+  mount(vi.fn(), false);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview saved payment policy" }),
+  );
+  fireEvent.click(
+    screen.getByLabelText(
+      "I reviewed these exact saved payment and remedy terms for customers",
+    ),
+  );
+  const toggle = document.querySelector(".policy-editor-group > summary");
+  if (!toggle) throw new Error("Wording summary missing");
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect(
+    screen.getByRole("button", { name: "Publish payment policy" }),
+  ).toBeEnabled();
+  expect(post).not.toHaveBeenCalled();
 });

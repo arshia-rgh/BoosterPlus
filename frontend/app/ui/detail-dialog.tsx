@@ -33,6 +33,7 @@ export function WorkspaceDialog({
   const originFocus = useRef<Element | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const label = useId();
   useEffect(() => {
     const element = dialog.current;
@@ -70,6 +71,21 @@ export function WorkspaceDialog({
       else if (fallback?.isConnected) fallback.focus();
     };
   }, [open, navigationBlocked, returnFocus, fallbackFocus]);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!open || !busy || navigationBlocked || !element?.open) return;
+    const focused = document.activeElement;
+    // Disabling the submitted action can leave native dialog focus on body.
+    // Keep keyboard scrolling available without moving a valid focus target.
+    if (
+      focused === document.body ||
+      focused === element ||
+      (focused instanceof HTMLElement &&
+        element.contains(focused) &&
+        focused.matches(":disabled"))
+    )
+      body.current?.focus({ preventScroll: true });
+  }, [open, busy, navigationBlocked]);
   return (
     <dialog
       ref={dialog}
@@ -94,7 +110,14 @@ export function WorkspaceDialog({
           Close
         </button>
       </header>
-      <div className="workspace-detail-body">
+      <div
+        ref={body}
+        className="workspace-detail-body"
+        role="region"
+        aria-labelledby={label}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keep the named dialog content keyboard-scrollable while its actions are disabled.
+        tabIndex={busy ? 0 : -1}
+      >
         {description}
         {children}
       </div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Action,
   Check,
@@ -28,6 +28,11 @@ import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
 import { refundProposalIssues } from "./transfer-validation";
 import { SellerSettlementReview } from "../resale/seller-settlement";
 import { walletAmount } from "./amount";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import { useRecordDraft } from "../ui/record-drafts";
+import { denied } from "../support/chat-state";
+
+export type TransferReviewState = { dirty: boolean; busy: boolean };
 
 export function TransferRecord({
   record,
@@ -35,12 +40,18 @@ export function TransferRecord({
   owner,
   reload,
   refreshing,
+  compactReview = false,
+  visible = true,
+  onReviewChange,
 }: {
   record: Transfer;
   admin: boolean;
   owner: boolean;
   reload: () => void;
   refreshing: boolean;
+  compactReview?: boolean;
+  visible?: boolean;
+  onReviewChange?: (state: TransferReviewState) => void;
 }) {
   const [reason, setReason] = useState("");
   const [reviewed, setReviewed] = useState(false);
@@ -48,6 +59,22 @@ export function TransferRecord({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [history, setHistory] = useState(false);
+  const [settlementState, setSettlementState] = useState<TransferReviewState>({
+    dirty: false,
+    busy: false,
+  });
+  const draft = !!reason || reviewed || !!usd || settlementState.dirty;
+  const pendingAction = busy || settlementState.busy;
+  useRecordDraft(!!onReviewChange && draft, !!onReviewChange && pendingAction);
+  useEffect(() => {
+    onReviewChange?.({ dirty: draft, busy: pendingAction });
+  }, [draft, pendingAction, onReviewChange]);
+  useEffect(
+    () => () => {
+      onReviewChange?.({ dirty: false, busy: false });
+    },
+    [onReviewChange],
+  );
   const lock = useRef(false);
   const validation = useEditorValidation();
   const wallet =
@@ -140,6 +167,37 @@ export function TransferRecord({
       setBusy(false);
     }
   }
+  if (compactReview && pending && admin && wallet && !seller) {
+    return (
+      <article className="finance-review-summary finance-wallet-refund">
+        <div className="order-section-heading">
+          <h3>Refund · USD {walletAmount(record.amount)}</h3>
+          <strong className="order-state-label">Awaiting approval</strong>
+        </div>
+        <WalletRefundApproval
+          record={record}
+          owner={owner}
+          reload={reload}
+          refreshing={refreshing}
+          compact
+          visible={visible}
+        />
+        <details className="order-detail-disclosure">
+          <summary>Refund terms and transfer history</summary>
+          <p>{record.terms}</p>
+          <p>Awaiting staff approval for wallet credit.</p>
+          <Action
+            onClick={() => {
+              setHistory(!history);
+            }}
+          >
+            {history ? "Hide transfer history" : "Review transfer history"}
+          </Action>
+          {history && <TransferHistory record={record} admin={admin} />}
+        </details>
+      </article>
+    );
+  }
   return (
     <FieldValidation value={validation.validation}>
       <article className="catalog-section transfer-record">
@@ -147,7 +205,14 @@ export function TransferRecord({
           {noun} · {wallet ? walletAmount(record.amount) : record.amount}{" "}
           {record.currency.toUpperCase()} · {destination}
         </h3>
-        <p>{record.terms}</p>
+        {compactReview ? (
+          <details className="order-detail-disclosure">
+            <summary>Refund proposal terms</summary>
+            <p>{record.terms}</p>
+          </details>
+        ) : (
+          <p>{record.terms}</p>
+        )}
         {admin && record.beneficiary_id && (
           <p>
             Beneficiary:{" "}
@@ -241,6 +306,7 @@ export function TransferRecord({
             transfer={record}
             reload={reload}
             refreshing={refreshing}
+            onStateChange={setSettlementState}
           />
         )}
         {pending && admin && wallet && !seller && (
@@ -249,6 +315,8 @@ export function TransferRecord({
             owner={owner}
             reload={reload}
             refreshing={refreshing}
+            compact={compactReview}
+            visible={visible}
           />
         )}
         {pending &&
@@ -351,11 +419,15 @@ function WalletRefundApproval({
   owner,
   reload,
   refreshing,
+  compact = false,
+  visible = true,
 }: {
   record: Transfer;
   owner: boolean;
   reload: () => void;
   refreshing: boolean;
+  compact?: boolean;
+  visible?: boolean;
 }) {
   const review = useResource(
     `/admin/refunds/${record.id}/wallet-review`,
@@ -367,14 +439,30 @@ function WalletRefundApproval({
   const [error, setError] = useState<unknown>(null);
   const lock = useRef(false);
   const validation = useEditorValidation();
-  const quote = review.data;
+  const [open, setOpen] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const accessDenied = denied(review.error) || denied(error);
+  const quote = !review.error && !accessDenied ? review.data : null;
+  useRecordDraft(compact && !!reason, compact && busy);
+  if (open && (!visible || accessDenied)) setOpen(false);
+  if (accessDenied && (reason || reviewedToken)) {
+    setReason("");
+    setReviewedToken("");
+  }
   const confirmed = !!quote && reviewedToken === quote.review_token;
   const stale =
     !quote ||
     quote.transfer_id !== record.id ||
     quote.version !== record.version;
   async function act(action: "approve" | "cancel") {
-    if (lock.current || refreshing || review.loading) return;
+    if (
+      lock.current ||
+      refreshing ||
+      review.loading ||
+      !visible ||
+      accessDenied
+    )
+      return;
     const issues = boundedTextIssue("reason", reason, 10, 2000);
     if (action === "approve" && (!quote?.eligible || stale || !confirmed))
       issues.push({
@@ -406,6 +494,8 @@ function WalletRefundApproval({
         transferSchema,
       );
       setReviewedToken("");
+      setReason("");
+      setOpen(false);
       reload();
     } catch (cause) {
       setError(cause);
@@ -422,23 +512,81 @@ function WalletRefundApproval({
       setBusy(false);
     }
   }
+  const approvalForm = (
+    <fieldset
+      disabled={
+        refreshing || busy || review.loading || !visible || accessDenied
+      }
+    >
+      <legend>Approve the reviewed refund</legend>
+      {busy && (
+        <p role="status">
+          Submitting the refund decision… Wait for the result before leaving
+          this review.
+        </p>
+      )}
+      <Text
+        name="reason"
+        label="Approval reason"
+        multiline
+        value={reason}
+        change={setReason}
+      />
+      {quote && (
+        <Check
+          name="accept"
+          label={`I reviewed USD ${minorDisplay(quote.cash_minor)} cash and USD ${minorDisplay(quote.promo_minor)} spending credit for ${quote.beneficiary.display_name || "this customer"} (wallet ${quote.beneficiary.id})`}
+          value={confirmed}
+          change={(value) => {
+            setReviewedToken(value ? quote.review_token : "");
+          }}
+        />
+      )}
+      <Issues issues={validation.issues} />
+      <ErrorNotice error={error} hideIssues />
+      <Action
+        disabled={!confirmed || !quote.eligible || stale}
+        onClick={() => void act("approve")}
+      >
+        Credit customer wallet
+      </Action>
+      {owner && (
+        <Action onClick={() => void act("cancel")}>
+          Cancel refund proposal
+        </Action>
+      )}
+    </fieldset>
+  );
   return (
     <FieldValidation value={validation.validation}>
-      <section className="catalog-section" aria-label="Review refund sources">
-        <h4>Review wallet refund</h4>
+      <section
+        className={compact ? "finance-refund-sources" : "catalog-section"}
+        aria-label="Review refund sources"
+      >
+        <h4
+          ref={heading}
+          tabIndex={-1}
+          className={compact ? "sr-only" : undefined}
+        >
+          {compact ? "Refund sources" : "Review wallet refund"}
+        </h4>
         {review.loading && (
           <p role="status">Checking the exact refund sources…</p>
         )}
         <ErrorNotice error={review.error} />
-        <Action
-          onClick={() => {
-            setReviewedToken("");
-            review.reload();
-          }}
-          disabled={review.loading || busy || refreshing}
-        >
-          Refresh refund review
-        </Action>
+        {compact && !open && <ErrorNotice error={error} hideIssues />}
+        {(!compact || !!review.error || accessDenied) && (
+          <Action
+            onClick={() => {
+              setReviewedToken("");
+              setError(null);
+              review.reload();
+            }}
+            disabled={review.loading || busy || refreshing}
+          >
+            Refresh refund review
+          </Action>
+        )}
         {quote && (
           <>
             <p>
@@ -455,8 +603,9 @@ function WalletRefundApproval({
             </p>
             <p>
               Spending credit keeps its original category restrictions and
-              cannot be withdrawn. The amount and sources are checked again when
-              you approve.
+              cannot be withdrawn.
+              {!compact &&
+                " The amount and sources are checked again when you approve."}
             </p>
             {!quote.eligible && (
               <p role="status">
@@ -470,39 +619,88 @@ function WalletRefundApproval({
             )}
           </>
         )}
-        <fieldset disabled={refreshing || busy || review.loading}>
-          <legend>Approve the reviewed refund</legend>
-          <Text
-            name="reason"
-            label="Approval reason"
-            multiline
-            value={reason}
-            change={setReason}
-          />
-          {quote && (
-            <Check
-              name="accept"
-              label={`I reviewed USD ${minorDisplay(quote.cash_minor)} cash and USD ${minorDisplay(quote.promo_minor)} spending credit for ${quote.beneficiary.display_name || "this customer"} (wallet ${quote.beneficiary.id})`}
-              value={confirmed}
-              change={(value) => {
-                setReviewedToken(value ? quote.review_token : "");
+        {compact ? (
+          <>
+            <button
+              className="button"
+              type="button"
+              aria-haspopup="dialog"
+              disabled={
+                refreshing || review.loading || !visible || accessDenied
+              }
+              onClick={() => {
+                setOpen(true);
               }}
-            />
-          )}
-          <Issues issues={validation.issues} />
-          <ErrorNotice error={error} hideIssues />
-          <Action
-            disabled={!confirmed || !quote.eligible || stale}
-            onClick={() => void act("approve")}
-          >
-            Credit customer wallet
-          </Action>
-          {owner && (
-            <Action onClick={() => void act("cancel")}>
-              Cancel refund proposal
-            </Action>
-          )}
-        </fieldset>
+            >
+              Review wallet refund
+            </button>
+            <WorkspaceDialog
+              open={open && visible && !accessDenied}
+              title="Approve wallet refund"
+              busy={busy}
+              onClose={() => {
+                setOpen(false);
+              }}
+              fallbackFocus={heading}
+            >
+              {review.loading && (
+                <p role="status">Checking the exact refund sources…</p>
+              )}
+              <ErrorNotice error={review.error} />
+              <Action
+                disabled={review.loading || busy || refreshing}
+                onClick={() => {
+                  setReviewedToken("");
+                  setError(null);
+                  review.reload();
+                }}
+              >
+                Refresh refund review
+              </Action>
+              {quote && (
+                <>
+                  <p>
+                    Beneficiary: {quote.beneficiary.display_name || "Customer"}{" "}
+                    · Wallet {quote.beneficiary.id}
+                  </p>
+                  <dl className="payment-facts">
+                    <div>
+                      <dt>Total refund</dt>
+                      <dd>USD {minorDisplay(quote.amount_minor)}</dd>
+                    </div>
+                    <div>
+                      <dt>Cash restored</dt>
+                      <dd>USD {minorDisplay(quote.cash_minor)}</dd>
+                    </div>
+                    <div>
+                      <dt>Spending credit restored</dt>
+                      <dd>USD {minorDisplay(quote.promo_minor)}</dd>
+                    </div>
+                  </dl>
+                  <p>
+                    Spending credit keeps its original category restrictions and
+                    cannot be withdrawn. The amount and sources are checked
+                    again when you approve.
+                  </p>
+                  {!quote.eligible && (
+                    <p role="status">
+                      Decide the active service case before approving this
+                      refund.
+                    </p>
+                  )}
+                  {stale && (
+                    <p role="status">
+                      This refund changed. Refresh the order before approving.
+                    </p>
+                  )}
+                </>
+              )}
+              {approvalForm}
+            </WorkspaceDialog>
+          </>
+        ) : (
+          approvalForm
+        )}
       </section>
     </FieldValidation>
   );
@@ -512,10 +710,12 @@ function Proposal({
   orderID,
   caseID,
   reload,
+  disabled = false,
 }: {
   orderID: string;
   caseID: string;
   reload: () => void;
+  disabled?: boolean;
 }) {
   const history = useResource(
     `/admin/orders/${orderID}/payments`,
@@ -528,10 +728,23 @@ function Proposal({
     [busy, setBusy] = useState(false),
     [pending, setPending] = useState(false),
     [error, setError] = useState<unknown>(null);
+  const [boundCase, setBoundCase] = useState(caseID);
+  const caseChanged = boundCase !== caseID;
+  if (!pending && !receipt && !amount && !terms && caseChanged)
+    setBoundCase(caseID);
   const lock = useRef(false);
   const fields = useEditorValidation();
+  useRecordDraft(!!receipt || !!amount || !!terms, busy || pending);
   async function propose() {
-    if (lock.current || history.loading || !history.data) return;
+    if (
+      lock.current ||
+      disabled ||
+      history.loading ||
+      !history.data ||
+      !boundCase ||
+      (caseChanged && !pending)
+    )
+      return;
     if (
       !fields.check(
         refundProposalIssues(
@@ -550,12 +763,13 @@ function Proposal({
     setError(null);
     try {
       await post(
-        `/admin/cases/${caseID}/refunds`,
+        `/admin/cases/${boundCase}/refunds`,
         { request_key: key, receipt_id: receipt, amount, terms },
         transferSchema,
       );
       setKey(crypto.randomUUID());
       setPending(false);
+      setReceipt("");
       setAmount("");
       setTerms("");
       history.reload();
@@ -578,7 +792,42 @@ function Proposal({
           Refresh refund source evidence
         </Action>
         {history.loading && <p role="status">Checking refundable receipts…</p>}
-        <fieldset disabled={busy || history.loading || !history.data}>
+        {caseChanged && (
+          <p role="status">
+            This proposal belongs to case <code>{boundCase}</code>.{" "}
+            {pending
+              ? "Retry keeps that original case, receipt, amount and request identity."
+              : "The active case changed. Discard this draft before starting a proposal for another case."}
+          </p>
+        )}
+        {!caseID && !pending && (
+          <p>No active service case is available for a new refund proposal.</p>
+        )}
+        {caseChanged && !pending && (
+          <Action
+            disabled={busy}
+            onClick={() => {
+              setReceipt("");
+              setAmount("");
+              setTerms("");
+              setBoundCase(caseID);
+              setKey(crypto.randomUUID());
+              setError(null);
+              fields.check([]);
+            }}
+          >
+            Discard refund draft
+          </Action>
+        )}
+        <fieldset
+          disabled={
+            disabled ||
+            busy ||
+            history.loading ||
+            !history.data ||
+            (!pending && (!boundCase || caseChanged))
+          }
+        >
           <legend>Propose a refund from received funds</legend>
           <p>
             Select the paid receipt and enter the exact amount in its currency.
@@ -660,17 +909,121 @@ export default function Refunds({
   admin,
   owner,
   compact = false,
+  layered = false,
+  visible = true,
+  disabled = false,
 }: {
   orderID: string;
   caseID: string;
   admin: boolean;
   owner: boolean;
   compact?: boolean;
+  layered?: boolean;
+  visible?: boolean;
+  disabled?: boolean;
 }) {
+  const [hadCase, setHadCase] = useState(!!caseID);
+  if (caseID && !hadCase) setHadCase(true);
   const resource = useResource(
     `${admin ? "/admin" : ""}/orders/${orderID}/refunds`,
     transfersSchema,
   );
+  const [snapshot, setSnapshot] = useState<{
+    orderID: string;
+    data: ReturnType<typeof transfersSchema.parse>;
+  } | null>(null);
+  const sourceDenied = denied(resource.error);
+  if (sourceDenied && snapshot) setSnapshot(null);
+  else if (
+    !sourceDenied &&
+    layered &&
+    admin &&
+    resource.data &&
+    (snapshot?.orderID !== orderID || snapshot.data !== resource.data)
+  )
+    setSnapshot({ orderID, data: resource.data });
+  if (layered && admin) {
+    const data = sourceDenied
+      ? null
+      : (resource.data ??
+        (snapshot?.orderID === orderID ? snapshot.data : null));
+    const blocked = resource.loading || disabled || !!resource.error;
+    const transfers = data?.transfers ?? [];
+    const pending = transfers.filter(
+      (record) => !["confirmed", "cancelled"].includes(record.state),
+    );
+    const past = transfers.filter((record) =>
+      ["confirmed", "cancelled"].includes(record.state),
+    );
+    return (
+      <section className="finance-refund-review" aria-label="Refund history">
+        <div className="order-section-heading">
+          <h3>Refunds</h3>
+          <Action
+            disabled={resource.loading || disabled}
+            onClick={resource.reload}
+          >
+            Refresh refunds
+          </Action>
+        </div>
+        <ErrorNotice error={resource.error} />
+        {resource.loading && <p role="status">Checking refunds…</p>}
+        {!!resource.error && data && (
+          <p role="status">
+            Your refund draft is kept. Refresh refunds before approving or
+            submitting.
+          </p>
+        )}
+        {data && (
+          <>
+            {pending.length === 0 && <p>No pending refund proposals.</p>}
+            {pending.map((record) => (
+              <TransferRecord
+                key={`${record.id}:${String(record.version)}`}
+                record={record}
+                refreshing={blocked}
+                admin
+                owner={owner}
+                reload={resource.reload}
+                compactReview
+                visible={visible}
+              />
+            ))}
+            {hadCase && (
+              <details className="order-detail-disclosure">
+                <summary>Propose another refund</summary>
+                <Proposal
+                  orderID={orderID}
+                  caseID={caseID}
+                  reload={resource.reload}
+                  disabled={blocked || !visible}
+                />
+              </details>
+            )}
+            <details className="order-detail-disclosure">
+              <summary>
+                Refund history · {past.length}{" "}
+                {past.length === 1 ? "record" : "records"}
+              </summary>
+              {past.length === 0 && (
+                <p>No completed or cancelled refund proposals recorded.</p>
+              )}
+              {past.map((record) => (
+                <TransferRecord
+                  key={`${record.id}:${String(record.version)}`}
+                  record={record}
+                  refreshing={blocked}
+                  admin
+                  owner={owner}
+                  reload={resource.reload}
+                />
+              ))}
+            </details>
+          </>
+        )}
+      </section>
+    );
+  }
   const contents = (
     <section aria-label="Refund history">
       {!compact && <h3>Refund history</h3>}

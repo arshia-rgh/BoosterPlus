@@ -49,10 +49,14 @@ test("staff article draft, exact preview, publication, game reading, correction 
   const source = new URLSearchParams({ game, q: id, state: "draft" });
   await page.goto(`/admin/news?${source.toString()}`);
   const titleSearch = page.getByLabel("Search article title or reference");
+  await page
+    .locator(".news-directory .compact-filter-disclosure > summary")
+    .click();
   const authorSearch = page.getByLabel("Author filter", { exact: true });
   await titleSearch.fill("Other guide");
   await authorSearch.fill("Different author");
   await page
+    .locator(".news-author-filter")
     .getByRole("button", { name: "Search articles", exact: true })
     .click();
   await expect(page).toHaveURL(/author=Different\+author/);

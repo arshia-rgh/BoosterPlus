@@ -359,7 +359,13 @@ function Assignment({
           {section === "sessions" && (
             <fieldset disabled={loading || hidden}>
               <legend>Assignment sessions</legend>
-              <Bookings work={work} audience="booster" reload={reload} />
+              <Bookings
+                work={work}
+                audience="booster"
+                reload={reload}
+                visible={visible && !hidden}
+                disabled={loading}
+              />
             </fieldset>
           )}
           {section === "access" && visible && !hidden && !loading && (

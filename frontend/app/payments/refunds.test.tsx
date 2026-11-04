@@ -1,10 +1,18 @@
 import { MemoryRouter } from "react-router";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import Refunds, { TransferRecord } from "./refunds";
 import type { Transfer } from "./cases-model";
+import "../../tests/dialog";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   post: vi.fn(),
@@ -339,4 +347,311 @@ it("recovers a failed source read locally and preserves the proposal draft on re
   expect(screen.getByLabelText("Refund proposal terms")).toHaveValue(
     "Reviewed exact amount and agreed fee conditions.",
   );
+});
+
+it("keeps an opted-in wallet approval draft on close, invalidates changed source consent and locks pending dismissal", async () => {
+  const transfer = {
+    ...transferRecord("recipient_pending"),
+    currency: "USD",
+    network: "wallet",
+    amount: "4.25",
+  };
+  let quote = {
+    transfer_id: transfer.id,
+    version: transfer.version,
+    beneficiary: { id: "buyer", display_name: "Reviewed customer" },
+    amount_minor: "425",
+    cash_minor: "125",
+    promo_minor: "300",
+    review_token: "first-sources",
+    eligible: true,
+    blocked_reason: "",
+  };
+  const refundList = { transfers: [transfer] };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/wallet-review") ? quote : refundList,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  let finish: (() => void) | undefined;
+  vi.mocked(post).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = () => {
+          resolve(transfer);
+        };
+      }),
+  );
+  const view = render(
+    <MemoryRouter>
+      <Refunds orderID="order" caseID="" admin owner={false} layered />
+    </MemoryRouter>,
+  );
+  const trigger = screen.getByRole("button", { name: "Review wallet refund" });
+  expect(
+    screen.queryByRole("button", { name: "Credit customer wallet" }),
+  ).not.toBeInTheDocument();
+  trigger.focus();
+  fireEvent.click(trigger);
+  let dialog = screen.getByRole("dialog", { name: "Approve wallet refund" });
+  fireEvent.change(within(dialog).getByLabelText("Approval reason"), {
+    target: { value: "Approve only these exact sources." },
+  });
+  fireEvent.click(within(dialog).getByLabelText(/I reviewed USD 1.25 cash/));
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Close Approve wallet refund" }),
+  );
+  expect(trigger).toHaveFocus();
+  fireEvent.click(trigger);
+  dialog = screen.getByRole("dialog", { name: "Approve wallet refund" });
+  expect(within(dialog).getByLabelText("Approval reason")).toHaveValue(
+    "Approve only these exact sources.",
+  );
+  quote = {
+    ...quote,
+    cash_minor: "225",
+    promo_minor: "200",
+    review_token: "new-sources",
+  };
+  view.rerender(
+    <MemoryRouter>
+      <Refunds orderID="order" caseID="" admin owner={false} layered />
+    </MemoryRouter>,
+  );
+  const approve = within(dialog).getByRole("button", {
+    name: "Credit customer wallet",
+  });
+  expect(approve).toBeDisabled();
+  fireEvent.click(within(dialog).getByLabelText(/I reviewed USD 2.25 cash/));
+  fireEvent.click(approve);
+  expect(
+    within(dialog).getByRole("button", { name: "Close Approve wallet refund" }),
+  ).toBeDisabled();
+  expect(
+    within(dialog).getByText(/Submitting the refund decision/),
+  ).toBeVisible();
+  fireEvent(dialog, new Event("cancel", { bubbles: true, cancelable: true }));
+  expect(dialog).toBeVisible();
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
+    refund_review_token: "new-sources",
+    refund_cash_minor: "225",
+    refund_promo_minor: "200",
+    refund_beneficiary_id: "buyer",
+  });
+  act(() => {
+    finish?.();
+  });
+  await waitFor(() => expect(dialog).not.toBeVisible());
+});
+
+it("keeps a wallet refund review open but disabled during ordinary refresh, and closes it when its workspace hides", () => {
+  const transfer = {
+    ...transferRecord("recipient_pending"),
+    currency: "USD",
+    network: "wallet",
+    amount: "4.25",
+  };
+  const quote = {
+    transfer_id: transfer.id,
+    version: transfer.version,
+    beneficiary: { id: "buyer", display_name: "Customer" },
+    amount_minor: "425",
+    cash_minor: "425",
+    promo_minor: "0",
+    review_token: "same",
+    eligible: true,
+    blocked_reason: "",
+  };
+  const refundList = { transfers: [transfer] };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/wallet-review") ? quote : refundList,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  const view = render(
+    <MemoryRouter>
+      <Refunds orderID="order" caseID="" admin owner={false} layered />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review wallet refund" }));
+  fireEvent.change(screen.getByLabelText("Approval reason"), {
+    target: { value: "Keep this approval draft." },
+  });
+  view.rerender(
+    <MemoryRouter>
+      <Refunds orderID="order" caseID="" admin owner={false} layered disabled />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByRole("dialog", { name: "Approve wallet refund" }),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Approval reason")).toBeDisabled();
+  view.rerender(
+    <MemoryRouter>
+      <Refunds
+        orderID="order"
+        caseID=""
+        admin
+        owner={false}
+        layered
+        visible={false}
+      />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole("dialog", { name: "Approve wallet refund" }),
+  ).not.toBeInTheDocument();
+  view.rerender(
+    <MemoryRouter>
+      <Refunds orderID="order" caseID="" admin owner={false} layered />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review wallet refund" }));
+  expect(screen.getByLabelText("Approval reason")).toHaveValue(
+    "Keep this approval draft.",
+  );
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("keeps an uncertain proposal tied to its original case when the active case changes or disappears", async () => {
+  const receipts = {
+    receipts: [
+      {
+        id: "source",
+        state: "confirmed",
+        amount: "12.34",
+        currency: "usd",
+        network: "wallet",
+        refundable_amount: "12.34",
+      },
+    ],
+  };
+  const refundList = { transfers: [] };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/payments") ? receipts : refundList,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  vi.mocked(post).mockRejectedValue(new Error("Response lost"));
+  const view = render(
+    <Refunds orderID="order" caseID="original-case" admin owner layered />,
+  );
+  fireEvent.click(screen.getByText("Propose another refund"));
+  fireEvent.change(screen.getByLabelText("Refund source receipt"), {
+    target: { value: "source" },
+  });
+  fireEvent.change(screen.getByLabelText("Exact refund amount"), {
+    target: { value: "4.00" },
+  });
+  fireEvent.change(screen.getByLabelText("Refund proposal terms"), {
+    target: { value: "Reviewed original case refund terms." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Propose refund" }));
+  await screen.findByRole("alert");
+  const original = vi.mocked(post).mock.calls[0]?.[1];
+  view.rerender(
+    <Refunds orderID="order" caseID="different-case" admin owner layered />,
+  );
+  expect(screen.getByText(/Retry keeps that original case/)).toHaveTextContent(
+    "original-case",
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry exact refund proposal" }),
+  );
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+  expect(vi.mocked(post).mock.calls[1]?.[0]).toBe(
+    "/admin/cases/original-case/refunds",
+  );
+  expect(vi.mocked(post).mock.calls[1]?.[1]).toEqual(original);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("button", { name: "Retry exact refund proposal" }),
+    ).toBeEnabled();
+  });
+  view.rerender(<Refunds orderID="order" caseID="" admin owner layered />);
+  expect(screen.getByLabelText("Exact refund amount")).toHaveValue("4.00");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry exact refund proposal" }),
+  );
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(3);
+  });
+  expect(vi.mocked(post).mock.calls[2]?.[0]).toBe(
+    "/admin/cases/original-case/refunds",
+  );
+  expect(vi.mocked(post).mock.calls[2]?.[1]).toEqual(original);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("button", { name: "Retry exact refund proposal" }),
+    ).toBeEnabled();
+  });
+});
+
+it("retains an uncertain refund proposal through a recoverable refund-list failure and blocks retry until the list recovers", async () => {
+  let failed = false;
+  const receipts = {
+    receipts: [
+      {
+        id: "source",
+        state: "confirmed",
+        amount: "12.34",
+        currency: "usd",
+        network: "wallet",
+        refundable_amount: "12.34",
+      },
+    ],
+  };
+  const refundList = { transfers: [] };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/payments") ? receipts : failed ? null : refundList,
+    error:
+      !path.endsWith("/payments") && failed
+        ? new Error("Refund list unavailable")
+        : null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  vi.mocked(post).mockRejectedValue(new Error("Response lost"));
+  const view = render(
+    <Refunds orderID="order" caseID="case" admin owner layered />,
+  );
+  fireEvent.click(screen.getByText("Propose another refund"));
+  fireEvent.change(screen.getByLabelText("Refund source receipt"), {
+    target: { value: "source" },
+  });
+  fireEvent.change(screen.getByLabelText("Exact refund amount"), {
+    target: { value: "4.00" },
+  });
+  fireEvent.change(screen.getByLabelText("Refund proposal terms"), {
+    target: { value: "Reviewed exact retained refund terms." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Propose refund" }));
+  await screen.findByRole("alert");
+  const original = vi.mocked(post).mock.calls[0]?.[1];
+  failed = true;
+  view.rerender(<Refunds orderID="order" caseID="case" admin owner layered />);
+  expect(screen.getByLabelText("Exact refund amount")).toHaveValue("4.00");
+  expect(
+    screen.getByRole("button", { name: "Retry exact refund proposal" }),
+  ).toBeDisabled();
+  failed = false;
+  view.rerender(<Refunds orderID="order" caseID="case" admin owner layered />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry exact refund proposal" }),
+  );
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+  expect(vi.mocked(post).mock.calls[1]?.[1]).toEqual(original);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("button", { name: "Retry exact refund proposal" }),
+    ).toBeEnabled();
+  });
 });

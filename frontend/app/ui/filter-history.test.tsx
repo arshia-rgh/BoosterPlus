@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
@@ -78,6 +79,11 @@ it.each([
     );
     render(<RouterProvider router={router} />);
     const input = await screen.findByLabelText(label);
+    const quickSearch = input.closest(
+      author ? ".compact-filter-search" : "form",
+    );
+    if (!(quickSearch instanceof HTMLElement))
+      throw new Error("Quick search missing");
     const change = (value: string) => {
       fireEvent.change(input, { target: { value } });
       if (author)
@@ -86,12 +92,12 @@ it.each([
         });
     };
     change("First");
-    fireEvent.click(screen.getByRole("button", { name: submit }));
+    fireEvent.click(within(quickSearch).getByRole("button", { name: submit }));
     await waitFor(() => {
       expect(router.state.navigation.location?.search).toContain("q=First");
     });
     change("Second");
-    fireEvent.click(screen.getByRole("button", { name: submit }));
+    fireEvent.click(within(quickSearch).getByRole("button", { name: submit }));
     await waitFor(() => {
       expect(router.state.navigation.location?.search).toContain("q=Second");
     });

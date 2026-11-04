@@ -18,6 +18,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
   );
   await enroll(page);
   await page.goto("/admin/finance?view=policy");
+  await page.getByText("Payment wording", { exact: true }).click();
   await page
     .getByLabel("Policy title")
     .fill("Synthetic browser payment agreement");
@@ -37,6 +38,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     .fill(
       "Synthetic fixture payment terms for this automated browser journey only.",
     );
+  await page.getByText("Service remedies", { exact: true }).click();
   for (const label of [
     "Cancellation terms",
     "Partial work terms",
@@ -46,9 +48,15 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     "Refund fee terms",
   ]) {
     await page
+      .locator(".policy-remedy")
+      .filter({ has: page.getByLabel(label, { exact: true }) })
+      .locator(":scope > summary")
+      .click();
+    await page
       .getByLabel(label, { exact: true })
       .fill("Synthetic operator-approved terms for this automated test only.");
   }
+  await page.getByText("Review windows and checkout", { exact: true }).click();
   await page.getByLabel("Dispute window in hours (1–8760)").fill("168");
   await page.getByLabel("Appeal window in hours (0–720)").fill("48");
   await page.getByLabel("Maximum appeals (0–3)").fill("1");
@@ -128,6 +136,9 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       await openedCase.getByRole("button", { name: /^Close / }).click();
     await page.goto(`/admin/orders/${id}?section=payment`);
     await page
+      .getByRole("button", { name: "Review case", exact: true })
+      .click();
+    await page
       .getByLabel("Customer explanation")
       .fill(
         "We reviewed the unused work and propose cancellation with this refund.",
@@ -140,8 +151,9 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       );
     await page.getByRole("button", { name: "Propose case decision" }).click();
     await expect(
-      page.getByRole("heading", { name: "cancellation · decided" }),
+      page.getByRole("heading", { name: "cancellation · Resolution ready" }),
     ).toBeVisible();
+    await page.getByText("Propose another refund", { exact: true }).click();
     await page.getByLabel("Refund source receipt").selectOption({ index: 1 });
     await page.getByLabel("Exact refund amount").fill("4.00");
     await page
@@ -151,14 +163,12 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       .getByRole("button", { name: "Propose refund", exact: true })
       .click();
     await expect(
-      page.getByText("Awaiting staff approval for wallet credit."),
+      page.getByText("Awaiting approval", { exact: true }),
     ).toBeVisible();
     await expect(customer.getByLabel("Refund destination address")).toHaveCount(
       0,
     );
-    await page
-      .getByLabel("Approval reason")
-      .fill("Credit the reviewed amount to the buyer’s wallet.");
+
     const refundReview = page.getByRole("region", {
       name: "Review refund sources",
     });
@@ -171,16 +181,27 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       "href",
       `/admin/finance/wallets/${buyer.id}`,
     );
-    const approveRefund = refundReview.getByRole("button", {
+    await page
+      .getByRole("button", { name: "Review wallet refund", exact: true })
+      .click();
+    const approvalDialog = page.getByRole("dialog", {
+      name: "Approve wallet refund",
+      exact: true,
+    });
+    await approvalDialog
+      .getByLabel("Approval reason")
+      .fill("Credit the reviewed amount to the buyer’s wallet.");
+    const approveRefund = approvalDialog.getByRole("button", {
       name: "Credit customer wallet",
     });
     await expect(approveRefund).toBeDisabled();
-    await refundReview
+    await approvalDialog
       .getByRole("checkbox", {
         name: `I reviewed USD 4.00 cash and USD 0.00 spending credit for ${buyer.display_name || "this customer"} (wallet ${buyer.id})`,
       })
       .check();
     await approveRefund.click();
+    await page.getByText(/^Refund history ·/).click();
     await expect(page.getByText("Credited to wallet · USD 4.00")).toBeVisible();
     await page
       .getByRole("button", { name: "Review transfer history", exact: true })

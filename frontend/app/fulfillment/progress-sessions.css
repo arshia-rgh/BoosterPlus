@@ -1,0 +1,76 @@
+.fulfillment-progress-primary {
+  display: grid;
+  gap: 0.7rem;
+  justify-items: start;
+  margin-bottom: 1rem;
+}
+.fulfillment-progress-primary .catalog-label {
+  max-width: 24rem;
+  width: 100%;
+}
+.fulfillment-progress-secondary {
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+.fulfillment-action-review {
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.fulfillment-action-review > h4 {
+  margin-top: 0;
+}
+.fulfillment-pending {
+  border-left: 3px solid currentColor;
+  padding: 0.6rem 1rem;
+}
+.assignment-readiness {
+  margin: 1rem 0;
+  padding: 0.8rem 0;
+  border-block: 1px solid var(--line);
+}
+.assignment-readiness-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.assignment-readiness-heading h4 {
+  margin: 0;
+}
+.assignment-readiness details {
+  margin-top: 0.6rem;
+}
+.assignment-readiness summary {
+  cursor: pointer;
+}
+
+.session-record {
+  min-width: 0;
+}
+.session-time-range {
+  font-weight: 600;
+}
+.session-time-context,
+.session-draft-note {
+  font-size: 0.85rem;
+}
+.session-record > .button {
+  margin-top: 1rem;
+}
+.session-review-actions {
+  gap: 0.65rem;
+}
+
+.fulfillment-review-note {
+  margin: 0.5rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.session-order-context {
+  overflow-wrap: anywhere;
+}

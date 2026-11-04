@@ -4,6 +4,25 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { z } from "zod";
 import { fixture, signIn, enroll } from "./identity-fixtures";
+async function homeSection(page: Page, key: string, label: string) {
+  const picker = page.getByLabel("Homepage section", { exact: true });
+  if (await picker.isVisible()) await picker.selectOption(key);
+  else
+    await page
+      .getByRole("navigation", {
+        name: "Homepage editing sections",
+        exact: true,
+      })
+      .getByRole("button", { name: label, exact: true })
+      .click();
+}
+async function openHomeService(page: Page, kind: string) {
+  const group = page
+    .locator(".home-service-disclosure")
+    .filter({ has: page.getByLabel(`${kind} section title`, { exact: true }) });
+  if ((await group.getAttribute("open")) === null)
+    await group.locator(":scope > summary").click();
+}
 async function publish(page: Page, label: string, device: string) {
   await secondaryCapture(
     page,
@@ -80,10 +99,12 @@ test("@global-policy owner publishes content and retention, customer exports dat
   await page.goto("/admin/content");
   await expect(page.getByLabel("Headline", { exact: true })).toBeVisible();
   await page.getByLabel("Headline", { exact: true }).fill("YOUR NEXT\nLEVEL.");
+  await homeSection(page, "contact", "Contact");
   await page
     .getByLabel("Support hours and timezone")
     .fill("Synthetic test support · UTC");
 
+  await homeSection(page, "services", "Service introductions");
   await page.getByLabel("Use reviewed service introductions").check();
   await page
     .getByRole("button", { name: "Save private draft", exact: true })
@@ -102,11 +123,12 @@ test("@global-policy owner publishes content and retention, customer exports dat
   await expect(page.getByLabel("boost section title")).toBeFocused();
   await page
     .getByRole("region", {
-      name: "Homepage services and statistics",
+      name: "Homepage service introductions",
       exact: true,
     })
     .screenshot({ path: info.outputPath("di03-content-validation.png") });
   for (const kind of ["boost", "accounts", "shop", "payment", "news"]) {
+    await openHomeService(page, kind);
     await page.getByLabel(`${kind} section title`).fill(`Reviewed ${kind}`);
     await page
       .getByLabel(`${kind} section description`)
@@ -117,6 +139,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
   await expect(page.getByLabel("boost section title")).toHaveValue(
     "Reviewed boost",
   );
+  await homeSection(page, "statistics", "Public statistics");
   await page
     .getByLabel("Allow source-based public statistics after publication")
     .check();
@@ -126,13 +149,15 @@ test("@global-policy owner publishes content and retention, customer exports dat
     await accessible(page);
     await page
       .getByRole("region", {
-        name: "Homepage services and statistics",
+        name: "Public statistics policy",
         exact: true,
       })
       .screenshot({
         path: info.outputPath(`di03-content-${String(width)}.png`),
       });
   }
+  await homeSection(page, "services", "Service introductions");
+  await openHomeService(page, "boost");
   await page.getByLabel("boost section title").scrollIntoViewIfNeeded();
   await page.screenshot({
     path: info.outputPath(`di03-content-viewport-${info.project.name}.png`),

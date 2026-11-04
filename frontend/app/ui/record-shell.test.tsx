@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { RecordShell } from "./record-shell";
 
 function Example() {
@@ -158,4 +158,103 @@ it("retains visited ordinary drafts while unmounting payment instructions and ke
   expect(
     screen.queryByText("Fresh payment instructions"),
   ).not.toBeInTheDocument();
+});
+
+it("keeps the active section visible when an earlier link resizes, without moving focus or vertical scroll", async () => {
+  const observed = new Set<Element>();
+  let notifyResize: (target: Element) => void = () => {
+    throw new Error("Resize observer is not installed");
+  };
+  const disconnect = vi.fn(() => {
+    observed.clear();
+  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        notifyResize = (target) => {
+          if (observed.has(target)) callback();
+        };
+      }
+      observe(target: Element) {
+        observed.add(target);
+      }
+      disconnect = disconnect;
+    },
+  );
+  const fontDescriptor = Object.getOwnPropertyDescriptor(document, "fonts");
+  let finishFonts: () => void = () => {
+    throw new Error("Font readiness callback is not installed");
+  };
+  const fontsReady = new Promise<void>((resolve) => {
+    finishFonts = resolve;
+  });
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: { ready: fontsReady },
+  });
+  try {
+    const view = render(
+      <MemoryRouter initialEntries={["/admin/orders/PL-1042?section=payment"]}>
+        <RecordShell
+          id="PL-1042"
+          title="Order"
+          workspace="Admin workspace"
+          status="Paid"
+          stickyStatus="Paid"
+          back={{ to: "/admin/orders", label: "Order queue" }}
+          sections={[
+            { id: "overview", label: "Overview" },
+            { id: "payment", label: "Payment & cases" },
+          ]}
+        >
+          {() => (
+            <input aria-label="Current draft" defaultValue="Keep this note" />
+          )}
+        </RecordShell>
+      </MemoryRouter>,
+    );
+    const navigation = screen.getByRole("navigation", {
+      name: "Order sections",
+    });
+    const previousLink = screen.getByRole("link", { name: "Overview" });
+    const activeLink = screen.getByRole("link", { name: "Payment & cases" });
+    const draft = screen.getByRole("textbox", { name: "Current draft" });
+    let earlierWidth = 100;
+    vi.spyOn(navigation, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(100, 50, 300, 44),
+    );
+    vi.spyOn(activeLink, "getBoundingClientRect").mockImplementation(
+      () =>
+        new DOMRect(100 + earlierWidth - navigation.scrollLeft, 50, 140, 44),
+    );
+    navigation.scrollTop = 37;
+    draft.focus();
+    notifyResize(navigation);
+    expect(navigation.scrollLeft).toBe(20);
+    // Only the preceding link resized. The navigation and active link sizes stay fixed.
+    earlierWidth = 400;
+    notifyResize(previousLink);
+    expect(navigation.scrollLeft).toBe(320);
+    const frame = navigation.getBoundingClientRect();
+    const selected = activeLink.getBoundingClientRect();
+    expect(selected.left).toBeGreaterThanOrEqual(frame.left);
+    expect(selected.right).toBeLessThanOrEqual(frame.right);
+    expect(activeLink).toHaveAttribute("aria-current", "page");
+    expect(draft).toHaveFocus();
+    expect(draft).toHaveValue("Keep this note");
+    expect(navigation.scrollTop).toBe(37);
+    view.unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
+    earlierWidth = 900;
+    finishFonts();
+    await fontsReady;
+    expect(navigation.scrollLeft).toBe(320);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    if (fontDescriptor)
+      Object.defineProperty(document, "fonts", fontDescriptor);
+    else Reflect.deleteProperty(document, "fonts");
+  }
 });

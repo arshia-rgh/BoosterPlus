@@ -1,3 +1,4 @@
+import "./policy-editor.css";
 import {
   FieldValidation,
   useFormValidation,
@@ -6,6 +7,7 @@ import {
 import { policyIssues } from "./policy-validation";
 import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "react-router";
+import { useHasRecordDraftBoundary, useRecordDraft } from "../ui/record-drafts";
 import PolicyPreview from "./policy-preview";
 import {
   Action,
@@ -24,6 +26,65 @@ import {
   type Settings,
   type Policy,
 } from "./model";
+function PolicyLeaveGuard({ dirty, busy }: { dirty: boolean; busy: boolean }) {
+  const leavePanel = useRef<HTMLElement>(null);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      (dirty || busy) && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (!dirty && !busy) return;
+    const prevent = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", prevent);
+    return () => {
+      window.removeEventListener("beforeunload", prevent);
+    };
+  }, [dirty, busy]);
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      leavePanel.current?.focus();
+      leavePanel.current?.scrollIntoView({ block: "center" });
+    }
+  }, [blocker.state]);
+  return (
+    <>
+      {blocker.state === "blocked" && (
+        <section
+          ref={leavePanel}
+          tabIndex={-1}
+          role="alert"
+          aria-label="Unsaved payment policy"
+        >
+          <h2>Keep your policy draft?</h2>
+          <p>
+            Leaving finance discards unsaved policy edits. Finance workspace
+            sections preserve them.
+          </p>
+          <div className="catalog-actions">
+            <Action
+              onClick={() => {
+                blocker.reset();
+              }}
+            >
+              Stay with policy draft
+            </Action>
+            <Action
+              disabled={busy}
+              onClick={() => {
+                blocker.proceed();
+              }}
+            >
+              Discard policy draft and leave
+            </Action>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
 export default function PaymentPolicyEditor({
   settings,
   done,
@@ -53,29 +114,10 @@ export default function PaymentPolicyEditor({
   );
   const lock = useRef(false);
   const previewPanel = useRef<HTMLElement>(null);
-  const leavePanel = useRef<HTMLElement>(null);
   const dirty = JSON.stringify(data) !== JSON.stringify(saved.draft);
   const stale = settings.version > saved.version;
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      (dirty || busy) && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    if (!dirty && !busy) return;
-    const prevent = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", prevent);
-    return () => {
-      window.removeEventListener("beforeunload", prevent);
-    };
-  }, [dirty, busy]);
-  useEffect(() => {
-    if (blocker.state === "blocked") {
-      leavePanel.current?.focus();
-      leavePanel.current?.scrollIntoView({ block: "center" });
-    }
-  }, [blocker.state]);
+  const hasDraftBoundary = useHasRecordDraftBoundary();
+  useRecordDraft(dirty, busy);
   useEffect(() => {
     if (preview) previewPanel.current?.focus();
   }, [preview]);
@@ -95,6 +137,23 @@ export default function PaymentPolicyEditor({
     setNotice("");
   }
   const remedies = data.remedies ?? emptyRemedies;
+  const invalidPaths = new Set(policyIssues(data).map((issue) => issue.path));
+  const summary = (label: string, paths: readonly string[]) => {
+    const matches = (path: string) =>
+      paths.some((prefix) => path === prefix || path.startsWith(prefix + "."));
+    const incomplete = [...invalidPaths].filter(matches).length;
+    const errors = issues.filter((issue) => matches(issue.path)).length;
+    return (
+      <>
+        <span>{label}</span>
+        <small>
+          {incomplete ? `${String(incomplete)} need review` : "Complete"}
+          {errors > 0 &&
+            ` · ${String(errors)} ${errors === 1 ? "error" : "errors"}`}
+        </small>
+      </>
+    );
+  };
   async function save(action: "save" | "publish") {
     if (
       lock.current ||
@@ -133,37 +192,7 @@ export default function PaymentPolicyEditor({
   }
   return (
     <FieldValidation value={validation}>
-      {blocker.state === "blocked" && (
-        <section
-          ref={leavePanel}
-          tabIndex={-1}
-          role="alert"
-          aria-label="Unsaved payment policy"
-        >
-          <h2>Keep your policy draft?</h2>
-          <p>
-            Leaving finance discards unsaved policy edits. Finance workspace
-            sections preserve them.
-          </p>
-          <div className="catalog-actions">
-            <Action
-              onClick={() => {
-                blocker.reset();
-              }}
-            >
-              Stay with policy draft
-            </Action>
-            <Action
-              disabled={busy}
-              onClick={() => {
-                blocker.proceed();
-              }}
-            >
-              Discard policy draft and leave
-            </Action>
-          </div>
-        </section>
-      )}
+      {!hasDraftBoundary && <PolicyLeaveGuard dirty={dirty} busy={busy} />}
       <section hidden={!active} className="catalog-section">
         <h2>Payment policy</h2>
         <p>
@@ -216,112 +245,10 @@ export default function PaymentPolicyEditor({
         {notice && <p role="status">{notice}</p>}
         <fieldset disabled={busy || stale || unavailable}>
           <legend>Edit saved revision {saved.version}</legend>
-          <Text
-            name="label"
-            label="Policy title"
-            value={data.label}
-            change={(label) => {
-              setData({ ...data, label });
-            }}
-          />
-          <Text
-            name="text"
-            label="Customer payment policy"
-            multiline
-            value={data.text}
-            change={(text) => {
-              setData({ ...data, text });
-            }}
-          />
-          <fieldset>
-            <legend>Service remedies and appeal policy</legend>
-            <p>
-              Enter approved terms. Blank fields cannot be published. These
-              terms are saved with each checkout.
-            </p>
-            {remedyLabels.map(([key, label]) => (
-              <Text
-                key={key}
-                name={`remedies.${key}`}
-                label={label}
-                multiline
-                value={remedyText(remedies, key)}
-                change={(value) => {
-                  setData({ ...data, remedies: { ...remedies, [key]: value } });
-                }}
-              />
-            ))}
-            {(
-              [
-                ["dispute_hours", "Dispute window in hours (1–8760)"],
-                ["appeal_hours", "Appeal window in hours (0–720)"],
-                ["max_appeals", "Maximum appeals (0–3)"],
-              ] as const
-            ).map(([key, label]) => (
-              <NumberInput
-                key={key}
-                name={`remedies.${key}`}
-                label={label}
-                value={
-                  key === "dispute_hours"
-                    ? remedies.dispute_hours
-                    : key === "appeal_hours"
-                      ? remedies.appeal_hours
-                      : remedies.max_appeals
-                }
-                change={(value) => {
-                  setData({ ...data, remedies: { ...remedies, [key]: value } });
-                }}
-              />
-            ))}
-          </fieldset>
-          <Check
-            name="method"
-            label="Use these terms for wallet purchases"
-            value={data.method === "wallet"}
-            change={(enabled) => {
-              setData({
-                ...data,
-                method: enabled ? "wallet" : undefined,
-                ...(enabled
-                  ? {
-                      fee_mode: data.fee_mode || "customer",
-                      rate_mode: data.rate_mode || "fixed",
-                      currencies: ["USD"],
-                      routes: [],
-                    }
-                  : {}),
-              });
-            }}
-          />
-          <p>
-            New purchases require a published wallet agreement. Review its
-            customer wording and remedies before publishing. The owner controls
-            new top-up fees, rate and minimums in Wallet settings.
-          </p>
-          <NumberInput
-            name="window_minutes"
-            label="Local checkout window in minutes (15–1440)"
-            value={data.window_minutes}
-            change={(window_minutes) => {
-              setData({ ...data, window_minutes });
-            }}
-          />
-          <p>
-            Wallet purchases use USD. Customers choose a supported coin and
-            network on NOWPayments when adding funds.
-          </p>
-          {!data.currencies.includes("USD") && (
-            <Check
-              name="currencies"
-              label="Enable USD pricing"
-              value={false}
-              change={() => {
-                setData({ ...data, currencies: ["USD"] });
-              }}
-            />
-          )}
-          <div className="catalog-actions">
+          <div
+            className="catalog-actions policy-editor-actions"
+            aria-label="Payment policy actions"
+          >
             <Action disabled={!dirty} onClick={() => void save("save")}>
               Save policy draft
             </Action>
@@ -333,6 +260,144 @@ export default function PaymentPolicyEditor({
             >
               Preview saved payment policy
             </Action>
+          </div>
+          <div className="policy-editor-groups">
+            <details className="policy-editor-group">
+              <summary>{summary("Payment wording", ["label", "text"])}</summary>
+              <Text
+                name="label"
+                label="Policy title"
+                value={data.label}
+                change={(label) => {
+                  setData({ ...data, label });
+                }}
+              />
+              <Text
+                name="text"
+                label="Customer payment policy"
+                multiline
+                value={data.text}
+                change={(text) => {
+                  setData({ ...data, text });
+                }}
+              />
+            </details>
+            <details className="policy-editor-group">
+              <summary>
+                {summary(
+                  "Service remedies",
+                  remedyLabels.map(([key]) => `remedies.${key}`),
+                )}
+              </summary>
+              <p>
+                Enter approved terms. Blank fields cannot be published. These
+                terms are saved with each checkout.
+              </p>
+              {remedyLabels.map(([key, label]) => (
+                <details className="policy-remedy" key={key}>
+                  <summary>{summary(label, [`remedies.${key}`])}</summary>
+                  <Text
+                    name={`remedies.${key}`}
+                    label={label}
+                    multiline
+                    value={remedyText(remedies, key)}
+                    change={(value) => {
+                      setData({
+                        ...data,
+                        remedies: { ...remedies, [key]: value },
+                      });
+                    }}
+                  />
+                </details>
+              ))}
+            </details>
+            <details className="policy-editor-group">
+              <summary>
+                {summary("Review windows and checkout", [
+                  "remedies.dispute_hours",
+                  "remedies.appeal_hours",
+                  "remedies.max_appeals",
+                  "window_minutes",
+                  "currencies",
+                  "method",
+                  "fee_mode",
+                  "rate_mode",
+                  "routes",
+                ])}
+              </summary>
+              {(
+                [
+                  ["dispute_hours", "Dispute window in hours (1–8760)"],
+                  ["appeal_hours", "Appeal window in hours (0–720)"],
+                  ["max_appeals", "Maximum appeals (0–3)"],
+                ] as const
+              ).map(([key, label]) => (
+                <NumberInput
+                  key={key}
+                  name={`remedies.${key}`}
+                  label={label}
+                  value={
+                    key === "dispute_hours"
+                      ? remedies.dispute_hours
+                      : key === "appeal_hours"
+                        ? remedies.appeal_hours
+                        : remedies.max_appeals
+                  }
+                  change={(value) => {
+                    setData({
+                      ...data,
+                      remedies: { ...remedies, [key]: value },
+                    });
+                  }}
+                />
+              ))}
+              <Check
+                name="method"
+                label="Use these terms for wallet purchases"
+                value={data.method === "wallet"}
+                change={(enabled) => {
+                  setData({
+                    ...data,
+                    method: enabled ? "wallet" : undefined,
+                    ...(enabled
+                      ? {
+                          fee_mode: data.fee_mode || "customer",
+                          rate_mode: data.rate_mode || "fixed",
+                          currencies: ["USD"],
+                          routes: [],
+                        }
+                      : {}),
+                  });
+                }}
+              />
+              <p>
+                New purchases require a published wallet agreement. Review its
+                customer wording and remedies before publishing. The owner
+                controls new top-up fees, rate and minimums in Wallet settings.
+              </p>
+              <NumberInput
+                name="window_minutes"
+                label="Local checkout window in minutes (15–1440)"
+                value={data.window_minutes}
+                change={(window_minutes) => {
+                  setData({ ...data, window_minutes });
+                }}
+              />
+              <p>
+                Wallet purchases use USD. Customers choose a supported coin and
+                network on NOWPayments when adding funds.
+              </p>
+              {!data.currencies.includes("USD") && (
+                <Check
+                  name="currencies"
+                  label="Enable USD pricing"
+                  value={false}
+                  change={() => {
+                    setData({ ...data, currencies: ["USD"] });
+                  }}
+                />
+              )}
+            </details>
           </div>
         </fieldset>
         {preview && (

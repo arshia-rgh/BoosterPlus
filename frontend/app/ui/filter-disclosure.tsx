@@ -11,6 +11,8 @@ export function FilterDisclosure({
   dirty,
   onSubmit,
   alwaysVisible,
+  searchButtonText = searchLabel,
+  applyLabel = "Apply filters",
 }: {
   search: ReactNode;
   searchLabel: string;
@@ -20,6 +22,8 @@ export function FilterDisclosure({
   dirty: boolean;
   onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   alwaysVisible?: ReactNode;
+  searchButtonText?: string;
+  applyLabel?: string;
 }) {
   return (
     <form className="compact-list-filters" onSubmit={onSubmit}>
@@ -27,14 +31,14 @@ export function FilterDisclosure({
       <div className="compact-filter-search">
         {search}
         <button className="button compact" type="submit">
-          {searchLabel}
+          {searchButtonText}
         </button>
       </div>
       <details className="compact-filter-disclosure">
         <summary>Filters{count > 0 ? ` (${String(count)})` : ""}</summary>
         <div className="compact-filter-fields">{children}</div>
         <button className="button compact" type="submit">
-          Apply filters
+          {applyLabel}
         </button>
       </details>
       {dirty && (

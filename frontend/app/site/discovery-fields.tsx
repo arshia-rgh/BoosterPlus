@@ -1,10 +1,45 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Action, Check, Select, Text } from "../catalog/controls";
 import MetricPolicyEditor from "../catalog/metric-policy-editor";
 import { homeSchema, legalSchema, type Content } from "./model";
 
 const kinds = ["boost", "accounts", "shop", "payment", "news"] as const;
-export function HomeDiscoveryFields({ data }: { data: Content["data"] }) {
+function IntroductionGroup({
+  label,
+  collapsed,
+  children,
+}: {
+  label: string;
+  collapsed: boolean;
+  children: ReactNode;
+}) {
+  return collapsed ? (
+    <details className="home-item-disclosure home-service-disclosure">
+      <summary>
+        {label}
+        <small>Section title and introduction</small>
+      </summary>
+      {children}
+    </details>
+  ) : (
+    <fieldset>
+      <legend>{label}</legend>
+      {children}
+    </fieldset>
+  );
+}
+export function HomeDiscoveryFields({
+  data,
+  renderSection,
+  collapseIntroductions = false,
+}: {
+  data: Content["data"];
+  renderSection?: (
+    section: "services" | "statistics",
+    content: ReactNode,
+  ) => ReactNode;
+  collapseIntroductions?: boolean;
+}) {
   const parsed = homeSchema.safeParse(data);
   const [savedIntroductions, setIntroductions] = useState(
     (parsed.success ? parsed.data.introductions : undefined) ??
@@ -17,62 +52,79 @@ export function HomeDiscoveryFields({ data }: { data: Content["data"] }) {
   const [metrics, setMetrics] = useState(
     parsed.success ? parsed.data.metrics : undefined,
   );
+  const group = (section: "services" | "statistics", content: ReactNode) =>
+    renderSection ? renderSection(section, content) : content;
   return (
-    <section aria-label="Homepage services and statistics">
-      <h3>Service introductions</h3>
-      <p>
-        Homepage sections appear in this order: Boost, Accounts, Shop, Payment,
-        News. Every section leads to the game picker. Copy stays private until
-        publication.
-      </p>
-      <Check
-        label="Use reviewed service introductions"
-        value={introductions != null}
-        change={setIncludeIntroductions}
-      />
-      {introductions?.map((item, index) => (
-        <fieldset key={item.kind}>
-          <legend>
-            {item.kind === "boost"
-              ? "Boosting"
-              : item.kind.charAt(0).toUpperCase() + item.kind.slice(1)}
-          </legend>
-          <Text
-            name={`introductions.${String(index)}.title`}
-            label={`${item.kind} section title`}
-            value={item.title}
-            help="Up to 100 characters."
-            change={(title) => {
-              setIntroductions(
-                introductions.map((row) =>
-                  row.kind === item.kind ? { ...row, title } : row,
-                ),
-              );
-            }}
+    <>
+      {group(
+        "services",
+        <section aria-label="Homepage service introductions">
+          <h3>Service introductions</h3>
+          <p>
+            Homepage sections appear in this order: Boost, Accounts, Shop,
+            Payment, News. Every section leads to the game picker. Copy stays
+            private until publication.
+          </p>
+          <Check
+            label="Use reviewed service introductions"
+            value={introductions != null}
+            change={setIncludeIntroductions}
           />
-          <Text
-            name={`introductions.${String(index)}.description`}
-            label={`${item.kind} section description`}
-            multiline
-            value={item.description}
-            help="Up to 1,200 characters. Use reviewed claims only."
-            change={(description) => {
-              setIntroductions(
-                introductions.map((row) =>
-                  row.kind === item.kind ? { ...row, description } : row,
-                ),
-              );
-            }}
-          />
-        </fieldset>
-      ))}
-      <MetricPolicyEditor path="metrics" value={metrics} change={setMetrics} />
+          {introductions?.map((item, index) => (
+            <IntroductionGroup
+              key={item.kind}
+              collapsed={collapseIntroductions}
+              label={
+                item.kind === "boost"
+                  ? "Boosting"
+                  : item.kind.charAt(0).toUpperCase() + item.kind.slice(1)
+              }
+            >
+              <Text
+                name={`introductions.${String(index)}.title`}
+                label={`${item.kind} section title`}
+                value={item.title}
+                help="Up to 100 characters."
+                change={(title) => {
+                  setIntroductions(
+                    introductions.map((row) =>
+                      row.kind === item.kind ? { ...row, title } : row,
+                    ),
+                  );
+                }}
+              />
+              <Text
+                name={`introductions.${String(index)}.description`}
+                label={`${item.kind} section description`}
+                multiline
+                value={item.description}
+                help="Up to 1,200 characters. Use reviewed claims only."
+                change={(description) => {
+                  setIntroductions(
+                    introductions.map((row) =>
+                      row.kind === item.kind ? { ...row, description } : row,
+                    ),
+                  );
+                }}
+              />
+            </IntroductionGroup>
+          ))}
+        </section>,
+      )}
+      {group(
+        "statistics",
+        <MetricPolicyEditor
+          path="metrics"
+          value={metrics}
+          change={setMetrics}
+        />,
+      )}
       <input
         type="hidden"
         name="discovery_content"
         value={JSON.stringify({ introductions, metrics })}
       />
-    </section>
+    </>
   );
 }
 

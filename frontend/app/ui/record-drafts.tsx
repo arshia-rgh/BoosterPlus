@@ -14,6 +14,10 @@ const Drafts = createContext<
   | null
 >(null);
 const NavigationBlocked = createContext(false);
+/** Lets an embedded editor register with its surrounding guard without a second router blocker. */
+export function useHasRecordDraftBoundary() {
+  return useContext(Drafts) !== null;
+}
 /** Focused reviews suspend their native modal while the record's leave guard is active. */
 export function useRecordNavigationBlocked() {
   return useContext(NavigationBlocked);
@@ -24,11 +28,13 @@ export function RecordDraftBoundary({
   record = "order",
   description = "Order sections keep unsent messages and delivery updates. Leaving this order discards them.",
   pendingDescription = "An action is still pending. Stay here to wait for its result or follow its recovery instructions before leaving.",
+  queryKeys = [],
 }: {
   children: ReactNode;
   record?: string;
   description?: string;
   pendingDescription?: string;
+  queryKeys?: string[];
 }) {
   const [drafts, setDrafts] = useState<
     Record<string, { dirty: boolean; busy: boolean }>
@@ -50,7 +56,13 @@ export function RecordDraftBoundary({
     busy = Object.values(drafts).some((v) => v.busy);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && currentLocation.pathname !== nextLocation.pathname,
+      dirty &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        queryKeys.some(
+          (key) =>
+            new URLSearchParams(currentLocation.search).get(key) !==
+            new URLSearchParams(nextLocation.search).get(key),
+        )),
   );
   const prompt = useRef<HTMLElement>(null);
   useEffect(() => {

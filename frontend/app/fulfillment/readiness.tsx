@@ -42,24 +42,41 @@ export default function AssignmentActions({
     `/booster/fulfillment/${work.order_id}/readiness?revision=${String(work.version)}&order=${String(work.order_version)}&access=${String(work.access_version)}`,
     schema,
   );
+  const readinessPanel = (
+    <section className="assignment-readiness" aria-label="Assignment readiness">
+      <div className="assignment-readiness-heading">
+        <h4>
+          {readiness.data?.ready ? "Ready for work" : "Work prerequisites"}
+        </h4>
+        <Action
+          variant="secondary"
+          disabled={readiness.loading}
+          onClick={readiness.reload}
+        >
+          Check again
+        </Action>
+      </div>
+      <ErrorNotice error={readiness.error} />
+      {readiness.data ? (
+        readiness.data.ready ? (
+          <details>
+            <summary>Readiness checks</summary>
+            <p>{messages[readiness.data.requirement]}</p>
+          </details>
+        ) : (
+          <p>{messages[readiness.data.requirement]}</p>
+        )
+      ) : (
+        <p role="status">
+          {readiness.loading
+            ? "Checking required details and access…"
+            : "Readiness is unavailable. Check again before starting work."}
+        </p>
+      )}
+    </section>
+  );
   return (
     <>
-      <section aria-label="Assignment readiness">
-        <h3>Ready to work?</h3>
-        <ErrorNotice error={readiness.error} />
-        {readiness.data ? (
-          <p>{messages[readiness.data.requirement]}</p>
-        ) : (
-          <p role="status">
-            {readiness.loading
-              ? "Checking required details and access…"
-              : "Readiness is unavailable. Check again before starting work."}
-          </p>
-        )}
-        <Action disabled={readiness.loading} onClick={readiness.reload}>
-          Check readiness
-        </Action>
-      </section>
       {!["queued", "in_progress", "on_hold"].includes(work.state) && (
         <p>
           Progress reporting is closed for this assignment. Its overview remains
@@ -70,6 +87,7 @@ export default function AssignmentActions({
         work={work}
         admin={false}
         reload={reload}
+        readiness={readinessPanel}
         startAllowed={
           !!readiness.data?.ready && !readiness.loading && !readiness.error
         }

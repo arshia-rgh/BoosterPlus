@@ -435,6 +435,15 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       })
       .click();
     await expect(
+      staff.getByRole("heading", {
+        name: "Review completion request",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await staff
+      .getByRole("button", { name: "Submit completion", exact: true })
+      .click();
+    await expect(
       staff.getByText("Completion is awaiting administrator review."),
     ).toBeVisible();
     await expect(
@@ -447,6 +456,9 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await page
       .getByLabel("Customer-visible update", { exact: true })
       .fill("Completion verified by administrator");
+    await page
+      .getByRole("button", { name: "Review completion approval", exact: true })
+      .click();
     await page
       .getByRole("button", { name: "Approve completion", exact: true })
       .click();
@@ -551,8 +563,14 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await accessible(buyer);
     await staff.goto(`/booster/orders/${togetherID}?section=sessions`);
     await staff
+      .getByRole("button", { name: /^Review proposed session:/ })
+      .click();
+    await staff
       .getByLabel("Session action reason", { exact: true })
       .fill("Availability confirmed with customer");
+    await staff
+      .getByRole("button", { name: "Review confirmation", exact: true })
+      .click();
     await staff
       .getByRole("button", { name: "Confirm session", exact: true })
       .click();

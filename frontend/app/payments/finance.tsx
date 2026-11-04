@@ -1,3 +1,4 @@
+import { RecordDraftBoundary } from "../ui/record-drafts";
 import SellerPayoutQueue from "../resale/payout-queue";
 import CaseQueue from "./case-queue";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -18,6 +19,17 @@ import PaymentPolicyWorkspace from "./policy-workspace";
 import { Deposits, FinanceWalletActivity } from "../wallet/staff-history";
 import { EarningsList } from "../earnings/page";
 export default function Finance() {
+  return (
+    <RecordDraftBoundary
+      record="Finance"
+      description="Finance sections keep unsaved policy, payout and settlement details. Leaving Finance or changing payout pages discards those drafts."
+      queryKeys={["payoutAfter"]}
+    >
+      <FinanceWorkspace />
+    </RecordDraftBoundary>
+  );
+}
+function FinanceWorkspace() {
   const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
   const requested = params.get("view");
@@ -109,6 +121,9 @@ export default function Finance() {
             onClick={() => {
               setParams({
                 view: key ?? "payments",
+                ...(params.has("payoutAfter")
+                  ? { payoutAfter: params.get("payoutAfter") ?? "" }
+                  : {}),
               });
             }}
           >

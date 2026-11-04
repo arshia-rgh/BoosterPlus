@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { z } from "../validation";
 import {
   Action,
@@ -16,6 +16,7 @@ import { FieldValidation } from "../ui/form-validation";
 import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
 import { maximumMinor } from "./market-price";
 import { Link } from "../portal-router";
+import { denied } from "../support/chat-state";
 
 const reviewSchema = sellerSettlementSchema.extend({
   beneficiary: z.object({ id: z.string(), display_name: z.string() }),
@@ -45,12 +46,20 @@ export function SellerSettlementReview({
   transfer,
   reload,
   refreshing,
+  onStateChange,
 }: {
   transfer: Transfer;
   reload: () => void;
   refreshing: boolean;
+  onStateChange?: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [visited, setVisited] = useState(false);
+  const [state, setState] = useState({ dirty: false, busy: false });
+  const panelID = useId();
+  useEffect(() => {
+    onStateChange?.(state);
+  }, [state, onStateChange]);
   return (
     <section className="catalog-section">
       <h4>Seller settlement review</h4>
@@ -59,20 +68,29 @@ export function SellerSettlementReview({
         agreement and evidence separately. This review never debits already
         released seller funds.
       </p>
-      <Action
+      <button
+        className="button secondary"
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelID}
+        disabled={state.busy}
         onClick={() => {
+          setVisited(true);
           setOpen(!open);
         }}
       >
         {open ? "Close settlement review" : "Review seller settlement"}
-      </Action>
-      {open && (
-        <SettlementDetail
-          transfer={transfer}
-          reload={reload}
-          refreshing={refreshing}
-        />
-      )}
+      </button>
+      <div id={panelID} hidden={!open}>
+        {visited && (
+          <SettlementDetail
+            transfer={transfer}
+            reload={reload}
+            refreshing={refreshing}
+            onStateChange={setState}
+          />
+        )}
+      </div>
     </section>
   );
 }
@@ -81,46 +99,75 @@ function SettlementDetail({
   transfer,
   reload,
   refreshing,
+  onStateChange,
 }: {
   transfer: Transfer;
   reload: () => void;
   refreshing: boolean;
+  onStateChange: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
+  const [state, setState] = useState({ dirty: false, busy: false });
+  useEffect(() => {
+    onStateChange(state);
+  }, [state, onStateChange]);
   const resource = useResource(
     `/admin/finance/seller-settlements/${transfer.id}`,
     reviewSchema,
   );
+  const [snapshot, setSnapshot] = useState<{
+    transferID: string;
+    data: z.infer<typeof reviewSchema>;
+  } | null>(null);
+  const accessDenied = denied(resource.error);
+  if (accessDenied && snapshot) setSnapshot(null);
+  else if (
+    !accessDenied &&
+    resource.data &&
+    (snapshot?.transferID !== transfer.id || snapshot.data !== resource.data)
+  )
+    setSnapshot({ transferID: transfer.id, data: resource.data });
+  const data = accessDenied
+    ? null
+    : (resource.data ??
+      (snapshot?.transferID === transfer.id ? snapshot.data : null));
   return (
     <>
       {resource.loading && (
         <p role="status">Loading the current settlement evidence…</p>
       )}
       <ErrorNotice error={resource.error} />
+      {!!resource.error && data && (
+        <p role="status">
+          Your settlement draft is kept. Refresh the evidence before recording a
+          decision.
+        </p>
+      )}
       <Action
         onClick={resource.reload}
-        disabled={resource.loading || refreshing}
+        disabled={resource.loading || refreshing || state.busy}
       >
         Refresh settlement evidence
       </Action>
-      {resource.data && (
+      {data && (
         <>
           <p>
             Beneficiary:{" "}
-            <Link to={`/admin/finance/wallets/${resource.data.beneficiary.id}`}>
-              {resource.data.beneficiary.display_name || "Customer"} · Wallet{" "}
-              {resource.data.beneficiary.id}
+            <Link to={`/admin/finance/wallets/${data.beneficiary.id}`}>
+              {data.beneficiary.display_name || "Customer"} · Wallet{" "}
+              {data.beneficiary.id}
             </Link>
           </p>
           <p>
-            Accepted wallet amount: USD{" "}
-            {minorDisplay(resource.data.original_minor)} · Confirmed buyer
-            wallet refunds: USD {minorDisplay(resource.data.refunded_minor)}.
+            Accepted wallet amount: USD {minorDisplay(data.original_minor)} ·
+            Confirmed buyer wallet refunds: USD{" "}
+            {minorDisplay(data.refunded_minor)}.
           </p>
-          {resource.data.may_decide ? (
+          {data.may_decide ? (
             <DecisionForm
-              key={resource.data.review_token}
-              review={resource.data}
-              disabled={refreshing || resource.loading}
+              key={data.review_token}
+              review={data}
+              disabled={refreshing || resource.loading || !!resource.error}
+              onStateChange={setState}
               done={() => {
                 resource.reload();
                 reload();
@@ -128,19 +175,17 @@ function SettlementDetail({
             />
           ) : (
             <p>
-              {resource.data.required
+              {data.required
                 ? "This obligation cannot be changed in its current state. Review its payment evidence."
                 : "No outstanding seller settlement decision. Releasing eligible proceeds remains a separate action."}
             </p>
           )}
           <details>
             <summary>
-              Previous settlement decisions ({resource.data.history.length})
+              Previous settlement decisions ({data.history.length})
             </summary>
-            {!resource.data.history.length && (
-              <p>No settlement decisions recorded.</p>
-            )}
-            {resource.data.history.map((item) => (
+            {!data.history.length && <p>No settlement decisions recorded.</p>}
+            {data.history.map((item) => (
               <article key={item.id}>
                 <h5>
                   {item.decision === "cancel"
@@ -169,10 +214,12 @@ function DecisionForm({
   review,
   disabled,
   done,
+  onStateChange,
 }: {
   review: z.infer<typeof reviewSchema>;
   disabled: boolean;
   done: () => void;
+  onStateChange: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
   const [decision, setDecision] = useState("preserve");
   const [amount, setAmount] = useState("");
@@ -186,6 +233,24 @@ function DecisionForm({
   const request = useRef({ key: crypto.randomUUID(), digest: "" });
   const lock = useRef(false);
   const validation = useEditorValidation();
+  const dirty = !!(
+    decision !== "preserve" ||
+    amount ||
+    reason ||
+    basis ||
+    evidence ||
+    sellerResponse ||
+    confirmed
+  );
+  useEffect(() => {
+    onStateChange({ dirty, busy });
+  }, [dirty, busy, onStateChange]);
+  useEffect(
+    () => () => {
+      onStateChange({ dirty: false, busy: false });
+    },
+    [onStateChange],
+  );
   const payable =
     decision === "cancel"
       ? "0"

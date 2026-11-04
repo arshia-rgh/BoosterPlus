@@ -1,3 +1,5 @@
+import "../ui/filter-disclosure.css";
+import "./news-list.css";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -18,12 +20,7 @@ import "./news.css";
 function CreateArticle({ search }: { search: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <section>
-      <h2>Create an article</h2>
-      <p>
-        Choose an existing game, then define its editorial content and
-        publication details.
-      </p>
+    <section className="news-create" aria-label="Create an article">
       <Action
         disabled={open}
         onClick={() => {
@@ -33,12 +30,19 @@ function CreateArticle({ search }: { search: string }) {
         New article draft
       </Action>
       {open && (
-        <CreateForm
-          search={search}
-          close={() => {
-            setOpen(false);
-          }}
-        />
+        <div className="news-create-panel">
+          <h2>Create an article</h2>
+          <p>
+            Choose an existing game, then define its editorial content and
+            publication details.
+          </p>
+          <CreateForm
+            search={search}
+            close={() => {
+              setOpen(false);
+            }}
+          />
+        </div>
       )}
     </section>
   );
@@ -200,16 +204,27 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
 function GameFilter({
   selected,
   change,
+  reportChoice,
 }: {
   selected: string;
   change: (value: string) => void;
+  reportChoice: (value: { id: string; name: string }) => void;
 }) {
   const [after, setAfter] = useState("");
   const resource = useResource(
     `/admin/catalog/games?after=${encodeURIComponent(after)}`,
     listingSchema,
   );
-  const current = resource.data?.games.some((game) => game.id === selected);
+  const selectedName = resource.data?.games.find(
+    (game) => game.id === selected,
+  )?.name;
+  const current = selectedName !== undefined;
+  useEffect(() => {
+    reportChoice({
+      id: selected,
+      name: selectedName ?? "Selected game from another page",
+    });
+  }, [selected, selectedName, reportChoice]);
   return (
     <fieldset className="catalog-item">
       <legend>Filter by game</legend>
@@ -256,6 +271,7 @@ function GameFilter({
 }
 export function Articles() {
   const [params, setParams] = useSearchParams();
+  const [gameChoice, setGameChoice] = useState({ id: "", name: "" });
   const [search, setSearch] = useState(params.get("q") ?? "");
   const [author, setAuthor] = useState(params.get("author") ?? "");
   const navigationType = useNavigationType();
@@ -298,8 +314,24 @@ export function Articles() {
     else next.delete(k);
     setParams(next);
   };
+  const game = params.get("game") ?? "";
+  const state = params.get("state") ?? "";
+  const kind = params.get("kind") ?? "";
+  const applied = [
+    committedSearch && `Search: ${committedSearch}`,
+    committedAuthor && `Author: ${committedAuthor}`,
+    game &&
+      `Game: ${gameChoice.id === game ? gameChoice.name : "Selected game"} · ${game}`,
+    state && `State: ${state}`,
+    kind && `Type: ${kinds.find(([key]) => key === kind)?.[1] ?? kind}`,
+  ].filter(Boolean);
+  const filterCount = [game, state, kind, committedAuthor].filter(
+    Boolean,
+  ).length;
+  const draftFilters = search !== committedSearch || author !== committedAuthor;
+  const canClear = query.size > 0 || !!search || !!author;
   return (
-    <div className="news-editor">
+    <div className="news-editor news-directory">
       <p>
         Create game updates, patch notes and guides. Drafts stay private until
         you publish.
@@ -307,13 +339,8 @@ export function Articles() {
       <CreateArticle search={query.toString()} />
       <section aria-label="Find articles">
         <h2>Articles</h2>
-        <GameFilter
-          selected={params.get("game") ?? ""}
-          change={(v) => {
-            update("game", v);
-          }}
-        />
         <form
+          className="compact-list-filters"
           onSubmit={(e) => {
             e.preventDefault();
             setSubmitted({ search, author });
@@ -326,48 +353,118 @@ export function Articles() {
             setParams(next);
           }}
         >
-          <Text
-            label="Search article title or reference"
-            value={search}
-            change={setSearch}
-          />
-          <Text label="Author filter" value={author} change={setAuthor} />
-          <button className="button compact" type="submit">
-            Search articles
-          </button>
+          <div className="compact-filter-search">
+            <Text
+              label="Search article title or reference"
+              value={search}
+              change={setSearch}
+            />
+            <button
+              className="button compact"
+              type="submit"
+              aria-label="Search articles"
+            >
+              <span className="news-search-long" aria-hidden="true">
+                Search articles
+              </span>
+              <span className="news-search-short" aria-hidden="true">
+                Search
+              </span>
+            </button>
+          </div>
+          {draftFilters && (
+            <p className="quiet compact-filter-draft" role="status">
+              Search text or author edits are not applied yet. Search articles
+              applies both fields.
+            </p>
+          )}
+          <details className="compact-filter-disclosure">
+            <summary>
+              Filters{filterCount > 0 ? ` (${String(filterCount)})` : ""}
+            </summary>
+            <div className="compact-filter-fields">
+              <GameFilter
+                selected={game}
+                reportChoice={setGameChoice}
+                change={(v) => {
+                  update("game", v);
+                }}
+              />
+              <div className="news-author-filter">
+                <Text
+                  label="Author filter"
+                  value={author}
+                  change={setAuthor}
+                  help="Applied with Search articles, together with the search text."
+                />
+                <button className="button compact" type="submit">
+                  Search articles
+                </button>
+              </div>
+              <Select
+                label="Article state"
+                value={params.get("state") ?? ""}
+                options={[
+                  "",
+                  "draft",
+                  "scheduled",
+                  "published",
+                  "unpublished",
+                  "archived",
+                ].map((v) => [v, v || "Any state"])}
+                change={(v) => {
+                  update("state", v);
+                }}
+              />
+              <Select
+                label="Article type filter"
+                value={params.get("kind") ?? ""}
+                options={[["", "All types"], ...kinds]}
+                change={(v) => {
+                  update("kind", v);
+                }}
+              />
+            </div>
+            <p className="quiet">
+              Game, state and type apply when selected. Search text and author
+              apply together with Search articles.
+            </p>
+          </details>
+          {applied.length > 0 ? (
+            <ul
+              className="compact-filter-criteria"
+              aria-label="Applied article filters"
+            >
+              {applied.map((criterion) => (
+                <li key={criterion}>{criterion}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="quiet">All articles · No filters applied</p>
+          )}
         </form>
-        <Select
-          label="Article state"
-          value={params.get("state") ?? ""}
-          options={[
-            "",
-            "draft",
-            "scheduled",
-            "published",
-            "unpublished",
-            "archived",
-          ].map((v) => [v, v || "Any state"])}
-          change={(v) => {
-            update("state", v);
-          }}
-        />
-        <Select
-          label="Article type filter"
-          value={params.get("kind") ?? ""}
-          options={[["", "All types"], ...kinds]}
-          change={(v) => {
-            update("kind", v);
-          }}
-        />
-        <Action
-          onClick={() => {
-            setSearch("");
-            setAuthor("");
-            setParams({});
-          }}
-        >
-          Clear article filters
-        </Action>
+        <div className="compact-list-utilities">
+          <span className="quiet">
+            {r.error
+              ? "Results unavailable"
+              : r.loading
+                ? ""
+                : r.data
+                  ? `${String(r.data.items.length)} shown`
+                  : ""}
+          </span>
+          {canClear && (
+            <Action
+              onClick={() => {
+                setSearch("");
+                setAuthor("");
+                setParams({});
+              }}
+            >
+              Clear article filters
+            </Action>
+          )}
+        </div>
         <ErrorNotice error={r.error} />
         {r.loading && <p role="status">Loading articles…</p>}
         {!!r.error && <Action onClick={r.reload}>Retry articles</Action>}
@@ -380,13 +477,15 @@ export function Articles() {
         <div className="news-cards">
           {r.data?.items.map((v) => (
             <article className="news-card" key={v.id}>
-              <span className="status">{v.state}</span>
-              <h3>{v.title || "Untitled article"}</h3>
-              <p>
-                {v.game_name} · {v.kind} · {v.author || "Author not set"}
-              </p>
-              <p className="quiet">Updated {v.updated_at}</p>
-              {v.scheduled_at && <p>Scheduled {v.scheduled_at}</p>}
+              <div>
+                <span className="status">{v.state}</span>
+                <h3>{v.title || "Untitled article"}</h3>
+                <p>
+                  {v.game_name} · {v.kind} · {v.author || "Author not set"}
+                </p>
+                <p className="quiet">Updated {v.updated_at}</p>
+                {v.scheduled_at && <p>Scheduled {v.scheduled_at}</p>}
+              </div>
               <Link
                 className="button compact"
                 to={`/admin/news/${v.id}`}

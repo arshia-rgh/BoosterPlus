@@ -16,12 +16,14 @@ export default function FulfillmentPanel({
   admin,
   reload,
   visible = true,
+  disabled = false,
   localCoordination = false,
 }: {
   detail: Detail;
   admin: boolean;
   reload: () => void;
   visible?: boolean;
+  disabled?: boolean;
   localCoordination?: boolean;
 }) {
   const resource = useResource(
@@ -51,7 +53,10 @@ export default function FulfillmentPanel({
         Refresh fulfillment
       </Action>
       {resource.loading && <p role="status">Refreshing fulfillment…</p>}
-      <fieldset className="order-task-controls" disabled={resource.loading}>
+      <fieldset
+        className="order-task-controls"
+        disabled={resource.loading || disabled}
+      >
         <legend>Fulfillment controls</legend>
         {!missing && <ErrorNotice error={resource.error} />}
         {work ? (
@@ -68,6 +73,8 @@ export default function FulfillmentPanel({
                 work={work}
                 audience={admin ? "admin" : "account"}
                 reload={refresh}
+                visible={visible}
+                disabled={disabled || resource.loading}
               />
             )}
             {admin ? (

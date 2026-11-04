@@ -276,7 +276,8 @@ function Workspace({
                       detail={detail}
                       admin
                       reload={reload}
-                      visible={visible && !suspended && !loading}
+                      visible={visible && !suspended}
+                      disabled={loading}
                       localCoordination
                     />
                   )}
@@ -300,6 +301,8 @@ function Workspace({
                         admin
                         owner={owner}
                         changed={reload}
+                        visible={visible && !suspended}
+                        disabled={loading}
                       />
                     </>
                   ) : (

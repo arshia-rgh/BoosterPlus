@@ -390,7 +390,7 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
                       )}
                       {order.accepted_price && (
                         <span className="order-list-price">
-                          Accepted total
+                          <span>Accepted total</span>{" "}
                           <span className="ui-price" data-size="inline">
                             <strong className="ui-price-now">
                               {money(

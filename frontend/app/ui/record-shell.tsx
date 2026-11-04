@@ -52,19 +52,26 @@ export function RecordShell({
     const selectedLink =
       navigation?.querySelector<HTMLElement>("[aria-current]");
     if (!navigation || !selectedLink) return;
+    let mounted = true;
     const center = () => {
+      if (!mounted) return;
       const frame = navigation.getBoundingClientRect();
       const link = selectedLink.getBoundingClientRect();
       navigation.scrollLeft +=
         link.left - frame.left - (frame.width - link.width) / 2;
     };
     center();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(center);
-    observer.observe(navigation);
-    observer.observe(selectedLink);
+    if ("fonts" in document) void document.fonts.ready.then(center);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(center);
+    observer?.observe(navigation);
+    // Earlier links can move the active link without changing its own width.
+    for (const link of navigation.children) observer?.observe(link);
     return () => {
-      observer.disconnect();
+      mounted = false;
+      observer?.disconnect();
     };
   }, [active, stickyStatus]);
   const previous = useRef(active);

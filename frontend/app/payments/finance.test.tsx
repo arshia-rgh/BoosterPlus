@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { post } from "../identity/api";
 import Finance from "./finance";
@@ -44,9 +44,12 @@ it("keeps reconciliation failures visible in the active view and locks repeated 
       }),
   );
   render(
-    <MemoryRouter initialEntries={["/admin/finance?view=reconcile"]}>
-      <Finance />
-    </MemoryRouter>,
+    <RouterProvider
+      router={createMemoryRouter(
+        [{ path: "/admin/finance", element: <Finance /> }],
+        { initialEntries: ["/admin/finance?view=reconcile"] },
+      )}
+    />,
   );
   fireEvent.change(screen.getByLabelText("Provider payment ID"), {
     target: { value: "123" },
@@ -73,9 +76,12 @@ it("keeps reconciliation failures visible in the active view and locks repeated 
 
 it("keeps wallet settings out of non-owner Finance even when requested directly", () => {
   render(
-    <MemoryRouter initialEntries={["/admin/finance?view=wallet-settings"]}>
-      <Finance />
-    </MemoryRouter>,
+    <RouterProvider
+      router={createMemoryRouter(
+        [{ path: "/admin/finance", element: <Finance /> }],
+        { initialEntries: ["/admin/finance?view=wallet-settings"] },
+      )}
+    />,
   );
   expect(
     screen.queryByRole("button", { name: "Wallet settings" }),

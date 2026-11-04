@@ -375,6 +375,7 @@ export default function CustomerWorkspace({
                       admin={false}
                       reload={reload}
                       visible={visible && !suspended}
+                      disabled={refreshing}
                       localCoordination
                     />
                   ) : (

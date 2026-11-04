@@ -277,7 +277,11 @@
 .order-next-label {
   color: #b4e8cb;
 }
-.order-list-price {
+.orders-workspace-list .order-list a > .order-list-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   font-weight: 600;
 }
 .order-unread {

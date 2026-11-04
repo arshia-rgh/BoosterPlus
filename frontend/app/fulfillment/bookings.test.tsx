@@ -1,9 +1,18 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { get, post } from "../identity/api";
 import type { Work } from "./model";
 import Bookings from "./bookings";
+import type { Booking } from "./calendar-model";
+import "../../tests/dialog";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -154,5 +163,310 @@ it("focuses an invalid session note or zone without sending a proposal", async (
   expect(screen.getByLabelText("Session note")).toHaveValue(
     "Please use this agreed window.",
   );
+  expect(post).not.toHaveBeenCalled();
+});
+
+const firstSession: Booking = {
+  id: "session-one",
+  order_id: work.order_id,
+  version: 3,
+  previous_id: "",
+  starts_at: "2099-01-01T10:00:00Z",
+  ends_at: "2099-01-01T11:00:00Z",
+  timezone: "UTC",
+  state: "proposed",
+  history: [],
+};
+function sessions(items: Booking[]) {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve({
+      items: path.includes("/bookings?") ? items : [],
+      next: "",
+    }),
+  );
+}
+function bookingView(
+  audience: "account" | "admin" | "booster",
+  props: { visible?: boolean; disabled?: boolean } = {},
+) {
+  return (
+    <MemoryRouter>
+      <Bookings
+        work={{ ...work, mode: "together" }}
+        audience={audience}
+        reload={vi.fn()}
+        {...props}
+      />
+    </MemoryRouter>
+  );
+}
+it("keeps reasons keyed to their session across closed dialogs and reviews only the chosen record", async () => {
+  sessions([
+    firstSession,
+    {
+      ...firstSession,
+      id: "session-two",
+      state: "confirmed",
+      starts_at: "2099-01-02T10:00:00Z",
+      ends_at: "2099-01-02T11:00:00Z",
+    },
+  ]);
+  render(bookingView("admin"));
+  const first = await screen.findByRole("button", {
+    name: /^Review proposed session:/,
+  });
+  first.focus();
+  fireEvent.click(first);
+  expect(screen.getByRole("heading", { name: "Review session" })).toHaveFocus();
+  expect(screen.getByRole("dialog")).toHaveTextContent("synthetic-order");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Synthetic game");
+  fireEvent.change(screen.getByLabelText("Session action reason"), {
+    target: { value: "Confirm the first agreed time" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Close Review session" }));
+  expect(first).toHaveFocus();
+  fireEvent.click(
+    screen.getByRole("button", { name: /^Review confirmed session:/ }),
+  );
+  expect(screen.getByLabelText("Session action reason")).toHaveValue("");
+  fireEvent.change(screen.getByLabelText("Session action reason"), {
+    target: { value: "The second session needs cancellation" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Close Review session" }));
+  fireEvent.click(first);
+  expect(screen.getByLabelText("Session action reason")).toHaveValue(
+    "Confirm the first agreed time",
+  );
+  expect(
+    screen.queryByRole("button", { name: "Confirm session" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Review confirmation" }));
+  expect(
+    screen.getByRole("heading", { name: "Confirm session" }),
+  ).toHaveFocus();
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Back to session" }));
+  expect(
+    screen.getByRole("button", { name: "Review confirmation" }),
+  ).toHaveFocus();
+  expect(screen.getByLabelText("Session action reason")).toHaveValue(
+    "Confirm the first agreed time",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review confirmation" }));
+  vi.mocked(post).mockResolvedValue({
+    ...firstSession,
+    state: "confirmed",
+    version: 4,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm session" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(post).toHaveBeenCalledWith(
+    "/admin/fulfillment/synthetic-order/bookings/session-one/confirm",
+    { version: 3, note: "Confirm the first agreed time" },
+    expect.anything(),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /^Review confirmed session:/ }),
+  );
+  expect(screen.getByLabelText("Session action reason")).toHaveValue(
+    "The second session needs cancellation",
+  );
+});
+
+it("disables an open review during refresh, suspends it when hidden, and keeps its note", async () => {
+  sessions([firstSession]);
+  const view = render(bookingView("booster"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^Review proposed session:/ }),
+  );
+  fireEvent.change(screen.getByLabelText("Session action reason"), {
+    target: { value: "Keep this review draft" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Review confirmation" }));
+  view.rerender(bookingView("booster", { disabled: true }));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Confirm session" }),
+  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm session" }));
+  expect(post).not.toHaveBeenCalled();
+  view.rerender(bookingView("booster", { visible: false }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  view.rerender(bookingView("booster"));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(screen.getByLabelText("Session action reason")).toHaveValue(
+    "Keep this review draft",
+  );
+  expect(screen.getByRole("button", { name: "Confirm session" })).toBeEnabled();
+});
+
+it("keeps a pending session command locked and retains its reason after an unsuccessful result", async () => {
+  sessions([firstSession]);
+  let fail: (cause: unknown) => void = () => {};
+  vi.mocked(post).mockReturnValue(
+    new Promise((_, reject) => {
+      fail = reject;
+    }),
+  );
+  render(bookingView("booster"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^Review proposed session:/ }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review confirmation" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm session" }));
+  await waitFor(() => {
+    expect(screen.getByLabelText("Session action reason")).toHaveFocus();
+  });
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Session action reason"), {
+    target: { value: "The agreed session is ready" },
+  });
+  const confirm = screen.getByRole("button", { name: "Confirm session" });
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  expect(post).toHaveBeenCalledOnce();
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Saving this session update",
+  );
+  expect(
+    screen.getByRole("button", { name: "Close Review session" }),
+  ).toBeDisabled();
+  fireEvent(
+    screen.getByRole("dialog"),
+    new Event("cancel", { cancelable: true }),
+  );
+  expect(screen.getByRole("dialog")).toBeVisible();
+  await act(async () => {
+    fail(new Error("Synthetic unavailable"));
+    await Promise.resolve();
+  });
+  expect(
+    await screen.findByText("The service is unavailable. Please try again."),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Session action reason")).toHaveValue(
+    "The agreed session is ready",
+  );
+  expect(confirm).toBeEnabled();
+});
+
+it.each(["admin", "booster"] as const)(
+  "keeps time eligibility and staff roles for %s session actions",
+  async (audience) => {
+    sessions([
+      {
+        ...firstSession,
+        state: "confirmed",
+        starts_at: new Date(Date.now() - 3600_000).toISOString(),
+        ends_at: new Date(Date.now() + 3600_000).toISOString(),
+      },
+    ]);
+    render(bookingView(audience));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Review confirmed session:/ }),
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    expect(
+      dialog.getByRole("button", { name: "Review attendance" }),
+    ).toBeEnabled();
+    expect(
+      dialog.getByRole("button", { name: "Review no-show" }),
+    ).toBeDisabled();
+    expect(
+      dialog.queryByRole("button", { name: "Reschedule this session" }),
+    ).not.toBeInTheDocument();
+    expect(
+      dialog.queryByRole("button", { name: "Review confirmation" }),
+    ).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  },
+);
+
+it("keeps customer replacement separate from staff confirmation and attendance", async () => {
+  sessions([{ ...firstSession, state: "confirmed" }]);
+  render(bookingView("account"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^Review confirmed session:/ }),
+  );
+  const dialog = within(screen.getByRole("dialog"));
+  expect(
+    dialog.queryByRole("button", { name: "Review confirmation" }),
+  ).not.toBeInTheDocument();
+  expect(
+    dialog.queryByRole("button", { name: "Review attendance" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(
+    dialog.getByRole("button", { name: "Reschedule this session" }),
+  );
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(
+    dialog.getByRole("button", { name: "Continue to replacement proposal" }),
+  );
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("group", { name: "Session proposal form" }),
+  ).toHaveFocus();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("allows no-show review only for an ended confirmed session and retains the exact prior reference", async () => {
+  sessions([
+    {
+      ...firstSession,
+      state: "confirmed",
+      previous_id: "previous-session",
+      timezone: "Asia/Tehran",
+      starts_at: "2020-01-01T06:30:00Z",
+      ends_at: "2020-01-01T08:00:00Z",
+    },
+  ]);
+  render(bookingView("admin"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^Review confirmed session:/ }),
+  );
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByText(/previous-session/)).toBeVisible();
+  expect(dialog.getByRole("button", { name: "Review no-show" })).toBeEnabled();
+  fireEvent.click(dialog.getByRole("button", { name: "Review no-show" }));
+  expect(dialog.getByRole("button", { name: "Record no-show" })).toBeVisible();
+  expect(
+    dialog.getByText(/Record a no-show for this exact ended session/),
+  ).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("closes a session review when its resource becomes unavailable without reviving old records", async () => {
+  let allowed = true;
+  vi.mocked(get).mockImplementation(() =>
+    allowed
+      ? Promise.resolve({ items: [firstSession], next: "" })
+      : Promise.reject(
+          Object.assign(new Error("Synthetic access failure"), { status: 403 }),
+        ),
+  );
+  const view = render(bookingView("admin"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^Review proposed session:/ }),
+  );
+  fireEvent.change(screen.getByLabelText("Session action reason"), {
+    target: { value: "Private unsent session reason" },
+  });
+  allowed = false;
+  view.rerender(
+    <MemoryRouter>
+      <Bookings
+        work={{ ...work, mode: "together", version: 2 }}
+        audience="admin"
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  await screen.findByText("The service is unavailable. Please try again.");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.queryByText("session-one")).not.toBeInTheDocument();
+  expect(
+    screen.queryByLabelText("Session action reason"),
+  ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });

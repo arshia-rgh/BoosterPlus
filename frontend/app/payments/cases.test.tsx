@@ -109,3 +109,124 @@ it("prioritizes an active case, retains its reply draft across close and keeps h
   );
   expect(post).not.toHaveBeenCalled();
 });
+
+it("keeps staff replies inline, retains drafts on close, and guards a case switch without requiring rationale for replies", async () => {
+  const one = {
+    id: "case-one",
+    order_id: "order",
+    kind: "dispute",
+    state: "open",
+    version: 2,
+    outcome: "",
+    appeals: 0,
+    appeal_until: null,
+    policy: null,
+    created_at: "2026-11-03T10:00:00Z",
+    updated_at: "2026-11-03T11:00:00Z",
+  };
+  const two = { ...one, id: "case-two", state: "closed" };
+  const firstDetail = { case: one, events: [], next: 0 },
+    secondDetail = { case: two, events: [], next: 0 },
+    list = { cases: [one, two] };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.includes("/cases/case-")
+      ? path.includes("case-one")
+        ? firstDetail
+        : secondDetail
+      : list,
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  }));
+  vi.mocked(post).mockResolvedValue(one);
+  render(<Cases detail={detail} admin owner={false} changed={vi.fn()} />);
+  expect(screen.getByLabelText("Customer explanation")).not.toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Review case" }));
+  expect(screen.getByLabelText("Customer explanation")).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Customer explanation"), {
+    target: { value: "Retain this detailed staff reply." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Close case review" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review case" }));
+  expect(screen.getByLabelText("Customer explanation")).toHaveValue(
+    "Retain this detailed staff reply.",
+  );
+  fireEvent.change(screen.getByLabelText("Service case"), {
+    target: { value: "case-two" },
+  });
+  expect(
+    screen.getByRole("dialog", { name: "Keep your case draft?" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Stay on this case" }));
+  expect(screen.getByLabelText("Service case")).toHaveValue("case-one");
+  fireEvent.click(screen.getByRole("button", { name: "Send case reply" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+  expect(post).toHaveBeenCalledWith(
+    "/admin/cases/case-one/reply",
+    expect.objectContaining({
+      note: "Retain this detailed staff reply.",
+      internal_rationale: "",
+      version: 2,
+    }),
+    expect.anything(),
+  );
+  await waitFor(() => {
+    expect(screen.getByLabelText("Customer explanation")).toHaveValue("");
+  });
+});
+
+it("retains a staff reply through case-list and case-detail refresh failures without allowing a stale decision", async () => {
+  const record = {
+    id: "case-one",
+    order_id: "order",
+    kind: "dispute",
+    state: "open",
+    version: 2,
+    outcome: "",
+    appeals: 0,
+    appeal_until: null,
+    policy: null,
+    created_at: "2026-11-03T10:00:00Z",
+    updated_at: "2026-11-03T11:00:00Z",
+  };
+  let failed = false;
+  const caseDetail = { case: record, events: [], next: 0 },
+    list = { cases: [record] };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: failed ? null : path.includes("/cases/case-one") ? caseDetail : list,
+    loading: false,
+    error: failed ? new Error("Read unavailable") : null,
+    reload: vi.fn(),
+  }));
+  const view = render(
+    <Cases detail={detail} admin owner={false} changed={vi.fn()} />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review case" }));
+  fireEvent.change(screen.getByLabelText("Customer explanation"), {
+    target: { value: "Retain this case reply through refresh failure." },
+  });
+  failed = true;
+  view.rerender(
+    <Cases detail={detail} admin owner={false} changed={vi.fn()} />,
+  );
+  expect(screen.getByLabelText("Customer explanation")).toHaveValue(
+    "Retain this case reply through refresh failure.",
+  );
+  expect(screen.getByLabelText("Customer explanation")).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Propose case decision" }),
+  ).toBeDisabled();
+  failed = false;
+  view.rerender(
+    <Cases detail={detail} admin owner={false} changed={vi.fn()} />,
+  );
+  await waitFor(() => {
+    expect(screen.getByLabelText("Customer explanation")).toBeEnabled();
+  });
+  expect(screen.getByLabelText("Customer explanation")).toHaveValue(
+    "Retain this case reply through refresh failure.",
+  );
+  expect(post).not.toHaveBeenCalled();
+});

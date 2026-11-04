@@ -94,9 +94,11 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
     await page
       .getByLabel("Search conversations", { exact: true })
       .fill(subject);
+    await page.locator(".compact-filter-disclosure > summary").click();
     await page.getByLabel("Conversation type").selectOption("presales");
     await page.getByLabel("Read status").selectOption("true");
     await page
+      .locator(".compact-filter-disclosure")
       .getByRole("button", { name: "Search conversations", exact: true })
       .click();
     await expect(page.locator(".chat-inbox-list li")).toHaveCount(1);

@@ -1,3 +1,4 @@
+import { useHomeNavigation } from "./home-editor";
 import "../ui/secondary.css";
 import { ActionFields } from "../ui/action-fields";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -117,6 +118,7 @@ function ContentWorkspace({
     [message, setMessage] = useState(""),
     [error, setError] = useState<unknown>(null),
     [after, setAfter] = useState("");
+  const homeNavigation = useHomeNavigation();
   const history = useResource(
     `/admin/site/${saved.kind}/history?after=${encodeURIComponent(after)}`,
     historySchema,
@@ -215,7 +217,11 @@ function ContentWorkspace({
           status={
             <p>
               {labels.get(saved.kind)} · Saved revision {saved.version}
-              {dirty ? " · Unsaved changes" : ""}
+              {dirty
+                ? " · Unsaved changes"
+                : saved.kind === "home"
+                  ? " · Draft saved"
+                  : ""}
             </p>
           }
           back={{ to: "/admin", label: "Back to operations" }}
@@ -259,17 +265,26 @@ function ContentWorkspace({
                     )}
                   </div>
                   <div
+                    className={
+                      saved.kind === "home" ? "home-editor-form" : undefined
+                    }
                     onClickCapture={(event) => {
                       if (
                         event.target instanceof Element &&
-                        event.target.closest('button[type="button"]')
+                        event.target.closest('button[type="button"]') &&
+                        !event.target.closest("[data-content-navigation]")
                       ) {
                         setDirty(true);
                         setPreviewed(0);
                         setConfirm(false);
                       }
                     }}
-                    onChangeCapture={() => {
+                    onChangeCapture={(event) => {
+                      if (
+                        event.target instanceof Element &&
+                        event.target.closest("[data-content-navigation]")
+                      )
+                        return;
                       setDirty(true);
                       setPreviewed(0);
                       setConfirm(false);
@@ -279,6 +294,14 @@ function ContentWorkspace({
                     <Form
                       key={formVersion}
                       title="Save private draft"
+                      submitPosition={saved.kind === "home" ? "start" : "end"}
+                      {...(saved.kind === "home"
+                        ? { revealField: homeNavigation.reveal }
+                        : {})}
+                      disabled={
+                        saved.kind === "home" &&
+                        (busy || loading || offline || stale)
+                      }
                       submit={async (data) => {
                         if (busy || loading || offline || stale)
                           throw new APIError(
@@ -308,7 +331,11 @@ function ContentWorkspace({
                       }}
                     >
                       <fieldset disabled={busy || loading || stale}>
-                        <ContentFields kind={saved.kind} content={saved} />
+                        <ContentFields
+                          kind={saved.kind}
+                          content={saved}
+                          homeNavigation={homeNavigation}
+                        />
                       </fieldset>
                     </Form>
                   </div>

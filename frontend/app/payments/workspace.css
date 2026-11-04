@@ -480,3 +480,51 @@
   padding: 0;
   border: 0;
 }
+
+/* Approved staff case and seller-payout disclosure hierarchy. */
+.finance-review-summary,
+.finance-payout-detail,
+.finance-refund-review {
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.finance-review-summary {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.finance-review-summary > :is(p, h3),
+.finance-review-summary .order-section-heading > h3 {
+  margin: 0;
+}
+.finance-review-summary > .button {
+  justify-self: start;
+}
+.finance-payout-card {
+  margin-block: 1rem;
+  min-width: 0;
+}
+.finance-payout-detail {
+  padding-block-start: 1rem;
+}
+.finance-payout-detail[hidden] {
+  display: none;
+}
+.finance-refund-review {
+  margin-block-start: 1.5rem;
+}
+
+.finance-refund-sources {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.finance-refund-sources > p {
+  margin: 0;
+}
+.finance-refund-sources > .button {
+  justify-self: start;
+}

@@ -1,5 +1,17 @@
+import {
+  HomeSectionNavigation,
+  HomeSectionPanel,
+  type HomeNavigation,
+} from "./home-editor";
 import { HomeDiscoveryFields, PolicyFields } from "./discovery-fields";
-import { useState, useId, useContext, useCallback } from "react";
+import {
+  useState,
+  useId,
+  useContext,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { Action, Text, Check } from "../catalog/controls";
 import { value } from "../identity/identity";
@@ -104,168 +116,252 @@ function Toggle({
     <Check name={name} label={label} value={checked} change={setChecked} />
   );
 }
-function HomeFields({ data }: { data: Content["data"] }) {
+function HomeFields({
+  data,
+  navigation,
+}: {
+  data: Content["data"];
+  navigation: HomeNavigation;
+}) {
   const parsed = homeSchema.safeParse(data),
     initial = parsed.success ? parsed.data : defaultHome;
-  const [faqs, setFAQs] = useState(initial.faqs),
-    [featured, setFeatured] = useState(initial.featured);
+  const rowPrefix = useId();
+  const nextFAQ = useRef(initial.faqs.length);
+  const nextOffering = useRef(initial.featured.length);
+  const [faqs, setFAQs] = useState(() =>
+      initial.faqs.map((item, index) => ({
+        ...item,
+        editorId: `${rowPrefix}-faq-${String(index)}`,
+      })),
+    ),
+    [featured, setFeatured] = useState(() =>
+      initial.featured.map((item, index) => ({
+        ...item,
+        editorId: `${rowPrefix}-offering-${String(index)}`,
+      })),
+    );
+  const newRow = useRef<string | null>(null);
+  useEffect(() => {
+    const id = newRow.current;
+    if (!id) return;
+    const row = document.getElementById(id);
+    if (!(row instanceof HTMLDetailsElement)) return;
+    newRow.current = null;
+    row.open = true;
+    row.querySelector<HTMLElement>("input, textarea")?.focus();
+  }, [faqs.length, featured.length]);
   return (
-    <>
-      <Field
-        name="headline"
-        label="Headline"
-        initial={initial.headline}
-        multiline
-      />
-      <Field name="accent" label="Headline accent" initial={initial.accent} />
-      <Field
-        name="description"
-        label="Introduction"
-        initial={initial.description}
-        multiline
-      />
-      <Field
-        name="notice"
-        label="Availability notice"
-        initial={initial.notice}
-        required={false}
-      />
-      <Field
-        name="start_rank"
-        label="Starting rank label"
-        initial={initial.start_rank}
-      />
-      <Field
-        name="end_rank"
-        label="Destination rank label"
-        initial={initial.end_rank}
-      />
-      <Field
-        name="scene_description"
-        label="Rank journey description"
-        initial={initial.scene_description}
-        multiline
-      />
-      <label>
-        Hero artwork
-        <select name="artwork" defaultValue={initial.artwork}>
-          <option value="ascension">Original ascent artwork</option>
-          <option value="none">Text and gradient</option>
-        </select>
-      </label>
-      {(
-        [
-          ["show_scene", "Show animated rank journey", initial.show_scene],
-          ["show_pathways", "Show boost pathways", initial.show_pathways],
-          ["show_steps", "Show order steps", initial.show_steps],
-        ] as const
-      ).map(([name, label, checked]) => (
-        <label className="check" key={name}>
-          <input type="checkbox" name={name} defaultChecked={checked} />
-          {label}
+    <div className="home-editor-fields" id={`${navigation.id}-fields`}>
+      <HomeSectionNavigation navigation={navigation} />
+      <HomeSectionPanel section="introduction" navigation={navigation}>
+        <Field
+          name="headline"
+          label="Headline"
+          initial={initial.headline}
+          multiline
+        />
+        <Field name="accent" label="Headline accent" initial={initial.accent} />
+        <Field
+          name="description"
+          label="Introduction"
+          initial={initial.description}
+          multiline
+        />
+        <Field
+          name="notice"
+          label="Availability notice"
+          initial={initial.notice}
+          required={false}
+        />
+      </HomeSectionPanel>
+      <HomeSectionPanel section="story" navigation={navigation}>
+        <Field
+          name="start_rank"
+          label="Starting rank label"
+          initial={initial.start_rank}
+        />
+        <Field
+          name="end_rank"
+          label="Destination rank label"
+          initial={initial.end_rank}
+        />
+        <Field
+          name="scene_description"
+          label="Rank journey description"
+          initial={initial.scene_description}
+          multiline
+        />
+        <label>
+          Hero artwork
+          <select name="artwork" defaultValue={initial.artwork}>
+            <option value="ascension">Original ascent artwork</option>
+            <option value="none">Text and gradient</option>
+          </select>
         </label>
-      ))}
-      <Field
-        name="contact_email"
-        label="Business contact email"
-        initial={initial.contact_email}
-        required={false}
-      />
-      <Field
-        name="support_hours"
-        label="Support hours and timezone"
-        initial={initial.support_hours}
-        required={false}
-      />
-      <HomeDiscoveryFields data={data} />
-      <h3>Frequently asked questions</h3>
-      {faqs.map((faq, i) => (
-        <fieldset key={i}>
-          <legend>Question {i + 1}</legend>
-          <Text
-            name={`faqs.${String(i)}.question`}
-            label="Question"
-            value={faq.question}
-            change={(v) => {
-              setFAQs(
-                faqs.map((f, j) => (j === i ? { ...f, question: v } : f)),
-              );
-            }}
-          />
-          <Text
-            name={`faqs.${String(i)}.answer`}
-            label="Answer"
-            multiline
-            value={faq.answer}
-            change={(v) => {
-              setFAQs(faqs.map((f, j) => (j === i ? { ...f, answer: v } : f)));
-            }}
-          />
-          <Action
-            onClick={() => {
-              setFAQs(faqs.filter((_, j) => i !== j));
-            }}
+        {(
+          [
+            ["show_scene", "Show animated rank journey", initial.show_scene],
+            ["show_pathways", "Show boost pathways", initial.show_pathways],
+            ["show_steps", "Show order steps", initial.show_steps],
+          ] as const
+        ).map(([name, label, checked]) => (
+          <label className="check" key={name}>
+            <input type="checkbox" name={name} defaultChecked={checked} />
+            {label}
+          </label>
+        ))}
+      </HomeSectionPanel>
+      <HomeSectionPanel section="contact" navigation={navigation}>
+        <Field
+          name="contact_email"
+          label="Business contact email"
+          initial={initial.contact_email}
+          required={false}
+        />
+        <Field
+          name="support_hours"
+          label="Support hours and timezone"
+          initial={initial.support_hours}
+          required={false}
+        />
+      </HomeSectionPanel>
+      <HomeDiscoveryFields
+        data={data}
+        collapseIntroductions
+        renderSection={(section, content) => (
+          <HomeSectionPanel
+            section={section}
+            navigation={navigation}
+            heading={false}
           >
-            Remove question {i + 1}
-          </Action>
-        </fieldset>
-      ))}
-      <Action
-        disabled={faqs.length >= 20}
-        onClick={() => {
-          setFAQs([...faqs, { question: "", answer: "" }]);
-        }}
-      >
-        Add question
-      </Action>
-      <input type="hidden" name="faqs" value={JSON.stringify(faqs)} />
-      <h3>Featured offerings</h3>
-      <p>
-        Use a published /games or /accounts destination. Payment and
-        availability stay governed by the offering.
-      </p>
-      {featured.map((item, i) => (
-        <fieldset key={i}>
-          <legend>Featured offering {i + 1}</legend>
-          <Text
-            name={`featured.${String(i)}.label`}
-            label="Offering label"
-            value={item.label}
-            change={(v) => {
-              setFeatured(
-                featured.map((f, j) => (j === i ? { ...f, label: v } : f)),
-              );
-            }}
-          />
-          <Text
-            name={`featured.${String(i)}.href`}
-            label="Internal offering path"
-            value={item.href}
-            change={(v) => {
-              setFeatured(
-                featured.map((f, j) => (j === i ? { ...f, href: v } : f)),
-              );
-            }}
-          />
-          <Action
-            onClick={() => {
-              setFeatured(featured.filter((_, j) => i !== j));
-            }}
+            {content}
+          </HomeSectionPanel>
+        )}
+      />
+      <HomeSectionPanel section="faqs" navigation={navigation}>
+        <p>Frequently asked questions · {faqs.length} of 20</p>
+        {faqs.map((faq, i) => (
+          <details
+            className="home-item-disclosure"
+            key={faq.editorId}
+            id={faq.editorId}
           >
-            Remove offering {i + 1}
-          </Action>
-        </fieldset>
-      ))}
-      <Action
-        disabled={featured.length >= 8}
-        onClick={() => {
-          setFeatured([...featured, { label: "", href: "/games" }]);
-        }}
-      >
-        Add featured offering
-      </Action>
-      <input type="hidden" name="featured" value={JSON.stringify(featured)} />
-    </>
+            <summary>
+              Question {i + 1}
+              <small>{faq.question.trim() || "New question"}</small>
+            </summary>
+            <Text
+              name={`faqs.${String(i)}.question`}
+              label="Question"
+              value={faq.question}
+              change={(v) => {
+                setFAQs(
+                  faqs.map((f, j) => (j === i ? { ...f, question: v } : f)),
+                );
+              }}
+            />
+            <Text
+              name={`faqs.${String(i)}.answer`}
+              label="Answer"
+              multiline
+              value={faq.answer}
+              change={(v) => {
+                setFAQs(
+                  faqs.map((f, j) => (j === i ? { ...f, answer: v } : f)),
+                );
+              }}
+            />
+            <Action
+              onClick={() => {
+                setFAQs(faqs.filter((_, j) => i !== j));
+              }}
+            >
+              Remove question {i + 1}
+            </Action>
+          </details>
+        ))}
+        <Action
+          disabled={faqs.length >= 20}
+          onClick={() => {
+            const editorId = `${rowPrefix}-faq-${String(nextFAQ.current++)}`;
+            newRow.current = editorId;
+            setFAQs([...faqs, { question: "", answer: "", editorId }]);
+          }}
+        >
+          Add question
+        </Action>
+        <input
+          type="hidden"
+          name="faqs"
+          value={JSON.stringify(
+            faqs.map(({ question, answer }) => ({ question, answer })),
+          )}
+        />
+      </HomeSectionPanel>
+      <HomeSectionPanel section="featured" navigation={navigation}>
+        <p>{featured.length} of 8 offerings</p>
+        <p>
+          Use a published /games or /accounts destination. Payment and
+          availability stay governed by the offering.
+        </p>
+        {featured.map((item, i) => (
+          <details
+            className="home-item-disclosure"
+            key={item.editorId}
+            id={item.editorId}
+          >
+            <summary>
+              Featured offering {i + 1}
+              <small>{item.label.trim() || "New offering"}</small>
+            </summary>
+            <Text
+              name={`featured.${String(i)}.label`}
+              label="Offering label"
+              value={item.label}
+              change={(v) => {
+                setFeatured(
+                  featured.map((f, j) => (j === i ? { ...f, label: v } : f)),
+                );
+              }}
+            />
+            <Text
+              name={`featured.${String(i)}.href`}
+              label="Internal offering path"
+              value={item.href}
+              change={(v) => {
+                setFeatured(
+                  featured.map((f, j) => (j === i ? { ...f, href: v } : f)),
+                );
+              }}
+            />
+            <Action
+              onClick={() => {
+                setFeatured(featured.filter((_, j) => i !== j));
+              }}
+            >
+              Remove offering {i + 1}
+            </Action>
+          </details>
+        ))}
+        <Action
+          disabled={featured.length >= 8}
+          onClick={() => {
+            const editorId = `${rowPrefix}-offering-${String(nextOffering.current++)}`;
+            newRow.current = editorId;
+            setFeatured([...featured, { label: "", href: "/games", editorId }]);
+          }}
+        >
+          Add featured offering
+        </Action>
+        <input
+          type="hidden"
+          name="featured"
+          value={JSON.stringify(
+            featured.map(({ label, href }) => ({ label, href })),
+          )}
+        />
+      </HomeSectionPanel>
+    </div>
   );
 }
 function RetentionFields({ data }: { data: Content["data"] }) {
@@ -405,15 +501,17 @@ export function contentData(
 export function ContentFields({
   kind,
   content,
+  homeNavigation,
 }: {
   kind: string;
   content: Content;
+  homeNavigation: HomeNavigation;
 }) {
   const draftValues = new Map(Object.entries(content.data));
   return (
     <>
       {kind === "home" ? (
-        <HomeFields data={content.data} />
+        <HomeFields data={content.data} navigation={homeNavigation} />
       ) : kind === "notifications" ? (
         <>
           <p>
