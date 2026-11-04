@@ -30,6 +30,10 @@
   letter-spacing: normal;
   margin-block: 1em;
 }
+.catalog-promotion-target-title {
+  font-size: 1em;
+  margin-block: 1.33em;
+}
 .catalog-editor .catalog-edit-section:focus {
   outline: 2px solid #89efb0;
   outline-offset: 4px;

@@ -557,9 +557,16 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     ).toContainText("USD 12.34");
     await buyer.goto("/orders");
     await expect(buyer.locator(".order-list li")).toHaveCount(2);
-    await expect(buyer.locator(".order-list")).toContainText(
-      "Accepted total · USD 12.34",
+    const fixedPackageOrder = buyer
+      .locator(".order-list li")
+      .filter({ hasText: "Fixed package · awaiting payment" });
+    await expect(fixedPackageOrder).toHaveCount(1);
+    await expect(fixedPackageOrder.locator(".order-list-price")).toContainText(
+      "Accepted total",
     );
+    await expect(
+      fixedPackageOrder.locator(".order-list-price .ui-price-now"),
+    ).toHaveText("USD 12.34");
     await expect(buyer.locator(".order-list")).toContainText(
       "Check payment instructions",
     );

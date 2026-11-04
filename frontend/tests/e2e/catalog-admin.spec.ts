@@ -794,9 +794,26 @@ test("staff builds, previews, publishes and archives another game through the ge
         exact: true,
       }),
     ).toBeVisible();
+    const priceDetailsTrigger = customer.getByRole("button", {
+      name: "Price & selections",
+      exact: true,
+    });
+    await priceDetailsTrigger.click();
+    const priceDetailsDialog = customer.getByRole("dialog", {
+      name: "Price & selections",
+      exact: true,
+    });
+    await priceDetailsDialog
+      .getByRole("region", { name: "Price estimate", exact: true })
+      .getByText("Price breakdown", { exact: true })
+      .click();
     await expect(
       customer.getByText(/Coupon checks do not reserve a use/),
     ).toBeVisible();
+    await priceDetailsDialog
+      .getByRole("button", { name: "Close details", exact: true })
+      .click();
+    await expect(priceDetailsTrigger).toBeFocused();
     expect(
       (await new AxeBuilder({ page: customer }).analyze()).violations,
     ).toEqual([]);

@@ -227,9 +227,12 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       path: `test-results/delivery-${info.project.name}.png`,
       fullPage: true,
     });
-    await page
-      .getByRole("button", { name: "Enable shared coordination", exact: true })
-      .click();
+    await expect(
+      page.getByRole("button", {
+        name: "Enable shared coordination",
+        exact: true,
+      }),
+    ).toHaveCount(0);
     const shared = page.getByRole("link", {
       name: "Open coordination conversation",
       exact: true,

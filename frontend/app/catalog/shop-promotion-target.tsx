@@ -148,7 +148,9 @@ function SelectedProduct({
       </Action>
       {product && (
         <>
-          <h4>{product.definition.title}</h4>
+          <h3 className="catalog-promotion-target-title">
+            {product.definition.title}
+          </h3>
           <p>
             Published revision {product.version}. This named selection stays
             visible when browsing other product pages.

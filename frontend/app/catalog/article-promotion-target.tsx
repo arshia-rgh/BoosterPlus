@@ -109,7 +109,9 @@ function Selected({
       )}
       {r.data && (
         <>
-          <h4>{r.data.definition.title}</h4>
+          <h3 className="catalog-promotion-target-title">
+            {r.data.definition.title}
+          </h3>
           <Anchor
             href={articlePath(slug, r.data.definition.slug)}
             target="_blank"
