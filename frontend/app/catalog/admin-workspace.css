@@ -62,7 +62,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
-  padding: 0.8rem 0;
+  padding: 0.8rem 1rem;
   margin: 0.75rem 0 1rem;
   border-block: 1px solid #466751;
 }

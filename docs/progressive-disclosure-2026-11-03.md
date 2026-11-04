@@ -60,3 +60,10 @@ A native-journey coverage reconciliation found that screenshot fixtures did not 
 
 
 The corrected catalog now passes both trace-off native validation rechecks at 390 and 1440 pixels, including exact inline error, revealed section, field focus, access checks and source integrity. The retained 27 unchanged layout observations plus those two fixed states are bound in the private catalog-fixed receipt; final designer acceptance remains separate. Frontend14 passes formatting, strict types and lint for the final native-test traversal updates, with no further application changes. The next normal source checkpoint will include those reviewed tests and the focus fix; the separate 63-case native journey plan remains pending.
+
+
+## Second approved source checkpoint — 4 November 2026
+
+The fourth normal tracked hook passed 286 component files / 1,496 cases, formatting, types, lint, dependency security, all portal builds and unchanged asset limits, plus 22 frontend server cases. The exact 54-file manifest and hook trace were verified before importing `a34eb2079dd31693ec5f84651b5a576af85f51db`. This checkpoint includes all nineteen approved families and the reviewed native-test traversal updates. It has not been pushed or deployed.
+
+The independent final catalog review inspected all 29 retained scenes and found one remaining spacing issue in the save toolbar. A one-line horizontal-padding correction passes the frontend15 formatting/build checks while preserving every other frontend14 source byte. The bounded 320/390/1440-pixel capture passes all three observations, and independent designer recheck passes: the toolbar has 16-pixel insets, clean wrapping at 320 pixels and no clipping. All nineteen approved families now have scoped final rendered designer PASS. The separate 63-case native journey plan is reviewed and awaits the final source checkpoint; no interaction pass is inferred from the normal component hook.
