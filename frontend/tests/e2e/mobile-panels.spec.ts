@@ -7,6 +7,24 @@ async function panelSession(
 ) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (portal === "booster" && path === "/api/v1/booster/wallet/balance") {
+      await route.fulfill({
+        json: {
+          available_minor: "4200",
+          held_minor: "1000",
+          frozen: false,
+          promo_available_minor: "0",
+          pending_earnings_minor: "0",
+          version: 1,
+          eligible_promo_by_category: {
+            shop: "0",
+            accounts: "0",
+            boosting: "0",
+          },
+        },
+      });
+      return;
+    }
     if (path === "/api/v1/me/overview") {
       await route.fulfill({
         json: {
@@ -96,7 +114,23 @@ for (const portal of ["customer", "booster", "admin"] as const) {
         .click();
       await expect(more).not.toHaveAttribute("open", "");
     } else {
-      await expect(page.locator(".minimal-header > nav")).toBeHidden();
+      const header = page.locator(".minimal-header > nav");
+      if (portal === "booster") {
+        await expect(header).toBeVisible();
+        const desktopLinks = header.locator(":scope > a");
+        await expect(desktopLinks).toHaveCount(2);
+        for (const link of await desktopLinks.all())
+          await expect(link).toBeHidden();
+        const wallet = header.getByRole("link", {
+          name: "Wallet, cash USD 42.00, spending credit USD 0.00",
+          exact: true,
+        });
+        await expect(wallet).toBeVisible();
+        await expect(wallet).toHaveAttribute("href", "/booster/wallet");
+        expect((await wallet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      } else {
+        await expect(header).toBeHidden();
+      }
       const nav = page.locator(".account-mobile-nav");
       const boxes = await nav.locator("a,button").evaluateAll((items) =>
         items.map((item) => {

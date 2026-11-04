@@ -381,13 +381,22 @@ test("schedule, run and loading states stay quiet and truthful", async ({
     page.getByRole("status").filter({ hasText: "Loading supplier checks…" }),
   ).toBeVisible();
   await page.goto(`${origin}/admin/shop?stage=error`);
+  const summary = page.getByRole("region", { name: "Supplier check summary" });
   await expect(
-    page.getByText("Supplier checks couldn't be loaded."),
+    summary.getByText("Supplier checks couldn't be loaded."),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Retry supplier checks" }),
+    summary.getByRole("button", { name: "Retry supplier checks" }),
   ).toBeVisible();
   await shot(page, "state-error");
+  await attention(page);
+  await expect(
+    section(page).getByText("Supplier checks couldn't be loaded."),
+  ).toBeVisible();
+  await expect(
+    section(page).getByRole("button", { name: "Retry supplier checks" }),
+  ).toBeVisible();
+  await products(page);
   // The product list is never blocked by the alerts read.
   await expect(
     page.getByRole("heading", { name: "Products", exact: true }),
@@ -499,9 +508,14 @@ for (const width of [320, 390, 768, 1440]) {
         /Released|Unreleased|Release status not provided|Waiting for release/,
       ),
     ).toHaveCount(0);
+    const changedTitle =
+      "Approved draft edited after review with a long title " +
+      "LongUnbrokenTitle".repeat(5);
+    const publication = await review(page, changedTitle);
     await expect(
-      checks.getByRole("link", { name: /Review publication/ }),
+      publication.getByRole("link", { name: /Review publication/ }),
     ).toHaveAttribute("href", /section=publication/);
+    await closeReview(page, changedTitle);
     await products(page);
     const rows = page.locator(".shop-list");
     await expect(

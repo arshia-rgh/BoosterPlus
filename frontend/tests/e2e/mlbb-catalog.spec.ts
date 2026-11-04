@@ -186,8 +186,9 @@ for (const width of [320, 768, 1280]) {
     await page
       .getByRole("link", { name: "Fixed packages", exact: true })
       .click();
-    await expect(page.locator("img.package-card-artwork")).toHaveCount(4);
-    for (const image of await page.locator("img.package-card-artwork").all()) {
+    const artwork = page.locator(".package-card-artwork img");
+    await expect(artwork).toHaveCount(4);
+    for (const image of await artwork.all()) {
       await image.scrollIntoViewIfNeeded();
       await expect
         .poll(() => image.evaluate((e) => (e as HTMLImageElement).naturalWidth))
