@@ -503,7 +503,9 @@ function Editor({
                 className="catalog-edit-section"
                 aria-label="Game and rank references"
               >
-                <h3>Game and rank references</h3>
+                <h2 className="catalog-section-title">
+                  Game and rank references
+                </h2>
                 <Text
                   name="name"
                   label="Game name"
@@ -623,7 +625,9 @@ function Editor({
                 className="catalog-edit-section"
                 aria-label="Seller intake and review policy"
               >
-                <h3>Seller intake and review policy</h3>
+                <h2 className="catalog-section-title">
+                  Seller intake and review policy
+                </h2>
                 <IntakeEditor
                   config={draft.configuration}
                   change={(intake) => {

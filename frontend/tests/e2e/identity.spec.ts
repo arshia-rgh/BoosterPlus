@@ -55,6 +55,7 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
     page.getByRole("heading", { name: "This device" }),
   ).toBeVisible();
   await enroll(page);
+  await accountDestination(page, "Recovery codes");
   await page
     .getByRole("checkbox", { name: "Replace my existing recovery codes" })
     .check();

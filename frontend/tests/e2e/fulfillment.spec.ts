@@ -55,6 +55,25 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       await page
         .getByLabel("Assigned staff", { exact: true })
         .selectOption(fixture(info.project.name, "workbooster_id"));
+      const payTerms =
+        "USD 10.00 net for this synthetic assignment share. Staff review completion and separately release the accepted earnings.";
+      await page
+        .getByLabel("Agreed net pay for this booster (USD)", { exact: true })
+        .fill("10.00");
+      await page
+        .getByLabel("Pay and work-share terms shown to the booster", {
+          exact: true,
+        })
+        .fill(payTerms);
+      const staffPayReview = page.getByRole("checkbox", {
+        name: "I reviewed this booster and the proposed net USD 10.00",
+        exact: true,
+      });
+      await expect(staffPayReview).not.toBeChecked();
+      await expect(
+        page.getByRole("button", { name: "Save assignment", exact: true }),
+      ).toBeDisabled();
+      await staffPayReview.check();
       await page
         .getByLabel("Assignment reason")
         .fill("Reviewed assignment for this synthetic order");
@@ -63,6 +82,56 @@ test("paid work supports both modes, narrow booster access and reviewed completi
         .click();
       await expect(
         page.getByRole("heading", { name: "Change assignment" }),
+      ).toBeVisible();
+
+      await staff.goto(`/booster/orders/${id}`);
+      const reviewPay = staff.getByRole("link", {
+        name: "Review and respond to pay agreement",
+        exact: true,
+      });
+      await expect(reviewPay).toBeVisible();
+      const earningsHref = await reviewPay.getAttribute("href");
+      if (!earningsHref?.match(/^\/booster\/earnings\/[a-f0-9-]+$/))
+        throw new Error("Missing this assignment's pay agreement link");
+      await reviewPay.click();
+      await expect(
+        staff.getByRole("heading", {
+          name: "Proposed agreement · USD 10.00",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await staff
+        .getByRole("button", { name: "Review and accept", exact: true })
+        .click();
+      const decision = staff.getByRole("group", {
+        name: "Accept this net-pay agreement",
+        exact: true,
+      });
+      await expect(decision.getByText(payTerms, { exact: true })).toBeVisible();
+      const boosterPayReview = decision.getByRole("checkbox", {
+        name: "I have reviewed this amount, agreement and decision",
+        exact: true,
+      });
+      await expect(boosterPayReview).not.toBeChecked();
+      const confirm = decision.getByRole("button", {
+        name: "Confirm decision",
+        exact: true,
+      });
+      await expect(confirm).toBeDisabled();
+      await boosterPayReview.check();
+      const accepted = staff.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname ===
+            `/api/v1${earningsHref}/accept` &&
+          response.request().method() === "POST",
+      );
+      await confirm.click();
+      expect((await accepted).status()).toBe(200);
+      await expect(
+        staff.getByText("USD 10.00 agreed net", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        staff.getByText("Pending staff release", { exact: true }),
       ).toBeVisible();
     }
     async function handoff(id: string) {

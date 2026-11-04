@@ -210,13 +210,17 @@ test("staff builds, previews, publishes and archives another game through the ge
     if (viewport) await page.setViewportSize(viewport);
   }
   async function section(label: string) {
-    const selector = page.getByLabel("Catalog section", { exact: true });
+    const selector = page.getByRole("combobox", {
+      name: "Catalog section",
+      exact: true,
+    });
+    const navigation = page.getByRole("navigation", {
+      name: "Catalog sections",
+    });
+    await expect(selector.or(navigation)).toBeVisible();
     if (await selector.isVisible()) await selector.selectOption({ label });
     else
-      await page
-        .getByRole("navigation", { name: "Catalog sections" })
-        .getByRole("link", { name: label, exact: true })
-        .click();
+      await navigation.getByRole("link", { name: label, exact: true }).click();
   }
   async function disclosure(label: string) {
     const summary = page

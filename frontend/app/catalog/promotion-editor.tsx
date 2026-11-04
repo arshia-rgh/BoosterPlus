@@ -172,7 +172,7 @@ export default function PromotionEditor({
   };
   return (
     <section className="featured-promotion-editor" aria-label="Featured offers">
-      <h3>Featured offers</h3>
+      <h2 className="catalog-section-title">Featured offers</h2>
       <p>
         Pin reviewed packages, accounts, shop products or editorial updates.
         Articles have no purchase price. Prices come from the selected offering;

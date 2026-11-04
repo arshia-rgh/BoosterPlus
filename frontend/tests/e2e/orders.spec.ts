@@ -521,9 +521,22 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(
       buyer.getByRole("region", { name: "Included in this package" }),
     ).toContainText("Solo");
-    await expect(
-      buyer.getByRole("complementary", { name: "Selection summary" }),
-    ).toContainText("Solo");
+    const packageSummary = buyer.getByRole("complementary", {
+      name: "Selection summary",
+    });
+    await expect(packageSummary).toContainText("1 of 1 details added");
+    const detailsAdded = packageSummary.getByRole("progressbar", {
+      name: "Details added",
+      exact: true,
+    });
+    await expect(detailsAdded).toHaveAttribute("value", "1");
+    await expect(detailsAdded).toHaveAttribute("max", "1");
+    await expect(packageSummary).toContainText(
+      "Selections changed. Check again for an updated result.",
+    );
+    await expect(packageSummary).not.toContainText(
+      "Synthetic delivery instructions",
+    );
     await buyer
       .locator(".dynamic-form")
       .screenshot({ path: info.outputPath("package-ready.png") });
