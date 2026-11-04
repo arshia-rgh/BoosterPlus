@@ -225,7 +225,7 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .click();
   await capture(page, "index", info.project.name === "desktop");
   await page
-    .getByRole("link", { name: "Synthetic reader guide", exact: true })
+    .getByRole("link", { name: "Read Synthetic reader guide", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Synthetic reader guide", exact: true }),

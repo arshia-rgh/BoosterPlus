@@ -840,7 +840,11 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer
       .getByRole("button", { name: "Continue with this package", exact: true })
       .click();
-    await expect(customer.getByText(/Selections checked/)).toBeVisible();
+    await expect(
+      customer.getByRole("status").filter({
+        hasText: "Selections checked. No order has been created yet.",
+      }),
+    ).toBeVisible();
     await customer.getByLabel("Coupon code (optional)").fill("UNKNOWN-COUPON");
     await customer
       .getByRole("button", { name: "Continue with this package", exact: true })

@@ -10,10 +10,14 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   await page
     .getByRole("button", { name: "Filter orders", exact: true })
     .click();
-  await expect(page.locator(".order-list li")).toHaveCount(1);
-  await expect(page.locator(".order-list")).toContainText(
-    "Accepted total · USD 12.34",
+  const filteredOrder = page.locator(".order-list li");
+  await expect(filteredOrder).toHaveCount(1);
+  await expect(filteredOrder.locator(".order-list-price")).toContainText(
+    "Accepted total",
   );
+  await expect(
+    filteredOrder.locator(".order-list-price .ui-price-now"),
+  ).toHaveText("USD 12.34");
   await page.locator(".order-list").getByRole("link").click();
   await expect(page).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
   const id = new URL(page.url()).pathname.split("/").at(-1);
