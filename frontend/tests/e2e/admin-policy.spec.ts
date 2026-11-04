@@ -5,7 +5,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { z } from "zod";
 import { fixture, signIn, enroll } from "./identity-fixtures";
 async function homeSection(page: Page, key: string, label: string) {
-  const picker = page.getByLabel("Homepage section", { exact: true });
+  const picker = page.getByRole("combobox", {
+    name: "Homepage section",
+    exact: true,
+  });
   if (await picker.isVisible()) await picker.selectOption(key);
   else
     await page
@@ -254,7 +257,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
       .object({ id: z.string() })
       .parse(await (await requested).json());
     await expect(
-      customer.getByText("Status: requested", { exact: true }),
+      customer.getByText("Status: Requested", { exact: true }),
     ).toBeVisible();
     await accessible(customer);
     await customer.screenshot({
@@ -277,7 +280,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
       .getByRole("button", { name: "Recheck holds and retention", exact: true })
       .click();
     await expect(
-      card.getByText("Status: reviewed", { exact: true }),
+      card.getByText("Status: Reviewed", { exact: true }),
     ).toBeVisible();
     await card
       .getByRole("combobox", { name: "Action", exact: true })
@@ -297,7 +300,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
       .getByRole("button", { name: "Erase eligible data", exact: true })
       .click();
     await expect(
-      card.getByText("Status: erased pending files", { exact: true }),
+      card.getByText("Status: Erased pending files", { exact: true }),
     ).toBeVisible();
     await card
       .getByRole("combobox", { name: "Action", exact: true })
@@ -317,7 +320,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
       .getByRole("button", { name: "Confirm file purge", exact: true })
       .click();
     await expect(
-      card.getByText("Status: completed", { exact: true }),
+      card.getByText("Status: Completed", { exact: true }),
     ).toBeVisible();
     await customer.reload();
     await expect(

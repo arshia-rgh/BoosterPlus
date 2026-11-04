@@ -1,6 +1,6 @@
 import { z } from "../validation";
 import { safeCheckout } from "../payments/model";
-import { money } from "../ui/price";
+import { money } from "../ui/money";
 
 const minor = z.string().regex(/^\d+$/);
 const signed = z.string().regex(/^-?\d+$/);

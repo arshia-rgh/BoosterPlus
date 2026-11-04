@@ -850,7 +850,17 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByRole("button", { name: "Continue with this package", exact: true })
       .click();
     await expect(
-      customer.getByText(/This code is unavailable for these selections/),
+      customer.getByRole("textbox", {
+        name: "Coupon code (optional)",
+        exact: true,
+      }),
+    ).toHaveAccessibleDescription(
+      /This code is unavailable for these selections/,
+    );
+    await expect(
+      customer.getByRole("link", {
+        name: /Coupon code \(optional\): This code is unavailable for these selections/,
+      }),
     ).toBeVisible();
     await customer.getByLabel("Coupon code (optional)").fill(couponCode);
     await customer

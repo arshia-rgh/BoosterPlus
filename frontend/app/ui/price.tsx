@@ -1,6 +1,9 @@
 import "./price.css";
 import "./primitives.css";
 import type { ReactNode } from "react";
+import { minorAmount, money } from "./money";
+
+export { minorAmount, money } from "./money";
 
 /** Server price unit. Amounts are whole minor-unit strings computed by the API. */
 export type PublicDiscount = {
@@ -16,19 +19,6 @@ export type PriceView = {
   discount?: PublicDiscount | undefined;
 };
 
-/** Exact minor-unit formatting; never floating point. */
-export function minorAmount(value: string): string {
-  const amount = BigInt(value),
-    negative = amount < 0n,
-    absolute = negative ? -amount : amount;
-  return `${negative ? "−" : ""}${String(absolute / 100n)}.${String(absolute % 100n).padStart(2, "0")}`;
-}
-export function money(currency: string, value: string): string {
-  // Negative amounts read "−USD 11.25", matching every breakdown.
-  return value.startsWith("-")
-    ? `−${currency} ${minorAmount(value.slice(1))}`
-    : `${currency} ${minorAmount(value)}`;
-}
 /** Keep the numeric token intact while currency may wrap at enlarged text. */
 export function CurrencyAmount({
   currency,
