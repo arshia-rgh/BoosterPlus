@@ -23,6 +23,13 @@
 .admin-app h3 {
   font-size: 1rem;
 }
+.admin-app .report-preview-title {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: normal;
+  letter-spacing: normal;
+  margin: 1em 0;
+}
 .admin-app p,
 .admin-app label,
 .admin-app input,

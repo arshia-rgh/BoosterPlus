@@ -296,9 +296,14 @@ export async function resaleJourney(
     await expect(buyer).toHaveURL(/search=/);
     await expect(buyer).toHaveURL(/max_minor=1234/);
     await expect(buyer).toHaveURL(/sort=price_asc/);
-    await expect(
-      buyer.getByRole("link", { name: title, exact: true }),
-    ).toBeVisible();
+    const accountLink = buyer
+      .getByRole("article", { name: title, exact: true })
+      .getByRole("link", { name: "Review account", exact: true });
+    await expect(accountLink).toHaveAttribute(
+      "href",
+      `/games/${slug}/accounts/${item.id}`,
+    );
+    await expect(accountLink).toBeVisible();
     await expect(
       buyer.getByLabel("Applied filters", { exact: true }),
     ).toContainText(title);
@@ -316,11 +321,13 @@ export async function resaleJourney(
     expect(legacy.headers().location).toBe(
       `/games/${slug}/accounts/${item.id}?step=review`,
     );
-    await buyer.getByRole("link", { name: title, exact: true }).click();
+    await accountLink.click();
     await expect(buyer).toHaveURL(
       new RegExp(`/games/${slug}/accounts/${item.id}`),
     );
-    await buyer.getByRole("link", { name: "← Account marketplace" }).click();
+    await buyer
+      .getByRole("link", { name: "Back to account marketplace", exact: true })
+      .click();
     await filterTrigger.click();
     await expect(
       buyer.getByLabel("Search accounts", { exact: true }),
@@ -335,12 +342,12 @@ export async function resaleJourney(
     await buyer
       .getByRole("button", { name: "Close filters", exact: true })
       .click();
-    await buyer.getByRole("link", { name: title, exact: true }).click();
+    await accountLink.click();
     await expect(buyer).toHaveURL(
       new RegExp(`/games/${slug}/accounts/${item.id}`),
     );
     await expect(
-      buyer.getByRole("heading", { name: "Account details", exact: true }),
+      buyer.getByRole("heading", { name: title, exact: true, level: 1 }),
     ).toBeVisible();
     // Isolated reviewed-image responses qualify the native gallery without uploading private evidence.
     const listingURL = `**/api/v1/accounts/${item.id}`;

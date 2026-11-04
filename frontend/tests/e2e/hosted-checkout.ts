@@ -67,7 +67,10 @@ export async function payFromFixtureWallet(page: Page) {
     .toBe("settled");
   await page.goto(orderURL);
   await page
-    .getByLabel("I accept this payment policy and the agreed order price")
+    .getByRole("checkbox", {
+      name: "I accept this payment policy, the agreed price and the cash/credit split shown above",
+      exact: true,
+    })
     .check();
   await page.getByRole("button", { name: /Pay USD .* from wallet/ }).click();
   await expect(

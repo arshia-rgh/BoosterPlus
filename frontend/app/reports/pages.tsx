@@ -239,10 +239,10 @@ export default function Reports() {
         {message && <p role="status">{message}</p>}
         {preview && (
           <>
-            <h3>
+            <h2 className="report-preview-title">
               Preview: {preview.count}{" "}
               {preview.count === 1 ? "record" : "records"}
-            </h3>
+            </h2>
             <p>{preview.basis}</p>
             <p>
               Generated at {preview.observed_at}. Text is preserved exactly in
