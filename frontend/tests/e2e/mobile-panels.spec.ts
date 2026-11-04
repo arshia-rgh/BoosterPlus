@@ -138,9 +138,30 @@ for (const portal of ["customer", "booster", "admin"] as const) {
           return { top: r.top, height: r.height };
         }),
       );
-      expect(boxes).toHaveLength(4);
+      expect(boxes).toHaveLength(portal === "booster" ? 6 : 4);
       expect(boxes[0]?.top).toBe(boxes[1]?.top);
       expect(boxes[2]?.top).toBe(boxes[3]?.top);
+      if (portal === "booster") {
+        await expect(nav.getByRole("link")).toHaveText([
+          "Overview",
+          "Assigned work",
+          "Earnings",
+          "Wallet",
+          "My calendar",
+        ]);
+        for (const [name, href] of [
+          ["Overview", "/booster"],
+          ["Assigned work", "/booster/orders"],
+          ["Earnings", "/booster/earnings"],
+          ["Wallet", "/booster/wallet"],
+          ["My calendar", "/booster/calendar"],
+        ] as const) {
+          const link = nav.getByRole("link", { name, exact: true });
+          await expect(link).toHaveAttribute("href", href);
+        }
+        expect(boxes[4]?.top).toBe(boxes[5]?.top);
+        expect(boxes[4]?.top).toBeGreaterThan(boxes[2]?.top ?? 0);
+      }
       expect(boxes.every((box) => box.height >= 44)).toBe(true);
       const more = nav.getByRole("button", { name: "More", exact: true });
       await more.click();
