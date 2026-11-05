@@ -2,6 +2,16 @@
 
 The owner asked to fix the small issues noted during the panel background review, with a senior UI/UX designer deciding and reviewing until PASS. No new owner decision is needed to keep these rules, but changing them needs one.
 
+## Delivery
+
+PANEL225: signed `4cea5662cb2b11e95063afedb93fb27f265a9ccc` is live at unchanged schema 60, with no migration, under the owner's "Please fix the small issues also then deploy all together". The owner gave that instruction before this commit existed and did not see this hash; the approval record says so. That authority is consumed.
+
+Exact CI `42030171237`, image build and scans `42034958170`, signature and scanner controls, preflight, activation and final verification passed, and eight services are healthy. The deployment took under two minutes. Thirty anonymous read-only live browser cases passed at 390 and 1440 pixels: public pages keep the picture and glow, and signed-out panel addresses show sign-in with no picture. The live stylesheets carry the new sidebar rule on all three hosts. No one signed in, so the changed panels themselves were not seen live.
+
+No pre-release backup was taken, under the standing pause. The 16:00 Tehran backup succeeded after about 46 minutes, close to its 55-minute limit, so the last good recovery point is about 16:45 Tehran on 5 November; its restore is untested.
+
+Active manifest `/srv/playora/releases/4cea566/deployment.env`; next-release baseline `/srv/playora/releases/4cea566/release-state.json`. Previous signed `47ece0a` is retained, application rollback remains unqualified, a forward fix may be required, and production must never migrate down. Private release evidence: `.cache/panel225/` and `/srv/playora-qualification/panel225/`.
+
 ## Decisions and result
 
 | Issue | Decision | Result |
