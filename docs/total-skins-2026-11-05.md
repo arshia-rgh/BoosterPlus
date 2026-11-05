@@ -2,7 +2,17 @@
 
 The owner asked for a separate total skin count: "the total skins are not the sum of skin groups". Sellers enter it on the sell form, and staff preparing a listing fill it from the seller's answer or by hand, like the other summary fields. A senior UI/UX designer decided the design and reviewed the final sell and account forms over three rounds until PASS.
 
-Status: code only. It is not deployed, and the MLBB catalog edit below is not done. Sellers do not see the field until both happen.
+Status: deployed; the MLBB catalog edit below is still pending. Sellers do not see the field until it is published.
+
+## Delivery
+
+TOTAL228: signed `a60abdf24dd474044f802adfffbe7b2cc8581e66` is live at unchanged schema 60, with no migration, after the owner replied "Yes, deploy it" to "Deploy a60abdf and then make the MLBB catalog edit?"; that approval is consumed for the deployment. Exact CI `42108515579`, image build and scans `42117199136`, signature and scanner controls, preflight, activation and final verification passed, with all services healthy. Activation took about two and a half minutes. An independent senior engineering review of the release helpers and release risk passed with low notes.
+
+Thirty of 30 anonymous read-only live browser cases passed at 390, 820 and 1440 pixels, with no blocked writes and no page errors: account cards and detail pages, no mid-word breaks, the two-by-two facts panel, "Skin collection · 8 listed", and signed-out sell, admin and pro pages. Live cards read "Not Specified". No one signed in, so the sell form and admin listing form were seen only on fixtures, and no listing was changed.
+
+No pre-release backup was taken, under the standing pause. The last good recovery point is about 00:46 Tehran on 6 November and its restore is untested. Active manifest `/srv/playora/releases/a60abdf/deployment.env`; next-release baseline `/srv/playora/releases/a60abdf/release-state.json`. Previous signed `420cb05` is retained, application rollback remains unqualified, a forward fix may be required, and production must never migrate down. Private release evidence: `.cache/total228/` and `/srv/playora-qualification/total228/`.
+
+Known gap from the engineering review, display only: a buyer who purchases a listing with no total after this release sees "Not specified" at review, but the accepted record then shows the group sum, because it cannot tell old records from new ones. Entering totals on existing listings avoids it.
 
 ## What changed
 
