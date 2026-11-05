@@ -39,7 +39,7 @@ Private evidence: `/srv/playora-qualification/design225/` (captures) and `design
 
 Passed on the server: format, type check, lint on changed files, build and budgets, 46 cases in `wallet222.spec.ts` before the final assertion and the new regression on the final code at both widths, and the public glow assertion in `workspace-chrome.spec.ts`.
 
-Failures, retained and not fixed:
+Failures at that stage, resolved later as described under the third batch:
 
 - `workspace-chrome` fails both widths at the booster drawer's Security link in the ad hoc server setup. The same failure occurred on the code before the panel background change. Its new panel assertions come before that point and pass.
 - `supplier-shop.spec.ts` fails the same three tests at both widths: "reviewed library prepares a private listing", "unpaid, pending, uncertain, partial and cancelled statuses" and "manual products retain recipient checkout". The same three fail on desktop on the code before the panel background change.
@@ -67,6 +67,27 @@ Shop and account-submission editors on phones were rendered before and after. Th
 
 Regressions were added for the wrapped refund actions and the print launcher. Part of the third designer's review used a local render on a private copy, for size measurements only, using different fonts.
 
+## Third batch and failing tests
+
+The owner then said "fix these all then deploy", about the four candidates and the failing tests.
+
+| Issue | Decision | Result |
+|---|---|---|
+| Messages heading about 20 pixels lower than other order tabs | Fix | Its top now matches Delivery and Help at 1440, 390 and 320 pixels. Customer workspace only; admin was not captured and is unchanged. |
+| Shop editor "Refresh product" about 8 pixels out of line | Fix | Toolbar actions share one left edge when wrapped and 12-pixel gaps side by side. The global button rule is unchanged. |
+| Delivery terms box stops at 60rem, short of the tab line | Dismissed | Left edge is right and the block keeps one column. Widening would break its relation to the two-column facts or lengthen the lines. |
+| Header wallet overlapping scrolled content on phones | Dismissed | It is inside a sticky, opaque header. Content passes under it cleanly and only what was scrolled past is hidden. Not captured scrolled at 200% text. |
+
+The designer who raised the two dismissed items agreed with both dismissals and passed the two fixes.
+
+Failing tests, which replace the failures listed above:
+
+- `workspace-chrome` was not a site or test defect. My ad hoc server setup set portal origins, which rewrites `/booster` links. Run without them, as the test expects, it passes.
+- Three `supplier-shop.spec.ts` tests were stale, and the product is right: the library now has a third connection (FazerCards), customers see an unresolved delivery as processing since DEDUP212, and delivery evidence must be internal staff proof since WALLET222. The expectations and fixture were updated to match; no product behaviour changed.
+- `test:portals` lacked three newer read responses; its fixture now has them.
+
+All passed on the final code on the server: format, type check, lint on changed files, build and budgets, `test:portals`, `workspace-chrome` (4), `supplier-shop` (56) and `wallet222` (50). The `workspace-chrome`, `supplier-shop` and `wallet222` runs used the ad hoc server setup without portal origins, not the full database-backed runner.
+
 ## Candidates, not implemented
 
-These need their own previews and owner approval: the Messages heading sits about 20 pixels lower than on other order tabs, the delivery terms box stops at its 60rem width short of the tab rule, the shop editor's "Refresh product" sits about 8 pixels right of its neighbours, and the header wallet overlaps scrolled content on phones.
+None are open from these reviews. New items need their own previews and owner approval.

@@ -11,6 +11,9 @@
   gap: 0.75rem;
   padding: 1rem 0;
 }
+.shop-editor .shop-toolbar > .button + .button {
+  margin-inline-start: 0;
+}
 .shop-editor .shop-preview {
   padding: 1rem;
   border: 1px solid #42664e;

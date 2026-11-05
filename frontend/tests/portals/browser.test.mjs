@@ -339,6 +339,20 @@ test(
           more_active: false,
           more_upcoming: false,
         });
+      if (path === "/api/v1/admin/seller-discounts")
+        return send({ items: [], pending_count: 0, next: "" });
+      if (
+        ["/api/v1/wallet/balance", "/api/v1/booster/wallet/balance"].includes(
+          path,
+        )
+      )
+        return send({
+          available_minor: "0",
+          held_minor: "0",
+          promo_available_minor: "0",
+          frozen: false,
+          version: 1,
+        });
       const value = privateRecord(path, portal);
       if (value) return send(value);
       unmatched.add(`${portal} ${path}`);

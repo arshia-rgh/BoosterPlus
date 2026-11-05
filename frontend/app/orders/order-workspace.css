@@ -382,6 +382,9 @@
   > h2 {
   font-size: clamp(1.25rem, 2vw, 1.5rem);
 }
+.customer-order-workspace .order-messages > h2 {
+  margin-top: 0;
+}
 .customer-order-workspace .record-heading h2 {
   font-size: clamp(1.3rem, 2.5vw, 1.7rem);
   line-height: 1.35;

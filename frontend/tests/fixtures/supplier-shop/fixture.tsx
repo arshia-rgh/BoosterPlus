@@ -315,7 +315,7 @@ window.fetch = async (input, init) => {
           sender_label: "Synthetic owner",
           sender_role: "owner",
           sender_id: fixtureSession.user.id,
-          visibility: "public",
+          visibility: "internal",
           body: "Synthetic reviewed delivery proof",
           attachments: ["synthetic-image"],
           created_at: draft.updated_at,

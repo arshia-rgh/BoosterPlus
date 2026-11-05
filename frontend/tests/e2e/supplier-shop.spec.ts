@@ -247,7 +247,7 @@ test("reviewed library prepares a private listing in the real editor", async ({
   await page.goto(origin + "/admin/shop/suppliers");
   await expect(
     page.getByLabel("Supplier environment").locator("option"),
-  ).toHaveCount(2);
+  ).toHaveText(["Nexus · Sandbox", "Nexus · Production", "FazerCards · Live"]);
   await page.screenshot({
     path: info.outputPath("private-library.png"),
     fullPage: true,
@@ -339,7 +339,9 @@ test("unpaid, pending, uncertain, partial and cancelled statuses give truthful n
       ).toHaveAttribute("href", "/orders/synthetic-order?section=payment");
     if (state === "unresolved")
       await expect(
-        page.getByText(/This does not mean your order failed/),
+        page.getByText(
+          /Your payment is confirmed and your delivery is processing/,
+        ),
       ).toBeVisible();
     if (state !== "pending")
       await expect(
@@ -549,6 +551,19 @@ test("admin list and queue distinguish supplier orders from manual work", async 
       window.nexusUIRequests.filter((r) => r.method === "POST"),
     ),
   ).toEqual([]);
+});
+test("shop editor toolbar actions share one gap and left edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/admin/shop/synthetic-product");
+  const actions = page.locator(".shop-toolbar > .button");
+  await expect(actions.first()).toBeVisible();
+  expect(
+    await actions.evaluateAll((items) =>
+      items.map((item) => getComputedStyle(item).marginInlineStart),
+    ),
+  ).toEqual(Array.from({ length: await actions.count() }, () => "0px"));
 });
 test("manual products retain recipient checkout and staff claim and proof submission", async ({
   page,
