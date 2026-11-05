@@ -39,6 +39,24 @@ Failures, retained and not fixed:
 
 Synthetic data and fixture shells around real components, Chromium only, no real devices, Firefox or WebKit. Public glow was asserted on the built storefront on a single page. Nothing here qualifies signed-in live use.
 
+## Second batch
+
+The owner then asked: "Please fix the small issues also then deploy all together." The first designer decided again, and a third designer reviewed independently.
+
+| Issue | Decision | Result |
+|---|---|---|
+| Phone section content sits 8 pixels inside the order title and tabs | Fix (the designer changed an earlier "not a defect" judgement) | Title, tabs and section content share one left edge on phones. Section wrappers no longer take the 8-pixel fieldset inset. |
+| Order section heading larger than the order title | Fix | Title 27.2 pixels, sections 24 on desktop; 20.8 and 20 on phones. Delivery, Help, Messages and Progress match. |
+| Admin order reference "Order real-sho" | Dismissed | A deliberate eight-character reference; the fixture ID was short. |
+| Wrapped second refund button sits 8 pixels in on phones | Fix, scoped to this group | One left edge when wrapped, 8-pixel gap side by side. The shared global button rule is unchanged. |
+| Activity launcher floats mid-page in print | Fix | Hidden in print everywhere. Unchanged on screen. |
+
+Review rounds: the first designer passed the first implementation. The third designer failed it, because only some section headings had shrunk, leaving Messages and account delivery larger than the title. The selector was widened and the third designer passed all seven changes together.
+
+Shop and account-submission editors on phones were rendered before and after. The measured left edge and width of their wrapper did not change. Account delivery was confirmed from source only; it needs an account order, which these fixtures do not render.
+
+Regressions were added for the wrapped refund actions and the print launcher. Part of the third designer's review used a local render on a private copy, for size measurements only, using different fonts.
+
 ## Candidates, not implemented
 
-These need their own previews and owner approval: the mobile delivery section sits 8 pixels inside the order headings, "Item delivery" renders larger than the order title, the admin sticky bar truncates the order reference, the wrapped second button on admin refund sits 8 pixels in on phones, and the activity launcher floats mid-page in print.
+These need their own previews and owner approval: the Messages heading sits about 20 pixels lower than on other order tabs, the delivery terms box stops at its 60rem width short of the tab rule, the shop editor's "Refresh product" sits about 8 pixels right of its neighbours, and the header wallet overlaps scrolled content on phones.

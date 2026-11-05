@@ -238,3 +238,8 @@ html:has(.customer-activity) {
     scroll-padding-top: 12px;
   }
 }
+@media print {
+  .customer-activity {
+    display: none !important;
+  }
+}

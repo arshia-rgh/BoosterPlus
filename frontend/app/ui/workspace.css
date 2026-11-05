@@ -223,6 +223,11 @@
   :is(.storefront-app .workspace-experience, .admin-app .admin-body) fieldset {
     padding-inline: 8px;
   }
+  /* Section wrappers keep their content on the record's left edge. */
+  :is(.storefront-app .workspace-experience, .admin-app .admin-body)
+    :is(.order-current-data, .admin-record-content) {
+    padding-inline: 0;
+  }
   :is(.storefront-app .workspace-experience, .admin-app .admin-body)
     .catalog-check {
     display: block;

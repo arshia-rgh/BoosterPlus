@@ -377,8 +377,13 @@
 .customer-order-workspace [data-record-section][hidden] {
   display: none;
 }
+.customer-order-workspace
+  :is(.order-current-data, .order-messages, .order-section-heading)
+  > h2 {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+}
 .customer-order-workspace .record-heading h2 {
-  font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+  font-size: clamp(1.3rem, 2.5vw, 1.7rem);
   line-height: 1.35;
   overflow-wrap: anywhere;
   margin-block: 0.65rem;

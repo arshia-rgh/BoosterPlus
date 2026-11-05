@@ -528,3 +528,10 @@
 .finance-refund-sources > .button {
   justify-self: start;
 }
+/* Refund actions keep one left edge when wrapped, and an 8px gap side by side. */
+.wallet-financial-review > .button {
+  margin-inline-end: 0.5rem;
+}
+.wallet-financial-review > .button + .button {
+  margin-inline-start: 0;
+}

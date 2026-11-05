@@ -797,6 +797,28 @@ for (const width of [390, 1440]) {
     expect(state.unexpected).toEqual([]);
   });
 }
+test("refund actions share a left edge when wrapped on phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page, "admin");
+  await page.goto(origin + "/admin/review?scene=later-refund");
+  const actions = page.locator(".wallet-financial-review > .button");
+  await expect(actions).toHaveCount(2);
+  const lefts = await actions.evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().left),
+  );
+  expect(lefts[0]).toBe(lefts[1]);
+});
+test("print omits the activity launcher", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await fixture(page, "customer");
+  await page.goto(origin + "/orders/synthetic-order?scene=shop-before");
+  const launcher = page.locator(".customer-activity");
+  await expect(launcher).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(launcher).toBeHidden();
+});
 test("panel sidebar rule reaches the footer and delivery aligns with its heading", async ({
   page,
 }) => {
