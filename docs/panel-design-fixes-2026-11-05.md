@@ -12,6 +12,12 @@ No pre-release backup was taken, under the standing pause. The 16:00 Tehran back
 
 Active manifest `/srv/playora/releases/4cea566/deployment.env`; next-release baseline `/srv/playora/releases/4cea566/release-state.json`. Previous signed `47ece0a` is retained, application rollback remains unqualified, a forward fix may be required, and production must never migrate down. Private release evidence: `.cache/panel225/` and `/srv/playora-qualification/panel225/`.
 
+PANEL226: signed `c969108c66e466211d012ad828785c2909381fc3` then followed under the owner's "fix these all then deploy", given before this commit existed and without seeing this hash; that authority is consumed. It adds the Messages heading and shop editor toolbar fixes and the corrected tests. Exact CI `42043911344`, image build and scans `42048414103`, signature and scanner controls, preflight, activation and final verification passed, with eight healthy services and 30 of 30 anonymous read-only live browser cases. The deployment took under two minutes. No one signed in, so the changed pages themselves were not seen live.
+
+No pre-release backup was taken, under the standing pause. The last good recovery point is still about 16:45 Tehran on 5 November, and its restore is untested. The next run is at 20:00 Tehran.
+
+Active manifest `/srv/playora/releases/c969108/deployment.env`; next-release baseline `/srv/playora/releases/c969108/release-state.json`. Previous signed `4cea566` is retained, application rollback remains unqualified, a forward fix may be required, and production must never migrate down. Private release evidence: `.cache/panel226/` and `/srv/playora-qualification/panel226/`.
+
 ## Decisions and result
 
 | Issue | Decision | Result |
