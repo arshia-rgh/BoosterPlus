@@ -2,7 +2,9 @@
 
 The owner asked for a separate total skin count: "the total skins are not the sum of skin groups". Sellers enter it on the sell form, and staff preparing a listing fill it from the seller's answer or by hand, like the other summary fields. A senior UI/UX designer decided the design and reviewed the final sell and account forms over three rounds until PASS.
 
-Status: deployed; the MLBB catalog edit below is still pending. Sellers do not see the field until it is published.
+Status: deployed and published. MLBB catalog version 367 (editor draft revision 368) is live with the Total skins field. Staff still need to enter totals on existing listings.
+
+MLBB publication: the saved draft was first compared with live version 363 and was byte-identical, so no unpublished edits went out with this change. After editing, the only differences were the new field, its mapping, four help texts and the Matches unit. The owner signed in through the normal admin sign-in and approved the edit with the deployment. Claude ticked the publication review confirmation on that comparison, since rank data, prices and promises were unchanged from the version the owner had already published. No extra verification dialog opened. Drafts already started keep their pinned version. The live sell form itself was not opened signed in, because no customer session was used; the public catalog read shows the field, order and help text.
 
 ## Delivery
 
@@ -38,9 +40,9 @@ Known gap from the engineering review, display only: a buyer who purchases a lis
 
 The account detail panel's four facts now sit two by two unless the panel is wide enough for each value to fit whole, because "Not specified" broke mid-word in four columns. The empty Skin collection now spans the sell form instead of sitting in half a column.
 
-## MLBB catalog edit, needed after deployment
+## MLBB catalog edit, published as version 367
 
-Live public version 363 was read anonymously on 5 November. Merge these into the latest saved draft through the normal owner editor; do not replace newer edits. New submissions use the new version, and pinned drafts keep theirs.
+New submissions use the new version, and pinned drafts keep theirs.
 
 1. Add an account attribute directly before Skin collection: label `Total skins`, help `All skins on the account. Enter 0 if there are none.`, type integer, stage order, required, min 0, max 10000, step 1.
 2. In "Fields for the public account summary", set **Total skins field** to it.
