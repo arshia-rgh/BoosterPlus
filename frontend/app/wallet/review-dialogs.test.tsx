@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import "../../tests/dialog";
-import { post, sessionSchema } from "../identity/api";
+import { APIError, post, sessionSchema } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "../orders/resource";
 import { balanceSchema, withdrawalSchema } from "./model";
@@ -153,6 +153,119 @@ it("retains a grant draft and recovers an uncertain submission with the same imm
       screen.getByRole("button", { name: "Check the saved credit request" }),
     ).toBeEnabled(),
   );
+});
+
+function openGrant() {
+  personResource();
+  mount("person");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Grant spending credit" }),
+  );
+  fireEvent.click(screen.getByLabelText(/I reviewed Aria/));
+  return screen.getByRole("button", { name: "Confirm spending credit" });
+}
+it("moves focus to each wrong grant field in turn without submitting", async () => {
+  const confirm = openGrant();
+  fireEvent.click(confirm);
+  const amount = screen.getByLabelText("Shared spending-credit amount (USD)");
+  await waitFor(() => {
+    expect(amount).toHaveFocus();
+  });
+  expect(amount).toHaveAttribute("aria-invalid", "true");
+  expect(
+    screen.getByText("Enter a USD amount above 0, such as 12.50."),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Choose at least one category.")).toBeInTheDocument();
+  expect(
+    screen.getByText("This reason is too short. Enter at least 10 characters."),
+  ).toBeInTheDocument();
+
+  fireEvent.change(amount, { target: { value: "5" } });
+  fireEvent.click(screen.getByLabelText(/I reviewed Aria/));
+  fireEvent.click(confirm);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("group", { name: "Eligible categories" }),
+    ).toHaveFocus();
+  });
+  expect(
+    screen.getByRole("group", { name: "Eligible categories" }),
+  ).toHaveAccessibleDescription("Choose at least one category.");
+
+  fireEvent.click(screen.getByLabelText("Shop"));
+  expect(screen.queryByText("Choose at least one category.")).toBeNull();
+  fireEvent.click(screen.getByLabelText(/I reviewed Aria/));
+  fireEvent.change(screen.getByLabelText("Internal reason"), {
+    target: { value: "too short" },
+  });
+  fireEvent.click(confirm);
+  const reason = screen.getByLabelText("Internal reason");
+  await waitFor(() => {
+    expect(reason).toHaveFocus();
+  });
+  expect(reason).toHaveAttribute("aria-invalid", "true");
+  expect(reason).toHaveAccessibleDescription(
+    /This reason is recorded for staff\. This reason is too short\. Enter at least 10 characters\./,
+  );
+  expect(post).not.toHaveBeenCalled();
+
+  fireEvent.change(reason, { target: { value: "Reviewed goodwill credit" } });
+  expect(reason).not.toHaveAttribute("aria-invalid");
+});
+it("keeps a grant rejection beside the confirm action", async () => {
+  vi.mocked(post).mockRejectedValue(
+    new APIError("This customer is suspended."),
+  );
+  const confirm = openGrant();
+  fireEvent.change(
+    screen.getByLabelText("Shared spending-credit amount (USD)"),
+    { target: { value: "5" } },
+  );
+  fireEvent.click(screen.getByLabelText("Shop"));
+  fireEvent.click(screen.getByLabelText(/I reviewed Aria/));
+  fireEvent.change(screen.getByLabelText("Internal reason"), {
+    target: { value: "Reviewed goodwill credit" },
+  });
+  fireEvent.click(confirm);
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("This customer is suspended.");
+  expect(
+    alert.compareDocumentPosition(screen.getByLabelText("Internal reason")) &
+      Node.DOCUMENT_POSITION_PRECEDING,
+  ).toBeTruthy();
+  expect(alert.parentElement?.nextElementSibling).toBe(confirm);
+  await waitFor(() => {
+    expect(alert.parentElement).toHaveFocus();
+  });
+});
+
+it("keeps focus in a field the server rejected while it is corrected", async () => {
+  const rejection = new APIError("Check the highlighted fields.");
+  rejection.status = 422;
+  rejection.issues = [{ path: "reason", message: "Describe the reason." }];
+  vi.mocked(post).mockRejectedValue(rejection);
+  const confirm = openGrant();
+  fireEvent.change(
+    screen.getByLabelText("Shared spending-credit amount (USD)"),
+    { target: { value: "5" } },
+  );
+  fireEvent.click(screen.getByLabelText("Shop"));
+  fireEvent.click(screen.getByLabelText(/I reviewed Aria/));
+  const reason = screen.getByLabelText("Internal reason");
+  fireEvent.change(reason, { target: { value: "Reviewed goodwill credit" } });
+  fireEvent.click(confirm);
+  await waitFor(() => {
+    expect(reason).toHaveFocus();
+  });
+  fireEvent.change(reason, { target: { value: "Reviewed goodwill credits" } });
+  expect(reason).not.toHaveAttribute("aria-invalid");
+  await new Promise((resolve) => {
+    requestAnimationFrame(resolve);
+  });
+  await new Promise((resolve) => {
+    requestAnimationFrame(resolve);
+  });
+  expect(reason).toHaveFocus();
 });
 
 it("does not expose owner grant controls to other staff while preserving wallet source links", () => {

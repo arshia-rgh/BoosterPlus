@@ -797,6 +797,115 @@ for (const width of [390, 1440]) {
     expect(state.unexpected).toEqual([]);
   });
 }
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 720],
+  [390, 844],
+] as const) {
+  test(`grant dialog shows wrong fields and outcomes in view ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const state = await fixture(page, "admin");
+    await page.goto(origin + "/admin/finance/wallets/" + ids.customer);
+    await page
+      .getByRole("button", { name: "Grant spending credit", exact: true })
+      .click();
+    const reason = page.getByLabel("Internal reason");
+    const confirm = page.getByRole("button", {
+      name: "Confirm spending credit",
+    });
+    const amount = page.getByLabel("Shared spending-credit amount (USD)");
+    await page.getByLabel(/I reviewed/).check();
+    await confirm.click();
+    await expect(amount).toBeFocused();
+    await capture(page, `grant-missing-fields-${String(width)}`);
+    await amount.fill("10");
+    await page.getByLabel(/I reviewed/).check();
+    await confirm.click();
+    const categories = page.getByRole("group", {
+      name: "Eligible categories",
+    });
+    await expect(categories).toBeFocused();
+    await expect(categories).toHaveAccessibleDescription(
+      "Choose at least one category.",
+    );
+    await capture(page, `grant-missing-category-${String(width)}`);
+    await page.getByLabel("Shop").check();
+    await reason.fill("test");
+    await page.getByLabel(/I reviewed/).check();
+    await confirm.click();
+
+    const unobscured = (selector: string) =>
+      page.evaluate((target) => {
+        const dialog = document.querySelector("dialog[open]");
+        const element = dialog?.querySelector(target);
+        const header = dialog?.querySelector(".workspace-detail-header");
+        if (!dialog || !element || !header) return false;
+        const box = element.getBoundingClientRect();
+        return (
+          box.top >= header.getBoundingClientRect().bottom &&
+          box.bottom <= dialog.getBoundingClientRect().bottom
+        );
+      }, selector);
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator(".field-error")).toHaveText(
+      "This reason is too short. Enter at least 10 characters.",
+    );
+    expect(await unobscured('textarea[aria-invalid="true"]')).toBe(true);
+    expect(await unobscured(".field-error")).toBe(true);
+    await capture(page, `grant-invalid-reason-${String(width)}`);
+    expect(state.requests).toEqual([]);
+
+    await reason.fill("Reviewed goodwill adjustment");
+    await expect(page.locator(".field-error")).toHaveCount(0);
+    let granted = false;
+    await page.route(
+      "**/api/v1/admin/finance/wallets/*/grants",
+      async (route) => {
+        await route.fulfill(
+          granted
+            ? { json: { grant, balance } }
+            : { status: 400, json: { code: "invalid_request" } },
+        );
+      },
+    );
+    await confirm.click();
+    await expect(page.locator("dialog[open] [role=alert]")).toBeVisible();
+    expect(await unobscured("[role=alert]")).toBe(true);
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    if (process.env.WALLET222_CAPTURES)
+      await page.screenshot({
+        path: path.join(
+          process.env.WALLET222_CAPTURES,
+          `grant-rejected-${String(width)}.png`,
+        ),
+      });
+
+    granted = true;
+    await page.getByLabel(/I reviewed/).check();
+    await confirm.click();
+    const done = page.locator("dialog[open] [role=status]", {
+      hasText: "spending credit added",
+    });
+    await expect(done).toBeVisible();
+    expect(
+      await done.evaluate((element) => {
+        const dialog = element.closest("dialog");
+        const header = dialog?.querySelector(".workspace-detail-header");
+        if (!dialog || !header) return false;
+        const box = element.getBoundingClientRect();
+        return (
+          box.top >= header.getBoundingClientRect().bottom &&
+          box.bottom <= dialog.getBoundingClientRect().bottom
+        );
+      }),
+    ).toBe(true);
+    await capture(page, `grant-recorded-${String(width)}`);
+    expect(state.unexpected).toEqual([]);
+  });
+}
 test("refund actions share a left edge when wrapped on phones", async ({
   page,
 }) => {

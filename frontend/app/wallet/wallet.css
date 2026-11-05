@@ -431,6 +431,9 @@
 .wallet-grant-action > .button {
   min-height: 44px;
 }
+.wallet-grant-categories > .field-error {
+  margin-block: 0;
+}
 .wallet-identity {
   margin-block: 0.75rem;
 }
