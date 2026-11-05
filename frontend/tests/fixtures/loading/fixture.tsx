@@ -20,7 +20,7 @@ const element = document.getElementById("root");
 if (!element) throw new Error("Missing isolated root");
 createRoot(element).render(
   <BrowserRouter>
-    <AmbientBackdrop />
+    <AmbientBackdrop panel />
     {compact ? (
       <main id="main" className="identity-page">
         <h1>Review your order</h1>

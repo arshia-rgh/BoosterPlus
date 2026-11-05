@@ -38,13 +38,16 @@ function isLoginPage(pathname: string) {
   );
 }
 
-export function AmbientBackdrop() {
+// Signed-in panels are task surfaces: they keep the page colour but never
+// render or download the decorative picture. Public pages keep the picture.
+export function AmbientBackdrop({ panel = false }: { panel?: boolean }) {
   const motion = useMotionPreference();
   const { pathname } = useLocation();
   if (isLoginPage(pathname)) return null;
   return (
     <div
       className="site-ambient"
+      data-surface={panel ? "panel" : "art"}
       data-motion={motion === "system-full" ? "full" : "reduced"}
       aria-hidden="true"
     />

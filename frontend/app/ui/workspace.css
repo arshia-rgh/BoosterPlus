@@ -269,10 +269,6 @@
 }
 
 /* Keep task text quiet and avoid duplicate links above authenticated shortcuts. */
-body:has(.workspace-experience) .site-ambient::after,
-.admin-app .site-ambient::after {
-  background: linear-gradient(#071611e8, #071611f5);
-}
 @media (max-width: 850px) {
   body:has(.account-layout) .minimal-header > nav {
     display: none;

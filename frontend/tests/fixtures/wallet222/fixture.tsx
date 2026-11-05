@@ -227,7 +227,7 @@ function Screen() {
       >
         SYNTHETIC ISOLATED UI REVIEW · no real funds · current implementation
       </div>
-      <AmbientBackdrop />
+      <AmbientBackdrop panel />
       {!staff && <SiteHeader />}
       <IdentityFrame value={staff ? AdminShell : CustomerShell}>
         {staff ? (

@@ -506,6 +506,21 @@ test(
               portal === "admin" ? "Administration" : "Your work overview",
             );
             await healthyPage(page, portal);
+            // Panels keep the plain page colour and never download the picture.
+            await expect(page.locator(".site-ambient")).toHaveAttribute(
+              "data-surface",
+              "panel",
+            );
+            await page.waitForLoadState("networkidle");
+            assert.deepEqual(
+              await page.evaluate(() =>
+                performance
+                  .getEntriesByType("resource")
+                  .map((entry) => entry.name)
+                  .filter((name) => name.includes("ascension-")),
+              ),
+              [],
+            );
             const orderLink =
               portal === "admin"
                 ? page.getByRole("link", {

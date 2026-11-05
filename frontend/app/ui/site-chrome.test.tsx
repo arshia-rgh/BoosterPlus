@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { AmbientBackdrop, SiteFooter, SiteHeader } from "./site-chrome";
 
 afterEach(() => vi.unstubAllGlobals());
-function show(path: string) {
+function show(path: string, panel = false) {
   vi.stubGlobal(
     "matchMedia",
     vi.fn(() => ({
@@ -15,7 +15,7 @@ function show(path: string) {
   );
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AmbientBackdrop />
+      <AmbientBackdrop panel={panel} />
       <SiteHeader />
       <SiteFooter />
     </MemoryRouter>,
@@ -38,6 +38,19 @@ it("keeps service discovery out of global navigation and provides functional hel
   expect(ui.container.querySelector(".site-ambient")).toHaveAttribute(
     "data-motion",
     "full",
+  );
+});
+it("marks public pages for the picture and panels for the plain page colour", () => {
+  const publicPage = show("/contact");
+  expect(publicPage.container.querySelector(".site-ambient")).toHaveAttribute(
+    "data-surface",
+    "art",
+  );
+  publicPage.unmount();
+  const panel = show("/account/wallet", true);
+  expect(panel.container.querySelector(".site-ambient")).toHaveAttribute(
+    "data-surface",
+    "panel",
   );
 });
 it("keeps staff footer destinations within the admin workspace", () => {

@@ -53,7 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <a className="skip-link" href="#main">
             Skip to content
           </a>
-          <AmbientBackdrop />
+          <AmbientBackdrop panel />
           <SiteHeader />
           {children}
           <SiteFooter />

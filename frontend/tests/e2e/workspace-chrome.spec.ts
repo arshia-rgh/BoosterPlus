@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
 
+test("public pages keep the decorative picture and its reduced-motion fallback", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto("/contact");
+  const ambient = page.locator(".site-ambient");
+  await expect(ambient).toHaveAttribute("data-surface", "art");
+  expect(
+    await ambient.evaluate(
+      (el) => getComputedStyle(el, "::before").backgroundImage,
+    ),
+  ).toMatch(/ascension-768[^/]*\.jpg/);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect
+    .poll(() =>
+      ambient.evaluate((el) => getComputedStyle(el, "::before").animationName),
+    )
+    .toBe("ambient-drift");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() =>
+      ambient.evaluate((el) => getComputedStyle(el, "::before").animationName),
+    )
+    .toBe("none");
+});
+
 test("workspace shortcuts remain readable with enlarged text and restore drawer focus", async ({
   page,
 }) => {
@@ -38,6 +64,10 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
           : { items: [], orders: [], next: "", next_before: 0, limit: 20 },
       });
     });
+    const pictureRequests: string[] = [];
+    page.on("request", (request) => {
+      if (/ascension-/.test(request.url())) pictureRequests.push(request.url());
+    });
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(role === "booster" ? "/booster/orders" : "/orders");
     const navigation = page.getByRole("navigation", {
@@ -53,27 +83,18 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
         .evaluate((el) => getComputedStyle(el).backgroundColor),
     ).toBe("rgba(0, 0, 0, 0)");
     const ambient = page.locator(".site-ambient");
+    await expect(ambient).toHaveAttribute("data-surface", "panel");
     expect(
-      await ambient.evaluate(
-        (el) => getComputedStyle(el, "::before").backgroundImage,
-      ),
-    ).toMatch(/ascension-768[^/]*\.jpg/);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await expect
-      .poll(() =>
-        ambient.evaluate(
-          (el) => getComputedStyle(el, "::before").animationName,
-        ),
-      )
-      .toBe("ambient-drift");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect
-      .poll(() =>
-        ambient.evaluate(
-          (el) => getComputedStyle(el, "::before").animationName,
-        ),
-      )
-      .toBe("none");
+      await ambient.evaluate((el) => {
+        const picture = getComputedStyle(el, "::before");
+        return [
+          picture.content,
+          picture.backgroundImage,
+          picture.animationName,
+        ];
+      }),
+    ).toEqual(["none", "none", "none"]);
+    expect(pictureRequests).toEqual([]);
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "200%";
     });

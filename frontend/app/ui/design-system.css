@@ -26,19 +26,19 @@ body {
   overflow: hidden;
   background: var(--bg);
 }
-.site-ambient::before,
-.site-ambient::after {
+.site-ambient[data-surface="art"]::before,
+.site-ambient[data-surface="art"]::after {
   content: "";
   position: absolute;
   inset: 0;
 }
-.site-ambient::before {
+.site-ambient[data-surface="art"]::before {
   background: url("./artwork/ascension-1536.jpg") center / cover;
 }
-.site-ambient::after {
+.site-ambient[data-surface="art"]::after {
   background: linear-gradient(#071611d4, #071611ef);
 }
-.site-ambient[data-motion="full"]::before {
+.site-ambient[data-surface="art"][data-motion="full"]::before {
   animation: ambient-drift 32s ease-in-out infinite alternate;
 }
 @keyframes ambient-drift {
@@ -190,7 +190,7 @@ body {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
-  .site-ambient::before {
+  .site-ambient[data-surface="art"]::before {
     background-image: url("./artwork/ascension-768.jpg");
     background-position: 62% top;
   }
@@ -202,7 +202,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-ambient[data-motion="full"]::before {
+  .site-ambient[data-surface="art"][data-motion="full"]::before {
     animation: none;
   }
 }
