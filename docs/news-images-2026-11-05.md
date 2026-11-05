@@ -6,6 +6,16 @@ A first attempt moved news card covers above the text. After seeing the before a
 
 Keep the overlay news cards. Do not change them without a new owner decision.
 
+## Delivery
+
+PANEL227: signed `420cb05d9e0de5757ac892772d413cc10948f305` is live at unchanged schema 60, with no migration, after the owner replied "Yes, deploy it"; that approval is consumed. Exact CI `42092321444`, image build and scans `42096817133`, signature and scanner controls, preflight, activation and final verification passed, with eight healthy services.
+
+Read-only live browser checks passed at 390 and 1440 pixels: news cards are square overlay cards using `card`, and the article page loads `full` on desktop and `full-small` on phones. The viewer opens from the article, loads `full`, shows the caption and returns focus. Public `full` and `full-small` are served, and for existing covers they are byte-identical to `wide` and `wide-small`, as designed. The 30 general public and panel-address cases also passed. No one signed in, and nothing was uploaded or published on the live site.
+
+No pre-release backup was taken, under the standing pause. The last good recovery point is about 20:46 Tehran on 5 November, and its restore is untested. A scheduled backup follows at 00:00 Tehran. If the previous release's image were ever restored, its capture would silently omit `full` objects; application rollback is not qualified or authorized.
+
+Active manifest `/srv/playora/releases/420cb05/deployment.env`; next-release baseline `/srv/playora/releases/420cb05/release-state.json`. Previous signed `c969108` is retained, a forward fix may be required, and production must never migrate down. Private release evidence: `.cache/panel227/` and `/srv/playora-qualification/panel227/`. Known small follow-up: `backend/api/openapi.json` does not name the two new versions; no runtime validation depends on it.
+
 ## Cause
 
 Cover uploads were cropped to 16:9 at upload using the chosen focal point, and the original was not kept. The article page could only show that crop.
