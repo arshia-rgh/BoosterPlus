@@ -32,6 +32,7 @@ export const offerSchema = z.object({
 export const offersSchema = z.object({ offers: z.array(offerSchema) });
 export const productSchema = z.object({
   hero_count: z.number().int().optional(),
+  skin_count: z.number().int().optional(),
   skin_collection: cosmeticsSchema.optional(),
   selling_point: z.string().optional(),
   commission: buyerCommissionSchema.optional(),

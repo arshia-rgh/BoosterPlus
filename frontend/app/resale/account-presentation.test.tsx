@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { AccountCard, ProductTerms } from "./account-presentation";
 import type { PublicListing } from "./model";
 
@@ -118,6 +118,7 @@ it("keeps historical totals and private previews truthful", () => {
 it("shows the reviewed totals and selling point on the card, keeping skin names inside details", () => {
   const account = structuredClone(listing);
   account.product.hero_count = 133;
+  account.product.skin_count = 412;
   account.product.skin_collection = {
     groups: [
       { category: "Collector", count: "2", names: ["Aldous", "Yu Zhong"] },
@@ -133,7 +134,7 @@ it("shows the reviewed totals and selling point on the card, keeping skin names 
   expect(screen.getByText("Heroes").nextElementSibling).toHaveTextContent(
     "133",
   );
-  expect(screen.getByText("Skins").nextElementSibling).toHaveTextContent("2");
+  expect(screen.getByText("Skins").nextElementSibling).toHaveTextContent("412");
   expect(screen.getByText(account.product.selling_point)).toBeVisible();
   expect(screen.queryByText("Aldous")).not.toBeInTheDocument();
   view.unmount();
@@ -173,6 +174,122 @@ it("distinguishes unknown legacy counts from confirmed zero", () => {
   );
   expect(screen.getByText("Heroes").nextElementSibling).toHaveTextContent("0");
   expect(screen.getByText("Skins").nextElementSibling).toHaveTextContent("0");
+});
+
+describe("the Skins fact never treats the named groups as the total", () => {
+  const named = {
+    groups: [
+      { category: "Collector", count: "2", names: ["Aldous", "Yu Zhong"] },
+    ],
+  };
+  const scenes: [
+    string,
+    number | undefined,
+    typeof named | { groups: [] } | undefined,
+    string,
+    string | null,
+  ][] = [
+    [
+      "total with groups",
+      412,
+      named,
+      "412",
+      "Skin collection · 2 of 412 listed",
+    ],
+    ["total with no collection", 412, undefined, "412", null],
+    ["total with empty groups", 412, { groups: [] }, "412", null],
+    [
+      "groups with no total",
+      undefined,
+      named,
+      "Not specified",
+      "Skin collection · 2 listed",
+    ],
+    ["zero with empty groups", 0, { groups: [] }, "0", "Skin collection"],
+    [
+      "explicit empty with no total",
+      undefined,
+      { groups: [] },
+      "0",
+      "Skin collection",
+    ],
+    ["zero with no collection", 0, undefined, "0", null],
+    ["nothing known", undefined, undefined, "Not specified", null],
+  ];
+  it.each(scenes)("%s", (_name, total, collection, fact, heading) => {
+    const account = structuredClone(listing);
+    account.product.attributes = [];
+    if (total === undefined) delete account.product.skin_count;
+    else account.product.skin_count = total;
+    if (collection) account.product.skin_collection = collection;
+    else delete account.product.skin_collection;
+    render(<ProductTerms listing={account} />);
+    expect(screen.getByText("Skins").nextElementSibling).toHaveTextContent(
+      fact,
+    );
+    const region = screen.queryByRole("region", { name: "Skin collection" });
+    if (heading === null) expect(region).not.toBeInTheDocument();
+    else {
+      const summary = within(region as HTMLElement)
+        .getByRole("heading", { name: "Skin collection" })
+        .closest("summary");
+      expect(summary?.textContent).toBe(heading);
+    }
+    if (collection?.groups.length === 0 && heading)
+      expect(
+        screen.getByText("This account has no skins."),
+      ).toBeInTheDocument();
+  });
+
+  it("uses a legacy Skins attribute until a total exists, and shows it once", () => {
+    const account = structuredClone(listing);
+    account.product.attributes = [{ label: "Skins", value: "240" }];
+    account.product.skin_collection = named;
+    delete account.product.skin_count;
+    const view = render(<ProductTerms listing={account} />);
+    const fact = () =>
+      within(
+        view.container.querySelector<HTMLElement>(".account-key-facts") ??
+          document.body,
+      ).getByText("Skins").nextElementSibling;
+    expect(fact()).toHaveTextContent("240");
+    expect(screen.getAllByText("240")).toHaveLength(2);
+    account.product.skin_count = 412;
+    view.rerender(<ProductTerms listing={account} />);
+    expect(fact()).toHaveTextContent("412");
+    expect(screen.queryByText("240")).not.toBeInTheDocument();
+  });
+
+  it("keeps what the buyer saw on an older accepted record", () => {
+    const account = structuredClone(listing);
+    account.product.attributes = [{ label: "Skins", value: "240" }];
+    account.product.skin_collection = named;
+    delete account.product.skin_count;
+    render(<ProductTerms listing={account} accepted />);
+    expect(screen.getByText("Skins").nextElementSibling).toHaveTextContent("2");
+    expect(screen.queryByText("240")).not.toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("heading", { name: "Skin collection" })
+        .closest("summary")?.textContent,
+    ).toBe("Skin collection");
+  });
+
+  it("shows an accepted total when the record has one", () => {
+    const account = structuredClone(listing);
+    account.product.attributes = [];
+    account.product.skin_collection = named;
+    account.product.skin_count = 412;
+    render(<ProductTerms listing={account} accepted />);
+    expect(screen.getByText("Skins").nextElementSibling).toHaveTextContent(
+      "412",
+    );
+    expect(
+      screen
+        .getByRole("heading", { name: "Skin collection" })
+        .closest("summary")?.textContent,
+    ).toBe("Skin collection · 2 of 412 listed");
+  });
 });
 
 it("marks cards with a video using readable text and passes staff media to the detail gallery", () => {

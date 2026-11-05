@@ -24,7 +24,7 @@
       {
         "key": "attribute_2",
         "label": "Highest rank",
-        "help": "what is your account highest rank",
+        "help": "What is your account’s highest rank?",
         "type": "rank",
         "stage": "order",
         "required": true,
@@ -40,9 +40,27 @@
         "max_selections": 10
       },
       {
+        "key": "total_skins",
+        "label": "Total skins",
+        "help": "All skins on the account. Enter 0 if there are none.",
+        "type": "integer",
+        "stage": "order",
+        "required": true,
+        "reference": "",
+        "options": [],
+        "min": "0",
+        "max": "10000",
+        "step": "1",
+        "unit": "",
+        "min_length": 0,
+        "max_length": 0,
+        "min_selections": 0,
+        "max_selections": 0
+      },
+      {
         "key": "attribute_3",
         "label": "Skin collection (optional)",
-        "help": "Group skins by type, then add the quantity and names.",
+        "help": "List the skins you’d like to highlight. You don’t need to list them all.",
         "type": "cosmetics",
         "stage": "order",
         "required": false,
@@ -346,7 +364,7 @@
       {
         "key": "attribute_4",
         "label": "Collector rank",
-        "help": "What is your skin collection",
+        "help": "What is your collector rank?",
         "type": "select",
         "stage": "order",
         "required": true,
@@ -364,7 +382,7 @@
       {
         "key": "attribute_5",
         "label": "Matches",
-        "help": "All your rank matches",
+        "help": "Your total ranked matches.",
         "type": "integer",
         "stage": "order",
         "required": true,
@@ -373,7 +391,7 @@
         "min": "1",
         "max": "1000000000",
         "step": "1",
-        "unit": "1",
+        "unit": "",
         "min_length": 0,
         "max_length": 100,
         "min_selections": 0,
@@ -401,6 +419,7 @@
     "rules": [],
     "summary": {
       "hero_count": "attribute_1",
+      "skin_count": "total_skins",
       "skin_collection": "attribute_3",
       "selling_point": "selling_point",
       "has_skins": ""

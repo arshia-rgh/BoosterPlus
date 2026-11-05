@@ -126,6 +126,8 @@ export function sellerIssues(
     });
   return issues;
 }
+export const lowerSkinTotal = (named: number) =>
+  `Total can’t be lower than the ${String(named)} skins named below.`;
 export function productIssues(product: Product, publish = false): FieldIssue[] {
   const issues: FieldIssue[] = [];
   const add = (path: string, message: string) => {
@@ -133,6 +135,8 @@ export function productIssues(product: Product, publish = false): FieldIssue[] {
   };
   if (product.hero_count !== undefined && !whole(product.hero_count, 0, 10000))
     add("hero_count", "Enter a whole hero count from 0 to 10,000.");
+  if (product.skin_count !== undefined && !whole(product.skin_count, 0, 10000))
+    add("skin_count", "Enter a whole skin total from 0 to 10,000.");
   if (product.selling_point && !text(product.selling_point, 1, 180))
     add("selling_point", "Use a short selling point of 1–180 characters.");
   if (product.skin_collection) {
@@ -176,6 +180,12 @@ export function productIssues(product: Product, publish = false): FieldIssue[] {
     });
     if (total > 1000)
       add("skin_collection", "Keep the collection within 1,000 named items.");
+    if (
+      product.skin_count !== undefined &&
+      whole(product.skin_count, 0, 10000) &&
+      product.skin_count < total
+    )
+      add("skin_count", lowerSkinTotal(total));
   }
   for (const [field, value, min, max] of [
     ["title", product.title, 1, 120],

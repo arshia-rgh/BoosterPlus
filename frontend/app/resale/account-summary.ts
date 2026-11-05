@@ -17,11 +17,12 @@ export function listingSkinCollection(collection: Cosmetics): Cosmetics {
   };
 }
 
-export function skinTotal(
+/** How many skins the groups name. This is a partial breakdown of the account, never its total. */
+export function namedSkins(
   collection: Cosmetics | undefined,
 ): number | undefined {
   if (!collection) return undefined;
-  let total = 0;
+  let named = 0;
   for (const g of collection.groups) {
     if (
       !/^[1-9]\d{0,2}$/.test(g.count) ||
@@ -29,17 +30,29 @@ export function skinTotal(
       Number(g.count) !== g.names.length
     )
       return undefined;
-    total += Number(g.count);
+    named += Number(g.count);
   }
-  return total <= 1000 ? total : undefined;
+  return named <= 1000 ? named : undefined;
+}
+
+/**
+ * The reviewed account-wide skin total. An explicitly empty collection means
+ * no skins. Only an accepted record may use its group sum, because that sum is
+ * what the buyer saw before listings had their own total.
+ */
+function skinCount(product: Product, accepted: boolean): number | undefined {
+  if (product.skin_count !== undefined) return product.skin_count;
+  if (accepted) return namedSkins(product.skin_collection);
+  return product.skin_collection?.groups.length === 0 ? 0 : undefined;
 }
 
 export function accountCount(
   product: Product,
   kind: "heroes" | "skins",
+  accepted = false,
 ): number | string | undefined {
   const count =
-    kind === "heroes" ? product.hero_count : skinTotal(product.skin_collection);
+    kind === "heroes" ? product.hero_count : skinCount(product, accepted);
   if (count !== undefined) return count;
   const labels =
     kind === "heroes" ? ["heroes", "hero count"] : ["skins", "skin count"];
@@ -53,11 +66,24 @@ export function isCountAttribute(label: string): boolean {
   );
 }
 
-export function supersededCount(product: Product, label: string): boolean {
+export function supersededCount(
+  product: Product,
+  label: string,
+  accepted = false,
+): boolean {
   const key = label.trim().toLowerCase();
   if (["heroes", "hero count"].includes(key))
     return product.hero_count !== undefined;
   if (["skins", "skin count"].includes(key))
-    return skinTotal(product.skin_collection) !== undefined;
+    return skinCount(product, accepted) !== undefined;
   return false;
+}
+
+/** The muted note beside the public “Skin collection” heading. */
+export function listedSkinsNote(product: Product): string | undefined {
+  const named = namedSkins(product.skin_collection);
+  if (!named) return undefined;
+  return product.skin_count === undefined
+    ? `${String(named)} listed`
+    : `${String(named)} of ${String(product.skin_count)} listed`;
 }

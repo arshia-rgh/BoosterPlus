@@ -1,6 +1,6 @@
 import { useCallback, useContext, useId, useState } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
-import { listingSkinCollection, skinTotal } from "./account-summary";
+import { listingSkinCollection, namedSkins } from "./account-summary";
 import { Action, Text } from "../catalog/controls";
 import CosmeticsInput from "../catalog/cosmetics-input";
 import {
@@ -11,6 +11,16 @@ import {
 } from "../catalog/model";
 import type { Submission } from "../submissions/model";
 import type { Product } from "./model";
+import { lowerSkinTotal } from "./validation";
+
+/** A seller's whole-number answer, ignored when absent or outside 0–10,000. */
+function claimedCount(value: unknown): number | undefined {
+  return typeof value === "string" &&
+    /^(0|[1-9]\d{0,4})$/.test(value) &&
+    Number(value) <= 10000
+    ? Number(value)
+    : undefined;
+}
 
 /** Explicitly mapped, ordinary seller claims. Staff choose whether to copy and publish. */
 export function sellerSummary(submission: Submission): Partial<Product> {
@@ -19,13 +29,13 @@ export function sellerSummary(submission: Submission): Partial<Product> {
     map = form?.summary;
   if (!form || !map) return {};
   const result: Partial<Product> = {};
-  const hero = submission.answers[map.hero_count];
-  if (
-    typeof hero === "string" &&
-    /^(0|[1-9]\d{0,4})$/.test(hero) &&
-    Number(hero) <= 10000
-  )
-    result.hero_count = Number(hero);
+  const hero = claimedCount(submission.answers[map.hero_count]);
+  if (hero !== undefined) result.hero_count = hero;
+  // Older pinned releases map no total, so staff keep what they entered.
+  const total = map.skin_count
+    ? claimedCount(submission.answers[map.skin_count])
+    : undefined;
+  if (total !== undefined) result.skin_count = total;
   const point = submission.answers[map.selling_point];
   if (typeof point === "string") result.selling_point = point;
   const skins = cosmeticsSchema.safeParse(
@@ -49,6 +59,55 @@ export function sellerSummary(submission: Submission): Partial<Product> {
   return result;
 }
 
+/** Keeps what staff typed while the product holds a number, or NaN to report. */
+function CountField({
+  name,
+  label,
+  help,
+  value,
+  error,
+  change,
+}: {
+  name: string;
+  label: string;
+  help: string;
+  value: number | undefined;
+  error?: string | undefined;
+  change: (value: number | undefined) => void;
+}) {
+  const [draft, setDraft] = useState({
+    value,
+    text: value === undefined ? "" : String(value),
+  });
+  if (!Object.is(draft.value, value))
+    setDraft({ value, text: value === undefined ? "" : String(value) });
+  return (
+    <Text
+      name={name}
+      label={label}
+      inputMode="numeric"
+      value={draft.text}
+      error={
+        value !== undefined &&
+        (!Number.isInteger(value) || value < 0 || value > 10000)
+          ? "Enter a whole number from 0 to 10,000."
+          : error
+      }
+      change={(text) => {
+        const next =
+          text === ""
+            ? undefined
+            : /^(0|[1-9]\d*)$/.test(text)
+              ? Number(text)
+              : Number.NaN;
+        setDraft({ value: next, text });
+        change(next);
+      }}
+      help={help}
+    />
+  );
+}
+
 export default function SummaryFields({
   product,
   submission,
@@ -63,15 +122,6 @@ export default function SummaryFields({
 }) {
   const claimed = submission ? sellerSummary(submission) : {};
   const config = submission?.offer.configuration ?? emptyConfiguration("");
-  const [heroDraft, setHeroDraft] = useState({
-    value: product.hero_count,
-    text: product.hero_count === undefined ? "" : String(product.hero_count),
-  });
-  if (!Object.is(heroDraft.value, product.hero_count))
-    setHeroDraft({
-      value: product.hero_count,
-      text: product.hero_count === undefined ? "" : String(product.hero_count),
-    });
   const validation = useContext(FieldValidation),
     register = validation?.register;
   const skinsID = useId();
@@ -87,6 +137,21 @@ export default function SummaryFields({
     [register, skinsID],
   );
   const skinsError = fieldError(validation, "product.skin_collection");
+  // A saved “lower than the named skins” error goes stale when the groups
+  // change. The live check below re-evaluates it from the current values.
+  const correctTotal = () => {
+    validation?.correct("product.skin_count");
+  };
+  const skinGroups = product.skin_collection
+    ? listingSkinCollection(product.skin_collection)
+    : undefined;
+  const named = namedSkins(skinGroups);
+  const namedOfTotal =
+    named === undefined
+      ? "check quantities"
+      : product.skin_count === undefined || Number.isNaN(product.skin_count)
+        ? String(named)
+        : `${String(named)} of ${String(product.skin_count)}`;
   return (
     <section className="catalog-section">
       <h3>Account card summary</h3>
@@ -99,35 +164,42 @@ export default function SummaryFields({
         <Action
           onClick={() => {
             change({ ...product, ...claimed });
+            correctTotal();
           }}
         >
           Use seller’s summary for review
         </Action>
       )}
-      <Text
+      <CountField
         name="product.hero_count"
         label="Hero count"
-        inputMode="numeric"
-        value={heroDraft.text}
+        help="0–10,000. Leave blank only when not known."
+        value={product.hero_count}
+        change={(value) => {
+          const next = { ...product };
+          if (value === undefined) delete next.hero_count;
+          else next.hero_count = value;
+          change(next);
+        }}
+      />
+      <CountField
+        name="product.skin_count"
+        label="Total skins"
+        help="0–10,000, including skins not listed below. Leave blank only when not known."
+        value={product.skin_count}
         error={
-          product.hero_count !== undefined &&
-          (!Number.isInteger(product.hero_count) ||
-            product.hero_count < 0 ||
-            product.hero_count > 10000)
-            ? "Enter a whole number from 0 to 10,000."
+          named !== undefined &&
+          product.skin_count !== undefined &&
+          product.skin_count < named
+            ? lowerSkinTotal(named)
             : undefined
         }
         change={(value) => {
           const next = { ...product };
-          if (value === "") delete next.hero_count;
-          else
-            next.hero_count = /^(0|[1-9]\d*)$/.test(value)
-              ? Number(value)
-              : Number.NaN;
-          setHeroDraft({ value: next.hero_count, text: value });
+          if (value === undefined) delete next.skin_count;
+          else next.skin_count = value;
           change(next);
         }}
-        help="0–10,000. Leave blank only when not known."
       />
       <Text
         name="product.selling_point"
@@ -156,11 +228,9 @@ export default function SummaryFields({
         </div>
         {product.skin_collection ? (
           <>
-            <p>
-              Skin total:{" "}
-              {skinTotal(listingSkinCollection(product.skin_collection)) ??
-                "Check quantities below"}
-            </p>
+            {product.skin_collection.groups.length > 0 && (
+              <p>Skins named below: {namedOfTotal}</p>
+            )}
             <CosmeticsInput
               name="product.skin_collection"
               label="Public skin collection"
@@ -172,6 +242,7 @@ export default function SummaryFields({
                 if (parsed.success)
                   change({ ...product, skin_collection: parsed.data });
                 validation?.correct("product.skin_collection");
+                correctTotal();
               }}
               invalid={!!skinsError}
               describedBy={skinsError ? skinsID + "-error" : undefined}
@@ -181,7 +252,10 @@ export default function SummaryFields({
               onClick={() => {
                 const next = { ...product };
                 delete next.skin_collection;
+                // A total of 0 would still tell buyers the account has no skins.
+                if (next.skin_count === 0) delete next.skin_count;
                 change(next);
+                correctTotal();
               }}
             >
               Mark skin details as not known
@@ -203,7 +277,12 @@ export default function SummaryFields({
             </Action>
             <Action
               onClick={() => {
-                change({ ...product, skin_collection: { groups: [] } });
+                change({
+                  ...product,
+                  skin_collection: { groups: [] },
+                  skin_count: 0,
+                });
+                correctTotal();
               }}
             >
               Confirm this account has no skins

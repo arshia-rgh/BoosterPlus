@@ -11,6 +11,7 @@ export const account = {
   ],
   product: {
     hero_count: 125,
+    skin_count: 412,
     skin_collection: {
       groups: [
         { category: "Collector", count: "2", names: ["Aldous", "Yu Zhong"] },

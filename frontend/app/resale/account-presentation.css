@@ -478,6 +478,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   background: #11221a;
+  container-type: inline-size;
 }
 .account-profile-thumbnail {
   position: relative;
@@ -497,8 +498,10 @@
 .account-profile-thumbnail img.loading-image-content {
   object-fit: cover;
 }
+/* Two by two, so no value breaks mid-word. Four across only when each value
+   fits whole, including “Not specified” at the largest size. */
 .account-profile .account-key-facts {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
   border-block-start: 1px solid #354e42;
   padding: 1rem 0;
@@ -506,8 +509,26 @@
 .account-profile .account-key-facts > div {
   padding-inline: clamp(0.5rem, 2vw, 1.5rem);
 }
-.account-profile .account-key-facts > div + div {
+.account-profile .account-key-facts > div:nth-child(even) {
   border-inline-start: 1px solid #354e42;
+}
+.account-profile .account-key-facts > div:nth-child(n + 3) {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid #354e42;
+}
+@container (min-width: 46rem) {
+  .account-profile .account-key-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .account-profile .account-key-facts > div + div {
+    border-inline-start: 1px solid #354e42;
+  }
+  .account-profile .account-key-facts > div:nth-child(n + 3) {
+    margin-block-start: 0;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
 }
 .account-profile .account-key-facts dd {
   margin: 0;

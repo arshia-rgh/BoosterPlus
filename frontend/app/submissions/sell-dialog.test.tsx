@@ -334,6 +334,21 @@ it("notes each missing required answer beside it and focuses the first", async (
   expect(region).not.toHaveAttribute("aria-invalid");
 });
 
+it("accepts 0 for a required total and shows it on Review", () => {
+  const value = fixture({ answers: { region: "Europe", total: "0" } });
+  value.offer.configuration.intake?.fields.push({
+    ...emptyField("total"),
+    label: "Total skins",
+    type: "integer",
+    stage: "order",
+    required: true,
+  });
+  open({ value, initialStep: "review" });
+  const row = screen.getByText("Total skins", { selector: "dt" });
+  expect(row.nextElementSibling).toHaveTextContent(/^0$/);
+  expect(screen.queryByText("This field is required.")).not.toBeInTheDocument();
+});
+
 it("associates server errors with their field and keeps the input", async () => {
   vi.mocked(post).mockRejectedValue(
     Object.assign(new APIError("Review title"), {

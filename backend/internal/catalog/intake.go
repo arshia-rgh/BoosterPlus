@@ -18,6 +18,9 @@ type IntakeSummary struct {
 	SkinCollection string `json:"skin_collection"`
 	SellingPoint   string `json:"selling_point"`
 	HasSkins       string `json:"has_skins"`
+	// SkinCount is the seller's account-wide total. Skin groups are a partial
+	// breakdown and never determine it. Older pinned releases omit this key.
+	SkinCount string `json:"skin_count,omitempty"`
 }
 
 // Service reuses the typed form evaluator without adding boosting or payment semantics.
@@ -43,6 +46,7 @@ func validateIntake(form *IntakeForm, refs map[string]Reference, publish bool, a
 		for _, part := range []struct{ key, field, kind string }{
 			{"hero_count", form.Summary.HeroCount, "integer"}, {"skin_collection", form.Summary.SkinCollection, "cosmetics"},
 			{"selling_point", form.Summary.SellingPoint, "short_text"}, {"has_skins", form.Summary.HasSkins, "boolean"},
+			{"skin_count", form.Summary.SkinCount, "integer"},
 		} {
 			if part.field != "" && fields[part.field].Type != part.kind {
 				add("intake.summary."+part.key, "Choose an existing intake field of the matching type.")

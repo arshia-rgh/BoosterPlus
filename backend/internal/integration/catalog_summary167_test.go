@@ -63,8 +63,9 @@ func TestSameBaseSurchargePublicationPreservesHistoricalRelease(t *testing.T) {
 func TestReviewedAccountSummaryPersistsWithoutChangingAcceptedPurchase(t *testing.T) {
 	f := resaleDB(t, "consignment")
 	p := resaleProduct()
-	heroes := 125
+	heroes, skins := 125, 412
 	p.HeroCount = &heroes
+	p.SkinCount = &skins
 	p.SellingPoint = "Collector skins for EXP mains."
 	p.SkinCollection = &catalog.CosmeticCollection{Groups: []catalog.CosmeticGroup{{Category: "Collector", Count: "2", Names: []string{"Aldous", "Yu Zhong"}}}}
 	v, err := f.resale.ChangeListing(t.Context(), f.base.admin, f.listing.ID, "publish", resale.ListingInput{Version: f.listing.Version, Product: p, PublicReviewed: true})
@@ -76,7 +77,7 @@ func TestReviewedAccountSummaryPersistsWithoutChangingAcceptedPurchase(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if public.Product.HeroCount == nil || *public.Product.HeroCount != 125 || public.Product.SellingPoint != p.SellingPoint || public.Product.SkinCollection.Groups[0].Names[1] != "Yu Zhong" {
+	if public.Product.HeroCount == nil || *public.Product.HeroCount != 125 || public.Product.SkinCount == nil || *public.Product.SkinCount != 412 || public.Product.SellingPoint != p.SellingPoint || public.Product.SkinCollection.Groups[0].Names[1] != "Yu Zhong" {
 		t.Fatal("public summary lost", public)
 	}
 	// Unpublished edits must not leak into the buyer's accepted release.
@@ -102,7 +103,7 @@ func TestReviewedAccountSummaryPersistsWithoutChangingAcceptedPurchase(t *testin
 	if err = json.Unmarshal(raw, &accepted); err != nil {
 		t.Fatal(err)
 	}
-	if accepted.Product.SellingPoint != "Collector skins for EXP mains." || accepted.Product.HeroCount == nil || *accepted.Product.HeroCount != 125 || len(accepted.Product.SkinCollection.Groups[0].Names) != 2 {
+	if accepted.Product.SellingPoint != "Collector skins for EXP mains." || accepted.Product.HeroCount == nil || *accepted.Product.HeroCount != 125 || accepted.Product.SkinCount == nil || *accepted.Product.SkinCount != 412 || len(accepted.Product.SkinCollection.Groups[0].Names) != 2 {
 		t.Fatal("purchase summary changed", accepted)
 	}
 }

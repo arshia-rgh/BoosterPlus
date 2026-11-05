@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -151,6 +152,7 @@ func offerView(row *ent.SellerOffer) (OfferView, error) {
 // Product contains only material explicitly reviewed for public account resale.
 type Product struct {
 	HeroCount      *int                        `json:"hero_count,omitempty"`
+	SkinCount      *int                        `json:"skin_count,omitempty"`
 	SkinCollection *catalog.CosmeticCollection `json:"skin_collection,omitempty"`
 	SellingPoint   string                      `json:"selling_point,omitempty"`
 	Commission     *accountpricing.Buyer       `json:"commission,omitempty"`
@@ -192,12 +194,24 @@ func productIssues(v Product) []catalog.Issue {
 	if v.HeroCount != nil && (*v.HeroCount < 0 || *v.HeroCount > 10000) {
 		add("hero_count", "Enter a whole hero count from 0 to 10,000.")
 	}
+	if v.SkinCount != nil && (*v.SkinCount < 0 || *v.SkinCount > 10000) {
+		add("skin_count", "Enter a whole skin total from 0 to 10,000.")
+	}
 	if v.SellingPoint != "" && !text(v.SellingPoint, 1, 180) {
 		add("selling_point", "Use a short selling point of 1–180 characters.")
 	}
 	if v.SkinCollection != nil {
 		for _, issue := range catalog.CosmeticCollectionIssues(*v.SkinCollection) {
 			add("skin_collection"+issue.Path, issue.Message)
+		}
+		// The groups are a partial breakdown, so the total may exceed them but
+		// can never be lower than the skins they name.
+		named := 0
+		for _, group := range v.SkinCollection.Groups {
+			named += len(group.Names)
+		}
+		if v.SkinCount != nil && *v.SkinCount >= 0 && *v.SkinCount <= 10000 && *v.SkinCount < named {
+			add("skin_count", fmt.Sprintf("Total can’t be lower than the %d skins named below.", named))
 		}
 	}
 	for _, field := range []struct {

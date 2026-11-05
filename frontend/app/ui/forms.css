@@ -108,6 +108,7 @@ body.storefront-app
   > :is(
     .catalog-input:has(textarea),
     .catalog-input:has(.catalog-choices),
+    .catalog-input:has(.cosmetic-collection),
     .catalog-label:has(textarea),
     .form-wide
   ) {

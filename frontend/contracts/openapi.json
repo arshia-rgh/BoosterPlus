@@ -37216,6 +37216,9 @@
               },
               "has_skins": {
                 "type": "string"
+              },
+              "skin_count": {
+                "type": "string"
               }
             }
           }
@@ -39832,6 +39835,11 @@
             "$ref": "#/components/schemas/AccountBuyerCommission"
           },
           "hero_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "skin_count": {
             "type": "integer",
             "minimum": 0,
             "maximum": 10000

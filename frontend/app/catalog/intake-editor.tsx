@@ -135,6 +135,12 @@ export default function IntakeEditor({
                   form.summary?.hero_count ?? "",
                 ],
                 [
+                  "skin_count",
+                  "Total skins field",
+                  "integer",
+                  form.summary?.skin_count ?? "",
+                ],
+                [
                   "skin_collection",
                   "Skin collection field",
                   "cosmetics",

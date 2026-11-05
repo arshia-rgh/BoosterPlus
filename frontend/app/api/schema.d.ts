@@ -8923,6 +8923,7 @@ export interface components {
         skin_collection: string;
         selling_point: string;
         has_skins: string;
+        skin_count?: string;
       };
     };
     SubmissionSummary: {
@@ -9657,6 +9658,7 @@ export interface components {
       cover_media_id?: string;
       commission?: components["schemas"]["AccountBuyerCommission"];
       hero_count?: number;
+      skin_count?: number;
       selling_point?: string;
       skin_collection?: components["schemas"]["AccountSkinCollection"];
       /** @description Staff-built listing media: ready account artwork shown on cards. Required when pictures or a video are set; mutually exclusive with media_ids/cover_media_id. Blank in public projections. */

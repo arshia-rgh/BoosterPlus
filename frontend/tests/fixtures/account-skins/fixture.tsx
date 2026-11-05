@@ -6,11 +6,15 @@ import {
   emptyConfiguration,
 } from "../../../app/catalog/model";
 import type { Submission } from "../../../app/submissions/model";
+import type { SellStep } from "../../../app/submissions/sell-dialog";
 import configuration from "./configuration.json";
 import "../../../app/styles.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
 import "../../../app/ui/workspace.css";
+// `?step=review&total=0` opens a filled form for rendered review.
+const params = new URLSearchParams(location.search);
+const total = params.get("total");
 const value: Submission = {
   submission: {
     id: "synthetic-submission",
@@ -33,7 +37,39 @@ const value: Submission = {
     paused: false,
     created_at: "2026-10-23T00:00:00Z",
   },
-  answers: {},
+  answers:
+    total === null
+      ? {}
+      : {
+          attribute_1: "125",
+          attribute_2: "option_28",
+          attribute_4: "option_8",
+          total_skins: total,
+          attribute_5: "1500",
+          selling_point: "Rare collector skins and a strong ranked record.",
+          ...(total === "0"
+            ? {}
+            : {
+                attribute_3: {
+                  groups: [
+                    {
+                      category: "option_1",
+                      count: "2",
+                      names: ["Aldous", "Yu Zhong"],
+                    },
+                    ...(params.has("groups")
+                      ? [
+                          {
+                            category: "option_2",
+                            count: "3",
+                            names: ["Ling", "Fanny", "Gusion"],
+                          },
+                        ]
+                      : []),
+                  ],
+                },
+              }),
+        },
   ownership_notes: "",
   ownership_declared: false,
   note: "",
@@ -52,6 +88,7 @@ createRoot(root).render(
       <SellAccountDialog
         release={null}
         value={value}
+        initialStep={(params.get("step") ?? "account") as SellStep}
         onClose={() => {}}
         onSubmitted={() => {}}
       />

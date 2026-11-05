@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { emptyConfiguration, emptyField } from "../catalog/model";
 import { submissionSchema } from "../submissions/model";
-import { productSchema } from "./model";
+import { productSchema, type Product } from "./model";
 import SummaryFields, { sellerSummary } from "./summary-fields";
 import { productIssues } from "./validation";
 import {
@@ -27,6 +27,7 @@ config.intake = {
   ],
   summary: {
     hero_count: "roster",
+    skin_count: "total_skins",
     skin_collection: "skin_data",
     selling_point: "reason",
     has_skins: "skins_present",
@@ -53,6 +54,7 @@ const submission = submissionSchema.parse({
   },
   answers: {
     roster: "125",
+    total_skins: "412",
     reason: "Rare skins for EXP mains",
     skin_data: {
       groups: [
@@ -101,6 +103,7 @@ it("copies only mapped seller claims after an explicit staff action", () => {
   expect(change).toHaveBeenCalledWith({
     ...product,
     hero_count: 125,
+    skin_count: 412,
     selling_point: "Rare skins for EXP mains",
     skin_collection: {
       groups: [
@@ -222,4 +225,138 @@ it("focuses and describes collection-wide errors before the skin groups", async 
     target.compareDocumentPosition(screen.getByLabelText("Skin category 1")) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+});
+
+function Editable({
+  initial,
+  from,
+}: {
+  initial: Product;
+  from?: typeof submission;
+}) {
+  const [value, setValue] = useState(initial);
+  return (
+    <>
+      <SummaryFields product={value} submission={from} change={setValue} />
+      <output data-testid="saved">{JSON.stringify(value.skin_count)}</output>
+      <output data-testid="groups">
+        {JSON.stringify(value.skin_collection)}
+      </output>
+    </>
+  );
+}
+const groups = {
+  groups: [
+    { category: "Collector", count: "2", names: ["Aldous", "Yu Zhong"] },
+  ],
+};
+
+it("copies a seller total of 0 and keeps the staff total when the seller gave none", () => {
+  const zero = structuredClone(submission);
+  zero.answers.total_skins = "0";
+  expect(sellerSummary(zero).skin_count).toBe(0);
+  const blank = structuredClone(submission);
+  delete blank.answers.total_skins;
+  expect(sellerSummary(blank)).not.toHaveProperty("skin_count");
+  const older = structuredClone(submission);
+  const map = older.offer.configuration.intake?.summary;
+  if (map) delete map.skin_count;
+  expect(sellerSummary(older)).not.toHaveProperty("skin_count");
+  expect(sellerSummary(older).hero_count).toBe(125);
+  render(<Editable initial={{ ...product, skin_count: 90 }} from={blank} />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Use seller’s summary for review" }),
+  );
+  expect(screen.getByLabelText(/^Total skins/)).toHaveValue("90");
+  expect(screen.getByTestId("saved")).toHaveTextContent("90");
+});
+
+it("lets staff type a total independent from the named skins", () => {
+  render(<Editable initial={{ ...product, skin_collection: groups }} />);
+  expect(screen.getByText("Skins named below: 2")).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/^Total skins/), {
+    target: { value: "412" },
+  });
+  expect(screen.getByTestId("saved")).toHaveTextContent("412");
+  expect(screen.getByText("Skins named below: 2 of 412")).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/^Total skins/), {
+    target: { value: "1" },
+  });
+  expect(
+    screen.getByText("Total can’t be lower than the 2 skins named below."),
+  ).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/^Total skins/), {
+    target: { value: "12x" },
+  });
+  expect(screen.getByLabelText(/^Total skins/)).toHaveValue("12x");
+  expect(
+    screen.getByText("Enter a whole number from 0 to 10,000."),
+  ).toBeVisible();
+  expect(screen.getByText("Skins named below: 2")).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/^Total skins/), {
+    target: { value: "" },
+  });
+  expect(screen.getByTestId("saved")).toBeEmptyDOMElement();
+});
+
+it("hides the named line without groups and reports quantities it cannot count", () => {
+  const view = render(
+    <Editable
+      initial={{
+        ...product,
+        skin_collection: {
+          groups: [{ category: "Collector", count: "3", names: ["Aldous"] }],
+        },
+      }}
+    />,
+  );
+  expect(screen.getByText("Skins named below: check quantities")).toBeVisible();
+  view.unmount();
+  render(
+    <Editable initial={{ ...product, skin_collection: { groups: [] } }} />,
+  );
+  expect(screen.queryByText(/Skins named below/)).not.toBeInTheDocument();
+});
+
+it("treats the two skin actions as explicit claims about the total", () => {
+  const view = render(<Editable initial={product} />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Confirm this account has no skins" }),
+  );
+  expect(screen.getByLabelText(/^Total skins/)).toHaveValue("0");
+  expect(screen.getByTestId("groups")).toHaveTextContent('{"groups":[]}');
+  fireEvent.click(
+    screen.getByRole("button", { name: "Mark skin details as not known" }),
+  );
+  expect(screen.getByLabelText(/^Total skins/)).toHaveValue("");
+  expect(screen.getByTestId("groups")).toBeEmptyDOMElement();
+  view.unmount();
+  render(
+    <Editable
+      initial={{ ...product, skin_count: 412, skin_collection: groups }}
+    />,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Mark skin details as not known" }),
+  );
+  expect(screen.getByLabelText(/^Total skins/)).toHaveValue("412");
+});
+
+it("validates the total beside the other listing facts", () => {
+  const path = "product.skin_count";
+  const issue = (value: Partial<Product>) =>
+    productIssues({ ...product, ...value }).find((i) => i.path === path)
+      ?.message;
+  expect(issue({ skin_count: 412, skin_collection: groups })).toBeUndefined();
+  expect(issue({ skin_count: 2, skin_collection: groups })).toBeUndefined();
+  expect(
+    issue({ skin_count: 0, skin_collection: { groups: [] } }),
+  ).toBeUndefined();
+  expect(issue({ skin_count: 1, skin_collection: groups })).toBe(
+    "Total can’t be lower than the 2 skins named below.",
+  );
+  for (const wrong of [-1, 10001, Number.NaN])
+    expect(issue({ skin_count: wrong })).toBe(
+      "Enter a whole skin total from 0 to 10,000.",
+    );
 });

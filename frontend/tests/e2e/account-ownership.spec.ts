@@ -616,7 +616,7 @@ test("staff can save eleven skin names pasted on separate lines", async ({
   await names.fill(pasted);
   for (const digits of ["11", "١١", "۱۱"]) {
     await quantity.fill(digits);
-    await expect(page.getByText("Skin total: 31")).toBeVisible();
+    await expect(page.getByText("Skins named below: 31")).toBeVisible();
   }
 
   await expect(names).toHaveValue(pasted);
@@ -631,3 +631,85 @@ test("staff can save eleven skin names pasted on separate lines", async ({
   ).toHaveValue("Original skin 20");
   await expect(save).toBeDisabled();
 });
+
+for (const width of [320, 390, 820, 1440])
+  test(`staff fill Total skins from the seller or by hand at ${String(width)}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      `${origin}/admin/accounts/${id(2)}?section=details&stage=seller_total`,
+    );
+    const heroes = page.getByLabel(/^Hero count/);
+    const total = page.getByLabel(/^Total skins/);
+    const follows = await heroes.evaluate(
+      (hero, input) =>
+        hero.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING,
+      await total.elementHandle(),
+    );
+    expect(follows).toBeTruthy();
+    await expect(total).toHaveValue("");
+    await capture(page, `skin-total-empty-${String(width)}`);
+    await page
+      .getByRole("button", { name: "Use seller’s summary for review" })
+      .click();
+    await expect(total).toHaveValue("412");
+    await expect(page.getByText("Skins named below: 2 of 412")).toBeVisible();
+    await capture(page, `skin-total-seller-${String(width)}`);
+    await total.fill("500");
+    await expect(page.getByText("Skins named below: 2 of 500")).toBeVisible();
+    await total.fill("1");
+    const message = "Total can’t be lower than the 2 skins named below.";
+    await expect(total).toHaveAccessibleDescription(new RegExp(message));
+    await capture(page, `skin-total-lower-${String(width)}`);
+    await page.getByRole("button", { name: "Save account listing" }).click();
+    await expect(total).toBeFocused();
+    await expect(total).toBeInViewport();
+    expect(await noOverflow(page)).toBe(true);
+    // Fixing the groups instead of the total clears the saved error.
+    await page.getByLabel("Quantity in group 1").fill("1");
+    await page.getByLabel("Skin or hero names in group 1").fill("Aldous");
+    await expect(page.getByText(message)).toHaveCount(0);
+    await expect(total).not.toHaveAttribute("aria-invalid", "true");
+    await page
+      .getByRole("button", { name: "Mark skin details as not known" })
+      .click();
+    await expect(total).toHaveValue("1");
+    await capture(page, `skin-total-unknown-kept-${String(width)}`);
+    await page
+      .getByRole("button", { name: "Confirm this account has no skins" })
+      .click();
+    await expect(total).toHaveValue("0");
+    await expect(page.getByText(/Skins named below/)).toHaveCount(0);
+    await expect(page.getByText(message)).toHaveCount(0);
+    await capture(page, `skin-total-none-${String(width)}`);
+    await page
+      .getByRole("button", { name: "Mark skin details as not known" })
+      .click();
+    await expect(total).toHaveValue("");
+    await capture(page, `skin-total-unknown-cleared-${String(width)}`);
+    expect(await noOverflow(page)).toBe(true);
+    const axe = await new AxeBuilder({ page })
+      .include(".catalog-section")
+      .analyze();
+    expect(axe.violations).toEqual([]);
+  });
+
+for (const stage of ["seller_total_blank", "seller_total_old"])
+  test(`a seller summary with no total keeps staff's value on ${stage}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(
+      `${origin}/admin/accounts/${id(2)}?section=details&stage=${stage}`,
+    );
+    const total = page.getByLabel(/^Total skins/);
+    await total.fill("90");
+    await page
+      .getByRole("button", { name: "Use seller’s summary for review" })
+      .click();
+    await expect(page.getByLabel(/^Hero count/)).toHaveValue("125");
+    await expect(total).toHaveValue("90");
+    await expect(page.getByText("Skins named below: 2 of 90")).toBeVisible();
+    await capture(page, `skin-total-${stage}`);
+  });

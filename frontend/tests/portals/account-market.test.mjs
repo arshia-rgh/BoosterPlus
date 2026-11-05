@@ -36,6 +36,7 @@ test(
     sparse.product.attributes = [];
     delete sparse.product.hero_count;
     delete sparse.product.skin_collection;
+    delete sparse.product.skin_count;
     delete sparse.product.selling_point;
     const backend = createServer((req, res) => {
       const url = new URL(req.url, origin),
@@ -177,7 +178,9 @@ test(
       await expect(card.locator(".account-key-facts")).toContainText(
         "Heroes125",
       );
-      await expect(card.locator(".account-key-facts")).toContainText("Skins2");
+      await expect(card.locator(".account-key-facts")).toContainText(
+        "Skins412",
+      );
       await expect(
         card.getByText(account.product.selling_point, { exact: true }),
       ).toBeVisible();

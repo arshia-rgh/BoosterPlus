@@ -242,6 +242,8 @@ export const intakeSchema = z.object({
       skin_collection: z.string(),
       selling_point: z.string(),
       has_skins: z.string(),
+      // Older pinned releases have no mapped account-wide total.
+      skin_count: z.string().optional(),
     })
     .optional(),
 });

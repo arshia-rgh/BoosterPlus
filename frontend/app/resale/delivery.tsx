@@ -266,7 +266,7 @@ export default function AccountDelivery({
             {admin && (
               <details>
                 <summary>Accepted account and sale terms</summary>
-                <ProductTerms listing={row.listing} />
+                <ProductTerms listing={row.listing} accepted />
               </details>
             )}
             {!paid && (
@@ -441,7 +441,7 @@ export default function AccountDelivery({
             {!admin && (
               <details className="order-detail-disclosure">
                 <summary>Accepted account and sale terms</summary>
-                <ProductTerms listing={row.listing} />
+                <ProductTerms listing={row.listing} accepted />
               </details>
             )}
             {!admin && (
@@ -521,7 +521,7 @@ export default function AccountDelivery({
                   </p>
                   <details className="order-detail-disclosure">
                     <summary>Read the full accepted agreement</summary>
-                    <ProductTerms listing={row.listing} />
+                    <ProductTerms listing={row.listing} accepted />
                   </details>
                   <ErrorNotice error={error} hideIssues />
                   <Issues issues={fields.issues} />

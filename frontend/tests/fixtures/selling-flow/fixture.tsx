@@ -50,6 +50,17 @@ config.intake = {
       required: true,
       max_length: 80,
     },
+    ...(params.has("total")
+      ? [
+          {
+            ...emptyField("total"),
+            label: "Total skins",
+            type: "integer" as const,
+            stage: "order" as const,
+            required: true,
+          },
+        ]
+      : []),
   ],
   rules: [],
 };
@@ -84,7 +95,10 @@ const submission: Submission = {
     paused: false,
     created_at: new Date().toISOString(),
   },
-  answers: { region: "Europe" },
+  answers: {
+    region: "Europe",
+    ...(params.has("total") ? { total: params.get("total") ?? "" } : {}),
+  },
   ownership_notes: "",
   ownership_declared: false,
   note:

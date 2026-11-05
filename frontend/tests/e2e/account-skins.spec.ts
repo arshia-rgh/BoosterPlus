@@ -25,7 +25,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await server.close();
 });
-for (const width of [390, 1280])
+for (const width of [320, 390, 820, 1280, 1440])
   test(`optional skin collection at ${String(width)}px`, async ({
     page,
   }, info) => {
@@ -57,7 +57,38 @@ for (const width of [390, 1280])
     await expect(
       page.getByText("Does this account have skins?", { exact: true }),
     ).toHaveCount(0);
+    // Total skins comes first, and the groups are explicitly a partial list.
+    const total = page.getByLabel(/^Total skins/);
+    await expect(total).toBeVisible();
+    const position = await total.evaluate((input, heading) => {
+      const collection = [...document.querySelectorAll("*")].find(
+        (node) => node.textContent.trim() === heading,
+      );
+      return collection
+        ? input.compareDocumentPosition(collection) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        : 0;
+    }, "Skin collection (optional)");
+    expect(position).toBeTruthy();
+    await expect(
+      page.getByText(
+        "List the skins you’d like to highlight. You don’t need to list them all.",
+      ),
+    ).toBeVisible();
     await expect(page.getByLabel("Skin category 1")).toHaveCount(0);
+    // The collection spans the form even before a group exists, so it does
+    // not jump when the first group is added.
+    const widths = await page
+      .locator(".seller-intake-fields")
+      .evaluate((grid) => {
+        const field = grid.querySelector(".cosmetic-collection");
+        const cell = field?.closest(".catalog-input");
+        return {
+          grid: grid.getBoundingClientRect().width,
+          cell: cell?.getBoundingClientRect().width ?? 0,
+        };
+      });
+    expect(widths.cell).toBeCloseTo(widths.grid, 0);
     await page.screenshot({
       path: info.outputPath(`empty-${String(width)}.png`),
       fullPage: true,
@@ -78,6 +109,11 @@ for (const width of [390, 1280])
     await page
       .getByLabel(/^Why choose this account\?/)
       .fill("Two Collector skins and a strong ranked record.");
+    // A blank total is stopped beside the field; 0 is a valid answer.
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(total).toBeFocused();
+    await expect(total).toHaveAttribute("aria-invalid", "true");
+    await total.fill("0");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByLabel("Quantity in group 1")).toBeFocused();
     await expect(page.getByLabel("Quantity in group 1")).toHaveAttribute(

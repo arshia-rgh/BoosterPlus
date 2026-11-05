@@ -11,9 +11,19 @@ import type { PublicListing } from "./model";
 import { MediaGlyph } from "../media/glyph";
 import "./account-presentation.css";
 import "../ui/immersive-card.css";
-import { accountCount, supersededCount } from "./account-summary";
+import {
+  accountCount,
+  listedSkinsNote,
+  supersededCount,
+} from "./account-summary";
 
-export function AccountFacts({ listing }: { listing: PublicListing }) {
+export function AccountFacts({
+  listing,
+  accepted = false,
+}: {
+  listing: PublicListing;
+  accepted?: boolean;
+}) {
   return (
     <dl className="account-key-facts">
       <div>
@@ -30,7 +40,9 @@ export function AccountFacts({ listing }: { listing: PublicListing }) {
       </div>
       <div>
         <dt>Skins</dt>
-        <dd>{accountCount(listing.product, "skins") ?? "Not specified"}</dd>
+        <dd>
+          {accountCount(listing.product, "skins", accepted) ?? "Not specified"}
+        </dd>
       </div>
     </dl>
   );
@@ -146,14 +158,26 @@ export function AccountCard({
 export function AccountDescription({
   listing,
   heading: Heading = "h3",
+  accepted = false,
 }: {
   listing: PublicListing;
   heading?: "h2" | "h3";
+  accepted?: boolean;
 }) {
   const CollectionTitle = Heading === "h2" ? "h3" : "h4";
   const attributes = listing.product.attributes.filter(
-    (a) => !supersededCount(listing.product, a.label),
+    (a) => !supersededCount(listing.product, a.label, accepted),
   );
+  const collection = listing.product.skin_collection;
+  // A total with no groups names nothing, so there is nothing to disclose.
+  const showCollection =
+    !!collection &&
+    (collection.groups.length > 0 || !listing.product.skin_count);
+  // An older accepted record keeps the plain heading its buyer saw.
+  const listedNote =
+    accepted && listing.product.skin_count === undefined
+      ? undefined
+      : listedSkinsNote(listing.product);
   return (
     <section className="account-description" aria-label="About this account">
       <Heading>About this account</Heading>
@@ -164,7 +188,7 @@ export function AccountDescription({
         </div>
       )}
       <p className="payment-policy">{listing.product.description}</p>
-      {listing.product.skin_collection && (
+      {showCollection && (
         <section
           className="account-skin-collection"
           aria-label="Skin collection"
@@ -172,11 +196,12 @@ export function AccountDescription({
           <details key={listing.release_id}>
             <summary>
               <CollectionTitle>Skin collection</CollectionTitle>
+              {listedNote && <span> · {listedNote}</span>}
             </summary>
-            {listing.product.skin_collection.groups.length === 0 ? (
+            {collection.groups.length === 0 ? (
               <p>This account has no skins.</p>
             ) : (
-              listing.product.skin_collection.groups.map((g) => (
+              collection.groups.map((g) => (
                 <details key={g.category}>
                   <summary>
                     {g.category}{" "}
@@ -272,6 +297,7 @@ export function ProductTerms({
   purchase,
   help,
   review = false,
+  accepted = false,
 }: {
   listing: PublicListing;
   thumbnail?: string;
@@ -279,6 +305,8 @@ export function ProductTerms({
   purchase?: ReactNode;
   help?: ReactNode;
   review?: boolean;
+  /** A buyer's accepted record keeps the facts shown when they agreed. */
+  accepted?: boolean;
 }) {
   const galleryID = useId();
   const galleryRef = useRef<HTMLDivElement>(null);
@@ -316,7 +344,7 @@ export function ProductTerms({
               />
             )}
           </div>
-          <AccountFacts listing={listing} />
+          <AccountFacts listing={listing} accepted={accepted} />
           {(count > 0 || listing.video) && (
             <a
               className="account-gallery-jump"
@@ -373,7 +401,11 @@ export function ProductTerms({
           )}
         </div>
         <div hidden={review} className="account-offer-info">
-          <AccountDescription listing={listing} heading={SectionTitle} />
+          <AccountDescription
+            listing={listing}
+            heading={SectionTitle}
+            accepted={accepted}
+          />
           <AccountConditions listing={listing} heading={SectionTitle} />
         </div>
       </div>

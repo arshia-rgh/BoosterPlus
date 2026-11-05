@@ -9,7 +9,7 @@ import {
   AccountInventory,
   InventoryDetail,
 } from "../../../app/resale/inventory";
-import { emptyConfiguration } from "../../../app/catalog/model";
+import { emptyConfiguration, emptyField } from "../../../app/catalog/model";
 import type { Listing, Product } from "../../../app/resale/model";
 import type { Submission } from "../../../app/submissions/model";
 import type { SellingProgress } from "../../../app/submissions/selling-progress";
@@ -236,6 +236,32 @@ let created = 0,
   uncertainPending = stage === "uncertain",
   conflictPending = stage === "conflict";
 const config = emptyConfiguration("Mobile Legends");
+// A seller's mapped answers for the Total skins review.
+const sellerTotal = stage.startsWith("seller_total");
+if (sellerTotal)
+  config.intake = {
+    name: "Sell an account",
+    description: "",
+    rules: [],
+    fields: [
+      { ...emptyField("heroes"), type: "integer", stage: "order" },
+      { ...emptyField("total"), type: "integer", stage: "order" },
+      {
+        ...emptyField("skins"),
+        type: "cosmetics",
+        stage: "order",
+        options: [{ key: "collector", label: "Collector", units: 0 }],
+      },
+      { ...emptyField("reason"), type: "short_text", stage: "order" },
+    ],
+    summary: {
+      hero_count: "heroes",
+      ...(stage === "seller_total_old" ? {} : { skin_count: "total" }),
+      skin_collection: "skins",
+      selling_point: "reason",
+      has_skins: "",
+    },
+  };
 const submission = (listing: Listing): Submission => ({
   submission: {
     id: listing.submission_id,
@@ -255,7 +281,22 @@ const submission = (listing: Listing): Submission => ({
     paused: false,
     created_at: "2026-10-20T09:00:00Z",
   },
-  answers: {},
+  answers: sellerTotal
+    ? {
+        heroes: "125",
+        ...(stage === "seller_total" ? { total: "412" } : {}),
+        skins: {
+          groups: [
+            {
+              category: "collector",
+              count: "2",
+              names: ["Aldous", "Yu Zhong"],
+            },
+          ],
+        },
+        reason: "Rare collector skins for EXP mains.",
+      }
+    : {},
   ownership_notes: "",
   ownership_declared: true,
   note: "",

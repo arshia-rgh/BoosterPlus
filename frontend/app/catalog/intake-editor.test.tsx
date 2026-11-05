@@ -54,3 +54,29 @@ it("lets administrators declare ordinary intake fields without credential or att
   fireEvent.click(screen.getByLabelText("Accept account submissions"));
   expect(screen.queryByLabelText("Collection stage")).not.toBeInTheDocument();
 });
+
+it("maps the seller's total skins to an integer intake field", () => {
+  render(<Editor />);
+  fireEvent.click(screen.getByLabelText("Accept account submissions"));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Add account attribute" }),
+  );
+  fireEvent.click(screen.getByText(/Account attribute:/));
+  fireEvent.change(screen.getByLabelText("Field key"), {
+    target: { value: "total" },
+  });
+  fireEvent.change(screen.getByLabelText("Field label"), {
+    target: { value: "Total skins" },
+  });
+  const map = screen.getByLabelText("Total skins field");
+  expect(within(map).queryByRole("option", { name: "Total skins" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("Field type"), {
+    target: { value: "integer" },
+  });
+  fireEvent.change(screen.getByLabelText("Total skins field"), {
+    target: { value: "total" },
+  });
+  expect(screen.getByLabelText("Saved intake")).toHaveTextContent(
+    '"skin_count":"total"',
+  );
+});
