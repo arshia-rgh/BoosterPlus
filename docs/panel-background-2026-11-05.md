@@ -1,5 +1,13 @@
 # Panel background — 5 November 2026
 
+## Delivery
+
+Signed `47ece0a92e00ca598f99237bb48c92438ece909d` is live at unchanged schema 60, with no migration, after the owner replied "Yes, deploy it" to "Deploy 47ece0a panel background update?". This approval covers this one release. Exact CI `42000505394`, image build and scans `42005366500`, signature and scanner controls, preflight, activation and final verification passed, and eight services are healthy. The whole deployment took about two and a half minutes. No pre-release backup was taken, under the standing pause; the last good recovery point is 12:36 Tehran on 5 November, and its restore has not been tested.
+
+Thirty anonymous, read-only live browser cases passed at 390 and 1440 pixels. Public pages load the picture. Signed-out panel addresses show their sign-in pages and load no picture. Because no one signed in, the plain panel itself was not observed live; it was observed on built hosts and in fixtures.
+
+Active manifest `/srv/playora/releases/47ece0a/deployment.env`; next-release baseline `/srv/playora/releases/47ece0a/release-state.json`. Previous signed `367dbb4` is retained, application rollback remains unqualified, a forward fix may be required, and production must never migrate down. Private release evidence: `.cache/panel224/` and `/srv/playora-qualification/panel224/`.
+
 ## Decision
 
 The owner asked a senior UI/UX designer whether the customer, booster and admin panels should keep the decorative background picture or look like the approved UX223 proposal previews, which had none. The designer decided to remove it from all three panels and keep it on public pages: customer medium confidence, booster and admin high. The owner replied "Yes, remove it".
