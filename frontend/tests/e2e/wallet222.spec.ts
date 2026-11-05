@@ -797,6 +797,28 @@ for (const width of [390, 1440]) {
     expect(state.unexpected).toEqual([]);
   });
 }
+test("panel sidebar rule reaches the footer and delivery aligns with its heading", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await fixture(page, "customer");
+  await page.goto(origin + "/orders/synthetic-order?scene=shop-before");
+  const delivery = page.locator(".supplier-delivery");
+  await expect(delivery).toBeVisible();
+  const heading = await page
+    .getByRole("heading", { name: "Order delivery", exact: true })
+    .boundingBox();
+  expect((await delivery.boundingBox())?.x).toBe(heading?.x);
+  const layout = await page.locator(".account-layout").boundingBox();
+  const sidebar = await page.locator(".account-sidebar").boundingBox();
+  expect(sidebar?.height).toBe(layout?.height);
+  // On tall screens a short page must still carry the rule down to the footer.
+  await page.setViewportSize({ width: 1440, height: 2000 });
+  const experience = await page.locator(".experience").boundingBox();
+  const tall = await page.locator(".account-sidebar").boundingBox();
+  if (!experience || !tall) throw new Error("Missing panel layout");
+  expect(tall.y + tall.height).toBe(experience.y + experience.height);
+});
 test("receipt completion preserves the keyboard focus chosen during loading", async ({
   page,
 }) => {

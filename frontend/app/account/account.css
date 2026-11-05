@@ -17,7 +17,7 @@
 .account-sidebar {
   padding: 2.5rem 1rem;
   border-right: 1px solid #304b3d;
-  align-self: start;
+  align-self: stretch;
 }
 .account-sidebar nav,
 .account-drawer nav {

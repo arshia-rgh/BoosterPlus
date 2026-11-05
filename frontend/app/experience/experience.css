@@ -16,6 +16,10 @@
   height: 480px;
   background: radial-gradient(ellipse at 85% 0, #56865338, transparent 65%);
 }
+/* Workspace pages stay flat on the page colour, directly under the header. */
+.workspace-experience .experience-glow {
+  display: none;
+}
 .experience .page {
   max-width: 1440px;
   margin: 0 auto;

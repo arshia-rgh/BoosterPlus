@@ -24,6 +24,7 @@ test("public pages keep the decorative picture and its reduced-motion fallback",
       ambient.evaluate((el) => getComputedStyle(el, "::before").animationName),
     )
     .toBe("none");
+  await expect(page.locator(".experience-glow")).toBeVisible();
 });
 
 test("workspace shortcuts remain readable with enlarged text and restore drawer focus", async ({
@@ -95,6 +96,8 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
       }),
     ).toEqual(["none", "none", "none"]);
     expect(pictureRequests).toEqual([]);
+    // Panels stay flat on the page colour directly under the header.
+    await expect(page.locator(".experience-glow")).toBeHidden();
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "200%";
     });

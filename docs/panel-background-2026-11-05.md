@@ -42,4 +42,4 @@ Static Chromium fixture captures only: no real devices, Firefox or WebKit, and n
 
 ## Separate proposals, not implemented
 
-The designer noted existing issues that need their own previews and owner approval: the glow is cut hard under the customer and booster header, the wallet card nearly matches the page inside the glow, the booster sidebar rule stops before long content ends, the admin refund page has a blank 30-pixel `#0d1713` strip at the bottom, and the order delivery page has an unframed indented block.
+Handled in `docs/panel-design-fixes-2026-11-05.md`. The designer noted existing issues that need their own previews and owner approval: the glow is cut hard under the customer and booster header, the wallet card nearly matches the page inside the glow, the booster sidebar rule stops before long content ends, the admin refund page has a blank 30-pixel `#0d1713` strip at the bottom, and the order delivery page has an unframed indented block.

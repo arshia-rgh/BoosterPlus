@@ -256,6 +256,10 @@
   min-width: 0;
   max-width: 60rem;
 }
+/* Delivery aligns with its order headings; shop purchase pages stay centred. */
+.supplier-delivery {
+  margin-inline: 0;
+}
 .supplier-purchase fieldset {
   min-width: 0;
 }
