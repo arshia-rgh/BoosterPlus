@@ -27,45 +27,47 @@ const detail = {
     data: { currency: "USD", amount_minor: "1234", lines: [] },
   },
 } as unknown as Detail;
-function setup(balance: string, method = "wallet") {
+function setup(balance: string, method = "wallet", fundingLoaded = true) {
   const reload = vi.fn();
   vi.mocked(useResource).mockImplementation((path) => ({
     data:
-      path === "/wallet/balance"
-        ? {
-            available_minor: balance,
-            frozen: false,
-            held_minor: "0",
-            version: 1,
-            promo_available_minor: "0",
-          }
-        : path.includes("/wallet-funding?")
+      !fundingLoaded && path.includes("/wallet-funding?")
+        ? null
+        : path === "/wallet/balance"
           ? {
-              contract_id: "contract",
-              policy_id: "policy",
-              category: "shop",
-              total_minor: "1234",
-              cash_minor: "1234",
-              promo_minor: "0",
-              eligible_promo_minor: "0",
-              wallet_version: 1,
-              funding_token: "reviewed-funding",
-              expires_at: "2099-01-01T00:00:00Z",
-              sufficient: BigInt(balance) >= 1234n,
+              available_minor: balance,
               frozen: false,
-              shortfall_minor: (BigInt(balance) < 1234n
-                ? 1234n - BigInt(balance)
-                : 0n
-              ).toString(),
+              held_minor: "0",
+              version: 1,
+              promo_available_minor: "0",
             }
-          : {
-              enabled: true,
-              policy: { ...policy, data: { ...policy.data, method } },
-              attempts: [],
-              receipts: [],
-            },
+          : path.includes("/wallet-funding?")
+            ? {
+                contract_id: "contract",
+                policy_id: "policy",
+                category: "shop",
+                total_minor: "1234",
+                cash_minor: "1234",
+                promo_minor: "0",
+                eligible_promo_minor: "0",
+                wallet_version: 1,
+                funding_token: "reviewed-funding",
+                expires_at: "2099-01-01T00:00:00Z",
+                sufficient: BigInt(balance) >= 1234n,
+                frozen: false,
+                shortfall_minor: (BigInt(balance) < 1234n
+                  ? 1234n - BigInt(balance)
+                  : 0n
+                ).toString(),
+              }
+            : {
+                enabled: true,
+                policy: { ...policy, data: { ...policy.data, method } },
+                attempts: [],
+                receipts: [],
+              },
     error: null,
-    loading: false,
+    loading: !fundingLoaded && path.includes("/wallet-funding?"),
     reload,
   }));
   return reload;
@@ -114,6 +116,22 @@ it("binds explicit consent to the current contract, price and policy and locks d
     },
     expect.anything(),
   );
+});
+it("keeps consent unavailable until the funding review has loaded", () => {
+  setup("2000", "wallet", false);
+  const view = render(
+    <Checkout detail={detail} admin={false} changed={vi.fn()} />,
+  );
+  expect(screen.getByText("Checking wallet funding…")).toBeVisible();
+  expect(screen.getByRole("checkbox")).toBeDisabled();
+  expect(screen.getByRole("button", { name: /Pay USD/ })).toBeDisabled();
+  setup("2000");
+  view.rerender(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  const consent = screen.getByRole("checkbox");
+  expect(consent).toBeEnabled();
+  fireEvent.click(consent);
+  expect(consent).toBeChecked();
+  expect(screen.getByRole("button", { name: /Pay USD/ })).toBeEnabled();
 });
 it("requires new consent when the reviewed funding split changes", () => {
   setup("2000");

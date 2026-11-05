@@ -267,8 +267,11 @@ export async function resaleJourney(
     );
     await page.getByRole("button", { name: "Publish account listing" }).click();
     const item = listingSchema.parse(await (await publication).json());
+    expect(item.state).toBe("published");
     await expect(
-      page.getByText("Inventory state: published", { exact: true }),
+      page.getByRole("status").filter({
+        hasText: "Published. Buyers can now find this account on the",
+      }),
     ).toBeVisible();
     await accessible(page);
     await buyer.goto("/accounts");

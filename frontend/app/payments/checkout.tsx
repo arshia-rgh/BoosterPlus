@@ -240,7 +240,7 @@ function PayFromWallet({
           setAcceptedToken(value ? (quote?.funding_token ?? "") : "");
         }}
         label="I accept this payment policy, the agreed price and the cash/credit split shown above"
-        disabled={busy || submitted}
+        disabled={busy || submitted || !quote}
       />
       <Action disabled={blocked} onClick={() => void pay()}>
         {submitted
