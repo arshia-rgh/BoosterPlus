@@ -18,6 +18,8 @@ export type ViewerItem =
       src: string;
       alt: string;
       thumb?: string | undefined;
+      /** Authored text and credit, shown exactly as on the page. */
+      caption?: string | undefined;
     }
   | {
       kind: "video";
@@ -561,9 +563,11 @@ export function MediaViewer({
       {open && item && (
         <>
           <div className="media-viewer-top">
-            <span className="media-viewer-counter" aria-hidden="true">
-              {current + 1} / {count}
-            </span>
+            {count > 1 && (
+              <span className="media-viewer-counter" aria-hidden="true">
+                {current + 1} / {count}
+              </span>
+            )}
             {item.kind === "image" && (
               <div className="media-viewer-zoom" role="group" aria-label="Zoom">
                 <button
@@ -695,20 +699,27 @@ export function MediaViewer({
               )}
             </div>
           </div>
-          <div className="media-viewer-bottom">
-            <button
-              type="button"
-              className="media-viewer-button media-viewer-nav"
-              data-direction="previous"
-              aria-label="Previous"
-              disabled={current === 0}
-              onClick={() => {
-                go(current - 1);
-              }}
-            >
-              <span aria-hidden="true">‹</span>
-            </button>
-            {count > 1 && (
+          {item.kind === "image" && item.caption && (
+            // Long credits scroll here, so keyboard users must be able to reach them.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollable caption region.
+            <p className="media-viewer-caption" tabIndex={0}>
+              {item.caption}
+            </p>
+          )}
+          {count > 1 && (
+            <div className="media-viewer-bottom">
+              <button
+                type="button"
+                className="media-viewer-button media-viewer-nav"
+                data-direction="previous"
+                aria-label="Previous"
+                disabled={current === 0}
+                onClick={() => {
+                  go(current - 1);
+                }}
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
               <div
                 ref={stripRef}
                 className="media-viewer-strip"
@@ -760,20 +771,20 @@ export function MediaViewer({
                   </button>
                 ))}
               </div>
-            )}
-            <button
-              type="button"
-              className="media-viewer-button media-viewer-nav"
-              data-direction="next"
-              aria-label="Next"
-              disabled={current >= count - 1}
-              onClick={() => {
-                go(current + 1);
-              }}
-            >
-              <span aria-hidden="true">›</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                className="media-viewer-button media-viewer-nav"
+                data-direction="next"
+                aria-label="Next"
+                disabled={current >= count - 1}
+                onClick={() => {
+                  go(current + 1);
+                }}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
+          )}
           <p className="media-viewer-live" role="status">
             {live}
           </p>

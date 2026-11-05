@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import type { Definition, Block } from "./model";
-import { safeLink, videoBlockID } from "./model";
+import { articleImages, safeLink, videoBlockID } from "./model";
+import { rendition } from "../artwork/model";
 import { videoGrant } from "../media/download";
+import { MediaGlyph } from "../media/glyph";
+import { MediaViewer, useMediaViewer, type ViewerItem } from "../media/viewer";
 import { mediaURL, useMediaOrigin } from "../media/origin";
 import ShopArtwork from "../shop/artwork";
 import "../shop/shop.css";
@@ -24,6 +27,23 @@ export function ArticleContent({
   const headings = value.blocks
     .map((block, index) => ({ block, index }))
     .filter(({ block }) => block.kind === "heading");
+  const viewer = useMediaViewer();
+  const images = useMemo(() => articleImages(value), [value]);
+  const title = value.title || "Untitled article";
+  const items = useMemo<ViewerItem[]>(
+    () =>
+      images.items.map((image, position) => ({
+        kind: "image",
+        src: rendition(image.url, "wide", privateVideos),
+        thumb: rendition(image.url, "thumb", privateVideos),
+        alt: image.alt || `${title} — picture ${String(position + 1)}`,
+        caption: image.caption,
+      })),
+    [images, privateVideos, title],
+  );
+  const openImage = (position: number, event: MouseEvent<HTMLElement>) => {
+    viewer.open(position, { opener: event.currentTarget });
+  };
   return (
     <article className="news-article">
       <header className="news-article-header">
@@ -50,7 +70,12 @@ export function ArticleContent({
       </header>
       {value.asset && (
         <figure>
-          <ShopArtwork source={value.asset} alt={value.asset_alt} />
+          <ArticleImage
+            source={value.asset}
+            alt={value.asset_alt}
+            position={images.hero}
+            open={openImage}
+          />
           <figcaption>{value.asset_source}</figcaption>
         </figure>
       )}
@@ -74,6 +99,8 @@ export function ArticleContent({
             index={index}
             heading={block.level === 3 ? Subheading : SectionHeading}
             privateVideos={privateVideos}
+            positions={images.blocks.at(index) ?? []}
+            openImage={openImage}
           />
         ))}
       </div>
@@ -86,6 +113,13 @@ export function ArticleContent({
           </a>
         )}
       </aside>
+      {items.length > 0 && (
+        <MediaViewer
+          {...viewer.props}
+          items={items}
+          label={`${title} images`}
+        />
+      )}
     </article>
   );
 }
@@ -106,16 +140,56 @@ function ArticleDate({ value }: { value: string }) {
   );
 }
 
+/** An article picture that opens the shared viewer, like published account pictures. */
+function ArticleImage({
+  source,
+  alt,
+  lazy = false,
+  position,
+  open,
+}: {
+  source: string;
+  alt: string;
+  lazy?: boolean;
+  position: number | undefined;
+  open: (position: number, event: MouseEvent<HTMLElement>) => void;
+}) {
+  return (
+    <div className="news-image">
+      <ShopArtwork source={source} alt={alt} lazy={lazy} />
+      {position !== undefined && (
+        <button
+          type="button"
+          className="news-image-open"
+          aria-label={`Open picture ${String(position + 1)} in viewer`}
+          aria-haspopup="dialog"
+          onClick={(event) => {
+            open(position, event);
+          }}
+        >
+          <span className="news-image-chip">
+            <MediaGlyph kind="expand" />
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ContentBlock({
   value: b,
   index,
   heading: Heading,
   privateVideos,
+  positions,
+  openImage,
 }: {
   value: Block;
   index: number;
   heading: "h2" | "h3" | "h4";
   privateVideos: boolean;
+  positions: (number | undefined)[];
+  openImage: (position: number, event: MouseEvent<HTMLElement>) => void;
 }) {
   switch (b.kind) {
     case "heading":
@@ -157,7 +231,13 @@ function ContentBlock({
     case "image":
       return (
         <figure>
-          <ShopArtwork source={b.url} alt={b.alt} lazy />
+          <ArticleImage
+            source={b.url}
+            alt={b.alt}
+            lazy
+            position={positions.at(0)}
+            open={openImage}
+          />
           <figcaption>
             {b.text}
             {b.source && ` · ${b.source}`}
@@ -184,7 +264,13 @@ function ContentBlock({
         >
           {b.images?.map((image, i) => (
             <figure key={i}>
-              <ShopArtwork source={image.url} alt={image.alt} lazy />
+              <ArticleImage
+                source={image.url}
+                alt={image.alt}
+                lazy
+                position={positions.at(i)}
+                open={openImage}
+              />
               <figcaption>
                 {image.caption}
                 {image.source && ` · ${image.source}`}

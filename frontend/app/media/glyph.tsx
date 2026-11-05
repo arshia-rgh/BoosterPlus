@@ -2,7 +2,7 @@
 export function MediaGlyph({
   kind,
 }: {
-  kind: "image" | "video" | "play" | "warning";
+  kind: "image" | "video" | "play" | "warning" | "expand";
 }) {
   return (
     <svg
@@ -31,6 +31,9 @@ export function MediaGlyph({
       )}
       {kind === "play" && (
         <path d="M9 6.5v15l12-7.5Z" fill="currentColor" stroke="none" />
+      )}
+      {kind === "expand" && (
+        <path d="M10 4H4v6m14-6h6v6M10 24H4v-6m14 6h6v-6" />
       )}
       {kind === "warning" && (
         <>

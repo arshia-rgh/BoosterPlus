@@ -69,7 +69,7 @@ export function NewsIndex() {
           <article className="news-card immersive-card" key={v.id}>
             <div className="immersive-media">
               <ShopArtwork
-                placement="card"
+                placement="cover-card"
                 source={v.definition.asset}
                 alt={v.definition.asset_alt}
                 lazy
@@ -185,7 +185,7 @@ export function NewsArticle() {
               <article className="news-card immersive-card" key={v.id}>
                 <div className="immersive-media">
                   <ShopArtwork
-                    placement="card"
+                    placement="cover-card"
                     source={v.definition.asset}
                     alt={v.definition.asset_alt}
                     lazy

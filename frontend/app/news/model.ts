@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { validArtwork } from "../artwork/model";
 export const kinds = [
   ["update", "Updates"],
   ["patch", "Patch notes"],
@@ -115,6 +116,31 @@ export const historySchema = z.object({
 });
 export type Definition = z.infer<typeof definitionSchema>;
 export type Block = z.infer<typeof blockSchema>;
+export type ArticleImage = { url: string; alt: string; caption: string };
+const credited = (text = "", source = "") =>
+  text && source ? `${text} · ${source}` : text || source;
+/** Every article picture in reading order; only usable artwork gets a position. */
+export function articleImages(value: Definition) {
+  const items: ArticleImage[] = [];
+  const add = (url: string, alt: string, caption: string) => {
+    if (!validArtwork(url)) return undefined;
+    items.push({ url, alt, caption });
+    return items.length - 1;
+  };
+  const hero = value.asset
+    ? add(value.asset, value.asset_alt, value.asset_source)
+    : undefined;
+  const blocks = value.blocks.map((block): (number | undefined)[] =>
+    block.kind === "image"
+      ? [add(block.url, block.alt, credited(block.text, block.source))]
+      : block.kind === "gallery"
+        ? (block.images ?? []).map((image) =>
+            add(image.url, image.alt, credited(image.caption, image.source)),
+          )
+        : [],
+  );
+  return { items, hero, blocks };
+}
 export type Draft = z.infer<typeof draftSchema>;
 export const emptyDefinition: Definition = {
   title: "",

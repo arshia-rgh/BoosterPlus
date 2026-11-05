@@ -337,3 +337,23 @@ it("keeps the Close label in its own element so narrow screens show only ×", ()
   );
   expect(close.querySelector('[aria-hidden="true"]')).toHaveTextContent("×");
 });
+
+it("hides the counter and navigation for a single picture and shows its caption", () => {
+  render(
+    <Gallery
+      items={[
+        {
+          kind: "image",
+          src: "/api/v1/artwork/a/wide",
+          alt: "Only picture",
+          caption: "Exact credit",
+        },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "View full screen" }));
+  expect(screen.getByText("Exact credit")).toBeInTheDocument();
+  expect(dialog().querySelector(".media-viewer-counter")).toBeNull();
+  expect(dialog().querySelector(".media-viewer-bottom")).toBeNull();
+  expect(picture()).toHaveAttribute("alt", "Only picture");
+});
