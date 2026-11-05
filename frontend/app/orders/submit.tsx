@@ -58,7 +58,7 @@ export default function SubmitOrder({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const lock = useRef(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const focusedReview = useRef(false);
@@ -176,11 +176,16 @@ export default function SubmitOrder({
     const reference = requestReference(params) || intakeKey || requestKey;
     const next = new URLSearchParams(params);
     next.set("request", reference);
-    setParams(next, { replace: true, preventScrollReset: true });
     setPending(true);
     setBusy(true);
     setError(null);
     try {
+      // Commit the recovery reference first. post() cancels if the route changes
+      // while it reads the session, so this navigation must not overlap it.
+      await navigate("?" + next.toString(), {
+        replace: true,
+        preventScrollReset: true,
+      });
       const recovered = await get(
         `/me/order-requests/${reference}`,
         recoverySchema,

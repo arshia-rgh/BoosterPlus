@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import SubmitOrder from "./submit";
 import { get, post, APIError, type Session } from "../identity/api";
@@ -92,6 +92,65 @@ it("requires explicit price acceptance and reuses the idempotency key after an u
   });
   expect(typeof (first as { request_key: unknown }).request_key).toBe("string");
   expect(busy).toHaveBeenCalledWith(true);
+});
+it("commits the request reference to the address before submitting", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.includes("/me/order-requests/") ? { order_id: "" } : session,
+    ),
+  );
+  vi.mocked(post).mockResolvedValue({ order: { id: "new-order" } });
+  let commit = () => {};
+  const held = new Promise<void>((resolve) => {
+    commit = resolve;
+  });
+  let loads = 0;
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/order",
+        loader: async () => {
+          if (loads++ > 0) await held;
+          return null;
+        },
+        element: (
+          <SubmitOrder
+            slug="game"
+            service="boost"
+            releaseID="release"
+            pack="pack"
+            variant={{
+              ...emptyVariant("basic"),
+              amount_minor: "1234",
+              currency: "USD",
+            }}
+            answers={{ mode: "solo" }}
+            coupon=""
+            estimate={null}
+            setBusy={vi.fn()}
+          />
+        ),
+      },
+      { path: "/orders/:id", element: <h1>Saved order</h1> },
+    ],
+    { initialEntries: ["/order"] },
+  );
+  render(<RouterProvider router={router} />);
+  const submit = await screen.findByRole("button", {
+    name: "Create package order",
+  });
+  fireEvent.click(
+    screen.getByLabelText("I accept the terms and fixed package price"),
+  );
+  fireEvent.click(submit);
+  await waitFor(() => {
+    expect(loads).toBe(2);
+  });
+  expect(router.state.location.search).not.toContain("request=");
+  expect(post).not.toHaveBeenCalled();
+  commit();
+  await screen.findByRole("heading", { name: "Saved order" });
+  expect(post).toHaveBeenCalledOnce();
 });
 it("requires completion of the staff second factor before an order can be submitted", async () => {
   vi.mocked(get).mockResolvedValue({

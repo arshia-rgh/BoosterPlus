@@ -332,14 +332,17 @@ function Purchase({
     const reference = requestReference(params) || key;
     const next = new URLSearchParams(params);
     next.set("request", reference);
-    setParams(next, {
-      state: location.state,
-      replace: true,
-      preventScrollReset: true,
-    });
     setBusy(true);
     setError(null);
     try {
+      // Commit the recovery reference first. post() cancels if the route changes
+      // while it reads the session, so this navigation must not overlap it.
+      await navigate("?" + next.toString(), {
+        state: location.state,
+        replace: true,
+        preventScrollReset: true,
+      });
+      if (epoch !== generation.current) return;
       const existing = await get(
         `/me/order-requests/${reference}`,
         recoverySchema,

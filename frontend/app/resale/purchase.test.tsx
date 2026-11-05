@@ -5,7 +5,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter, Routes, Route } from "react-router";
+import {
+  MemoryRouter,
+  Routes,
+  Route,
+  RouterProvider,
+  createMemoryRouter,
+} from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
@@ -197,6 +203,61 @@ it("recovers a saved purchase after a lost response instead of creating a second
   await waitFor(() => {
     expect(post).toHaveBeenCalledOnce();
   });
+});
+
+it("commits the request reference to the address before submitting", async () => {
+  let commit = () => {};
+  const held = new Promise<void>((resolve) => {
+    commit = resolve;
+  });
+  let heldNavigation = false;
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/accounts/:id",
+        element: <AccountProduct />,
+        loader: async ({ request }) => {
+          if (new URL(request.url).searchParams.has("request")) {
+            heldNavigation = true;
+            await held;
+          }
+          return null;
+        },
+      },
+      { path: "/orders/:id", element: <h1>Saved order</h1> },
+    ],
+    { initialEntries: ["/accounts/" + listing.id] },
+  );
+  vi.mocked(post).mockResolvedValue({ order: { id: "new-order" } });
+  render(<RouterProvider router={router} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review this account purchase" }),
+  );
+  fireEvent.click(
+    await screen.findByLabelText(
+      "I accept this account's price, sale, transfer, dispute and acknowledgement terms and the site terms",
+    ),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Reserve and continue to payment" }),
+  );
+  await waitFor(() => {
+    expect(heldNavigation).toBe(true);
+  });
+  expect(router.state.location.search).not.toContain("request=");
+  expect(get).not.toHaveBeenCalledWith(
+    expect.stringContaining("/me/order-requests/"),
+    expect.anything(),
+    "customer",
+  );
+  expect(post).not.toHaveBeenCalled();
+  commit();
+  await screen.findByRole("heading", { name: "Saved order" });
+  expect(post).toHaveBeenCalledOnce();
+  const reference = (
+    vi.mocked(post).mock.calls[0]?.[1] as { request_key: string }
+  ).request_key;
+  expect(reference).toMatch(/^[0-9a-f-]{36}$/);
 });
 
 it.each(["loading", "failed"])(
