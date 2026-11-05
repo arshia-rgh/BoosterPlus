@@ -248,7 +248,7 @@
   border: 1px solid #35503e;
 }
 
-.shop-artwork[data-placement="content"] {
+.shop-artwork:is([data-placement="content"], [data-placement="complete"]) {
   aspect-ratio: auto;
   height: auto;
 }

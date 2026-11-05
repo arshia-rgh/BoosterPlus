@@ -40,12 +40,23 @@ func shapes(purpose string) []shape {
 	case "game":
 		return []shape{{"wide", 1600, 800, true}, {"wide-small", 800, 400, true}, {"mobile", 768, 576, true}, {"mobile-small", 384, 288, true}, {"card", 640, 400, true}, {"thumb", 320, 200, true}}
 	case "cover":
-		return []shape{{"wide", 1600, 900, true}, {"wide-small", 800, 450, true}, {"card", 640, 400, true}, {"thumb", 320, 200, true}}
+		// "full" and "full-small" keep the whole upload for the article page and viewer;
+		// the rest are crops.
+		return []shape{{"full", 2048, 2048, false}, {"full-small", 1024, 1024, false}, {"wide", 1600, 900, true}, {"wide-small", 800, 450, true}, {"card", 640, 400, true}, {"thumb", 320, 200, true}}
 	case "product", "inline", "account":
 		return []shape{{"wide", 1600, 1600, false}, {"wide-small", 800, 800, false}, {"card", 640, 640, false}, {"thumb", 320, 320, false}}
 	default:
 		return nil
 	}
+}
+
+// completeFallback names the version served when an image has no complete version.
+var completeFallback = map[string]string{"full": "wide", "full-small": "wide-small"}
+
+// optionalOversize lets readers get the crop instead, so a large transparent image
+// never refuses the upload. Every required version must still fit.
+func optionalOversize(name string, size int) bool {
+	return size > media.MaxBytes && completeFallback[name] != ""
 }
 
 func cropBounds(bounds image.Rectangle, target shape, x, y int) image.Rectangle {
@@ -89,6 +100,9 @@ func render(data []byte, kind, purpose string, x, y int) (map[string]rendition, 
 		} else {
 			mime = "image/png"
 			err = png.Encode(&output, dst)
+		}
+		if err == nil && optionalOversize(target.name, output.Len()) {
+			continue
 		}
 		if err != nil || output.Len() > media.MaxBytes {
 			return nil, 0, 0, media.ErrInvalid

@@ -99,6 +99,18 @@ func TestCaptureFailureNeverPublishesCompleteManifest(t *testing.T) {
 	}
 }
 
+func TestArtworkFullVersionIsCaptured(t *testing.T) {
+	t.Parallel()
+	data := []byte("synthetic complete cover")
+	row := entry(data)
+	row.Namespace = "artwork"
+	row.ID += "/full"
+	manifest, err := capture(t.Context(), "1234567890", fixtureObjects{data: data}, filepath.Join(t.TempDir(), "artwork"), pages(row))
+	if err != nil || len(manifest.Entries) != 1 {
+		t.Fatal("full artwork version must be in the media snapshot", err)
+	}
+}
+
 func TestArtworkCaptureAndManifestValidation(t *testing.T) {
 	t.Parallel()
 	data := []byte("synthetic artwork")

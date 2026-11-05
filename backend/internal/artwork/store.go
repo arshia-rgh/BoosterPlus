@@ -189,6 +189,17 @@ func (s *Store) Upload(ctx context.Context, p *identity.Principal, id, kind, pur
 	return out, err
 }
 
+// selectVariant serves the matching wide version when an image has no complete one:
+// inline images are never cropped, and covers uploaded earlier kept only their crops.
+func selectVariant(variants map[string]Variant, name string) (string, Variant, bool) {
+	v, ok := variants[name]
+	if fallback := completeFallback[name]; !ok && fallback != "" {
+		name = fallback
+		v, ok = variants[name]
+	}
+	return name, v, ok
+}
+
 // Content rechecks access after storage I/O; draft/private source bytes never leak.
 func (s *Store) Content(ctx context.Context, p *identity.Principal, id, name string, admin bool) ([]byte, Variant, error) {
 	return s.content(ctx, p, id, name, admin, "")
@@ -211,7 +222,7 @@ func (s *Store) content(ctx context.Context, p *identity.Principal, id, name str
 	if e != nil {
 		return nil, Variant{}, e
 	}
-	v, ok := view.Variants[name]
+	name, v, ok := selectVariant(view.Variants, name)
 	if !ok || (v.ContentType != "image/jpeg" && v.ContentType != "image/png") {
 		return nil, v, media.ErrInvalid
 	}

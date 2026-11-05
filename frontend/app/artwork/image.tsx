@@ -7,7 +7,7 @@ import "./artwork.css";
 type Props = Omit<ComponentProps<"img">, "src" | "srcSet"> & {
   source: string;
   loadingFrame?: boolean;
-  placement?: "hero" | "card" | "cover-card" | "content" | "background";
+  placement?: "hero" | "card" | "content" | "complete" | "background";
 };
 export function ArtworkImage(props: Props) {
   const inRouter = useInRouterContext();
@@ -44,9 +44,11 @@ function RenderedArtwork({
   const main =
     placement === "card"
       ? "card"
-      : placement === "background" || placement === "cover-card"
-        ? "wide-small"
-        : "wide";
+      : placement === "complete"
+        ? "full"
+        : placement === "background"
+          ? "wide-small"
+          : "wide";
   return (
     <LoadingImage
       frame={loadingFrame}
@@ -73,7 +75,12 @@ function RenderedArtwork({
               media="(max-width: 380px) and (max-resolution: 1.49dppx)"
               srcSet={rendition(source, "thumb", preview)}
             />
-          ) : placement === "cover-card" ? null : (
+          ) : placement === "complete" ? (
+            <source
+              media="(max-width: 800px)"
+              srcSet={rendition(source, "full-small", preview)}
+            />
+          ) : (
             <source
               media="(max-width: 800px)"
               srcSet={rendition(source, "wide-small", preview)}

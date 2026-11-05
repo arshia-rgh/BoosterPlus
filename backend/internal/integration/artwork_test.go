@@ -37,7 +37,7 @@ func artworkStore(t *testing.T, f *orderFixture) (*artwork.Store, *media.S3) {
 			return
 		}
 		for _, row := range rows {
-			for _, name := range []string{"wide", "wide-small", "mobile", "mobile-small", "card", "thumb"} {
+			for _, name := range []string{"full", "full-small", "wide", "wide-small", "mobile", "mobile-small", "card", "thumb"} {
 				if err = objects.Delete(ctx, "artwork/"+row.ID+"/"+name); err != nil {
 					t.Error(err)
 				}
@@ -283,6 +283,43 @@ func (o *artworkFaultObjects) Put(ctx context.Context, k string, b []byte, m str
 		return errors.New("fixture storage unavailable")
 	}
 	return o.Objects.Put(ctx, k, b, m)
+}
+func TestArtworkCoverKeepsCompleteVersions(t *testing.T) {
+	f := orderDB(t)
+	s, _ := artworkStore(t, f)
+	ctx := t.Context()
+	v := uploadArtwork(t, f, s, "cover")
+	for _, name := range []string{"full", "full-small", "wide", "wide-small", "card", "thumb"} {
+		if _, ok := v.Variants[name]; !ok {
+			t.Fatal("cover version missing", name)
+		}
+	}
+	complete, full, err := s.Content(ctx, f.admin, v.ID, "full", true)
+	if err != nil || len(complete) == 0 || full.Width != v.Variants["full"].Width {
+		t.Fatal("complete version unavailable to staff", err)
+	}
+	// A cover uploaded before complete versions existed serves its crop.
+	row, err := f.auth.client.Artwork.Get(ctx, v.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	earlier := map[string]any{}
+	for key, value := range row.Variants {
+		if key != "full" && key != "full-small" {
+			earlier[key] = value
+		}
+	}
+	if _, err = f.auth.client.Artwork.UpdateOneID(v.ID).SetVariants(earlier).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	crop, served, err := s.Content(ctx, f.admin, v.ID, "full", true)
+	if err != nil || len(crop) == 0 || served.Checksum != v.Variants["wide"].Checksum {
+		t.Fatal("earlier cover must serve its wide version", err)
+	}
+	small, served, err := s.Content(ctx, f.admin, v.ID, "full-small", true)
+	if err != nil || len(small) == 0 || served.Checksum != v.Variants["wide-small"].Checksum {
+		t.Fatal("earlier cover must serve its wide-small version on phones", err)
+	}
 }
 func TestArtworkFailuresConcurrencyAndRevocation(t *testing.T) {
 	f := orderDB(t)

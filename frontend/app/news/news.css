@@ -396,44 +396,6 @@
   }
 }
 
-/* News covers are editorial 16:9 images with text inside: show them whole, above the copy. */
-html .news-card.immersive-card {
-  aspect-ratio: auto;
-  min-height: 0;
-  justify-content: flex-start;
-}
-html .news-card.immersive-card::after {
-  content: none;
-}
-html .news-card.immersive-card > .immersive-media {
-  position: relative;
-  inset: auto;
-  z-index: 0;
-  flex: none;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border-bottom: 1px solid #8ba99433;
-}
-html .news-card.immersive-card > .immersive-copy {
-  padding-block: 1.25rem;
-  justify-content: flex-start;
-}
-html .news-card.immersive-card .immersive-link {
-  margin-top: auto;
-}
-html
-  .news-card.immersive-card
-  .immersive-media
-  :is(.loading-image-frame, .artwork-picture)
-  > img.loading-image-content {
-  object-position: center;
-}
-html .news-card.immersive-card .immersive-media .shop-artwork-unavailable {
-  inset: 0;
-  height: 100%;
-  min-height: 0;
-}
-
 /* Article pictures keep their own shape and open the shared viewer. */
 .news-article .loading-image-frame[data-image-state="ready"] {
   aspect-ratio: auto;

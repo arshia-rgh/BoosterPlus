@@ -395,9 +395,11 @@ export default function ArtworkUpload({
                     ? "Phone crop"
                     : variant === "card"
                       ? "Card crop"
-                      : crops
-                        ? "Wide hero"
-                        : "Full image"}
+                      : purpose === "cover"
+                        ? "Link preview crop"
+                        : crops
+                          ? "Wide hero"
+                          : "Full image"}
                   {checked
                     ? ` · ${String(Object.entries(checked.variants).find(([key]) => key === variant)?.[1].width)} × ${String(Object.entries(checked.variants).find(([key]) => key === variant)?.[1].height)} px`
                     : " · preview"}

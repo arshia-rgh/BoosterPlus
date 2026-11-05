@@ -8,6 +8,8 @@ import (
 	"image/jpeg"
 	"image/png"
 	"testing"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 )
 
 func pixels(t *testing.T, w, h int, transparent bool) []byte {
@@ -167,5 +169,72 @@ func TestAnimationDetection(t *testing.T) {
 	}
 	if animated(pixels(t, 2, 2, false), "png") || animated([]byte("truncated"), "png") {
 		t.Fatal("false animation")
+	}
+}
+
+func TestCoverKeepsCompleteImageBesideItsCrops(t *testing.T) {
+	all, _, _, err := render(pixels(t, 1200, 1600, false), "image/png", "cover", 50, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if all["full"].Width != 1200 || all["full"].Height != 1600 {
+		t.Fatal("cover full version was cropped", all["full"].Variant)
+	}
+	if all["wide"].Width != 1200 || all["wide"].Height != 675 {
+		t.Fatal("cover crop changed", all["wide"].Variant)
+	}
+	if all["full-small"].Width != 768 || all["full-small"].Height != 1024 {
+		t.Fatal("cover small complete version was cropped", all["full-small"].Variant)
+	}
+	large, _, _, err := render(pixels(t, 3000, 1000, false), "image/png", "cover", 50, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if large["full"].Width != 2048 || large["full"].Height != 683 {
+		t.Fatal("cover full version bound", large["full"].Variant)
+	}
+	for _, purpose := range []string{"game", "product", "inline", "account"} {
+		other, _, _, e := render(pixels(t, 400, 300, false), "image/png", purpose, 50, 50)
+		if e != nil {
+			t.Fatal(purpose, e)
+		}
+		if _, ok := other["full"]; ok {
+			t.Fatal(purpose, "gained a separate full version")
+		}
+		if _, ok := other["full-small"]; ok {
+			t.Fatal(purpose, "gained a separate small full version")
+		}
+	}
+}
+
+func TestSelectVariantFallsBackOnlyFromFull(t *testing.T) {
+	variants := map[string]Variant{"wide": {Width: 1280}, "card": {Width: 640}}
+	if name, v, ok := selectVariant(variants, "full"); !ok || name != "wide" || v.Width != 1280 {
+		t.Fatal("earlier images must serve wide", name, v, ok)
+	}
+	variants["full"] = Variant{Width: 2048}
+	if name, v, ok := selectVariant(variants, "full"); !ok || name != "full" || v.Width != 2048 {
+		t.Fatal("full version must be preferred", name, v, ok)
+	}
+	variants["wide-small"] = Variant{Width: 800}
+	if name, v, ok := selectVariant(variants, "full-small"); !ok || name != "wide-small" || v.Width != 800 {
+		t.Fatal("earlier images must serve wide-small on phones", name, v, ok)
+	}
+	if name, _, ok := selectVariant(variants, "card"); !ok || name != "card" {
+		t.Fatal("other versions must be unchanged")
+	}
+	if _, _, ok := selectVariant(variants, "mobile"); ok {
+		t.Fatal("missing versions must not fall back")
+	}
+}
+
+func TestOnlyCompleteVersionsMayBeSkippedWhenOversized(t *testing.T) {
+	for name, want := range map[string]bool{"full": true, "full-small": true, "wide": false, "card": false, "thumb": false} {
+		if got := optionalOversize(name, media.MaxBytes+1); got != want {
+			t.Fatal(name, "oversized", got)
+		}
+		if optionalOversize(name, media.MaxBytes) {
+			t.Fatal(name, "within the limit must be kept")
+		}
 	}
 }

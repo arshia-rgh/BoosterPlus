@@ -14,7 +14,7 @@ export default function ShopArtwork({
   source: string;
   alt: string;
   lazy?: boolean;
-  placement?: "card" | "cover-card" | "content";
+  placement?: "card" | "content" | "complete";
   className?: string;
   regions?: string[];
 }) {

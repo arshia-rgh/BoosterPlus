@@ -81,7 +81,7 @@ SELECT CONCAT(a.id,'/',v.name), 'artwork',
 JSON_UNQUOTE(JSON_EXTRACT(a.variants,CONCAT('$."',v.name,'".checksum'))),
 JSON_UNQUOTE(JSON_EXTRACT(a.variants,CONCAT('$."',v.name,'".content_type'))),
 CAST(JSON_UNQUOTE(JSON_EXTRACT(a.variants,CONCAT('$."',v.name,'".size'))) AS SIGNED)
-FROM artworks a CROSS JOIN (SELECT 'wide' AS name UNION ALL SELECT 'wide-small' UNION ALL SELECT 'mobile' UNION ALL SELECT 'mobile-small' UNION ALL SELECT 'card' UNION ALL SELECT 'thumb') v
+FROM artworks a CROSS JOIN (SELECT 'full' AS name UNION ALL SELECT 'full-small' UNION ALL SELECT 'wide' UNION ALL SELECT 'wide-small' UNION ALL SELECT 'mobile' UNION ALL SELECT 'mobile-small' UNION ALL SELECT 'card' UNION ALL SELECT 'thumb') v
 WHERE a.state='ready' AND JSON_EXTRACT(a.variants,CONCAT('$."',v.name,'"')) IS NOT NULL
 UNION ALL
 SELECT CONCAT(v.id,'/',LPAD(c.i,3,'0')), 'video/clean',
@@ -111,7 +111,7 @@ func valid(entry Entry) bool {
 	switch entry.Namespace {
 	case "artwork":
 		parts := strings.Split(entry.ID, "/")
-		if len(parts) != 2 || !slices.Contains([]string{"wide", "wide-small", "mobile", "mobile-small", "card", "thumb"}, parts[1]) {
+		if len(parts) != 2 || !slices.Contains([]string{"full", "full-small", "wide", "wide-small", "mobile", "mobile-small", "card", "thumb"}, parts[1]) {
 			return false
 		}
 		identifier = parts[0]

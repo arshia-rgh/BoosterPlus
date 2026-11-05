@@ -1,37 +1,46 @@
 # News images — 5 November 2026
 
-The owner said "the news thumbnail are not good" and asked for news images to open "like the each published account images". Two independent senior designers decided and reviewed this to PASS. Not deployed yet.
+The owner asked for news images to be fixed and for pictures on news pages to open like published account pictures.
 
-## What was wrong
+A first attempt moved news card covers above the text. After seeing the before and after, the owner rejected it: "the current news card which the texts are overlay in the thumbnail is perfect and i want to keep it". The cards were put back exactly as deployed. The owner's actual request was: "when entered the detail of that news, the images should be complete and not being cutted some if it and also the open image that need to be available inside the details of news".
 
-News cards used a 640x400 image cropped and upscaled into a 411-pixel square, with a dark overlay over the lower half, so about 37% of the width was cut and the copy covered the rest. Article images could not be opened, and the article hero had an empty band below it.
+Keep the overlay news cards. Do not change them without a new owner decision.
+
+## Cause
+
+Cover uploads were cropped to 16:9 at upload using the chosen focal point, and the original was not kept. The article page could only show that crop.
 
 ## Result
 
-- News list and related cards show the whole 16:9 cover above the copy, using the 800x450 `wide-small` rendition. Border, radius, type and link stay the same as other cards. Shop, account and package cards are unchanged, and a card with no cover keeps its 16:9 frame and "Artwork unavailable".
-- The hero band is gone, and article pictures keep their own shape.
-- Hero, image blocks and image rows open the shared viewer as one set in reading order, from an overlay button named "Open picture N in viewer" with a corner expand chip. The viewer loads `wide` and `thumb`, shows the exact caption and credit, and returns focus to the opener. Admin preview uses admin addresses. Videos stay inline.
-- A failed picture has no opener on the page, stays in the set and shows "Picture unavailable". The account viewer gains two changes: a single picture hides the counter and navigation, and the keyboard focus outline is inset so it no longer reads as two stray bars.
+- Cover uploads also store a `full` version, up to 2048 pixels on the long edge and never cropped. The article page hero and the viewer use it. News cards and other small placements keep their crops.
+- Images without a `full` version are served their `wide` version. Inline images are never cropped, so this is the complete image for them. No schema change or migration.
+- **Covers uploaded before this release stay cropped until someone uploads the original again, because their originals were never kept.** Uploading gives a new image, and the article must then be republished through the normal editor.
+- The empty band under the article hero is gone.
+- Hero, image blocks and image rows open the shared viewer as one set in reading order, from an overlay button named "Open picture N in viewer" with a corner expand chip. The viewer shows the exact caption and credit, and returns focus to the opener. Admin preview uses admin addresses. Videos stay inline.
+- A failed picture has no opener on the page, stays in the set and shows "Picture unavailable".
+- The shared viewer also changes for account pictures: a single picture hides the counter and navigation, and the keyboard focus outline is inset.
+- Media backups include the `full` version.
 
 ## Review rounds
 
-1. First designer: decisions, then FAIL on two minor viewer findings and a missing single-picture capture; then FAIL because the outline fix lost on specificity; the corrected rule met that designer's stated pass condition.
-2. Second designer, working independently: FAIL because the news copy padding overrode the phone rule, breaking words at 200% text; fixed with `padding-block`; then PASS.
+Two independent designers reviewed this. The first failed two minor viewer findings and an outline fix that lost on specificity. The second failed phone padding in the rejected card layout, which no longer applies. After the owner's decision, the first designer failed the complete hero for sending phones a full-size image at the top of the page; a 1024-pixel `full-small` version fixed it, and that designer then passed the whole change. The second designer's pass predates the reversal, so it covers only the viewer and hero parts that remain.
 
 ## Evidence
 
-Private evidence: `/srv/playora-qualification/news227/`. Real components with the real live news artwork in a fixture article, in Chromium, at 320, 390, 820 and 1440 pixels.
+Private evidence: `/srv/playora-qualification/news227/`.
 
-Passed on the server: format, type check, lint on changed files, build and budgets, 34 component files (258 cases), `test:portals`, `workspace-chrome` and the runnable `media202-review` cases, plus the news cases in `immersive-cards.spec.ts`, which failed on the previous code.
+- An isolated run with a real database, storage and scanner passed the real upload, publication and visibility, failure, and complete-version scenarios. That run covers staff access to `full`; public `full` and `full-small` should be checked on the live site after deployment.
+- Passed on the server on the final code: format, type check, lint on changed files, build and budgets, 37 component files (268 cases), `test:portals` and `workspace-chrome`, plus artwork and recovery unit tests.
+- Shop, account and boost cards were byte-identical to current code in the comparison captures. News cards use the deployed code; decoded captures differed only by image-load noise, with no layout change.
 
 ## Failures retained
 
-`immersive-cards.spec.ts` still fails six runs: shop card bounds at 820 and 1440 pixels and "keyboard card navigation", at both projects. All six fail identically on the previous code in this setup, and the cause was not investigated, so the shop bounds failure may be a real existing issue. `media-playback.spec.ts` needs the full identity environment and did not run; 148 `media202-review` cases skipped in this setup.
+`immersive-cards.spec.ts` fails ten runs: shop and news card bounds at 820 and 1440 pixels and "keyboard card navigation", at both projects. The same ten fail on the code before this work, and the cause was not investigated, so the bounds failures may be a real existing issue. `media-playback.spec.ts` needs the full identity environment and did not run; 148 `media202-review` cases skipped in this setup. A first artwork unit test failed because its oversized source image was refused before reaching the skip logic; that logic is now tested directly.
 
 ## Limits
 
-Not observed: a real admin preview render (a component test covers its addresses), real devices, other browsers, hover and layout shift. An image row of mixed shapes was not rendered. Tall images shift the page when they load, because the frame is 16:9 until the real shape is known. The caption is a tab stop even when short. At 320 pixels and 200% text, titles still break mid-word without overflowing.
+Not observed: a real upload through the admin screen, a real admin preview render, real devices, other browsers, or hover. Tall images shift the page as they load, because the frame is 16:9 until the real shape is known. The caption is a tab stop even when short. An unusually large transparent cover skips its complete version and serves its crop instead of refusing the upload.
 
 ## Content notes for the owner
 
-Covers are stored only as cropped renditions, so the Lancelot cover stays cut until someone re-uploads it. Third-party `t.me` watermarks in the Grock and Lancelot source images are now more visible.
+Third-party `t.me` watermarks are inside the Grock and Lancelot source images.

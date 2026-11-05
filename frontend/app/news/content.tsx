@@ -34,7 +34,7 @@ export function ArticleContent({
     () =>
       images.items.map((image, position) => ({
         kind: "image",
-        src: rendition(image.url, "wide", privateVideos),
+        src: rendition(image.url, "full", privateVideos),
         thumb: rendition(image.url, "thumb", privateVideos),
         alt: image.alt || `${title} — picture ${String(position + 1)}`,
         caption: image.caption,
@@ -73,6 +73,7 @@ export function ArticleContent({
           <ArticleImage
             source={value.asset}
             alt={value.asset_alt}
+            placement="complete"
             position={images.hero}
             open={openImage}
           />
@@ -145,18 +146,25 @@ function ArticleImage({
   source,
   alt,
   lazy = false,
+  placement = "content",
   position,
   open,
 }: {
   source: string;
   alt: string;
   lazy?: boolean;
+  placement?: "content" | "complete";
   position: number | undefined;
   open: (position: number, event: MouseEvent<HTMLElement>) => void;
 }) {
   return (
     <div className="news-image">
-      <ShopArtwork source={source} alt={alt} lazy={lazy} />
+      <ShopArtwork
+        source={source}
+        alt={alt}
+        lazy={lazy}
+        placement={placement}
+      />
       {position !== undefined && (
         <button
           type="button"

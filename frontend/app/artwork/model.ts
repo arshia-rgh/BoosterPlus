@@ -35,7 +35,15 @@ export function validArtwork(source: string) {
 }
 export function rendition(
   source: string,
-  variant: "wide" | "wide-small" | "mobile" | "mobile-small" | "card" | "thumb",
+  variant:
+    | "full"
+    | "full-small"
+    | "wide"
+    | "wide-small"
+    | "mobile"
+    | "mobile-small"
+    | "card"
+    | "thumb",
   preview = false,
 ) {
   const id = pattern.exec(source)?.[1];
@@ -58,7 +66,7 @@ export const guidance: Record<
     label: "Article cover",
     recommendation: "Recommended: 1600 × 900 px (16:9).",
     details:
-      "We prepare wide article covers and compact news cards. Choose the focal point to keep the subject visible.",
+      "The article page and its viewer show your complete image. News cards use a crop, so choose the focal point to keep the subject visible.",
   },
   product: {
     label: "Product artwork",

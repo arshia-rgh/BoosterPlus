@@ -148,7 +148,7 @@ it("loads staff preview pictures through admin addresses", () => {
     screen
       .getByRole("dialog", { hidden: true })
       .querySelector(".media-viewer-item img"),
-  ).toHaveAttribute("src", `/api/v1/admin/artwork/${id}/wide`);
+  ).toHaveAttribute("src", `/api/v1/admin/artwork/${id}/full`);
 });
 it("offers no viewer when the article has no usable picture", () => {
   render(<ArticleContent value={{ ...emptyDefinition, title: "Text only" }} />);
