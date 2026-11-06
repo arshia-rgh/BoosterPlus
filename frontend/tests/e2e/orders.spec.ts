@@ -607,7 +607,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       const stranger = await strangerContext.newPage();
       await signIn(stranger, request, fixture(info.project.name, "orderother"));
       await expect(
-        stranger.getByText("Your next step, in one place.", { exact: true }),
+        stranger.getByRole("heading", { name: "Your wallet", level: 2 }),
       ).toBeVisible();
       expect(
         (await stranger.request.get(`/api/v1/orders/${orderID}`)).status(),

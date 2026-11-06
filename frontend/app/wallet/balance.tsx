@@ -7,7 +7,7 @@ import "./wallet.css";
 import WalletActions from "./actions";
 import { SpendingCreditSummary } from "./summary";
 
-function useWalletBalance(booster = false) {
+export function useWalletBalance(booster = false) {
   const resource = useResource(
     (booster ? "/booster" : "") + "/wallet/balance",
     balanceSchema,

@@ -1543,7 +1543,9 @@ function PortalIdentity({
                 ? "Admin workspace"
                 : portal === "booster"
                   ? "Booster workspace"
-                  : "My account"
+                  : view === "overview" && session?.user
+                    ? ""
+                    : "My account"
             }
           />
           {entry && (portal !== "customer" || session?.mfa_required) && (

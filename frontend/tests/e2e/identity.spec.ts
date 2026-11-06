@@ -17,7 +17,7 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
   const email = "signup-" + randomUUID() + "@example.test";
   await signIn(page, request, email);
   await expect(
-    page.getByRole("button", { name: "Refresh overview" }),
+    page.getByRole("heading", { name: "Your wallet", level: 2 }),
   ).toBeVisible();
   await accountDestination(page, "Profile");
   await expect(
@@ -292,7 +292,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         `portal-coexist-${info.project.name}-${String(Date.now())}@example.test`,
       );
       await expect(
-        page.getByRole("button", { name: "Refresh overview", exact: true }),
+        page.getByRole("heading", { name: "Your wallet", level: 2 }),
       ).toBeVisible();
       expect((await page.request.get("/api/v1/me/overview")).status()).toBe(
         200,

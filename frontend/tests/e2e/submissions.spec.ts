@@ -89,7 +89,7 @@ test("seller drafts, clarification and review stay private and create no commerc
     const seller = await context.newPage();
     await signIn(seller, request, fixture(info.project.name, "seller"));
     await expect(
-      seller.getByText("Your next step, in one place.", { exact: true }),
+      seller.getByRole("heading", { name: "Your wallet", level: 2 }),
     ).toBeVisible();
     await seller.goto("/sell");
     await accessible(seller);
@@ -300,7 +300,7 @@ test("seller drafts, clarification and review stay private and create no commerc
         fixture(info.project.name, "sellerother"),
       );
       await expect(
-        stranger.getByText("Your next step, in one place.", { exact: true }),
+        stranger.getByRole("heading", { name: "Your wallet", level: 2 }),
       ).toBeVisible();
       expect(
         (await stranger.request.get(`/api/v1/submissions/${id}`)).status(),

@@ -85,20 +85,12 @@
 .account-entry-action:empty {
   display: none;
 }
-.account-intro,
 .account-panel-heading {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.75rem;
-}
-.account-intro {
-  margin-bottom: 1.25rem;
-}
-.account-intro p {
-  margin: 0;
-  color: #c1d1c7;
 }
 .account-text-action {
   border: 0;
@@ -117,8 +109,7 @@
   background: #12261c;
   min-width: 0;
 }
-.workspace-experience .account-panel h2,
-.account-empty h2 {
+.workspace-experience .account-panel h2 {
   font-size: 1.25rem;
   letter-spacing: -0.025em;
   margin: 0 0 0.75rem;
@@ -164,27 +155,6 @@
   color: #becdc3;
   font-size: 0.875rem;
   margin-top: 0.25rem;
-}
-.account-next {
-  color: #b4e8cb;
-  font-size: 0.875rem;
-  max-width: 45%;
-}
-.account-empty {
-  padding: 1.5rem 0 2rem;
-  max-width: 34rem;
-}
-.account-empty p {
-  color: #c1d1c7;
-}
-.account-empty .button {
-  margin: 0.75rem 1rem 0.75rem 0;
-}
-.account-empty-mark {
-  display: block;
-  font-size: 2rem;
-  color: #b4e8cb;
-  margin-bottom: 1rem;
 }
 .account-settings {
   max-width: 48rem;
@@ -301,9 +271,6 @@
   .account-work-list a {
     flex-wrap: wrap;
   }
-  .account-next {
-    max-width: 100%;
-  }
 }
 @media (min-width: 600px) and (max-width: 850px) {
   .account-mobile-nav {
@@ -389,7 +356,7 @@
 }
 
 /* Approved champagne details; load with this page family. */
-html :is(.account-next, .account-panel-heading a) {
+html .account-panel-heading a {
   color: var(--champagne-detail);
 }
 html

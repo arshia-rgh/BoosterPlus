@@ -98,7 +98,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
   try {
     await signIn(customer, request, fixture(info.project.name, "paybuyer"));
     await expect(
-      customer.getByText("Your next step, in one place.", { exact: true }),
+      customer.getByRole("heading", { name: "Your wallet", level: 2 }),
     ).toBeVisible();
     const buyer = sessionSchema.parse(
       await (await customer.request.get(authURL(customer, "session"))).json(),

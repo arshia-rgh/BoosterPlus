@@ -146,7 +146,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
   try {
     await signIn(buyer, request, fixture(info.project.name, "shopbuyer"));
     await expect(
-      buyer.getByText("Your next step, in one place.", { exact: true }),
+      buyer.getByRole("heading", { name: "Your wallet", level: 2 }),
     ).toBeVisible();
     const slug = fixture(info.project.name, "shop_slug"),
       width = info.project.name === "desktop" ? 1440 : 393;

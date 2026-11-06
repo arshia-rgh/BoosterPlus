@@ -10,7 +10,7 @@ test("account overview, settings and mobile menu preserve focus, privacy and pre
 }, info) => {
   await signIn(page, request, `account-ux-${randomUUID()}@example.test`);
   await expect(
-    page.getByRole("heading", { name: "Ready for your next climb?" }),
+    page.getByRole("heading", { name: "No active orders" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Profile", exact: true }),
