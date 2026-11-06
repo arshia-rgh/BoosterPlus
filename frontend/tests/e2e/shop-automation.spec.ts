@@ -91,7 +91,9 @@ for (const width of [320, 390, 1280]) {
     await page.goto(origin + "/admin/orders/synthetic-order?view=staff");
     await page.getByRole("button", { name: "Mark order failed" }).click();
     await expect(
-      page.getByText(/doesn’t buy again, send a refund/),
+      page.getByText(
+        "Explain the failure to the customer. Select the refund box to credit the remaining paid amount to their wallet.",
+      ),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Confirm: mark order failed" })
@@ -191,9 +193,13 @@ test("an uncertain purchase allows only an explicit failure decision without pro
   await page.getByRole("button", { name: "Mark order failed" }).click();
   await expect(
     page.getByText(
-      /doesn’t buy again, send a refund or cancel a supplier order/,
+      "Explain the failure to the customer. Select the refund box to credit the remaining paid amount to their wallet.",
     ),
   ).toBeVisible();
+  // Nothing on the page may suggest the supplier order can still be stopped.
+  expect(await page.locator("main").innerText()).not.toMatch(
+    /cancel[^.\n]*\b(supplier|purchase)\b|\b(supplier|purchase)\b[^.\n]*cancel/i,
+  );
   await expect(
     page.getByLabel(
       "I understand some or all of this order may still reach the customer",

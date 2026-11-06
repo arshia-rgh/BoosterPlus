@@ -352,6 +352,28 @@ async function isolate(page: Page, seller = "") {
             : [],
         },
       });
+    if (path === "/api/v1/wallet/balance")
+      return route.fulfill({
+        json: { available_minor: "30000", held_minor: "0", frozen: false },
+      });
+    if (path.endsWith("/wallet-funding"))
+      return route.fulfill({
+        json: {
+          shortfall_minor: "0",
+          frozen: false,
+          contract_id: "contract",
+          policy_id: "policy",
+          category: "boosting",
+          total_minor: "6375",
+          cash_minor: "6375",
+          promo_minor: "0",
+          eligible_promo_minor: "0",
+          wallet_version: 1,
+          funding_token: "reviewed-funding",
+          expires_at: new Date(Date.now() + 600000).toISOString(),
+          sufficient: true,
+        },
+      });
     if (path.endsWith("/payments"))
       return route.fulfill({
         json: {
@@ -360,6 +382,7 @@ async function isolate(page: Page, seller = "") {
           policy: {
             id: "policy",
             data: {
+              method: "wallet",
               routes: [],
               currencies: ["USD"],
               remedies: null,
@@ -428,7 +451,7 @@ async function review(page: Page, name: string) {
     ).toEqual([]);
     expect(
       await page
-        .locator(".payment-breakdown .ui-money")
+        .locator(".ui-price-lines .ui-money")
         .evaluateAll((values) =>
           values.every(
             (value) =>
@@ -586,10 +609,11 @@ test("agreement and checkout read only the saved contract", async ({
   await isolate(page);
   await page.goto(origin + "/?view=agreement");
   await expect(page.getByText("Agreed price").first()).toBeVisible();
-  await expect(
-    page.locator(".payment-breakdown [data-kind=total]"),
-  ).toContainText("15% off");
-  await expect(page.locator(".payment-breakdown .ui-price-off")).toHaveCount(1);
+  const checkout = page.locator(".payment-current");
+  const total = checkout.locator("[data-kind=total]");
+  await expect(total).toContainText("15% off");
+  await expect(total.locator("s")).toBeVisible();
+  await expect(checkout.locator(".ui-price-off")).toHaveCount(1);
   await review(page, "agreement");
 });
 

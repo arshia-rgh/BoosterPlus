@@ -59,6 +59,7 @@ async function fixture(page: Page, initial = "review") {
     gets: 0,
     departures: 0,
     failCreate: false,
+    fundingReviews: 0,
   };
   await page.route("https://nowpayments.io/**", async (route) => {
     state.departures++;
@@ -128,6 +129,8 @@ async function fixture(page: Page, initial = "review") {
         policy_id: "policy",
         accept_policy: true,
         wallet: true,
+        // Always the latest reviewed split: a failed debit retires its token.
+        funding_token: "funding-" + String(state.fundingReviews),
       });
       if (state.failCreate)
         return route.fulfill({
@@ -141,6 +144,32 @@ async function fixture(page: Page, initial = "review") {
       return route.fulfill({
         json: { available_minor: "8000", held_minor: "0", frozen: false },
       });
+    if (
+      new URL(request.url()).pathname ===
+      "/api/v1/orders/fixture-checkout/wallet-funding"
+    ) {
+      expect(new URL(request.url()).searchParams.get("contract_id")).toBe(
+        "contract",
+      );
+      state.fundingReviews++;
+      return route.fulfill({
+        json: {
+          shortfall_minor: "0",
+          frozen: false,
+          contract_id: "contract",
+          policy_id: "policy",
+          category: "boosting",
+          total_minor: "5000",
+          cash_minor: "3000",
+          promo_minor: "2000",
+          eligible_promo_minor: "2000",
+          wallet_version: state.fundingReviews,
+          funding_token: "funding-" + String(state.fundingReviews),
+          expires_at: new Date(Date.now() + 600000).toISOString(),
+          sufficient: true,
+        },
+      });
+    }
     expect([
       "/api/v1/orders/fixture-checkout/payments",
       "/api/v1/admin/orders/fixture-checkout/payments",
@@ -180,7 +209,12 @@ for (const width of [320, 390, 1440]) {
     await page.goto(origin);
     const pay = page.getByRole("button", { name: "Pay USD 50.00 from wallet" });
     await expect(pay).toBeDisabled();
-    await expect(page.getByText("USD 30.00")).toBeVisible();
+    const split = page.locator(".wallet-funding-review");
+    await expect(split).toContainText("Spending creditUSD 20.00");
+    await expect(split).toContainText("CashUSD 30.00");
+    await expect(page.locator(".payment-facts").first()).toContainText(
+      "Available cashUSD 80.00",
+    );
     await page.getByText(policy.data.label, { exact: true }).click();
     await expect(
       page.getByText(policy.data.text, { exact: true }),
@@ -206,6 +240,16 @@ test("failed debit requires review before retrying", async ({ page }) => {
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /Pay USD/ }).click();
   await expect(page.getByRole("button", { name: /Pay USD/ })).toBeDisabled();
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
   expect(state.posts).toBe(1);
   expect(state.departures).toBe(0);
+  // The retry needs fresh consent and carries the newly reviewed token.
+  await expect.poll(() => state.fundingReviews).toBeGreaterThan(1);
+  state.failCreate = false;
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: /Pay USD/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Paid from PLAYORA wallet" }),
+  ).toBeVisible();
+  expect(state.posts).toBe(2);
 });

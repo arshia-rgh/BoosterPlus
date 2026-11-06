@@ -345,10 +345,21 @@ These two fixes came after the final browser run, so they are covered by compone
 
 Known limit, not fixed: the recheck reads only the current page of sessions. With more than 50 sessions on one order and an older page open mid-replacement, retries keep getting a 409 until the customer returns to that page.
 
-### Still failing, not caused by this work
+### Failing at delivery, not caused by this work
 
-- `wanted-accounts.spec.ts:81` fails identically on unchanged HEAD (a 35-pixel offset). Whether the page or the test is wrong has not been decided.
-- Stale before this work and left alone: `checkout-preparation:147`, `payment-hosted:165,218,245`, `discount-customer:431,591`, `shop-automation:95,196`.
+These were resolved later on 6 November; no page changed. Each spec now passes unpatched on desktop and mobile (run `r1` under `/srv/playora-qualification/specfix231/`, on `3197bf93` plus these spec edits):
+
+- `checkout-preparation:147`, stale: checkout now reads `/wallet-funding` and posts its `funding_token`, which the spec's mock did not serve or expect. A failed debit now also requires fresh consent and the newly reviewed token.
+- `payment-hosted:165`, stale: "After this purchase" was replaced by the "How you will pay" split.
+- `payment-hosted:218`, stale: the wallet-terms checkbox moved into the collapsed "Review windows and checkout" group by the approved UX223 editor change.
+- `payment-hosted:245`, stale: the consent label now names the cash and credit split, and the body carries `funding_token`.
+- `discount-customer:431`, stale and silently empty: `.payment-breakdown` no longer exists, so the one-line money check matched nothing and always passed. It now checks `.ui-price-lines .ui-money`.
+- `discount-customer:591`, stale: same removed class, and its policy mock had no `method: "wallet"`, so checkout never rendered. It now checks the discount inside `.payment-current`.
+- `shop-automation:95`, stale: the wallet work replaced the failure copy with the refund-box wording.
+- `shop-automation:196`, stale: same copy. The spec still proves nothing promises to cancel a supplier order, now with an explicit check.
+- `wanted-accounts:81`, test depended on the machine's font: PLAYORA ships no web font and the server's fallback, DejaVu Sans, needs 310 of 288 pixels at 320 wide, while SF needs 284 and Arial 277. Design decision D4 (one line at 320) holds on phones, so the spec now checks it in Arial metrics, and a wrap in any other font must stay flush left.
+
+Deliberately breaking the pages made these specs fail, including the money check: a column gap of 3rem, a stale funding token, no discount percent in checkout, a promise to cancel the supplier order and `.ui-money` allowed to wrap. Limits: the breaks ran on desktop only, with no WebKit run or real device, and SF was measured on a Mac with AppKit rather than in a browser, so it leaves only 4 pixels to spare. With Inter installed, or larger text, the row may wrap, and it wraps cleanly. `.payment-breakdown` in `app/payments/workspace.css` is now unused and was left in place.
 
 ### Not done
 

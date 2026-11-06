@@ -44,6 +44,8 @@ const policy = {
     window_minutes: 30,
   },
 };
+const consent =
+  "I accept this payment policy, the agreed price and the cash/credit split shown above";
 async function isolate(page: Page, mode = "ready") {
   const state = { posts: 0, unexpected: [] as string[], body: null as unknown };
   await page.route("**/api/v1/**", async (route) => {
@@ -84,6 +86,24 @@ async function isolate(page: Page, mode = "ready") {
     if (path.endsWith("/wallet/balance"))
       return route.fulfill({
         json: { available_minor: "12000", held_minor: "0", frozen: false },
+      });
+    if (path.endsWith("/wallet-funding"))
+      return route.fulfill({
+        json: {
+          shortfall_minor: "0",
+          frozen: false,
+          contract_id: "contract",
+          policy_id: "policy",
+          category: "boosting",
+          total_minor: "5000",
+          cash_minor: "5000",
+          promo_minor: "0",
+          eligible_promo_minor: "0",
+          wallet_version: 1,
+          funding_token: "reviewed-funding",
+          expires_at: new Date(Date.now() + 600000).toISOString(),
+          sufficient: true,
+        },
       });
     if (!path.endsWith("/payments")) {
       state.unexpected.push(path);
@@ -162,13 +182,16 @@ for (const width of [390, 1440]) {
         page.getByRole("heading", { name: "Payment and receipts" }),
       ).toBeVisible();
       if (mode === "ready") {
-        await expect(page.getByText("After this purchase")).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: "How you will pay" }),
+        ).toBeVisible();
+        await expect(page.locator(".wallet-funding-review")).toContainText(
+          "CashUSD 50.00",
+        );
         await expect(
           page.getByRole("button", { name: "Pay USD 50.00 from wallet" }),
         ).toBeDisabled();
-        await page
-          .getByLabel("I accept this payment policy and the agreed order price")
-          .check();
+        await page.getByLabel(consent).check();
         await expect(
           page.getByRole("button", { name: "Pay USD 50.00 from wallet" }),
         ).toBeEnabled();
@@ -213,6 +236,8 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     await isolate(page);
     await page.goto(`${origin}/?policy`);
+    // Checkout settings live in a collapsed group of the policy editor.
+    await page.getByText("Review windows and checkout").click();
     await expect(
       page.getByLabel("Use these terms for wallet purchases"),
     ).toBeVisible();
@@ -240,9 +265,7 @@ for (const kind of ["custom", "package", "account", "shop"]) {
   test(`${kind} submits no coin or minimum request`, async ({ page }) => {
     const state = await isolate(page);
     await page.goto(`${origin}/?kind=${kind}`);
-    await page
-      .getByLabel("I accept this payment policy and the agreed order price")
-      .check();
+    await page.getByLabel(consent).check();
     await page
       .getByRole("button", { name: "Pay USD 50.00 from wallet" })
       .click();
@@ -252,6 +275,7 @@ for (const kind of ["custom", "package", "account", "shop"]) {
       policy_id: "policy",
       accept_policy: true,
       wallet: true,
+      funding_token: "reviewed-funding",
     });
     expect(state.unexpected).toEqual([]);
     await expect(

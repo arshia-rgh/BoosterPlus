@@ -71,13 +71,29 @@ for (const width of [320, 390, 768, 1440]) {
     if (width >= 768)
       expect(Math.abs((title?.y ?? 0) - (body?.y ?? 0))).toBeLessThan(4);
     else expect((body?.y ?? 0) > (title?.y ?? 0)).toBe(true);
-    // The teaser stays on the same line as the existing sell link.
     const links = page.locator(".market-sell-links a");
     await expect(links).toHaveText(["Sell an account →", "Wanted accounts ↓"]);
-    const [sell, teaser] = await Promise.all([
-      links.nth(0).boundingBox(),
-      links.nth(1).boundingBox(),
-    ]);
+    const boxes = () =>
+      Promise.all([links.nth(0).boundingBox(), links.nth(1).boundingBox()]);
+    // PLAYORA ships no web font, so the row's width is whatever this machine
+    // has. A wide fallback (DejaVu Sans on the test server) may wrap it, and
+    // then it must wrap flush left without overlapping or overflowing.
+    let [sell, teaser] = await boxes();
+    if (Math.abs((sell?.y ?? 0) - (teaser?.y ?? 0)) >= 2) {
+      expect(Math.abs((sell?.x ?? 0) - (teaser?.x ?? 0))).toBeLessThan(2);
+      expect((teaser?.y ?? 0) >= (sell?.y ?? 0) + (sell?.height ?? 0)).toBe(
+        true,
+      );
+    }
+    expect(await noOverflow(page)).toBe(true);
+    // WANTED173 D4: one line at every width, down to 320 px, in device-sized
+    // text. Arial metrics (Liberation Sans on Linux) make this repeatable; SF,
+    // the widest common phone font, needs 6 px more and still fits 320 px.
+    await page.addStyleTag({
+      content:
+        'body, body * { font-family: "Liberation Sans", Arial, sans-serif !important; }',
+    });
+    [sell, teaser] = await boxes();
     expect(Math.abs((sell?.y ?? 0) - (teaser?.y ?? 0))).toBeLessThan(2);
     expect(await noOverflow(page)).toBe(true);
   });
