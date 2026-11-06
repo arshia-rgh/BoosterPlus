@@ -318,7 +318,7 @@ Senior designer PASS at round 3, senior product manager PASS at round 2, senior 
 
 ### Checks
 
-- Frontend: 304 files and 1,893 cases passed, with `tsc`, ESLint and Prettier clean on every changed file.
+- Normal commit hook on the Mac, focused scope: 305 frontend files and 1,895 cases, backend security, race and build checks, and 121 deployment cases. Four deployment cases first failed because macOS links `/var` to `/private/var` and the media tool refuses linked paths. No code changed for that: the hook passed with `TMPDIR` set to the real path. Log: `.cache/flow230/commit-hook3.log`.
 - Backend: build, vet and tests passed on the affected packages. Both OpenAPI files are byte-identical.
 - Real database: `internal/integration` passed 13 of 13 on the server, including the private-scope check.
 - Browser, real backend, unpatched, desktop and mobile (`/srv/playora-qualification/flow230/`, logs in `.cache/flow230/`):
