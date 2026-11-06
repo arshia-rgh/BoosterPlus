@@ -79,6 +79,21 @@ export function releaseBlockLabel(block: string, admin = false) {
     "Staff need to review this agreement before release."
   );
 }
+/** Stored when a booster declines without giving a reason. */
+const declinedWithoutReason = "The named booster declined this pay revision.";
+/** Why the latest offer was declined, when the booster said. */
+export function declineReason(value: Earnings) {
+  const detail = value.history.find(
+    (event) =>
+      event.action === "declined" && event.agreement_id === value.agreement.id,
+  )?.detail;
+  return detail && detail !== declinedWithoutReason ? detail : "";
+}
+export function declinedLine(value: Earnings, admin: boolean) {
+  const reason = declineReason(value).replace(/\.+$/, "");
+  if (!admin) return "You declined this pay. We'll follow up.";
+  return `${reason ? `Declined: ${reason}.` : "Declined."} Propose again or reassign.`;
+}
 export function earningsStatus(value: Earnings) {
   if (value.released)
     return value.released.net_minor === "0"

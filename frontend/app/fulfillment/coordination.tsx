@@ -2,24 +2,47 @@ import type { Location } from "react-router";
 import { useState } from "react";
 import { Link, useLocation } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
-import { post } from "../identity/api";
+import { APIError, post } from "../identity/api";
+import { ClarityLink } from "../orders/clarity-link";
+import { signInFormAction } from "../orders/order-clarity";
 import { conversationSchema } from "../support/model";
-import { active, type Work } from "./model";
+import { active, type Blocker, type Work } from "./model";
+
+/** One click into the shared chat's form dialog, once the booster has said yes. */
+function canRequestAccess(work: Work, blockers: readonly Blocker[]) {
+  const payAccepted =
+    work.pay_agreement_state === "accepted" || !!work.legacy_pay;
+  const access = blockers.find(
+    (blocker) => blocker.requirement === "game_access",
+  );
+  return (
+    active(work) &&
+    work.mode === "account" &&
+    !!work.coordination_id &&
+    payAccepted &&
+    !!access &&
+    access.state !== "form_sent"
+  );
+}
+
 export default function Coordination({
   work,
   audience,
   reload,
   local = false,
+  blockers = [],
 }: {
   work: Work;
   audience: "account" | "admin" | "booster";
   reload: () => void;
   local?: boolean;
+  blockers?: readonly Blocker[];
 }) {
   const location: Location<unknown> = useLocation();
   const query = new URLSearchParams(location.search);
   query.set("section", "messages");
   query.set("channel", "coordination");
+  query.delete("form");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
   async function open() {
@@ -34,41 +57,47 @@ export default function Coordination({
       reload();
     } catch (cause) {
       setError(cause);
+      if (cause instanceof APIError && cause.status === 409) reload();
     } finally {
       setBusy(false);
     }
   }
   return (
     <section className="catalog-section">
-      <h3>Coordination and proof</h3>
+      <h3>Shared chat and proof</h3>
       <p>
-        This shared conversation is for player coordination and proof images.
-        The currently assigned booster can read its shared history. Send
-        credentials only through protected fields in a form requested by an
-        administrator.
+        The customer, the assigned booster and PLAYORA support all read this
+        chat. Sign-in details only go through a private form in it, never as a
+        normal message.
       </p>
       <ErrorNotice error={error} />
       {work.coordination_id ? (
         <>
-          <p>
-            {work.coordination_shared
-              ? "Sharing with the assigned booster is enabled."
-              : "Booster sharing is paused."}
-          </p>
-          <Link
-            state={location.state}
-            preventScrollReset
-            to={
-              local
-                ? {
-                    pathname: location.pathname,
-                    search: "?" + query.toString(),
-                  }
-                : `${audience === "account" ? "" : "/" + audience}/support/${work.coordination_id}`
-            }
-          >
-            Open coordination conversation
-          </Link>
+          {!work.coordination_shared && (
+            <p>Sharing with the booster is paused.</p>
+          )}
+          <div className="catalog-actions">
+            <Link
+              state={location.state}
+              preventScrollReset
+              to={
+                local
+                  ? {
+                      pathname: location.pathname,
+                      search: "?" + query.toString(),
+                    }
+                  : `${audience === "account" ? "" : "/" + audience}/support/${work.coordination_id}`
+              }
+            >
+              Open the shared chat
+            </Link>
+            {audience === "admin" && canRequestAccess(work, blockers) && (
+              <ClarityLink
+                className="button compact secondary"
+                action={signInFormAction(work, "Request account access")}
+              />
+            )}
+          </div>
         </>
       ) : audience === "admin" && active(work) ? (
         <Action
@@ -77,13 +106,10 @@ export default function Coordination({
             void open();
           }}
         >
-          Enable shared coordination
+          Open the shared chat
         </Action>
       ) : (
-        <p>
-          An administrator has not shared a coordination conversation for this
-          work.
-        </p>
+        <p>There's no shared chat for this order yet.</p>
       )}
     </section>
   );

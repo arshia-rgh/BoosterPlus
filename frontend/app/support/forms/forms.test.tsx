@@ -7,9 +7,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { APIError, get, post } from "../../identity/api";
+import { APIError, actionVerifiedEvent, get, post } from "../../identity/api";
 import { ChatFormCard } from "./card";
 import { CreateChatForm } from "./create";
 import type { ChatForm } from "./model";
@@ -201,6 +201,7 @@ it("freezes an uncertain new form and blocks closing while it is sending", async
         max_hours: 720,
       },
     ],
+    unavailable: [],
   });
   render(
     <MemoryRouter>
@@ -214,9 +215,9 @@ it("freezes an uncertain new form and blocks closing while it is sending", async
   fireEvent.change(screen.getByLabelText("Field label"), {
     target: { value: "Available time" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Preview form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
   expect(
-    screen.getByRole("heading", { name: "Recipient preview" }),
+    screen.getByRole("heading", { name: "What they’ll see" }),
   ).toHaveFocus();
   let reject: ((error: Error) => void) | undefined;
   vi.mocked(post).mockImplementation(
@@ -256,6 +257,7 @@ it("focuses share-form answer errors and previews only safe values before return
         max_hours: 720,
       },
     ],
+    unavailable: [],
   });
   render(
     <MemoryRouter>
@@ -269,14 +271,12 @@ it("focuses share-form answer errors and previews only safe values before return
   fireEvent.change(screen.getByLabelText("Field label"), {
     target: { value: "Recovery notes" },
   });
-  fireEvent.change(screen.getByLabelText("Action"), {
-    target: { value: "share" },
-  });
+  fireEvent.click(screen.getByRole("radio", { name: /Send details/ }));
   fireEvent.change(screen.getByLabelText("Input"), {
     target: { value: "multiline" },
   });
   fireEvent.click(screen.getByLabelText("Protected / sensitive"));
-  fireEvent.click(screen.getByRole("button", { name: "Preview form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
   await waitFor(() =>
     expect(
       screen.getByRole("button", { name: "Edit Recovery notes" }),
@@ -286,7 +286,7 @@ it("focuses share-form answer errors and previews only safe values before return
   fireEvent.change(screen.getByRole("textbox", { name: /Recovery notes/ }), {
     target: { value: "protected-line-one\nprotected-line-two" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Preview form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
   expect(screen.getByText("Protected value entered")).toBeVisible();
   expect(screen.queryByText(/protected-line-one/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Edit form" }));
@@ -354,6 +354,7 @@ it("reopens authoring and focuses a server-rejected share answer without losing 
         max_hours: 720,
       },
     ],
+    unavailable: [],
   });
   render(
     <MemoryRouter>
@@ -367,13 +368,11 @@ it("reopens authoring and focuses a server-rejected share answer without losing 
   fireEvent.change(screen.getByLabelText("Field label"), {
     target: { value: "Note" },
   });
-  fireEvent.change(screen.getByLabelText("Action"), {
-    target: { value: "share" },
-  });
+  fireEvent.click(screen.getByRole("radio", { name: /Send details/ }));
   fireEvent.change(screen.getByRole("textbox", { name: /^Note/ }), {
     target: { value: "Retained note" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Preview form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
   vi.mocked(post).mockRejectedValueOnce(
     Object.assign(new APIError("Check the answer."), {
       status: 422,
@@ -399,6 +398,7 @@ it("recalculates corrected expiry after a definitive rejection", async () => {
         max_hours: 720,
       },
     ],
+    unavailable: [],
   });
   render(
     <MemoryRouter>
@@ -415,7 +415,7 @@ it("recalculates corrected expiry after a definitive rejection", async () => {
   fireEvent.change(screen.getByLabelText(/Expires after/), {
     target: { value: "48" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Preview form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
   vi.mocked(post).mockRejectedValueOnce(
     Object.assign(new APIError("Check expiry."), {
       status: 422,
@@ -430,7 +430,7 @@ it("recalculates corrected expiry after a definitive rejection", async () => {
     request_key: string;
   };
   fireEvent.change(hours, { target: { value: "72" } });
-  fireEvent.click(screen.getByRole("button", { name: "Preview form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
   fireEvent.click(screen.getByRole("button", { name: "Send form" }));
   await waitFor(() => {
     expect(post).toHaveBeenCalledTimes(2);
@@ -457,6 +457,7 @@ it("focuses an unknown rejection after the authoring registry remounts", async (
         max_hours: 720,
       },
     ],
+    unavailable: [],
   });
   render(
     <MemoryRouter>
@@ -470,7 +471,7 @@ it("focuses an unknown rejection after the authoring registry remounts", async (
   fireEvent.change(screen.getByLabelText("Field label"), {
     target: { value: "Note" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Preview form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
   vi.mocked(post).mockRejectedValueOnce(
     Object.assign(new APIError("Check request."), {
       status: 422,
@@ -486,4 +487,328 @@ it("focuses an unknown rejection after the authoring registry remounts", async (
   fireEvent.change(title, { target: { value: "Keep editing" } });
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(title).toHaveFocus();
+});
+
+const signIn = {
+  key: "game_access",
+  label: "Boosting account access",
+  modes: ["request"],
+  max_hours: 24,
+  default_hours: 24,
+  booster_bound: true,
+};
+const information = {
+  key: "information",
+  label: "Information",
+  modes: ["request", "share"],
+  max_hours: 720,
+  default_hours: 72,
+  booster_bound: false,
+};
+function Where() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output aria-label="address">{location.search}</output>
+      <button
+        onClick={() => {
+          void navigate("?section=messages&form=game_access");
+        }}
+      >
+        Request account access
+      </button>
+    </>
+  );
+}
+function editor(start = "/orders/1", changed = vi.fn(), suspended = false) {
+  return render(
+    <MemoryRouter initialEntries={[start]}>
+      <Where />
+      <CreateChatForm
+        base="/admin/conversations/chat"
+        changed={changed}
+        suspended={suspended}
+      />
+    </MemoryRouter>,
+  );
+}
+const address = () => screen.getByLabelText("address").textContent;
+
+it("says why game sign-in is not offered instead of leaving it out", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: true,
+    booster: false,
+    purposes: [information],
+    unavailable: [
+      {
+        key: "game_access",
+        reason: "no_booster",
+        message: "No booster is assigned yet.",
+      },
+    ],
+  });
+  editor();
+  fireEvent.click(screen.getByRole("button", { name: /Send a form/ }));
+  const blocked = await screen.findByRole("radio", { name: /Game sign-in/ });
+  expect(blocked).toBeDisabled();
+  expect(screen.getByText("No booster is assigned yet.")).toBeVisible();
+  expect(screen.getByRole("radio", { name: /Ask a question/ })).toBeChecked();
+});
+
+it("offers no share choice when the server binds the booster, and keeps it for questions", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: true,
+    booster: true,
+    purposes: [information, signIn],
+    unavailable: [],
+  });
+  editor();
+  fireEvent.click(screen.getByRole("button", { name: /Send a form/ }));
+  const share = /Also allow the currently assigned booster/;
+  expect(await screen.findByLabelText(share)).not.toBeChecked();
+  expect(screen.getByLabelText("Recipient")).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: /Game sign-in/ }));
+  expect(screen.queryByLabelText(share)).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Recipient")).not.toBeInTheDocument();
+  expect(screen.getByLabelText(/Expires after/)).toHaveValue(24);
+  expect(screen.getByLabelText("Title")).toHaveValue("Share your game sign-in");
+  // Choosing a purpose is not a draft; nothing was typed yet.
+  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("opens preset from the deep link, once, and removes the address parameter on close", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: true,
+    booster: true,
+    purposes: [information, signIn],
+    unavailable: [],
+  });
+  editor("/orders/1?section=messages&channel=coordination&form=game_access");
+  expect(
+    await screen.findByRole("radio", { name: /Game sign-in/ }),
+  ).toBeChecked();
+  expect(screen.getByRole("heading", { name: "Send a form" })).toHaveFocus();
+  expect(screen.getByText("1. Write")).toHaveAttribute("aria-current", "step");
+  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  await waitFor(() => {
+    expect(address()).toBe("?section=messages&channel=coordination");
+  });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("opens preset for a thread already on screen and clears the parameter after sending", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: true,
+    booster: true,
+    purposes: [information, signIn],
+    unavailable: [],
+  });
+  vi.mocked(post).mockResolvedValue(row);
+  const changed = vi.fn();
+  editor("/orders/1?section=messages", changed);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Request account access" }),
+  );
+  expect(
+    await screen.findByRole("radio", { name: /Game sign-in/ }),
+  ).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
+  expect(
+    screen.getByRole("heading", { name: "What they’ll see" }),
+  ).toHaveFocus();
+  expect(screen.getByText("Assigned booster and PLAYORA staff")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Send form" }));
+  await waitFor(() => {
+    expect(address()).toBe("?section=messages");
+  });
+  expect(post).toHaveBeenCalledWith(
+    "/admin/conversations/chat/forms",
+    expect.objectContaining({ purpose: "game_access", recipient: "customer" }),
+    expect.anything(),
+  );
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByText("Form sent to customer")).toBeVisible();
+  expect(changed).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the choices and the draft while options reload or fail", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: true,
+    booster: false,
+    purposes: [information],
+    unavailable: [],
+  });
+  editor();
+  fireEvent.click(screen.getByRole("button", { name: /Send a form/ }));
+  fireEvent.change(await screen.findByLabelText("Title"), {
+    target: { value: "Keep this draft" },
+  });
+  // An action verification reloads every resource on the page.
+  vi.mocked(get).mockReturnValue(new Promise(() => undefined));
+  act(() => {
+    window.dispatchEvent(
+      new CustomEvent(actionVerifiedEvent, { detail: { portal: "customer" } }),
+    );
+  });
+  expect(
+    screen.queryByText("Checking available forms…"),
+  ).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Title")).toHaveValue("Keep this draft");
+  vi.mocked(get).mockRejectedValue(
+    Object.assign(new APIError("Busy"), { status: 503 }),
+  );
+  await act(async () => {
+    window.dispatchEvent(
+      new CustomEvent(actionVerifiedEvent, { detail: { portal: "customer" } }),
+    );
+    await Promise.resolve();
+  });
+  await screen.findByText(/Couldn’t refresh the form choices/);
+  expect(screen.getByLabelText("Title")).toHaveValue("Keep this draft");
+});
+
+it("says the draft is safe when the connection drops while sending", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: true,
+    booster: false,
+    purposes: [information],
+    unavailable: [],
+  });
+  editor();
+  fireEvent.click(screen.getByRole("button", { name: /Send a form/ }));
+  fireEvent.change(await screen.findByLabelText("Title"), {
+    target: { value: "Schedule" },
+  });
+  fireEvent.change(screen.getByLabelText("Field label"), {
+    target: { value: "Available time" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
+  vi.mocked(post).mockRejectedValue(new TypeError("Failed to fetch"));
+  fireEvent.click(screen.getByRole("button", { name: "Send form" }));
+  await screen.findByText(/Connection lost\. Your draft is safe\./);
+  expect(screen.getByRole("button", { name: "Retry same form" })).toBeEnabled();
+});
+
+it("keeps an open answer dialog and its draft through a failed reload, and closes it when access is lost", async () => {
+  const view = card();
+  fireEvent.click(await screen.findByRole("button", { name: "Complete form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Access notes" }));
+  fireEvent.change(screen.getByRole("textbox", { name: /Access notes/ }), {
+    target: { value: "private fixture" },
+  });
+  const rerender = (revision: number) => {
+    view.rerender(
+      <MemoryRouter>
+        <ChatFormCard
+          base="/conversations/chat"
+          id="form"
+          revision={revision}
+          changed={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+  };
+  vi.mocked(get).mockRejectedValue(
+    Object.assign(new APIError("Busy"), { status: 503 }),
+  );
+  rerender(2);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  await waitFor(() => {
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(screen.getByRole("textbox", { name: /Access notes/ })).toHaveValue(
+    "private fixture",
+  );
+  vi.mocked(get).mockRejectedValue(
+    Object.assign(new APIError("Forbidden"), { status: 403 }),
+  );
+  rerender(3);
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(screen.queryByDisplayValue("private fixture")).not.toBeInTheDocument();
+  expect(
+    screen.getByText("This form is not available to your account."),
+  ).toBeVisible();
+});
+
+const signInForm: ChatForm = {
+  ...row,
+  title: "Share your game sign-in",
+  purpose: "game_access",
+  recipient: "Customer",
+  audience: "Customer, selected booster and PLAYORA staff",
+  expires_at: "2099-11-07T05:30:00",
+};
+function viewed(value: ChatForm, viewer: "customer" | "booster" | "admin") {
+  vi.mocked(get).mockResolvedValue(value);
+  return render(
+    <MemoryRouter>
+      <ChatFormCard
+        base="/conversations/chat"
+        id="form"
+        revision={1}
+        viewer={viewer}
+        changed={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+}
+it("speaks to the customer as you on the form where they enter a password", async () => {
+  viewed(signInForm, "customer");
+  await screen.findByText(
+    "For you. Your booster and PLAYORA support can see your answers.",
+  );
+  expect(screen.getByText("Waiting for your answer")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Complete form" }));
+  expect(
+    screen.getByText(
+      "Who can see this: you, your booster and PLAYORA support.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByText("Waiting for your answer.")).toBeVisible();
+  expect(screen.getByText("Answer by 7 Nov, 05:30.")).toBeVisible();
+});
+it("never claims a booster sees answers on a form that isn't shared", async () => {
+  const unshared = { ...signInForm, audience: "Recipient and PLAYORA staff" };
+  const customer = viewed(unshared, "customer");
+  await screen.findByText("For you. PLAYORA support can see your answers.");
+  fireEvent.click(screen.getByRole("button", { name: "Complete form" }));
+  expect(
+    screen.getByText("Who can see this: you and PLAYORA support."),
+  ).toBeVisible();
+  customer.unmount();
+  const staff = viewed({ ...unshared, can_respond: false }, "admin");
+  await screen.findByText(
+    "For the customer. PLAYORA support can see the answers.",
+  );
+  staff.unmount();
+  viewed({ ...unshared, can_respond: false }, "booster");
+  await screen.findByText("For the customer.");
+  expect(screen.queryByText(/You and PLAYORA/)).not.toBeInTheDocument();
+});
+it("keeps staff and booster wording in the third person on a shared form", async () => {
+  const shared = { ...signInForm, can_respond: false };
+  const staff = viewed(shared, "admin");
+  await screen.findByText(
+    "For the customer. The assigned booster and PLAYORA support can see the answers.",
+  );
+  expect(screen.getByText("Waiting for the customer")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "View form" }));
+  expect(
+    screen.getByText(
+      "Who can see this: the customer, the assigned booster and PLAYORA support.",
+    ),
+  ).toBeVisible();
+  staff.unmount();
+  viewed(shared, "booster");
+  await screen.findByText(
+    "For the customer. You and PLAYORA support can see the answers.",
+  );
 });

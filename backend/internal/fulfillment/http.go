@@ -46,11 +46,41 @@ func handleError(w http.ResponseWriter, err error) error {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return write(w, map[string]string{"code": "fulfillment_invalid"})
 	}
-	if errors.Is(err, ErrConflict) || errors.Is(err, vault.ErrConflict) || errors.Is(err, vault.ErrUnavailable) || errors.Is(err, catalog.ErrFulfillmentPolicy) {
+	var blocked *Blocked
+	if errors.As(err, &blocked) {
+		w.WriteHeader(http.StatusConflict)
+		if len(blocked.Issues) > 0 {
+			return write(w, map[string]any{"code": blocked.code(), "issues": blocked.Issues})
+		}
+		return write(w, map[string]string{"code": blocked.code()})
+	}
+	var coded codedConflict
+	if errors.As(err, &coded) {
+		w.WriteHeader(http.StatusConflict)
+		return write(w, map[string]string{"code": string(coded)})
+	}
+	if errors.Is(err, vault.ErrUnavailable) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return write(w, map[string]string{"code": "protected_transfer_unavailable"})
+	}
+	if errors.Is(err, ErrConflict) || errors.Is(err, vault.ErrConflict) || errors.Is(err, catalog.ErrFulfillmentPolicy) {
 		w.WriteHeader(http.StatusConflict)
 		return write(w, map[string]string{"code": "fulfillment_conflict"})
 	}
 	return err
+}
+
+// readRateLimit is per hour, per user and per address. An open tab polls about
+// 240 times an hour, so this leaves room for 25 tabs behind one office address.
+const readRateLimit = 6000
+
+// routeRate counts reads apart from changes, so polling can never lock staff out
+// of Start, Assign or Approve. Revealing a secret is a POST and stays a change.
+func routeRate(pattern, scope string, limit int) (string, int) {
+	if strings.HasPrefix(pattern, "GET ") {
+		return scope + "-read", readRateLimit
+	}
+	return scope, limit
 }
 
 // Register attaches separate customer, assigned-booster and administrative routes.
@@ -67,7 +97,8 @@ func (s *Store) Register(mux *http.ServeMux) {
 				w.Header().Set("Content-Type", "application/json")
 				return handleError(w, handler(w, r, p))
 			}
-			mux.HandleFunc(pattern, s.auth.ProtectRate(audience, "fulfillment-"+audience, 300, time.Hour, wrapped))
+			scope, limit := routeRate(pattern, "fulfillment-"+audience, 300)
+			mux.HandleFunc(pattern, s.auth.ProtectRate(audience, scope, limit, time.Hour, wrapped))
 		}
 		register("GET "+prefix+"/{id}", func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 			value, err := s.Get(r.Context(), p, r.PathValue("id"), audience)

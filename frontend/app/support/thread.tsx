@@ -15,7 +15,17 @@ import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { conversationsSchema, type Conversation } from "./model";
 import { DownloadImage } from "../media/attachment";
-import { kindLabel, readingPosition, stateLabel } from "./chat-state";
+import {
+  bottomSlop,
+  composerAudience,
+  kindLabel,
+  participantsLabel,
+  readingPosition,
+  senderIdentity,
+  senderLabel,
+  stateLabel,
+  viewerStateLabel,
+} from "./chat-state";
 import { useChat } from "./use-chat";
 import Composer from "./composer";
 import { ChatFormCard } from "./forms/card";
@@ -64,7 +74,7 @@ function ConversationRail({
               aria-current={current === thread.id ? "page" : undefined}
             >
               <strong>{thread.subject}</strong>
-              <small>{stateLabel(thread.state)}</small>
+              <small>{viewerStateLabel(thread.state, admin)}</small>
               {!!thread.unread && (
                 <span className="chat-unread">{thread.unread} unread</span>
               )}
@@ -80,10 +90,12 @@ function ContextLinks({
   thread,
   admin,
   booster,
+  refresh,
 }: {
   thread: Conversation;
   admin: boolean;
   booster: boolean;
+  refresh: () => void;
 }) {
   const location = useLocation();
   const source = z
@@ -91,9 +103,25 @@ function ContextLinks({
     .safeParse(location.state);
   return (
     <>
-      <p>
-        {kindLabel(thread.kind)} · {thread.state} · {thread.unread} unread
-      </p>
+      <dl className="chat-details-facts">
+        <div>
+          <dt>Chat</dt>
+          <dd>{kindLabel(thread.kind)}</dd>
+        </div>
+        {!!viewerStateLabel(thread.state, admin) && (
+          <div>
+            <dt>Status</dt>
+            <dd>{stateLabel(thread.state)}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Unread</dt>
+          <dd>{thread.unread}</dd>
+        </div>
+      </dl>
+      <button className="chat-text-button" onClick={refresh}>
+        Refresh conversation
+      </button>
       {thread.submission_id && (
         <Link
           to={(admin ? "/admin/submissions/" : "/sell/") + thread.submission_id}
@@ -145,11 +173,14 @@ function ThreadSession({
   const [savedPosition] = useState(() => readingPosition(user, id));
   const room = useRef<HTMLDivElement>(null),
     history = useRef<HTMLDivElement>(null);
-  const recovering = useRef<boolean | null>(null);
   const initial = useRef(false),
     pinned = useRef(true),
+    lastTop = useRef(0),
     last = useRef(0),
-    marked = useRef(0);
+    marked = useRef(0),
+    scrollFrame = useRef(0),
+    smoothUntil = useRef(0),
+    smoothSettle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const captureReading = useCallback(() => {
     const box = history.current;
     if (!box || !visible) return;
@@ -158,10 +189,7 @@ function ThreadSession({
         item.getBoundingClientRect().bottom >
         box.getBoundingClientRect().top + 4,
     );
-    // Repeated outage responses must not replace the saved position with the
-    // recovery notice's geometry.
     if (!node) return;
-    pinned.current = box.scrollHeight - box.scrollTop - box.clientHeight <= 24;
     readingPosition(user, id, {
       sequence: Number(node.closest<HTMLElement>(".message")?.dataset.sequence),
       offset:
@@ -221,20 +249,66 @@ function ThreadSession({
   }, [base, latest, chat.error, chat.loading, visible, refresh, fail]);
   const atBottom = useCallback(() => {
     const box = history.current;
-    if (!box || !visible || chat.error || chat.loading) return;
+    if (!box || !visible) return;
     const remaining = box.scrollHeight - box.scrollTop - box.clientHeight;
+    // Scrolling up unpins. A smooth scroll toward new messages, or content
+    // growing underneath, must not.
+    if (remaining <= bottomSlop) pinned.current = true;
+    else if (box.scrollTop < lastTop.current - 1) pinned.current = false;
+    lastTop.current = box.scrollTop;
     captureReading();
-    if (remaining <= 3) {
+    if (remaining <= bottomSlop) {
       setNewCount(0);
       markRead();
     }
-  }, [captureReading, markRead, chat.error, chat.loading, visible]);
+  }, [captureReading, markRead, visible]);
+  const toBottom = useCallback((smooth = false) => {
+    const box = history.current;
+    if (!box) return;
+    const calm =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (smooth && !calm) {
+      smoothUntil.current = performance.now() + 500;
+      // Animations stall in a background page or get cut short; end up there anyway.
+      clearTimeout(smoothSettle.current);
+      smoothSettle.current = setTimeout(() => {
+        const current = history.current;
+        if (current && pinned.current) current.scrollTop = current.scrollHeight;
+      }, 600);
+    }
+    // Growth during an arrival retargets the same animation rather than cutting it.
+    if (
+      !calm &&
+      performance.now() < smoothUntil.current &&
+      typeof box.scrollTo === "function"
+    )
+      box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+    else box.scrollTop = box.scrollHeight;
+  }, []);
+  const scrolled = useCallback(() => {
+    if (scrollFrame.current) return;
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = 0;
+      atBottom();
+    });
+  }, [atBottom]);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(scrollFrame.current);
+      clearTimeout(smoothSettle.current);
+    },
+    [],
+  );
   useLayoutEffect(() => {
-    if (!visible || chat.loading) return;
+    // A hidden scroller loses its position, so returning restores it below.
+    if (!visible) {
+      initial.current = false;
+      return;
+    }
     const box = history.current;
     if (!chat.thread) {
       initial.current = false;
-      recovering.current = null;
       last.current = 0;
       marked.current = 0;
       anchor.current = null;
@@ -242,20 +316,16 @@ function ThreadSession({
       return;
     }
     if (!box) return;
-    if (chat.error) {
-      recovering.current ??= pinned.current;
-      initial.current = false;
-      return;
-    }
     if (!initial.current) {
       initial.current = true;
-      const resumeReading = recovering.current === false;
+      const returning = last.current > 0;
+      const readingOn = returning && !pinned.current;
       const arrivals = chat.messages.filter(
         (message) => message.sequence > last.current,
       ).length;
-      setNewCount((current) => (resumeReading ? current + arrivals : 0));
+      setNewCount((current) => (readingOn ? current + arrivals : 0));
       setAnnouncement(
-        resumeReading && arrivals
+        readingOn && arrivals
           ? `${String(arrivals)} new messages in this conversation.`
           : "",
       );
@@ -269,7 +339,7 @@ function ThreadSession({
         `[data-sequence="${String(chat.firstUnread)}"]`,
       );
       box.scrollTop =
-        recovering.current === true
+        returning && pinned.current
           ? box.scrollHeight
           : ((restored && saved
               ? box.scrollTop +
@@ -283,7 +353,9 @@ function ThreadSession({
                 box.getBoundingClientRect().top -
                 12
               : box.scrollHeight));
-      recovering.current = null;
+      pinned.current =
+        box.scrollHeight - box.scrollTop - box.clientHeight <= bottomSlop;
+      lastTop.current = box.scrollTop;
     } else if (
       anchor.current &&
       (chat.messages[0]?.sequence ?? 0) < anchor.current.first
@@ -301,7 +373,7 @@ function ThreadSession({
       const added = chat.messages.filter(
         (message) => message.sequence > last.current,
       ).length;
-      if (pinned.current) box.scrollTop = box.scrollHeight;
+      if (pinned.current) toBottom(true);
       else setNewCount((current) => current + added);
       setAnnouncement(
         `${String(added)} new ${added === 1 ? "message" : "messages"} in this conversation.`,
@@ -311,17 +383,48 @@ function ThreadSession({
     atBottom();
   }, [
     visible,
-    chat.loading,
     chat.messages,
     chat.thread,
-    chat.error,
     chat.firstUnread,
     latest,
     id,
     user,
     atBottom,
+    toBottom,
     savedPosition,
   ]);
+  // Images, form cards and a growing composer all move the end; stay on it.
+  useEffect(() => {
+    const box = history.current;
+    if (!box || !visible || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (pinned.current) toBottom();
+    });
+    observer.observe(box);
+    const list = box.querySelector(".message-list");
+    if (list) observer.observe(list);
+    return () => {
+      observer.disconnect();
+    };
+  }, [chat.thread?.id, visible, toBottom]);
+  // A blip stays silent. A manual refresh that fails says so at once.
+  const troubled = !!chat.error;
+  const [showTrouble, setShowTrouble] = useState(false);
+  useEffect(() => {
+    if (!troubled) return;
+    const timer = setTimeout(() => {
+      setShowTrouble(true);
+    }, 8000);
+    return () => {
+      clearTimeout(timer);
+      setShowTrouble(false);
+    };
+  }, [troubled]);
+  function retry() {
+    void refresh(true).then((ok) => {
+      if (!ok) setShowTrouble(true);
+    });
+  }
   useEffect(() => {
     const visible = () => {
       if (document.visibilityState === "visible") atBottom();
@@ -391,6 +494,8 @@ function ThreadSession({
   }
   async function earlier() {
     const box = history.current;
+    // Older rows must not read as growth to follow, even in a short thread.
+    pinned.current = false;
     if (box) {
       const node = [
         ...box.querySelectorAll<HTMLElement>(".message-bubble"),
@@ -408,7 +513,10 @@ function ThreadSession({
             node.getBoundingClientRect().top - box.getBoundingClientRect().top,
         };
     }
-    if (!(await chat.loadEarlier())) anchor.current = null;
+    if (!(await chat.loadEarlier())) {
+      anchor.current = null;
+      atBottom();
+    }
   }
   const location = useLocation();
   const inboxState = z
@@ -418,6 +526,7 @@ function ThreadSession({
     ? "?" + new URLSearchParams(inboxState.data.inboxSearch).toString()
     : "";
   const mediaBack = admin ? mediaReturn(location.state) : null;
+  const viewer = admin ? "admin" : booster ? "booster" : "customer";
   const back = booster
     ? "/booster/orders"
     : (mediaBack ?? (admin ? "/admin" : "") + "/support" + inboxSearch);
@@ -475,9 +584,14 @@ function ThreadSession({
             )}
             <div className="chat-title">
               <h2>{chat.thread.subject}</h2>
-              <span>
-                {kindLabel(chat.thread.kind)} · {stateLabel(chat.thread.state)}
+              <span className="chat-participants">
+                {participantsLabel(chat.thread, chat.messages, viewer)}
               </span>
+              {!!viewerStateLabel(chat.thread.state, admin) && (
+                <span className="chat-state">
+                  {stateLabel(chat.thread.state)}
+                </span>
+              )}
             </div>
             <details ref={details} className="chat-details">
               <summary>{admin ? "Details & actions" : "Details"}</summary>
@@ -487,6 +601,7 @@ function ThreadSession({
                   thread={chat.thread}
                   admin={admin}
                   booster={booster}
+                  refresh={retry}
                 />
                 <LegacyChatAccess base={base} />
                 {admin && (
@@ -500,135 +615,137 @@ function ThreadSession({
               </div>
             </details>
           </header>
-          <div className="chat-connection">
-            <span role="status">
-              {chat.error
-                ? "Connection interrupted · your draft is kept"
-                : chat.live
-                  ? "Live updates connected"
-                  : "Reconnecting · automatic updates remain available"}
-            </span>
-            <button
-              className="chat-text-button"
-              onClick={() => {
-                void refresh(true);
-              }}
-            >
-              Refresh conversation
-            </button>
-          </div>
-          {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- This history scroller must receive focus for native Arrow/Page scrolling. */}
-          <div
-            ref={history}
-            className="chat-history"
-            tabIndex={0}
-            role="region"
-            aria-label="Conversation messages"
-            onScroll={atBottom}
-          >
-            {chat.error ? (
-              <div className="chat-recovery">
-                <ErrorNotice error={chat.error} />
-                <p>
-                  Messages are hidden while access is checked. Your draft stays
-                  in memory. Reconnect or refresh to continue.
-                </p>
+          <div className="chat-history-frame">
+            {troubled && showTrouble && (
+              <div className="chat-connection">
+                <span role="status">Connection lost. Your draft is safe.</span>
+                <button className="chat-text-button" onClick={retry}>
+                  Try again
+                </button>
               </div>
-            ) : (
-              <>
-                {!!chat.earlier && (
+            )}
+            {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- This history scroller must receive focus for native Arrow/Page scrolling. */}
+            <div
+              ref={history}
+              className="chat-history"
+              tabIndex={0}
+              role="region"
+              aria-label="Conversation messages"
+              onScroll={scrolled}
+            >
+              {!!chat.earlier && (
+                <Action
+                  disabled={chat.olderBusy}
+                  onClick={() => {
+                    void earlier();
+                  }}
+                >
+                  {chat.olderBusy
+                    ? "Loading earlier messages…"
+                    : "Earlier messages"}
+                </Action>
+              )}
+              {chat.catchingUp && (
+                <p role="status">
+                  Catching up with recent messages…{" "}
                   <Action
-                    disabled={chat.olderBusy}
                     onClick={() => {
-                      void earlier();
+                      void refresh();
                     }}
                   >
-                    {chat.olderBusy
-                      ? "Loading earlier messages…"
-                      : "Earlier messages"}
+                    Continue updating
                   </Action>
-                )}
-                {chat.catchingUp && (
-                  <p role="status">
-                    Catching up with recent messages…{" "}
-                    <Action
-                      onClick={() => {
-                        void refresh();
-                      }}
-                    >
-                      Continue updating
-                    </Action>
+                </p>
+              )}
+              {!chat.messages.length && (
+                <div className="chat-empty">
+                  <strong>Start the conversation</strong>
+                  <p>
+                    Ask your question below. Replies and shared files will
+                    appear here.
                   </p>
-                )}
-                {!chat.messages.length && (
-                  <div className="chat-empty">
-                    <strong>Start the conversation</strong>
-                    <p>
-                      Ask your question below. Replies and shared files will
-                      appear here.
-                    </p>
-                  </div>
-                )}
-                <ol className="message-list">
-                  {chat.messages.map((message, index) => {
-                    const previous = chat.messages[index - 1];
-                    const date = new Date(message.created_at);
-                    const day = date.toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    });
-                    const nextDay =
-                      !previous ||
-                      new Date(previous.created_at).toDateString() !==
-                        date.toDateString();
-                    const grouped =
-                      !nextDay &&
-                      previous.sender_label === message.sender_label &&
-                      previous.visibility === message.visibility &&
-                      date.getTime() - new Date(previous.created_at).getTime() <
-                        300000;
-                    const ownSide =
-                      admin || booster
-                        ? message.sender_role !== "customer"
-                        : message.sender_role === "customer";
-                    return (
-                      <li
-                        key={message.id}
-                        data-sequence={message.sequence}
-                        className={
-                          "message" +
-                          (message.visibility === "internal"
-                            ? " internal-note"
-                            : "") +
-                          (ownSide ? " outgoing-message" : "") +
-                          (grouped ? " grouped-message" : "")
-                        }
+                </div>
+              )}
+              <ol className="message-list">
+                {chat.messages.map((message, index) => {
+                  const previous = chat.messages[index - 1];
+                  const date = new Date(message.created_at);
+                  const day = date.toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  });
+                  const nextDay =
+                    !previous ||
+                    new Date(previous.created_at).toDateString() !==
+                      date.toDateString();
+                  const unreadStart = message.sequence === chat.firstUnread;
+                  // Proof always keeps its header: its label says who can see it.
+                  const grouped =
+                    !nextDay &&
+                    !unreadStart &&
+                    message.purpose !== "proof" &&
+                    senderIdentity(previous) === senderIdentity(message) &&
+                    previous.visibility === message.visibility &&
+                    date.getTime() - new Date(previous.created_at).getTime() <
+                      300000;
+                  const internal = message.visibility === "internal";
+                  const sender = senderLabel(message);
+                  const time = date.toLocaleTimeString(undefined, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  });
+                  return (
+                    <li
+                      key={message.id}
+                      data-sequence={message.sequence}
+                      className={
+                        "message" +
+                        (internal ? " internal-note" : "") +
+                        (message.mine ? " outgoing-message" : "") +
+                        (grouped ? " grouped-message" : "")
+                      }
+                    >
+                      {nextDay && <div className="chat-day">{day}</div>}
+                      {unreadStart && (
+                        <div className="chat-unread-divider">
+                          Unread messages
+                        </div>
+                      )}
+                      <article
+                        className="message-bubble"
+                        title={grouped ? date.toLocaleString() : undefined}
                       >
-                        {nextDay && <div className="chat-day">{day}</div>}
-                        {message.sequence === chat.firstUnread && (
-                          <div className="chat-unread-divider">
-                            Unread messages
-                          </div>
-                        )}
-                        <article className="message-bubble">
+                        {grouped ? (
+                          <>
+                            <span className="sr-only">
+                              {sender.name}
+                              {sender.role ? `, ${sender.role}` : ""}, {time}
+                            </span>
+                            {internal && (
+                              <div className="message-meta">
+                                <span className="message-tag">
+                                  Internal · staff only
+                                </span>
+                              </div>
+                            )}
+                          </>
+                        ) : (
                           <div className="message-meta">
-                            <strong>{message.sender_label}</strong>
-                            {message.sender_label !== "Customer" && (
-                              <span>
-                                {message.sender_role === "customer"
-                                  ? "Customer"
-                                  : "Staff"}
+                            <strong>{sender.name}</strong>
+                            {sender.role && (
+                              <span className="message-role">
+                                {sender.role}
                               </span>
                             )}
-                            {message.visibility === "internal" && (
+                            {internal && (
                               <span className="message-tag">
                                 Internal · staff only
                               </span>
                             )}
                             {message.purpose === "proof" && (
                               <span className="message-tag">
-                                {message.visibility === "internal"
+                                {internal
                                   ? "Staff proof · internal"
                                   : "Published proof"}
                               </span>
@@ -638,49 +755,52 @@ function ThreadSession({
                               title={date.toLocaleString()}
                               aria-label={date.toLocaleString()}
                             >
-                              {date.toLocaleTimeString(undefined, {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
+                              {time}
                             </time>
                           </div>
-                          {message.form_id ? (
-                            <ChatFormCard
-                              base={base}
-                              id={message.form_id}
-                              revision={chat.thread?.sequence ?? 0}
-                              changed={() => {
-                                void refresh();
-                              }}
-                            />
-                          ) : (
-                            <p>{message.body}</p>
-                          )}
-                          {message.attachments?.map((file) => (
-                            <DownloadImage key={file} id={file} admin={admin} />
-                          ))}
-                        </article>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </>
+                        )}
+                        {message.form_id ? (
+                          <ChatFormCard
+                            base={base}
+                            id={message.form_id}
+                            viewer={viewer}
+                            revision={chat.thread?.sequence ?? 0}
+                            changed={() => {
+                              void refresh();
+                            }}
+                          />
+                        ) : (
+                          <p>{message.body}</p>
+                        )}
+                        {message.attachments?.map((file) => (
+                          <DownloadImage key={file} id={file} admin={admin} />
+                        ))}
+                      </article>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+            {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
+            {!!newCount && (
+              <button className="chat-new-messages" onClick={newest}>
+                New messages ({newCount}) ↓
+              </button>
             )}
           </div>
-          {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
-          {!!newCount && (
-            <button className="chat-new-messages" onClick={newest}>
-              New messages ({newCount}) ↓
-            </button>
-          )}
           <span className="sr-only" role="status">
             {announcement}
           </span>
-          {admin && visible && !chat.error && !chat.loading && (
-            <div className="chat-form-toolbar">
+          {admin && (
+            <div className="chat-form-toolbar" hidden={!visible}>
               <CreateChatForm
                 base={base}
+                suspended={!visible}
+                customer={
+                  chat.thread.kind === "submission" ? "seller" : "customer"
+                }
                 changed={() => {
+                  pinned.current = true;
                   void refresh();
                 }}
               />
@@ -689,13 +809,7 @@ function ThreadSession({
           <Composer
             base={base}
             admin={admin}
-            audience={
-              chat.thread.kind === "fulfillment" && chat.thread.booster_shared
-                ? "Customer, assigned booster and PLAYORA staff"
-                : chat.thread.kind === "submission"
-                  ? "Seller and PLAYORA staff"
-                  : "Customer and PLAYORA support"
-            }
+            audience={composerAudience(chat.thread, chat.messages, viewer)}
             proofVisibility={
               admin && shopProof && chat.thread.kind === "order"
                 ? "internal"
@@ -705,10 +819,11 @@ function ThreadSession({
               ((admin || booster) && chat.thread.kind === "fulfillment") ||
               (admin && shopProof && chat.thread.kind === "order")
             }
-            unavailable={!visible || chat.loading || !!chat.error}
+            unavailable={!visible}
             fail={fail}
-            done={() => {
+            done={(message) => {
               pinned.current = true;
+              chat.add(message);
               void refresh();
             }}
           />

@@ -31,6 +31,21 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 )
 
+// streamStart checks the reconnect hint and returns the first line after it.
+func streamStart(t *testing.T, reader *bufio.Reader) string {
+	t.Helper()
+	for _, want := range []string{"retry: 1000\n", "\n"} {
+		if line, err := reader.ReadString('\n'); err != nil || line != want {
+			t.Fatalf("stream start: got %q, want %q, %v", line, want, err)
+		}
+	}
+	first, err := reader.ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	return first
+}
+
 func supportStore(f *orderFixture) *conversations.Store {
 	return conversations.New(f.auth.client, f.auth.service, func() time.Time { return time.Unix(f.auth.clock.Load(), 0) })
 }
@@ -481,9 +496,9 @@ func TestConversationSSERechecksSessionAndHidesNotes(t *testing.T) {
 		t.Fatal("stream headers", response.StatusCode)
 	}
 	reader := bufio.NewReader(response.Body)
-	first, err := reader.ReadString('\n')
-	if err != nil || first != "id: 1\n" {
-		t.Fatal("initial cursor", first, err)
+	first := streamStart(t, reader)
+	if first != "id: 1\n" {
+		t.Fatal("initial cursor", first)
 	}
 	for range 3 {
 		if _, err = reader.ReadString('\n'); err != nil {

@@ -10,14 +10,26 @@ import { z } from "../validation";
 import type { Session } from "../identity/api";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
-import { detailSchema, quotesSchema, orderStatus, type Detail } from "./model";
+import {
+  detailSchema,
+  quotesSchema,
+  orderStatusName,
+  type Detail,
+} from "./model";
 import { useResource } from "./resource";
-import { Agreement, Decisions, History, RequestDetails } from "./parts";
+import { Agreement, Decisions, QuoteHistory, RequestDetails } from "./parts";
 import { orderKind } from "./presentation";
 import { RecordShell } from "../ui/record-shell";
 import OrderMessages from "../support/order-messages";
-import OrderProgress from "../experience/order-progress";
+import { OrderSteps, orderStep } from "../experience/order-progress";
 import FulfillmentPanel from "../fulfillment/panel";
+import { OrderDetailsCard } from "../fulfillment/order-details-card";
+import { useOrderActivity, useOrderWork } from "./order-work";
+import { explanation, latestUpdate } from "./order-activity";
+import { clarityOrder, orderClarity } from "./order-clarity";
+import { OrderStatusBanner } from "./order-status-banner";
+import { OrderTimeline } from "./order-timeline";
+import ShopOutcome from "./shop-outcome";
 import Checkout from "../payments/checkout";
 import Cases from "../payments/cases";
 import ShopDeliveryPanel from "../shop/delivery";
@@ -102,7 +114,7 @@ function QuoteComparison({ detail }: { detail: Detail }) {
                   {previous
                     ? previous.data.delivery_basis === "payment_and_access_v1"
                       ? agreedDeliveryClock
-                      : "After fulfillment can start (original quote wording)."
+                      : "After work can start (original quote wording)."
                     : requested
                       ? `${agreedDeliveryClock} Requested only; not yet an agreement.`
                       : "Not specified in the original request"}
@@ -110,7 +122,7 @@ function QuoteComparison({ detail }: { detail: Detail }) {
                 <td>
                   {current.delivery_basis === "payment_and_access_v1"
                     ? agreedDeliveryClock
-                    : "After fulfillment can start (original quote wording)."}
+                    : "After work can start (original quote wording)."}
                 </td>
               </tr>
               <tr>
@@ -160,6 +172,24 @@ export default function CustomerWorkspace({
     shop = detail.order.kind === "shop";
   const termsValid =
     !detail.quote || session.terms_version === detail.quote.data.terms_version;
+  const base = `/orders/${detail.order.id}`;
+  const activity = useOrderActivity(base, detail.order.version);
+  const workState = useOrderWork({
+    audience: "customer",
+    orderID: detail.order.id,
+    enabled: paid && !account && !shop && !suspended,
+    revision: detail.order.version,
+  });
+  const work = workState.work;
+  const step = orderStep(detail);
+  const clarity = orderClarity(
+    "customer",
+    clarityOrder(detail, explanation(work?.state ?? state, activity.events)),
+    work,
+    null,
+  );
+  // Until the first read returns, "no booster yet" would be a guess.
+  const settling = paid && !account && !shop && !workState.checked;
   const sections = [
     { id: "overview", label: "Overview" },
     { id: "messages", label: "Messages" },
@@ -179,9 +209,10 @@ export default function CustomerWorkspace({
         section,
       }).toString(),
   });
+  // The banner holds the page's one primary action; these are its neighbours.
   const localLink = (section: string, label: string) => (
     <Link
-      className="button"
+      className="button secondary"
       preventScrollReset
       state={location.state}
       to={destination(section)}
@@ -207,9 +238,8 @@ export default function CustomerWorkspace({
         workspace="My account"
         status={
           <>
-            <h3 className="order-game-title">
-              {detail.order.game_name} · {orderStatus(detail.order)}
-            </h3>
+            <h3 className="order-game-title">{detail.order.game_name}</h3>
+            <span className="status">{orderStatusName(detail.order)}</span>
             <span>{orderKind(detail.order.kind)}</span>
             <details className="order-full-reference">
               <summary>Full order reference</summary>
@@ -218,6 +248,22 @@ export default function CustomerWorkspace({
           </>
         }
         back={{ to: back, label: "Order list" }}
+        banner={
+          settling ? (
+            <p className="order-status-pending" role="status">
+              Checking this order…
+            </p>
+          ) : (
+            <OrderStatusBanner
+              clarity={clarity}
+              viewer="customer"
+              orderID={detail.order.id}
+              update={latestUpdate(work?.last_change, activity.events)}
+              progress={work?.progress}
+              steps={step === null ? null : <OrderSteps current={step} />}
+            />
+          )
+        }
         sections={sections}
         keepMounted={["overview", "messages", "progress", "delivery", "help"]}
       >
@@ -246,9 +292,19 @@ export default function CustomerWorkspace({
                     <span role="status">{copied}</span>
                   </div>
                   <RequestConfirmation detail={detail} />
-                  <OrderProgress detail={detail} />
+                  <div id="order-shop-outcome" tabIndex={-1}>
+                    <ShopOutcome order={detail.order} />
+                  </div>
+                  {work && (
+                    <OrderDetailsCard
+                      shared={work.shared}
+                      caption="Your booster sees these details."
+                    />
+                  )}
                   {detail.quote && !contract && (
                     <section
+                      id="order-quote"
+                      tabIndex={-1}
                       aria-label="Current quote"
                       className="catalog-section order-quote"
                     >
@@ -322,7 +378,6 @@ export default function CustomerWorkspace({
                     </section>
                   )}
                   <Decisions
-                    key={`decisions-${String(detail.order.version)}`}
                     detail={detail}
                     admin={false}
                     termsValid={termsValid}
@@ -336,7 +391,6 @@ export default function CustomerWorkspace({
                     >
                       <summary>Selections & reorder</summary>
                       <RequestDetails
-                        key={`request-${String(detail.order.version)}`}
                         detail={detail}
                         admin={false}
                         done={reload}
@@ -346,13 +400,16 @@ export default function CustomerWorkspace({
                   <details
                     className="order-section"
                     data-order-section="Order activity"
-                    open={state === "needs_information" || state === "rejected"}
+                    open
                   >
                     <summary>Order activity</summary>
-                    <History
-                      base={`/orders/${detail.order.id}`}
-                      revision={detail.order.version}
-                    />
+                    <OrderTimeline activity={activity} viewer="customer" />
+                    {!account && !shop && (
+                      <QuoteHistory
+                        base={base}
+                        revision={detail.order.version}
+                      />
+                    )}
                   </details>
                 </>
               )}
@@ -366,8 +423,8 @@ export default function CustomerWorkspace({
                 <>
                   <h2>Progress & sessions</h2>
                   <p>
-                    Staff-reported updates for this order. Progress is not live
-                    game telemetry.
+                    Your booster and PLAYORA post updates here. Progress is
+                    their estimate, not a live reading from the game.
                   </p>
                   {paid ? (
                     <FulfillmentPanel
@@ -377,6 +434,7 @@ export default function CustomerWorkspace({
                       visible={visible && !suspended}
                       disabled={refreshing}
                       localCoordination
+                      state={workState}
                     />
                   ) : (
                     <p>

@@ -1,6 +1,11 @@
 import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
 import { ShopDetailIntro } from "./detail-intro";
 import { maskedRecipient } from "./recipient-summary";
+import {
+  PurchaseReviewDialog,
+  ReviewFacts,
+  namedByItem,
+} from "../orders/purchase-review-dialog";
 import { PublishedPrice } from "./published-price";
 import { ListFilters } from "../ui/list-filters";
 import { SupplierPurchase } from "./supplier-purchase";
@@ -367,6 +372,7 @@ function ShopProduct({ slug, game }: { slug: string; game: string }) {
             product={product}
             reload={resource.reload}
             unavailable={resource.loading || !!resource.error}
+            loadFailed={!!resource.error}
           />
         )
       )}
@@ -377,8 +383,11 @@ function ProductFlow({
   product,
   reload,
   unavailable,
+  loadFailed,
 }: {
   unavailable: boolean;
+  /** The product failed to reload; its error and retry are on the page. */
+  loadFailed: boolean;
   product: PublicProduct;
   reload: () => void;
 }) {
@@ -423,7 +432,8 @@ function ProductFlow({
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   useEffect(() => {
-    if (previousStep.current !== step)
+    // The review dialog takes its own focus when it opens.
+    if (previousStep.current !== step && step !== "review")
       focusValidationTarget(stepHeading.current);
     previousStep.current = step;
   }, [step]);
@@ -674,6 +684,55 @@ function ProductFlow({
       setBusy(false);
     }
   }
+  const locked =
+    busy || !!pending || unavailable || session.loading || !!session.error;
+  const sessionProblem = !!session.error && (
+    <>
+      <ErrorNotice error={session.error} />
+      <Action onClick={refreshSession}>Retry sign-in check</Action>
+    </>
+  );
+  const recovery = !!error && (
+    <section
+      aria-label="Reservation recovery"
+      className="purchase-review-recovery"
+      ref={failurePanel}
+      tabIndex={-1}
+    >
+      {conflict ? (
+        <p role="alert">
+          We couldn’t reserve this product with the details you reviewed. Check
+          its current price and availability before confirming again.
+        </p>
+      ) : (
+        <ErrorNotice error={error} />
+      )}
+      {!pending && (
+        <Action onClick={refreshOffer}>Reload price and availability</Action>
+      )}
+      {pending && (
+        <div role="alert">
+          <p>
+            The reservation result is uncertain. Your exact selection is locked
+            until it is recovered; retrying cannot create a second order.
+          </p>
+          <div className="catalog-actions">
+            <Action
+              disabled={busy || session.loading || !!session.error || !signedIn}
+              onClick={() => void reserve()}
+            >
+              Retry reservation
+            </Action>
+            <Link to="/orders">Check my orders</Link>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+  const policy = product.definition.policy;
+  const reviewItem = [product.definition.title, variant?.label]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <FieldValidation value={validation}>
       <div className="shop-purchase">
@@ -685,52 +744,8 @@ function ProductFlow({
             </li>
           ))}
         </ol>
-        <ErrorNotice error={session.error} />
-        {!!session.error && (
-          <Action onClick={refreshSession}>Retry sign-in check</Action>
-        )}
-        {!!error && (
-          <section
-            aria-label="Reservation recovery"
-            ref={failurePanel}
-            tabIndex={-1}
-          >
-            {conflict ? (
-              <p role="alert">
-                We couldn’t reserve this product with the details you reviewed.
-                Check its current price and availability before confirming
-                again.
-              </p>
-            ) : (
-              <ErrorNotice error={error} />
-            )}
-            {!pending && (
-              <Action onClick={refreshOffer}>
-                Reload price and availability
-              </Action>
-            )}
-            {pending && (
-              <div role="alert">
-                <p>
-                  The reservation result is uncertain. Your exact selection is
-                  locked until it is recovered; retrying cannot create a second
-                  order.
-                </p>
-                <div className="catalog-actions">
-                  <Action
-                    disabled={
-                      busy || session.loading || !!session.error || !signedIn
-                    }
-                    onClick={() => void reserve()}
-                  >
-                    Retry reservation
-                  </Action>
-                  <Link to="/orders">Check my orders</Link>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
+        {step !== "review" && sessionProblem}
+        {step !== "review" && recovery}
         {changedTerms && (
           <p role="alert">
             The published product changed. Your draft is retained; review the
@@ -860,7 +875,7 @@ function ProductFlow({
               )}
             </>
           )}
-          {step === "recipient" && !session.error && !session.loading && (
+          {step !== "options" && !session.error && !session.loading && (
             <>
               <h3 ref={stepHeading} tabIndex={-1}>
                 Where should we deliver?
@@ -903,81 +918,6 @@ function ProductFlow({
               </Action>
             </>
           )}
-          {step === "review" && (
-            <>
-              <h3 ref={stepHeading} tabIndex={-1}>
-                Review your purchase
-              </h3>
-              <p>
-                {variant?.region} · {variant?.platform} · {variant?.server}
-              </p>
-              <p>
-                {variant?.label} · Quantity {quantity}
-              </p>
-              <dl>
-                {product.definition.recipient.map((field) => (
-                  <div key={field.key}>
-                    <dt>{field.label}</dt>
-                    <dd>
-                      {maskedRecipient(recipientValue(recipient, field.key))}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <h4>Delivery terms</h4>
-              <p className="payment-policy">
-                {product.definition.policy.delivery_terms}
-              </p>
-              <h4>Cancellation</h4>
-              <p className="payment-policy">
-                {product.definition.policy.cancellation_terms}
-              </p>
-              <h4>Refunds</h4>
-              <p className="payment-policy">
-                {product.definition.policy.refund_terms}
-              </p>
-              <p>{product.definition.policy.fees}</p>
-              <p>
-                Estimated delivery:{" "}
-                {product.definition.policy.delivery_min_hours}–
-                {product.definition.policy.delivery_max_hours} hours after
-                verified payment. Reservation:{" "}
-                {product.definition.policy.reservation_minutes} minutes before
-                payment. Review the reservation deadline in your order.
-              </p>
-              <div className="shop-review-total">
-                <ShopTotal
-                  quoted={quoted}
-                  last={lastQuoted}
-                  state={priceState}
-                  quantityIssue={quantityIssue}
-                  retry={priced.reload}
-                />
-              </div>
-              <Check
-                label="I confirm the recipient, compatibility, price and delivery terms"
-                value={accepted}
-                disabled={!quoted}
-                change={(checked) => {
-                  setAcceptedReview(checked ? reviewKey : "");
-                  if (checked && conflict) setError(null);
-                }}
-              />
-              <Action
-                onClick={() => {
-                  setStep("recipient");
-                }}
-              >
-                Edit recipient
-              </Action>
-              <Action
-                disabled={!valid || !accepted || !signedIn || !quoted}
-                onClick={() => void reserve()}
-              >
-                {busy ? "Reserving…" : "Reserve and continue to payment"}
-              </Action>
-            </>
-          )}
         </fieldset>
         <aside className="shop-summary" aria-label="Purchase total">
           <ShopTotal
@@ -989,6 +929,127 @@ function ProductFlow({
           />
           <p>Pay from your PLAYORA wallet.</p>
         </aside>
+        {step === "review" && (
+          <PurchaseReviewDialog
+            item={reviewItem}
+            close={() => {
+              setStep("recipient");
+            }}
+            busy={busy}
+            uncertain={!!pending}
+            uncertainCopy={{
+              title: "Your reservation result is uncertain",
+              body: "It may already have been saved. Return to retry the same request safely, or close and check My orders. Closing does not cancel a saved reservation.",
+              stay: "Return to review",
+              leave: "Close",
+            }}
+            suspended={blocker.state === "blocked" || loadFailed}
+            buying={
+              <ReviewFacts
+                facts={[
+                  { label: "Quantity", value: quantity },
+                  ...(namedByItem(reviewItem, variant?.region)
+                    ? []
+                    : [{ label: "Region", value: variant?.region }]),
+                  { label: "Platform", value: variant?.platform },
+                  { label: "Server", value: variant?.server },
+                ]}
+              />
+            }
+            details={
+              product.definition.recipient.length > 0 ? (
+                <ReviewFacts
+                  label="Delivery recipient"
+                  facts={product.definition.recipient.map((field) => ({
+                    label: field.label,
+                    value: maskedRecipient(
+                      recipientValue(recipient, field.key),
+                    ),
+                  }))}
+                />
+              ) : undefined
+            }
+            detailsAction={
+              <Action
+                variant="secondary"
+                disabled={locked}
+                onClick={() => {
+                  setStep("recipient");
+                }}
+              >
+                Edit recipient
+              </Action>
+            }
+            steps={[
+              `We reserve this product for ${String(policy.reservation_minutes)} minutes and create your order.`,
+              "You pay from your PLAYORA wallet on the next page, before the reservation ends. You are not charged until you pay. Add funds first if your balance is low.",
+              "After your payment is verified, our team delivers the product. You can follow it on your order page.",
+            ]}
+            terms={
+              <>
+                <ReviewFacts
+                  facts={[
+                    {
+                      label: "Estimated delivery",
+                      value: `${String(policy.delivery_min_hours)}–${String(policy.delivery_max_hours)} hours after verified payment`,
+                    },
+                    {
+                      label: "Reservation",
+                      value: `${String(policy.reservation_minutes)} minutes before payment. The deadline is on your order.`,
+                    },
+                  ]}
+                />
+                <details>
+                  <summary>Delivery terms</summary>
+                  <p className="payment-policy">{policy.delivery_terms}</p>
+                </details>
+                <details>
+                  <summary>Cancellation</summary>
+                  <p className="payment-policy">{policy.cancellation_terms}</p>
+                </details>
+                <details>
+                  <summary>Refunds</summary>
+                  <p className="payment-policy">{policy.refund_terms}</p>
+                </details>
+                <details>
+                  <summary>Fees</summary>
+                  <p className="payment-policy">{policy.fees}</p>
+                </details>
+              </>
+            }
+            total={
+              <div className="shop-review-total">
+                <ShopTotal
+                  quoted={quoted}
+                  last={lastQuoted}
+                  state={priceState}
+                  quantityIssue={quantityIssue}
+                  retry={priced.reload}
+                />
+              </div>
+            }
+          >
+            <Check
+              label="I confirm the recipient, compatibility, price and delivery terms"
+              value={accepted}
+              disabled={!quoted || locked}
+              change={(checked) => {
+                setAcceptedReview(checked ? reviewKey : "");
+                if (checked && conflict) setError(null);
+              }}
+            />
+            {sessionProblem}
+            {recovery}
+            {!(pending && error) && (
+              <Action
+                disabled={!valid || !accepted || !signedIn || !quoted || locked}
+                onClick={() => void reserve()}
+              >
+                {busy ? "Reserving…" : "Reserve and continue to payment"}
+              </Action>
+            )}
+          </PurchaseReviewDialog>
+        )}
       </div>
     </FieldValidation>
   );

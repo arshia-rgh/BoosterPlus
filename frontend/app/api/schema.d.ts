@@ -8376,6 +8376,13 @@ export interface components {
       actor_role: string;
       /** Format: date-time */
       created_at: string;
+      /** @enum {string} */
+      actor_kind: "customer" | "booster" | "support" | "system";
+      /** @description Only administrators see other staff's aliases. Otherwise administrators read as PLAYORA support. */
+      actor_label: string;
+      /** @description Package and custom orders only, derived by replaying events. Absent when replay cannot settle it; show only the sentence. */
+      from_state?: string;
+      to_state?: string;
     };
     OrderEvents: {
       events: components["schemas"]["OrderEvent"][];
@@ -8423,7 +8430,11 @@ export interface components {
     };
     ConversationProblem: {
       /** @enum {string} */
-      code: "conversation_invalid" | "conversation_conflict";
+      code:
+        | "conversation_invalid"
+        | "conversation_conflict"
+        | "conversation_service_hold"
+        | "protected_transfer_unavailable";
       issues?: components["schemas"]["CatalogIssue"][];
     };
     Conversation: {
@@ -8497,6 +8508,13 @@ export interface components {
       purpose: "message" | "proof" | "form" | "form_reply";
       /** Format: uuid */
       form_id?: string;
+      /** @description The viewer sent this message. Right side when true, left otherwise. */
+      mine: boolean;
+      /**
+       * @description Who sent it, by kind. Administrators and owners are support.
+       * @enum {string}
+       */
+      sender_kind: "customer" | "booster" | "support";
     };
     ConversationMessages: {
       messages: components["schemas"]["ConversationMessage"][];
@@ -8509,11 +8527,14 @@ export interface components {
     };
     ActivityNotice: {
       id: string;
+      /** @description review_customer, submission_seller, conversation_customer, order_customer, booking_customer, coordination_booster, booking_staff, order_staff, conversation_staff or order_admin. order_admin is in-app only. */
       kind: string;
       href: string;
       read: boolean;
       /** Format: date-time */
       created_at: string;
+      /** @description Fixed activity text. Never contains pay amounts, reasons or other private detail. */
+      label: string;
     };
     ActivityNotices: {
       notifications: components["schemas"]["ActivityNotice"][];
@@ -8687,6 +8708,27 @@ export interface components {
         key: string;
         label: string;
         value: string | boolean | string[];
+        /** @description What a person reads: public option names, units and Yes/No. "Not available" when unresolvable, empty when unanswered. Never a raw key. */
+        display: string;
+        /** @enum {string} */
+        type:
+          | "select"
+          | "radio"
+          | "rank"
+          | "multiselect"
+          | "boolean"
+          | "integer"
+          | "decimal"
+          | "win_rate"
+          | "short_text"
+          | "long_text"
+          | "cosmetics"
+          | "attachment";
+        /**
+         * @description Order details group. Fields arrive in display order.
+         * @enum {string}
+         */
+        group: "goal" | "player" | "options" | "notes";
       }[];
       assigned_id?: string;
       handoff?: {
@@ -8702,6 +8744,10 @@ export interface components {
       pay_agreement_state?: string;
       pay_net_minor?: string;
       legacy_pay?: boolean;
+      last_change?: components["schemas"]["FulfillmentLastChange"];
+      next?: components["schemas"]["FulfillmentNextStep"];
+      /** @description Staff reads only: the current booster's pay has been released. Absent otherwise, and never sent to customers. */
+      pay_released?: boolean;
     };
     FulfillmentListing: {
       items: components["schemas"]["FulfillmentView"][];
@@ -8770,7 +8816,21 @@ export interface components {
     FulfillmentEmpty: Record<string, never>;
     FulfillmentProblem: {
       /** @enum {string} */
-      code: "fulfillment_conflict" | "fulfillment_invalid";
+      code:
+        | "fulfillment_conflict"
+        | "fulfillment_invalid"
+        | "work_needs_pay_agreement"
+        | "work_service_hold"
+        | "work_needs_details"
+        | "work_needs_game_access"
+        | "work_needs_confirmed_session"
+        | "work_details_locked"
+        | "booking_slot_taken"
+        | "booking_availability_off"
+        | "booking_too_many_proposals"
+        | "booster_not_eligible"
+        | "pay_offer_changed"
+        | "protected_transfer_unavailable";
       issues?: components["schemas"]["CatalogIssue"][];
     };
     CalendarLocalTime: {
@@ -10220,6 +10280,8 @@ export interface components {
         | "pay_agreement";
       /** Format: date-time */
       checked_at: string;
+      /** @description Every unmet prerequisite, checked in order. requirement is the first of these. */
+      blockers: components["schemas"]["FulfillmentBlocker"][];
     };
     AvailabilitySeriesWindow: {
       /** @enum {string} */
@@ -11022,6 +11084,24 @@ export interface components {
         label: string;
         modes: string[];
         max_hours: number;
+        /** @description Suggested expiry: the lesser of 72 hours and max_hours. */
+        default_hours: number;
+        /** @description The server binds the customer as recipient and the assigned booster as viewer. Offer no share choice. */
+        booster_bound: boolean;
+      }[];
+      /** @description Purposes staff may expect that this conversation cannot offer, with the reason. */
+      unavailable: {
+        key: string;
+        /** @enum {string} */
+        reason:
+          | "no_booster"
+          | "play_together"
+          | "open_case"
+          | "use_shared_chat"
+          | "chat_paused"
+          | "order_not_active"
+          | "not_available";
+        message: string;
       }[];
     };
     ChatFormLegacy: {
@@ -12530,6 +12610,67 @@ export interface components {
       agreed_minor: string;
       released_minor: string;
       pending_minor: string;
+    };
+    /** @description The latest update. Returned on single-order reads and mutations, not list rows. */
+    FulfillmentLastChange: {
+      /** @description The event's action. Boosters read review_hold for case_opened and payment_reversed, and review_finished for case_resolved, so they never learn about a customer's case or payment. */
+      action: string;
+      /** @description Raw order state. Absent when not derivable; show only the sentence. */
+      from_state?: string;
+      to_state?: string;
+      note: string;
+      /** @enum {string} */
+      by_kind: "customer" | "booster" | "support" | "system";
+      /** @description Customers and boosters always see administrators as PLAYORA support. */
+      by_label: string;
+      /** Format: date-time */
+      at: string;
+    };
+    /** @description Customer reads only. Never reveals pay state: unaccepted pay reads as team_working. */
+    FulfillmentNextStep: {
+      /** @enum {string} */
+      code:
+        | "add_details"
+        | "complete_access_form"
+        | "await_access_form"
+        | "propose_session"
+        | "session_proposed"
+        | "team_working"
+        | "none";
+      /** @description With complete_access_form, in the coordination_id conversation. */
+      form_id?: string;
+      /** @description With add_details, the labels of the missing fields. */
+      fields?: string[];
+      /** @description With team_working, work is paused by an open service case. */
+      case_open?: boolean;
+    };
+    FulfillmentBlocker: {
+      /** @enum {string} */
+      requirement:
+        | "pay_agreement"
+        | "service_hold"
+        | "details"
+        | "game_access"
+        | "confirmed_session";
+      /**
+       * @description pay_agreement: missing, proposed or declined. game_access: no_form, form_sent, expired or unbound_form (an older form that does not count; staff must resend). confirmed_session: none_proposed or proposed.
+       * @enum {string}
+       */
+      state?:
+        | "missing"
+        | "proposed"
+        | "declined"
+        | "no_form"
+        | "form_sent"
+        | "expired"
+        | "unbound_form"
+        | "none_proposed";
+      /** @description details: the labels of the missing fields, never their values. */
+      fields?: string[];
+      /** @description pay_agreement declined: the booster's reason, when given. */
+      reason?: string;
+      /** @description game_access form_sent: the open form. */
+      form_id?: string;
     };
   };
   responses: never;
@@ -19398,6 +19539,15 @@ export interface operations {
           "application/json": components["schemas"]["FulfillmentProblem"];
         };
       };
+      /** @description Protected storage is unavailable. Nothing changed; try again. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
       /** @description Request rejected; stable public error code. No secrets are returned. */
       default: {
         headers: {
@@ -19445,6 +19595,15 @@ export interface operations {
       };
       /** @description Reload changed state or correct validation issues. */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+      /** @description Protected storage is unavailable. Nothing changed; try again. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -19609,6 +19768,15 @@ export interface operations {
       };
       /** @description Reload changed state or correct validation issues. */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+      /** @description Protected storage is unavailable. Nothing changed; try again. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -20324,6 +20492,15 @@ export interface operations {
       };
       /** @description Reload changed state or correct validation issues. */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+      /** @description Protected storage is unavailable. Nothing changed; try again. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -29993,6 +30170,15 @@ export interface operations {
           "application/json": components["schemas"]["ConversationProblem"];
         };
       };
+      /** @description Protected storage is unavailable. Nothing changed; try again. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConversationProblem"];
+        };
+      };
       /** @description Request rejected; stable public error code. No secrets are returned. */
       default: {
         headers: {
@@ -30045,6 +30231,15 @@ export interface operations {
       };
       /** @description Correct validation or reload current state. */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConversationProblem"];
+        };
+      };
+      /** @description Protected storage is unavailable. Nothing changed; try again. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -30208,6 +30403,15 @@ export interface operations {
           "application/json": components["schemas"]["ConversationProblem"];
         };
       };
+      /** @description Protected storage is unavailable. Nothing changed; try again. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConversationProblem"];
+        };
+      };
       /** @description Request rejected; stable public error code. No secrets are returned. */
       default: {
         headers: {
@@ -30306,6 +30510,15 @@ export interface operations {
       };
       /** @description Correct validation or reload current state. */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConversationProblem"];
+        };
+      };
+      /** @description Protected storage is unavailable. Nothing changed; try again. */
+      503: {
         headers: {
           [name: string]: unknown;
         };

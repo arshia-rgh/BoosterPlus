@@ -143,7 +143,7 @@ func (s *Store) forecastInTx(ctx context.Context, c *ent.Client, row *ent.Order,
 		return result, 0, err
 	}
 	if len(validation.Issues) > 0 {
-		result.Reason = "Required fulfillment information is incomplete."
+		result.Reason = "The customer has not added all the required order details yet."
 		return result, 0, nil
 	}
 	count, err := forecastWorkload(ctx, c, work)
@@ -245,7 +245,7 @@ func (s *Store) ApplyForecast(ctx context.Context, p *identity.Principal, id str
 		if err = audit(ctx, tx, current, row, "delivery_forecast", message, now); err != nil {
 			return err
 		}
-		result, err = view(ctx, tx.Client(), row, work, "admin")
+		result, err = s.detail(ctx, tx.Client(), row, work, "admin")
 		return err
 	})
 	return result, err

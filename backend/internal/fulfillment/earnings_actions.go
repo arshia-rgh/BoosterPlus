@@ -3,6 +3,7 @@ package fulfillment
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -10,6 +11,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
@@ -53,6 +55,15 @@ func (s *Store) changePay(ctx context.Context, p *identity.Principal, id string,
 	return out, err
 }
 
+// noticeBooster links to the order, so it applies only to the current share: a
+// former booster can no longer open that page.
+func noticeBooster(ctx context.Context, tx *ent.Tx, a payAssignment, event string, at time.Time) error {
+	if !a.current.Valid {
+		return nil
+	}
+	return notifications.Enqueue(ctx, tx, a.boosterID, a.orderID, event, "order_staff", at)
+}
+
 func payDecisionMatches(a payAssignment, g payAgreementRow, input PayDecision) bool {
 	return input.Version == a.version && input.AgreementID == g.ID && input.Version > 0
 }
@@ -91,7 +102,7 @@ func (s *Store) ProposePay(ctx context.Context, p *identity.Principal, id string
 			return readErr
 		}
 		if input.Version != a.version {
-			return ErrConflict
+			return ErrPayChanged
 		}
 		if err = payUnreleased(ctx, tx, a.id); err != nil {
 			return err
@@ -138,7 +149,11 @@ func (s *Store) ProposePay(ctx context.Context, p *identity.Principal, id string
 		if _, err = tx.ExecContext(ctx, "UPDATE booster_pay_assignments SET current_agreement_id=?,version=version+1,updated_at=? WHERE id=?", agreementID, now, a.id); err != nil {
 			return err
 		}
-		return payEvent(ctx, tx, a.id, agreementID, "proposed", actor.User.ID, "A new pay revision is ready for your review. It does not replace an accepted amount until you accept it.", now)
+		event, err := payEvent(ctx, tx, a.id, agreementID, "proposed", actor.User.ID, "A new pay revision is ready for your review. It does not replace an accepted amount until you accept it.", now)
+		if err != nil {
+			return err
+		}
+		return noticeBooster(ctx, tx, a, event, now)
 	})
 }
 
@@ -167,7 +182,7 @@ func (s *Store) AcceptPay(ctx context.Context, p *identity.Principal, id string,
 			}
 		}
 		if !payDecisionMatches(a, g, input) || g.State != "proposed" {
-			return ErrConflict
+			return ErrPayChanged
 		}
 		if err := payUnreleased(ctx, tx, a.id); err != nil {
 			return err
@@ -217,7 +232,17 @@ func (s *Store) AcceptPay(ctx context.Context, p *identity.Principal, id string,
 				return err
 			}
 		}
-		return payEvent(ctx, tx, a.id, g.ID, next, actor.User.ID, "The named booster "+next+" this pay revision.", now)
+		detail := "The named booster " + next + " this pay revision."
+		// The reason stays here, staff and booster only. Order event messages reach
+		// the customer, who never learns about booster pay.
+		if reason := strings.TrimSpace(input.Reason); !accept && reason != "" {
+			detail = reason
+		}
+		event, err := payEvent(ctx, tx, a.id, g.ID, next, actor.User.ID, detail, now)
+		if err != nil {
+			return err
+		}
+		return notifications.EnqueueAdmins(ctx, tx, a.orderID, event, now)
 	})
 }
 
@@ -228,7 +253,7 @@ func (s *Store) SettlePay(ctx context.Context, p *identity.Principal, id string,
 	}
 	return s.changePay(ctx, p, id, true, func(tx *ent.Tx, actor *identity.Principal, a payAssignment, g payAgreementRow, now time.Time) error {
 		if !payDecisionMatches(a, g, input) || g.State != "accepted" {
-			return ErrConflict
+			return ErrPayChanged
 		}
 		if err := payUnreleased(ctx, tx, a.id); err != nil {
 			return err
@@ -250,7 +275,8 @@ func (s *Store) SettlePay(ctx context.Context, p *identity.Principal, id string,
 		if _, err = tx.ExecContext(ctx, "UPDATE booster_pay_assignments SET settlement_required=FALSE,reviewed_refunds_digest=?,settlement_reason=?,settlement_evidence=?,settlement_by=?,settlement_at=?,version=version+1,updated_at=? WHERE id=?", view.RefundsDigest, input.Reason, input.Evidence, actor.User.ID, now, now, a.id); err != nil {
 			return err
 		}
-		return payEvent(ctx, tx, a.id, g.ID, "settlement_reviewed", actor.User.ID, "Staff reviewed the matter and preserved your accepted net. Release remains a separate decision.", now)
+		_, err = payEvent(ctx, tx, a.id, g.ID, "settlement_reviewed", actor.User.ID, "Staff reviewed the matter and preserved your accepted net. Release remains a separate decision.", now)
+		return err
 	})
 }
 
@@ -261,7 +287,7 @@ func (s *Store) VerifyPayWork(ctx context.Context, p *identity.Principal, id str
 	}
 	return s.changePay(ctx, p, id, true, func(tx *ent.Tx, actor *identity.Principal, a payAssignment, g payAgreementRow, now time.Time) error {
 		if !payDecisionMatches(a, g, input) || g.State != "accepted" {
-			return ErrConflict
+			return ErrPayChanged
 		}
 		if err := payUnreleased(ctx, tx, a.id); err != nil {
 			return err
@@ -283,7 +309,8 @@ func (s *Store) VerifyPayWork(ctx context.Context, p *identity.Principal, id str
 		if _, err = tx.ExecContext(ctx, "UPDATE booster_pay_assignments SET work_approved_by=?,work_approved_at=?,work_evidence=?,version=version+1,updated_at=? WHERE id=?", actor.User.ID, now, input.Evidence, now, a.id); err != nil {
 			return err
 		}
-		return payEvent(ctx, tx, a.id, g.ID, "work_approved", actor.User.ID, "Staff verified the completed agreed share. Earnings have not yet been released.", now)
+		_, err = payEvent(ctx, tx, a.id, g.ID, "work_approved", actor.User.ID, "Staff verified the completed agreed share. Earnings have not yet been released.", now)
+		return err
 	})
 }
 
@@ -304,7 +331,7 @@ func (s *Store) ReleasePay(ctx context.Context, p *identity.Principal, id string
 			return nil
 		}
 		if !payDecisionMatches(a, g, input) {
-			return ErrConflict
+			return ErrPayChanged
 		}
 		view, err := earningsView(ctx, tx.Client(), a, true)
 		if err != nil {
@@ -332,7 +359,11 @@ func (s *Store) ReleasePay(ctx context.Context, p *identity.Principal, id string
 		if amount == 0 {
 			detail = "The accepted zero settlement is closed. No wallet credit was created."
 		}
-		return payEvent(ctx, tx, a.id, g.ID, "released", actor.User.ID, detail, now)
+		event, err := payEvent(ctx, tx, a.id, g.ID, "released", actor.User.ID, detail, now)
+		if err != nil {
+			return err
+		}
+		return noticeBooster(ctx, tx, a, event, now)
 	})
 }
 
@@ -346,7 +377,7 @@ func (s *Store) CancelPay(ctx context.Context, p *identity.Principal, id string,
 			return nil
 		}
 		if !payDecisionMatches(a, g, input) || g.State != "proposed" && g.State != "declined" || g.ReplacesID != "" {
-			return ErrConflict
+			return ErrPayChanged
 		}
 		if err := payUnreleased(ctx, tx, a.id); err != nil {
 			return err
@@ -357,6 +388,7 @@ func (s *Store) CancelPay(ctx context.Context, p *identity.Principal, id string,
 		if _, err := tx.ExecContext(ctx, "UPDATE booster_pay_assignments SET settlement_required=FALSE,version=version+1,updated_at=? WHERE id=?", now, a.id); err != nil {
 			return err
 		}
-		return payEvent(ctx, tx, a.id, g.ID, "cancelled", actor.User.ID, "Staff withdrew the unaccepted offer. No earnings or wallet movement were created.", now)
+		_, err := payEvent(ctx, tx, a.id, g.ID, "cancelled", actor.User.ID, "Staff withdrew the unaccepted offer. No earnings or wallet movement were created.", now)
+		return err
 	})
 }

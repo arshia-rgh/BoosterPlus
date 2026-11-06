@@ -2,6 +2,7 @@ import { Anchor } from "../portal-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, useLocation } from "../portal-router";
 import type { Session } from "../identity/api";
+import { useUnreadActivity } from "./activity-count";
 import "./account.css";
 
 const primary = [
@@ -36,6 +37,7 @@ export default function AccountNavigation({
     session.user.portal === session.portal &&
     !session.mfa_required &&
     session.capabilities.includes(booster ? "booster" : "account");
+  const activity = useUnreadActivity(verified && booster);
   const items = booster
     ? [
         ["/booster", "Overview"],
@@ -65,6 +67,17 @@ export default function AccountNavigation({
       {!booster && links(secondary)}
       {booster && (
         <>
+          <NavLink
+            to="/booster/notifications"
+            aria-label={activity ? `Activity, ${activity} unread` : undefined}
+          >
+            Activity
+            {activity && (
+              <span className="account-nav-count" aria-hidden="true">
+                {activity}
+              </span>
+            )}
+          </NavLink>
           <NavLink to="/booster/account/settings">My profile</NavLink>
           <NavLink to="/booster/account/security">Security</NavLink>
           <NavLink to="/booster/account/sessions">Sessions</NavLink>
@@ -109,9 +122,15 @@ export default function AccountNavigation({
           ref={trigger}
           type="button"
           aria-haspopup="dialog"
+          aria-label={activity ? `More, ${activity} unread` : undefined}
           onClick={() => drawer.current?.showModal()}
         >
           More
+          {activity && (
+            <span className="account-nav-count" aria-hidden="true">
+              {activity}
+            </span>
+          )}
         </button>
       </nav>
       <dialog

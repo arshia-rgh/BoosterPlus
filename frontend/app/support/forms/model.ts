@@ -37,9 +37,22 @@ export const formOptionsSchema = z.object({
       label: z.string(),
       modes: z.array(z.string()),
       max_hours: z.number(),
+      default_hours: z.number().optional(),
+      // The server binds the customer and the assigned booster; offer no choice.
+      booster_bound: z.boolean().default(false),
     }),
   ),
+  unavailable: z
+    .array(
+      z.object({
+        key: z.string(),
+        reason: z.string(),
+        message: z.string(),
+      }),
+    )
+    .default([]),
 });
+export type FormOptions = z.infer<typeof formOptionsSchema>;
 export const secureAnswersSchema = z.record(z.string(), z.string());
 
 export function answerIssues(

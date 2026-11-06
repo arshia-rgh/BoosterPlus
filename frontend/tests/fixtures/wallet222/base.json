@@ -41,5 +41,9 @@
   },
   "/admin/seller-discounts": {
     "pending_count": 0
+  },
+  "/me/notifications": {
+    "notifications": [],
+    "next": ""
   }
 }

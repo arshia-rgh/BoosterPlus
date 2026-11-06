@@ -8,7 +8,7 @@ import { useRecordDraft } from "../ui/record-drafts";
 import { calendarRange } from "./calendar-range";
 import "./progress-sessions.css";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
-import { post } from "../identity/api";
+import { APIError, get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { active, type Work } from "./model";
 import {
@@ -25,10 +25,14 @@ function Proposal({
   work,
   previous,
   reload,
+  saved,
+  conflict,
 }: {
   work: Work;
   previous: Booking | null;
   reload: () => void;
+  saved: () => void;
+  conflict: () => void;
 }) {
   const location: Location<unknown> = useLocation();
   const [week, setWeek] = useState("0"),
@@ -54,6 +58,11 @@ function Proposal({
       slotsSchema,
     );
   const validation = useActionValidation();
+  // Other people's changes refresh the free times. They never clear this draft.
+  const reloadSlots = slots.reload;
+  useEffect(() => {
+    reloadSlots();
+  }, [work.version, reloadSlots]);
   const selectedSlot = slots.data?.items.find(
     (s) => `${s.availability_id}:${s.starts_at}` === selected,
   );
@@ -90,9 +99,15 @@ function Proposal({
         bookingSchema,
       );
       reload();
+      saved();
     } catch (cause) {
       validation.server(cause);
       setError(cause);
+      // Load what changed. Everything typed stays, ready for another try.
+      if (cause instanceof APIError && cause.status === 409) {
+        slots.reload();
+        conflict();
+      }
     } finally {
       setBusy(false);
     }
@@ -250,7 +265,7 @@ function Proposal({
                   setNote(value);
                   edit();
                 }}
-                help="Ordinary coordination only; do not enter credentials."
+                help="Scheduling only; do not enter credentials."
               />
             </>
           )}
@@ -284,6 +299,8 @@ export default function Bookings({
   const [after, setAfter] = useState("");
   const [notes, setNotes] = useState(() => new Map<string, string>());
   const [previous, setPrevious] = useState<Booking | null>(null);
+  const [proposed, setProposed] = useState(0);
+  const [replacementEnded, setReplacementEnded] = useState(false);
   const [reviewID, setReviewID] = useState("");
   const [reviewOpen, setReviewOpen] = useState(false);
   type SessionAction =
@@ -301,10 +318,8 @@ export default function Bookings({
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const resource = useResource(
-    `${base}/bookings?after=${encodeURIComponent(after)}&revision=${String(work.version)}`,
-    bookingsSchema,
-  );
+  const bookingsPath = `${base}/bookings?after=${encodeURIComponent(after)}&revision=${String(work.version)}`;
+  const resource = useResource(bookingsPath, bookingsSchema);
   const selected = resource.error
     ? undefined
     : resource.data?.items.find((value) => value.id === reviewID);
@@ -390,6 +405,10 @@ export default function Bookings({
     } catch (cause) {
       validation.server(cause);
       setError(cause);
+      if (cause instanceof APIError && cause.status === 409) {
+        resource.reload();
+        reload();
+      }
     } finally {
       lock.current = false;
       setBusy(false);
@@ -397,9 +416,27 @@ export default function Bookings({
   }
   const refresh = () => {
     setPrevious(null);
+    setReplacementEnded(false);
     resource.reload();
     reload();
   };
+  // Only after a refused save, once the customer has been told it changed. A
+  // background change must not quietly move the version they are replacing.
+  async function recheckReplacement() {
+    if (!previous) return;
+    const fresh = await get(bookingsPath, bookingsSchema).catch(() => null);
+    const latest = fresh?.items.find((value) => value.id === previous.id);
+    if (!latest) return;
+    if (
+      ["proposed", "confirmed"].includes(latest.state) &&
+      Date.parse(latest.starts_at) > Date.now()
+    ) {
+      setPrevious(latest);
+    } else {
+      setPrevious(null);
+      setReplacementEnded(true);
+    }
+  }
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const times = (value: Booking) => (
     <>
@@ -661,6 +698,8 @@ export default function Bookings({
                         if (currentAction === "reschedule") {
                           setReviewOpen(false);
                           setPrevious(selected);
+                          setReplacementEnded(false);
+                          setProposed((count) => count + 1);
                           setActionReview(null);
                         } else {
                           void change(selected, currentAction);
@@ -695,11 +734,26 @@ export default function Bookings({
         >
           <fieldset disabled={disabled || !visible}>
             <legend className="sr-only">Propose a session</legend>
+            {replacementEnded && (
+              <p role="status">
+                The session you were replacing can no longer be changed. Your
+                times and note are still here, and this now sends as a new
+                proposal.
+              </p>
+            )}
             <Proposal
-              key={`${String(work.version)}:${previous?.id ?? "new"}`}
+              key={proposed}
               work={work}
               previous={previous}
               reload={refresh}
+              saved={() => {
+                setProposed((count) => count + 1);
+              }}
+              conflict={() => {
+                void recheckReplacement();
+                resource.reload();
+                reload();
+              }}
             />
           </fieldset>
         </div>

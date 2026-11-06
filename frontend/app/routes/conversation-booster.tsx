@@ -36,11 +36,11 @@ function AssignmentConversation() {
   );
 }
 export function meta() {
-  return [{ title: "Assigned coordination — PLAYORA" }];
+  return [{ title: "Order chat — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Assigned coordination" capability="booster">
+    <Identity title="Order chat" capability="booster">
       <AssignmentConversation />
     </Identity>
   );

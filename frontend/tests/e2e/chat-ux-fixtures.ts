@@ -3,6 +3,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { fixture } from "./identity-fixtures";
 import { integratedCapture } from "./integrated-capture";
 
+/** Refresh lives in Details now; the panel is closed again so it covers nothing. */
+export async function refreshConversation(page: Page) {
+  const summary = page.locator(".chat-details > summary");
+  await summary.click();
+  await page
+    .getByRole("button", { name: "Refresh conversation", exact: true })
+    .click();
+  await summary.click();
+}
+
 export async function qualifyChat(buyer: Page, staff: Page, project: string) {
   const id = fixture(project, "chat_history");
   await buyer.goto("/support/" + id);
@@ -35,7 +45,7 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     .locator('[data-sequence="80"] .message-bubble')
     .scrollIntoViewIfNeeded();
   const reading = await history.evaluate((element) => element.scrollTop);
-  // A transient outage hides history but retains its reading anchor and draft.
+  // A transient outage leaves the history on screen, with its position and draft.
   await buyer.route(`**/api/v1/conversations/${id}`, (route) =>
     route.fulfill({
       status: 503,
@@ -43,12 +53,11 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
       body: JSON.stringify({ code: "unavailable" }),
     }),
   );
-  await buyer
-    .getByRole("button", { name: "Refresh conversation", exact: true })
-    .click();
+  await refreshConversation(buyer);
   await expect(
-    buyer.getByText(/Messages are hidden while access is checked/),
+    buyer.getByText("Connection lost. Your draft is safe."),
   ).toBeVisible();
+  await expect(rows).toHaveCount(100);
   await staff.goto("/admin/support/" + id);
   const draft = staff.getByLabel("Message", { exact: true });
   await draft.fill("Customer reply draft");
@@ -63,9 +72,7 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     .getByRole("button", { name: "Send message", exact: true })
     .click();
   await buyer.unroute(`**/api/v1/conversations/${id}`);
-  await buyer
-    .getByRole("button", { name: "Refresh conversation", exact: true })
-    .click();
+  await refreshConversation(buyer);
   await expect(rows).toHaveCount(101);
   await expect
     .poll(async () =>
@@ -144,9 +151,7 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
       hasText: "Retry this exact message after the response is lost",
     }),
   ).toHaveCount(1);
-  await buyer
-    .getByRole("button", { name: "Refresh conversation", exact: true })
-    .click();
+  await refreshConversation(buyer);
   await expect(
     rows.filter({
       hasText: "Retry this exact message after the response is lost",

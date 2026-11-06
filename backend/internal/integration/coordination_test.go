@@ -309,9 +309,9 @@ func TestCoordinationLiveStreamStopsAfterSharingPause(t *testing.T) {
 		t.Fatal("shared stream rejected", response.StatusCode)
 	}
 	reader := bufio.NewReader(response.Body)
-	first, err := reader.ReadString('\n')
-	if err != nil || first != "id: 1\n" {
-		t.Fatal("initial stream", err)
+	first := streamStart(t, reader)
+	if first != "id: 1\n" {
+		t.Fatal("initial stream", first)
 	}
 	for range 3 {
 		if _, err = reader.ReadString('\n'); err != nil {

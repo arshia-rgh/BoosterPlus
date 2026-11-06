@@ -47,9 +47,20 @@ function OrderSession() {
   }, []);
   const reloadOrder = resource.reload,
     reloadSession = session.reload;
+  // Only a reload someone asked for may lock forms or conceal the record.
+  // The 30-second poll stays out of the way, and a failed poll just says so.
+  const [manual, setManual] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const reading = resource.loading || session.loading;
+  const unavailable = !!resource.error || !!session.error;
+  if (manual && !reading) {
+    setManual(false);
+    setRefreshFailed(unavailable);
+  } else if (refreshFailed && !unavailable) setRefreshFailed(false);
   const reload = useCallback(() => {
     setInterrupted(false);
     setVerification(undefined);
+    setManual(true);
     reloadOrder();
     reloadSession();
   }, [reloadOrder, reloadSession]);
@@ -84,6 +95,18 @@ function OrderSession() {
     (saved?.detail !== detail || saved.session !== session.data)
   )
     setSaved({ detail, session: session.data });
+  useEffect(() => {
+    if (lost) return;
+    const refresh = () => {
+      if (!document.hidden) reloadOrder();
+    };
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [lost, reloadOrder]);
   if (lost) {
     const recovery = verification
       ? Object.assign(
@@ -128,10 +151,17 @@ function OrderSession() {
   const current =
     detail && session.data ? { detail, session: session.data } : saved;
   if (current) {
-    const suspended =
-      !!resource.error || !!session.error || !detail || !session.data;
+    const suspended = refreshFailed;
     return (
       <>
+        {!suspended && unavailable && (
+          <p className="order-quiet-retry" role="status">
+            We couldn't refresh this order just now.{" "}
+            <Action variant="secondary" onClick={reload}>
+              Try again
+            </Action>
+          </p>
+        )}
         {suspended && (
           <section aria-label="Order connection recovery">
             <ErrorNotice error={resource.error ?? session.error} />
@@ -152,7 +182,7 @@ function OrderSession() {
           <CustomerWorkspace
             detail={current.detail}
             session={current.session}
-            refreshing={resource.loading || session.loading || suspended}
+            refreshing={(manual && reading) || suspended}
             suspended={suspended}
             reload={reload}
           />

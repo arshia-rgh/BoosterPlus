@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import {
   act,
   fireEvent,
@@ -563,3 +564,24 @@ it("surfaces published country exclusions even when the structured region is glo
   );
   expect(screen.getByText(product.definition.description)).toBeVisible();
 });
+
+it.each(["account", "code"] as const)(
+  "keeps Edit details in the review body so payment is the only footer action (%s)",
+  async (method) => {
+    product = supplierProduct(method);
+    mount();
+    if (method === "code") {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review current price" }),
+      );
+      await screen.findByRole("heading", { name: "Review your order" });
+    } else await review();
+    const edit = screen.getByRole("button", { name: "Edit details" });
+    expect(edit.closest(".form-dialog-body")).not.toBeNull();
+    expect(edit.closest(".form-dialog-foot")).toBeNull();
+    const footer = screen
+      .getByRole("dialog")
+      .querySelector(".form-dialog-foot");
+    expect(footer?.querySelectorAll("button")).toHaveLength(1);
+  },
+);

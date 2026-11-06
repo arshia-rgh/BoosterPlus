@@ -137,7 +137,7 @@ export default function AccountDelivery({
           action === "acknowledge"
             ? "Your receipt acknowledgment was saved."
             : action === "takeover"
-              ? "The pending handoff takeover was saved."
+              ? "The pending transfer takeover was saved."
               : "Account access was marked as delivered.",
       });
       resource.reload();
@@ -181,7 +181,7 @@ export default function AccountDelivery({
         )}
         {completion && !accessDenied && (
           <section
-            aria-label="Account handoff result"
+            aria-label="Account transfer result"
             ref={resultPanel}
             tabIndex={-1}
           >
@@ -191,7 +191,7 @@ export default function AccountDelivery({
                 ? "Checking the latest delivery status…"
                 : resource.error
                   ? "The refreshed delivery status is unavailable. Refresh account delivery to check it."
-                  : "The latest handoff details are shown below. Your agreed support and dispute terms remain available."}
+                  : "The latest transfer details are shown below. Your agreed support and dispute terms remain available."}
             </p>
           </section>
         )}
@@ -224,12 +224,12 @@ export default function AccountDelivery({
             Refresh account delivery
           </Action>
         )}
-        {resource.loading && <p role="status">Checking account handoff…</p>}
+        {resource.loading && <p role="status">Checking account transfer…</p>}
         {row && (
           <>
             <p className="order-state-label" role="status">
               {admin
-                ? `Handoff: ${row.state}`
+                ? `Transfer: ${row.state}`
                 : row.active_case
                   ? "Access paused"
                   : row.state === "delivered"
@@ -272,7 +272,7 @@ export default function AccountDelivery({
             {!paid && (
               <p>
                 Verified payment and an order without an active hold are
-                required for protected handoff.
+                required for protected transfer.
               </p>
             )}
             {admin && <p className="payment-policy">{row.instructions}</p>}
@@ -371,7 +371,7 @@ export default function AccountDelivery({
             )}
             {paid && !row.active_case && admin && row.state === "pending" && (
               <fieldset disabled={busy || resource.loading || !visible}>
-                <legend>Confirm protected handoff</legend>
+                <legend>Confirm protected transfer</legend>
                 <Text
                   name="instructions"
                   label="Buyer ownership checklist"
@@ -397,7 +397,7 @@ export default function AccountDelivery({
                     disabled={!accept}
                     onClick={() => void act("takeover")}
                   >
-                    Take over pending handoff and revoke prior bundle
+                    Take over pending transfer and revoke prior bundle
                   </Action>
                 )}
               </fieldset>

@@ -1,40 +1,19 @@
-import { workNextStep, customerWorkNextStep } from "./work-presentation";
 import { ForecastRange } from "./forecast";
 import type { Work } from "./model";
-import { answerText } from "../catalog/model";
-export function WorkSummary({
-  work,
-  staff = true,
-}: {
-  work: Work;
-  staff?: boolean;
-}) {
+
+/** Reported progress and delivery timing. Status lives in the order banner. */
+export function WorkSummary({ work }: { work: Work }) {
   return (
-    <>
-      <p>
-        {work.mode === "account"
-          ? staff
-            ? "Play on the customer’s account"
-            : "Play on your account"
-          : "Play together"}{" "}
-        · {work.alias}
-      </p>
-      <p>
-        Status: {work.state.replaceAll("_", " ")} · Progress {work.progress}%
+    <div className="work-summary">
+      <p className="work-progress-label">
+        Reported progress: <strong>{work.progress}%</strong>
       </p>
       <progress
         className="work-progress"
         value={work.progress}
         max={100}
-        aria-label="Reported fulfillment progress"
+        aria-label="Reported progress"
       />
-      <p className="work-next-step">
-        {staff ? workNextStep(work) : customerWorkNextStep(work)}
-      </p>
-      <p className="preserve-lines">{work.note}</p>
-      {work.completion_pending && (
-        <p>Completion submitted for administrator review.</p>
-      )}
       {work.forecast && (
         <>
           <ForecastRange forecast={work.forecast} />
@@ -54,17 +33,6 @@ export function WorkSummary({
           change the accepted agreement.
         </p>
       )}
-      <details>
-        <summary>Information shared with assigned staff</summary>
-        <dl>
-          {work.shared.map((field) => (
-            <div key={field.key}>
-              <dt>{field.label}</dt>
-              <dd>{answerText(field.value)}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-    </>
+    </div>
   );
 }

@@ -2,16 +2,15 @@ package fulfillment
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
-	"github.com/arshia-rgh/BoosterPlus/backend/ent/booking"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
-	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availabilityevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/chataccess"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -27,67 +26,23 @@ func handoffValidation(row *ent.Order, work *ent.Fulfillment) (catalog.Validatio
 	for key, value := range extra {
 		answers[key] = value
 	}
-	var variant *catalog.Variant
-	for _, pack := range release.Configuration.Packages {
-		if pack.Key == row.PackageKey {
-			for _, v := range pack.Variants {
-				if v.Key == row.VariantKey {
-					variant = &v
-				}
-			}
-		}
-	}
-	return catalog.ValidateAnswers(release.Configuration, row.Service, "fulfillment", answers, variant), nil
+	return catalog.ValidateFulfillmentDetails(release, row.Service, row.PackageKey, row.VariantKey, answers), nil
 }
-func (s *Store) startPrerequisites(ctx context.Context, tx *ent.Tx, row *ent.Order, work *ent.Fulfillment) (string, error) {
-	if err := requireAcceptedPay(ctx, tx, row, work); err != nil {
-		return "pay_agreement", err
-	}
-	blocked, err := tx.ServiceCase.Query().Where(servicecase.ActiveOrderIDEQ(row.ID)).Exist(ctx)
+
+// startPrerequisites reports the first unmet prerequisite, or "ready".
+func (s *Store) startPrerequisites(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillment) (string, error) {
+	blockers, err := s.startChecks(ctx, c, row, work)
 	if err != nil {
 		return "", err
 	}
-	if blocked {
-		return "service_hold", ErrConflict
-	}
-	validated, err := handoffValidation(row, work)
-	if err != nil {
-		return "", err
-	}
-	if len(validated.Issues) > 0 {
-		return "details", &catalog.Invalid{Issues: validated.Issues}
-	}
-	if work.Mode == "account" {
-		ok, e := tx.SecretBundle.Query().Where(secretbundle.PurposeEQ(secretbundle.PurposeGameAccess), secretbundle.ResourceIDEQ(row.ID), secretbundle.OwnerIDEQ(row.UserID), secretbundle.StateEQ(secretbundle.StateActive), secretbundle.ExpiresAtGT(s.now())).Exist(ctx)
-		if e != nil {
-			return "", e
-		}
-		if !ok {
-			_, e = chataccess.Receipt(ctx, tx.Client(), "game_access", row.ID, row.UserID, work.AssignedID, time.Time{}, s.now())
-			if e == nil {
-				ok = true
-			} else if !ent.IsNotFound(e) {
-				return "", e
-			}
-		}
-		if !ok {
-			return "game_access", ErrConflict
-		}
-	}
-	if work.Mode == "together" {
-		ok, e := tx.Booking.Query().Where(booking.OrderIDEQ(row.ID), booking.AssignedIDEQ(work.AssignedID), booking.StateEQ(booking.StateConfirmed), booking.EndsAtGT(s.now())).Exist(ctx)
-		if e != nil {
-			return "", e
-		}
-		if !ok {
-			return "confirmed_session", ErrConflict
-		}
+	if len(blockers) > 0 {
+		return blockers[0].Requirement, blockers[0].err()
 	}
 	return "ready", nil
 }
 
-func (s *Store) canStart(ctx context.Context, tx *ent.Tx, row *ent.Order, work *ent.Fulfillment) error {
-	_, err := s.startPrerequisites(ctx, tx, row, work)
+func (s *Store) canStart(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillment) error {
+	_, err := s.startPrerequisites(ctx, c, row, work)
 	return err
 }
 
@@ -123,6 +78,9 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id, audie
 		}
 		if action == "progress" || action == "submit_completion" || action == "approve_completion" {
 			if payErr := requireAcceptedPay(ctx, tx, row, work); payErr != nil {
+				if errors.Is(payErr, ErrConflict) {
+					return &Blocked{Requirement: requirePay}
+				}
 				return payErr
 			}
 			blocked, caseErr := tx.ServiceCase.Query().Where(servicecase.ActiveOrderIDEQ(row.ID)).Exist(ctx)
@@ -130,7 +88,7 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id, audie
 				return caseErr
 			}
 			if blocked {
-				return ErrConflict
+				return &Blocked{Requirement: requireCase}
 			}
 		}
 		now := s.now().UTC()
@@ -141,13 +99,23 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id, audie
 			if (action == "start" && row.State != order.StateQueued) || (action == "resume" && row.State != order.StateOnHold) {
 				return ErrConflict
 			}
-			if e = s.canStart(ctx, tx, row, work); e != nil {
+			if e = s.canStart(ctx, tx.Client(), row, work); e != nil {
 				return e
 			}
 			next = order.StateInProgress
 		case "hold":
 			if row.State == order.StateOnHold {
 				return ErrConflict
+			}
+			// A booster who has not accepted the pay has not taken the job yet.
+			// Once work has started they can always pause, even during an amendment.
+			if audience == "booster" && row.State == order.StateQueued {
+				if payErr := requireAcceptedPay(ctx, tx, row, work); payErr != nil {
+					if errors.Is(payErr, ErrConflict) {
+						return &Blocked{Requirement: requirePay}
+					}
+					return payErr
+				}
 			}
 			next = order.StateOnHold
 			change.SetCompletionPending(false)
@@ -215,7 +183,7 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id, audie
 		if e = audit(ctx, tx, current, row, action, input.Note, now); e != nil {
 			return e
 		}
-		result, e = view(ctx, tx.Client(), row, work, audience)
+		result, e = s.detail(ctx, tx.Client(), row, work, audience)
 		return e
 	})
 	return result, err
@@ -239,6 +207,9 @@ func (s *Store) SaveHandoff(ctx context.Context, p *identity.Principal, id strin
 		if e = authority(current, row, work, "account"); e != nil {
 			return e
 		}
+		if row.State == order.StateInProgress {
+			return ErrDetailsLocked
+		}
 		if !active(row) || work.Version != input.Version || row.Version != input.OrderVersion || row.Version >= 2147483646 {
 			return ErrConflict
 		}
@@ -261,6 +232,7 @@ func (s *Store) SaveHandoff(ctx context.Context, p *identity.Principal, id strin
 		if e != nil {
 			return e
 		}
+		previous := work.Answers
 		work.Answers = data
 		validated, e := handoffValidation(row, work)
 		if e != nil {
@@ -279,6 +251,12 @@ func (s *Store) SaveHandoff(ctx context.Context, p *identity.Principal, id strin
 		if e != nil {
 			return e
 		}
+		changed := changedLabels(service, previous, data)
+		if len(changed) == 0 {
+			work.Answers = previous
+			result, e = s.detail(ctx, tx.Client(), row, work, "account")
+			return e
+		}
 		now := s.now().UTC()
 		work, e = tx.Fulfillment.UpdateOneID(work.ID).AddVersion(1).SetAnswers(data).SetUpdatedAt(now).Save(ctx)
 		if e != nil {
@@ -288,10 +266,10 @@ func (s *Store) SaveHandoff(ctx context.Context, p *identity.Principal, id strin
 		if e != nil {
 			return e
 		}
-		if e = audit(ctx, tx, current, row, "handoff_updated", "Fulfillment information updated.", now); e != nil {
+		if e = audit(ctx, tx, current, row, "handoff_updated", "Details updated: "+strings.Join(changed, ", ")+".", now); e != nil {
 			return e
 		}
-		result, e = view(ctx, tx.Client(), row, work, "account")
+		result, e = s.detail(ctx, tx.Client(), row, work, "account")
 		return e
 	})
 	return result, err

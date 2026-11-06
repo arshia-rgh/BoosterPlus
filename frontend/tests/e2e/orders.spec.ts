@@ -2,6 +2,7 @@ import { integratedCapture, measuredInteraction } from "./integrated-capture";
 import { secondaryCapture } from "./secondary-capture";
 import { authURL } from "./identity-fixtures";
 import { qualifyOrderWorkspace } from "./order-workspace-journey";
+import { closePurchaseReview } from "./purchase-review";
 import { availabilityJourney } from "./availability-journey";
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page, type Route } from "@playwright/test";
@@ -152,6 +153,10 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await buyer
       .getByRole("button", { name: "Check selections", exact: true })
       .click();
+    await expect(
+      buyer.getByRole("link", { name: "Sign in and complete verification" }),
+    ).toBeVisible();
+    await closePurchaseReview(buyer);
     await buyer
       .getByLabel("Ordinary instructions")
       .fill("Private text must not survive sign-in");
@@ -167,6 +172,8 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(buyer).toHaveURL(
       new RegExp(`/games/${slug}/services/boost\\?step=review$`),
     );
+    // The private text is gone, so sign-in returns to the form, not the review.
+    await expect(buyer.locator("dialog.purchase-review[open]")).toHaveCount(0);
     await expect(buyer.getByLabel("Play mode (required)")).toHaveValue("duo");
     await buyer
       .getByRole("button", { name: "Continue to order information →" })
@@ -182,7 +189,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       buyer.getByLabel("I accept the terms and request a final quote"),
     ).not.toBeChecked();
     await expect(
-      buyer.getByRole("button", { name: "Submit quote request", exact: true }),
+      buyer.getByRole("button", { name: "Send request", exact: true }),
     ).toBeDisabled();
     await buyer.goto(`/games/${slug}/services/boost`);
     await buyer.getByLabel("Play mode (required)").selectOption("solo");
@@ -268,7 +275,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       { times: 1 },
     );
     await buyer
-      .getByRole("button", { name: "Submit quote request", exact: true })
+      .getByRole("button", { name: "Send request", exact: true })
       .click();
     await expect(buyer).toHaveURL(/request=[a-f0-9-]+/);
     await expect(
@@ -291,11 +298,11 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     const orderID = buyer.url().split("/").at(-1);
     if (!orderID) throw new Error("Missing order");
     await expect(
-      buyer.getByRole("heading", {
-        name: "Order journey game · submitted",
-        exact: true,
-      }),
+      buyer.getByRole("heading", { name: "Order journey game", exact: true }),
     ).toBeVisible();
+    await expect(buyer.locator(".record-status .status")).toHaveText(
+      "Submitted",
+    );
     await expect(
       buyer.locator('.order-steps [aria-current="step"]'),
     ).toHaveText("Request received");
@@ -348,13 +355,13 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Request clarification", exact: true })
       .click();
     await expect(page.locator(".record-status .status")).toHaveText(
-      "needs information",
+      "Needs information",
     );
     await buyer
       .getByRole("button", { name: "Refresh order", exact: true })
       .click();
     await expect(
-      buyer.getByText("Please select duo before review."),
+      buyer.getByText("Please select duo before review.", { exact: true }),
     ).toBeVisible();
     await buyer
       .getByRole("button", { name: "Revise request", exact: true })
@@ -367,11 +374,11 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Save revised request", exact: true })
       .click();
     await expect(
-      buyer.getByRole("heading", {
-        name: "Order journey game · submitted",
-        exact: true,
-      }),
+      buyer.getByRole("heading", { name: "Order journey game", exact: true }),
     ).toBeVisible();
+    await expect(buyer.locator(".record-status .status")).toHaveText(
+      "Submitted",
+    );
     await page
       .getByRole("button", { name: "Refresh order", exact: true })
       .click();
@@ -474,11 +481,11 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Cancel unpaid order", exact: true })
       .click();
     await expect(
-      buyer.getByRole("heading", {
-        name: "Order journey game · cancelled",
-        exact: true,
-      }),
+      buyer.getByRole("heading", { name: "Order journey game", exact: true }),
     ).toBeVisible();
+    await expect(buyer.locator(".record-status .status")).toHaveText(
+      "Cancelled",
+    );
     // Hold application scripts to reproduce a slow first load: server-rendered
     // controls must remain disabled instead of accepting choices React loses.
     let resumeScripts = () => {};

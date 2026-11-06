@@ -6,6 +6,7 @@ import { useId, useRef, useState } from "react";
 import { NavLink, useLocation, usePortalDestination } from "../portal-router";
 import type { FrameProps } from "../identity/frame";
 import { useSellerRequestCount } from "../discounts/request-count";
+import { useUnreadActivity } from "../account/activity-count";
 import "../discounts/nav.css";
 
 const groups = [
@@ -18,6 +19,7 @@ const groups = [
     items: [
       ["/admin/orders", "Order queue", "▤"],
       ["/admin/support", "Support inbox", "◌"],
+      ["/admin/notifications", "Activity", "◍"],
       ["/admin/submissions", "Account submissions", "▣"],
     ],
   },
@@ -68,10 +70,12 @@ function Navigation({
   close,
   owner,
   requests = 0,
+  activity = "",
 }: {
   close?: () => void;
   owner: boolean;
   requests?: number;
+  activity?: string;
 }) {
   const [search, setSearch] = useState("");
   const id = useId();
@@ -130,7 +134,9 @@ function Navigation({
                 aria-label={
                   href === "/admin/discounts" && requests > 0
                     ? `${label}, ${String(requests)} seller ${requests === 1 ? "request" : "requests"} waiting`
-                    : undefined
+                    : href === "/admin/notifications" && activity
+                      ? `${label}, ${activity} unread`
+                      : undefined
                 }
               >
                 <span aria-hidden="true">{icon}</span>
@@ -138,6 +144,11 @@ function Navigation({
                 {href === "/admin/discounts" && requests > 0 && (
                   <span className="admin-nav-count" aria-hidden="true">
                     {requests}
+                  </span>
+                )}
+                {href === "/admin/notifications" && activity && (
+                  <span className="admin-nav-count" aria-hidden="true">
+                    {activity}
                   </span>
                 )}
               </NavLink>
@@ -182,6 +193,7 @@ export default function AdminShell({
     !session.mfa_required &&
     session.capabilities.includes("admin");
   const requests = useSellerRequestCount(authorized);
+  const activity = useUnreadActivity(authorized);
   return (
     <div className={authorized ? "admin-workspace" : "admin-entry"}>
       {authorized && (
@@ -197,6 +209,7 @@ export default function AdminShell({
           <Navigation
             owner={session.user?.role === "owner"}
             requests={requests}
+            activity={activity}
           />
           <div className="admin-session-action">{navigation}</div>
           <div className="admin-staff-card">
@@ -294,6 +307,7 @@ export default function AdminShell({
           <Navigation
             owner={session.user?.role === "owner"}
             requests={requests}
+            activity={activity}
             close={() => drawer.current?.close()}
           />
           <div className="admin-session-action">{navigation}</div>

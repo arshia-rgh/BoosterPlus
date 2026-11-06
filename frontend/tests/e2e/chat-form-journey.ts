@@ -9,13 +9,14 @@ export async function requestAccessForm(
   value: string,
 ) {
   await admin.getByRole("button", { name: /Send a form/ }).click();
-  await admin.getByLabel("Purpose", { exact: true }).selectOption(purpose);
-  if (purpose === "game_access")
-    await admin
-      .getByLabel("Also allow the currently assigned booster to view answers")
-      .check();
   await admin
-    .getByRole("button", { name: "Preview form", exact: true })
+    .getByRole("radio", {
+      name:
+        purpose === "game_access" ? /Game sign-in/ : /Seller account access/,
+    })
+    .check();
+  await admin
+    .getByRole("button", { name: "Check and send", exact: true })
     .click();
   await admin.getByRole("button", { name: "Send form", exact: true }).click();
   await expect(admin.getByRole("dialog", { name: "Send a form" })).toHaveCount(
@@ -41,13 +42,11 @@ export async function requestAccessForm(
 
 export async function sendBuyerAccess(admin: Page, value: string) {
   await admin.getByRole("button", { name: /Send a form/ }).click();
-  await admin
-    .getByLabel("Purpose", { exact: true })
-    .selectOption("buyer_access");
+  await admin.getByRole("radio", { name: /Buyer account delivery/ }).check();
   await admin.getByLabel(/Login \/ account ID/).fill("synthetic-buyer-login");
   await admin.getByLabel(/Password \/ access details/).fill(value);
   await admin
-    .getByRole("button", { name: "Preview form", exact: true })
+    .getByRole("button", { name: "Check and send", exact: true })
     .click();
   await admin.getByRole("button", { name: "Send form", exact: true }).click();
   await expect(admin.getByRole("dialog", { name: "Send a form" })).toHaveCount(

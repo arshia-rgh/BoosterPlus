@@ -101,11 +101,7 @@ func definition(row *ent.Order) (catalog.Release, catalog.ServiceDefinition, cat
 }
 
 // SharedField contains only ordinary fields explicitly shared by the release.
-type SharedField struct {
-	Key   string          `json:"key"`
-	Label string          `json:"label"`
-	Value json.RawMessage `json:"value"`
-}
+type SharedField = catalog.SharedField
 
 // View intentionally omits customer identity, prices, coupons and payment metadata.
 type View struct {
@@ -136,7 +132,10 @@ type View struct {
 	EarningsID         string          `json:"earnings_id,omitempty"`
 	PayAgreementState  string          `json:"pay_agreement_state,omitempty"`
 	PayNetMinor        string          `json:"pay_net_minor,omitempty"`
+	PayReleased        bool            `json:"pay_released,omitempty"`
 	LegacyPay          bool            `json:"legacy_pay,omitempty"`
+	LastChange         *LastChange     `json:"last_change,omitempty"`
+	Next               *NextStep       `json:"next,omitempty"`
 }
 
 // Assignment binds a staff change to both observed execution and order versions.

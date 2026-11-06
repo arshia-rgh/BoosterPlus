@@ -12,7 +12,7 @@ import { post, APIError } from "../identity/api";
 import { ErrorNotice, Select, Issues } from "../catalog/controls";
 import { UploadImage } from "../media/attachment";
 import { messageSchema } from "./model";
-import { denied, uncertain } from "./chat-state";
+import { denied, uncertain, type Message } from "./chat-state";
 import {
   FieldValidation,
   useFormValidation,
@@ -37,7 +37,7 @@ export default function Composer({
   proofAllowed: boolean;
   proofVisibility?: "public" | "internal";
   unavailable: boolean;
-  done: () => void;
+  done: (message: Message) => void;
   fail: (error: unknown) => void;
 }) {
   const [visibility, setVisibility] = useState("public");
@@ -202,7 +202,7 @@ export default function Composer({
     setNotice("");
     try {
       // A retry uses the same immutable payload/key; the server returns an existing send.
-      await post(
+      const sent = await post(
         base + "/messages",
         {
           request_key: key.current,
@@ -227,7 +227,7 @@ export default function Composer({
             : "Internal note saved."
           : "Message sent.",
       );
-      done();
+      done(sent);
       refocus.current = true;
     } catch (cause) {
       if (denied(cause)) {
@@ -318,7 +318,7 @@ export default function Composer({
                 value={purpose}
                 disabled={!editable}
                 options={[
-                  ["message", "Coordination message"],
+                  ["message", "Message"],
                   [
                     "proof",
                     proofVisibility === "internal"
@@ -349,7 +349,7 @@ export default function Composer({
         <textarea
           id={labelID}
           ref={input}
-          rows={2}
+          rows={1}
           maxLength={4000}
           disabled={!editable}
           value={body}

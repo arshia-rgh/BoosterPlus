@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
@@ -67,11 +66,8 @@ func (s *Store) registerEarnings(mux *http.ServeMux) {
 	routes["POST /api/v1/admin/finance/booster-earnings/{id}/release"] = route{"admin", payDecisionHandler(s.ReleasePay)}
 	routes["POST /api/v1/admin/finance/booster-earnings/{id}/cancel"] = route{"admin", payDecisionHandler(s.CancelPay)}
 	for pattern, endpoint := range routes {
-		limit := 120
-		if strings.HasPrefix(pattern, "GET ") {
-			limit = 1800
-		}
-		mux.HandleFunc(pattern, s.auth.ProtectRate(endpoint.capability, "booster-earnings", limit, time.Hour, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+		scope, limit := routeRate(pattern, "booster-earnings", 120)
+		mux.HandleFunc(pattern, s.auth.ProtectRate(endpoint.capability, scope, limit, time.Hour, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("Content-Type", "application/json")
 			value, err := endpoint.handle(r, p)

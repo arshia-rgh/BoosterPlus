@@ -47,9 +47,11 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
     await expect(buyer).toHaveURL(/\/support\/[a-f0-9-]+$/);
     const id = buyer.url().split("/").at(-1);
     if (!id) throw new Error("No thread");
+    // A healthy connection shows nothing; only trouble is announced.
+    await expect(buyer.getByLabel("Message", { exact: true })).toBeVisible();
     await expect(
-      buyer.getByText("Live updates connected", { exact: true }),
-    ).toBeVisible();
+      buyer.getByText("Connection lost. Your draft is safe.", { exact: true }),
+    ).toHaveCount(0);
     await buyer
       .getByLabel("Message", { exact: true })
       .fill("Can you help me choose a service?");

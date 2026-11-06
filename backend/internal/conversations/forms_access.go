@@ -3,6 +3,8 @@ package conversations
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -15,6 +17,10 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/communication"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
+
+// errServiceHold still reads as forbidden to access checks, and lets a form
+// request say the order is paused rather than simply refusing.
+var errServiceHold = fmt.Errorf("paused by an open service case: %w", identity.ErrForbidden)
 
 func threadOrder(row *ent.Conversation) string {
 	for _, id := range []*string{row.OrderID, row.FulfillmentOrderID, row.LinkedOrderID} {
@@ -42,6 +48,18 @@ func assignedBooster(ctx context.Context, c *ent.Client, thread *ent.Conversatio
 	return staff.ID, nil
 }
 func formRecipient(ctx context.Context, c *ent.Client, thread *ent.Conversation, in FormCreate) (string, string, error) {
+	// Game sign-in always comes from the customer and counts only for the booster
+	// bound here, so staff cannot send one that later fails the start check.
+	if in.Purpose == "game_access" {
+		id, err := assignedBooster(ctx, c, thread)
+		if ent.IsNotFound(err) || errors.Is(err, identity.ErrForbidden) {
+			return "", "", invalid("purpose", "Sign-in forms go in this order's shared chat, once a booster is assigned.")
+		}
+		if err != nil {
+			return "", "", err
+		}
+		return thread.UserID, id, nil
+	}
 	recipient := thread.UserID
 	booster := ""
 	if in.Recipient == "booster" || in.ShareWithBooster {
@@ -137,7 +155,7 @@ func formPaidOrder(ctx context.Context, c *ent.Client, id, customer string) (*en
 		return nil, err
 	}
 	if held {
-		return nil, identity.ErrForbidden
+		return nil, errServiceHold
 	}
 	return row, nil
 }

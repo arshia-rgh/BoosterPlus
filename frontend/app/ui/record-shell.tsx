@@ -21,6 +21,7 @@ export function RecordShell({
   keepMounted = [],
   compactReference = false,
   stickyStatus,
+  banner,
 }: {
   id: string;
   title: string;
@@ -33,6 +34,8 @@ export function RecordShell({
   keepMounted?: readonly string[];
   compactReference?: boolean;
   stickyStatus?: string;
+  /** Sits between the record heading and its section tabs. */
+  banner?: ReactNode;
 }) {
   const location: Location<unknown> = useLocation();
   const { pathname, search, state } = location;
@@ -101,6 +104,7 @@ export function RecordShell({
         </Heading>
         <div className="record-status">{status}</div>
       </header>
+      {banner}
       <div className={stickyStatus ? "record-sticky-context" : undefined}>
         {stickyStatus && (
           <p className="record-context-line">

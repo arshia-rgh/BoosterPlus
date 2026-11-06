@@ -7,7 +7,7 @@ import {
   useProtectedRevealFocus,
 } from "../../identity/protected-reveal";
 import { useResource } from "../../orders/resource";
-import { denied, uncertain } from "../chat-state";
+import { denied, uncertain, type ChatViewer } from "../chat-state";
 import { FormDialog, useFormGuard } from "./dialog";
 import { AnswerInput } from "./answers";
 import {
@@ -18,16 +18,97 @@ import {
 } from "./model";
 import "./forms.css";
 
+/** The API says who may see a form only through `audience`. */
+const boosterSees = (row: ChatForm) => /booster/i.test(row.audience);
+const addressedToBooster = (row: ChatForm) => /booster/i.test(row.recipient);
+function addressedToViewer(row: ChatForm, viewer: ChatViewer) {
+  return viewer === "booster"
+    ? addressedToBooster(row)
+    : viewer === "customer" && !addressedToBooster(row);
+}
+/** Who it is for and who sees it, in the words of whoever is reading. */
+function audienceWording(row: ChatForm, viewer: ChatViewer) {
+  const mine = addressedToViewer(row, viewer);
+  const recipient = `the ${row.recipient.replace(/^Assigned /, "assigned ").toLowerCase()}`;
+  if (viewer === "customer") {
+    if (!mine)
+      return {
+        card: "For your booster.",
+        dialog: "your booster and PLAYORA support",
+      };
+    const also = boosterSees(row)
+      ? "Your booster and PLAYORA support"
+      : "PLAYORA support";
+    return {
+      card:
+        row.mode === "share"
+          ? "For you."
+          : `For you. ${also} can see your answers.`,
+      dialog: boosterSees(row)
+        ? "you, your booster and PLAYORA support"
+        : "you and PLAYORA support",
+    };
+  }
+  if (viewer === "booster") {
+    if (mine)
+      return {
+        card:
+          row.mode === "share"
+            ? "For you."
+            : "For you. PLAYORA support can see your answers.",
+        dialog: "you and PLAYORA support",
+      };
+    return boosterSees(row)
+      ? {
+          card: `For ${recipient}. You and PLAYORA support can see the answers.`,
+          dialog: `${recipient}, you and PLAYORA support`,
+        }
+      : {
+          card: `For ${recipient}.`,
+          dialog: `${recipient} and PLAYORA support`,
+        };
+  }
+  return boosterSees(row)
+    ? {
+        card: `For ${recipient}. The assigned booster and PLAYORA support can see the answers.`,
+        dialog: `${recipient}, the assigned booster and PLAYORA support`,
+      }
+    : {
+        card: `For ${recipient}. PLAYORA support can see the answers.`,
+        dialog: `${recipient} and PLAYORA support`,
+      };
+}
+function stateWording(row: ChatForm, viewer: ChatViewer) {
+  const mine = addressedToViewer(row, viewer);
+  if (row.state === "open")
+    return row.mode === "share"
+      ? "Details sent"
+      : mine
+        ? "Waiting for your answer"
+        : `Waiting for the ${row.recipient.replace(/^Assigned /, "").toLowerCase()}`;
+  if (row.state === "answered")
+    return mine ? "Answer sent" : "Response received";
+  return row.state === "cancelled" ? "Form cancelled" : "Form expired";
+}
+const shortDate = (value: string) =>
+  new Date(value).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 export function ChatFormCard({
   base,
   id,
   revision,
   changed,
+  viewer = "customer",
 }: {
   base: string;
   id: string;
   revision: number;
   changed: () => void;
+  viewer?: ChatViewer;
 }) {
   const [open, setOpen] = useState(false);
   const resource = useResource(`${base}/forms/${id}`, chatFormSchema);
@@ -39,28 +120,25 @@ export function ChatFormCard({
       reload();
     }
   }, [reload, revision]);
-  const row = resource.error ? null : resource.data;
+  // A failed reload leaves the last good copy on screen, with any open dialog
+  // and its draft. Only lost access removes them.
+  const [good, setGood] = useState<ChatForm | null>(null);
+  if (resource.data && resource.data !== good) setGood(resource.data);
+  const lost = denied(resource.error);
+  if (lost && (good || open)) {
+    setGood(null);
+    setOpen(false);
+  }
+  const row = lost ? null : (resource.data ?? good);
   return (
     <div className="chat-form-card">
       {row ? (
         <>
           <div>
             <strong>{row.title}</strong>
-            <span className="form-state">
-              {(
-                {
-                  open: "Awaiting response",
-                  answered: "Response received",
-                  cancelled: "Cancelled",
-                  expired: "Expired",
-                } as Record<string, string>
-              )[row.state] ?? row.state}
-            </span>
+            <span className="form-state">{stateWording(row, viewer)}</span>
           </div>
-          <p>
-            {row.recipient} ·{" "}
-            {row.has_secure ? "Contains protected fields" : "Information form"}
-          </p>
+          <p>{audienceWording(row, viewer).card}</p>
           <button
             className="button compact secondary"
             onClick={() => {
@@ -79,6 +157,7 @@ export function ChatFormCard({
               <FormContent
                 base={base}
                 row={row}
+                viewer={viewer}
                 changed={() => {
                   reload();
                   changed();
@@ -109,10 +188,12 @@ export function ChatFormCard({
 function FormContent({
   base,
   row,
+  viewer,
   changed,
 }: {
   base: string;
   row: ChatForm;
+  viewer: ChatViewer;
   changed: () => void;
 }) {
   const path = `${base}/forms/${row.id}`;
@@ -231,16 +312,11 @@ function FormContent({
   }
   return (
     <>
-      <p className="form-audience">{row.audience}</p>
+      <p className="form-audience">
+        Who can see this: {audienceWording(row, viewer).dialog}.
+      </p>
       <p ref={outcome} tabIndex={-1} role="status">
-        {notice ||
-          (row.state === "open"
-            ? "Awaiting response"
-            : row.state === "answered"
-              ? "Response received"
-              : row.state === "cancelled"
-                ? "Form cancelled"
-                : "Form expired")}
+        {notice || `${stateWording(row, viewer)}.`}
       </p>
       {unknown && (
         <p role="alert">
@@ -257,7 +333,8 @@ function FormContent({
       )}
       {row.description && <p>{row.description}</p>}
       <p className="quiet">
-        Available until {new Date(row.expires_at).toLocaleString()}.
+        {row.can_respond ? "Answer by" : "Available until"}{" "}
+        {shortDate(row.expires_at)}.
       </p>
       <ErrorNotice error={error} />
       {row.can_respond ? (

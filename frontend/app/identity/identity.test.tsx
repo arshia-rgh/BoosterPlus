@@ -425,7 +425,7 @@ it("does not expose upstream details for an unrecognized historical payment erro
     ),
   );
   await expect(get("/orders/synthetic/payment", sessionSchema)).rejects.toThrow(
-    "The service is unavailable. Please try again.",
+    "send support this code: payment_below_minimum.",
   );
   await expect(
     get("/orders/synthetic/payment", sessionSchema),

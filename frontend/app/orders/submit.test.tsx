@@ -1,4 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import "../../tests/dialog";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import SubmitOrder from "./submit";
@@ -65,7 +73,7 @@ it("requires explicit price acceptance and reuses the idempotency key after an u
   });
   expect(submit).toBeDisabled();
   expect(
-    screen.getByRole("heading", { name: "Review fixed package" }),
+    screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(
@@ -178,7 +186,7 @@ it("requires completion of the staff second factor before an order can be submit
     }),
   ).toBeVisible();
   expect(
-    screen.queryByRole("button", { name: "Submit quote request" }),
+    screen.queryByRole("button", { name: "Send request" }),
   ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
@@ -225,12 +233,12 @@ it("uses local sign-in return and ignores stale session responses", async () => 
     }),
   );
   expect(
-    await screen.findByRole("button", { name: "Submit quote request" }),
+    await screen.findByRole("button", { name: "Send request" }),
   ).toBeDisabled();
   older?.({ ...session, user: null, capabilities: [] });
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Submit quote request" }),
+      screen.getByRole("button", { name: "Send request" }),
     ).toBeInTheDocument(),
   );
   expect(post).not.toHaveBeenCalled();
@@ -238,6 +246,217 @@ it("uses local sign-in return and ignores stale session responses", async () => 
   fireEvent(window, new Event("focus"));
   await screen.findByText("Session unavailable");
   expect(
-    screen.queryByRole("button", { name: "Submit quote request" }),
+    screen.queryByRole("button", { name: "Send request" }),
   ).not.toBeInTheDocument();
+});
+
+const packageProps = {
+  slug: "game",
+  service: "boost",
+  releaseID: "release",
+  pack: "pack",
+  answers: {},
+  coupon: "",
+  estimate: null,
+  setBusy: vi.fn(),
+};
+const variant = {
+  ...emptyVariant("basic"),
+  amount_minor: "1234",
+  currency: "USD",
+};
+function signedIn() {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.includes("/me/order-requests/") ? { order_id: "" } : session,
+    ),
+  );
+}
+
+it("keeps the tick and any error when the buyer returns from the terms tab", async () => {
+  signedIn();
+  vi.mocked(post).mockRejectedValue(new APIError("A connection failed."));
+  render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} variant={variant} />
+    </MemoryRouter>,
+  );
+  const consent = await screen.findByRole("checkbox");
+  fireEvent.click(consent);
+  fireEvent.click(screen.getByRole("button", { name: "Create package order" }));
+  await screen.findByText("A connection failed.");
+  fireEvent(window, new Event("focus"));
+  await act(() => Promise.resolve());
+  await act(() => Promise.resolve());
+  expect(consent).toBeChecked();
+  expect(screen.getByText("A connection failed.")).toBeVisible();
+});
+
+it("clears the tick when the reviewed price changes", async () => {
+  signedIn();
+  const view = (amount: string) => (
+    <MemoryRouter>
+      <SubmitOrder
+        {...packageProps}
+        variant={{ ...variant, amount_minor: amount }}
+      />
+    </MemoryRouter>
+  );
+  const { rerender } = render(view("1234"));
+  fireEvent.click(await screen.findByRole("checkbox"));
+  expect(screen.getByRole("checkbox")).toBeChecked();
+  rerender(view("1300"));
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+});
+
+it("reviews a package in layers with what happens next and returns to the form on close", async () => {
+  signedIn();
+  const onClose = vi.fn();
+  render(
+    <MemoryRouter>
+      <SubmitOrder
+        {...packageProps}
+        variant={variant}
+        item="Mythic climb · Standard"
+        buying={[{ label: "Target rank", value: "Mythic" }]}
+        details={[{ label: "Region", value: "Europe" }]}
+        onClose={onClose}
+      />
+    </MemoryRouter>,
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Review your order",
+  });
+  await within(dialog).findByRole("button", { name: "Create package order" });
+  expect(dialog).toHaveTextContent("Mythic climb · Standard");
+  expect(
+    within(dialog).getByRole("region", { name: "What you’re buying" }),
+  ).toHaveTextContent("Target rankMythic");
+  expect(
+    within(dialog).getByRole("region", { name: "Your details" }),
+  ).toHaveTextContent("RegionEurope");
+  const next = within(dialog).getByRole("region", {
+    name: "What happens next",
+  });
+  expect(within(next).getAllByRole("listitem")).toHaveLength(3);
+  expect(next).toHaveTextContent(/not charged until you pay/);
+  expect(next).toHaveTextContent(/assigns a booster/);
+  expect(dialog).not.toHaveTextContent(/saved agreement/);
+  expect(
+    within(dialog).getByText("Order terms").closest("details"),
+  ).not.toHaveAttribute("open");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close form" }));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("shows a quote request without a price and says nothing is charged", async () => {
+  signedIn();
+  render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} pack="" />
+    </MemoryRouter>,
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Review your order",
+  });
+  await within(dialog).findByRole("button", { name: "Send request" });
+  expect(dialog).not.toHaveTextContent(/USD/);
+  expect(
+    within(dialog).getByRole("region", { name: "What happens next" }),
+  ).toHaveTextContent(/final price/);
+  expect(dialog).toHaveTextContent(/Nothing is charged/);
+});
+
+it("gives a signed-out package buyer a sign-in return that reopens the review", async () => {
+  vi.mocked(get).mockResolvedValue({
+    ...session,
+    user: null,
+    capabilities: [],
+  });
+  render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} variant={variant} />
+    </MemoryRouter>,
+  );
+  const dialog = await screen.findByRole("dialog");
+  const link = await within(dialog).findByRole("link", {
+    name: "Sign in and complete verification",
+  });
+  expect(link.getAttribute("href")).toContain(
+    encodeURIComponent("?variant=basic&step=review"),
+  );
+});
+
+it("blocks closing while an order is being created", async () => {
+  signedIn();
+  vi.mocked(post).mockImplementation(() => new Promise(() => {}));
+  const onClose = vi.fn();
+  render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} variant={variant} onClose={onClose} />
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Create package order" }));
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Close form" })).toBeDisabled();
+  });
+  fireEvent(
+    screen.getByRole("dialog"),
+    new Event("cancel", { cancelable: true }),
+  );
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it("drops a package's step param on close so a reload does not reopen the review", async () => {
+  signedIn();
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/package",
+        element: <SubmitOrder {...packageProps} variant={variant} />,
+      },
+    ],
+    { initialEntries: ["/package?variant=basic&step=review&coupon=SAVE"] },
+  );
+  render(<RouterProvider router={router} />);
+  await screen.findByRole("checkbox");
+  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?variant=basic&coupon=SAVE");
+  });
+});
+
+it("leaves a custom request's step param with its journey on close", async () => {
+  signedIn();
+  const router = createMemoryRouter(
+    [{ path: "/service", element: <SubmitOrder {...packageProps} pack="" /> }],
+    { initialEntries: ["/service?step=review"] },
+  );
+  render(<RouterProvider router={router} />);
+  await screen.findByRole("checkbox");
+  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  await act(() => Promise.resolve());
+  expect(router.state.location.search).toBe("?step=review");
+});
+
+it("warns about a low balance before paying and says a request can be declined", async () => {
+  signedIn();
+  const { unmount } = render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} variant={variant} />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole("dialog")).toHaveTextContent(
+    "Add funds first if your balance is low.",
+  );
+  unmount();
+  render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} pack="" />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole("dialog")).toHaveTextContent(
+    "or tells you we can’t take it.",
+  );
 });

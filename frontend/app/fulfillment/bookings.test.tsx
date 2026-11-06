@@ -7,8 +7,8 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
-import { get, post } from "../identity/api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { APIError, get, post } from "../identity/api";
 import type { Work } from "./model";
 import Bookings from "./bookings";
 import type { Booking } from "./calendar-model";
@@ -488,4 +488,130 @@ it("closes a session review when its resource becomes unavailable without revivi
     screen.queryByLabelText("Session action reason"),
   ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
+});
+
+describe("a refused replacement keeps what the customer typed", () => {
+  const confirmed: Booking = { ...firstSession, state: "confirmed" };
+  const slot = {
+    availability_id: "free-window",
+    starts_at: "2099-01-05T10:00:00Z",
+    ends_at: "2099-01-05T11:00:00Z",
+    timezone: "UTC",
+  };
+  function loading(items: () => Booking[]) {
+    vi.mocked(get).mockImplementation((path) =>
+      Promise.resolve(
+        path.includes("/bookings?")
+          ? { items: items(), next: "" }
+          : { items: [slot], next: "" },
+      ),
+    );
+  }
+  function changed() {
+    const refused = new APIError("changed");
+    refused.status = 409;
+    return refused;
+  }
+  async function typeReplacement() {
+    render(bookingView("account"));
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /^Review confirmed session:/,
+      }),
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Reschedule this session" }),
+    );
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Continue to replacement proposal" }),
+    );
+    const window = await screen.findByRole("option", { name: /2099/ });
+    fireEvent.change(screen.getByLabelText("Available window"), {
+      target: { value: (window as HTMLOptionElement).value },
+    });
+    fireEvent.change(screen.getByLabelText("Session note"), {
+      target: { value: "Evening suits me" },
+    });
+  }
+  async function settled() {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+  }
+  function submit() {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit session proposal" }),
+    );
+  }
+  const sent = (call: number) =>
+    vi.mocked(post).mock.calls.at(call)?.[1] as {
+      previous_id: string;
+      previous_version: number;
+      note: string;
+    };
+
+  it("retries against the session's latest version", async () => {
+    let items = [confirmed];
+    loading(() => items);
+    await typeReplacement();
+    vi.mocked(post).mockRejectedValueOnce(changed());
+    items = [{ ...confirmed, version: 4 }];
+    submit();
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledTimes(1);
+    });
+    expect(await screen.findByLabelText("Session note")).toHaveValue(
+      "Evening suits me",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Propose a replacement session" }),
+    ).toBeVisible();
+    vi.mocked(post).mockResolvedValueOnce(confirmed);
+    await settled();
+    submit();
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledTimes(2);
+    });
+    expect(sent(1)).toMatchObject({
+      previous_id: confirmed.id,
+      previous_version: 4,
+      note: "Evening suits me",
+    });
+  });
+
+  it("says so when the session can no longer be replaced", async () => {
+    let items = [confirmed];
+    loading(() => items);
+    await typeReplacement();
+    vi.mocked(post).mockRejectedValueOnce(changed());
+    items = [{ ...confirmed, version: 4, state: "cancelled" }];
+    submit();
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "can no longer be changed",
+    );
+    expect(screen.getByLabelText("Session note")).toHaveValue(
+      "Evening suits me",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Propose a session" }),
+    ).toBeVisible();
+  });
+
+  it("does not move the version on a background change", async () => {
+    let items = [confirmed];
+    loading(() => items);
+    await typeReplacement();
+    items = [{ ...confirmed, version: 4 }];
+    fireEvent.click(
+      screen.getByRole("button", { name: "Refresh availability" }),
+    );
+    vi.mocked(post).mockResolvedValueOnce(confirmed);
+    await settled();
+    submit();
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledTimes(1);
+    });
+    expect(sent(0).previous_version).toBe(confirmed.version);
+  });
 });

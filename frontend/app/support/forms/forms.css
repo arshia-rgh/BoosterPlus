@@ -47,19 +47,29 @@
 .chat-form-dialog .catalog-check input {
   width: auto;
 }
+/* Holds its loaded height, so "Loading form…" never moves the thread. */
 .chat-form-card {
   border: 1px solid #5b957777;
   background: #143d2f;
-  border-radius: 0.85rem;
-  padding: 1rem;
+  border-radius: 0.7rem;
+  padding: 0.7rem 0.8rem;
   min-width: 0;
+  min-height: 7rem;
+}
+/* In a bubble the bubble is the frame; a second one only costs width. */
+.message-bubble > .chat-form-card {
+  border: 0;
+  background: none;
+  padding: 0.2rem 0 0.1rem;
+  min-height: 5.75rem;
 }
 .chat-form-card strong {
   overflow-wrap: anywhere;
 }
+.chat-workspace .message-bubble .chat-form-card p,
 .chat-form-card p {
-  font-size: 0.85rem;
-  margin: 0.5rem 0 1rem;
+  font-size: 0.8125rem;
+  margin: 0.25rem 0 0.6rem;
 }
 .form-state,
 .form-secure-badge {
@@ -92,7 +102,16 @@
 }
 .form-field-editor {
   border-top: 1px solid #446957;
-  padding: 1rem 0;
+  padding: 0.75rem 0 0;
+}
+.form-field-editor > .form-actions {
+  margin-block: 0.25rem 0.5rem;
+}
+.form-field-editor > .form-actions .catalog-check {
+  margin: 0;
+}
+.form-add-field {
+  margin-bottom: 0.25rem;
 }
 .form-cancel {
   border-top: 1px solid #446957;
@@ -175,7 +194,7 @@
 }
 
 .chat-form-toolbar {
-  padding: 0.4rem 1rem;
+  padding: 0.1rem 1rem;
   border-top: 1px solid var(--line);
 }
 .chat-legacy-access {
@@ -200,6 +219,7 @@ html .form-secure-badge {
 }
 .form-dialog-sticky > .form-dialog-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   flex: none;
   padding: clamp(0.85rem, 2.5vw, 1.25rem) clamp(1rem, 3vw, 1.5rem) 0.75rem;
@@ -207,10 +227,21 @@ html .form-secure-badge {
 }
 .form-dialog-title {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  flex-wrap: wrap;
+}
+/* A long title wraps; Close keeps its place on the first line. */
+.chat-form-dialog > header {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+:is(.form-dialog-title, .chat-form-dialog > header) > h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.form-dialog-title, .chat-form-dialog > header) > button {
+  flex: none;
 }
 .form-dialog-body {
   flex: 1 1 auto;
@@ -219,12 +250,128 @@ html .form-secure-badge {
   overscroll-behavior: contain;
   padding: 1rem clamp(1rem, 3vw, 1.5rem);
 }
+/* Site-wide footer rules are for page footers. Without this, `hidden` is ignored. */
+.form-dialog-sticky > .form-dialog-foot {
+  display: block;
+  margin: 0;
+}
+.form-dialog-sticky > .form-dialog-foot[hidden] {
+  display: none;
+}
 .form-dialog-foot {
   flex: none;
   padding: 0.75rem clamp(1rem, 3vw, 1.5rem);
   border-top: 1px solid #2f5646;
   background: #10281f;
 }
-.form-dialog-confirm h3:focus {
+.form-dialog-confirm h3:focus,
+.form-dialog-title h2:focus {
   outline: none;
+}
+
+/* Two steps for sending a form; the current one carries the weight. */
+.form-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: #b6cbbf;
+}
+.form-steps [aria-current] {
+  color: var(--text, #edf7f2);
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--champagne-detail, #d8c28a);
+}
+.form-choices {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+.form-choices legend {
+  padding: 0;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.form-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.6rem;
+  row-gap: 0.1rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #446957;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+.form-choice:has(input:checked) {
+  border-color: #90eabb;
+  background: #143d2f;
+}
+.form-choice:has(input:focus-visible) {
+  outline: 3px solid #bcf5d1;
+  outline-offset: 2px;
+}
+.chat-form-dialog .form-choice input {
+  width: auto;
+  grid-row: 1 / span 2;
+  margin-top: 0.2rem;
+  accent-color: #90eabb;
+}
+.form-choice small {
+  grid-column: 2;
+  font-size: 0.875rem;
+  color: #b6cbbf;
+}
+.form-choice.blocked {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+.form-choice.blocked strong {
+  color: #b6cbbf;
+}
+.form-choice.blocked small {
+  color: #f0d997;
+}
+.form-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+.form-facts dt {
+  font-size: 0.875rem;
+  color: #b6cbbf;
+}
+.form-facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+.form-more {
+  margin-top: 0.5rem;
+  border-top: 1px solid #446957;
+  padding-top: 0.5rem;
+}
+.form-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: #b5e9cc;
+}
+.form-dialog-foot .form-actions {
+  margin-block: 0;
+}
+.form-dialog-foot p:not(.sell-save-status) {
+  margin: 0 0 0.5rem;
+}
+.form-quiet-retry {
+  font-size: 0.875rem;
+  color: #b6cbbf;
+}
+.form-sent {
+  margin-inline-start: 0.5rem;
+  font-size: 0.875rem;
+  color: #c3f2d9;
 }

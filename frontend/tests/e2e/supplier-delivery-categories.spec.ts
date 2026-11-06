@@ -105,9 +105,7 @@ test("historic positive-hour supplier agreement retains its accepted estimate", 
     exact: true,
   });
   await expect(
-    agreement.getByText(
-      "Delivery estimate: 1–24 hours after fulfillment can start.",
-    ),
+    agreement.getByText("Delivery estimate: 1–24 hours after work can start."),
   ).toBeVisible();
   await expect(agreement.getByText(/Instant top-up/)).toHaveCount(0);
   await capture(page, info, "historical");
@@ -152,9 +150,9 @@ for (const [method, label] of [
     await expect(
       page.getByRole("heading", { name: "Review your order" }),
     ).toBeFocused();
-    await expect(
-      page.getByText(`${label} · Türkiye`, { exact: true }),
-    ).toBeVisible();
+    const review = page.getByRole("dialog", { name: "Review your order" });
+    await expect(review.getByText(label, { exact: true })).toBeVisible();
+    await expect(review.getByText("Türkiye", { exact: true })).toBeVisible();
     await expect(page.getByText("USD 17.25", { exact: true })).toBeVisible();
     await expect(page.getByText("0–0 hours", { exact: false })).toHaveCount(0);
     expect(

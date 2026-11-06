@@ -78,6 +78,32 @@ function detail(
   });
 }
 
+it("never shows the word coordination and keeps the audience to one line", async () => {
+  const order = detail("in_progress");
+  order.contract = { id: "contract", payment_state: "settled", data: price };
+  vi.mocked(get).mockResolvedValue({
+    order_id: order.order.id,
+    coordination_id: "shared-thread",
+  });
+  vi.mocked(post).mockResolvedValue({ id: "private-thread" });
+  const { container } = render(
+    <MemoryRouter
+      initialEntries={[
+        "/orders/owned-order?section=messages&channel=coordination",
+      ]}
+    >
+      <OrderMessages detail={order} visible admin />
+    </MemoryRouter>,
+  );
+  await screen.findByLabelText("shared-thread draft");
+  expect(container.textContent).not.toMatch(/coordination/i);
+  expect(screen.getByRole("link", { name: "Shared chat" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Private support" })).toBeVisible();
+  expect(
+    container.querySelectorAll(".chat-audience-line:not(:empty)"),
+  ).toHaveLength(1);
+});
+
 it("retains a shared draft through visibility checks and transient failure, but clears it after access denial", async () => {
   const order = detail("in_progress");
   order.contract = { id: "contract", payment_state: "settled", data: price };
@@ -109,16 +135,14 @@ it("retains a shared draft through visibility checks and transient failure, but 
   fireEvent.click(screen.getByRole("link", { name: "Private support" }));
   await screen.findByLabelText("private-thread draft");
   status = 503;
-  fireEvent.click(screen.getByRole("link", { name: "Shared coordination" }));
-  await screen.findByRole("button", { name: "Retry coordination access" });
+  fireEvent.click(screen.getByRole("link", { name: "Shared chat" }));
+  await screen.findByRole("button", { name: "Retry shared chat" });
   expect(screen.getByLabelText("shared-thread draft")).not.toBeVisible();
   expect(screen.getByLabelText("shared-thread draft")).toHaveValue(
     "Shared draft",
   );
   status = 200;
-  fireEvent.click(
-    screen.getByRole("button", { name: "Retry coordination access" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Retry shared chat" }));
   await waitFor(() =>
     expect(screen.getByLabelText("shared-thread draft")).toBeVisible(),
   );
@@ -127,7 +151,7 @@ it("retains a shared draft through visibility checks and transient failure, but 
   );
   fireEvent.click(screen.getByRole("link", { name: "Private support" }));
   status = 403;
-  fireEvent.click(screen.getByRole("link", { name: "Shared coordination" }));
+  fireEvent.click(screen.getByRole("link", { name: "Shared chat" }));
   await waitFor(() =>
     expect(
       screen.queryByLabelText("shared-thread draft"),

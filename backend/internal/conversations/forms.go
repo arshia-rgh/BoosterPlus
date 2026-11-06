@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversationmessage"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/secretbundle"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
@@ -231,6 +232,11 @@ func (s *Store) ReplyForm(ctx context.Context, p *identity.Principal, conversati
 		}
 		if e = audit(ctx, tx, current, row.ID, "conversation_form_answered", now); e != nil {
 			return e
+		}
+		if row.Purpose == conversationform.PurposeGameAccess {
+			if e = notifications.EnqueueAdmins(ctx, tx, row.ResourceID, row.ID, now); e != nil {
+				return e
+			}
 		}
 		result, e = s.checkedFormView(ctx, tx.Client(), row, thread, current, false, now)
 		return e

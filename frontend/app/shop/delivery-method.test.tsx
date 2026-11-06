@@ -119,9 +119,7 @@ it("keeps historical accepted estimates without adopting the instant category", 
     </MemoryRouter>,
   );
   expect(
-    screen.getByText(
-      "Delivery estimate: 1–24 hours after fulfillment can start.",
-    ),
+    screen.getByText("Delivery estimate: 1–24 hours after work can start."),
   ).toBeVisible();
   expect(
     screen.queryByText(/Instant top-up|Instant code delivery/),

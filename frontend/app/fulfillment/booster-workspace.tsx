@@ -22,11 +22,17 @@ import { denied } from "../support/chat-state";
 import Thread from "../support/thread";
 import { useResource } from "../orders/resource";
 import { RecordShell } from "../ui/record-shell";
-import { workNextStep } from "./work-presentation";
+import { workNextStep, workStatus } from "./work-presentation";
 import { listingSchema, workSchema, type Work } from "./model";
 import { WorkSummary } from "./work-summary";
+import { OrderDetailsCard } from "./order-details-card";
 import { usd } from "../wallet/model";
-import AssignmentActions from "./readiness";
+import AssignmentActions, { BeforeWorkChecklist } from "./readiness";
+import { OrderSteps } from "../experience/order-progress";
+import { fromLastChange } from "../orders/order-activity";
+import { orderClarity } from "../orders/order-clarity";
+import { OrderStatusBanner } from "../orders/order-status-banner";
+import { useWorkReadiness } from "../orders/order-work";
 
 import Bookings from "./bookings";
 import { sessionTime } from "./agenda";
@@ -156,11 +162,7 @@ export function BoosterQueue() {
                   </strong>
                   <small>Assignment {work.order_id.slice(0, 8)}</small>
                 </Link>
-                <span className="status">
-                  {work.completion_pending
-                    ? "Awaiting completion review"
-                    : work.state.replaceAll("_", " ")}
-                </span>
+                <span className="status">{workStatus(work)}</span>
                 <p>
                   {work.mode === "account"
                     ? "Play on account"
@@ -179,7 +181,9 @@ export function BoosterQueue() {
                       ·{" "}
                       {work.pay_agreement_state === "accepted"
                         ? "Agreement accepted"
-                        : "Review pay agreement"}
+                        : work.pay_agreement_state === "declined"
+                          ? "You declined this offer"
+                          : "Review pay agreement"}
                     </Link>
                   </p>
                 )}
@@ -242,6 +246,13 @@ function Assignment({
   reload: () => void;
 }) {
   const location: Location<unknown> = useLocation();
+  const readiness = useWorkReadiness("booster", work);
+  const clarity = orderClarity(
+    "booster",
+    { id: work.order_id, kind: "custom", state: work.state, paid: true },
+    work,
+    readiness.data,
+  );
   return (
     <RecordShell
       id={work.order_id}
@@ -249,18 +260,28 @@ function Assignment({
       workspace="Booster workspace"
       headingLevel={2}
       compactReference
+      banner={
+        <OrderStatusBanner
+          clarity={clarity}
+          viewer="booster"
+          orderID={work.order_id}
+          update={work.last_change ? fromLastChange(work.last_change) : null}
+          progress={work.progress}
+          steps={
+            work.state === "cancelled" ? null : (
+              <OrderSteps current={work.state === "completed" ? 3 : 2} />
+            )
+          }
+        />
+      }
       status={
         <>
           <strong>
             {work.game} · {work.service}
           </strong>
-          <span className="status">
-            {work.completion_pending
-              ? "Awaiting completion review"
-              : work.state.replaceAll("_", " ")}
-          </span>
+          <span className="status">{workStatus(work)}</span>
           <span>{work.progress}% reported complete</span>
-          <Action disabled={loading} onClick={reload}>
+          <Action variant="secondary" disabled={loading} onClick={reload}>
             Refresh assignment
           </Action>
         </>
@@ -287,8 +308,13 @@ function Assignment({
         <>
           {section === "overview" && (
             <>
-              <h3>Your next step</h3>
-              <WorkSummary work={work} />
+              <OrderDetailsCard shared={work.shared} />
+              <BeforeWorkChecklist
+                audience="booster"
+                work={work}
+                readiness={readiness}
+                minimum={2}
+              />
               {work.earnings_id ? (
                 <section className="catalog-section">
                   <h3>Your pay agreement</h3>
@@ -304,7 +330,9 @@ function Assignment({
                   <Link to={`/booster/earnings/${work.earnings_id}`}>
                     {work.pay_agreement_state === "accepted"
                       ? "View accepted terms and earnings"
-                      : "Review and respond to pay agreement"}
+                      : work.pay_agreement_state === "declined"
+                        ? "See the offer you declined"
+                        : "Review and respond to pay agreement"}
                   </Link>
                   <p>
                     Completion approval does not release funds automatically.
@@ -318,27 +346,38 @@ function Assignment({
                   </p>
                 )
               )}
-              <p>
-                Progress and completion requests are customer-visible.
-                Completion requires administrator review.
-              </p>
             </>
           )}
           {section === "progress" && (
-            <fieldset disabled={loading || hidden}>
-              <legend>Progress update</legend>
-              <AssignmentActions work={work} reload={reload} />
+            <fieldset
+              className="order-task-controls"
+              disabled={loading || hidden}
+            >
+              <legend className="sr-only">Progress update</legend>
+              <WorkSummary work={work} />
+              <p>
+                The customer sees your updates. Finished work goes to PLAYORA
+                support for approval.
+              </p>
+              <AssignmentActions
+                work={work}
+                reload={() => {
+                  reload();
+                  readiness.reload();
+                }}
+                readiness={readiness}
+              />
               <Link to="?section=messages" state={location.state}>
-                Add scanned proof in assignment messages
+                Add proof in messages
               </Link>
             </fieldset>
           )}
           {section === "messages" && (
             <>
-              <h3>Shared assignment conversation</h3>
+              <h3>Shared chat</h3>
               <p>
-                Visible to the customer, currently assigned booster and PLAYORA
-                staff. Use protected fields in chat for credentials.
+                The customer, you and PLAYORA support all read this chat.
+                Sign-in details only ever arrive through a private form.
               </p>
               {work.coordination_id && work.coordination_shared ? (
                 <Thread
@@ -350,8 +389,8 @@ function Assignment({
               ) : (
                 <p>
                   {["queued", "in_progress", "on_hold"].includes(work.state)
-                    ? "Shared coordination is not available. Ask your administrator to enable it for this assignment."
-                    : "Shared messages are no longer available for this inactive assignment."}
+                    ? "There's no shared chat for this job yet. Ask PLAYORA support to open it."
+                    : "Shared messages are closed for this job."}
                 </p>
               )}
             </>
@@ -410,10 +449,18 @@ function BoosterOrderSession() {
   else if (!lost && !checkingAccess && resource.data && saved !== resource.data)
     setSaved(resource.data);
   const reloadWork = resource.reload;
+  // Only a reload someone asked for may lock forms or conceal the record.
+  const [manual, setManual] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  if (manual && !resource.loading) {
+    setManual(false);
+    setRefreshFailed(!!resource.error);
+  } else if (refreshFailed && !resource.error) setRefreshFailed(false);
   const reload = useCallback(() => {
     if (lost) setCheckingAccess(true);
     setInterrupted(false);
     setVerification(undefined);
+    setManual(true);
     reloadWork();
   }, [lost, reloadWork]);
   useEffect(() => {
@@ -476,10 +523,18 @@ function BoosterOrderSession() {
     );
   }
   const work = resource.data ?? saved;
-  const suspended = !!resource.error;
+  const suspended = refreshFailed;
   return (
     <>
-      <ErrorNotice error={resource.error} />
+      {(suspended || !work) && <ErrorNotice error={resource.error} />}
+      {!suspended && !!resource.error && !!work && (
+        <p className="order-quiet-retry" role="status">
+          We couldn't refresh this job just now.{" "}
+          <Action variant="secondary" onClick={reload}>
+            Try again
+          </Action>
+        </p>
+      )}
       {suspended && (
         <section aria-label="Assignment connection recovery">
           <p>
@@ -497,7 +552,7 @@ function BoosterOrderSession() {
           <Assignment
             work={work}
             hidden={suspended}
-            loading={resource.loading}
+            loading={manual && resource.loading}
             back={back}
             reload={reload}
           />

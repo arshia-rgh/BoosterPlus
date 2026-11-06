@@ -58,7 +58,8 @@ func (s *Store) staffOrderAllowed(ctx context.Context, n *ent.Notification, acco
 	if !account.MfaEnabled || (account.Portal != string(identity.PortalBooster) || account.Role != identity.RoleBooster) {
 		return false, nil
 	}
-	row, err := s.client.Order.Query().Where(order.IDEQ(n.ResourceID), order.StateIn(order.StateQueued, order.StateInProgress, order.StateOnHold)).Only(ctx)
+	// Completed stays allowed: approval and pay release both arrive after it.
+	row, err := s.client.Order.Query().Where(order.IDEQ(n.ResourceID), order.StateIn(order.StateQueued, order.StateInProgress, order.StateOnHold, order.StateCompleted)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return false, nil
 	}

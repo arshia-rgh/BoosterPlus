@@ -29,6 +29,10 @@
   border-left: 3px solid #b4e8cb;
   background: #1b3526;
 }
+.activity-state {
+  font-size: 0.875rem;
+  color: #bed0c2;
+}
 .activity-list > li[data-unread="false"] {
   background: transparent;
 }

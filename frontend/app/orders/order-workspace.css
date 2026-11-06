@@ -54,26 +54,6 @@
   font-size: 1.6rem;
   color: #eeeae0;
 }
-.customer-order-workspace .order-guidance {
-  border: 0;
-  border-left: 3px solid #94b98f;
-  border-radius: 0;
-  padding: 0.4rem 1.1rem;
-  margin: 1.5rem 0;
-  background: none;
-}
-.customer-order-workspace .order-guidance h2 {
-  font-size: 1.15rem;
-  margin: 0.4rem 0;
-}
-.customer-order-workspace .order-guidance p {
-  max-width: 65ch;
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-.customer-order-workspace .order-steps {
-  margin-bottom: 0.5rem;
-}
 .order-contact {
   padding: 0.75rem 0 1.25rem;
 }
@@ -114,10 +94,10 @@
   border-radius: 0.8rem;
 }
 .customer-order-workspace .catalog-section h2 {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
 .customer-order-workspace .catalog-section h3 {
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 .customer-order-workspace .catalog-section .catalog-section {
   border: 0;
@@ -223,7 +203,7 @@
 }
 .order-current-data dt {
   color: #bcd2c2;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .order-current-data dd {
   margin: 0.35rem 0 0;
@@ -442,7 +422,7 @@
   align-items: center;
   margin-block: 1rem;
 }
-.order-primary-actions .button {
+.order-primary-actions > .button.button {
   margin: 0;
 }
 
@@ -466,4 +446,342 @@
   padding: 0.3rem 0;
   min-height: 44px;
   font-weight: 400;
+}
+
+/* Order status banner: whose turn it is, why, and what changed. */
+.order-status-banner {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  min-width: 0;
+  margin-block: 1rem 1.25rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: #1c3527;
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.order-status-banner[data-blocked] {
+  border-left: 4px solid var(--champagne-detail, #e7c78a);
+}
+.order-status-banner > * {
+  margin: 0;
+  max-width: 100%;
+}
+.order-status-banner > h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #f3f7f1;
+}
+.order-status-reason {
+  font-size: 1rem;
+  line-height: 1.6;
+  max-width: 70ch;
+  color: #dbe7dd;
+}
+.order-status-action .button {
+  margin: 0;
+}
+.order-status-pending {
+  margin-block: 1rem 1.25rem;
+  padding: 1rem 1.25rem;
+  background: #1c3527;
+  border-radius: 0.75rem;
+  color: #dbe7dd;
+}
+.order-turn-chip {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--champagne-detail, #e7c78a);
+  border-radius: 999px;
+  color: var(--champagne-detail, #e7c78a);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.order-turn-chip[data-mine] {
+  background: var(--champagne-detail, #e7c78a);
+  color: #1c2415;
+}
+/* Self-contained: admin and booster pages don't load the storefront styles. */
+.order-turn-chip[data-neutral] {
+  border-color: #8aa596;
+  color: #dbe7dd;
+}
+.order-status-banner .order-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  width: 100%;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.order-status-banner .order-steps li {
+  padding-top: 0.5rem;
+  border-top: 3px solid #40573d;
+  color: #bdcec3;
+  font-size: 0.875rem;
+}
+.order-status-banner .order-steps li[data-reached="true"] {
+  border-color: #b9d98b;
+  color: #e1edc9;
+}
+.order-status-banner .order-steps li[aria-current="step"] {
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .order-status-banner .order-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.latest-update {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding-top: 0.75rem;
+  border-top: 1px solid #3a5a47;
+}
+.latest-update > p {
+  margin: 0;
+}
+.latest-update-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #bdcec3;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.latest-update-new {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: #89efb0;
+  color: #092015;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.latest-update-sentence {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f3f7f1;
+}
+.latest-update-note {
+  padding-left: 0.75rem;
+  border-left: 3px solid #5d8a6c;
+  font-size: 1rem;
+  line-height: 1.6;
+  max-width: 70ch;
+}
+.latest-update-by {
+  color: #bdcec3;
+  font-size: 0.875rem;
+}
+.status-change {
+  margin: 0;
+}
+.status-change-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+.status-chip {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid #5d8a6c;
+  border-radius: 0.5rem;
+  background: #10271b;
+  color: #f3f7f1;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.status-chip[data-state="in_progress"],
+.status-chip[data-state="completed"] {
+  border-color: #89efb0;
+  color: #b9f5d0;
+}
+.status-chip[data-state="on_hold"] {
+  border-color: var(--champagne-detail, #e7c78a);
+  color: var(--champagne-detail, #e7c78a);
+}
+.status-change-arrow {
+  font-weight: 700;
+}
+.order-quiet-retry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-block: 0.5rem;
+  color: #bdcec3;
+  font-size: 0.875rem;
+}
+.order-quiet-retry [role="alert"] {
+  margin: 0;
+}
+.request-confirmation > p {
+  margin-block: 0 1rem;
+}
+
+/* Order details: labels recede, values read at body size. */
+.order-details-card {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin-block: 1rem;
+  padding: clamp(1rem, 2vw, 1.25rem);
+  border: 1px solid #35513f;
+  border-radius: 0.8rem;
+  background: #10271b;
+  overflow-wrap: anywhere;
+}
+.order-details-card > * {
+  margin: 0;
+}
+.order-details-card > h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.order-details-caption {
+  color: #bdcec3;
+}
+.order-details-group {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.order-details-group h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.order-details-card .order-details-group .order-goal {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #f3f7f1;
+}
+.order-details-card .order-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+}
+.order-details-card .order-details-grid > div {
+  min-width: 0;
+}
+.order-details-card .order-details-grid dt {
+  color: #bdcec3;
+  font-size: 0.875rem;
+}
+.order-details-card .order-details-grid dd {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #f3f7f1;
+  overflow-wrap: anywhere;
+}
+.order-details-note {
+  margin: 0;
+  line-height: 1.6;
+}
+@media (max-width: 600px) {
+  .order-details-card .order-details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Timeline: status changes stand out; everything else is a quiet one-liner. */
+.order-timeline {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.order-timeline li {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid #35513f;
+  overflow-wrap: anywhere;
+}
+.order-timeline li[data-status] {
+  border-left-color: #89efb0;
+}
+.order-timeline p {
+  margin: 0;
+}
+.order-timeline-status {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f3f7f1;
+}
+.order-timeline-minor {
+  font-size: 0.875rem;
+}
+.order-timeline-when {
+  color: #bdcec3;
+  font-size: 0.75rem;
+}
+
+/* Your game ID */
+.order-game-id:focus {
+  outline: none;
+}
+.order-game-id > h3 {
+  margin-top: 0;
+}
+.order-game-id fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.order-game-id-locked {
+  margin-bottom: 0;
+  color: var(--champagne-detail, #e7c78a);
+}
+.order-game-id-save > :last-child {
+  margin-bottom: 0;
+}
+@media print {
+  .order-status-action,
+  .order-quiet-retry {
+    display: none;
+  }
+}
+
+/* Order activity is one surface: its parts don't need cards of their own. */
+.customer-order-workspace
+  details.order-section
+  > :is(.order-timeline-section, .order-quote-history) {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.order-changed-notice {
+  margin-block: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--champagne-detail, #e7c78a);
+}
+.order-changed-notice > p {
+  margin-block: 0 0.5rem;
+}
+.order-game-id-saved {
+  margin-block: 1rem 0;
+  padding-top: 1rem;
+  border-top: 1px solid #35513f;
+}
+.order-game-id-saved > * {
+  margin-block: 0 0.5rem;
+}
+.order-game-id-saved > h3 {
+  font-size: 1rem;
+}
+.customer-order-workspace .record-status .status {
+  flex: none;
 }

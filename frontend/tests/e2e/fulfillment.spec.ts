@@ -1,4 +1,5 @@
 import { requestAccessForm } from "./chat-form-journey";
+import { refreshConversation } from "./chat-ux-fixtures";
 import { integratedCapture } from "./integrated-capture";
 import { z } from "zod";
 import { test, expect, type Page } from "@playwright/test";
@@ -147,7 +148,7 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       );
       await buyer
         .getByRole("button", {
-          name: "Save fulfillment information",
+          name: "Save your game ID",
           exact: true,
         })
         .click();
@@ -161,23 +162,15 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       .getByRole("button", { name: "Calculate delivery forecast", exact: true })
       .click();
     await expect(
-      page.getByText(/Needs review. Required fulfillment/),
+      page.getByText(
+        /Needs review. The customer has not added all the required order details yet\./,
+      ),
     ).toBeVisible();
     await handoff(accountID);
-    await page
-      .getByRole("button", { name: "Enable shared coordination", exact: true })
-      .click();
-    await expect(page.getByRole("alert")).toContainText(
-      "This conversation changed",
-    );
-    await page
-      .getByRole("button", { name: "Refresh fulfillment", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Enable shared coordination", exact: true })
-      .click();
+    // Assignment opens the shared chat; there's nothing to enable any more.
+    await page.reload();
     const earlyChat = page.getByRole("link", {
-      name: "Open coordination conversation",
+      name: "Open the shared chat",
       exact: true,
     });
     await expect(earlyChat).toBeVisible();
@@ -229,12 +222,12 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     });
     await expect(
       page.getByRole("button", {
-        name: "Enable shared coordination",
+        name: "Open the shared chat",
         exact: true,
       }),
     ).toHaveCount(0);
     const shared = page.getByRole("link", {
-      name: "Open coordination conversation",
+      name: "Open the shared chat",
       exact: true,
     });
     await expect(shared).toBeVisible();
@@ -330,9 +323,7 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       "Published proof",
     );
     await accessible(staff);
-    await buyer
-      .getByRole("button", { name: "Refresh conversation", exact: true })
-      .click();
+    await refreshConversation(buyer);
     await expect(buyer.locator(".message-list")).toContainText(
       "Synthetic completed rank proof",
     );
@@ -370,7 +361,7 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       .getByRole("button", { name: "Check assignment access" })
       .click();
     await expect(
-      staff.getByText(/Shared coordination is not available/),
+      staff.getByText(/There's no shared chat for this job yet/),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Resume booster sharing", exact: true })
@@ -444,32 +435,36 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       .getByRole("button", { name: "Submit completion", exact: true })
       .click();
     await expect(
-      staff.getByText("Completion is awaiting administrator review."),
+      staff.getByRole("heading", { name: "Sent for approval.", exact: true }),
     ).toBeVisible();
     await expect(
-      staff.getByRole("button", { name: "Approve completion", exact: true }),
+      staff.getByRole("button", { name: "Confirm approval", exact: true }),
     ).toHaveCount(0);
     await accessible(staff);
-    await page
-      .getByRole("button", { name: "Refresh fulfillment", exact: true })
-      .click();
+    await page.reload();
     await page
       .getByLabel("Customer-visible update", { exact: true })
       .fill("Completion verified by administrator");
     await page
-      .getByRole("button", { name: "Review completion approval", exact: true })
+      .getByRole("button", { name: "Approve work", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Approve completion", exact: true })
+      .getByRole("button", { name: "Confirm approval", exact: true })
       .click();
     await expect(
-      page.getByText(/Status: completed · Progress 100%/),
+      page.getByRole("heading", { name: "Approved.", exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Latest update" }),
+    ).toContainText("Status changed from In progress to Completed.");
     await accessible(page);
-    await buyer
-      .getByRole("button", { name: "Refresh fulfillment", exact: true })
-      .click();
-    await expect(buyer.getByText(/Status: completed/)).toBeVisible();
+    await buyer.reload();
+    await expect(
+      buyer.getByRole("heading", {
+        name: "Your order is finished.",
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(
       buyer.getByLabel("Temporary game login instructions"),
     ).toHaveCount(0);
@@ -554,12 +549,48 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await buyer
       .getByLabel("Session note", { exact: true })
       .fill("Ready for this play-together session");
+    // Saving game IDs raises the work version; an open draft must survive that.
+    await buyer
+      .getByLabel("Player identifier (required)")
+      .fill("synthetic-player-changed");
+    let idsSaved = false;
+    const savedAgain = buyer.waitForResponse((response) => {
+      const match =
+        new URL(response.url()).pathname ===
+          `/api/v1/fulfillment/${togetherID}/handoff` &&
+        response.request().method() === "POST";
+      if (match) idsSaved = true;
+      return match;
+    });
+    // Free times reload when the new version reaches the form. Only a reload
+    // after this save counts, so the proposal below carries the new version.
+    const slotsReloaded = buyer.waitForResponse(
+      (response) =>
+        idsSaved &&
+        new URL(response.url()).pathname ===
+          `/api/v1/fulfillment/${togetherID}/slots` &&
+        response.request().method() === "GET" &&
+        response.status() === 200,
+    );
+    await buyer
+      .getByRole("button", { name: "Save your game ID", exact: true })
+      .click();
+    expect((await savedAgain).status()).toBe(200);
+    await slotsReloaded;
+    await expect(buyer.getByLabel("Available window")).not.toHaveValue("");
+    await expect(buyer.getByLabel("Session note", { exact: true })).toHaveValue(
+      "Ready for this play-together session",
+    );
     await buyer
       .getByRole("button", { name: "Submit session proposal", exact: true })
       .click();
     await expect(
       buyer.getByRole("heading", { name: "proposed", exact: true }),
     ).toBeVisible();
+    // A successful save starts over: no selected window, so no note field.
+    await expect(buyer.getByLabel("Session note", { exact: true })).toHaveCount(
+      0,
+    );
     await accessible(buyer);
     await staff.goto(`/booster/orders/${togetherID}?section=sessions`);
     await staff

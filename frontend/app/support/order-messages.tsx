@@ -91,9 +91,10 @@ function PrivateOrderThread({
   }, [visible, id, attempt, key, order.id, order.game_name, admin]);
   return (
     <>
-      <p>
-        Private customer and PLAYORA support conversation. Boosters cannot read
-        this conversation. Internal notes are visible only to administrators.
+      <p className="chat-audience-line">
+        {admin
+          ? "Private: the customer and PLAYORA support. Internal notes stay staff-only."
+          : "Private: only you and PLAYORA support can read this."}
       </p>
       {!id && (
         <>
@@ -156,24 +157,23 @@ function CoordinationThread({
   }, [visible, reload]);
   if ((denied || (work.data && !valid)) && threadID) setThreadID("");
   else if (!denied && valid && valid !== threadID) setThreadID(valid);
-  const checking = work.loading || !!work.error;
+  // A background recheck keeps showing the open thread. Only a failed one hides it.
+  const firstCheck = work.loading && !work.data;
+  const checking = firstCheck || !!work.error;
   return (
     <>
-      <p>
-        Coordination and proof for this order. The assigned booster can read
-        shared history only while staff authorizes sharing. Keep private support
-        questions in the separate support conversation.
+      <p className="chat-audience-line">
+        {admin
+          ? "Shared: the customer, the assigned booster and PLAYORA support. Internal notes stay staff-only."
+          : "Shared: you, your assigned booster and PLAYORA support."}
       </p>
       <ErrorNotice error={work.error} />
       {work.error ? (
-        <Action onClick={reload}>Retry coordination access</Action>
-      ) : work.loading ? (
-        <p role="status">Checking shared coordination…</p>
+        <Action onClick={reload}>Retry shared chat</Action>
+      ) : firstCheck ? (
+        <p role="status">Checking the shared chat…</p>
       ) : !valid ? (
-        <p>
-          Staff has not enabled a shared coordination conversation for this
-          order.
-        </p>
+        <p>The shared chat isn’t open for this order yet.</p>
       ) : null}
       {threadID && !denied && (
         <div hidden={checking}>
@@ -237,7 +237,7 @@ export default function OrderMessages({
           className="record-sections"
         >
           {link("support", "Private support")}
-          {link("coordination", "Shared coordination")}
+          {link("coordination", "Shared chat")}
         </nav>
       )}
       {visited.support && (

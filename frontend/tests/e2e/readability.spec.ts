@@ -260,15 +260,19 @@ for (const width of [320, 768, 1440]) {
     await page
       .getByRole("button", { name: "Review this account purchase" })
       .click();
-    const review = page.getByRole("region", {
-      name: "Account purchase review",
+    const review = page.getByRole("dialog", {
+      name: "Review your order",
     });
     const consent = review.getByRole("checkbox");
     const reserve = review.getByRole("button", {
       name: "Reserve and continue to payment",
     });
     const breakdown = review.getByLabel("Account price breakdown");
-    await expect(breakdown).toContainText("USD 94.50");
+    // The footer alone states the total; the breakdown stops at its parts.
+    await expect(breakdown.getByText("Total to pay")).toBeHidden();
+    await expect(review.locator(".purchase-review-total")).toContainText(
+      "94.50",
+    );
     await expect(reserve).toBeDisabled();
     await consent.check();
     await expect(reserve).toBeEnabled();
@@ -287,8 +291,12 @@ for (const width of [320, 768, 1440]) {
         "We couldn’t reserve this account with the details you reviewed.",
       );
     }
-    await expect(breakdown).not.toContainText("USD 94.50");
-    await expect(breakdown).toContainText("USD 105.00");
+    await expect(review.locator(".purchase-review-total")).not.toContainText(
+      "94.50",
+    );
+    await expect(review.locator(".purchase-review-total")).toContainText(
+      "105.00",
+    );
     await expect(consent).not.toBeChecked();
     await expect(reserve).toBeDisabled();
     await consent.check();

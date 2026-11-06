@@ -1,6 +1,12 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "../validation";
-import { APIError, errorMessage, get, sessionSchema } from "./api";
+import {
+  APIError,
+  errorMessage,
+  get,
+  problemMessage,
+  sessionSchema,
+} from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -226,4 +232,51 @@ it("explains an account reservation conflict without presenting it as an outage"
   await expect(request).rejects.toThrow(
     "Refresh the listing and review the current terms",
   );
+});
+
+describe("order flow problem codes", () => {
+  it.each([
+    ["fulfillment_conflict", /order changed while you were viewing it/],
+    ["work_needs_pay_agreement", /pay must be accepted/],
+    ["work_service_hold", /Paused by an open service case/],
+    ["work_needs_details", /required details are missing/],
+    ["work_needs_game_access", /game sign-in is missing/],
+    ["work_needs_confirmed_session", /confirmed play time is needed/],
+    ["work_details_locked", /Locked now that work has started/],
+    ["booking_slot_taken", /This time was just taken/],
+    ["booking_availability_off", /availability is off/],
+    ["booking_too_many_proposals", /Five proposals are already open/],
+    ["booster_not_eligible", /no longer eligible; choose another/],
+    ["pay_offer_changed", /This offer changed; review the latest terms/],
+    ["protected_transfer_unavailable", /nothing was shared/],
+    ["conversation_service_hold", /Paused by an open service case/],
+    ["media_busy", /Try this one again/],
+    ["media_capacity", /storage is full/],
+  ])("maps %s", (code, message) => {
+    expect(problemMessage(code)).toMatch(message);
+  });
+  it("names an unknown code so support can look it up", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ code: "brand_new_code" }), {
+            status: 409,
+          }),
+        ),
+      ),
+    );
+    await expect(get("/orders/one", z.unknown())).rejects.toThrow(
+      "That didn't go through. Try again. If it happens again, send support this code: brand_new_code.",
+    );
+    vi.unstubAllGlobals();
+  });
+  it("tells a connection failure apart and says the text is safe", () => {
+    expect(errorMessage(new TypeError("Failed to fetch"))).toBe(
+      "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.",
+    );
+    expect(
+      errorMessage(new DOMException("timed out", "TimeoutError")),
+    ).toContain("We couldn't reach PLAYORA");
+  });
 });

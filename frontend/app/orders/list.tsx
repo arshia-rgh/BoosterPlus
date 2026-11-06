@@ -13,7 +13,7 @@ import { ErrorNotice, Select, Text, Action } from "../catalog/controls";
 import {
   listingSchema,
   states,
-  stateLabel,
+  paymentStateName,
   stateOption,
   orderStatus,
 } from "./model";
@@ -334,7 +334,8 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
                                   : "Unassigned"}
                               </span>
                               <span>
-                                Payment: {stateLabel(order.staff.payment_state)}
+                                Payment:{" "}
+                                {paymentStateName(order.staff.payment_state)}
                               </span>
                             </>
                           ) : (
@@ -474,6 +475,6 @@ function staffAction(state: string) {
   if (state === "awaiting_payment")
     return { section: "payment", label: "Check payment" };
   if (["queued", "in_progress", "on_hold"].includes(state))
-    return { section: "fulfillment", label: "Review fulfillment" };
+    return { section: "fulfillment", label: "Review work" };
   return { section: "history", label: "Review history" };
 }

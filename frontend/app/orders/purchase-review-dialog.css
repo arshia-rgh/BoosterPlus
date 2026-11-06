@@ -1,0 +1,334 @@
+/* Shared purchase review. The dialog is portaled to body, so nothing inherits
+   from .catalog-section or .account-purchase: every surface is set here on the
+   dialog's own dark green. Text levels follow the shared rules: section
+   1.25rem, group 1rem, body 1rem, labels 0.875rem. */
+.chat-form-dialog.purchase-review {
+  width: min(42rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+}
+.purchase-review h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.purchase-review h2:focus {
+  outline: none;
+}
+.chat-form-dialog.purchase-review .form-dialog-title {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.purchase-review > .form-dialog-head {
+  gap: 0.25rem;
+  padding-block: 0.6rem;
+}
+.chat-form-dialog.purchase-review .form-dialog-title button {
+  min-height: 36px;
+}
+.chat-form-dialog.purchase-review .form-dialog-title h2 {
+  min-width: 0;
+  margin: 0;
+}
+.purchase-review .form-dialog-title button {
+  flex: none;
+}
+.purchase-review-item {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.purchase-review-section + .purchase-review-section {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #2f5646;
+}
+.purchase-review-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.purchase-review-section h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.purchase-review-section p {
+  margin: 0.75rem 0 0;
+  line-height: 1.6;
+}
+.purchase-review-section-head + p {
+  margin-top: 0;
+}
+.purchase-review-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+/* Each fact shares its row's label and value tracks, so a wrapped label never
+   staggers the values beside it. */
+.purchase-review-facts > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0.125rem;
+  min-width: 0;
+}
+.purchase-review-facts > [data-wide] {
+  grid-column: 1 / -1;
+}
+.purchase-review-facts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.purchase-review-facts dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.purchase-review-steps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: purchase-step;
+}
+.purchase-review-steps li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  line-height: 1.6;
+  counter-increment: purchase-step;
+}
+.purchase-review-steps li::before {
+  content: counter(purchase-step);
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--champagne-detail, #d9c49a);
+  border-radius: 50%;
+  color: var(--champagne-detail, #d9c49a);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.purchase-review details {
+  border-top: 1px solid #2f5646;
+}
+.purchase-review details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.purchase-review details > summary::before {
+  content: "›";
+  flex: none;
+  width: 1rem;
+  color: var(--champagne-detail, #d9c49a);
+  transition: transform 0.15s ease;
+}
+.purchase-review details[open] > summary::before {
+  transform: rotate(90deg) translateX(0.1rem);
+}
+.purchase-review details > :not(summary) {
+  margin: 0 0 0.75rem;
+}
+.purchase-review .payment-policy {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.purchase-review a:not(.button) {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Existing account pieces, reused so their complete terms stay in one place. */
+.purchase-review .account-key-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  margin-bottom: 1rem;
+}
+.purchase-review .account-key-facts dd {
+  font-weight: 400;
+}
+.purchase-review .account-price-breakdown {
+  margin: 0 0 0.75rem;
+}
+.purchase-review .account-conditions {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.purchase-review .account-conditions > :is(h2, h3) {
+  display: none;
+}
+.purchase-review .account-review-description {
+  margin: 0;
+}
+/* The footer states the total, so the breakdown stops at its parts. */
+.purchase-review .account-price-breakdown > div:last-child,
+.purchase-review-total .account-total small {
+  display: none;
+}
+
+.purchase-review-foot {
+  display: grid;
+  gap: 0.6rem;
+}
+/* One total for every flow: label left, bright champagne amount on the same row. */
+.purchase-review-total,
+.purchase-review-total :is(.shop-review-total, .shop-total, .account-total) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.purchase-review-total :is(.quiet, .account-price-label) {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.purchase-review-total .ui-price {
+  justify-content: flex-end;
+}
+.chat-form-dialog.purchase-review
+  .purchase-review-total
+  :is(.ui-price-now, .account-total strong) {
+  color: #ece0c8;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.purchase-review-total .ui-price-lines {
+  flex-basis: 100%;
+}
+.purchase-review-foot :is(p, fieldset) {
+  margin: 0;
+}
+.purchase-review-foot p {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.purchase-review-foot > fieldset {
+  display: grid;
+  gap: 0.75rem;
+}
+.chat-form-dialog.purchase-review .catalog-check {
+  align-items: center;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.purchase-review .catalog-check {
+  color: var(--text);
+}
+.purchase-review [role="alert"] {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+.purchase-review [role="alert"]:focus {
+  outline: none;
+}
+.purchase-review-foot .button:not(.secondary) {
+  width: 100%;
+  margin-top: 0;
+}
+.purchase-review-recovery {
+  display: grid;
+  gap: 0.75rem;
+}
+.purchase-review-recovery:focus {
+  outline: none;
+}
+.chat-form-dialog.purchase-review .button.secondary {
+  border: 1px solid #64947d;
+  background: transparent;
+  color: var(--accent);
+}
+.purchase-review .form-dialog-foot {
+  max-height: 55dvh;
+  overflow: auto;
+  padding-block: 0.6rem max(0.6rem, env(safe-area-inset-bottom));
+}
+/* Scroll cue, shown only while content continues below the body's lower edge. */
+.purchase-review .form-dialog-body {
+  padding-bottom: 0;
+}
+.purchase-review .form-dialog-body > div {
+  padding-bottom: 1rem;
+}
+.purchase-review .form-dialog-body[data-more]::after {
+  content: "⌄" / "";
+  display: grid;
+  place-items: end center;
+  position: sticky;
+  bottom: 0;
+  box-sizing: border-box;
+  height: 3.5rem;
+  margin-top: -3.5rem;
+  padding-bottom: 0.45rem;
+  background: linear-gradient(to bottom, #10281f00, #10281f 75%);
+  color: var(--champagne-detail, #e7c78a);
+  font-size: 1.25rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Short viewports keep as much of the review in view as they can. */
+@media (max-height: 760px), (max-width: 600px) {
+  .purchase-review .form-dialog-body {
+    padding-top: 0.75rem;
+  }
+  .purchase-review-section + .purchase-review-section {
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+  }
+  .purchase-review-section-head {
+    margin-bottom: 0.5rem;
+  }
+  .purchase-review-steps {
+    gap: 0.5rem;
+  }
+  .purchase-review-steps li {
+    line-height: 1.45;
+  }
+  .purchase-review-foot {
+    gap: 0.45rem;
+  }
+  .chat-form-dialog.purchase-review .catalog-check {
+    font-size: 0.875rem;
+  }
+  .purchase-review-foot .button {
+    min-height: 44px;
+    padding-block: 0.5rem;
+  }
+}
+
+/* Full-height sheet on phones. */
+@media (max-width: 600px) {
+  .purchase-review-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chat-form-dialog.purchase-review {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}

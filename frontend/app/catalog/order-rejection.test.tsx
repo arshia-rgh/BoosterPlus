@@ -1,9 +1,15 @@
+import "../../tests/dialog";
 import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import DynamicForm from "./dynamic-form";
-import { emptyConfiguration, emptyField, type Service } from "./model";
+import {
+  emptyConfiguration,
+  emptyField,
+  emptyVariant,
+  type Service,
+} from "./model";
 import { APIError, get, post } from "../identity/api";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -119,7 +125,7 @@ it.each(["goal", "region"])(
     );
     fireEvent.click(screen.getByRole("button", { name: "Check selections" }));
     const submit = await screen.findByRole("button", {
-      name: "Submit quote request",
+      name: "Send request",
     });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(submit);
@@ -127,6 +133,8 @@ it.each(["goal", "region"])(
       path === "goal" ? "Goal (required)" : "Region (required)",
     );
     await waitFor(() => expect(target).toHaveFocus());
+    // Any rejected field closes the review, including an order-stage one.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(target).toHaveAccessibleDescription("Use a supported value.");
     expect(target).toHaveValue(path === "goal" ? "Legend" : "Europe");
     expect(screen.getByTestId("stage")).toHaveTextContent(
@@ -139,3 +147,140 @@ it.each(["goal", "region"])(
     );
   },
 );
+
+it("reopens a package review after sign-in when its restored answers still pass", async () => {
+  window.history.pushState({}, "", "/packages/pack?variant=basic&step=review");
+  vi.mocked(get).mockResolvedValue({
+    portal: "customer",
+    csrf_token: "x".repeat(48),
+    user: { id: "buyer", role: "customer" },
+    mfa_required: false,
+    terms_version: "v1",
+    terms_url: "/terms",
+  });
+  vi.mocked(post).mockResolvedValue({ answers: {}, issues: [] });
+  render(
+    <MemoryRouter>
+      <DynamicForm
+        config={config}
+        service={service}
+        slug="game"
+        releaseID="release"
+        stage="order"
+        pack="pack"
+        variant={{
+          ...emptyVariant("basic"),
+          amount_minor: "1234",
+          currency: "USD",
+          preset_answers: {},
+        }}
+      />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("dialog", { name: "Review your order" });
+  window.history.pushState({}, "", "/");
+});
+
+it("stays quiet on the form when restored answers no longer pass after sign-in", async () => {
+  window.history.pushState({}, "", "/packages/pack?variant=basic&step=review");
+  vi.mocked(post).mockResolvedValue({
+    answers: {},
+    issues: [{ path: "region", message: "Enter a region." }],
+  });
+  render(
+    <MemoryRouter>
+      <DynamicForm
+        config={config}
+        service={service}
+        slug="game"
+        releaseID="release"
+        stage="order"
+        pack="pack"
+        variant={{
+          ...emptyVariant("basic"),
+          amount_minor: "1234",
+          currency: "USD",
+          preset_answers: {},
+          required_fields: ["region"],
+        }}
+      />
+    </MemoryRouter>,
+  );
+  await waitFor(() => {
+    expect(post).toHaveBeenCalled();
+  });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.queryByText("Enter a region.")).not.toBeInTheDocument();
+  window.history.pushState({}, "", "/");
+});
+
+it("merges ranks and their stars into one goal line in the review", async () => {
+  const climb: Service = {
+    ...service,
+    rules: [
+      {
+        key: "forward",
+        kind: "progression",
+        message: "",
+        from: "from_rank",
+        to: "to_rank",
+        from_units: "from_stars",
+        to_units: "",
+      },
+    ],
+    fields: [
+      {
+        ...emptyField("from_rank"),
+        type: "rank",
+        label: "Starting rank",
+        stage: "order",
+      },
+      {
+        ...emptyField("from_stars"),
+        type: "short_text",
+        label: "Current stars",
+        unit: "stars",
+        stage: "order",
+      },
+      {
+        ...emptyField("to_rank"),
+        type: "rank",
+        label: "Target rank",
+        stage: "order",
+      },
+      ...service.fields.slice(1),
+    ],
+  };
+  vi.mocked(get).mockResolvedValue({
+    portal: "customer",
+    csrf_token: "x".repeat(48),
+    user: { id: "buyer", role: "customer" },
+    mfa_required: false,
+    terms_version: "v1",
+    terms_url: "/terms",
+  });
+  const answers = {
+    from_rank: "Epic III",
+    from_stars: "2",
+    to_rank: "Legend V",
+    region: "Europe",
+  };
+  vi.mocked(post).mockResolvedValue({ answers, issues: [] });
+  render(
+    <MemoryRouter>
+      <DynamicForm
+        config={config}
+        service={climb}
+        slug="game"
+        releaseID="release"
+        stage="order"
+        initialAnswers={answers}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Check selections" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("GoalEpic III, 2 stars → Legend V");
+  expect(dialog).not.toHaveTextContent("Current stars");
+  expect(dialog).toHaveTextContent("RegionEurope");
+});

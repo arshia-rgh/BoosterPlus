@@ -425,7 +425,7 @@ export async function resaleJourney(
       .click();
     await expect(
       buyer.getByRole("heading", {
-        name: "Review your account purchase",
+        name: "Review your order",
         exact: true,
       }),
     ).toBeVisible();
@@ -462,7 +462,7 @@ export async function resaleJourney(
       .check();
     await page.getByRole("button", { name: "Deliver account access" }).click();
     await expect(
-      page.getByText("Handoff: delivered", { exact: true }),
+      page.getByText("Transfer: delivered", { exact: true }),
     ).toBeVisible();
     await buyer
       .getByRole("button", { name: "Refresh account delivery" })

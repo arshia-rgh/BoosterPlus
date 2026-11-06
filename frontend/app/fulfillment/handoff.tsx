@@ -1,11 +1,47 @@
-import { ActionFields } from "../ui/action-fields";
+import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import { useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { Input } from "../catalog/dynamic-form";
 import { matches, type Answers } from "../catalog/model";
-import { post } from "../identity/api";
+import { APIError, post } from "../identity/api";
 import type { Detail } from "../orders/model";
 import { workSchema, type Work } from "./model";
+
+const lockedLine =
+  "Locked now that work has started. Ask support to pause the order if you need to change them.";
+
+/** What comes after saving, in the same words as the order banner. */
+export function nextAfterSaving(work: Work) {
+  switch (work.next?.code) {
+    case "add_details":
+      return "Still needed: the highlighted details.";
+    case "complete_access_form":
+      return "Next, share your game sign-in using the private form in Messages.";
+    case "await_access_form":
+      return "Next, we'll ask for your game sign-in.";
+    case "propose_session":
+      return "Next, suggest a time to play.";
+    case "session_proposed":
+      return "Next, we'll confirm your suggested time.";
+    default:
+      return "Nothing else is needed from you for now.";
+  }
+}
+
+/** Game IDs are plain text; anything else on this form still reads safely. */
+const plainValue = (value: Answers[string] | undefined) =>
+  typeof value === "string"
+    ? value
+    : Array.isArray(value)
+      ? value.join(", ")
+      : "";
+
+const unanswered = (value: Answers[string] | undefined) =>
+  value === undefined ||
+  value === "" ||
+  (Array.isArray(value) && value.length === 0);
+
+/** The customer's game ID. Sign-in details never go here; see the chat form. */
 export default function Handoff({
   detail,
   work,
@@ -16,59 +52,110 @@ export default function Handoff({
   reload: () => void;
 }) {
   const [answers, setAnswers] = useState<Answers>(work.handoff ?? {}),
+    [saved, setSaved] = useState(JSON.stringify(work.handoff ?? {})),
     [busy, setBusy] = useState(false),
+    [done, setDone] = useState(false),
     [error, setError] = useState<unknown>(null),
     service = detail.offer.configuration.services.find(
       (s) => s.key === detail.order.service,
     );
+  // A newer saved copy replaces the form only when nothing here is unsaved.
+  const incoming = JSON.stringify(work.handoff ?? {});
+  if (incoming !== saved) {
+    setSaved(incoming);
+    if (JSON.stringify(answers) === saved) setAnswers(work.handoff ?? {});
+  }
   if (!service) return null;
+  // The server's list wins, so a field it requires can always be supplied.
+  const asked = work.next?.fields ?? [];
   const values = { ...detail.answers, ...answers },
     fields = service.fields.filter(
       (f) =>
         f.stage === "fulfillment" &&
-        matches(f.visible_when, values, service.fields),
-    );
+        (matches(f.visible_when, values, service.fields) ||
+          asked.includes(f.label)),
+    ),
+    locked = work.state === "in_progress";
+  const required = (field: (typeof fields)[number]) =>
+    field.required ||
+    asked.includes(field.label) ||
+    (!!field.required_when &&
+      matches(field.required_when, values, service.fields));
   async function save() {
     setBusy(true);
     setError(null);
+    setDone(false);
     try {
+      rejectInvalidFields(
+        fields
+          .filter((field) => required(field) && unanswered(values[field.key]))
+          .map((field) => ({
+            path: field.key,
+            message: `Enter your ${field.label}.`,
+          })),
+      );
       await post(
         `/fulfillment/${work.order_id}/handoff`,
         { version: work.version, order_version: work.order_version, answers },
         workSchema,
       );
+      setDone(true);
       reload();
     } catch (cause) {
       setError(cause);
+      // The form stays filled in while the newer copy loads.
+      if (cause instanceof APIError && cause.status === 409) reload();
     } finally {
       setBusy(false);
     }
   }
   if (!fields.length) return null;
+  if (locked)
+    return (
+      <section
+        className="order-game-id-saved"
+        id="order-game-id"
+        aria-label="Your game ID"
+      >
+        <h3>Your game ID</h3>
+        <dl className="order-fact-grid">
+          {fields
+            .filter((field) => !unanswered(values[field.key]))
+            .map((field) => (
+              <div key={field.key}>
+                <dt>{field.label}</dt>
+                <dd>{plainValue(values[field.key])}</dd>
+              </div>
+            ))}
+        </dl>
+        <p className="order-game-id-locked">{lockedLine}</p>
+      </section>
+    );
   return (
     <ActionFields error={error} busy={busy}>
-      <section className="catalog-section">
-        <h3>Fulfillment information</h3>
+      <section
+        className="catalog-section order-game-id"
+        id="order-game-id"
+        tabIndex={-1}
+      >
+        <h3>Your game ID</h3>
         <p>
-          Add player and coordination details here. Share credentials only in a
-          protected form requested in Messages.
+          Staff use these to confirm the exact account. Never enter a password
+          here; if login access is needed, we'll ask through a protected form in
+          chat.
         </p>
-        <ErrorNotice error={error} />
         <fieldset disabled={busy}>
-          <legend>Details for this service</legend>
+          <legend className="sr-only">Your game ID</legend>
           {fields.map((field) => (
             <Input
               key={field.key}
               field={field}
               config={detail.offer.configuration}
               value={values[field.key]}
-              required={
-                field.required ||
-                (!!field.required_when &&
-                  matches(field.required_when, values, service.fields))
-              }
+              required={required(field)}
               error={undefined}
               change={(value) => {
+                setDone(false);
                 setAnswers((current) => {
                   const next = Object.fromEntries(
                     Object.entries(current).filter(
@@ -82,14 +169,22 @@ export default function Handoff({
             />
           ))}
         </fieldset>
-        <Action
-          disabled={busy}
-          onClick={() => {
-            void save();
-          }}
-        >
-          Save fulfillment information
-        </Action>
+        <div className="order-game-id-save">
+          <ErrorNotice error={error} />
+          {done && (
+            <p role="status">
+              <strong>Saved.</strong> {nextAfterSaving(work)}
+            </p>
+          )}
+          <Action
+            disabled={busy}
+            onClick={() => {
+              void save();
+            }}
+          >
+            Save your game ID
+          </Action>
+        </div>
       </section>
     </ActionFields>
   );

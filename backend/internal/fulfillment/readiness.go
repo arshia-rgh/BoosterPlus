@@ -2,20 +2,19 @@ package fulfillment
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
-	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
 // StartReadiness explains only the current assigned work's next prerequisite.
 // It is advisory: mutations always recheck the same guards in their own transaction.
 type StartReadiness struct {
-	Ready       bool      `json:"ready"`
-	Requirement string    `json:"requirement"`
-	CheckedAt   time.Time `json:"checked_at"`
+	Ready       bool           `json:"ready"`
+	Requirement string         `json:"requirement"`
+	Blockers    []StartBlocker `json:"blockers"`
+	CheckedAt   time.Time      `json:"checked_at"`
 }
 
 // Readiness reuses execution checks without exposing submitted answers or secrets.
@@ -36,17 +35,19 @@ func (s *Store) Readiness(ctx context.Context, p *identity.Principal, id, audien
 		if e = authority(current, row, work, audience); e != nil {
 			return e
 		}
-		result = StartReadiness{Requirement: "not_active", CheckedAt: s.now()}
+		result = StartReadiness{Requirement: "not_active", Blockers: []StartBlocker{}, CheckedAt: s.now()}
 		if !active(row) {
 			return nil
 		}
-		requirement, e := s.startPrerequisites(ctx, tx, row, work)
-		var invalid *catalog.Invalid
-		if e != nil && !errors.Is(e, ErrConflict) && !errors.As(e, &invalid) {
+		result.Blockers, e = s.startChecks(ctx, tx.Client(), row, work)
+		if e != nil {
 			return e
 		}
-		result.Ready = e == nil
-		result.Requirement = requirement
+		result.Ready = len(result.Blockers) == 0
+		result.Requirement = "ready"
+		if !result.Ready {
+			result.Requirement = result.Blockers[0].Requirement
+		}
 		return nil
 	})
 	return result, err

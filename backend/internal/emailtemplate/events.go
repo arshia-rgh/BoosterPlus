@@ -34,7 +34,12 @@ func Event(kind, action string) Notice {
 	case "coordination_booster":
 		return Notice{"Your team conversation has an update", "Open your booster workspace to review the latest coordination message.", "Open booster conversation"}
 	case "order_staff":
+		if n, ok := staffNotices[action]; ok {
+			return n
+		}
 		return Notice{"Your assigned order has an update", "Review your current assignment and next steps in the booster workspace.", "Open assigned order"}
+	case "order_admin":
+		return Notice{Label(kind, action), "Open the order in the admin portal to review it.", "Open order"}
 	case "booking_customer", "booking_staff":
 		return Notice{"Your scheduled session is approaching", "Check the latest session time and details before you join. Your order shows any changes or required preparation.", "View session details"}
 	case "review_customer":
@@ -44,7 +49,77 @@ func Event(kind, action string) Notice {
 	}
 }
 
+// Notice actions that are not order event names.
+const (
+	// GameIDsNeeded is an assignment email sent only while the IDs are missing.
+	GameIDsNeeded = "game_ids_needed"
+	// AccessFormAnswered is a customer's answer to a game sign-in form.
+	AccessFormAnswered = "access_form_answered"
+	// PayActionPrefix marks a booster pay event's action.
+	PayActionPrefix = "pay_"
+)
+
+// staffNotices never state an amount; the booster reads it after signing in.
+var staffNotices = map[string]Notice{
+	"assigned":           {"You have a new order", "Review the order and its pay in the booster workspace before starting.", "Open assigned order"},
+	"reassigned":         {"You have a new order", "Review the order and its pay in the booster workspace before starting.", "Open assigned order"},
+	"pay_proposed":       {"You have a new pay offer", "Review the offer in the booster workspace. Your current agreement stays until you accept.", "Review pay"},
+	"pay_released":       {"Your pay was released", "Your earnings have an update. Review them in the booster workspace.", "Review pay"},
+	"hold":               {"PLAYORA support paused your order", "Read the reason in the booster workspace.", "Open assigned order"},
+	"return_completion":  {"More work is needed on your order", "Read what is needed in the booster workspace.", "Open assigned order"},
+	"approve_completion": {"Your work was approved", "The order is finished. Your pay is released separately.", "Open assigned order"},
+	"session_proposed":   {"The customer suggested a play time", "Check the suggested time in the booster workspace.", "Open assigned order"},
+	"session_confirm":    {"Your play session was confirmed", "Check the session time in the booster workspace.", "Open assigned order"},
+}
+
+// noticeLabels are fixed activity-list wording. They carry no private detail, so a
+// label is safe wherever a notice is shown.
+var noticeLabels = map[string]map[string]string{
+	"order_staff": {
+		"pay_proposed": "New pay offer to review",
+		"pay_released": "Your pay was released",
+	},
+	"order_admin": {
+		"pay_accepted":      "Booster accepted the pay",
+		"pay_declined":      "Booster declined the pay",
+		"submit_completion": "Work sent for your approval",
+		"hold":              "Booster put an order on hold",
+		AccessFormAnswered:  "Customer answered the sign-in form",
+		"session_proposed":  "Customer suggested a play time",
+	},
+}
+
+var defaultNoticeLabels = map[string]string{
+	"review_customer":       "Purchase review updated",
+	"submission_seller":     "Account submission updated",
+	"order_customer":        "Order updated",
+	"booking_customer":      "Session booking updated",
+	"booking_staff":         "Session booking updated",
+	"conversation_customer": "New support reply",
+	"conversation_staff":    "New support reply",
+	"coordination_booster":  "New message in your order chat",
+	"order_staff":           "Your assigned order was updated",
+	"order_admin":           "An order needs your review",
+}
+
+// Label is the fixed activity-list text for a notice.
+func Label(kind, action string) string {
+	if label, ok := noticeLabels[kind][action]; ok {
+		return label
+	}
+	if kind == "order_staff" {
+		if n, ok := staffNotices[action]; ok {
+			return n.Heading
+		}
+	}
+	if label, ok := defaultNoticeLabels[kind]; ok {
+		return label
+	}
+	return "New activity"
+}
+
 var orderNotices = map[string]Notice{
+	GameIDsNeeded:                 {"Add your game IDs so work can start", "A booster has been assigned. Add your game IDs on your order page. Staff use them to confirm the exact account. Never enter a password there.", "Add game IDs"},
 	"payment_verified":            {"Payment confirmed", "Your payment was verified and allocated to your order. Open the order for its receipt and current fulfillment status; any active hold still applies.", "View payment and order"},
 	"payment_reversed":            {"Your payment needs review", "The provider reported a payment reversal. Review your order and contact support before making another payment.", "Review payment status"},
 	"quote_issued":                {"Your quote is ready to review", "Review the exact price, requirements and validity in your order. Work starts only after you accept the quote and payment is verified.", "Review your quote"},

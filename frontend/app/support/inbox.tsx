@@ -93,7 +93,7 @@ function InboxFilters({
           ["order", "Private order support"],
           ["submission", "Private seller review"],
           ["presales", "Pre-sales support"],
-          ["fulfillment", "Shared boosting coordination"],
+          ["fulfillment", "Shared order chat"],
         ]}
         change={(kind) => {
           setDraft({ ...draft, kind });

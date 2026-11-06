@@ -74,7 +74,7 @@
   overflow-wrap: anywhere;
 }
 .order-secondary-links {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 .order-compact-records {
   list-style: none;
@@ -131,7 +131,7 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   text-align: center;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.75rem;
 }
 .order-access-step > .button-row {

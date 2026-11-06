@@ -3,7 +3,7 @@ import {
   requireText,
   rejectInvalidFields,
 } from "../ui/action-fields";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Action,
   Check,
@@ -19,6 +19,10 @@ import { focusValidationTarget } from "../ui/form-validation";
 import MoneyInput from "../catalog/money-input";
 import { Link } from "../portal-router";
 import { usd } from "../wallet/model";
+import { ClarityLink } from "../orders/clarity-link";
+import { StatusChange } from "../orders/latest-update";
+import { resumeNeeds, startBlock } from "../orders/order-clarity";
+import type { WorkReadinessState } from "../orders/order-work";
 import "./progress-sessions.css";
 export function Assignment({
   id,
@@ -95,6 +99,8 @@ export function Assignment({
       setRequestKey(crypto.randomUUID());
     } catch (cause) {
       setError(cause);
+      // The form stays filled in while the newer order loads.
+      if (cause instanceof APIError && cause.status === 409) reload();
     } finally {
       lock.current = false;
       setBusy(false);
@@ -210,14 +216,13 @@ export function ExecutionActions({
   work,
   admin,
   reload,
-  startAllowed = true,
   readiness,
 }: {
   work: Work;
   admin: boolean;
   reload: () => void;
-  startAllowed?: boolean;
-  readiness?: ReactNode;
+  /** Absent means the server alone decides, and its refusal explains itself. */
+  readiness?: WorkReadinessState;
 }) {
   const [note, setNote] = useState(""),
     [progress, setProgress] = useState(Math.min(99, work.progress)),
@@ -239,13 +244,21 @@ export function ExecutionActions({
   }, [review]);
   const payBlocked =
     !!work.earnings_id && work.pay_agreement_state !== "accepted";
+  const blockers = readiness?.data?.blockers ?? [];
+  const startReady =
+    !payBlocked && (!readiness || (!!readiness.data && !blockers.length));
+  const block = startBlock(admin ? "admin" : "booster", blockers, work);
+  // A booster can't pause a job they haven't agreed to. Once started, they can.
+  const holdHidden =
+    !admin &&
+    work.state === "queued" &&
+    (payBlocked ||
+      blockers.some((blocker) => blocker.requirement === "pay_agreement"));
   const allowed = (action: string) => {
     if (!active(work)) return false;
-    if (action === "start")
-      return work.state === "queued" && startAllowed && !payBlocked;
-    if (action === "resume")
-      return work.state === "on_hold" && startAllowed && !payBlocked;
-    if (action === "hold") return work.state !== "on_hold";
+    if (action === "start") return work.state === "queued" && startReady;
+    if (action === "resume") return work.state === "on_hold" && startReady;
+    if (action === "hold") return work.state !== "on_hold" && !holdHidden;
     if (action === "progress" || action === "submit_completion")
       return (
         work.state === "in_progress" && !work.completion_pending && !payBlocked
@@ -336,15 +349,19 @@ export function ExecutionActions({
             ? "Completion submitted for administrator review."
             : action === "estimate"
               ? "Delivery estimate saved."
-              : "Fulfillment update saved. The assignment is refreshing.",
+              : "Status updated.",
       );
       setNote("");
       setReview(null);
       reload();
     } catch (cause) {
+      if (cause instanceof APIError && cause.code === "work_needs_details")
+        cause.issues = []; // They name the customer's fields, not fields here.
       setError(cause);
       if (cause instanceof APIError && cause.issues.length)
         focusPending.current = false;
+      // Load what changed. The note stays, ready for another try.
+      if (cause instanceof APIError && cause.status === 409) reload();
     } finally {
       lock.current = false;
       setBusy(false);
@@ -366,6 +383,32 @@ export function ExecutionActions({
       {label}
     </Action>
   );
+  // Start and Resume stay in view, and the line under them says what stops them.
+  const startButton = (key: "start" | "resume", label: string) => {
+    const blocked = !allowed(key);
+    return (
+      <button
+        type="button"
+        className="button compact"
+        disabled={busy}
+        aria-disabled={blocked || undefined}
+        aria-describedby={blocked ? "work-start-block" : undefined}
+        onClick={() => {
+          if (!blocked) void apply(key);
+        }}
+      >
+        {label}
+      </button>
+    );
+  };
+  const waiting = work.state === "queued" || work.state === "on_hold";
+  const startBlocked = waiting && !startReady;
+  const fromTo = (key: ReviewAction): [string, string] | null =>
+    key === "hold"
+      ? [work.state, "on_hold"]
+      : key === "approve_completion"
+        ? ["in_progress", "completed"]
+        : null;
   const reviews = new Map<
     ReviewAction,
     { title: string; description: string; confirm: string }
@@ -374,8 +417,7 @@ export function ExecutionActions({
       "hold",
       {
         title: "Review hold",
-        description:
-          "The customer-visible update above will explain why this assignment is being put on hold.",
+        description: `The update above tells the customer why. ${resumeNeeds(work)}`,
         confirm: "Confirm hold",
       },
     ],
@@ -391,19 +433,19 @@ export function ExecutionActions({
     [
       "approve_completion",
       {
-        title: "Review completion approval",
+        title: "Approve work",
         description:
           "Review the delivered work and proof before approving completion. Approval does not release booster earnings automatically.",
-        confirm: "Approve completion",
+        confirm: "Confirm approval",
       },
     ],
     [
       "return_completion",
       {
-        title: "Review return for more work",
+        title: "Send back",
         description:
           "Use the customer-visible update above to explain the work that still needs to be completed.",
-        confirm: "Return for more work",
+        confirm: "Confirm send back",
       },
     ],
   ]);
@@ -425,39 +467,18 @@ export function ExecutionActions({
   return (
     <ActionFields error={error} busy={busy}>
       <section ref={root} className="catalog-section fulfillment-update">
-        <h3>Update fulfillment</h3>
-        {work.completion_pending && (
-          <p className="fulfillment-pending">
-            Completion is awaiting administrator review.
-          </p>
-        )}
-        {readiness}
-        {payBlocked && (
-          <p role="status">
-            The booster must accept the current pay agreement before work can
-            proceed.{" "}
-            <Link
-              to={
-                (admin
-                  ? "/admin/finance/booster-earnings/"
-                  : "/booster/earnings/") + (work.earnings_id ?? "")
-              }
-            >
-              Review pay agreement
-            </Link>
-          </p>
-        )}
+        <h3>Update status</h3>
         <div
           ref={feedback}
           tabIndex={-1}
           role="group"
-          aria-label="Fulfillment update result"
+          aria-label="Update result"
         >
           <ErrorNotice error={error} />
           {notice && <p role="status">{notice}</p>}
         </div>
         {active(work) && (
-          <fieldset disabled={busy} aria-label="Fulfillment update controls">
+          <fieldset disabled={busy} aria-label="Update status controls">
             <Text
               name="note"
               label="Customer-visible update"
@@ -477,10 +498,28 @@ export function ExecutionActions({
                 {action("progress", "Save progress")}
               </div>
             )}
+            {payBlocked && work.state === "in_progress" && (
+              <p className="work-blocked-line">
+                {admin
+                  ? "The booster hasn't accepted the latest pay yet."
+                  : "Accept your pay first."}{" "}
+                <Link
+                  to={
+                    (admin
+                      ? "/admin/finance/booster-earnings/"
+                      : "/booster/earnings/") + (work.earnings_id ?? "")
+                  }
+                >
+                  Review pay
+                </Link>
+              </p>
+            )}
             <div className="catalog-actions fulfillment-progress-secondary">
-              {work.state === "queued" && action("start", "Start work")}
-              {work.state === "on_hold" && action("resume", "Resume work")}
-              {work.state !== "on_hold" && reviewButton("hold", "Put on hold")}
+              {work.state === "queued" && startButton("start", "Start work")}
+              {work.state === "on_hold" && startButton("resume", "Resume work")}
+              {work.state !== "on_hold" &&
+                !holdHidden &&
+                reviewButton("hold", "Put on hold")}
               {work.state === "in_progress" &&
                 !work.completion_pending &&
                 reviewButton(
@@ -489,17 +528,47 @@ export function ExecutionActions({
                 )}
               {admin && work.completion_pending && (
                 <>
-                  {reviewButton(
-                    "approve_completion",
-                    "Review completion approval",
-                  )}
-                  {reviewButton(
-                    "return_completion",
-                    "Review return for more work",
-                  )}
+                  {reviewButton("approve_completion", "Approve work")}
+                  {reviewButton("return_completion", "Send back")}
                 </>
               )}
             </div>
+            {startBlocked && (
+              <div className="work-blocked-line" id="work-start-block">
+                {block ? (
+                  <p>
+                    {block.line}{" "}
+                    {block.fix && <ClarityLink action={block.fix} />}
+                  </p>
+                ) : payBlocked ? (
+                  <p>
+                    Can't {work.state === "on_hold" ? "resume" : "start"} yet.{" "}
+                    {admin
+                      ? "The booster hasn't accepted the pay yet."
+                      : "Accept your pay first."}{" "}
+                    <Link
+                      to={
+                        (admin
+                          ? "/admin/finance/booster-earnings/"
+                          : "/booster/earnings/") + (work.earnings_id ?? "")
+                      }
+                    >
+                      Review pay
+                    </Link>
+                  </p>
+                ) : readiness?.error ? (
+                  <p>
+                    We couldn't check whether this can{" "}
+                    {work.state === "on_hold" ? "resume" : "start"}.{" "}
+                    <Action variant="secondary" onClick={readiness.reload}>
+                      Check again
+                    </Action>
+                  </p>
+                ) : (
+                  <p role="status">Checking what's needed…</p>
+                )}
+              </div>
+            )}
             {reviewVisible && reviewDetails && (
               <section
                 className="fulfillment-action-review"
@@ -508,6 +577,12 @@ export function ExecutionActions({
                 <h4 ref={reviewHeading} tabIndex={-1}>
                   {reviewDetails.title}
                 </h4>
+                {fromTo(reviewVisible) && (
+                  <StatusChange
+                    from={fromTo(reviewVisible)?.[0] ?? ""}
+                    to={fromTo(reviewVisible)?.[1] ?? ""}
+                  />
+                )}
                 <p>{reviewDetails.description}</p>
                 <p>
                   <strong>Customer-visible update</strong>

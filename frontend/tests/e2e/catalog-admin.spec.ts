@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { enroll, fixture, signIn } from "./identity-fixtures";
+import { closePurchaseReview } from "./purchase-review";
 import { historySchema, listingSchema } from "../../app/catalog/model";
 
 async function option(
@@ -845,6 +846,7 @@ test("staff builds, previews, publishes and archives another game through the ge
         hasText: "Selections checked. No order has been created yet.",
       }),
     ).toBeVisible();
+    await closePurchaseReview(customer);
     await customer.getByLabel("Coupon code (optional)").fill("UNKNOWN-COUPON");
     await customer
       .getByRole("button", { name: "Continue with this package", exact: true })

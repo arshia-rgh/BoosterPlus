@@ -31,8 +31,8 @@ export function nextAction(
     case "queued":
       if (order.kind === "shop") return "Follow delivery";
       return order.kind === "account"
-        ? "Follow account handoff"
-        : "Follow assignment and setup";
+        ? "Follow your account transfer"
+        : "Follow your booster and setup";
     case "in_progress":
       if (order.kind === "shop") return "Review shop delivery";
       return order.kind === "account"

@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import {
   fireEvent,
   render,
@@ -90,17 +91,19 @@ it("separates inspection from explicit purchase acceptance without creating an o
     screen.getByRole("button", { name: "Review this account purchase" }),
   );
   expect(
-    screen.getByRole("heading", { name: "Review your account purchase" }),
+    screen.getByRole("heading", { name: "Review your order" }),
   ).toBeVisible();
   expect(
-    screen.getByRole("region", { name: "Account purchase review" }),
+    screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
   expect(
     screen.getByRole("button", { name: "Reserve and continue to payment" }),
   ).toBeDisabled();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Back to account listing" }),
-  );
+  expect(
+    screen.queryByRole("button", { name: "Back to account listing" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
     screen.getByRole("heading", { level: 1, name: listing.product.title }),
   ).toBeVisible();
@@ -131,8 +134,8 @@ it.each([false, true])(
       fireEvent.click(
         screen.getByRole("button", { name: "Review this account purchase" }),
       );
-    const review = screen.getByRole("region", {
-      name: "Account purchase review",
+    const review = screen.getByRole("dialog", {
+      name: "Review your order",
     });
     const breakdown = within(review).getAllByLabelText(
       "Account price breakdown",
@@ -151,8 +154,8 @@ it.each([false, true])(
 );
 it("keeps a historical purchase total without inventing a commission", () => {
   mount("?step=review");
-  const review = screen.getByRole("region", {
-    name: "Account purchase review",
+  const review = screen.getByRole("dialog", {
+    name: "Review your order",
   });
   expect(
     within(review).queryByLabelText("Account price breakdown"),
@@ -187,7 +190,14 @@ it("recovers a saved purchase after a lost response instead of creating a second
   fireEvent.click(
     screen.getByRole("button", { name: "Reserve and continue to payment" }),
   );
-  await screen.findByRole("heading", { name: "Your request was saved" });
+  const savedHeading = await screen.findByRole("heading", {
+    name: "Your request was saved",
+  });
+  // The hidden form's portaled review must not stay on top of the recovery.
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(savedHeading).toHaveFocus();
   expect(post).toHaveBeenCalledOnce();
   expect(vi.mocked(post).mock.calls[0]?.[1]).toEqual(
     expect.objectContaining({
@@ -390,3 +400,23 @@ it.each(["", "replacement"])(
     expect(post).not.toHaveBeenCalled();
   },
 );
+
+it("says what happens next and keeps every account term closed in the review", () => {
+  mount("?step=review");
+  const dialog = screen.getByRole("dialog", {
+    name: "Review your order",
+  });
+  const next = within(dialog).getByRole("region", {
+    name: "What happens next",
+  });
+  expect(next).toHaveTextContent("We reserve this exact account");
+  expect(next).toHaveTextContent(/PLAYORA wallet/);
+  expect(next).toHaveTextContent(/confirm you received it/);
+  for (const text of ["Exact sale terms", "Secure transfer", "Dispute terms"])
+    expect(
+      within(dialog).getByText(text).closest("details"),
+    ).not.toHaveAttribute("open");
+  expect(
+    within(dialog).getByRole("link", { name: /Site terms/ }),
+  ).toHaveAttribute("target", "_blank");
+});

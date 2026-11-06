@@ -117,9 +117,20 @@ function detail(
     },
   });
 }
+const noBooster = () =>
+  Promise.reject(
+    Object.assign(new APIError("Unavailable"), {
+      status: 404,
+      code: "not_found",
+    }),
+  );
 function resources() {
   vi.mocked(get).mockImplementation((path) =>
-    Promise.resolve(path.includes("/events") ? { events: [] } : { quotes: [] }),
+    path.includes("/fulfillment/")
+      ? noBooster()
+      : Promise.resolve(
+          path.includes("/events") ? { events: [] } : { quotes: [] },
+        ),
   );
 }
 it("provides a next action for every lifecycle and keeps account delivery wording distinct", () => {
@@ -331,8 +342,8 @@ it("explains saved custom requests without claiming payment or confusing package
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("region", { name: "Request confirmation" }),
-  ).toHaveTextContent("Your request is with our team.");
+    screen.getByRole("heading", { name: "We're reviewing your request." }),
+  ).toBeVisible();
   expect(
     screen.getByRole("region", { name: "Request confirmation" }),
   ).toHaveTextContent("No payment is due for this request.");
@@ -347,8 +358,8 @@ it("explains saved custom requests without claiming payment or confusing package
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("region", { name: "Request confirmation" }),
-  ).toHaveTextContent("Our team needs more information.");
+    screen.getByRole("heading", { name: "We need more from you." }),
+  ).toBeVisible();
   view.rerender(
     <MemoryRouter>
       <CustomerWorkspace
@@ -360,8 +371,8 @@ it("explains saved custom requests without claiming payment or confusing package
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("region", { name: "Request confirmation" }),
-  ).toHaveTextContent("Read the reason in Order activity.");
+    screen.getByRole("heading", { name: "We can't take this request." }),
+  ).toBeVisible();
   view.rerender(
     <MemoryRouter>
       <CustomerWorkspace
@@ -474,9 +485,13 @@ it("distinguishes requested timing from the new agreed quote clock", async () =>
   ];
   current.answers = { delivery_min_hours: "12", delivery_max_hours: "18" };
   vi.mocked(get).mockImplementation((path) =>
-    Promise.resolve(
-      path.includes("/events") ? { events: [] } : { quotes: [current.quote] },
-    ),
+    path.includes("/fulfillment/")
+      ? noBooster()
+      : Promise.resolve(
+          path.includes("/events")
+            ? { events: [] }
+            : { quotes: [current.quote] },
+        ),
   );
   render(
     <MemoryRouter>

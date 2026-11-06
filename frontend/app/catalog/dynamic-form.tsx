@@ -17,7 +17,9 @@ import {
   linkedChoiceState,
   restoredAutomaticParents,
 } from "./linked-choices";
-import { isWinRateField, parseWinRate } from "./win-rate";
+import { formatWinRate, isWinRateField, parseWinRate } from "./win-rate";
+import { selectedLabel } from "../experience/selection-summary";
+import { goalLine } from "../fulfillment/order-details-card";
 import {
   FieldValidation,
   fieldError,
@@ -65,6 +67,68 @@ import {
   type Service,
   type Variant,
 } from "./model";
+
+/** A customer's answer in its public wording, never a raw key or file ID. */
+function answerText(
+  field: Field,
+  value: Answers[string] | undefined,
+  config: Configuration,
+) {
+  if (field.type === "attachment") {
+    const count = Array.isArray(value) ? value.length : 1;
+    return `${String(count)} ${count === 1 ? "image" : "images"} attached`;
+  }
+  if (isWinRateField(field) && typeof value === "string")
+    return formatWinRate(value);
+  const text = selectedLabel(value, optionsFor(field, config));
+  return field.unit ? `${text} ${field.unit}` : text;
+}
+function answerFacts(
+  fields: readonly Field[],
+  values: Answers,
+  config: Configuration,
+  service: Service,
+) {
+  const answered = fields.filter((field) => {
+    const value = values[field.key];
+    return (
+      value !== undefined &&
+      value !== "" &&
+      (!Array.isArray(value) || value.length > 0)
+    );
+  });
+  // Ranks and their stars read as one climb, as on the order's details card.
+  const goal = answered.filter((field) => isRankGoalField(service, field));
+  const merged = goal.length > 1;
+  return [
+    ...(merged
+      ? [
+          {
+            label: "Goal",
+            wide: true,
+            lead: true,
+            value: goalLine(
+              goal.map((field) => ({
+                key: field.key,
+                label: field.label,
+                type: field.type,
+                group: "goal" as const,
+                value: values[field.key] ?? "",
+                display: answerText(field, values[field.key], config),
+              })),
+            ),
+          },
+        ]
+      : []),
+    ...answered
+      .filter((field) => !merged || !goal.includes(field))
+      .map((field) => ({
+        label: field.label,
+        value: answerText(field, values[field.key], config),
+        wide: field.type === "long_text",
+      })),
+  ];
+}
 
 const subscribeHydration = () => () => undefined;
 const clientHydrated = () => true;
@@ -423,6 +487,7 @@ function ConfigurationForm({
   useEffect(() => {
     if (packageRefreshed && !busy) continueButton.current?.focus();
   }, [packageRefreshed, busy]);
+  const reviewClosed = useRef(false);
 
   const [automaticParents, setAutomaticParents] = useState<ReadonlySet<string>>(
     () =>
@@ -477,6 +542,12 @@ function ConfigurationForm({
     },
     [stage, releaseID, service.key, pack, variant?.key],
   );
+  useEffect(() => {
+    if (!valid && reviewClosed.current) {
+      reviewClosed.current = false;
+      continueButton.current?.focus();
+    }
+  }, [valid]);
   const form = useRef<HTMLFormElement>(null);
   const validation = useFormValidation(
     issues,
@@ -585,7 +656,11 @@ function ConfigurationForm({
     );
     return visibleAnswers(service, { ...details, ...next }, "order");
   }
-  async function submit(event?: SubmitEvent<HTMLFormElement>, advance = false) {
+  async function submit(
+    event?: SubmitEvent<HTMLFormElement>,
+    advance = false,
+    quiet = false,
+  ) {
     event?.preventDefault();
     if (!hydrated || busy || unavailable || uploadPending) return;
     const preferenceIssues = service.fields
@@ -603,7 +678,7 @@ function ConfigurationForm({
           "Choose a win-rate preference and enter valid percentages before continuing.",
       }));
     if (preferenceIssues.length) {
-      setIssues(preferenceIssues);
+      if (!quiet) setIssues(preferenceIssues);
       setValid(false);
       return;
     }
@@ -631,7 +706,7 @@ function ConfigurationForm({
         validationSchema,
       );
       if (sequence !== requestSequence.current) return;
-      setIssues(result.issues);
+      if (!quiet) setIssues(result.issues);
       if (result.issues.length === 0)
         setRaw(retainOrderDetails(result.answers));
       if (
@@ -664,7 +739,7 @@ function ConfigurationForm({
         );
         if (sequence !== requestSequence.current) return;
         setEstimate(price);
-        setIssues(price.issues);
+        if (!quiet) setIssues(price.issues);
         setValid(price.issues.length === 0);
         if (
           advance &&
@@ -679,6 +754,7 @@ function ConfigurationForm({
     } catch (cause) {
       if (sequence !== requestSequence.current) return;
       setValid(false);
+      if (quiet) return;
       setError(cause);
       if (cause instanceof APIError) {
         setIssues(cause.issues);
@@ -694,6 +770,21 @@ function ConfigurationForm({
       setBusy(false);
     }
   }
+  // Returning from sign-in reopens a package's review when its restored answers
+  // still pass. Private details are never saved, so a failed check here stays
+  // quiet and the customer simply completes the form.
+  const resumedReview = useRef(false);
+  useEffect(() => {
+    if (resumedReview.current || !hydrated) return;
+    resumedReview.current = true;
+    if (
+      variant &&
+      !previewPath &&
+      !onCommit &&
+      new URLSearchParams(window.location.search).get("step") === "review"
+    )
+      queueMicrotask(() => void submit(undefined, false, true));
+  });
   return (
     <FieldValidation value={validation}>
       <form
@@ -1110,7 +1201,13 @@ function ConfigurationForm({
               }
               onIssues={(next) => {
                 setIssues(next);
+                // Every rejected field is on the page behind the modal, so
+                // any issue closes it and focus moves to the first wrong field.
+                setValid(false);
+                if (next.some((issue) => issue.path === "coupon"))
+                  setEstimate(null);
                 if (
+                  journey &&
                   next.some(
                     (issue) =>
                       issue.path === "coupon" ||
@@ -1122,15 +1219,65 @@ function ConfigurationForm({
                       ),
                   )
                 ) {
-                  setValid(false);
-                  if (next.some((issue) => issue.path === "coupon"))
-                    setEstimate(null);
-                  if (journey) {
-                    setKeepRejectedIssues(true);
-                    journey.edit();
-                  }
+                  setKeepRejectedIssues(true);
+                  journey.edit();
                 }
               }}
+              onClose={() => {
+                reviewClosed.current = true;
+                setValid(false);
+              }}
+              item={
+                variant
+                  ? [
+                      config.packages.find((entry) => entry.key === pack)?.name,
+                      variant.name,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : `${config.name} · ${service.name}`
+              }
+              buying={
+                variant
+                  ? [
+                      ...answerFacts(
+                        service.fields.filter((field) =>
+                          Object.hasOwn(
+                            variant.preset_answers ?? {},
+                            field.key,
+                          ),
+                        ),
+                        variant.preset_answers ?? {},
+                        config,
+                        service,
+                      ),
+                      ...(variant.delivery_max_hours > 0
+                        ? [
+                            {
+                              label: "Estimated delivery",
+                              value: `${String(variant.delivery_min_hours)}–${String(variant.delivery_max_hours)} hours after payment and any needed access`,
+                            },
+                          ]
+                        : []),
+                      ...(coupon.trim()
+                        ? [{ label: "Coupon", value: coupon.trim() }]
+                        : []),
+                    ]
+                  : coupon.trim()
+                    ? [{ label: "Coupon", value: coupon.trim() }]
+                    : []
+              }
+              details={answerFacts(
+                service.fields.filter(
+                  (field) =>
+                    (!variant || variant.required_fields.includes(field.key)) &&
+                    stageIndex(field.stage) <= stageIndex(stage) &&
+                    matches(field.visible_when, values, service.fields),
+                ),
+                values,
+                config,
+                service,
+              )}
               intakeKey={uploadScope}
               onSignIn={() => {
                 saveConfigurationDraft(

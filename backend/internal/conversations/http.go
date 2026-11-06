@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
 func read(r *http.Request, value any) error {
@@ -54,10 +55,20 @@ func problem(next endpoint) endpoint {
 			w.WriteHeader(http.StatusUnprocessableEntity)
 			return write(w, map[string]any{"code": "conversation_invalid", "issues": invalidInput.Issues})
 		}
+		if errors.Is(err, errServiceHold) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusConflict)
+			return write(w, map[string]string{"code": "conversation_service_hold"})
+		}
 		if errors.Is(err, ErrConflict) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusConflict)
 			return write(w, map[string]string{"code": "conversation_conflict"})
+		}
+		if errors.Is(err, vault.ErrUnavailable) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return write(w, map[string]string{"code": "protected_transfer_unavailable"})
 		}
 		return err
 	}
@@ -209,6 +220,11 @@ func (s *Store) stream(admin bool) endpoint {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Accel-Buffering", "no")
 		control := http.NewResponseController(w)
+		// Streams end every StreamDuration, so reconnect quickly instead of the
+		// browser's longer default gap.
+		if _, err = io.WriteString(w, "retry: 1000\n\n"); err != nil {
+			return nil
+		}
 		send := func() bool {
 			if version != after {
 				if _, writeErr := fmt.Fprintf(w, "id: %d\nevent: change\ndata: {\"cursor\":%d}\n\n", version, version); writeErr != nil {

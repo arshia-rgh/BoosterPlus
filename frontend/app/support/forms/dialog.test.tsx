@@ -113,3 +113,39 @@ it("uses the sticky layout with per-reason prompts, including a running action",
   fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   expect(close).toHaveBeenCalledOnce();
 });
+
+it("focuses the title only after showModal when asked, and never by default", () => {
+  const { unmount } = render(
+    <FormDialog title="Review" close={vi.fn()} focusTitle footer={<p>Foot</p>}>
+      <p>Body</p>
+    </FormDialog>,
+  );
+  const title = screen.getByRole("heading", { name: "Review" });
+  expect(title.closest("dialog")).toHaveAttribute("open");
+  expect(title).toHaveFocus();
+  unmount();
+  render(
+    <FormDialog title="Plain" close={vi.fn()}>
+      <p>Body</p>
+    </FormDialog>,
+  );
+  const plain = screen.getByRole("heading", { name: "Plain" });
+  expect(plain).not.toHaveFocus();
+  expect(plain).not.toHaveAttribute("tabindex");
+});
+
+it("closes natively while suspended, keeps its contents and reopens", () => {
+  const view = (suspended: boolean) => (
+    <FormDialog title="Review" close={vi.fn()} suspended={suspended}>
+      <input aria-label="Answer" />
+    </FormDialog>
+  );
+  const { rerender } = render(view(false));
+  const input = screen.getByLabelText("Answer");
+  fireEvent.change(input, { target: { value: "kept" } });
+  rerender(view(true));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  rerender(view(false));
+  expect(screen.getByRole("dialog", { name: "Review" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Answer")).toHaveValue("kept");
+});

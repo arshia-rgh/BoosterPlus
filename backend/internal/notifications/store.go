@@ -14,6 +14,8 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/emailtemplate"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/sitecontent"
@@ -54,7 +56,11 @@ func Enqueue(ctx context.Context, tx *ent.Tx, userID, resourceID, eventID, kind 
 	if idErr != nil {
 		return idErr
 	}
-	n, err := tx.Notification.Create().SetID(id.String()).SetUserID(userID).SetResourceID(resourceID).SetMessageID(eventID).SetKind(kind).SetCreatedAt(now).Save(ctx)
+	create := tx.Notification.Create().SetID(id.String()).SetUserID(userID).SetResourceID(resourceID).SetMessageID(eventID).SetKind(kind).SetCreatedAt(now)
+	if kind == orderAdminKind {
+		return create.SetEmailState(notification.EmailStateSuppressed).Exec(ctx)
+	}
+	n, err := create.Save(ctx)
 	if err != nil {
 		return err
 	}
@@ -65,8 +71,29 @@ func Enqueue(ctx context.Context, tx *ent.Tx, userID, resourceID, eventID, kind 
 	_, err = jobs.EnqueueEntTx(ctx, tx, "activity.email", "activity:"+n.ID, payload)
 	return err
 }
+
+// orderAdminKind is in-app only: every administrator receives it, so emailing
+// each one about routine order activity would be noise.
+const orderAdminKind = "order_admin"
+
+// EnqueueAdmins notifies every active administrator about one order event. Only
+// references are stored, so no pay or other private detail enters the notice.
+func EnqueueAdmins(ctx context.Context, tx *ent.Tx, orderID, eventID string, now time.Time) error {
+	admins, err := tx.User.Query().Where(user.PortalEQ(string(identity.PortalAdmin)), user.RoleIn(identity.RoleAdmin, identity.RoleOwner), user.SuspendedEQ(false), user.MfaEnabledEQ(true)).Order(ent.Asc(user.FieldID)).Limit(100).Select(user.FieldID).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, admin := range admins {
+		if err = Enqueue(ctx, tx, admin.ID, orderID, eventID, orderAdminKind, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 func path(kind, id string) (string, bool) {
 	switch kind {
+	case orderAdminKind:
+		return "/admin/orders/" + url.PathEscape(id), true
 	case "review_customer":
 		return "/orders/" + url.PathEscape(id) + "#purchase-review", true
 	case "submission_seller":
@@ -90,6 +117,7 @@ func path(kind, id string) (string, bool) {
 type View struct {
 	ID        string    `json:"id"`
 	Kind      string    `json:"kind"`
+	Label     string    `json:"label"`
 	Href      string    `json:"href"`
 	Read      bool      `json:"read"`
 	CreatedAt time.Time `json:"created_at"`
@@ -109,7 +137,7 @@ func portalKinds(portal identity.Portal) []string {
 	case identity.PortalBooster:
 		return []string{"coordination_booster", "booking_staff", "order_staff"}
 	case identity.PortalAdmin:
-		return []string{"conversation_staff"}
+		return []string{"conversation_staff", orderAdminKind}
 	default:
 		return nil
 	}
@@ -136,12 +164,16 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, after string) (
 		result.Next = rows[49].ID
 		rows = rows[:50]
 	}
+	actions, err := s.noticeActions(ctx, rows)
+	if err != nil {
+		return result, err
+	}
 	for _, row := range rows {
 		href, ok := path(row.Kind, row.ResourceID)
 		if !ok {
 			return result, errors.New("notification kind invalid")
 		}
-		result.Notifications = append(result.Notifications, View{row.ID, row.Kind, href, row.ReadAt != nil, row.CreatedAt})
+		result.Notifications = append(result.Notifications, View{row.ID, row.Kind, emailtemplate.Label(row.Kind, actions[row.MessageID]), href, row.ReadAt != nil, row.CreatedAt})
 	}
 	return result, nil
 }

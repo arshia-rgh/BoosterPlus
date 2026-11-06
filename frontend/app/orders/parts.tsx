@@ -15,14 +15,13 @@ import {
   type Field,
   type Configuration,
 } from "../catalog/model";
-import { get, post } from "../identity/api";
+import { APIError, get, post } from "../identity/api";
 import {
   commercialSchema,
   detailSchema,
-  eventsSchema,
   quotesSchema,
   reorderSchema,
-  stateLabel,
+  stateOption,
   type Commercial,
   type Detail,
   type Reorder,
@@ -124,7 +123,7 @@ export function Agreement({
             {price.delivery_min_hours}–{price.delivery_max_hours}{" "}
             {price.delivery_basis === "payment_and_access_v1"
               ? "hours. " + agreedDeliveryClock
-              : "hours after fulfillment can start."}
+              : "hours after work can start."}
           </>
         )}
       </p>
@@ -150,100 +149,56 @@ export function Agreement({
     </div>
   );
 }
-export function History({
+export function QuoteHistory({
   base,
   revision,
 }: {
   base: string;
   revision: number;
 }) {
-  const [after, setAfter] = useState(0),
-    [before, setBefore] = useState(0);
-  const timeline = useResource(
-      `${base}/events?after=${String(after)}&revision=${String(revision)}`,
-      eventsSchema,
-    ),
-    quotes = useResource(
-      `${base}/quotes?before=${String(before)}&revision=${String(revision)}`,
-      quotesSchema,
-    );
+  const [before, setBefore] = useState(0);
+  const quotes = useResource(
+    `${base}/quotes?before=${String(before)}&revision=${String(revision)}`,
+    quotesSchema,
+  );
+  // Most orders never get a quote, and an empty history says nothing useful.
+  if (quotes.data?.quotes.length === 0 && !quotes.error && !before) return null;
   return (
-    <>
-      <section className="catalog-section">
-        <h2>Order timeline</h2>
-        <ErrorNotice error={timeline.error} />
-        {timeline.loading && <p role="status">Loading order activity…</p>}
-        {!!timeline.error && (
-          <Action onClick={timeline.reload}>Retry order activity</Action>
-        )}
-        {timeline.data?.events.length === 0 && <p>No activity on this page.</p>}
-        <ol className="order-history">
-          {timeline.data?.events.map((event) => (
-            <li key={event.id}>
-              <strong>{stateLabel(event.action)}</strong> · {event.actor_role} ·{" "}
-              <time dateTime={event.created_at}>
-                {new Date(event.created_at).toLocaleString()}
-              </time>
-              {event.message && <p>{event.message}</p>}
-            </li>
-          ))}
-        </ol>
-        {after > 0 && (
-          <Action
-            onClick={() => {
-              setAfter(0);
-            }}
-          >
-            Start of timeline
-          </Action>
-        )}
-        {timeline.data?.events.length === 50 && (
-          <Action
-            onClick={() => {
-              setAfter(timeline.data?.events.at(-1)?.version ?? 0);
-            }}
-          >
-            Next timeline events
-          </Action>
-        )}
-      </section>
-      <section className="catalog-section">
-        <h2>Quote history</h2>
-        <ErrorNotice error={quotes.error} />
-        {quotes.loading && <p role="status">Loading quote history…</p>}
-        {!!quotes.error && (
-          <Action onClick={quotes.reload}>Retry quote history</Action>
-        )}
-        {quotes.data?.quotes.length === 0 && <p>No quotes issued.</p>}
-        {quotes.data?.quotes.map((quote) => (
-          <details key={quote.id}>
-            <summary>
-              Revision {quote.data.revision} · {quote.state} ·{" "}
-              {quote.data.currency} {minorDisplay(quote.data.amount_minor)}
-            </summary>
-            <Agreement data={quote.data} />
-          </details>
-        ))}
-        {before > 0 && (
-          <Action
-            onClick={() => {
-              setBefore(0);
-            }}
-          >
-            Latest quotes
-          </Action>
-        )}
-        {quotes.data?.quotes.length === 20 && (
-          <Action
-            onClick={() => {
-              setBefore(quotes.data?.quotes.at(-1)?.data.revision ?? 0);
-            }}
-          >
-            Older quotes
-          </Action>
-        )}
-      </section>
-    </>
+    <section className="catalog-section order-quote-history">
+      <h2>Quote history</h2>
+      <ErrorNotice error={quotes.error} />
+      {quotes.loading && <p role="status">Loading quote history…</p>}
+      {!!quotes.error && (
+        <Action onClick={quotes.reload}>Retry quote history</Action>
+      )}
+      {quotes.data?.quotes.map((quote) => (
+        <details key={quote.id}>
+          <summary>
+            Revision {quote.data.revision} · {stateOption(quote.state)} ·{" "}
+            {quote.data.currency} {minorDisplay(quote.data.amount_minor)}
+          </summary>
+          <Agreement data={quote.data} />
+        </details>
+      ))}
+      {before > 0 && (
+        <Action
+          onClick={() => {
+            setBefore(0);
+          }}
+        >
+          Latest quotes
+        </Action>
+      )}
+      {quotes.data?.quotes.length === 20 && (
+        <Action
+          onClick={() => {
+            setBefore(quotes.data?.quotes.at(-1)?.data.revision ?? 0);
+          }}
+        >
+          Older quotes
+        </Action>
+      )}
+    </section>
   );
 }
 export function Decisions({
@@ -261,6 +216,16 @@ export function Decisions({
     [message, setMessage] = useState(""),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false);
+  // Acceptance belongs to what was read, so a change clears it and says so.
+  const [readVersion, setReadVersion] = useState(detail.order.version);
+  const [consentCleared, setConsentCleared] = useState(false);
+  if (readVersion !== detail.order.version) {
+    setReadVersion(detail.order.version);
+    if (accepted) {
+      setAccepted(false);
+      setConsentCleared(true);
+    }
+  }
   const base = (admin ? "/admin/orders/" : "/orders/") + detail.order.id;
   const state = detail.order.state,
     unaccepted = ["submitted", "needs_information", "quoted"].includes(state),
@@ -335,11 +300,20 @@ export function Decisions({
                 </Link>
                 . Accepting creates an unpaid order contract.
               </p>
+              {consentCleared && (
+                <p role="status">
+                  This order changed, so your acceptance was cleared. Check the
+                  latest price and tick the box again.
+                </p>
+              )}
               <Check
                 name="accept_terms"
                 label="I accept this quote and its terms"
                 value={accepted}
-                change={setAccepted}
+                change={(value) => {
+                  setAccepted(value);
+                  setConsentCleared(false);
+                }}
               />
               <Action
                 disabled={!accepted || !termsValid || expired}
@@ -397,14 +371,14 @@ export function Decisions({
           )}
           {state === "needs_information" && !admin && (
             <p>
-              Read the requested clarification in your timeline, then revise
-              your selections below.
+              Read what we need in the update above, then revise your selections
+              below.
             </p>
           )}
           {detail.contract && (
             <p>
               {detail.contract.payment_state === "settled"
-                ? "Payment is verified. Follow the fulfillment updates above."
+                ? "Payment is verified. Follow the updates above."
                 : detail.contract.payment_state === "retired"
                   ? "This unpaid contract was retired."
                   : "No payment has been verified for this order. See payment details below."}
@@ -454,20 +428,36 @@ export function RequestDetails({
   done: () => void;
 }) {
   const [editing, setEditing] = useState(false),
+    [editedFrom, setEditedFrom] = useState(detail.order.version),
+    [refused, setRefused] = useState(false),
+    [replacing, setReplacing] = useState(false),
     [reorder, setReorder] = useState<Reorder | null>(null),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false);
   const service = detail.offer.configuration.services.find(
     (v) => v.key === detail.order.service,
   );
+  // What this draft was started from, so a save can't silently replace something
+  // the customer hasn't read, such as a quote issued while they were editing.
   async function revise(answers: Answers, coupon: string) {
-    await post(
-      `/orders/${detail.order.id}/revise`,
-      { version: detail.order.version, answers, coupon_code: coupon },
-      detailSchema,
-    );
-    done();
-    setEditing(false);
+    try {
+      await post(
+        `/orders/${detail.order.id}/revise`,
+        { version: editedFrom, answers, coupon_code: coupon },
+        detailSchema,
+      );
+      setRefused(false);
+      setReplacing(false);
+      done();
+      setEditing(false);
+    } catch (cause) {
+      if (cause instanceof APIError && cause.status === 409) {
+        setRefused(true);
+        setReplacing(false);
+        done();
+      }
+      throw cause;
+    }
   }
   async function prepare() {
     setBusy(true);
@@ -485,13 +475,10 @@ export function RequestDetails({
   return (
     <>
       <section className="catalog-section">
-        <h2>Requested selections</h2>
-        <p>
-          Catalog release {detail.offer.version} ·{" "}
-          {detail.order.kind === "package"
-            ? detail.order.package
-            : detail.order.service}
-        </p>
+        <h2 id="order-request" tabIndex={-1}>
+          Requested selections
+        </h2>
+        <p>Catalog release {detail.offer.version}</p>
         <dl>
           {Object.entries(detail.answers).map(([key, value]) => (
             <div key={key}>
@@ -527,6 +514,9 @@ export function RequestDetails({
               ) && (
                 <Action
                   onClick={() => {
+                    setEditedFrom(detail.order.version);
+                    setRefused(false);
+                    setReplacing(false);
                     setEditing((v) => !v);
                   }}
                 >
@@ -538,12 +528,40 @@ export function RequestDetails({
         <ErrorNotice error={error} />
         {editing && service && (
           <>
+            {editedFrom !== detail.order.version && (
+              <div className="order-changed-notice" role="status">
+                <p>
+                  This order changed while you were editing. Your changes are
+                  still here. Check the latest above before you save.
+                </p>
+                {refused && (
+                  <Action
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      // The form's own Save then sends what's in it now, not
+                      // what it held when the save was refused.
+                      setEditedFrom(detail.order.version);
+                      setRefused(false);
+                      setReplacing(true);
+                    }}
+                  >
+                    Replace the latest with my changes
+                  </Action>
+                )}
+              </div>
+            )}
+            {replacing && editedFrom === detail.order.version && (
+              <p className="order-changed-notice" role="status">
+                Save when you're ready. Your changes will replace the latest
+                version.
+              </p>
+            )}
             <p>
               Saving revised choices withdraws the existing quote and returns
               this request for review.
             </p>
             <DynamicForm
-              key={detail.order.version}
               config={detail.offer.configuration}
               service={service}
               releaseID={detail.offer.id}

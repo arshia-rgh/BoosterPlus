@@ -1,9 +1,11 @@
+import "../../tests/dialog";
 import {
   act,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -145,7 +147,7 @@ async function review() {
   });
   fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
   expect(
-    screen.getByRole("heading", { name: "Review your purchase" }),
+    screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
   fireEvent.click(screen.getByRole("checkbox"));
 }
@@ -198,8 +200,15 @@ it("retains a draft across transport refresh and requires fresh acceptance after
   await act(async () => {
     await router.navigate("?variant=fixture&quantity=1");
   });
+  // The page's product error and retry need the top layer, so the review is
+  // suspended without losing its state.
+  expect(screen.getByRole("button", { name: "Retry product" })).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "Reserve and continue to payment" }),
+    screen.getByRole("button", {
+      name: "Reserve and continue to payment",
+      hidden: true,
+    }),
   ).toBeDisabled();
   failure = null;
   product = { ...product, release_id: "next" };
@@ -295,6 +304,89 @@ it("removes obsolete recipient fields after publication changes before another r
   );
 });
 
+it("reviews a purchase in a modal with masked details, closed terms and a working way back", async () => {
+  product.definition.policy.delivery_terms = "Exact delivery terms";
+  product.definition.policy.reservation_minutes = 30;
+  mount();
+  await review();
+  const dialog = screen.getByRole("dialog", { name: "Review your order" });
+  const details = within(dialog).getByRole("region", { name: "Your details" });
+  expect(details).toHaveTextContent("Player ID••••nt");
+  expect(dialog).not.toHaveTextContent("private-recipient");
+  const next = within(dialog).getByRole("region", {
+    name: "What happens next",
+  });
+  expect(next).toHaveTextContent("We reserve this product for 30 minutes");
+  expect(next).toHaveTextContent(/PLAYORA wallet/);
+  expect(
+    within(dialog).getByText("Exact delivery terms").closest("details"),
+  ).not.toHaveAttribute("open");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close form" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Where should we deliver?" }),
+  ).toHaveFocus();
+  expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
+    "private-recipient",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+  expect(
+    screen.getByRole("heading", { name: "Review your order" }),
+  ).toHaveFocus();
+});
+it("leaves out a region the item line already names", async () => {
+  const variant = product.definition.variants[0];
+  if (!variant) throw Error("Missing fixture variant");
+  variant.label = "Global";
+  variant.region = "Global";
+  mount();
+  await review();
+  const buying = within(screen.getByRole("dialog")).getByRole("region", {
+    name: "What you’re buying",
+  });
+  expect(buying).not.toHaveTextContent("Region");
+  expect(buying).not.toHaveTextContent("Product");
+  expect(buying).toHaveTextContent("Quantity1");
+});
+it("suspends the review so a leave prompt can be reached, then returns to it", async () => {
+  const { router } = mount();
+  await review();
+  await act(async () => {
+    await router.navigate("/games/fixture/shop");
+  });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  const stay = screen.getByRole("button", { name: "Stay with purchase" });
+  expect(stay).toBeVisible();
+  fireEvent.click(stay);
+  await screen.findByRole("dialog", { name: "Review your order" });
+  expect(screen.getByRole("checkbox")).toBeChecked();
+});
+it("asks before closing an uncertain reservation and keeps its recovery on the page", async () => {
+  vi.mocked(post).mockRejectedValueOnce(new Error("Network interrupted"));
+  mount();
+  await review();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Reserve and continue to payment" }),
+  );
+  await screen.findByRole("button", { name: "Retry reservation" });
+  // The dialog's guard hears that the request has settled in an effect.
+  const closeForm = screen.getByRole("button", { name: "Close form" });
+  await waitFor(() => {
+    expect(closeForm).toBeEnabled();
+  });
+  fireEvent.click(closeForm);
+  expect(
+    screen.getByRole("heading", {
+      name: "Your reservation result is uncertain",
+    }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Retry reservation" }),
+  ).toBeVisible();
+});
+
 it("identifies and focuses invalid recipient fields while retaining every entered value", async () => {
   product.definition.recipient.push({
     key: "server_id",
@@ -334,7 +426,7 @@ it("identifies and focuses invalid recipient fields while retaining every entere
   fireEvent.change(server, { target: { value: "1234" } });
   fireEvent.click(submit);
   expect(
-    screen.getByRole("heading", { name: "Review your purchase" }),
+    screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
   expect(post).not.toHaveBeenCalled();
 });
@@ -357,7 +449,7 @@ it("counts recipient Unicode characters consistently and allows blank optional f
   });
   fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
   expect(
-    screen.getByRole("heading", { name: "Review your purchase" }),
+    screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
   expect(screen.getByText("Not provided")).toBeInTheDocument();
 });

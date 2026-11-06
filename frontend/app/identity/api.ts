@@ -85,6 +85,13 @@ export const recoveriesSchema = z.object({
     }),
   ),
 });
+const orderChangedMessage =
+  "This order changed while you were viewing it. We've loaded the latest. Check it and try again.";
+const connectionMessage =
+  "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.";
+/** Names a code support can look up, instead of a dead-end "try again". */
+export const unknownErrorMessage = (code: string) =>
+  `That didn't go through. Try again. If it happens again, send support this code: ${code}.`;
 const messages = new Map([
   [
     "supplier_balance_low",
@@ -188,11 +195,50 @@ const messages = new Map([
   ],
   [
     "fulfillment_invalid",
-    "Review the fulfillment fields and limits before continuing.",
+    "Review the highlighted fields and limits before continuing.",
+  ],
+  ["fulfillment_conflict", orderChangedMessage],
+  [
+    "work_needs_pay_agreement",
+    "Can't continue yet: the booster's pay must be accepted first.",
+  ],
+  ["work_service_hold", "Paused by an open service case."],
+  [
+    "work_needs_details",
+    "Can't continue yet: the customer's required details are missing.",
   ],
   [
-    "fulfillment_conflict",
-    "This work changed or is not ready. Refresh the order and check its assignment, payment and handoff status.",
+    "work_needs_game_access",
+    "Can't continue yet: current game sign-in is missing.",
+  ],
+  [
+    "work_needs_confirmed_session",
+    "Can't continue yet: a confirmed play time is needed.",
+  ],
+  [
+    "work_details_locked",
+    "Locked now that work has started. Ask support to pause the order if you need to change them.",
+  ],
+  ["booking_slot_taken", "This time was just taken."],
+  ["booking_availability_off", "The booster's availability is off."],
+  ["booking_too_many_proposals", "Five proposals are already open."],
+  [
+    "booster_not_eligible",
+    "That booster is no longer eligible; choose another.",
+  ],
+  ["pay_offer_changed", "This offer changed; review the latest terms."],
+  [
+    "protected_transfer_unavailable",
+    "Private sharing is unavailable right now, so nothing was shared. Try again in a few minutes.",
+  ],
+  ["conversation_service_hold", "Paused by an open service case."],
+  [
+    "media_busy",
+    "Too many uploads are running right now. Try this one again in a moment.",
+  ],
+  [
+    "media_capacity",
+    "Uploads are paused because storage is full. Try again later or tell support.",
   ],
   [
     "media_invalid",
@@ -339,8 +385,8 @@ async function read(
     const error = new APIError(
       problem.success
         ? (messages.get(problem.data.code) ??
-            "The service is unavailable. Please try again.")
-        : "The service is unavailable. Please try again.",
+            unknownErrorMessage(problem.data.code))
+        : unknownErrorMessage(`http_${String(response.status)}`),
     );
     error.status = response.status;
     if (response.status === 429) {
@@ -511,9 +557,17 @@ export async function command(
 ): Promise<void> {
   await post(path, body, z.null(), portal);
 }
+/** The fixed message for a problem code, when this client has one. */
+export const problemMessage = (code: string) => messages.get(code);
+/** Failed fetches throw TypeError; the request timeout throws TimeoutError. */
+const connectionFailure = (error: unknown) =>
+  error instanceof TypeError ||
+  (error instanceof DOMException &&
+    (error.name === "TimeoutError" || error.name === "AbortError"));
 export function errorMessage(error: unknown): string {
-  return error instanceof APIError
-    ? error.message
+  if (error instanceof APIError) return error.message;
+  return connectionFailure(error)
+    ? connectionMessage
     : "The service is unavailable. Please try again.";
 }
 

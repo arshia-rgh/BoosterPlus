@@ -8,6 +8,7 @@ import { usd, refreshWallet } from "../wallet/model";
 import {
   earningsPageSchema,
   earningsSchema,
+  declinedLine,
   earningsStatus,
   releaseBlockLabel,
   type Earnings,
@@ -665,6 +666,9 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
                 · {usd(item.agreement.net_minor)}
               </h3>
               <p className="payment-policy">{item.agreement.terms}</p>
+              {item.agreement.state === "declined" && (
+                <p className="earnings-declined">{declinedLine(item, admin)}</p>
+              )}
               {item.agreement.state === "proposed" && (
                 <p>
                   {item.accepted_agreement

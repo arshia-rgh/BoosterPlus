@@ -1,4 +1,5 @@
 import { Loading } from "../ui/loading";
+import { PurchaseReviewDialog } from "../orders/purchase-review-dialog";
 import { BuyerBreakdown } from "./commission-fields";
 import { Anchor } from "../portal-router";
 import MarketFilters from "./market-filters";
@@ -37,7 +38,6 @@ import {
   AccountDescription,
   AccountFacts,
   AccountPrice,
-  AccountTitle,
   ProductTerms,
 } from "./account-presentation";
 export { ProductTerms } from "./account-presentation";
@@ -244,25 +244,11 @@ function Purchase({
   const location: Location<unknown> = useLocation();
   const submitting = useContext(RequestSubmission);
   const review = params.get("step") === "review";
-  const reviewPanel = useRef<HTMLElement>(null);
   const inspectionPanel = useRef<HTMLElement>(null);
   const previousReview = useRef(review);
   useEffect(() => {
-    const target = review
-      ? reviewPanel.current
-      : previousReview.current
-        ? inspectionPanel.current?.querySelector<HTMLButtonElement>("button")
-        : null;
-    if (target) {
-      target.focus({ preventScroll: true });
-      // The native focus scroll centers a tall panel and can hide its title.
-      // scrollIntoView honors the storefront's measured sticky-header inset.
-      if (typeof target.scrollIntoView === "function")
-        target.scrollIntoView({
-          block: review ? "start" : "center",
-          behavior: "instant",
-        });
-    }
+    if (previousReview.current && !review)
+      inspectionPanel.current?.querySelector("button")?.focus();
     previousReview.current = review;
   }, [review]);
   function step(value: string) {
@@ -396,8 +382,8 @@ function Purchase({
         </Link>
       </section>
     );
-  if (!review)
-    return (
+  return (
+    <>
       <section
         ref={inspectionPanel}
         className="account-purchase"
@@ -431,80 +417,93 @@ function Purchase({
           Nothing is reserved or charged yet.
         </p>
       </section>
-    );
-  return (
-    <section
-      ref={reviewPanel}
-      tabIndex={-1}
-      aria-label="Account purchase review"
-      className="account-purchase account-purchase-review"
-    >
-      <button
-        type="button"
-        className="button compact secondary account-secondary-action"
-        disabled={busy}
-        onClick={() => {
-          step("");
-        }}
-      >
-        Back to account listing
-      </button>
-      <AccountTitle listing={listing} />
-      <AccountFacts listing={listing} />
-      {listing.product.commission ? (
-        <BuyerBreakdown price={listing.product.commission} listing={listing} />
-      ) : (
-        <AccountPrice listing={listing} />
-      )}
-      <details className="account-review-description">
-        <summary>Account description & features</summary>
-        <AccountDescription listing={listing} />
-      </details>
-      <AccountConditions listing={listing} />
-      {conflict ? (
-        <p role="alert">
-          We couldn’t reserve this account with the details you reviewed. Check
-          its current price and availability before confirming again.
-        </p>
-      ) : (
-        <ErrorNotice error={error} />
-      )}
-      <ErrorNotice error={session.error} />
-      {!!session.error && (
-        <Action onClick={session.reload}>Check sign-in again</Action>
-      )}
-      {session.loading ? (
-        <Loading compact label="Checking sign-in…" />
-      ) : session.error ? null : !session.data?.user ||
-        session.data.mfa_required ? (
-        <Link
-          to={`/login?returnTo=${encodeURIComponent(`${base}/${listing.id}?step=review`)}`}
+      {review && (
+        <PurchaseReviewDialog
+          item={`${listing.game} · ${listing.product.title}`}
+          close={() => {
+            step("");
+          }}
+          busy={busy}
+          buying={
+            <>
+              <AccountFacts listing={listing} />
+              {listing.product.commission && (
+                <BuyerBreakdown
+                  price={listing.product.commission}
+                  listing={listing}
+                />
+              )}
+              <details className="account-review-description">
+                <summary>Account description & features</summary>
+                <AccountDescription listing={listing} />
+              </details>
+            </>
+          }
+          steps={[
+            "We reserve this exact account and create your order.",
+            "You pay from your PLAYORA wallet on the next page, before the checkout deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
+            "After your payment is verified, we deliver the account securely on your order page. You then confirm you received it, and your inspection period starts.",
+          ]}
+          terms={
+            <>
+              <AccountConditions listing={listing} />
+              <p>
+                <Anchor href="/terms" target="_blank" rel="noopener noreferrer">
+                  Site terms (opens in a new tab)
+                </Anchor>
+              </p>
+            </>
+          }
+          total={<AccountPrice listing={listing} />}
         >
-          Sign in to reserve this account
-        </Link>
-      ) : (
-        <fieldset disabled={busy || refreshing || session.loading}>
-          <legend>Reserve this exact account</legend>
-          <p>You’ll pay from your order before its checkout deadline.</p>
-          <p>
-            <Anchor href="/terms" target="_blank" rel="noopener noreferrer">
-              Site terms (opens in a new tab)
-            </Anchor>
-          </p>
-          <Check
-            label="I accept this account's price, sale, transfer, dispute and acknowledgement terms and the site terms"
-            value={accept}
-            change={(checked) => {
-              setAcceptedReview(checked ? reviewKey : "");
-              if (checked && conflict) setError(null);
-            }}
-          />
-          <Action disabled={!accept} onClick={() => void reserve()}>
-            Reserve and continue to payment
-          </Action>
-        </fieldset>
+          <ErrorNotice error={session.error} />
+          {!!session.error && (
+            <Action onClick={session.reload}>Check sign-in again</Action>
+          )}
+          {session.loading ? (
+            <Loading compact label="Checking sign-in…" />
+          ) : session.error ? null : !session.data?.user ||
+            session.data.mfa_required ? (
+            <Link
+              to={`/login?returnTo=${encodeURIComponent(`${base}/${listing.id}?step=review`)}`}
+            >
+              Sign in to reserve this account
+            </Link>
+          ) : (
+            <fieldset disabled={busy || refreshing || session.loading}>
+              <legend className="ui-visually-hidden">
+                Reserve this exact account
+              </legend>
+              <Check
+                label="I accept this account's price, sale, transfer, dispute and acknowledgement terms and the site terms"
+                value={accept}
+                change={(checked) => {
+                  setAcceptedReview(checked ? reviewKey : "");
+                  if (checked && conflict) setError(null);
+                }}
+              />
+              {conflict ? (
+                <>
+                  <p role="alert">
+                    We couldn’t reserve this account with the details you
+                    reviewed. Check its current price and availability before
+                    confirming again.
+                  </p>
+                  <Action variant="secondary" onClick={refreshListing}>
+                    Refresh price and availability
+                  </Action>
+                </>
+              ) : (
+                <ErrorNotice error={error} />
+              )}
+              <Action disabled={!accept} onClick={() => void reserve()}>
+                Reserve and continue to payment
+              </Action>
+            </fieldset>
+          )}
+        </PurchaseReviewDialog>
       )}
-    </section>
+    </>
   );
 }
 export function AccountProduct({
@@ -517,7 +516,6 @@ export function AccountProduct({
     ? `/games/${encodeURIComponent(gameSlug)}/accounts`
     : "/accounts";
   const location: Location<unknown> = useLocation();
-  const review = new URLSearchParams(location.search).get("step") === "review";
   const navigation: unknown = location.state;
   const market =
     typeof navigation === "object" &&
@@ -585,12 +583,10 @@ export function AccountProduct({
       ) : (
         back
       )}
-      {(review || !listing) && (
+      {!listing && (
         <div className="account-page-toolbar">
-          <h1
-            data-detail-loading={!review && resource.loading ? true : undefined}
-          >
-            {review ? "Review your account purchase" : "Account details"}
+          <h1 data-detail-loading={resource.loading ? true : undefined}>
+            Account details
           </h1>
           {refresh}
         </div>
@@ -609,7 +605,6 @@ export function AccountProduct({
       {listing && (
         <ProductTerms
           listing={listing}
-          review={review}
           purchase={
             <RequestJourney>
               <Purchase

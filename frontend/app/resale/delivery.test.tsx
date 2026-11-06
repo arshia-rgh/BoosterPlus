@@ -171,7 +171,7 @@ it.each([false, true])(
       expect(reload).toHaveBeenCalledOnce();
     });
     const result = screen.getByRole("region", {
-      name: "Account handoff result",
+      name: "Account transfer result",
     });
     expect(result).not.toHaveFocus();
     loading = false;
@@ -196,13 +196,13 @@ it.each([false, true])(
     view.rerender(component());
     expect(refresh).toHaveFocus();
     expect(result).toHaveTextContent(
-      "The latest handoff details are shown below.",
+      "The latest transfer details are shown below.",
     );
     expect(post).toHaveBeenCalledTimes(1);
     error = Object.assign(new APIError("Access removed"), { status: 403 });
     view.rerender(component());
     expect(
-      screen.queryByRole("region", { name: "Account handoff result" }),
+      screen.queryByRole("region", { name: "Account transfer result" }),
     ).not.toBeInTheDocument();
   },
 );

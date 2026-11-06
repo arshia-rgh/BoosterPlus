@@ -17,11 +17,13 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderquote"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availabilityevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/orderstate"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resaleevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shopevents"
 )
@@ -452,6 +454,16 @@ func (s *Store) Events(ctx context.Context, p *identity.Principal, id string, ad
 	if err != nil {
 		return nil, err
 	}
+	changes := map[string]orderstate.Change{}
+	if orderstate.Applies(purchase.Kind) && len(rows) > 0 {
+		if changes, err = orderstate.History(ctx, s.client, id); err != nil {
+			return nil, err
+		}
+	}
+	aliases, err := actorAliases(ctx, s.client, rows)
+	if err != nil {
+		return nil, err
+	}
 	result := make([]Event, 0, len(rows))
 	for _, row := range rows {
 		message := row.Message
@@ -470,9 +482,31 @@ func (s *Store) Events(ctx context.Context, p *identity.Principal, id string, ad
 			// current pending-review meaning to the customer.
 			message = "Your payment is confirmed. Our team is reviewing a delivery delay. You do not need to pay or order again."
 		}
-		result = append(result, Event{row.ID, row.Version, action, message, role, row.CreatedAt})
+		change := changes[row.ID]
+		result = append(result, Event{ID: row.ID, Version: row.Version, Action: action, Message: message, ActorRole: role, ActorKind: orderstate.Kind(role), ActorLabel: orderstate.Label(role, aliases[row.ActorID], admin), FromState: change.From, ToState: change.To, CreatedAt: row.CreatedAt})
 	}
 	return result, nil
+}
+
+func actorAliases(ctx context.Context, client *ent.Client, rows []*ent.OrderEvent) (map[string]string, error) {
+	ids := []string{}
+	for _, row := range rows {
+		if row.ActorID != "" && orderstate.Kind(row.ActorRole) != "customer" && !slices.Contains(ids, row.ActorID) {
+			ids = append(ids, row.ActorID)
+		}
+	}
+	aliases := map[string]string{}
+	if len(ids) == 0 {
+		return aliases, nil
+	}
+	actors, err := client.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldStaffAlias).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, actor := range actors {
+		aliases[actor.ID] = actor.StaffAlias
+	}
+	return aliases, nil
 }
 
 func retireUnissued(ctx context.Context, tx *ent.Tx, row *ent.Order, now time.Time) error {

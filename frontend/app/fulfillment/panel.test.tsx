@@ -43,6 +43,7 @@ it("disables booster edits until the refreshed work revision is ready", async ()
         ready: true,
         requirement: "ready",
         checked_at: "2026-09-27T00:00:00Z",
+        blockers: [],
       });
     workReads++;
     return workReads === 1
@@ -111,6 +112,7 @@ it("pauses hidden-tab work polling and cleans up visibility listeners", async ()
               ready: true,
               requirement: "ready",
               checked_at: "2026-09-27T00:00:00Z",
+              blockers: [],
             }
           : work,
       ),

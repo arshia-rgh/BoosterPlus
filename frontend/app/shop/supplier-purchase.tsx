@@ -1,5 +1,10 @@
 import { DiscountedPrice } from "../ui/price";
 import { maskedRecipient } from "./recipient-summary";
+import {
+  PurchaseReviewDialog,
+  ReviewFacts,
+  namedByItem,
+} from "../orders/purchase-review-dialog";
 import { ProductNotices } from "./product-notices";
 import { productDeliveryLabel } from "./delivery-method";
 import { ShopDetailIntro } from "./detail-intro";
@@ -17,7 +22,6 @@ import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import { Loading } from "../ui/loading";
-import { Button } from "../ui/primitives";
 import { SupplierErrorNotice } from "../suppliers/feedback";
 import {
   supplierQuoteSchema,
@@ -59,7 +63,6 @@ export function SupplierPurchase({
     [lost, setLost] = useState(false);
   const lock = useRef(false),
     epoch = useRef(0),
-    heading = useRef<HTMLHeadingElement>(null),
     fields = useRef<HTMLFieldSetElement>(null),
     reviewButton = useRef<HTMLButtonElement>(null),
     editing = useRef(false),
@@ -163,8 +166,8 @@ export function SupplierPurchase({
     };
   }, []);
   useEffect(() => {
-    if (quote) heading.current?.focus();
-    else if (editing.current) {
+    // The review dialog takes its own focus when a quote opens it.
+    if (!quote && editing.current) {
       editing.current = false;
       const input = fields.current?.querySelector<HTMLElement>(
         "input:not(:disabled), select:not(:disabled)",
@@ -322,6 +325,42 @@ export function SupplierPurchase({
       }
     }
   }
+  function leaveReview() {
+    editing.current = true;
+    setQuote(null);
+    setAccepted(false);
+  }
+  const editDetails = (
+    <Action
+      variant="secondary"
+      disabled={disabled || !!pending}
+      onClick={leaveReview}
+    >
+      Edit details
+    </Action>
+  );
+  const reviewNotices = (
+    <>
+      {!pending && <SupplierErrorNotice error={error} />}
+      {pending && !busy && (
+        <section
+          className="purchase-review-recovery"
+          role="alert"
+          ref={recovery}
+          tabIndex={-1}
+        >
+          <h3>Check your saved order</h3>
+          <p>
+            We haven’t confirmed whether your order was saved. Check this order
+            using the same request before starting another purchase.
+          </p>
+          <Action disabled={session.loading} onClick={() => void reserve()}>
+            Check this order
+          </Action>
+        </section>
+      )}
+    </>
+  );
   return (
     <article className="shop-purchase supplier-checkout">
       <ShopDetailIntro product={product}>
@@ -400,19 +439,7 @@ export function SupplierPurchase({
       )}
       {signed && (
         <ActionFields error={pending ? null : error} busy={busy}>
-          {!pending && <SupplierErrorNotice error={error} />}
-          {pending && !busy && (
-            <section role="alert" ref={recovery} tabIndex={-1}>
-              <h3>Check your saved order</h3>
-              <p>
-                We haven’t confirmed whether your order was saved. Check this
-                order using the same request before starting another purchase.
-              </p>
-              <Action disabled={session.loading} onClick={() => void reserve()}>
-                Check this order
-              </Action>
-            </section>
-          )}
+          {!quote && reviewNotices}
           <fieldset
             ref={fields}
             hidden={!!quote}
@@ -459,45 +486,126 @@ export function SupplierPurchase({
             </button>
           )}
           {quote && (
-            <section className="shop-summary" aria-label="Review price">
-              <h3 ref={heading} tabIndex={-1}>
-                Review your order
-              </h3>
-              <p>
-                {quantity} × {product.definition.title}
-              </p>
-              <p>
-                {productDeliveryLabel(product.definition)} ·{" "}
-                {product.definition.variants[0]?.region}
-              </p>
-              {reviewFields.length > 0 && (
-                <dl aria-label="Delivery destination">
-                  {reviewFields.map((field) => {
-                    const value = recipient[field.id] ?? "";
-                    const option = field.options?.find(
-                      (item) => item.id === value,
-                    );
-                    return (
-                      <div key={field.id}>
-                        <dt>{field.label}</dt>
-                        <dd>{option?.label ?? maskedRecipient(value)}</dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-              )}
-              <div className="shop-review-total">
-                <span className="quiet">Total</span>
-                <DiscountedPrice
-                  size="summary"
-                  price={{
-                    currency: quote.currency,
-                    amount_minor: quote.amount_minor,
-                    original_minor: quote.original_minor,
-                    discount: quote.discount,
-                  }}
-                />
-              </div>
+            <PurchaseReviewDialog
+              item={product.definition.title}
+              close={leaveReview}
+              busy={busy}
+              uncertain={!!pending}
+              uncertainCopy={{
+                title: "We haven’t confirmed your order",
+                body: "It may already have been saved. Return to check it using the same request, or close and check it on this page. Closing does not cancel a saved order.",
+                stay: "Return to review",
+                leave: "Close",
+              }}
+              suspended={blocker.state === "blocked"}
+              buying={
+                <>
+                  <ReviewFacts
+                    facts={[
+                      { label: "Quantity", value: quantity },
+                      {
+                        label: "Delivery",
+                        value: productDeliveryLabel(product.definition),
+                      },
+                      ...(namedByItem(
+                        product.definition.title,
+                        product.definition.variants[0]?.region,
+                      )
+                        ? []
+                        : [
+                            {
+                              label: "Region",
+                              value: product.definition.variants[0]?.region,
+                            },
+                          ]),
+                    ]}
+                  />
+                  {!pending && <ProductNotices notices={product.notices} />}
+                </>
+              }
+              details={
+                reviewFields.length > 0 ? (
+                  <ReviewFacts
+                    label="Delivery destination"
+                    facts={reviewFields.map((field) => {
+                      const value = recipient[field.id] ?? "";
+                      const option = field.options?.find(
+                        (item) => item.id === value,
+                      );
+                      return {
+                        label: field.label,
+                        value: option?.label ?? maskedRecipient(value),
+                      };
+                    })}
+                  />
+                ) : undefined
+              }
+              detailsAction={reviewFields.length > 0 ? editDetails : undefined}
+              buyingAction={reviewFields.length > 0 ? undefined : editDetails}
+              steps={[
+                "We create your order at this price.",
+                "You pay from your PLAYORA wallet on the next page, before the deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
+                source.method === "code"
+                  ? "Delivery starts after payment is verified, and your code appears on your order page. If availability changes, support will review your order; you will not be charged extra."
+                  : "Delivery starts after payment is verified. If availability changes, support will review your order; you will not be charged extra.",
+              ]}
+              terms={
+                <>
+                  <details>
+                    <summary>Delivery terms</summary>
+                    <p className="payment-policy">
+                      {product.definition.policy.delivery_terms}
+                    </p>
+                  </details>
+                  <details>
+                    <summary>Cancellation</summary>
+                    <p className="payment-policy">
+                      {product.definition.policy.cancellation_terms}
+                    </p>
+                  </details>
+                  <details>
+                    <summary>Refunds</summary>
+                    <p className="payment-policy">
+                      {product.definition.policy.refund_terms}
+                    </p>
+                  </details>
+                  <details>
+                    <summary>Fees</summary>
+                    <p className="payment-policy">
+                      {product.definition.policy.fees}
+                    </p>
+                  </details>
+                  <p>
+                    <Link to="/terms" target="_blank" rel="noopener noreferrer">
+                      Terms
+                    </Link>{" "}
+                    ·{" "}
+                    <Link
+                      to="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Privacy
+                    </Link>{" "}
+                    (open in a new tab)
+                  </p>
+                </>
+              }
+              total={
+                <div className="shop-review-total">
+                  <span className="quiet">Total</span>
+                  <DiscountedPrice
+                    size="summary"
+                    price={{
+                      currency: quote.currency,
+                      amount_minor: quote.amount_minor,
+                      original_minor: quote.original_minor,
+                      discount: quote.discount,
+                    }}
+                  />
+                </div>
+              }
+            >
               {!pending && (
                 <p>
                   {expired
@@ -505,16 +613,6 @@ export function SupplierPurchase({
                     : `Price valid for ${String(Math.max(0, Math.ceil((Date.parse(quote.expires_at) - now) / 1000)))} seconds.`}
                 </p>
               )}
-              <p>
-                Delivery starts after payment is verified. If availability
-                changes, support will review your order; you will not be charged
-                extra.
-              </p>
-              <p>
-                <Link to="/terms">Terms</Link> ·{" "}
-                <Link to="/privacy">Privacy</Link>
-              </p>
-              {!pending && <ProductNotices notices={product.notices} />}
               {!pending && (
                 <Check
                   label="I confirm the delivery details, region, price and product terms"
@@ -522,8 +620,9 @@ export function SupplierPurchase({
                   change={setAccepted}
                 />
               )}
-              <div className="form-actions">
-                {expired ? (
+              {reviewNotices}
+              {!(pending && !busy) &&
+                (expired ? (
                   <Action
                     disabled={disabled || !!pending}
                     onClick={() => void refreshQuote()}
@@ -537,20 +636,8 @@ export function SupplierPurchase({
                   >
                     Go to payment
                   </Action>
-                )}
-                <Button
-                  variant="secondary"
-                  disabled={disabled || !!pending}
-                  onClick={() => {
-                    editing.current = true;
-                    setQuote(null);
-                    setAccepted(false);
-                  }}
-                >
-                  Edit details
-                </Button>
-              </div>
-            </section>
+                ))}
+            </PurchaseReviewDialog>
           )}
         </ActionFields>
       )}

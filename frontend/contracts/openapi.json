@@ -10387,6 +10387,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Protected storage is unavailable. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -10469,6 +10479,16 @@
           },
           "204": {
             "description": "Live credentials revoked"
+          },
+          "503": {
+            "description": "Protected storage is unavailable. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -10705,6 +10725,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Protected storage is unavailable. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
                 }
               }
             }
@@ -11799,6 +11829,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Protected storage is unavailable. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
                 }
               }
             }
@@ -26654,6 +26694,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Protected storage is unavailable. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationProblem"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -26764,6 +26814,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Protected storage is unavailable. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationProblem"
                 }
               }
             }
@@ -27009,6 +27069,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Protected storage is unavailable. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationProblem"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -27167,6 +27237,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Protected storage is unavailable. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationProblem"
                 }
               }
             }
@@ -35380,7 +35460,9 @@
           "action",
           "message",
           "actor_role",
-          "created_at"
+          "created_at",
+          "actor_kind",
+          "actor_label"
         ],
         "properties": {
           "id": {
@@ -35401,6 +35483,21 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "actor_kind": {
+            "type": "string",
+            "enum": ["customer", "booster", "support", "system"]
+          },
+          "actor_label": {
+            "type": "string",
+            "description": "Only administrators see other staff's aliases. Otherwise administrators read as PLAYORA support."
+          },
+          "from_state": {
+            "type": "string",
+            "description": "Package and custom orders only, derived by replaying events. Absent when replay cannot settle it; show only the sentence."
+          },
+          "to_state": {
+            "type": "string"
           }
         }
       },
@@ -35570,7 +35667,12 @@
         "properties": {
           "code": {
             "type": "string",
-            "enum": ["conversation_invalid", "conversation_conflict"]
+            "enum": [
+              "conversation_invalid",
+              "conversation_conflict",
+              "conversation_service_hold",
+              "protected_transfer_unavailable"
+            ]
           },
           "issues": {
             "type": "array",
@@ -35770,7 +35872,9 @@
           "sequence",
           "visibility",
           "created_at",
-          "purpose"
+          "purpose",
+          "mine",
+          "sender_kind"
         ],
         "properties": {
           "id": {
@@ -35817,6 +35921,15 @@
           "form_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "The viewer sent this message. Right side when true, left otherwise."
+          },
+          "sender_kind": {
+            "type": "string",
+            "enum": ["customer", "booster", "support"],
+            "description": "Who sent it, by kind. Administrators and owners are support."
           }
         }
       },
@@ -35862,13 +35975,14 @@
       "ActivityNotice": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "kind", "href", "read", "created_at"],
+        "required": ["id", "kind", "href", "read", "created_at", "label"],
         "properties": {
           "id": {
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "description": "review_customer, submission_seller, conversation_customer, order_customer, booking_customer, coordination_booster, booking_staff, order_staff, conversation_staff or order_admin. order_admin is in-app only."
           },
           "href": {
             "type": "string"
@@ -35879,6 +35993,10 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "label": {
+            "type": "string",
+            "description": "Fixed activity text. Never contains pay amounts, reasons or other private detail."
           }
         }
       },
@@ -36358,7 +36476,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["key", "label", "value"],
+              "required": ["key", "label", "value", "display", "type", "group"],
               "properties": {
                 "key": {
                   "type": "string"
@@ -36381,6 +36499,32 @@
                       }
                     }
                   ]
+                },
+                "display": {
+                  "type": "string",
+                  "description": "What a person reads: public option names, units and Yes/No. \"Not available\" when unresolvable, empty when unanswered. Never a raw key."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "select",
+                    "radio",
+                    "rank",
+                    "multiselect",
+                    "boolean",
+                    "integer",
+                    "decimal",
+                    "win_rate",
+                    "short_text",
+                    "long_text",
+                    "cosmetics",
+                    "attachment"
+                  ]
+                },
+                "group": {
+                  "type": "string",
+                  "enum": ["goal", "player", "options", "notes"],
+                  "description": "Order details group. Fields arrive in display order."
                 }
               }
             }
@@ -36437,6 +36581,16 @@
           },
           "legacy_pay": {
             "type": "boolean"
+          },
+          "last_change": {
+            "$ref": "#/components/schemas/FulfillmentLastChange"
+          },
+          "next": {
+            "$ref": "#/components/schemas/FulfillmentNextStep"
+          },
+          "pay_released": {
+            "type": "boolean",
+            "description": "Staff reads only: the current booster's pay has been released. Absent otherwise, and never sent to customers."
           }
         }
       },
@@ -36666,7 +36820,22 @@
         "properties": {
           "code": {
             "type": "string",
-            "enum": ["fulfillment_conflict", "fulfillment_invalid"]
+            "enum": [
+              "fulfillment_conflict",
+              "fulfillment_invalid",
+              "work_needs_pay_agreement",
+              "work_service_hold",
+              "work_needs_details",
+              "work_needs_game_access",
+              "work_needs_confirmed_session",
+              "work_details_locked",
+              "booking_slot_taken",
+              "booking_availability_off",
+              "booking_too_many_proposals",
+              "booster_not_eligible",
+              "pay_offer_changed",
+              "protected_transfer_unavailable"
+            ]
           },
           "issues": {
             "type": "array",
@@ -41785,7 +41954,7 @@
       "FulfillmentReadiness": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["ready", "requirement", "checked_at"],
+        "required": ["ready", "requirement", "checked_at", "blockers"],
         "properties": {
           "ready": {
             "type": "boolean"
@@ -41805,6 +41974,13 @@
           "checked_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "blockers": {
+            "type": "array",
+            "description": "Every unmet prerequisite, checked in order. requirement is the first of these.",
+            "items": {
+              "$ref": "#/components/schemas/FulfillmentBlocker"
+            }
           }
         }
       },
@@ -44850,13 +45026,59 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 720
+                },
+                "default_hours": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 720,
+                  "description": "Suggested expiry: the lesser of 72 hours and max_hours."
+                },
+                "booster_bound": {
+                  "type": "boolean",
+                  "description": "The server binds the customer as recipient and the assigned booster as viewer. Offer no share choice."
                 }
               },
-              "required": ["key", "label", "modes", "max_hours"]
+              "required": [
+                "key",
+                "label",
+                "modes",
+                "max_hours",
+                "default_hours",
+                "booster_bound"
+              ]
+            }
+          },
+          "unavailable": {
+            "type": "array",
+            "description": "Purposes staff may expect that this conversation cannot offer, with the reason.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["key", "reason", "message"],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "no_booster",
+                    "play_together",
+                    "open_case",
+                    "use_shared_chat",
+                    "chat_paused",
+                    "order_not_active",
+                    "not_available"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
-        "required": ["open", "booster", "purposes"]
+        "required": ["open", "booster", "purposes", "unavailable"]
       },
       "ChatFormLegacy": {
         "type": "object",
@@ -50647,6 +50869,121 @@
           },
           "pending_minor": {
             "type": "string"
+          }
+        }
+      },
+      "FulfillmentLastChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "note", "by_kind", "by_label", "at"],
+        "description": "The latest update. Returned on single-order reads and mutations, not list rows.",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "The event's action. Boosters read review_hold for case_opened and payment_reversed, and review_finished for case_resolved, so they never learn about a customer's case or payment."
+          },
+          "from_state": {
+            "type": "string",
+            "description": "Raw order state. Absent when not derivable; show only the sentence."
+          },
+          "to_state": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "by_kind": {
+            "type": "string",
+            "enum": ["customer", "booster", "support", "system"]
+          },
+          "by_label": {
+            "type": "string",
+            "description": "Customers and boosters always see administrators as PLAYORA support."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FulfillmentNextStep": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code"],
+        "description": "Customer reads only. Never reveals pay state: unaccepted pay reads as team_working.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "add_details",
+              "complete_access_form",
+              "await_access_form",
+              "propose_session",
+              "session_proposed",
+              "team_working",
+              "none"
+            ]
+          },
+          "form_id": {
+            "type": "string",
+            "description": "With complete_access_form, in the coordination_id conversation."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "With add_details, the labels of the missing fields."
+          },
+          "case_open": {
+            "type": "boolean",
+            "description": "With team_working, work is paused by an open service case."
+          }
+        }
+      },
+      "FulfillmentBlocker": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requirement"],
+        "properties": {
+          "requirement": {
+            "type": "string",
+            "enum": [
+              "pay_agreement",
+              "service_hold",
+              "details",
+              "game_access",
+              "confirmed_session"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "proposed",
+              "declined",
+              "no_form",
+              "form_sent",
+              "expired",
+              "unbound_form",
+              "none_proposed"
+            ],
+            "description": "pay_agreement: missing, proposed or declined. game_access: no_form, form_sent, expired or unbound_form (an older form that does not count; staff must resend). confirmed_session: none_proposed or proposed."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "details: the labels of the missing fields, never their values."
+          },
+          "reason": {
+            "type": "string",
+            "description": "pay_agreement declined: the booster's reason, when given."
+          },
+          "form_id": {
+            "type": "string",
+            "description": "game_access form_sent: the open form."
           }
         }
       }

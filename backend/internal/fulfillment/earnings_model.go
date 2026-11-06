@@ -167,10 +167,12 @@ func payReleased(ctx context.Context, db walletledger.DB, id string) (*PayReleas
 	return &out, err
 }
 
-func payEvent(ctx context.Context, tx *ent.Tx, assignment, agreement, action, actor, detail string, at time.Time) error {
-	_, err := tx.ExecContext(ctx, "INSERT INTO booster_pay_events(id,assignment_id,agreement_id,action,actor_id,detail,created_at) VALUES (?,?,?,?,?,?,?)", uuid.NewString(), assignment, agreement, action, actor, detail, at)
+// payEvent returns its ID so a notice about it stays deduplicated.
+func payEvent(ctx context.Context, tx *ent.Tx, assignment, agreement, action, actor, detail string, at time.Time) (string, error) {
+	id := uuid.NewString()
+	_, err := tx.ExecContext(ctx, "INSERT INTO booster_pay_events(id,assignment_id,agreement_id,action,actor_id,detail,created_at) VALUES (?,?,?,?,?,?,?)", id, assignment, agreement, action, actor, detail, at)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID(actor).SetActorReference(actor).SetTargetID(assignment).SetAction("booster_pay." + action).SetMetadata(map[string]string{"agreement_id": agreement}).SetCreatedAt(at).Exec(ctx)
+	return id, tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID(actor).SetActorReference(actor).SetTargetID(assignment).SetAction("booster_pay." + action).SetMetadata(map[string]string{"agreement_id": agreement}).SetCreatedAt(at).Exec(ctx)
 }

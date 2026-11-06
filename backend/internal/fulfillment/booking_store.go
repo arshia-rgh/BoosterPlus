@@ -19,27 +19,33 @@ func (s *Store) checkBookable(ctx context.Context, tx *ent.Tx, work *ent.Fulfill
 		return caseErr
 	}
 	if blocked {
-		return ErrConflict
+		return &Blocked{Requirement: requireCase}
 	}
 	if !start.After(s.now()) || start.After(s.now().Add(90*24*time.Hour)) {
 		return ErrConflict
 	}
 	if err := activeStaff(ctx, tx.Client(), work.AssignedID); err != nil {
+		if ent.IsNotFound(err) {
+			return ErrBoosterIneligible
+		}
 		return err
 	}
 	profile, err := tx.StaffProfile.Get(ctx, work.AssignedID)
+	if ent.IsNotFound(err) {
+		return ErrBookingAvailability
+	}
 	if err != nil {
 		return err
 	}
 	if !profile.Enabled {
-		return ErrConflict
+		return ErrBookingAvailability
 	}
 	allowed, err := tx.AvailabilityWindow.Query().Where(availabilitywindow.IDEQ(availabilityID), availabilitywindow.UserIDEQ(work.AssignedID), availabilitywindow.ActiveEQ(true), availabilitywindow.StartsAtLTE(start), availabilitywindow.EndsAtGTE(end)).Exist(ctx)
 	if err != nil {
 		return err
 	}
 	if !allowed {
-		return ErrConflict
+		return ErrBookingSlotTaken
 	}
 	return nil
 }
@@ -103,14 +109,14 @@ func (s *Store) ProposeBooking(ctx context.Context, p *identity.Principal, id st
 			return e
 		}
 		if overlap {
-			return ErrConflict
+			return ErrBookingSlotTaken
 		}
 		count, e := tx.Booking.Query().Where(booking.OrderIDEQ(id), booking.StateEQ(booking.StateProposed), booking.IDNEQ(input.PreviousID)).Count(ctx)
 		if e != nil {
 			return e
 		}
 		if count >= 5 {
-			return ErrConflict
+			return ErrBookingProposals
 		}
 		if previous != nil {
 			previous, e = tx.Booking.UpdateOneID(previous.ID).AddVersion(1).SetState(booking.StateCancelled).SetUpdatedAt(s.now()).Save(ctx)
@@ -173,7 +179,7 @@ func (s *Store) ChangeBooking(ctx context.Context, p *identity.Principal, id, bo
 				return checkErr
 			}
 			if overlap {
-				return ErrConflict
+				return ErrBookingSlotTaken
 			}
 			count, countErr := tx.Booking.Query().Where(booking.OrderIDEQ(id), booking.StateEQ(booking.StateConfirmed), booking.EndsAtGT(s.now())).Count(ctx)
 			if countErr != nil {

@@ -573,7 +573,7 @@ test("manual products retain recipient checkout and staff claim and proof submis
   await page.getByLabel("Player ID (required)").fill("synthetic-manual-player");
   await page.getByRole("button", { name: "Review purchase" }).click();
   await expect(
-    page.getByRole("heading", { name: "Review your purchase" }),
+    page.getByRole("heading", { name: "Review your order" }),
   ).toBeFocused();
   await page.screenshot({
     path: info.outputPath("manual-purchase.png"),
@@ -958,7 +958,7 @@ for (const width of [320, 768, 1440]) {
     await page.getByLabel("Player ID (required)").fill("synthetic-player");
     await page.getByRole("button", { name: "Review purchase" }).click();
     await expect(
-      page.getByRole("heading", { name: "Review your purchase" }),
+      page.getByRole("heading", { name: "Review your order" }),
     ).toBeInViewport();
     const reserve = page.getByRole("button", {
       name: "Reserve and continue to payment",

@@ -206,11 +206,17 @@ type Revision struct {
 
 // Event is private to the order but always customer-visible, never an internal note.
 type Event struct {
-	ID        string    `json:"id"`
-	Version   int       `json:"version"`
-	Action    string    `json:"action"`
-	Message   string    `json:"message"`
-	ActorRole string    `json:"actor_role"`
+	ID        string `json:"id"`
+	Version   int    `json:"version"`
+	Action    string `json:"action"`
+	Message   string `json:"message"`
+	ActorRole string `json:"actor_role"`
+	// ActorKind and ActorLabel say who acted without exposing staff identity.
+	ActorKind  string `json:"actor_kind"`
+	ActorLabel string `json:"actor_label"`
+	// FromState and ToState are derived, and absent when replay cannot settle them.
+	FromState string    `json:"from_state,omitempty"`
+	ToState   string    `json:"to_state,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 }
 

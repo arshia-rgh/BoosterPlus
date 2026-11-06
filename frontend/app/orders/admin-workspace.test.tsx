@@ -323,7 +323,17 @@ it("unmounts protected access when hidden while keeping the ordinary assignment 
       },
     },
   });
-  vi.mocked(get).mockResolvedValue(paid);
+  vi.mocked(get).mockImplementation((path) => {
+    if (path.includes("/events")) return Promise.resolve({ events: [] });
+    if (path.includes("/fulfillment/"))
+      return Promise.reject(
+        Object.assign(new APIError("Unavailable"), {
+          status: 404,
+          code: "not_found",
+        }),
+      );
+    return Promise.resolve(paid);
+  });
   mount("fulfillment");
   await screen.findByText("Synthetic protected access");
   fireEvent.change(screen.getByLabelText("Assignment draft"), {
@@ -333,7 +343,7 @@ it("unmounts protected access when hidden while keeping the ordinary assignment 
   expect(
     screen.queryByText("Synthetic protected access"),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("link", { name: "Fulfillment" }));
+  fireEvent.click(screen.getByRole("link", { name: "Work" }));
   expect(screen.getByLabelText("Assignment draft")).toHaveValue(
     "Private assignment draft",
   );

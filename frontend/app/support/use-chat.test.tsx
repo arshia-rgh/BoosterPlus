@@ -20,6 +20,7 @@ function message(sequence: number): Message {
     body: "Message " + String(sequence),
     sender_role: "customer",
     sender_label: "Customer",
+    mine: false,
     visibility: "public",
     created_at: "2026-09-13T10:00:00Z",
   };
@@ -308,4 +309,84 @@ it("shows latest history without an unread divider when only outgoing messages r
   );
   expect(view.result.current.firstUnread).toBe(0);
   expect(view.result.current.messages).toHaveLength(2);
+});
+
+it("keeps array and thread identity on a poll that changes nothing", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.includes("/messages")
+        ? {
+            messages: path.includes("before=0") ? [message(1), message(2)] : [],
+            latest: 2,
+            next: 0,
+          }
+        : { id: "thread", sequence: 2, unread: 0, version: 2 },
+    ),
+  );
+  const view = renderHook(() => useChat("/conversations/thread"));
+  await waitFor(() => {
+    expect(view.result.current.messages).toHaveLength(2);
+  });
+  const { messages, thread } = view.result.current;
+  await act(async () => {
+    await view.result.current.refresh();
+  });
+  expect(view.result.current.messages).toBe(messages);
+  expect(view.result.current.thread).toBe(thread);
+});
+
+it("loads only while no thread exists, keeps the thread on failure and merges a sent message once", async () => {
+  let failing = false;
+  vi.mocked(get).mockImplementation((path) => {
+    if (failing)
+      return Promise.reject(
+        Object.assign(new APIError("Busy"), { status: 503 }),
+      );
+    return Promise.resolve(
+      path.includes("/messages")
+        ? {
+            messages: path.includes("before=0") ? [message(1)] : [message(2)],
+            latest: 2,
+            next: 0,
+          }
+        : { id: "thread", sequence: 1, unread: 0, version: 1 },
+    );
+  });
+  const view = renderHook(
+    ({ enabled }) =>
+      useChat("/conversations/thread", undefined, undefined, enabled),
+    { initialProps: { enabled: true } },
+  );
+  expect(view.result.current.thread).toBeNull();
+  await waitFor(() => {
+    expect(view.result.current.loading).toBe(false);
+  });
+  failing = true;
+  let ok: boolean | undefined;
+  await act(async () => {
+    ok = await view.result.current.refresh(true);
+  });
+  expect(ok).toBe(false);
+  expect(view.result.current.error).toBeTruthy();
+  expect(view.result.current.thread?.id).toBe("thread");
+  expect(view.result.current.messages).toHaveLength(1);
+  view.rerender({ enabled: false });
+  view.rerender({ enabled: true });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(view.result.current.loading).toBe(false);
+  failing = false;
+  act(() => {
+    view.result.current.add(message(2));
+  });
+  expect(view.result.current.messages.map((row) => row.sequence)).toEqual([
+    1, 2,
+  ]);
+  await act(async () => {
+    await view.result.current.refresh(true);
+  });
+  expect(view.result.current.messages.map((row) => row.sequence)).toEqual([
+    1, 2,
+  ]);
 });

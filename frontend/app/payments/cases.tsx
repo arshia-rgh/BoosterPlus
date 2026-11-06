@@ -293,7 +293,7 @@ function CaseConversation({
             )}
             {record.account_terms && (
               <details>
-                <summary>Accepted account sale and handoff terms</summary>
+                <summary>Accepted account sale and transfer terms</summary>
                 <p className="payment-policy">
                   {record.account_terms.sale_terms}
                 </p>

@@ -71,21 +71,24 @@ export async function integratedCapture(
       );
       expect(
         await action.evaluate((element) => {
-          const rect = element.getBoundingClientRect();
-          for (const horizontal of [0.1, 0.5, 0.9]) {
-            for (const vertical of [0.1, 0.5, 0.9]) {
-              const x = rect.left + rect.width * horizontal,
-                y = rect.top + rect.height * vertical;
-              const hit = document.elementFromPoint(x, y);
-              if (!(
-                x >= 0 &&
-                x < innerWidth &&
-                y >= 0 &&
-                y < innerHeight &&
-                hit !== null &&
-                (element === hit || element.contains(hit))
-              ))
-                return false;
+          // Per line box: a wrapped inline link's bounding box includes blank
+          // space beside its shorter line, which isn't part of the link.
+          for (const rect of element.getClientRects()) {
+            for (const horizontal of [0.1, 0.5, 0.9]) {
+              for (const vertical of [0.1, 0.5, 0.9]) {
+                const x = rect.left + rect.width * horizontal,
+                  y = rect.top + rect.height * vertical;
+                const hit = document.elementFromPoint(x, y);
+                if (!(
+                  x >= 0 &&
+                  x < innerWidth &&
+                  y >= 0 &&
+                  y < innerHeight &&
+                  hit !== null &&
+                  (element === hit || element.contains(hit))
+                ))
+                  return false;
+              }
             }
           }
           return true;

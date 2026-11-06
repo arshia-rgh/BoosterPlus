@@ -9,7 +9,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { APIError, post } from "../identity/api";
 import { ExecutionActions } from "./actions";
-import type { Work } from "./model";
+import type { Blocker, Work } from "./model";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -75,7 +75,7 @@ it("announces confirmed progress, focuses its result and blocks duplicate clicks
   await waitFor(() =>
     expect(
       screen.getByRole("group", {
-        name: "Fulfillment update result",
+        name: "Update result",
       }),
     ).toHaveFocus(),
   );
@@ -93,7 +93,7 @@ it("retains an unsuccessful update and focuses recovery without claiming success
   await waitFor(() =>
     expect(
       screen.getByRole("group", {
-        name: "Fulfillment update result",
+        name: "Update result",
       }),
     ).toHaveFocus(),
   );
@@ -167,7 +167,7 @@ it("reviews completion inline without sending, retains the shared update on Back
     expect.anything(),
   );
   expect(
-    screen.queryByRole("button", { name: "Approve completion" }),
+    screen.queryByRole("button", { name: "Confirm approval" }),
   ).not.toBeInTheDocument();
 });
 
@@ -201,10 +201,8 @@ it("requires the shared update for staff approval and preserves return-for-more-
   expect(
     screen.queryByLabelText("Progress percent (0–99)"),
   ).not.toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Review completion approval" }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Approve completion" }));
+  fireEvent.click(screen.getByRole("button", { name: "Approve work" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm approval" }));
   await waitFor(() => {
     expect(screen.getByLabelText("Customer-visible update")).toHaveFocus();
   });
@@ -213,11 +211,9 @@ it("requires the shared update for staff approval and preserves return-for-more-
     target: { value: "Evidence needs one more update" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Close review" }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Review return for more work" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Send back" }));
   vi.mocked(post).mockResolvedValue({ ...work, version: 2 });
-  fireEvent.click(screen.getByRole("button", { name: "Return for more work" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm send back" }));
   await waitFor(() => {
     expect(post).toHaveBeenCalledOnce();
   });
@@ -253,22 +249,140 @@ it("preserves pay and readiness blockers while leaving hold and staff return rev
       />
     </MemoryRouter>,
   );
-  expect(
-    screen.getByRole("button", { name: "Review completion approval" }),
-  ).toBeDisabled();
-  expect(
-    screen.getByRole("button", { name: "Review return for more work" }),
-  ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Approve work" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Send back" })).toBeEnabled();
   view.rerender(
     <MemoryRouter>
       <ExecutionActions
         work={{ ...work, state: "queued" }}
         admin={false}
-        startAllowed={false}
+        readiness={blocked_by([
+          { requirement: "game_access", state: "no_form" },
+        ])}
         reload={vi.fn()}
       />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("button", { name: "Start work" })).toBeDisabled();
+  const start = screen.getByRole("button", { name: "Start work" });
+  expect(start).toHaveAttribute("aria-disabled", "true");
+  expect(start).toHaveAccessibleDescription(
+    /Can't start yet\. No game sign-in yet\. We'll get it from the customer\./,
+  );
+  fireEvent.click(start);
   expect(post).not.toHaveBeenCalled();
+});
+
+const blocked_by = (blockers: Blocker[]) => ({
+  data: {
+    ready: !blockers.length,
+    requirement: blockers[0]?.requirement ?? "ready",
+    checked_at: "2026-11-06T00:00:00Z",
+    blockers,
+  },
+  error: null,
+  reload: vi.fn(),
+});
+
+it("says what stops Start, with one fix link, instead of a bare grey button", () => {
+  render(
+    <MemoryRouter>
+      <ExecutionActions
+        work={{ ...work, state: "queued", earnings_id: "pay-share" }}
+        admin={false}
+        readiness={blocked_by([
+          { requirement: "pay_agreement", state: "proposed" },
+          { requirement: "details", fields: ["MLBB User ID"] },
+        ])}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  const line = document.getElementById("work-start-block");
+  expect(line).toHaveTextContent("Can't start yet. Accept your pay first.");
+  expect(screen.getByRole("link", { name: "Review pay" })).toHaveAttribute(
+    "href",
+    "/booster/earnings/pay-share",
+  );
+});
+
+it("sends session blockers to Sessions and skips sign-in for play-together work", () => {
+  render(
+    <MemoryRouter>
+      <ExecutionActions
+        work={{ ...work, state: "on_hold", mode: "together" }}
+        admin={false}
+        readiness={blocked_by([
+          { requirement: "confirmed_session", state: "none_proposed" },
+        ])}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  expect(document.getElementById("work-start-block")).toHaveTextContent(
+    "Can't resume yet. No play time suggested yet.",
+  );
+  expect(screen.getByRole("link", { name: "Open sessions" })).toHaveAttribute(
+    "href",
+    expect.stringContaining("section=sessions"),
+  );
+});
+
+it("hides Put on hold from a booster who hasn't accepted the pay, but not after work starts", () => {
+  const offered = {
+    ...work,
+    earnings_id: "pay-share",
+    pay_agreement_state: "proposed",
+  };
+  const view = render(
+    <MemoryRouter>
+      <ExecutionActions
+        work={{ ...offered, state: "queued" }}
+        admin={false}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole("button", { name: "Put on hold" }),
+  ).not.toBeInTheDocument();
+  view.rerender(
+    <MemoryRouter>
+      <ExecutionActions work={offered} admin={false} reload={vi.fn()} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("button", { name: "Put on hold" })).toBeEnabled();
+});
+
+it("shows From and To and what Resume needs before a hold", () => {
+  render(<ExecutionActions work={work} admin reload={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Put on hold" }));
+  const review = screen.getByRole("region", { name: "Review hold" });
+  expect(review).toHaveTextContent(
+    "Status changed from In progress to On hold.",
+  );
+  expect(review).toHaveTextContent(
+    "Resuming needs accepted pay, the customer's details, no open help request and current game sign-in.",
+  );
+});
+
+it("reloads after a stale refusal and keeps the note", async () => {
+  vi.mocked(post).mockRejectedValue(
+    Object.assign(
+      new APIError(
+        "This order changed while you were viewing it. We've loaded the latest. Check it and try again.",
+      ),
+      { status: 409, code: "fulfillment_conflict" },
+    ),
+  );
+  const { save, reload } = mount();
+  fireEvent.click(save);
+  await waitFor(() => {
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "We've loaded the latest",
+    );
+  });
+  expect(reload).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText("Customer-visible update")).toHaveValue(
+    "Reached the next milestone",
+  );
 });

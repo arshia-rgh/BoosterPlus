@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,6 +18,13 @@ func TestActivityMessagesUseSpecificSafeCopyAndPortalLinks(t *testing.T) {
 		{"order_customer", "payment_verified", "/orders/", "Payment confirmed"},
 		{"order_customer", "refund_confirmed", "/orders/", "Refund transfer confirmed"},
 		{"order_staff", "", "/booster/orders/", "Your assigned order has an update"},
+		{"order_staff", "pay_proposed", "/booster/orders/", "You have a new pay offer"},
+		{"order_staff", "pay_released", "/booster/orders/", "Your pay was released"},
+		{"order_staff", "hold", "/booster/orders/", "PLAYORA support paused your order"},
+		{"order_staff", "return_completion", "/booster/orders/", "More work is needed on your order"},
+		{"order_staff", "approve_completion", "/booster/orders/", "Your work was approved"},
+		{"order_customer", emailtemplate.GameIDsNeeded, "/orders/", "Add your game IDs so work can start"},
+		{"order_admin", "pay_declined", "/admin/orders/", "Booster declined the pay"},
 		{"conversation_staff", "", "/admin/support/", "Your support workspace has an update"},
 		{"submission_seller", "seller_payout_confirmed", "/sell/", "Seller payout confirmed"},
 	} {
@@ -62,6 +70,7 @@ func TestStaffEmailsFollowConfiguredPortalOrigins(t *testing.T) {
 			{"booking_staff", "https://booster.playora.example", "/orders/synthetic-id"},
 			{"coordination_booster", "https://booster.playora.example", "/support/synthetic-id"},
 			{"conversation_staff", "https://admin.playora.example", "/support/synthetic-id"},
+			{"order_admin", "https://admin.playora.example", "/orders/synthetic-id"},
 			{"order_customer", "https://playora.example", "/orders/synthetic-id"},
 		} {
 			href, ok := path(scenario.kind, "synthetic-id")
@@ -87,5 +96,38 @@ func TestStaffEmailsFollowConfiguredPortalOrigins(t *testing.T) {
 		if _, _, err := s.emailDestination("conversation_staff", "//evil.example"); err == nil {
 			t.Fatal("untrusted notification href accepted")
 		}
+	}
+}
+
+func TestFixedNoticeLabelsCoverEveryKindAndNeverLeakDetails(t *testing.T) {
+	t.Parallel()
+	for _, scenario := range []struct{ kind, action, want string }{
+		{"order_admin", "pay_accepted", "Booster accepted the pay"},
+		{"order_admin", "pay_declined", "Booster declined the pay"},
+		{"order_admin", "submit_completion", "Work sent for your approval"},
+		{"order_admin", "hold", "Booster put an order on hold"},
+		{"order_admin", emailtemplate.AccessFormAnswered, "Customer answered the sign-in form"},
+		{"order_admin", "session_proposed", "Customer suggested a play time"},
+		{"order_staff", "session_confirm", "Your play session was confirmed"},
+		{"order_admin", "unknown", "An order needs your review"},
+		{"order_staff", "assigned", "You have a new order"},
+		{"order_staff", "pay_proposed", "New pay offer to review"},
+		{"order_staff", "pay_released", "Your pay was released"},
+		{"order_staff", "unknown", "Your assigned order was updated"},
+		{"order_customer", "pay_released", "Order updated"},
+	} {
+		if got := emailtemplate.Label(scenario.kind, scenario.action); got != scenario.want {
+			t.Errorf("%s/%s: got %q", scenario.kind, scenario.action, got)
+		}
+	}
+	for _, portal := range []identity.Portal{identity.PortalCustomer, identity.PortalBooster, identity.PortalAdmin} {
+		for _, kind := range portalKinds(portal) {
+			if _, ok := path(kind, "synthetic-id"); !ok || emailtemplate.Label(kind, "") == "New activity" {
+				t.Errorf("%s has no route or label", kind)
+			}
+		}
+	}
+	if slices.Contains(portalKinds(identity.PortalCustomer), orderAdminKind) || slices.Contains(portalKinds(identity.PortalBooster), orderAdminKind) {
+		t.Fatal("administrator notices reached another portal")
 	}
 }

@@ -19,6 +19,7 @@ export default [
       id: "booster-preferences",
     }),
     route("booster?/support/:id", "../app/routes/conversation-booster.tsx"),
+    route("booster?/notifications", "../app/routes/notifications-booster.tsx"),
     route("booster?/calendar", "../app/routes/booster-calendar.tsx"),
     route("booster?/wallet", "../app/routes/booster-wallet.tsx"),
     route("booster?/earnings", "../app/routes/booster-earnings.tsx"),

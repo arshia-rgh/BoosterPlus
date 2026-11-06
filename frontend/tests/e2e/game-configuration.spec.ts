@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { fixture } from "./identity-fixtures";
+import { closePurchaseReview } from "./purchase-review";
 
 // These are isolated published presentation templates, not live offers or prices.
 for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
@@ -55,6 +56,7 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
       await expect(
         page.getByRole("link", { name: "Sign in and complete verification" }),
       ).toBeVisible();
+      await closePurchaseReview(page);
       await page
         .getByRole("button", { name: "Edit choices", exact: true })
         .click();

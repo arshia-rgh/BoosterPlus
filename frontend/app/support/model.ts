@@ -25,6 +25,9 @@ export const messageSchema = z.object({
   sender_label: z.string(),
   sender_role: z.string(),
   sender_id: z.string().optional(),
+  // Right side means "I sent it". A row without these reads as someone else's.
+  mine: z.boolean().default(false),
+  sender_kind: z.enum(["customer", "booster", "support"]).optional(),
   visibility: z.enum(["public", "internal"]),
   body: z.string(),
   attachments: z.array(z.string()).optional(),

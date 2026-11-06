@@ -94,7 +94,8 @@ func (s *Store) registerCalendar(mux *http.ServeMux) {
 			base = "/api/v1/" + audience + "/fulfillment/{id}"
 		}
 		register := func(pattern string, handler func(http.ResponseWriter, *http.Request, *identity.Principal) error) {
-			mux.HandleFunc(pattern, s.auth.ProtectRate(audience, "order-scheduling-"+audience, 300, time.Hour, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
+			scope, limit := routeRate(pattern, "order-scheduling-"+audience, 300)
+			mux.HandleFunc(pattern, s.auth.ProtectRate(audience, scope, limit, time.Hour, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
 				w.Header().Set("Content-Type", "application/json")
 				return handleError(w, handler(w, r, p))
 			}))

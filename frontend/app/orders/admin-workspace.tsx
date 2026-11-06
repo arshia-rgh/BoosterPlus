@@ -24,17 +24,31 @@ import Checkout from "../payments/checkout";
 import Cases from "../payments/cases";
 import ShopDeliveryPanel from "../shop/delivery";
 import AccountDelivery from "../resale/delivery";
-import { detailSchema, orderStatus, type Detail } from "./model";
+import {
+  detailSchema,
+  orderStatusName,
+  paymentStateName,
+  type Detail,
+} from "./model";
 import { useResource } from "./resource";
-import { Agreement, Decisions, History, RequestDetails } from "./parts";
+import { Agreement, Decisions, QuoteHistory, RequestDetails } from "./parts";
 import QuoteEditor from "./quote-editor";
+import { OrderSteps, orderStep } from "../experience/order-progress";
+import { OrderDetailsCard } from "../fulfillment/order-details-card";
+import { BeforeWorkChecklist } from "../fulfillment/readiness";
+import { useOrderActivity, useOrderWork, useWorkReadiness } from "./order-work";
+import { explanation, latestUpdate } from "./order-activity";
+import { clarityOrder, orderClarity } from "./order-clarity";
+import { OrderStatusBanner } from "./order-status-banner";
+import { OrderTimeline } from "./order-timeline";
+import { orderKind } from "./presentation";
 import "./order-workspace.css";
 import "./admin-workspace.css";
 const sections = [
   { id: "overview", label: "Overview" },
   { id: "request", label: "Request & decisions" },
   { id: "quote", label: "Quote & agreement" },
-  { id: "fulfillment", label: "Fulfillment" },
+  { id: "fulfillment", label: "Work" },
   { id: "messages", label: "Messages & proof" },
   { id: "payment", label: "Payment & cases" },
   { id: "history", label: "Activity" },
@@ -105,6 +119,31 @@ function Workspace({
     detail.order.kind === "custom" &&
     !detail.contract &&
     ["submitted", "quoted"].includes(detail.order.state);
+  const boost =
+    detail.order.kind === "custom" || detail.order.kind === "package";
+  const activity = useOrderActivity(base, detail.order.version);
+  const workState = useOrderWork({
+    audience: "admin",
+    orderID: detail.order.id,
+    enabled: paid && boost,
+    revision: detail.order.version,
+  });
+  const work = workState.work;
+  const readiness = useWorkReadiness("admin", work);
+  const step = orderStep(detail);
+  const clarity = orderClarity(
+    "admin",
+    clarityOrder(
+      detail,
+      explanation(work?.state ?? detail.order.state, activity.events),
+    ),
+    work,
+    readiness.data,
+  );
+  const settling = paid && boost && !workState.checked;
+  const service = detail.offer.configuration.services.find(
+    (candidate) => candidate.key === detail.order.service,
+  );
   const local = (section: string, label: string) => (
     <Link
       className="button compact secondary"
@@ -123,18 +162,34 @@ function Workspace({
           title="Order"
           workspace="Admin workspace"
           headingLevel={2}
-          stickyStatus={orderStatus(detail.order)}
+          stickyStatus={orderStatusName(detail.order)}
           compactReference
           back={{
             to: back,
             label: back.startsWith("/admin/media")
               ? "Back to media directory"
               : back.startsWith("/admin/shop")
-                ? "Shop fulfillment queue"
+                ? "Shop delivery queue"
                 : back.startsWith("/admin/finance?")
                   ? "Finance workspace"
                   : "Order queue",
           }}
+          banner={
+            settling ? (
+              <p className="order-status-pending" role="status">
+                Checking this order…
+              </p>
+            ) : (
+              <OrderStatusBanner
+                clarity={clarity}
+                viewer="admin"
+                orderID={detail.order.id}
+                update={latestUpdate(work?.last_change, activity.events)}
+                progress={work?.progress}
+                steps={step === null ? null : <OrderSteps current={step} />}
+              />
+            )
+          }
           sections={sections}
           keepMounted={[
             "request",
@@ -146,9 +201,9 @@ function Workspace({
           status={
             <>
               <strong>{detail.order.game_name}</strong>
-              <span className="status">{orderStatus(detail.order)}</span>
+              <span className="status">{orderStatusName(detail.order)}</span>
               <span>Revision {detail.order.version}</span>
-              <Action disabled={loading} onClick={reload}>
+              <Action variant="secondary" disabled={loading} onClick={reload}>
                 Refresh order
               </Action>
             </>
@@ -164,39 +219,44 @@ function Workspace({
               </legend>
               {section === "overview" && (
                 <>
-                  <h3>Review this order</h3>
-                  <p>
-                    Keep customer decisions, work assignment and payment
-                    evidence attached to this record.
-                  </p>
-                  <dl>
-                    <dt>Reference</dt>
-                    <dd>{detail.order.id}</dd>
-                    <dt>Service</dt>
-                    <dd>
-                      {detail.order.service} · {detail.order.kind}
-                    </dd>
-                    <dt>Payment</dt>
-                    <dd>
-                      {detail.contract?.payment_state.replaceAll("_", " ") ??
-                        "No accepted agreement"}
-                    </dd>
+                  <dl className="order-fact-grid">
+                    <div>
+                      <dt>Reference</dt>
+                      <dd>{detail.order.id}</dd>
+                    </div>
+                    <div>
+                      <dt>Service</dt>
+                      <dd>{service?.name ?? orderKind(detail.order.kind)}</dd>
+                    </div>
+                    <div>
+                      <dt>Type</dt>
+                      <dd>{orderKind(detail.order.kind)}</dd>
+                    </div>
+                    <div>
+                      <dt>Payment</dt>
+                      <dd>
+                        {paymentStateName(detail.contract?.payment_state)}
+                      </dd>
+                    </div>
                   </dl>
+                  {work && (
+                    <BeforeWorkChecklist
+                      audience="admin"
+                      work={work}
+                      readiness={readiness}
+                      minimum={2}
+                    />
+                  )}
+                  {work && (
+                    <OrderDetailsCard
+                      shared={work.shared}
+                      caption={`${work.alias} can see these details.`}
+                    />
+                  )}
                   <CustomerEstimate detail={detail} />
                   <div className="catalog-actions">
-                    {canQuote
-                      ? local("quote", "Prepare customer quote")
-                      : paid
-                        ? local("fulfillment", "Review fulfillment")
-                        : local("request", "Review request")}
                     {local("messages", "Contact customer")}
                   </div>
-                  {!paid && (
-                    <p>
-                      Fulfillment remains unavailable until payment is verified
-                      for the current agreement.
-                    </p>
-                  )}
                 </>
               )}
               {section === "request" && (
@@ -247,11 +307,11 @@ function Workspace({
               )}
               {section === "fulfillment" && (
                 <>
-                  <h3>Assignment, progress & delivery</h3>
+                  {!boost && <h3>Delivery</h3>}
                   {!paid ? (
                     <p>
-                      Verified payment is required before assignment or
-                      delivery.
+                      Verified payment is required before choosing a booster or
+                      delivering this order.
                     </p>
                   ) : detail.order.kind === "shop" ? (
                     <ShopDeliveryPanel
@@ -279,6 +339,8 @@ function Workspace({
                       visible={visible && !suspended}
                       disabled={loading}
                       localCoordination
+                      state={workState}
+                      readiness={readiness}
                     />
                   )}
                 </>
@@ -287,7 +349,7 @@ function Workspace({
                 <OrderMessages
                   detail={detail}
                   admin
-                  visible={visible && !suspended && !loading}
+                  visible={visible && !suspended}
                 />
               )}
               {section === "payment" && (
@@ -314,7 +376,12 @@ function Workspace({
                 </>
               )}
               {section === "history" && (
-                <History base={base} revision={detail.order.version} />
+                <>
+                  <OrderTimeline activity={activity} viewer="admin" />
+                  {boost && (
+                    <QuoteHistory base={base} revision={detail.order.version} />
+                  )}
+                </>
               )}
             </fieldset>
           )}
@@ -365,10 +432,19 @@ function AdminOrderSession() {
   else if (!lost && !checking && resource.data && saved !== resource.data)
     setSaved(resource.data);
   const reloadOrder = resource.reload;
+  // Only a reload someone asked for may lock forms or conceal the record.
+  // The 30-second poll stays out of the way, and a failed poll just says so.
+  const [manual, setManual] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  if (manual && !resource.loading) {
+    setManual(false);
+    setRefreshFailed(!!resource.error);
+  } else if (refreshFailed && !resource.error) setRefreshFailed(false);
   const reload = useCallback(() => {
     if (lost) setChecking(true);
     setInterrupted(false);
     setVerification(undefined);
+    setManual(true);
     reloadOrder();
   }, [lost, reloadOrder]);
   useEffect(() => {
@@ -441,10 +517,21 @@ function AdminOrderSession() {
     );
   }
   const detail = resource.data ?? saved;
-  const suspended = !!resource.error;
+  const suspended = refreshFailed;
   return (
     <>
-      <ErrorNotice error={resource.error} />
+      {suspended && <ErrorNotice error={resource.error} />}
+      {!suspended && !!resource.error && !detail && (
+        <ErrorNotice error={resource.error} />
+      )}
+      {!suspended && !!resource.error && !!detail && (
+        <p className="order-quiet-retry" role="status">
+          We couldn't refresh this order just now.{" "}
+          <Action variant="secondary" onClick={reload}>
+            Try again
+          </Action>
+        </p>
+      )}
       {suspended && (
         <section aria-label="Admin order connection recovery">
           <p>
@@ -463,7 +550,7 @@ function AdminOrderSession() {
             detail={detail}
             back={back}
             owner={identity?.session.user?.role === "owner"}
-            loading={resource.loading}
+            loading={manual && resource.loading}
             suspended={suspended}
             reload={reload}
           />

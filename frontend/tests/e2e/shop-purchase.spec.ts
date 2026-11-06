@@ -23,7 +23,8 @@ async function api(page: Page, path: string, data: unknown) {
 async function capture(page: Page, name: string, width: number) {
   for (const size of width === 1440 ? [1440, 768] : [393, 320]) {
     await page.setViewportSize({ width: size, height: 900 });
-    if (name === "shop-review") {
+    // The review is a modal, so the header panel is checked on the step before it.
+    if (name === "shop-recipient") {
       const trigger = page.getByRole("button", { name: /Orders & support/ });
       await trigger.click();
       const panel = page.getByRole(size <= 700 ? "dialog" : "region", {
@@ -39,11 +40,12 @@ async function capture(page: Page, name: string, width: number) {
       await expect(trigger).toBeFocused();
     }
     if (["shop-review", "shop-payment"].includes(name)) {
+      const review = page.locator("dialog.purchase-review[open]");
       const targets =
         name === "shop-review"
           ? [
-              page.getByRole("checkbox"),
-              page.getByRole("button", {
+              review.getByRole("checkbox"),
+              review.getByRole("button", {
                 name: "Reserve and continue to payment",
               }),
             ]
@@ -151,10 +153,12 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     const slug = fixture(info.project.name, "shop_slug"),
       width = info.project.name === "desktop" ? 1440 : 393;
     await buyer.goto(`/games/${slug}/shop`);
-    await expect(buyer.getByText("From USD 12.34")).toBeVisible();
+    await expect(
+      buyer.getByRole("article").getByText("USD 12.34", { exact: true }),
+    ).toBeVisible();
     await capture(buyer, "shop-browse", width);
     await buyer
-      .getByRole("link", { name: "View Synthetic fixture item" })
+      .getByRole("link", { name: "View details for Synthetic fixture item" })
       .click();
     await expect(
       buyer.getByRole("heading", { name: "Choose your options" }),
@@ -170,7 +174,9 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       `shop-review-${info.project.name}`,
       async () => {
         await buyer.getByRole("button", { name: "Review purchase" }).click();
-        await expect(buyer.getByText("Total: USD 12.34")).toBeVisible();
+        await expect(
+          buyer.locator("dialog.purchase-review[open] .shop-review-total"),
+        ).toContainText(/Total.*USD 12\.34/);
       },
     );
     await capture(buyer, "shop-review", width);
@@ -246,7 +252,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       .getByRole("link", { name: "Messages & proof", exact: true })
       .click();
     await page
-      .getByRole("link", { name: "← Shop fulfillment queue", exact: true })
+      .getByRole("link", { name: "← Shop delivery queue", exact: true })
       .click();
     await expect(
       page.getByRole("alert").filter({ hasText: "Keep your order drafts?" }),
@@ -255,7 +261,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     await page
       .getByRole("button", { name: "Stay on order", exact: true })
       .click();
-    await tabs.getByRole("link", { name: "Fulfillment", exact: true }).click();
+    await tabs.getByRole("link", { name: "Work", exact: true }).click();
     await expect(page.getByLabel("Customer-visible update")).toHaveValue(
       "Draft retained while reviewing customer messages.",
     );
@@ -273,9 +279,11 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     await tabs
       .getByRole("link", { name: "Messages & proof", exact: true })
       .click();
+    // Shop proof is a staff-only record: the customer sees the delivery result.
+    await page.getByLabel("Message audience").selectOption("internal");
     await page.getByLabel("Message type").selectOption("proof");
     await page
-      .getByLabel("Message", { exact: true })
+      .getByLabel("Internal note", { exact: true })
       .fill("Synthetic delivered item proof.");
     await page
       .getByLabel("Choose image")
@@ -287,12 +295,12 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       page.getByText("Image checked and ready to send."),
     ).toBeVisible({ timeout: 30000 });
     await page
-      .getByRole("button", { name: "Publish proof", exact: true })
+      .getByRole("button", { name: "Save staff proof (internal)", exact: true })
       .click();
     await expect(page.locator(".message-list")).toContainText(
       "Synthetic delivered item proof.",
     );
-    await tabs.getByRole("link", { name: "Fulfillment", exact: true }).click();
+    await tabs.getByRole("link", { name: "Work", exact: true }).click();
     await page
       .getByRole("combobox", { name: "Action", exact: true })
       .selectOption("submit");
@@ -326,6 +334,9 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
         .getByRole("region", { name: "Shop delivery" })
         .getByText("completed", { exact: true }),
     ).toHaveCount(2);
+    await expect(
+      buyer.getByText("Synthetic delivered item proof."),
+    ).toHaveCount(0);
     await capture(buyer, "shop-complete", width);
   } finally {
     await context.close();

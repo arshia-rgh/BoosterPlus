@@ -1,4 +1,9 @@
 import { DiscountedPrice, type PriceView } from "../ui/price";
+import {
+  PurchaseReviewDialog,
+  ReviewFacts,
+  type ReviewFact,
+} from "./purchase-review-dialog";
 import { Loading } from "../ui/loading";
 import { useContext, useEffect, useRef, useState } from "react";
 import { clearConfigurationDraft } from "../catalog/configuration-draft";
@@ -25,6 +30,17 @@ import {
   RequestSubmission,
 } from "./request-recovery";
 
+const packageSteps = [
+  "We create your order at this price.",
+  "You pay from your PLAYORA wallet on the next page. You are not charged until you pay. Add funds first if your balance is low.",
+  "Our team assigns a booster, then you add your game IDs on your order page.",
+] as const;
+const quoteSteps = [
+  "We send your request to our team. Nothing is charged.",
+  "Our team sends you a final price, asks for more details first, or tells you we can’t take it.",
+  "If you accept the price, you pay from your PLAYORA wallet, then our team assigns a booster.",
+] as const;
+
 export default function SubmitOrder({
   slug,
   service,
@@ -40,6 +56,10 @@ export default function SubmitOrder({
   onIssues,
   variantPrice,
   onRefreshPackage,
+  item,
+  buying = [],
+  details = [],
+  onClose,
 }: {
   slug: string;
   service: string;
@@ -55,25 +75,19 @@ export default function SubmitOrder({
   onIssues?: (issues: Issue[]) => void;
   variantPrice?: PriceView | undefined;
   onRefreshPackage?: (() => Promise<void>) | undefined;
+  /** One line naming what is being ordered. */
+  item?: string;
+  buying?: readonly ReviewFact[];
+  details?: readonly ReviewFact[];
+  onClose?: () => void;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
   const lock = useRef(false);
-  const reviewHeading = useRef<HTMLHeadingElement>(null);
-  const focusedReview = useRef(false);
-  useEffect(() => {
-    if (!variant || focusedReview.current) return;
-    focusedReview.current = true;
-    reviewHeading.current?.focus({ preventScroll: true });
-    if (typeof reviewHeading.current?.scrollIntoView === "function")
-      reviewHeading.current.scrollIntoView({
-        block: "center",
-        behavior: "instant",
-      });
-  }, [variant]);
   const submitting = useContext(RequestSubmission);
   const [session, setSession] = useState<Session | null>(null),
+    [sessionError, setSessionError] = useState<unknown>(null),
     [error, setError] = useState<unknown>(null),
     [acceptedReview, setAcceptedReview] = useState(""),
     [conflict, setConflict] = useState(false),
@@ -88,17 +102,18 @@ export default function SubmitOrder({
       const request = ++sequence;
       void get("/auth/session", sessionSchema, "customer")
         .then((value) => {
+          // This runs on every window focus, including coming back from the
+          // terms tab. The tick is bound to reviewKey, which clears it only
+          // when the reviewed details really change.
           if (active && request === sequence) {
             setSession(value);
-            setAcceptedReview("");
-            setError(null);
+            setSessionError(null);
           }
         })
         .catch((cause: unknown) => {
           if (active && request === sequence) {
             setSession(null);
-            setAcceptedReview("");
-            setError(cause);
+            setSessionError(cause);
           }
         });
     };
@@ -244,87 +259,112 @@ export default function SubmitOrder({
       setBusy(false);
     }
   }
+  const signInLink = (
+    <p>
+      <Link
+        to={
+          "/login?returnTo=" +
+          encodeURIComponent(
+            location.pathname +
+              "?" +
+              new URLSearchParams({
+                ...(variant ? { variant: variant.key } : {}),
+                step: "review",
+                ...(coupon ? { coupon } : {}),
+                ...(requestReference(params)
+                  ? { request: requestReference(params) }
+                  : {}),
+              }).toString(),
+          )
+        }
+        onClick={onSignIn}
+      >
+        Sign in and complete verification
+      </Link>{" "}
+      to continue. Your non-sensitive choices can be restored in this tab for 15
+      minutes. Private details and acceptance are never saved.
+    </p>
+  );
   return (
-    <section aria-label="Submit order" className="catalog-section">
-      <h2 ref={reviewHeading} tabIndex={-1}>
-        {variant ? "Review fixed package" : "Request an administrator’s quote"}
-      </h2>
-      {variant && shownPrice && (
+    <PurchaseReviewDialog
+      item={item ?? (variant ? variant.name : "Your request for a final price")}
+      close={() => {
+        // A package's step param only exists to reopen this after sign-in. A
+        // custom request's belongs to its journey, which keeps that page open.
+        if (variant && params.has("step")) {
+          const next = new URLSearchParams(params);
+          next.delete("step");
+          void navigate("?" + next.toString(), {
+            replace: true,
+            preventScrollReset: true,
+          });
+        }
+        onClose?.();
+      }}
+      busy={pending}
+      buying={
         <>
-          <DiscountedPrice
-            price={shownPrice}
-            size="summary"
-            prefix={<span className="quiet">Package price </span>}
-          />
-          <p>
-            Availability and coupon eligibility are checked when you submit.
-          </p>
+          {buying.length > 0 && <ReviewFacts facts={buying} />}
+          {variant && (
+            <p>
+              Availability and coupon eligibility are checked when you submit.
+            </p>
+          )}
+          {!variant && (
+            <p>
+              A custom boost with the details below. There is no price yet: you
+              review and accept our team’s final price before any payment.
+            </p>
+          )}
         </>
-      )}
-      {!variant && (
-        <p>
-          Your request is unpaid. Review and accept the administrator’s final
-          quote before payment.
-        </p>
-      )}
-      <p>
-        Payment follows a saved agreement. Submitting an order does not transfer
-        funds.
-      </p>
-      <ErrorNotice error={error} />
+      }
+      details={
+        details.length > 0 ? (
+          <ReviewFacts facts={details} label="Your order details" />
+        ) : undefined
+      }
+      steps={variant ? packageSteps : quoteSteps}
+      terms={
+        session ? (
+          <details>
+            <summary>Order terms</summary>
+            <p>
+              <Link
+                to={session.terms_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Read order terms
+              </Link>{" "}
+              (opens in a new tab). Version {session.terms_version}.
+            </p>
+          </details>
+        ) : undefined
+      }
+      total={
+        variant && shownPrice ? (
+          <div className="shop-review-total">
+            <span className="quiet">Total</span>
+            <DiscountedPrice price={shownPrice} size="summary" />
+          </div>
+        ) : undefined
+      }
+    >
       {!session ? (
-        error ? (
-          <p role="status">
-            Sign-in could not be checked. Return to this tab to retry.
-          </p>
+        sessionError ? (
+          <>
+            <ErrorNotice error={sessionError} />
+            <p role="status">
+              Sign-in could not be checked. Return to this tab to retry.
+            </p>
+          </>
         ) : (
           <Loading compact label="Checking sign-in…" />
         )
       ) : !session.user || session.mfa_required ? (
-        <p>
-          <Link
-            to={
-              "/login?returnTo=" +
-              encodeURIComponent(
-                location.pathname +
-                  "?" +
-                  new URLSearchParams({
-                    ...(variant
-                      ? { variant: variant.key }
-                      : { step: "review" }),
-                    ...(coupon ? { coupon } : {}),
-                    ...(requestReference(params)
-                      ? { request: requestReference(params) }
-                      : {}),
-                  }).toString(),
-              )
-            }
-            onClick={onSignIn}
-          >
-            Sign in and complete verification
-          </Link>{" "}
-          to continue. Your non-sensitive choices can be restored in this tab
-          for 15 minutes. Private details and acceptance are never saved.
-        </p>
+        signInLink
       ) : (
         <>
-          <p>
-            <Link
-              to={session.terms_url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Read order terms
-            </Link>{" "}
-            · version {session.terms_version}
-          </p>
-          {conflict && (
-            <Action disabled={pending} onClick={() => void refreshPackage()}>
-              {pending
-                ? "Refreshing package…"
-                : "Refresh package price and availability"}
-            </Action>
-          )}
           <Check
             disabled={conflict || pending}
             name="accept_terms"
@@ -338,15 +378,27 @@ export default function SubmitOrder({
               setAcceptedReview(checked ? reviewKey : "");
             }}
           />
+          <ErrorNotice error={error} />
+          {conflict && (
+            <Action
+              variant="secondary"
+              disabled={pending}
+              onClick={() => void refreshPackage()}
+            >
+              {pending
+                ? "Refreshing package…"
+                : "Refresh package price and availability"}
+            </Action>
+          )}
           <Action disabled={!accepted || pending} onClick={() => void create()}>
             {pending && !conflict
               ? "Submitting…"
               : variant
                 ? "Create package order"
-                : "Submit quote request"}
+                : "Send request"}
           </Action>
         </>
       )}
-    </section>
+    </PurchaseReviewDialog>
   );
 }

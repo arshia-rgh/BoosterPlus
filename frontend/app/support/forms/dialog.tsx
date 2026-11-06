@@ -69,6 +69,10 @@ const defaults: Record<"dirty" | "uncertain", DialogConfirmCopy> = {
  *   running action ask before closing instead of disabling Close.
  * - `header`/`footer` switch to the sticky layout: sticky header (title,
  *   close, extra header content), scrolling body and sticky footer.
+ * - `focusTitle` moves focus to the title after `showModal`; child effects run
+ *   too early to do this themselves.
+ * - `suspended` closes the native modal while keeping its contents mounted, so
+ *   a page prompt behind the top layer can be reached. Clearing it reopens.
  */
 export function FormDialog({
   title,
@@ -78,6 +82,8 @@ export function FormDialog({
   confirm: copy,
   header,
   footer,
+  focusTitle = false,
+  suspended = false,
 }: {
   title: string;
   close: () => void;
@@ -86,11 +92,14 @@ export function FormDialog({
   confirm?: Partial<Record<Reason, DialogConfirmCopy>> | undefined;
   header?: ReactNode;
   footer?: ReactNode;
+  focusTitle?: boolean | undefined;
+  suspended?: boolean | undefined;
 }) {
   const navigationBlocked = useRecordNavigationBlocked();
   const resumeFocus = useRef<HTMLElement | null>(null);
   const originFocus = useRef<Element | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
+    titleElement = useRef<HTMLHeadingElement>(null),
     label = useId();
   const [guard, setGuard] = useState({
       dirty: false,
@@ -111,12 +120,13 @@ export function FormDialog({
   }, []);
   useEffect(() => {
     const element = dialog.current;
-    if (!element || navigationBlocked) return;
+    if (!element || navigationBlocked || suspended) return;
     originFocus.current ??= document.activeElement;
     const previous = originFocus.current;
     element.showModal();
     const resume = resumeFocus.current;
     if (resume?.isConnected && element.contains(resume)) resume.focus();
+    else if (focusTitle) titleElement.current?.focus({ preventScroll: true });
     return () => {
       const focused = document.activeElement;
       resumeFocus.current =
@@ -127,7 +137,7 @@ export function FormDialog({
       if (previous instanceof HTMLElement && previous.isConnected)
         previous.focus();
     };
-  }, [navigationBlocked]);
+  }, [navigationBlocked, suspended, focusTitle]);
   const requestClose = () => {
     if (confirm) return;
     if (guard.busy && !busyPrompts) return;
@@ -219,7 +229,13 @@ export function FormDialog({
           <>
             <header className="form-dialog-head">
               <div className="form-dialog-title">
-                <h2 id={label}>{title}</h2>
+                <h2
+                  id={label}
+                  ref={titleElement}
+                  tabIndex={focusTitle ? -1 : undefined}
+                >
+                  {title}
+                </h2>
                 {closeButton}
               </div>
               {header !== undefined && (
@@ -247,7 +263,13 @@ export function FormDialog({
         ) : (
           <>
             <header>
-              <h2 id={label}>{title}</h2>
+              <h2
+                id={label}
+                ref={titleElement}
+                tabIndex={focusTitle ? -1 : undefined}
+              >
+                {title}
+              </h2>
               {closeButton}
             </header>
             {prompt}

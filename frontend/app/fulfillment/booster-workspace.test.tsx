@@ -29,6 +29,7 @@ const ready = {
   ready: true,
   requirement: "ready",
   checked_at: "2026-09-27T00:00:00Z",
+  blockers: [],
 };
 const work: Work = {
   coordination_id: "thread",
@@ -152,6 +153,39 @@ it("keeps access exchange in messages instead of a standalone credential panel",
     screen.queryByText("Synthetic protected reveal"),
   ).not.toBeInTheDocument();
 });
+it("leaves forms alone on a background poll, even when it fails", async () => {
+  vi.useFakeTimers();
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  try {
+    let status = 200;
+    vi.mocked(get).mockImplementation((path) => {
+      if (status === 200)
+        return Promise.resolve(path.includes("/readiness") ? ready : work);
+      const error = new APIError("Unavailable");
+      error.status = status;
+      return Promise.reject(error);
+    });
+    view();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const note = screen.getByLabelText("Customer-visible update");
+    fireEvent.change(note, { target: { value: "Half-written update" } });
+    status = 503;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30000);
+    });
+    expect(note).toBeVisible();
+    expect(note).toBeEnabled();
+    expect(note).toHaveValue("Half-written update");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "We couldn't refresh this job just now.",
+    );
+  } finally {
+    hidden.mockRestore();
+    vi.useRealTimers();
+  }
+});
 it("waits for fresh authority before remounting an assignment after a session event", async () => {
   let resolveWork: (value: Work) => void = () => {};
   let reads = 0;
@@ -193,7 +227,7 @@ it("waits for fresh authority before remounting an assignment after a session ev
   );
   fireEvent.click(screen.getByRole("link", { name: "Messages & proof" }));
   expect(
-    screen.getByText(/Shared coordination is not available/),
+    screen.getByText(/There's no shared chat for this job yet/),
   ).toBeVisible();
   expect(screen.queryByLabelText("Shared reply")).not.toBeInTheDocument();
 });

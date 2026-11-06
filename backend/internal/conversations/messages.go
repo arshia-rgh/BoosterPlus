@@ -16,20 +16,34 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversationread"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/orderstate"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
 )
 
-func messageView(row *ent.ConversationMessage, admin bool) Message {
-	result := Message{FormID: row.FormID, Purpose: string(row.Purpose), Attachments: row.Attachments, ID: row.ID, Sequence: row.Sequence, SenderLabel: row.SenderLabel, SenderRole: row.SenderRole, Visibility: string(row.Visibility), Body: row.Body, CreatedAt: row.CreatedAt}
+func messageView(row *ent.ConversationMessage, admin bool, viewerID string) Message {
+	result := Message{FormID: row.FormID, Purpose: string(row.Purpose), Attachments: row.Attachments, ID: row.ID, Sequence: row.Sequence, SenderLabel: row.SenderLabel, SenderRole: row.SenderRole, SenderKind: senderKind(row.SenderRole), Mine: row.SenderID == viewerID, Visibility: string(row.Visibility), Body: row.Body, CreatedAt: row.CreatedAt}
 	if admin {
 		result.SenderID = row.SenderID
-	} else if row.PublicSequence != nil {
+		return result
+	}
+	// Older rows stored an administrator's alias, which only staff may see.
+	if result.SenderKind == "support" {
+		result.SenderLabel = orderstate.Support
+	}
+	if row.PublicSequence != nil {
 		result.Sequence = *row.PublicSequence
 		if row.SenderRole != "customer" {
 			result.SenderRole = "staff"
 		}
 	}
 	return result
+}
+
+func senderKind(role string) string {
+	if kind := orderstate.Kind(role); kind != "system" {
+		return kind
+	}
+	return "support"
 }
 
 // Messages pages persisted visible messages; internal notes cannot influence customer pagination.
@@ -59,11 +73,11 @@ func (s *Store) Messages(ctx context.Context, p *identity.Principal, id string, 
 		return result, err
 	}
 	if len(rows) > 50 {
-		result.Next = messageView(rows[49], admin).Sequence
+		result.Next = messageView(rows[49], admin, p.User.ID).Sequence
 		rows = rows[:50]
 	}
 	for _, message := range rows {
-		result.Messages = append(result.Messages, messageView(message, admin))
+		result.Messages = append(result.Messages, messageView(message, admin, p.User.ID))
 	}
 	return result, nil
 }
@@ -130,7 +144,7 @@ func (s *Store) Send(ctx context.Context, p *identity.Principal, id string, admi
 			if existing.RequestHash != digest || !admin && existing.Visibility == conversationmessage.VisibilityInternal {
 				return ErrConflict
 			}
-			result = messageView(existing, admin)
+			result = messageView(existing, admin, current.User.ID)
 			return nil
 		}
 		if !ent.IsNotFound(e) {
@@ -193,7 +207,7 @@ func (s *Store) Send(ctx context.Context, p *identity.Principal, id string, admi
 		if e = audit(ctx, tx, current, id, action, now); e != nil {
 			return e
 		}
-		result = messageView(message, admin)
+		result = messageView(message, admin, current.User.ID)
 		return nil
 	})
 	if err != nil {
@@ -287,12 +301,12 @@ func (s *Store) History(ctx context.Context, p *identity.Principal, id string, a
 		return result, err
 	}
 	if len(rows) > 50 {
-		result.Next = messageView(rows[49], admin).Sequence
+		result.Next = messageView(rows[49], admin, p.User.ID).Sequence
 		rows = rows[:50]
 	}
 	slices.Reverse(rows)
 	for _, message := range rows {
-		result.Messages = append(result.Messages, messageView(message, admin))
+		result.Messages = append(result.Messages, messageView(message, admin, p.User.ID))
 	}
 	return result, nil
 }

@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import {
   act,
   fireEvent,
@@ -6,22 +7,75 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
-import { APIError, command, get } from "../identity/api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emptyConfiguration } from "../catalog/model";
+import { APIError, command, get, post } from "../identity/api";
+import { detailSchema } from "../orders/model";
+import OrderMessages from "./order-messages";
 import Thread from "./thread";
 import type { Conversation } from "./model";
-import { readingPosition } from "./chat-state";
+import { composerAudience, readingPosition, type Message } from "./chat-state";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
+  post: vi.fn(),
   command: vi.fn(),
 }));
 vi.mock("../media/attachment", () => ({
   UploadImage: () => null,
   DownloadImage: () => null,
 }));
-afterEach(() => vi.clearAllMocks());
-it("recovers outside hidden message components on reconnect and keeps denied data hidden", async () => {
+beforeEach(() => {
+  // Reading anchors live in module memory; each test starts with none.
+  window.dispatchEvent(
+    new CustomEvent("boosterplus:session-changed", {
+      detail: { portal: "customer" },
+    }),
+  );
+});
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+});
+const orderFixture = {
+  order: {
+    id: "order",
+    version: 2,
+    kind: "custom",
+    state: "in_progress",
+    slug: "game",
+    service: "boost",
+    package: "",
+    variant: "",
+    game_name: "Game",
+    created_at: "2026-11-01T10:00:00Z",
+    updated_at: "2026-11-06T10:00:00Z",
+  },
+  offer: {
+    id: "release",
+    game_id: "game",
+    slug: "game",
+    version: 1,
+    paused: false,
+    created_at: "2026-11-01T10:00:00Z",
+    configuration: emptyConfiguration("Game"),
+  },
+  answers: {},
+  coupon_code: "",
+  estimate: {
+    release_id: "release",
+    version: 1,
+    evaluator: "manual-review-v1",
+    expires_at: "2099-01-01T00:00:00Z",
+    outcome: "manual_review",
+    currency: "",
+    amount_minor: "0",
+    answers: {},
+    lines: [],
+    issues: [],
+  },
+};
+it("keeps messages and drafts through an outage, and hides everything once access is denied", async () => {
   const conversation: Conversation = {
     id: "thread",
     subject: "Private review",
@@ -74,11 +128,11 @@ it("recovers outside hidden message components on reconnect and keeps denied dat
   });
   connected = false;
   fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
-  await screen.findByText(/Messages are hidden while access is checked/);
+  await screen.findByText("Connection lost. Your draft is safe.");
   expect(screen.getByLabelText("Message", { exact: true })).toHaveValue(
     "Keep my private draft",
   );
-  expect(screen.getByLabelText("Message", { exact: true })).toBeDisabled();
+  expect(screen.getByLabelText("Message", { exact: true })).toBeEnabled();
   connected = true;
   await act(async () => {
     window.dispatchEvent(new Event("online"));
@@ -178,9 +232,7 @@ it("recovers when online arrives before the initial request reports failure", as
     rejectInitial(new Error("Late stalled manual refresh"));
     await Promise.resolve();
   });
-  expect(
-    screen.queryByText(/Messages are hidden while access is checked/),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
   expect(screen.getByLabelText("Message", { exact: true })).toBeEnabled();
 });
 
@@ -253,19 +305,565 @@ it("captures the latest reading position before an outage even when the scroll e
   readingPosition("isolated-view", "", { sequence: 71, offset: 0 });
   offline = true;
   fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
-  await screen.findByText(/Messages are hidden while access is checked/);
-  expect(
-    screen.queryByText("Keep this reading position"),
-  ).not.toBeInTheDocument();
+  await screen.findByText("Connection lost. Your draft is safe.");
+  expect(screen.getByText("Keep this reading position")).toBeInTheDocument();
   expect(readingPosition("isolated-view", "")).toEqual({
     sequence: 80,
     offset: 24,
   });
-  fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() => {
     expect(readingPosition("isolated-view", "")).toEqual({
       sequence: 80,
       offset: 24,
     });
+  });
+});
+
+const shared: Conversation = {
+  id: "thread",
+  subject: "Order chat and proof",
+  kind: "fulfillment",
+  booster_shared: true,
+  order_id: "order",
+  linked_order_id: "",
+  slug: "game",
+  state: "open",
+  version: 1,
+  sequence: 3,
+  unread: 0,
+  updated_at: "2026-11-06T10:00:00Z",
+  created_at: "2026-11-06T10:00:00Z",
+};
+function row(
+  sequence: number,
+  sender: {
+    mine: boolean;
+    sender_kind: "customer" | "booster" | "support";
+    sender_label: string;
+    sender_id?: string;
+  },
+  extra: Partial<Message> = {},
+): Message {
+  return {
+    id: "m" + String(sequence),
+    sequence,
+    purpose: "message",
+    body: "Body " + String(sequence),
+    sender_role: sender.sender_kind === "customer" ? "customer" : "staff",
+    visibility: "public",
+    created_at: `2026-11-06T10:0${String(sequence)}:00Z`,
+    ...sender,
+    ...extra,
+  };
+}
+function serve(
+  messages: Message[],
+  conversation: Conversation = shared,
+  options: unknown = {
+    open: true,
+    booster: true,
+    purposes: [],
+    unavailable: [],
+  },
+) {
+  vi.mocked(command).mockResolvedValue(undefined);
+  vi.mocked(get).mockImplementation((path) => {
+    if (path.endsWith("/forms/legacy")) return Promise.resolve({ links: [] });
+    if (path.endsWith("/forms/options")) return Promise.resolve(options);
+    if (path.endsWith("/users")) return Promise.resolve({ users: [] });
+    if (path.endsWith("/conversations"))
+      return Promise.resolve({ conversations: [], next: "" });
+    if (path.includes("/messages")) {
+      const after = /after=(\d+)/.exec(path)?.[1];
+      return Promise.resolve({
+        messages: messages.filter((item) => item.sequence > Number(after ?? 0)),
+        next: 0,
+        latest: messages.at(-1)?.sequence ?? 0,
+      });
+    }
+    return Promise.resolve(conversation);
+  });
+}
+const sideOf = (text: string) =>
+  screen
+    .getByText(text)
+    .closest(".message")
+    ?.classList.contains("outgoing-message")
+    ? "right"
+    : "left";
+const headerOf = (text: string) =>
+  screen
+    .getByText(text)
+    .closest(".message-bubble")
+    ?.querySelector(".message-meta")?.textContent ?? "";
+
+it("puts only the viewer's own messages on the right for the customer", async () => {
+  serve([
+    row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    row(2, { mine: false, sender_kind: "booster", sender_label: "Alex" }),
+    row(3, {
+      mine: false,
+      sender_kind: "support",
+      sender_label: "PLAYORA support",
+    }),
+  ]);
+  render(
+    <MemoryRouter>
+      <Thread embedded />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  expect(sideOf("Body 1")).toBe("right");
+  expect(sideOf("Body 2")).toBe("left");
+  expect(sideOf("Body 3")).toBe("left");
+  expect(headerOf("Body 1")).toContain("You");
+  expect(headerOf("Body 2")).toMatch(/AlexBooster/);
+  expect(headerOf("Body 3")).toMatch(/^PLAYORA support\d/);
+  expect(
+    screen.getByText("You, Alex (booster), PLAYORA support"),
+  ).toBeVisible();
+  expect(
+    screen.getByText("To: Alex (booster) and PLAYORA support"),
+  ).toBeVisible();
+  expect(screen.queryByText("Needs staff reply")).not.toBeInTheDocument();
+  expect(screen.queryByText("Staff")).not.toBeInTheDocument();
+});
+
+it("puts the booster's own messages right and support left for the booster", async () => {
+  serve([
+    row(1, { mine: false, sender_kind: "customer", sender_label: "Customer" }),
+    row(2, { mine: true, sender_kind: "booster", sender_label: "Alex" }),
+    row(3, {
+      mine: false,
+      sender_kind: "support",
+      sender_label: "PLAYORA support",
+    }),
+  ]);
+  render(
+    <MemoryRouter>
+      <Thread booster embedded />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  expect(sideOf("Body 1")).toBe("left");
+  expect(sideOf("Body 2")).toBe("right");
+  expect(sideOf("Body 3")).toBe("left");
+  expect(headerOf("Body 1")).toMatch(/^Customer\d/);
+  expect(headerOf("Body 2")).toContain("You");
+  expect(screen.getByText("You, Customer, PLAYORA support")).toBeVisible();
+  expect(
+    screen.getByText("To: the customer and PLAYORA support"),
+  ).toBeVisible();
+});
+
+it("puts a booster and another admin on the left for an admin, with internal notes on the same rule", async () => {
+  serve([
+    row(1, { mine: false, sender_kind: "customer", sender_label: "Customer" }),
+    row(2, { mine: false, sender_kind: "booster", sender_label: "Alex" }),
+    row(3, { mine: false, sender_kind: "support", sender_label: "Dana" }),
+    row(
+      4,
+      { mine: true, sender_kind: "support", sender_label: "Me" },
+      { visibility: "internal" },
+    ),
+    row(
+      5,
+      { mine: false, sender_kind: "support", sender_label: "Dana" },
+      { visibility: "internal" },
+    ),
+  ]);
+  render(
+    <MemoryRouter>
+      <Thread admin embedded />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  expect(sideOf("Body 1")).toBe("left");
+  expect(sideOf("Body 2")).toBe("left");
+  expect(sideOf("Body 3")).toBe("left");
+  expect(sideOf("Body 4")).toBe("right");
+  expect(sideOf("Body 5")).toBe("left");
+  expect(headerOf("Body 1")).toMatch(/^Customer\d/);
+  expect(headerOf("Body 2")).toMatch(/AlexBooster/);
+  expect(headerOf("Body 3")).toMatch(/DanaSupport/);
+  expect(headerOf("Body 4")).toContain("Internal · staff only");
+  expect(headerOf("Body 5")).toContain("Internal · staff only");
+  expect(
+    screen.getByText("To: Customer, assigned booster and PLAYORA staff"),
+  ).toBeVisible();
+  expect(screen.getAllByText("Needs staff reply")[0]).toBeVisible();
+});
+
+it("groups by sender identity, hides the repeated header and keeps it for a different person", async () => {
+  serve([
+    row(1, {
+      mine: false,
+      sender_kind: "support",
+      sender_label: "Dana",
+      sender_id: "a",
+    }),
+    row(2, {
+      mine: false,
+      sender_kind: "support",
+      sender_label: "Dana",
+      sender_id: "a",
+    }),
+    // Same display name, different person.
+    row(3, {
+      mine: false,
+      sender_kind: "support",
+      sender_label: "Dana",
+      sender_id: "b",
+    }),
+    row(4, {
+      mine: true,
+      sender_kind: "support",
+      sender_label: "Dana",
+      sender_id: "c",
+    }),
+    row(
+      5,
+      {
+        mine: true,
+        sender_kind: "support",
+        sender_label: "Dana",
+        sender_id: "c",
+      },
+      { purpose: "proof" },
+    ),
+  ]);
+  render(
+    <MemoryRouter>
+      <Thread admin embedded />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  const grouped = (text: string) =>
+    screen
+      .getByText(text)
+      .closest(".message")
+      ?.classList.contains("grouped-message");
+  expect(grouped("Body 1")).toBe(false);
+  expect(grouped("Body 2")).toBe(true);
+  expect(headerOf("Body 2")).toBe("");
+  expect(grouped("Body 3")).toBe(false);
+  expect(grouped("Body 4")).toBe(false);
+  // Proof always says who can see it.
+  expect(grouped("Body 5")).toBe(false);
+  expect(headerOf("Body 5")).toContain("Published proof");
+});
+
+it("falls back to your booster before the booster has written, and to support on private chats", () => {
+  expect(
+    composerAudience(
+      { kind: "fulfillment", booster_shared: true },
+      [],
+      "customer",
+    ),
+  ).toBe("your booster and PLAYORA support");
+  expect(
+    composerAudience({ kind: "order", booster_shared: false }, [], "customer"),
+  ).toBe("PLAYORA support");
+  expect(
+    composerAudience({ kind: "order", booster_shared: false }, [], "admin"),
+  ).toBe("Customer and PLAYORA support");
+});
+
+it("shows a sent message at once, before any poll returns", async () => {
+  serve([row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" })]);
+  render(
+    <MemoryRouter>
+      <Thread embedded />
+    </MemoryRouter>,
+  );
+  const input = await screen.findByLabelText("Message", { exact: true });
+  await screen.findByText("Body 1");
+  // From here every read hangs, so only the send can add this row.
+  vi.mocked(get).mockReturnValue(new Promise(() => undefined));
+  vi.mocked(post).mockResolvedValue(
+    row(
+      2,
+      { mine: true, sender_kind: "customer", sender_label: "Sam" },
+      { body: "Sent just now" },
+    ),
+  );
+  fireEvent.change(input, { target: { value: "Sent just now" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  expect(await screen.findByText("Sent just now")).toBeVisible();
+  expect(sideOf("Sent just now")).toBe("right");
+});
+
+function stubResizeObserver() {
+  const notify: (() => void)[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        notify.push(callback);
+      }
+      observe() {
+        return undefined;
+      }
+      disconnect() {
+        return undefined;
+      }
+    },
+  );
+  return () => {
+    notify.forEach((callback) => {
+      callback();
+    });
+  };
+}
+
+it("keeps a pinned reader at the bottom when content grows, and leaves one who scrolled up alone", async () => {
+  const grow = stubResizeObserver();
+  serve([
+    row(1, { mine: false, sender_kind: "booster", sender_label: "Alex" }),
+  ]);
+  render(
+    <MemoryRouter>
+      <Thread embedded />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  const history = screen.getByRole("region", { name: "Conversation messages" });
+  Object.defineProperties(history, {
+    scrollHeight: { configurable: true, value: 1000 },
+    clientHeight: { configurable: true, value: 400 },
+  });
+  history.scrollTop = 600;
+  fireEvent.scroll(history);
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+  Object.defineProperty(history, "scrollHeight", {
+    configurable: true,
+    value: 1300,
+  });
+  grow();
+  expect(history.scrollTop).toBe(1300);
+  history.scrollTop = 200;
+  fireEvent.scroll(history);
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+  Object.defineProperty(history, "scrollHeight", {
+    configurable: true,
+    value: 1600,
+  });
+  grow();
+  expect(history.scrollTop).toBe(200);
+});
+
+it.each([
+  ["smoothly", false],
+  ["instantly under reduced motion", true],
+])("brings a pinned reader to a new arrival %s", async (_name, reduced) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reduced && query.includes("reduced-motion"),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  const rows = [
+    row(1, { mine: false, sender_kind: "booster", sender_label: "Alex" }),
+  ];
+  serve(rows);
+  render(
+    <MemoryRouter>
+      <Thread embedded />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  const history = screen.getByRole("region", { name: "Conversation messages" });
+  const scrollTo = vi.fn();
+  Object.defineProperties(history, {
+    scrollTo: { configurable: true, value: scrollTo },
+    scrollHeight: { configurable: true, value: 900 },
+  });
+  scrollTo.mockClear();
+  rows.push(
+    row(2, { mine: false, sender_kind: "booster", sender_label: "Alex" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+  await screen.findByText("Body 2");
+  if (reduced) {
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(history.scrollTop).toBe(900);
+  } else {
+    expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: "smooth" });
+    // A stalled or interrupted animation still ends at the newest message.
+    await waitFor(() => {
+      expect(history.scrollTop).toBe(900);
+    });
+  }
+});
+
+describe("with fake timers", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const unavailable = () =>
+    Object.assign(new APIError("Busy"), { status: 503 });
+  async function openForm() {
+    fireEvent.click(await screen.findByRole("button", { name: /Send a form/ }));
+    fireEvent.change(await screen.findByLabelText("Title"), {
+      target: { value: "Draft survives" },
+    });
+  }
+  const failReads = () => {
+    vi.mocked(get).mockRejectedValue(unavailable());
+  };
+
+  it("keeps an open form through order reloads past 30 seconds", async () => {
+    const order = detailSchema.parse(orderFixture);
+    vi.mocked(post).mockResolvedValue({ id: "thread" });
+    serve([
+      row(1, {
+        mine: false,
+        sender_kind: "customer",
+        sender_label: "Customer",
+      }),
+    ]);
+    const view = render(
+      <MemoryRouter>
+        <OrderMessages detail={order} visible admin />
+      </MemoryRouter>,
+    );
+    await openForm();
+    // Each 30-second order reload hands the section a new detail object.
+    for (const version of [3, 4]) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(31000);
+      });
+      view.rerender(
+        <MemoryRouter>
+          <OrderMessages
+            detail={{ ...order, order: { ...order.order, version } }}
+            visible
+            admin
+          />
+        </MemoryRouter>,
+      );
+    }
+    expect(screen.getByRole("dialog", { name: "Send a form" })).toBeVisible();
+    expect(screen.getByLabelText("Title")).toHaveValue("Draft survives");
+  });
+
+  it("keeps an open form and the messages through failed polls past 30 seconds", async () => {
+    serve([
+      row(1, {
+        mine: false,
+        sender_kind: "customer",
+        sender_label: "Customer",
+      }),
+    ]);
+    render(
+      <MemoryRouter>
+        <Thread admin embedded />
+      </MemoryRouter>,
+    );
+    await openForm();
+    failReads();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(35000);
+    });
+    expect(screen.getByRole("dialog", { name: "Send a form" })).toBeVisible();
+    expect(screen.getByLabelText("Title")).toHaveValue("Draft survives");
+    expect(screen.getByText("Body 1")).toBeInTheDocument();
+  });
+
+  it("hides nothing on a failed poll and only mentions trouble after about eight seconds", async () => {
+    serve([
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ]);
+    render(
+      <MemoryRouter>
+        <Thread embedded />
+      </MemoryRouter>,
+    );
+    const input = await screen.findByLabelText("Message", { exact: true });
+    await screen.findByText("Body 1");
+    fireEvent.change(input, { target: { value: "Still typing" } });
+    expect(screen.queryByText(/Live updates/)).not.toBeInTheDocument();
+    failReads();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10100);
+    });
+    expect(screen.getByText("Body 1")).toBeVisible();
+    expect(input).toBeEnabled();
+    expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8000);
+    });
+    expect(
+      screen.getByText("Connection lost. Your draft is safe."),
+    ).toBeVisible();
+    expect(input).toHaveValue("Still typing");
+    serve([
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10100);
+    });
+    expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+  });
+
+  it("clears a single failed poll quietly with one quick retry", async () => {
+    serve([
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ]);
+    render(
+      <MemoryRouter>
+        <Thread embedded />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Body 1");
+    vi.mocked(get).mockRejectedValueOnce(unavailable());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10100);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9000);
+    });
+    expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+  });
+
+  it("wipes the messages, the form and every draft when access is lost", async () => {
+    serve([
+      row(1, {
+        mine: false,
+        sender_kind: "customer",
+        sender_label: "Customer",
+      }),
+    ]);
+    render(
+      <MemoryRouter>
+        <Thread admin embedded />
+      </MemoryRouter>,
+    );
+    await openForm();
+    fireEvent.change(screen.getByLabelText("Message", { exact: true }), {
+      target: { value: "Private draft" },
+    });
+    vi.mocked(get).mockRejectedValue(
+      Object.assign(new APIError("Forbidden"), { status: 403 }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10100);
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText("Body 1")).not.toBeInTheDocument();
+    expect(
+      screen.queryByDisplayValue("Draft survives"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Private draft")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Conversation access is unavailable."),
+    ).toBeVisible();
   });
 });

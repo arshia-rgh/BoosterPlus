@@ -59,6 +59,7 @@ export default [
   route("admin?/submissions/:id", "../app/routes/submission-admin.tsx"),
   route("admin?/orders", "../app/routes/orders-admin.tsx"),
   route("admin?/orders/:id", "../app/routes/order-admin.tsx"),
+  route("admin?/notifications", "../app/routes/notifications-admin.tsx"),
   route("admin?/support", "../app/routes/support-admin.tsx"),
   route("admin?/support/:id", "../app/routes/conversation-admin.tsx"),
   route("admin?", "../app/routes/admin.tsx", { id: "admin" }),

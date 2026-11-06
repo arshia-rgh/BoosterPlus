@@ -116,10 +116,17 @@ export const eventsSchema = z.object({
       action: z.string(),
       message: z.string(),
       actor_role: z.string(),
+      actor_kind: z
+        .enum(["customer", "booster", "support", "system"])
+        .default("system"),
+      actor_label: z.string().default("PLAYORA"),
+      from_state: z.string().optional(),
+      to_state: z.string().optional(),
       created_at: z.string(),
     }),
   ),
 });
+export type OrderEvent = z.infer<typeof eventsSchema>["events"][number];
 export const quotesSchema = z.object({ quotes: z.array(quoteSchema) });
 export const reorderSchema = z.object({
   offer: releaseSchema,
@@ -147,18 +154,55 @@ export type Detail = z.infer<typeof detailSchema>;
 export type Commercial = z.infer<typeof commercialSchema>;
 export type Favorite = z.infer<typeof favoriteSchema>;
 export type Reorder = z.infer<typeof reorderSchema>;
+/** The one label map for order status. Raw states never reach a screen. */
 const deliveryLabels = new Map([
   ["supplier_delivery_started", "Delivery started"],
   ["supplier_delivery_delayed", "Delivery processing"],
   ["supplier_delivery_review", "Delivery processing"],
 ]);
-export const stateLabel = (state: string) =>
-  deliveryLabels.get(state) ?? state.replaceAll("_", " ");
-/** Sentence-case status for option lists, where a label starts the line. */
+const stateNames = new Map<string, string>([
+  ["submitted", "Submitted"],
+  ["needs_information", "Needs information"],
+  ["quoted", "Quoted"],
+  ["awaiting_payment", "Awaiting payment"],
+  ["queued", "In queue"],
+  ["in_progress", "In progress"],
+  ["on_hold", "On hold"],
+  ["completed", "Completed"],
+  ["rejected", "Rejected"],
+  ["cancelled", "Cancelled"],
+  ["expired", "Expired"],
+]);
+/** Sentence case, for chips and option lists where the label starts the line. */
 export const stateOption = (state: string) => {
-  const text = stateLabel(state);
+  const name = stateNames.get(state) ?? deliveryLabels.get(state);
+  if (name) return name;
+  const text = state.replaceAll("_", " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
+/** Lower case, for labels that follow other text on a line. */
+export const stateLabel = (state: string) =>
+  deliveryLabels.get(state) ?? stateOption(state).toLowerCase();
+
+const paymentNames = new Map<string, string>([
+  ["no_agreement", "No agreement"],
+  ["unissued", "Not paid yet"],
+  ["invoice_pending", "Waiting for payment"],
+  ["awaiting_payment", "Waiting for payment"],
+  ["funds_detected", "Payment received, being checked"],
+  ["settled", "Paid"],
+  ["retired", "Closed without payment"],
+]);
+export const paymentStateName = (state: string | undefined) =>
+  state === undefined
+    ? "No accepted price yet"
+    : (paymentNames.get(state) ?? "Being checked");
+
+/** Status at the start of a label, such as the record's status pill. */
+export function orderStatusName(order: Parameters<typeof orderStatus>[0]) {
+  const text = orderStatus(order);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 /** Staff resolution is separate from payment/refund eligibility in order state. */
 export function orderStatus(order: {

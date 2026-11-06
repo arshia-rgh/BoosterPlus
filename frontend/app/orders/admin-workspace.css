@@ -154,3 +154,10 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Links read as links, wherever they sit in the record. */
+.admin-order-workspace .record-content a:not(.button) {
+  color: #a8d8ff;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

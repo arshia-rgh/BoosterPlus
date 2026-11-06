@@ -21,30 +21,12 @@
 .fulfillment-action-review > h4 {
   margin-top: 0;
 }
-.fulfillment-pending {
-  border-left: 3px solid currentColor;
-  padding: 0.6rem 1rem;
-}
-.assignment-readiness {
-  margin: 1rem 0;
-  padding: 0.8rem 0;
-  border-block: 1px solid var(--line);
-}
-.assignment-readiness-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-}
-.assignment-readiness-heading h4 {
+.fulfillment-update > .ui-action-fields fieldset,
+.fulfillment-update fieldset {
+  border: 0;
   margin: 0;
-}
-.assignment-readiness details {
-  margin-top: 0.6rem;
-}
-.assignment-readiness summary {
-  cursor: pointer;
+  padding: 0;
+  min-width: 0;
 }
 
 .session-record {
@@ -73,4 +55,57 @@
 }
 .session-order-context {
   overflow-wrap: anywhere;
+}
+
+/* Start and Resume stay visible; this says what stops them and how to fix it. */
+.work-blocked-line {
+  margin-block: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--champagne-detail, #e7c78a);
+  overflow-wrap: anywhere;
+}
+.work-blocked-line > p {
+  margin: 0;
+}
+.fulfillment-update button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.work-summary {
+  margin-bottom: 1rem;
+}
+.work-progress-label {
+  margin: 0 0 0.35rem;
+}
+.before-work {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #35513f;
+  border-left: 4px solid var(--champagne-detail, #e7c78a);
+  border-radius: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.before-work > h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.before-work ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.before-work li p {
+  margin: 0 0 0.2rem;
+}
+.before-work-turn {
+  color: var(--champagne-detail, #e7c78a);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.before-work-later {
+  color: #bdcec3;
+  font-size: 0.875rem;
 }

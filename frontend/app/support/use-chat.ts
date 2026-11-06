@@ -8,10 +8,14 @@ import { APIError, get } from "../identity/api";
 import { conversationSchema, messagesSchema, type Conversation } from "./model";
 import { denied, mergeMessages, type Message } from "./chat-state";
 
+function sameThread(a: Conversation | null, b: Conversation) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 export function useChat(
   base: string,
   start?: number,
-  beforeHide?: () => void,
+  beforeFailure?: () => void,
   enabled = true,
 ) {
   const portal = activePortal();
@@ -30,33 +34,36 @@ export function useChat(
   const work = useRef(false),
     again = useRef(false);
   const revision = useRef(0),
-    requests = useRef(0);
+    requests = useRef(0),
+    known = useRef(false);
   const invalidate = useCallback(() => {
     generation.current++;
   }, []);
   const fail = useCallback(
     (cause: unknown) => {
-      // Scroll events may still be queued when an outage hides the history.
-      // Capture its current geometry before React removes those messages.
-      if (!denied(cause)) beforeHide?.();
+      // A pending scroll frame may lose to this response; keep the true position.
+      if (!denied(cause)) beforeFailure?.();
       setError(cause);
       setLive(false);
+      // Only lost access removes anything. Temporary failures keep it all on screen.
       if (denied(cause)) {
         generation.current++;
         cursor.current = null;
+        known.current = false;
         setThread(null);
         setMessages([]);
         setEarlier(0);
       }
     },
-    [beforeHide],
+    [beforeFailure],
   );
+  /** Resolves false only when this request failed. */
   const refresh = useCallback(
     async (force = false) => {
-      if (!alive.current || !enabled) return;
+      if (!alive.current || !enabled) return true;
       if (work.current && !force) {
         again.current = true;
-        return;
+        return true;
       }
       if (force) generation.current++;
       work.current = true;
@@ -66,7 +73,7 @@ export function useChat(
       const current = () => alive.current && token === generation.current;
       try {
         const detail = await get(base, conversationSchema, portal);
-        if (!current()) return;
+        if (!current()) return true;
         const initial = cursor.current === null;
         // Incoming messages need not be contiguous: our own sends are not unread.
         // Older servers omit the additive cursor during a rolling deployment.
@@ -84,7 +91,7 @@ export function useChat(
           messagesSchema,
           portal,
         );
-        if (!current()) return;
+        if (!current()) return true;
         if (initial) {
           setFirstUnread(firstIncoming);
           setEarlier(
@@ -108,7 +115,7 @@ export function useChat(
             messagesSchema,
             portal,
           );
-          if (!current()) return;
+          if (!current()) return true;
           batch = mergeMessages(batch, page.messages);
         }
         cursor.current =
@@ -118,10 +125,14 @@ export function useChat(
           initial ? batch : mergeMessages(current, batch),
         );
         setCatchingUp(cursor.current < page.latest);
-        setThread(detail);
+        // Most polls change nothing; keeping identity means no render follows.
+        known.current = true;
+        setThread((old) => (sameThread(old, detail) ? old : detail));
         setError(null);
+        return true;
       } catch (cause) {
         if (current()) fail(cause);
+        return false;
       } finally {
         if (latestRequest()) {
           work.current = false;
@@ -139,7 +150,8 @@ export function useChat(
     // Attach recovery listeners before the cancellable initial refresh.
     const initial = setTimeout(() => {
       setOlderBusy(false);
-      setLoading(true);
+      // Loading means "nothing to show yet"; a background refresh never hides a thread.
+      if (!known.current) setLoading(true);
       void refresh();
     }, 0);
     let source: EventSource | null = null;
@@ -169,6 +181,7 @@ export function useChat(
       alive.current = false;
       generation.current++;
       cursor.current = null;
+      known.current = false;
       setThread(null);
       setMessages([]);
       setLive(false);
@@ -208,6 +221,21 @@ export function useChat(
       document.removeEventListener("visibilitychange", visible);
     };
   }, [base, refresh, invalidate, portal, fail, enabled]);
+  // One quick retry per outage, so a single failed poll clears before anyone sees it.
+  const troubled = !!error && !denied(error);
+  useEffect(() => {
+    if (!troubled || !enabled) return;
+    const timer = setTimeout(() => {
+      void refresh();
+    }, 3000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [troubled, enabled, refresh]);
+  /** Shows the server's copy of a message just sent, ahead of the next poll. */
+  const add = useCallback((message: Message) => {
+    setMessages((current) => mergeMessages(current, [message]));
+  }, []);
   async function loadEarlier() {
     if (!enabled || !alive.current || !earlier || olderBusy) return false;
     const token = generation.current;
@@ -243,5 +271,6 @@ export function useChat(
     refresh,
     loadEarlier,
     fail,
+    add,
   };
 }

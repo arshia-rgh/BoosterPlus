@@ -4,13 +4,14 @@ import Bookings from "./bookings";
 import Coordination from "./coordination";
 import ForecastControls from "./forecast";
 import { Action, ErrorNotice } from "../catalog/controls";
-import { APIError } from "../identity/api";
 import type { Detail } from "../orders/model";
-import { useResource } from "../orders/resource";
+import type { OrderWorkState, WorkReadinessState } from "../orders/order-work";
 import { Assignment, ExecutionActions } from "./actions";
 import Handoff from "./handoff";
-import { active, workSchema } from "./model";
+import { active } from "./model";
 import { Link } from "../portal-router";
+
+/** The Work tab for staff and Progress tab for customers. */
 export default function FulfillmentPanel({
   detail,
   admin,
@@ -18,6 +19,8 @@ export default function FulfillmentPanel({
   visible = true,
   disabled = false,
   localCoordination = false,
+  state,
+  readiness,
 }: {
   detail: Detail;
   admin: boolean;
@@ -25,111 +28,102 @@ export default function FulfillmentPanel({
   visible?: boolean;
   disabled?: boolean;
   localCoordination?: boolean;
+  state: OrderWorkState;
+  readiness?: WorkReadinessState;
 }) {
-  const resource = useResource(
-      `${admin ? "/admin" : ""}/fulfillment/${detail.order.id}`,
-      workSchema,
-    ),
-    work = resource.error ? null : resource.data,
-    missing =
-      resource.error instanceof APIError && resource.error.code === "not_found";
+  const { work, missing } = state;
   const refresh = () => {
-    resource.reload();
+    state.reload();
+    readiness?.reload();
     reload();
   };
   return (
     <section className="catalog-section">
-      <h2>Fulfillment</h2>
       {admin && (
-        <p>
-          <Link
-            to={`/admin/finance?view=booster-earnings&order_id=${detail.order.id}`}
-          >
-            All booster shares and order pay totals
-          </Link>
-        </p>
+        <>
+          <h2>Work</h2>
+          <p>
+            <Link
+              to={`/admin/finance?view=booster-earnings&order_id=${detail.order.id}`}
+            >
+              All booster shares and order pay totals
+            </Link>
+          </p>
+        </>
       )}
-      <Action disabled={resource.loading} onClick={refresh}>
-        Refresh fulfillment
-      </Action>
-      {resource.loading && <p role="status">Refreshing fulfillment…</p>}
-      <fieldset
-        className="order-task-controls"
-        disabled={resource.loading || disabled}
-      >
-        <legend>Fulfillment controls</legend>
-        {!missing && <ErrorNotice error={resource.error} />}
+      <fieldset className="order-task-controls" disabled={disabled}>
+        <legend className="sr-only">
+          {admin ? "Work controls" : "Progress details"}
+        </legend>
+        {!!state.error && (
+          <div className="order-quiet-retry">
+            <ErrorNotice error={state.error} />
+            <Action variant="secondary" onClick={state.reload}>
+              Try again
+            </Action>
+          </div>
+        )}
         {work ? (
           <>
-            <WorkSummary work={work} staff={admin} />
+            {/* Assignment and actions stay mounted through a failed refresh. */}
+            {!admin && active(work) && work.state !== "in_progress" && (
+              <Handoff detail={detail} work={work} reload={refresh} />
+            )}
+            <WorkSummary work={work} />
+            {!admin && work.state === "in_progress" && (
+              <Handoff detail={detail} work={work} reload={refresh} />
+            )}
+            {admin && (
+              <ExecutionActions
+                work={work}
+                admin
+                reload={refresh}
+                {...(readiness ? { readiness } : {})}
+              />
+            )}
+            {work.mode === "together" && (
+              <div id="order-sessions" tabIndex={-1}>
+                <Bookings
+                  work={work}
+                  audience={admin ? "admin" : "account"}
+                  reload={refresh}
+                  visible={visible}
+                  disabled={disabled}
+                />
+              </div>
+            )}
             <Coordination
               work={work}
               local={localCoordination}
               audience={admin ? "admin" : "account"}
               reload={refresh}
+              blockers={readiness?.data?.blockers ?? []}
             />
-            {work.mode === "together" && (
-              <Bookings
-                work={work}
-                audience={admin ? "admin" : "account"}
-                reload={refresh}
-                visible={visible}
-                disabled={disabled || resource.loading}
-              />
-            )}
-            {admin ? (
+            {admin && active(work) && (
               <>
-                {active(work) && (
-                  <ForecastControls work={work} reload={refresh} />
-                )}
-                {active(work) && (
-                  <Assignment
-                    id={work.order_id}
-                    orderVersion={work.order_version}
-                    work={work}
-                    reload={refresh}
-                  />
-                )}
-                <ExecutionActions work={work} admin reload={refresh} />
-              </>
-            ) : (
-              <>
-                {active(work) && (
-                  <Handoff
-                    key={`handoff-${String(work.version)}`}
-                    detail={detail}
-                    work={work}
-                    reload={refresh}
-                  />
-                )}{" "}
-                {visible && work.mode === "account" && (
-                  <p>
-                    <Link
-                      to="?section=messages&channel=coordination"
-                      preventScrollReset
-                    >
-                      Share requested access in chat
-                    </Link>
-                  </p>
-                )}
+                <ForecastControls work={work} reload={refresh} />
+                <Assignment
+                  id={work.order_id}
+                  orderVersion={work.order_version}
+                  work={work}
+                  reload={refresh}
+                />
               </>
             )}
           </>
         ) : missing ? (
-          <>
-            {admin ? (
-              <Assignment
-                id={detail.order.id}
-                orderVersion={detail.order.version}
-                work={null}
-                reload={refresh}
-              />
-            ) : (
-              <p>Waiting for staff assignment.</p>
-            )}
-          </>
-        ) : resource.loading ? (
-          <p role="status">Loading fulfillment…</p>
+          admin ? (
+            <Assignment
+              id={detail.order.id}
+              orderVersion={detail.order.version}
+              work={null}
+              reload={refresh}
+            />
+          ) : (
+            <p>We're choosing your booster.</p>
+          )
+        ) : !state.checked ? (
+          <p role="status">Loading…</p>
         ) : null}
       </fieldset>
     </section>

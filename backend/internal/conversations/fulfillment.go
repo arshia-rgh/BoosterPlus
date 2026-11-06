@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/google/uuid"
-
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/fulfillment"
@@ -58,12 +56,11 @@ func (s *Store) OpenCoordination(ctx context.Context, p *identity.Principal, id 
 		if version != work.Version || version >= 2147483646 {
 			return ErrConflict
 		}
-		key, err := uuid.NewV7()
-		if err != nil {
-			return err
-		}
 		now := s.now().UTC()
-		row, err := tx.Conversation.Create().SetID(key.String()).SetUserID(order.UserID).SetKind(conversation.KindFulfillment).SetFulfillmentOrderID(id).SetBoosterShared(true).SetSubject("Boosting coordination and proof").SetSlug(order.Slug).SetRequestKey(uuid.NewString()).SetRequestHash(s.auth.RequestDigest("coordination", []byte(id))).SetCreatedBy(current.User.ID).SetCreatedAt(now).SetUpdatedAt(now).SetPublicUpdatedAt(now).Save(ctx)
+		row, _, err := communication.EnsureSharedThread(ctx, tx, order, current.User.ID, s.auth.RequestDigest("coordination", []byte(id)), now)
+		if errors.Is(err, communication.ErrSharedThreadRace) {
+			return ErrConflict
+		}
 		if err != nil {
 			return err
 		}
@@ -161,6 +158,6 @@ func (s *Store) recordProof(ctx context.Context, tx *ent.Tx, p *identity.Princip
 	if err != nil {
 		return err
 	}
-	_, err = tx.OrderEvent.Create().SetOrderID(row.ID).SetVersion(row.Version).SetAction("proof_published").SetMessage("New proof published in the coordination conversation.").SetActorID(p.User.ID).SetActorRole(p.User.Role).SetCreatedAt(s.now()).Save(ctx)
+	_, err = tx.OrderEvent.Create().SetOrderID(row.ID).SetVersion(row.Version).SetAction("proof_published").SetMessage("New proof published in the order chat.").SetActorID(p.User.ID).SetActorRole(p.User.Role).SetCreatedAt(s.now()).Save(ctx)
 	return err
 }

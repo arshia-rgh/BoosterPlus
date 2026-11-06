@@ -90,6 +90,7 @@ export default function ForecastControls({
       setError(cause);
       if (!(cause instanceof APIError) || !cause.issues.length)
         setPreview(null);
+      if (cause instanceof APIError && cause.status === 409) reload();
     } finally {
       setBusy(false);
     }

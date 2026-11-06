@@ -165,7 +165,7 @@ func (s *Store) allocateOrder(ctx context.Context, tx *ent.Tx, row *ent.Order, c
 	if held {
 		next = order.StateOnHold
 	}
-	message := "The provider confirmed payment and it was allocated to this agreement. Your order is ready for fulfillment."
+	message := "The provider confirmed payment and it was allocated to this agreement. Your order is now in the queue for work to begin."
 	if held {
 		message = "The provider confirmed payment and it was allocated to this agreement. Work remains on hold for the active service case."
 	}

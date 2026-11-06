@@ -55,7 +55,7 @@ it("shows staff triage and returns from a named local action to the same queue f
   );
   expect(await screen.findByText("Customer customer")).toBeInTheDocument();
   expect(screen.getByText("Assignee staff123")).toBeInTheDocument();
-  expect(screen.getByText("Payment: no agreement")).toBeInTheDocument();
+  expect(screen.getByText("Payment: No agreement")).toBeInTheDocument();
   const action = screen.getByRole("link", { name: "Review request" });
   expect(action).toHaveAttribute(
     "href",

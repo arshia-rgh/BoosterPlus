@@ -38,10 +38,7 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
     page.getByRole("region", { name: "Accepted agreement", exact: true }),
   ).toContainText("USD 12.34");
   await agreement.click();
-  await expect(
-    page.getByRole("heading", { name: "Order timeline", exact: true }),
-  ).toBeHidden();
-  await page.getByText("Order activity", { exact: true }).click();
+  // Activity is open by default; it's what people most often come here for.
   await expect(
     page.getByRole("heading", { name: "Order timeline", exact: true }),
   ).toBeVisible();

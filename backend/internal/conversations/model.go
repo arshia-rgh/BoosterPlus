@@ -80,6 +80,8 @@ type Message struct {
 	Sequence    int       `json:"sequence"`
 	SenderLabel string    `json:"sender_label"`
 	SenderRole  string    `json:"sender_role"`
+	SenderKind  string    `json:"sender_kind"`
+	Mine        bool      `json:"mine"`
 	SenderID    string    `json:"sender_id,omitempty"`
 	Visibility  string    `json:"visibility"`
 	Body        string    `json:"body"`

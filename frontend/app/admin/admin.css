@@ -49,6 +49,16 @@
   font-size: 0.82rem;
   padding: 0.7rem 1rem;
 }
+/* Only the page's main action is filled; everything else is outlined. */
+.admin-app .button.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid #718562;
+}
+.admin-app .button.secondary:hover:not(:disabled) {
+  background: #263d30;
+  color: #d2f3bf;
+}
 .admin-app .eyebrow {
   font-size: 0.68rem;
   letter-spacing: 0.18em;

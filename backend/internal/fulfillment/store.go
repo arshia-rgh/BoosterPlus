@@ -2,6 +2,7 @@ package fulfillment
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/communication"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 )
@@ -39,7 +41,7 @@ func authority(p *identity.Principal, row *ent.Order, work *ent.Fulfillment, aud
 	return identity.ErrForbidden
 }
 func view(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillment, audience string) (View, error) {
-	_, service, answers, err := definition(row)
+	release, service, answers, err := definition(row)
 	if err != nil {
 		return View{}, err
 	}
@@ -58,7 +60,7 @@ func view(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillm
 	if alias == "" {
 		alias = "Boosting team"
 	}
-	result := View{OrderID: row.ID, OrderVersion: row.Version, Version: work.Version, AccessVersion: work.AccessVersion, Game: row.GameName, Service: service.Name, State: string(row.State), Mode: string(work.Mode), SecretHours: service.Fulfillment.SecretHours, Alias: alias, Progress: work.Progress, CompletionPending: work.CompletionPending, Note: work.CurrentNote, EstimatedStart: work.EstimatedStart, EstimatedFinish: work.EstimatedFinish, Shared: []SharedField{}, UpdatedAt: work.UpdatedAt}
+	result := View{OrderID: row.ID, OrderVersion: row.Version, Version: work.Version, AccessVersion: work.AccessVersion, Game: row.GameName, Service: service.Name, State: string(row.State), Mode: string(work.Mode), SecretHours: service.Fulfillment.SecretHours, Alias: alias, Progress: work.Progress, CompletionPending: work.CompletionPending, Note: work.CurrentNote, EstimatedStart: work.EstimatedStart, EstimatedFinish: work.EstimatedFinish, UpdatedAt: work.UpdatedAt}
 	if len(work.Forecast) > 0 {
 		saved, e := decode[savedForecast](work.Forecast)
 		if e != nil {
@@ -84,13 +86,7 @@ func view(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillm
 	if audience == "admin" {
 		result.AssignedID = work.AssignedID
 	}
-	for _, field := range service.Fields {
-		if slices.Contains(service.Fulfillment.ShareFields, field.Key) {
-			if value, ok := answers[field.Key]; ok {
-				result.Shared = append(result.Shared, SharedField{field.Key, field.Label, value})
-			}
-		}
-	}
+	result.Shared = catalog.SharedFields(release.Configuration, service, answers)
 	if err = addPayView(ctx, c, row, work, &result, audience); err != nil {
 		return View{}, err
 	}
@@ -112,7 +108,7 @@ func (s *Store) Get(ctx context.Context, p *identity.Principal, id, audience str
 		if e = authority(current, row, work, audience); e != nil {
 			return e
 		}
-		result, e = view(ctx, tx.Client(), row, work, audience)
+		result, e = s.detail(ctx, tx.Client(), row, work, audience)
 		return e
 	})
 	return result, err
@@ -131,17 +127,29 @@ func audit(ctx context.Context, tx *ent.Tx, p *identity.Principal, row *ent.Orde
 			return err
 		}
 	}
-	if action == "assigned" || p.User.ID == row.UserID {
+	staffActor := p.User.Role == identity.RoleAdmin || p.User.Role == identity.RoleOwner
+	if action == "assigned" || action == "reassigned" || p.User.ID == row.UserID || staffActor && slices.Contains(boosterNoticeActions, action) {
 		work, readErr := record(ctx, tx.Client(), row.ID)
 		if readErr != nil {
 			return readErr
 		}
 		if work.AssignedID != p.User.ID && work.AssignedID != row.UserID {
-			return notifications.Enqueue(ctx, tx, work.AssignedID, row.ID, event.ID, "order_staff", now)
+			if err = notifications.Enqueue(ctx, tx, work.AssignedID, row.ID, event.ID, "order_staff", now); err != nil {
+				return err
+			}
 		}
+	}
+	if p.User.Role == identity.RoleBooster && slices.Contains(adminNoticeActions, action) || p.User.ID == row.UserID && action == "session_proposed" {
+		return notifications.EnqueueAdmins(ctx, tx, row.ID, event.ID, now)
 	}
 	return nil
 }
+
+// Who else hears about an update. Other cross-notices are deliberately later.
+var (
+	boosterNoticeActions = []string{"hold", "return_completion", "approve_completion", "session_confirm"}
+	adminNoticeActions   = []string{"hold", "submit_completion"}
+)
 
 // Assign initializes only paid orders with an explicit mode and active MFA staff.
 func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, input Assignment) (View, error) {
@@ -161,6 +169,9 @@ func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, in
 			return ErrConflict
 		}
 		target, e := tx.User.Query().Where(user.IDEQ(input.AssignedID), user.PortalEQ(string(identity.PortalBooster)), user.RoleEQ(identity.RoleBooster), user.SuspendedEQ(false), user.MfaEnabledEQ(true)).Only(ctx)
+		if ent.IsNotFound(e) {
+			return ErrBoosterIneligible
+		}
 		if e != nil {
 			return e
 		}
@@ -177,7 +188,7 @@ func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, in
 			return e
 		}
 		now := s.now().UTC()
-		previousBooster := ""
+		previousBooster, action := "", "assigned"
 		if work != nil {
 			previousBooster = work.AssignedID
 		}
@@ -193,6 +204,7 @@ func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, in
 			accessVersion := work.AccessVersion
 			if work.AssignedID != target.ID {
 				accessVersion++
+				action = "reassigned"
 				if e = s.cancelBookingsInTx(ctx, tx, current, row.ID, "Staff assignment changed; propose a new session."); e != nil {
 					return e
 				}
@@ -212,17 +224,34 @@ func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, in
 		if e = bindAssignmentPay(ctx, tx, current, row, work, previousBooster, input, now); e != nil {
 			return e
 		}
+		if e = s.ensureSharedChat(ctx, tx, current, row, now); e != nil {
+			return e
+		}
 		row, e = tx.Order.UpdateOneID(row.ID).AddVersion(1).SetUpdatedAt(now).Save(ctx)
 		if e != nil {
 			return e
 		}
-		if e = audit(ctx, tx, current, row, "assigned", input.Reason, now); e != nil {
+		if e = audit(ctx, tx, current, row, action, input.Reason, now); e != nil {
 			return e
 		}
-		result, e = view(ctx, tx.Client(), row, work, "admin")
+		result, e = s.detail(ctx, tx.Client(), row, work, "admin")
 		return e
 	})
 	return result, err
+}
+
+// ensureSharedChat gives assigned work its chat at once, without extra notices:
+// the assignment itself already notifies both people. An existing thread is left
+// as it is, so a chat staff paused stays paused.
+func (s *Store) ensureSharedChat(ctx context.Context, tx *ent.Tx, p *identity.Principal, row *ent.Order, now time.Time) error {
+	_, created, err := communication.EnsureSharedThread(ctx, tx, row, p.User.ID, s.auth.RequestDigest("coordination", []byte(row.ID)), now)
+	if errors.Is(err, communication.ErrSharedThreadRace) {
+		return ErrConflict
+	}
+	if err != nil || !created {
+		return err
+	}
+	return calendarAudit(ctx, tx, p, row.ID, "fulfillment_sharing_created", now)
 }
 
 // Staff lists only currently active MFA-enabled assignable identities.
