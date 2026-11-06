@@ -310,7 +310,7 @@ Run account mode and play-together mode, with no talking between testers. At eve
 
 ## Delivery record (6 November 2026)
 
-**Not deployed.** The owner did not ask for deployment in this task. Schema stays at 60, with no migration. The live site is unchanged.
+**Deployed as FLOW230 on 6 November 2026, at 17:45 Tehran.** Signed `3197bf9` is live at schema 60, with no migration, after the owner replied "Yes, deploy it". See the release section below.
 
 ### Reviews
 
@@ -318,7 +318,7 @@ Senior designer PASS at round 3, senior product manager PASS at round 2, senior 
 
 ### Checks
 
-- Normal commit hook on the Mac, focused scope: 305 frontend files and 1,895 cases, backend security, race and build checks, and 121 deployment cases. Four deployment cases first failed because macOS links `/var` to `/private/var` and the media tool refuses linked paths. No code changed for that: the hook passed with `TMPDIR` set to the real path. Log: `.cache/flow230/commit-hook3.log`.
+- Normal commit hook on the Mac, focused scope: 305 frontend files and 1,895 cases (one of those files is someone else's untracked `frontend/app/home/cameo/playback.test.tsx`; exact CI ran the 304 tracked files), backend security, race and build checks, and 121 deployment cases. Four deployment cases first failed because macOS links `/var` to `/private/var` and the media tool refuses linked paths. No code changed for that: the hook passed with `TMPDIR` set to the real path. Log: `.cache/flow230/commit-hook3.log`.
 - Backend: build, vet and tests passed on the affected packages. Both OpenAPI files are byte-identical.
 - Real database: `internal/integration` passed 13 of 13 on the server, including the private-scope check.
 - Browser, real backend, unpatched, desktop and mobile (`/srv/playora-qualification/flow230/`, logs in `.cache/flow230/`):
@@ -355,3 +355,11 @@ Known limit, not fixed: the recheck reads only the current page of sessions. Wit
 - No person has run the acceptance script above. No live payment, mail or provider test ran.
 - The full suite did not run, under the standing focused-check policy.
 - The two owner decisions above remain open.
+
+### Release
+
+- Exact CI `42227538934`, image and scans `42230546219`, signatures, scanner controls, preflight, activation and final verification passed, with eight healthy services. The first helper dispatch never ran, because macOS has no `timeout` command; it changed nothing.
+- Anonymous read-only live checks at 390 and 1440 pixels passed on the homepage, games, account sign-in, MLBB game, package, shop and accounts pages, and admin and pro sign-in. The served assets contain the new order code and purchase-review styles. Logs: `.cache/flow230/release/live-check.log` and `live-check2.log`.
+- `/games/mobile-legends/boosting` returned 404 on both widths. That URL was a guess in the check, not a route. No custom service page was checked live, because the game page offered no service link to the probe.
+- No one signed in, so the changed order, chat and form pages have not been seen on the live site.
+- No pre-release backup was taken, under the standing pause. The 16:00 Tehran backup on 6 November failed with `backup_storage_unavailable`, so the last good recovery point is 12:32 Tehran. Its restore is untested and the cause is not established. Application rollback remains unqualified, and a forward fix may be required.
