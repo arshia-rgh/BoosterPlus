@@ -109,3 +109,14 @@
   color: #bdcec3;
   font-size: 0.875rem;
 }
+
+/* Assign booster: a warning only when changing booster, errors by the button. */
+.assign-booster .assign-warning {
+  border: 1px solid var(--champagne-detail, #e7c78a);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin: 0;
+}
+.assign-booster .assign-summary {
+  margin: 0;
+}

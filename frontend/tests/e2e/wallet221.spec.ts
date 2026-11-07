@@ -366,7 +366,7 @@ test("top-up creates one payment, shows pending and resumes a return to the same
   ).toBeVisible();
   await page.getByRole("button", { name: "Close Your top-up" }).click();
   await expect(
-    page.getByRole("link", { name: "Return to order payment" }),
+    page.getByRole("link", { name: "Back to your order" }),
   ).toHaveAttribute("href", `/orders/${id}?section=payment`);
   expect(departures).toBe(1);
   expect(state.writes).toBe(1);

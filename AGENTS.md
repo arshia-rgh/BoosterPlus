@@ -4,6 +4,40 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- Owner payment, case and booster pay (7 November 2026), FLOW231, committed and **not deployed**. The owner asked for:
+  - errors shown when a booster assignment has bad fields;
+  - a way to cancel or part-pay a booster after a cancelled and refunded boost;
+  - better payment and case UX;
+  - a simpler customer buying flow with less text.
+
+  The owner asked that a senior designer decide, then review in round trips. Their decision on pay was **"Staff decides alone"**: after a cancellation, refund or reassignment, staff set the booster's final pay from USD 0.00 up to the pay the booster agreed to, with a reason. The booster is told the amount and why, and does not accept.
+
+  What changed:
+  - **Assign booster.** Every bad field is named at once, and focus moves to the first one. The server also names fields: `assigned_id`, `reason`, `pay_net_minor`, `pay_terms`.
+  - **Final pay, endpoint.** `POST /api/v1/admin/finance/booster-earnings/{id}/final` is allowed only on an order that ended, a former booster's share, or a completed order that was then refunded. A running order's pay still needs a booster-accepted offer.
+  - **Final pay, rules.**
+    - The cap is the booster-agreed amount.
+    - It is refused while a case is open, and when the refunds changed since staff looked.
+    - It pays in the same step. While a refund is processing, it saves the amount and pays when the same decision is retried after the refund finishes, never twice.
+    - Codes: `pay_final_not_allowed`, `pay_not_agreed`, `pay_case_open`. Notice: `pay_final_set`.
+  - **Customer.** Purchase review shows steps. "Continue to payment" opens the order's Payment section. Unticked consent shows an error on the checkbox, and the buttons stay enabled. Payment and Help have less text, and the customer sees the decision before accepting it.
+
+  Schema stays 60, with no migration.
+
+  Checks:
+  - The designer gave round 1 FAIL and round 2 PASS on all six areas. The engineer review passed.
+  - Server integration tests passed after one real defect was fixed: the refunds-seen digest was 69 characters in a VARCHAR(64) column.
+  - Browser specs on the server passed on desktop and mobile. One wallet221 fixture-load timeout passed on repeat.
+  - Locally: 1,945 component tests and the Go race tests and lint passed.
+
+  `refunds_http_test.go` has failed since its route was removed on 3 November; that failure is not related to this work. Limits:
+  - no WebKit or real device;
+  - no person ran the acceptance script;
+  - no live payment, mail or provider test;
+  - a former booster gets no bell notice for final pay.
+
+  Deploying needs a new exact owner approval. See `docs/payment-case-booster-pay-2026-11-07.md`; evidence is in `.cache/flow231/`.
+
 - FLOW230 delivered (6 November 2026). Signed `3197bf93e9cff061f69681d131dc32d9aa1f21e0` is live at unchanged **schema 60**, with no migration, after the owner replied "Yes, deploy it" to "Deploy the boost flow update to the live site?", asked beside a recap naming `9d92a0f2`; that approval is consumed. `3197bf9` is that commit plus one documentation-only record. The normal commit hook ran in the main checkout on the Mac, not on the server, with `TMPDIR` set to the real temp path, because macOS links `/var` to `/private/var` and four media-storage cases refuse linked paths. Exact CI `42227538934`, image and scans `42230546219`, signatures, scanner controls, preflight, activation and final verification passed, with eight healthy services. Anonymous read-only live checks at 390 and 1440 pixels passed on the homepage, games, account sign-in, MLBB game, package, shop and accounts pages, and admin and pro sign-in; the served assets contain the new order code and purchase-review styles. A guessed `/games/mobile-legends/boosting` URL returned 404 on both widths; it is not a route and not a defect. No custom service page was checked live. No one signed in, so the changed order, chat and form pages were seen only on fixtures and isolated real-backend runs. The last two fixes (refused-reschedule draft, delayed notice navigation) are component-tested only. No one has run the three-role acceptance script. Active manifest `/srv/playora/releases/3197bf9/deployment.env`; next-release baseline `/srv/playora/releases/3197bf9/release-state.json`. Previous signed `fb44c80` is retained; application rollback remains unqualified and a forward fix may be required. Never migrate down. No pre-release backup was taken, under the standing pause. **The 16:00 Tehran backup on 6 November failed with `backup_storage_unavailable`, so the last good recovery point is 12:32 Tehran, and its restore is untested;** the cause is not established. Worker log `outgoing discovery requires attention` each minute is the existing condition, not new. See `docs/boost-flow-clarity-2026-11-06.md`; private evidence `.cache/flow230/` and `/srv/playora-qualification/flow230/`.
 
 - Owner boost flow clarity (6 November 2026), deployed as FLOW230, see above: after a full purchase-to-completed test the owner said everyone was confused, with steps and reasons unclear, and asked that a senior designer, product manager and engineer decide, then review with round trips until all pass. Purchase review for packages, shop and accounts is one modal (`PurchaseReviewDialog`). Shared information shows public labels, never `option_X`. Open forms and drafts survive polling. Chat sides come from a per-viewer `mine`, and chat density uses CSS tokens, never `zoom`. Status changes show From → To with who and why, from one pure `orderClarity` feeding the banner, latest update and timeline. Blocked actions carry stable `work_needs_*` codes. Customers never see pay state, and boosters get neutral `review_hold` and `review_finished` in place of case or payment actions. Reads on fulfillment, scheduling and earnings use a separate `<scope>-read` rate scope at 6,000/hour so polling cannot lock staff out. The owner withdrew removal of the MLBB ID and Zone ID: "Keep the mlbb id and zone id"; they stay required, and sign-in credentials go only through the protected chat form. Also "make the chats better, make it smoother, make it like a little zoom-out". Schema stays 60, no migration. All three reviewers passed. Real-backend journeys ran on the server. No person has run the acceptance script, and no live payment, mail or provider test ran. Open owner decisions: whether the 24-hour shared sign-in limit suits multi-day boosts (an expired answer blocks Resume), and digits-only ID validation. See `docs/boost-flow-clarity-2026-11-06.md`.

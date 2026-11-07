@@ -3,9 +3,13 @@ import { expect, it } from "vitest";
 import { OrderSteps, orderStep } from "./order-progress";
 import { states, type Detail } from "../orders/model";
 // These are the only fields read by the presentation component.
-const detail = (state: Detail["order"]["state"], payment?: string) =>
+const detail = (
+  state: Detail["order"]["state"],
+  payment?: string,
+  kind: Detail["order"]["kind"] = "package",
+) =>
   ({
-    order: { state },
+    order: { state, kind },
     ...(payment ? { contract: { payment_state: payment } } : {}),
   }) as Detail;
 for (const state of states) {
@@ -17,9 +21,18 @@ for (const state of states) {
     else expect(step).toBe(0);
   });
 }
-it("keeps unpaid agreement progress before paid work", () => {
-  expect(orderStep(detail("awaiting_payment", "unpaid"))).toBe(1);
-  expect(orderStep(detail("queued", "settled"))).toBe(2);
+it("keeps a package on Ordered until it is paid, then follows the work", () => {
+  expect(orderStep(detail("awaiting_payment", "unpaid"))).toBe(0);
+  expect(orderStep(detail("queued", "settled"))).toBe(1);
+  expect(orderStep(detail("in_progress", "settled"))).toBe(2);
+  expect(orderStep(detail("on_hold", "settled"))).toBe(2);
+});
+it("gives a custom request an accepted-price step before payment", () => {
+  expect(orderStep(detail("quoted", undefined, "custom"))).toBe(0);
+  expect(orderStep(detail("awaiting_payment", "unpaid", "custom"))).toBe(1);
+  expect(orderStep(detail("queued", "settled", "custom"))).toBe(2);
+  expect(orderStep(detail("in_progress", "settled", "custom"))).toBe(2);
+  expect(orderStep(detail("completed", "settled", "custom"))).toBe(3);
 });
 it("ends a failed shop delivery early", () => {
   expect(
@@ -29,9 +42,20 @@ it("ends a failed shop delivery early", () => {
   ).toBeNull();
 });
 it("marks the current step in plain words", () => {
-  const view = render(<OrderSteps current={2} />);
+  const view = render(<OrderSteps current={1} />);
   expect(
     view.container.querySelector('[aria-current="step"]'),
   ).toHaveTextContent("Paid");
-  expect(screen.getByRole("list", { name: "Order steps" })).toBeVisible();
+  expect(screen.getByRole("list", { name: "Order steps" })).toHaveTextContent(
+    "OrderedPaidIn progressDone",
+  );
+});
+it("names a custom request's steps, with no agreement to review", () => {
+  render(<OrderSteps current={1} custom />);
+  const list = screen.getByRole("list", { name: "Order steps" });
+  expect(list).toHaveTextContent("RequestedPrice acceptedPaidDone");
+  expect(list).not.toHaveTextContent(/agreement/i);
+  expect(list.querySelector('[aria-current="step"]')).toHaveTextContent(
+    "Price accepted",
+  );
 });

@@ -69,15 +69,19 @@ it("requires explicit price acceptance and reuses the idempotency key after an u
     </MemoryRouter>,
   );
   const submit = await screen.findByRole("button", {
-    name: "Create package order",
+    name: "Continue to payment",
   });
-  expect(submit).toBeDisabled();
   expect(
     screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
+  // Pressing without the tick names the checkbox and sends nothing.
+  fireEvent.click(submit);
+  expect(
+    await screen.findByText("Tick this to accept the order terms and price."),
+  ).toBeVisible();
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(
-    screen.getByLabelText("I accept the terms and fixed package price"),
+    screen.getByLabelText("I accept the order terms and this price."),
   );
   fireEvent.click(submit);
   await screen.findByRole("alert");
@@ -145,10 +149,10 @@ it("commits the request reference to the address before submitting", async () =>
   );
   render(<RouterProvider router={router} />);
   const submit = await screen.findByRole("button", {
-    name: "Create package order",
+    name: "Continue to payment",
   });
   fireEvent.click(
-    screen.getByLabelText("I accept the terms and fixed package price"),
+    screen.getByLabelText("I accept the order terms and this price."),
   );
   fireEvent.click(submit);
   await waitFor(() => {
@@ -182,7 +186,7 @@ it("requires completion of the staff second factor before an order can be submit
   );
   expect(
     await screen.findByRole("link", {
-      name: "Sign in and complete verification",
+      name: "Sign in to continue.",
     }),
   ).toBeVisible();
   expect(
@@ -213,7 +217,7 @@ it("uses local sign-in return and ignores stale session responses", async () => 
     </MemoryRouter>,
   );
   const link = await screen.findByRole("link", {
-    name: "Sign in and complete verification",
+    name: "Sign in to continue.",
   });
   expect(link).toHaveAttribute("href", "/login?returnTo=%2F%3Fstep%3Dreview");
   expect(link).not.toHaveAttribute("target");
@@ -234,7 +238,7 @@ it("uses local sign-in return and ignores stale session responses", async () => 
   );
   expect(
     await screen.findByRole("button", { name: "Send request" }),
-  ).toBeDisabled();
+  ).toBeInTheDocument();
   older?.({ ...session, user: null, capabilities: [] });
   await waitFor(() =>
     expect(
@@ -283,7 +287,7 @@ it("keeps the tick and any error when the buyer returns from the terms tab", asy
   );
   const consent = await screen.findByRole("checkbox");
   fireEvent.click(consent);
-  fireEvent.click(screen.getByRole("button", { name: "Create package order" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   await screen.findByText("A connection failed.");
   fireEvent(window, new Event("focus"));
   await act(() => Promise.resolve());
@@ -327,7 +331,7 @@ it("reviews a package in layers with what happens next and returns to the form o
   const dialog = await screen.findByRole("dialog", {
     name: "Review your order",
   });
-  await within(dialog).findByRole("button", { name: "Create package order" });
+  await within(dialog).findByRole("button", { name: "Continue to payment" });
   expect(dialog).toHaveTextContent("Mythic climb · Standard");
   expect(
     within(dialog).getByRole("region", { name: "What you’re buying" }),
@@ -339,8 +343,17 @@ it("reviews a package in layers with what happens next and returns to the form o
     name: "What happens next",
   });
   expect(within(next).getAllByRole("listitem")).toHaveLength(3);
-  expect(next).toHaveTextContent(/not charged until you pay/);
-  expect(next).toHaveTextContent(/assigns a booster/);
+  expect(next).toHaveTextContent(/Nothing is charged until you pay/);
+  expect(next).toHaveTextContent(/We assign a booster/);
+  expect(
+    within(dialog).getByRole("list", { name: "Checkout steps" }),
+  ).toHaveTextContent("1 Review2 Pay");
+  expect(
+    within(dialog)
+      .getByRole("list", { name: "Checkout steps" })
+      .querySelector('[aria-current="step"]'),
+  ).toHaveTextContent("Review");
+  expect(dialog).toHaveTextContent("We check availability when you continue.");
   expect(dialog).not.toHaveTextContent(/saved agreement/);
   expect(
     within(dialog).getByText("Order terms").closest("details"),
@@ -363,8 +376,20 @@ it("shows a quote request without a price and says nothing is charged", async ()
   expect(dialog).not.toHaveTextContent(/USD/);
   expect(
     within(dialog).getByRole("region", { name: "What happens next" }),
-  ).toHaveTextContent(/final price/);
+  ).toHaveTextContent(/We send you a price, or ask a question/);
   expect(dialog).toHaveTextContent(/Nothing is charged/);
+  expect(dialog).toHaveTextContent(
+    "No price yet. We’ll send one for you to accept before you pay.",
+  );
+  // Paying is not the next step for a request, so there is no stepper.
+  expect(
+    within(dialog).queryByRole("list", { name: "Checkout steps" }),
+  ).toBeNull();
+  expect(
+    within(dialog).getByLabelText(
+      "I accept the order terms and ask for a price.",
+    ),
+  ).toBeInTheDocument();
 });
 
 it("gives a signed-out package buyer a sign-in return that reopens the review", async () => {
@@ -380,7 +405,7 @@ it("gives a signed-out package buyer a sign-in return that reopens the review", 
   );
   const dialog = await screen.findByRole("dialog");
   const link = await within(dialog).findByRole("link", {
-    name: "Sign in and complete verification",
+    name: "Sign in to continue.",
   });
   expect(link.getAttribute("href")).toContain(
     encodeURIComponent("?variant=basic&step=review"),
@@ -397,7 +422,7 @@ it("blocks closing while an order is being created", async () => {
     </MemoryRouter>,
   );
   fireEvent.click(await screen.findByRole("checkbox"));
-  fireEvent.click(screen.getByRole("button", { name: "Create package order" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   await waitFor(() => {
     expect(screen.getByRole("button", { name: "Close form" })).toBeDisabled();
   });
@@ -440,23 +465,146 @@ it("leaves a custom request's step param with its journey on close", async () =>
   expect(router.state.location.search).toBe("?step=review");
 });
 
-it("warns about a low balance before paying and says a request can be declined", async () => {
+it("says what happens next for a package and a request in short steps", async () => {
   signedIn();
   const { unmount } = render(
     <MemoryRouter>
       <SubmitOrder {...packageProps} variant={variant} />
     </MemoryRouter>,
   );
-  expect(await screen.findByRole("dialog")).toHaveTextContent(
-    "Add funds first if your balance is low.",
-  );
+  const next = async () =>
+    within(await screen.findByRole("dialog")).getByRole("region", {
+      name: "What happens next",
+    });
+  expect(
+    within(await next())
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual([
+    "Confirm your order.",
+    "Pay from your PLAYORA wallet. Nothing is charged until you pay.",
+    "We assign a booster, then you add your game IDs.",
+  ]);
   unmount();
   render(
     <MemoryRouter>
       <SubmitOrder {...packageProps} pack="" />
     </MemoryRouter>,
   );
-  expect(await screen.findByRole("dialog")).toHaveTextContent(
-    "or tells you we can’t take it.",
+  expect(
+    within(await next())
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual([
+    "Send your request. Nothing is charged.",
+    "We send you a price, or ask a question.",
+    "Accept the price, pay from your wallet, and we assign a booster.",
+  ]);
+});
+
+it("opens a new package order on its Payment tab with focus asked for", async () => {
+  signedIn();
+  vi.mocked(post).mockResolvedValue({ order: { id: "new-order" } });
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/package",
+        element: <SubmitOrder {...packageProps} variant={variant} />,
+      },
+      { path: "/orders/:id", element: <h1>Saved order</h1> },
+    ],
+    { initialEntries: ["/package"] },
   );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  await screen.findByRole("heading", { name: "Saved order" });
+  expect(router.state.location.pathname).toBe("/orders/new-order");
+  expect(router.state.location.search).toBe("?section=payment");
+  expect(router.state.location.state).toEqual({ focusPayment: true });
+});
+
+it("keeps a custom request on its order overview after sending", async () => {
+  signedIn();
+  vi.mocked(post).mockResolvedValue({ order: { id: "new-request" } });
+  const router = createMemoryRouter(
+    [
+      { path: "/service", element: <SubmitOrder {...packageProps} pack="" /> },
+      { path: "/orders/:id", element: <h1>Saved order</h1> },
+    ],
+    { initialEntries: ["/service"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+  await screen.findByRole("heading", { name: "Saved order" });
+  expect(router.state.location.pathname).toBe("/orders/new-request");
+  expect(router.state.location.search).toBe("");
+});
+
+it("names a changed price and offers to check again", async () => {
+  signedIn();
+  const conflict = Object.assign(new APIError("Price changed upstream."), {
+    status: 409,
+    code: "order_conflict",
+  });
+  vi.mocked(post).mockRejectedValue(conflict);
+  const refresh = vi.fn(() => Promise.resolve());
+  render(
+    <MemoryRouter>
+      <SubmitOrder
+        {...packageProps}
+        variant={variant}
+        onRefreshPackage={refresh}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The price or availability changed.",
+  );
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  await waitFor(() => {
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+it("keeps Continue pressable and points at the empty consent box", async () => {
+  signedIn();
+  render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} variant={variant} />
+    </MemoryRouter>,
+  );
+  const submit = await screen.findByRole("button", {
+    name: "Continue to payment",
+  });
+  expect(submit).toBeEnabled();
+  fireEvent.click(submit);
+  const consent = screen.getByLabelText(
+    "I accept the order terms and this price.",
+  );
+  await waitFor(() => {
+    expect(consent).toHaveFocus();
+  });
+  expect(consent).toHaveAttribute("aria-invalid", "true");
+  expect(consent).toHaveAccessibleDescription(
+    "Tick this to accept the order terms and price.",
+  );
+  expect(post).not.toHaveBeenCalled();
+  expect(get).not.toHaveBeenCalledWith(
+    expect.stringContaining("/me/order-requests/"),
+    expect.anything(),
+    expect.anything(),
+  );
+  // Ticking clears the note; the order is then sent once.
+  vi.mocked(post).mockResolvedValue({ order: { id: "new-order" } });
+  fireEvent.click(consent);
+  expect(consent).not.toHaveAttribute("aria-invalid");
+  fireEvent.click(submit);
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledOnce();
+  });
 });

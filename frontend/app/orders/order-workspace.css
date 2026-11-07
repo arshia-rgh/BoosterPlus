@@ -785,3 +785,25 @@
 .customer-order-workspace .record-status .status {
   flex: none;
 }
+
+/* An ended boost with unpaid booster pay asks staff to decide it. */
+.final-pay-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--champagne-detail, #e7c78a);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.final-pay-callout .button {
+  width: auto;
+}
+
+/* Holds the banner so focus can move to it after a payment is recorded. */
+.order-banner-focus {
+  min-width: 0;
+}
+.order-banner-focus:focus {
+  outline: none;
+}

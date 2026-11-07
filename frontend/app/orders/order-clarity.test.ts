@@ -662,11 +662,55 @@ const blockerRows: Case[] = [
     work: work({ next: { code: "team_working", case_open: true } }),
     row: [
       "PLAYORA's turn",
-      "Work is paused while a help request is open.",
+      "Work is paused while we look into your help request.",
       "",
       "Open Help",
     ],
   },
+  // The banner follows the Help card's turn, with or without a booster.
+  ...[null, work({ next: { code: "team_working", case_open: true } })].flatMap(
+    (current): Case[] => {
+      const label = current ? "with work" : "no booster yet";
+      return [
+        {
+          name: `case decided, ${label}`,
+          role: "customer",
+          order: order({ case_state: "decided" }),
+          work: current,
+          row: [
+            "Your turn",
+            "Read our decision on your help request.",
+            "",
+            "See decision",
+          ],
+        },
+        {
+          name: `case awaits the customer, ${label}`,
+          role: "customer",
+          order: order({ case_state: "awaiting_customer" }),
+          work: current,
+          row: [
+            "Your turn",
+            "We need a reply about your help request.",
+            "",
+            "Reply",
+          ],
+        },
+        ...["open", "appealed"].map((state): Case => ({
+          name: `case ${state}, ${label}`,
+          role: "customer",
+          order: order({ case_state: state }),
+          work: current,
+          row: [
+            "PLAYORA's turn",
+            "Work is paused while we look into your help request.",
+            "",
+            "Open Help",
+          ],
+        })),
+      ];
+    },
+  ),
   {
     name: "open case",
     role: "booster",
@@ -950,6 +994,35 @@ describe.each([
 });
 
 describe("what the banner leads with", () => {
+  it("points a decided help request to Help even before a booster is assigned", () => {
+    // Regression: with no work record the banner said "We're choosing your
+    // booster." while the Help card asked the customer to act.
+    const said = orderClarity(
+      "customer",
+      order({ case_state: "decided" }),
+      null,
+      null,
+    );
+    expect(said.chip).toBe("Your turn");
+    expect(said.action).toEqual({ label: "See decision", section: "help" });
+  });
+  it("lets a decided help request lead over work's own step", () => {
+    const said = orderClarity(
+      "customer",
+      order({ case_state: "decided" }),
+      work({
+        next: { code: "add_details", fields: ["Zone ID"], case_open: true },
+      }),
+      null,
+    );
+    expect(said.headline).toBe("Read our decision on your help request.");
+  });
+  it("ignores a closed help request", () => {
+    expect(
+      orderClarity("customer", order({ case_state: "closed" }), null, null)
+        .headline,
+    ).toBe("Paid. We're choosing your booster.");
+  });
   it("doesn't put a sign-in action ahead of pay after a booster change", () => {
     const said = orderClarity(
       "admin",

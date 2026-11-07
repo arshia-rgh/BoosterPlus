@@ -45,6 +45,8 @@ export interface ClarityOrder {
   note_by?: string | undefined;
   /** Labels of the details asked for after a booster is assigned. */
   detail_fields?: string[] | undefined;
+  /** State of the customer's open help request, if one is open. */
+  case_state?: string | undefined;
 }
 
 export type ClarityWork = Work | null | undefined;

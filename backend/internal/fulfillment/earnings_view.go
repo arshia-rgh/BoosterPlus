@@ -46,6 +46,31 @@ func payRefundsDigest(ctx context.Context, client *ent.Client, orderID string) (
 	return hex.EncodeToString(digest[:]), nil
 }
 
+// payRefundsSeen names the refunds by ID and amount only, so a refund that was
+// processing when staff set final pay does not ask for a new decision when it
+// finishes. A new, changed or cancelled refund still does.
+func payRefundsSeen(ctx context.Context, client *ent.Client, orderID string) (string, error) {
+	rows, err := client.MoneyTransfer.Query().Where(moneytransfer.OrderIDEQ(orderID), moneytransfer.KindEQ("refund"), moneytransfer.StateNEQ("cancelled")).Order(ent.Asc(moneytransfer.FieldID)).Limit(101).All(ctx)
+	if err != nil {
+		return "", err
+	}
+	if len(rows) > 100 {
+		return "", ErrConflict
+	}
+	values := make([][2]string, 0, len(rows))
+	for _, row := range rows {
+		values = append(values, [2]string{row.ID, row.Amount})
+	}
+	raw, err := json.Marshal(values)
+	if err != nil {
+		return "", err
+	}
+	// The "seen" domain keeps this apart from payRefundsDigest while still
+	// fitting the 64-character reviewed_refunds_digest column.
+	digest := sha256.Sum256(append([]byte("seen:"), raw...))
+	return hex.EncodeToString(digest[:]), nil
+}
+
 func payActiveCase(ctx context.Context, client *ent.Client, id string) (bool, error) {
 	return client.ServiceCase.Query().Where(servicecase.ActiveOrderIDEQ(id)).Exist(ctx)
 }
@@ -97,7 +122,25 @@ func earningsProjection(ctx context.Context, client *ent.Client, assignment payA
 			out.AcceptedAgreement = &prior.PayAgreement
 		}
 	}
+	var finals int
+	if err = walletledger.One(ctx, client, "SELECT COUNT(*) FROM booster_pay_events WHERE assignment_id=? AND agreement_id=? AND action='final_set'", []any{assignment.id, agreement.ID}, &finals); err != nil {
+		return EarningsView{}, err
+	}
+	if out.Final = finals > 0; out.Final {
+		agreed, e := agreedBeforeFinal(ctx, client, assignment.id, agreement)
+		if e != nil {
+			return EarningsView{}, e
+		}
+		out.FinalFromMinor = agreed.NetMinor
+	}
 	out.SettlementRequired = assignment.settlementRequired || assignment.reviewedRefunds != digest
+	if out.SettlementRequired && out.Final && !assignment.settlementRequired {
+		seen, e := payRefundsSeen(ctx, client, row.ID)
+		if e != nil {
+			return EarningsView{}, e
+		}
+		out.SettlementRequired = seen != agreement.reviewedRefunds
+	}
 	if released != nil {
 		out.ReleaseBlocks = append(out.ReleaseBlocks, "already_released")
 	}

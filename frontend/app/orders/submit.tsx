@@ -5,6 +5,9 @@ import {
   type ReviewFact,
 } from "./purchase-review-dialog";
 import { Loading } from "../ui/loading";
+import { PurchaseSteps } from "./purchase-steps";
+import { ActionFields } from "../ui/action-fields";
+import { consentIssue } from "./consent-issue";
 import { useContext, useEffect, useRef, useState } from "react";
 import { clearConfigurationDraft } from "../catalog/configuration-draft";
 import { sessionEventMatches } from "../identity/portal";
@@ -31,15 +34,25 @@ import {
 } from "./request-recovery";
 
 const packageSteps = [
-  "We create your order at this price.",
-  "You pay from your PLAYORA wallet on the next page. You are not charged until you pay. Add funds first if your balance is low.",
-  "Our team assigns a booster, then you add your game IDs on your order page.",
+  "Confirm your order.",
+  "Pay from your PLAYORA wallet. Nothing is charged until you pay.",
+  "We assign a booster, then you add your game IDs.",
 ] as const;
 const quoteSteps = [
-  "We send your request to our team. Nothing is charged.",
-  "Our team sends you a final price, asks for more details first, or tells you we can’t take it.",
-  "If you accept the price, you pay from your PLAYORA wallet, then our team assigns a booster.",
+  "Send your request. Nothing is charged.",
+  "We send you a price, or ask a question.",
+  "Accept the price, pay from your wallet, and we assign a booster.",
 ] as const;
+
+/** Where a new order opens: straight onto paying for a package. */
+function orderPage(id: string, pay: boolean) {
+  return pay
+    ? {
+        to: `/orders/${id}?section=payment`,
+        state: { focusPayment: true },
+      }
+    : { to: `/orders/${id}`, state: undefined };
+}
 
 export default function SubmitOrder({
   slug,
@@ -90,6 +103,7 @@ export default function SubmitOrder({
     [sessionError, setSessionError] = useState<unknown>(null),
     [error, setError] = useState<unknown>(null),
     [acceptedReview, setAcceptedReview] = useState(""),
+    [consentMissing, setConsentMissing] = useState<APIError | null>(null),
     [conflict, setConflict] = useState(false),
     [pending, setPending] = useState(false),
     [requestKey] = useState(
@@ -184,8 +198,17 @@ export default function SubmitOrder({
     }
   }
   async function create() {
-    if (lock.current || !accepted || !session?.user || session.mfa_required)
+    if (lock.current || !session?.user || session.mfa_required) return;
+    // The button stays pressable; a missing tick is named on the checkbox.
+    if (!accepted) {
+      setConsentMissing(
+        consentIssue(
+          "accept_terms",
+          "Tick this to accept the order terms and price.",
+        ),
+      );
       return;
+    }
     lock.current = true;
     submitting(true);
     const reference = requestReference(params) || intakeKey || requestKey;
@@ -208,7 +231,8 @@ export default function SubmitOrder({
       );
       if (recovered.order_id) {
         clearConfigurationDraft();
-        await navigate(`/orders/${recovered.order_id}`);
+        const page = orderPage(recovered.order_id, !!variant);
+        await navigate(page.to, { state: page.state });
         return;
       }
       const result = await post(
@@ -234,7 +258,8 @@ export default function SubmitOrder({
         detailSchema,
       );
       clearConfigurationDraft();
-      await navigate(`/orders/${result.order.id}`);
+      const page = orderPage(result.order.id, !!variant);
+      await navigate(page.to, { state: page.state });
     } catch (cause) {
       setError(cause);
       if (
@@ -279,15 +304,16 @@ export default function SubmitOrder({
         }
         onClick={onSignIn}
       >
-        Sign in and complete verification
+        Sign in to continue.
       </Link>{" "}
-      to continue. Your non-sensitive choices can be restored in this tab for 15
-      minutes. Private details and acceptance are never saved.
+      Your choices stay in this tab for 15 minutes. Private details are not
+      saved.
     </p>
   );
   return (
     <PurchaseReviewDialog
       item={item ?? (variant ? variant.name : "Your request for a final price")}
+      stepper={variant ? <PurchaseSteps current="review" /> : undefined}
       close={() => {
         // A package's step param only exists to reopen this after sign-in. A
         // custom request's belongs to its journey, which keeps that page open.
@@ -305,17 +331,11 @@ export default function SubmitOrder({
       buying={
         <>
           {buying.length > 0 && <ReviewFacts facts={buying} />}
-          {variant && (
-            <p>
-              Availability and coupon eligibility are checked when you submit.
-            </p>
-          )}
-          {!variant && (
-            <p>
-              A custom boost with the details below. There is no price yet: you
-              review and accept our team’s final price before any payment.
-            </p>
-          )}
+          <p>
+            {variant
+              ? "We check availability when you continue."
+              : "No price yet. We’ll send one for you to accept before you pay."}
+          </p>
         </>
       }
       details={
@@ -365,36 +385,45 @@ export default function SubmitOrder({
         signInLink
       ) : (
         <>
-          <Check
-            disabled={conflict || pending}
-            name="accept_terms"
-            label={
-              variant
-                ? "I accept the terms and fixed package price"
-                : "I accept the terms and request a final quote"
+          <ActionFields error={consentMissing} busy={pending}>
+            <Check
+              disabled={conflict || pending}
+              name="accept_terms"
+              label={
+                variant
+                  ? "I accept the order terms and this price."
+                  : "I accept the order terms and ask for a price."
+              }
+              value={accepted}
+              change={(checked) => {
+                setAcceptedReview(checked ? reviewKey : "");
+              }}
+            />
+          </ActionFields>
+          <ErrorNotice
+            error={error}
+            message={
+              conflict && error instanceof APIError && error.status === 409
+                ? "The price or availability changed."
+                : undefined
             }
-            value={accepted}
-            change={(checked) => {
-              setAcceptedReview(checked ? reviewKey : "");
-            }}
           />
-          <ErrorNotice error={error} />
           {conflict && (
             <Action
               variant="secondary"
               disabled={pending}
               onClick={() => void refreshPackage()}
             >
-              {pending
-                ? "Refreshing package…"
-                : "Refresh package price and availability"}
+              {pending ? "Checking…" : "Check again"}
             </Action>
           )}
-          <Action disabled={!accepted || pending} onClick={() => void create()}>
+          <Action disabled={pending || conflict} onClick={() => void create()}>
             {pending && !conflict
-              ? "Submitting…"
+              ? variant
+                ? "Creating your order…"
+                : "Sending…"
               : variant
-                ? "Create package order"
+                ? "Continue to payment"
                 : "Send request"}
           </Action>
         </>

@@ -1,10 +1,21 @@
-import { useEffect, useRef, useState } from "react";
-import { Anchor } from "../portal-router";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Anchor, useLocation } from "../portal-router";
 import { Action, Check, ErrorNotice } from "../catalog/controls";
-import { post } from "../identity/api";
+import {
+  APIError,
+  errorMessage,
+  post,
+  unknownErrorMessage,
+} from "../identity/api";
 import type { Detail } from "../orders/model";
 import { useResource } from "../orders/resource";
-import { money, PriceLines } from "../ui/price";
+import { ClarityLink } from "../orders/clarity-link";
+import { shortDateTime } from "../orders/order-clarity-shared";
+import { PurchaseSteps } from "../orders/purchase-steps";
+import { consentIssue } from "../orders/consent-issue";
+import { ActionFields } from "../ui/action-fields";
+import { DiscountedPrice, money, type PriceView } from "../ui/price";
+import { Skeleton } from "../ui/primitives";
 import {
   balanceSchema,
   refreshWallet,
@@ -18,13 +29,25 @@ import {
   remedyText,
   type Policy,
 } from "./model";
+import type { z } from "../validation";
+import { transfersSchema } from "./cases-model";
+import { CustomerRefunds } from "./refund-rows";
 import "./workspace.css";
+import "./checkout.css";
 
-function Agreement({ policy }: { policy: Policy }) {
+type Attempt = z.infer<typeof attemptSchema>;
+type Receipt = z.infer<typeof historySchema>["receipts"][number];
+
+/** The accepted payment policy, complete, in one closed disclosure. */
+function PaymentTerms({ policy, lead }: { policy: Policy; lead?: string }) {
   return (
     <details className="payment-policy-disclosure">
-      <summary>{policy.label}</summary>
+      <summary>Payment terms</summary>
       <div className="payment-policy-disclosure-body">
+        {lead && <p>{lead}</p>}
+        <p>
+          <strong>{policy.label}</strong>
+        </p>
         <p className="payment-policy">{policy.text}</p>
         {policy.remedies && (
           <>
@@ -48,6 +71,147 @@ function Agreement({ policy }: { policy: Policy }) {
   );
 }
 
+/** "USD 20.00 cash and USD 5.00 credit", dropping a zero credit part. */
+export function cashAndCredit(cash: string, credit: string) {
+  return BigInt(credit) > 0n
+    ? `${usd(cash)} cash and ${usd(credit)} credit`
+    : `${usd(cash)} cash`;
+}
+
+/** The customer's refunds, shown on the Payment tab only when any exist. */
+function PaymentRefunds({ detail }: { detail: Detail }) {
+  const resource = useResource(
+    `/orders/${detail.order.id}/refunds`,
+    transfersSchema,
+  );
+  const reload = resource.reload;
+  // The first read happens on mount; a later order change may bring a refund.
+  const seen = useRef(detail.order.version);
+  useEffect(() => {
+    if (seen.current === detail.order.version) return;
+    seen.current = detail.order.version;
+    reload();
+  }, [detail.order.version, reload]);
+  if (resource.error && !resource.data)
+    return (
+      <div className="order-pay-state">
+        <ErrorNotice
+          error={resource.error}
+          message="We couldn't check for refunds."
+        />
+        <Action variant="secondary" onClick={reload}>
+          Try again
+        </Action>
+      </div>
+    );
+  return (
+    <CustomerRefunds
+      records={resource.data?.transfers ?? []}
+      orderVersion={detail.order.version}
+      reload={reload}
+      refreshing={resource.loading}
+      visible
+    />
+  );
+}
+
+const refused = "That didn't go through. Check the amounts and try again.";
+/** Codes with their own message keep it; anything generic gets one plain line. */
+function refusalMessage(error: unknown): string | undefined {
+  if (error instanceof APIError)
+    return error.message === unknownErrorMessage(error.code) ||
+      error.message === unknownErrorMessage(`http_${String(error.status)}`)
+      ? refused
+      : undefined;
+  return errorMessage(error) === "The service is unavailable. Please try again."
+    ? refused
+    : undefined;
+}
+
+/** "Total", with the struck price and badge when the agreed price was reduced. */
+function PayTotal({ detail }: { detail: Detail }) {
+  const data = detail.contract?.data;
+  if (!data) return null;
+  const adjustment = data.price_adjustment;
+  const reduced =
+    !!adjustment &&
+    BigInt(adjustment.original_minor) > BigInt(data.amount_minor);
+  const price: PriceView = {
+    currency: data.currency,
+    amount_minor: data.amount_minor,
+    ...(reduced
+      ? {
+          original_minor: adjustment.original_minor,
+          discount: {
+            percent_off: adjustment.percent_off,
+            amount_off_minor: (
+              BigInt(adjustment.original_minor) - BigInt(data.amount_minor)
+            ).toString(),
+            token: "",
+          },
+        }
+      : {}),
+  };
+  // One total only: the parts show when there is more than the total to say.
+  const lines = data.lines;
+  const details =
+    lines.length > 1 ||
+    (lines.length === 1 && lines[0]?.amount_minor !== data.amount_minor);
+  return (
+    <>
+      <div className="order-pay-total">
+        <span>Total</span>
+        <DiscountedPrice price={price} size="summary" />
+      </div>
+      {details && (
+        <details className="order-pay-disclosure">
+          <summary>Price details</summary>
+          <dl className="order-pay-lines">
+            {lines.map((line) => (
+              <div key={line.key}>
+                <dt>{line.label}</dt>
+                <dd>{money(data.currency, line.amount_minor)}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+    </>
+  );
+}
+
+/** The card a customer pays from: steps, heading, total, then the one state. */
+function PayCard({
+  detail,
+  children,
+}: {
+  detail: Detail;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const state: unknown = useLocation().state;
+  const focus =
+    typeof state === "object" &&
+    state !== null &&
+    "focusPayment" in state &&
+    state.focusPayment === true;
+  useEffect(() => {
+    // Arriving from the review or an accepted price: paying is the next step.
+    if (focus) heading.current?.focus();
+  }, [focus]);
+  return (
+    <section className="catalog-section order-pay" aria-labelledby={id}>
+      <PurchaseSteps current="pay" />
+      <h2 id={id} ref={heading} tabIndex={-1}>
+        Pay for your order
+      </h2>
+      <PayTotal detail={detail} />
+      {children}
+    </section>
+  );
+}
+
 function PayFromWallet({
   detail,
   policy,
@@ -55,7 +219,7 @@ function PayFromWallet({
 }: {
   detail: Detail;
   policy: { id: string; data: Policy };
-  onPaid: () => void;
+  onPaid: (paid: boolean) => void;
 }) {
   const wallet = useResource("/wallet/balance", balanceSchema);
   const funding = useResource(
@@ -70,6 +234,7 @@ function PayFromWallet({
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [consentMissing, setConsentMissing] = useState<unknown>(null);
   const lock = useRef(false);
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -80,9 +245,12 @@ function PayFromWallet({
     };
   }, []);
   const contract = detail.contract;
-  if (!contract) return null;
   const quote = funding.data;
   const expired = !!quote && new Date(quote.expires_at).getTime() <= now;
+  // An expired check clears the tick, so consent is always to a live split.
+  if (expired && acceptedToken) setAcceptedToken("");
+  if (!contract) return null;
+  const total = usd(contract.data.amount_minor);
   const accepted = !!quote && acceptedToken === quote.funding_token;
   const blocked =
     busy ||
@@ -100,10 +268,21 @@ function PayFromWallet({
     quote.frozen ||
     !wallet.data ||
     wallet.data.frozen ||
-    !accepted ||
     contract.data.currency !== "USD";
+  const check = () => {
+    setAcceptedToken("");
+    wallet.reload();
+    funding.reload();
+  };
   const pay = async () => {
     if (blocked || lock.current) return;
+    // Pay stays pressable; a missing tick is named on the checkbox.
+    if (!accepted) {
+      setConsentMissing(
+        consentIssue("accept_policy", "Tick this to agree before paying."),
+      );
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -121,136 +300,299 @@ function PayFromWallet({
       );
       setSubmitted(true);
       refreshWallet();
-      onPaid();
+      onPaid(true);
     } catch (cause) {
       setError(cause);
       setAcceptedToken("");
       wallet.reload();
       funding.reload();
-      onPaid();
+      onPaid(false);
     } finally {
       lock.current = false;
       setBusy(false);
     }
   };
-  return (
-    <fieldset className="payment-current" disabled={busy}>
-      <legend>Pay from your wallet</legend>
-      <PriceLines
-        currency={contract.data.currency}
-        lines={contract.data.lines}
-        totalLabel="Order total"
-        total={contract.data.amount_minor}
-        struck={contract.data.price_adjustment?.original_minor}
-        percent={contract.data.price_adjustment?.percent_off}
-      />
-      <ErrorNotice error={wallet.error ?? funding.error ?? error} />
-      {(!!wallet.error || !!funding.error || expired) && (
-        <Action
-          variant="secondary"
-          onClick={() => {
-            setAcceptedToken("");
-            wallet.reload();
-            funding.reload();
-          }}
-        >
-          Review current wallet funding
-        </Action>
-      )}
-      {expired && (
+  const terms = (
+    <PaymentTerms
+      policy={policy.data}
+      lead="Credit is used first. A refund goes back to the same cash and credit."
+    />
+  );
+  if (wallet.error || funding.error)
+    return (
+      <div className="order-pay-state">
+        <ErrorNotice
+          error={wallet.error ?? funding.error}
+          message="We couldn't check your wallet."
+        />
+        <Action onClick={check}>Try again</Action>
+      </div>
+    );
+  if (quote?.frozen || wallet.data?.frozen)
+    return (
+      <div className="order-pay-state">
         <p role="status">
-          This funding review has expired. Review the current split before
-          paying.
+          Your wallet is on hold. Message support before paying.
         </p>
-      )}
-      {(wallet.loading || funding.loading) && (
-        <p role="status">Checking wallet funding…</p>
-      )}
-      {wallet.data && (
-        <dl className="payment-facts">
+        <p>
+          <ClarityLink
+            className="button"
+            action={{
+              label: "Message support",
+              section: "messages",
+              params: { channel: "support" },
+            }}
+          />
+        </p>
+      </div>
+    );
+  if (!wallet.data || !quote)
+    return (
+      <div className="order-pay-state">
+        <p role="status">Checking your wallet…</p>
+        <Skeleton label="" lines={2} />
+        <Action disabled onClick={() => undefined}>
+          {"Pay " + total}
+        </Action>
+      </div>
+    );
+  if (!quote.sufficient)
+    return (
+      <div className="order-pay-state">
+        <p>
+          <strong>You need {usd(quote.shortfall_minor)} more.</strong> Top-ups
+          have a minimum amount.
+        </p>
+        <p>
+          <Anchor
+            className="button"
+            href={
+              "/account/wallet?action=topup&order=" +
+              encodeURIComponent(detail.order.id)
+            }
+          >
+            Add funds
+          </Anchor>
+        </p>
+        {terms}
+      </div>
+    );
+  const promo = BigInt(quote.promo_minor) > 0n;
+  return (
+    <fieldset className="order-pay-form" disabled={busy}>
+      <legend className="sr-only">Pay from your wallet</legend>
+      <h3>From your wallet</h3>
+      <dl className="order-pay-split">
+        {promo && (
           <div>
-            <dt>Available cash</dt>
-            <dd>{usd(wallet.data.available_minor)}</dd>
+            <dt>Spending credit</dt>
+            <dd>{usd(quote.promo_minor)}</dd>
           </div>
-          {quote && (
-            <div>
-              <dt>Eligible spending credit</dt>
-              <dd>{usd(quote.eligible_promo_minor)}</dd>
-            </div>
-          )}
-        </dl>
-      )}
-      {quote?.sufficient && (
-        <div className="wallet-funding-review">
-          <h3>How you will pay</h3>
-          <dl className="payment-facts">
-            <div>
-              <dt>Spending credit</dt>
-              <dd>{usd(quote.promo_minor)}</dd>
-            </div>
-            <div>
-              <dt>Cash</dt>
-              <dd>{usd(quote.cash_minor)}</dd>
-            </div>
-          </dl>
-          <p>
-            Eligible spending credit is used first. An approved refund restores
-            the original cash and credit restrictions.
-          </p>
+        )}
+        <div>
+          <dt>Cash</dt>
+          <dd>{usd(quote.cash_minor)}</dd>
+        </div>
+      </dl>
+      <p className="order-pay-quiet">
+        You have{" "}
+        {cashAndCredit(wallet.data.available_minor, quote.eligible_promo_minor)}
+        .
+      </p>
+      {terms}
+      {expired && (
+        <div className="order-pay-expired">
+          <p role="status">This check expired.</p>
+          <Action variant="secondary" onClick={check}>
+            Check again
+          </Action>
         </div>
       )}
-      {quote?.frozen || wallet.data?.frozen ? (
-        <p role="status">
-          Your wallet is under review. Contact support before paying.
-        </p>
-      ) : (
-        quote &&
-        !funding.loading &&
-        !expired &&
-        !quote.sufficient && (
-          <div>
-            <p>
-              Your available cash and eligible spending credit do not cover this
-              order.
-            </p>
-            <p>
-              <strong>
-                Additional cash needed: {usd(quote.shortfall_minor)}.
-              </strong>{" "}
-              The minimum top-up still applies.
-            </p>
-            <Anchor
-              className="button"
-              href={
-                "/account/wallet?action=topup&order=" +
-                encodeURIComponent(detail.order.id)
-              }
-            >
-              Top up wallet
-            </Anchor>
-            <p>Once your top-up is confirmed, return here to review and pay.</p>
-          </div>
-        )
-      )}
-      <Agreement policy={policy.data} />
-      <Check
-        name="accept_policy"
-        value={accepted}
-        change={(value) => {
-          setAcceptedToken(value ? (quote?.funding_token ?? "") : "");
-        }}
-        label="I accept this payment policy, the agreed price and the cash/credit split shown above"
-        disabled={busy || submitted || !quote}
-      />
+      <ActionFields error={consentMissing} busy={busy}>
+        <Check
+          name="accept_policy"
+          value={accepted}
+          change={(value) => {
+            setAcceptedToken(value ? quote.funding_token : "");
+          }}
+          label={`I agree to the payment terms and to pay ${total} this way.`}
+          disabled={busy || submitted || expired || funding.loading}
+        />
+      </ActionFields>
+      <ErrorNotice error={error} message={refusalMessage(error)} />
       <Action disabled={blocked} onClick={() => void pay()}>
-        {submitted
-          ? "Payment recorded"
-          : busy
-            ? "Paying…"
-            : "Pay " + usd(contract.data.amount_minor) + " from wallet"}
+        {submitted ? "Payment recorded" : busy ? "Paying…" : "Pay " + total}
       </Action>
     </fieldset>
   );
+}
+
+const attemptState = new Map([
+  ["settled", "Paid"],
+  ["awaiting_payment", "Waiting for payment"],
+  ["expired", "Expired"],
+]);
+/** Receipts read as paid once allocated; anything else is still being checked. */
+const receiptPaid = (receipt: Receipt) =>
+  ["allocated", "settled", "confirmed"].includes(receipt.state);
+
+/** "Paid USD 25.00 · 6 Nov, 13:31", how it was paid, and the wallet entry. */
+function PaidCard({
+  receipt,
+  detail,
+  admin,
+}: {
+  receipt: Receipt;
+  detail: Detail;
+  admin: boolean;
+}) {
+  const funding = receipt.wallet_funding;
+  const amount = funding
+    ? usd((BigInt(funding.cash_minor) + BigInt(funding.promo_minor)).toString())
+    : money(
+        receipt.allocated_currency || receipt.currency,
+        receipt.allocated_minor,
+      );
+  const paid = receiptPaid(receipt);
+  const customer = detail.order.staff?.customer_id;
+  return (
+    <article className="order-paid">
+      <p className="order-paid-line">
+        <strong>{paid ? `Paid ${amount}` : `${amount} · Being checked`}</strong>{" "}
+        <time dateTime={receipt.created_at}>
+          {shortDateTime(receipt.created_at)}
+        </time>
+      </p>
+      {funding && (
+        <p>
+          From {admin ? "their" : "your"} wallet:{" "}
+          {cashAndCredit(funding.cash_minor, funding.promo_minor)}.
+        </p>
+      )}
+      {funding && (!admin || customer) && (
+        <Anchor
+          href={
+            (admin
+              ? `/admin/finance/wallets/${customer ?? ""}`
+              : "/account/wallet") +
+            "?entry=" +
+            encodeURIComponent(funding.entry_id)
+          }
+        >
+          {admin ? "See it in the customer's wallet" : "See it in your wallet"}
+        </Anchor>
+      )}
+    </article>
+  );
+}
+
+/** Earlier crypto checkouts keep their own card, in plain state words. */
+function LegacyAttempt({ attempt }: { attempt: Attempt }) {
+  return (
+    <article className="payment-current">
+      <h3>Earlier crypto checkout</h3>
+      <p>
+        {money(attempt.currency, attempt.amount_minor)} ·{" "}
+        {attemptState.get(attempt.state) ?? "Being checked"} ·{" "}
+        <time dateTime={attempt.created_at}>
+          {shortDateTime(attempt.created_at)}
+        </time>
+      </p>
+      {attempt.state !== "settled" && (
+        <p>
+          Support can check the original payment. Please do not send another
+          payment for this order.
+        </p>
+      )}
+      <PaymentTerms policy={attempt.policy.data} />
+    </article>
+  );
+}
+
+function PaymentSummary({
+  detail,
+  admin,
+  data,
+}: {
+  detail: Detail;
+  admin: boolean;
+  data: z.infer<typeof historySchema>;
+}) {
+  const wallet = data.attempts.filter((a) => a.route.selection === "wallet");
+  const legacy = data.attempts.filter((a) => a.route.selection !== "wallet");
+  const Heading = admin ? "h3" : "h2";
+  const accepted = wallet.at(-1)?.policy.data;
+  // A wallet payment the server has not receipted yet is still being checked.
+  const unreceipted = wallet.length > 0 && data.receipts.length === 0;
+  return (
+    <>
+      <Heading>Payment</Heading>
+      {data.receipts.map((receipt) => (
+        <PaidCard
+          key={receipt.id}
+          receipt={receipt}
+          detail={detail}
+          admin={admin}
+        />
+      ))}
+      {unreceipted && (
+        <p role="status">We're checking your payment. This takes a moment.</p>
+      )}
+      {!data.receipts.length && !data.attempts.length && <p>Not paid yet.</p>}
+      {legacy.map((attempt) => (
+        <LegacyAttempt key={attempt.id} attempt={attempt} />
+      ))}
+      {!admin && <PaymentRefunds detail={detail} />}
+      {accepted && <PaymentTerms policy={accepted} />}
+      {(data.receipts.length > 0 || wallet.length > 0) && (
+        <details className="order-pay-disclosure">
+          <summary>Receipt details</summary>
+          <dl className="order-pay-lines">
+            {data.receipts.map((receipt) => (
+              <div key={receipt.id}>
+                <dt>Receipt ID</dt>
+                <dd>
+                  <code>{receipt.id}</code>
+                </dd>
+              </div>
+            ))}
+            {wallet.map((attempt) => (
+              <div key={attempt.id}>
+                <dt>Payment ID</dt>
+                <dd>
+                  <code>{attempt.id}</code>
+                </dd>
+              </div>
+            ))}
+            {data.receipts.map((receipt) => (
+              <div key={receipt.id + ":time"}>
+                <dt>Paid at</dt>
+                <dd>
+                  <time dateTime={receipt.created_at}>
+                    {new Date(receipt.created_at).toLocaleString()}
+                  </time>
+                </dd>
+              </div>
+            ))}
+            {data.receipts.map(
+              (receipt) =>
+                !receiptPaid(receipt) && (
+                  <div key={receipt.id + ":state"}>
+                    <dt>Status</dt>
+                    <dd>Being checked</dd>
+                  </div>
+                ),
+            )}
+          </dl>
+        </details>
+      )}
+    </>
+  );
+}
+
+/** Puts focus on the order banner once a payment made here is recorded. */
+function focusBanner() {
+  document.getElementById("order-banner")?.focus({ preventScroll: false });
 }
 
 export default function Checkout({
@@ -266,124 +608,57 @@ export default function Checkout({
   const resource = useResource(base + "/payments", historySchema);
   const data = resource.data;
   const pending = detail.order.state === "awaiting_payment";
-  return (
-    <section
-      className="catalog-section payment-panel"
-      aria-label="Payment and receipts"
-    >
-      <p className="eyebrow">Order payment</p>
-      <h2>Payment and receipts</h2>
-      <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading payment information…</p>}
-      {!!resource.error && (
-        <Action variant="secondary" onClick={resource.reload}>
-          Retry payment information
-        </Action>
-      )}
-      {data &&
-        !data.attempts.length &&
-        pending &&
-        (!data.enabled || data.policy?.data.method !== "wallet") && (
-          <p>Checkout is currently unavailable. Your order remains unpaid.</p>
-        )}
-      {data?.enabled &&
-        detail.contract &&
-        data.policy?.data.method === "wallet" &&
-        !data.attempts.length &&
-        pending &&
-        !admin && (
+  const paidHere = useRef(false);
+  useEffect(() => {
+    if (paidHere.current && !pending) {
+      paidHere.current = false;
+      focusBanner();
+    }
+  }, [pending]);
+  // The customer pays here only while nothing has been attempted yet. Staff
+  // never get a purchase control.
+  const paying = !admin && pending && !!data && !data.attempts.length;
+  if (paying && detail.contract) {
+    const ready =
+      data.enabled &&
+      data.policy?.data.method === "wallet" &&
+      detail.contract.data.currency === "USD";
+    return (
+      <PayCard detail={detail}>
+        {ready && data.policy ? (
           <PayFromWallet
             key={detail.contract.id + ":" + data.policy.id}
             detail={detail}
             policy={data.policy}
-            onPaid={() => {
+            onPaid={(paid) => {
+              paidHere.current = paid;
               resource.reload();
               changed();
             }}
           />
-        )}
-      {data?.attempts.map((a) => (
-        <article className="payment-current" key={a.id}>
-          <h3>
-            {a.route.selection === "wallet"
-              ? "Paid from PLAYORA wallet"
-              : "Earlier crypto checkout"}
-          </h3>
-          <p>
-            {money(a.currency, a.amount_minor)} · {a.state.replaceAll("_", " ")}{" "}
-            ·{" "}
-            <time dateTime={a.created_at}>
-              {new Date(a.created_at).toLocaleString()}
-            </time>
+        ) : (
+          <p role="status">
+            Payments are paused right now. Your order is saved; come back later.
           </p>
-          {a.route.selection !== "wallet" && a.state !== "settled" && (
-            <p>
-              Support can check the original payment. Please do not send another
-              payment for this order.
-            </p>
-          )}
-          <Agreement policy={a.policy.data} />
-        </article>
-      ))}
-      {data && (
-        <section className="payment-receipts" aria-label="Order receipts">
-          <h3>Receipts</h3>
-          {!data.receipts.length && (
-            <p>No payment has been recorded for this order.</p>
-          )}
-          {data.receipts.map((r) => (
-            <article className="payment-receipt" key={r.id}>
-              <strong>
-                {r.wallet_funding ? (
-                  usd(
-                    (
-                      BigInt(r.wallet_funding.cash_minor) +
-                      BigInt(r.wallet_funding.promo_minor)
-                    ).toString(),
-                  )
-                ) : (
-                  <>
-                    {r.currency.toUpperCase()} {r.amount}
-                  </>
-                )}
-              </strong>{" "}
-              · {r.network === "wallet" ? "PLAYORA wallet" : r.network} ·{" "}
-              {r.state}
-              {r.wallet_funding && (
-                <>
-                  <p>
-                    Paid with {usd(r.wallet_funding.cash_minor)} cash and{" "}
-                    {usd(r.wallet_funding.promo_minor)} spending credit.
-                  </p>
-                  {(!admin || detail.order.staff?.customer_id) && (
-                    <Anchor
-                      href={
-                        (admin
-                          ? `/admin/finance/wallets/${detail.order.staff?.customer_id ?? ""}`
-                          : "/account/wallet") +
-                        "?entry=" +
-                        encodeURIComponent(r.wallet_funding.entry_id)
-                      }
-                    >
-                      View this wallet payment
-                    </Anchor>
-                  )}
-                </>
-              )}
-              <details>
-                <summary>Receipt details</summary>
-                <p>{r.id}</p>
-                <time dateTime={r.created_at}>
-                  {new Date(r.created_at).toLocaleString()}
-                </time>
-              </details>
-            </article>
-          ))}
-        </section>
+        )}
+      </PayCard>
+    );
+  }
+  return (
+    <section className="catalog-section payment-panel" aria-label="Payment">
+      {!data && !resource.error && <p role="status">Loading your payment…</p>}
+      {!!resource.error && (
+        <>
+          <ErrorNotice
+            error={resource.error}
+            message="We couldn't load your payment."
+          />
+          <Action variant="secondary" onClick={resource.reload}>
+            Try again
+          </Action>
+        </>
       )}
-      <Anchor className="text-link" href={base + "?section=messages"}>
-        Contact order support
-      </Anchor>
+      {data && <PaymentSummary detail={detail} admin={admin} data={data} />}
     </section>
   );
 }

@@ -62,9 +62,13 @@ type EarningsView struct {
 	SettlementRequired bool           `json:"settlement_required"`
 	RefundsDigest      string         `json:"refunds_digest,omitempty"`
 	ReleaseEligible    bool           `json:"release_eligible"`
-	ReleaseBlocks      []string       `json:"release_blocks"`
-	History            []PayEvent     `json:"history"`
-	CreatedAt          time.Time      `json:"created_at"`
+	// Final marks a pay staff set alone after a cancellation, refund or
+	// reassignment; FinalFromMinor is the accepted amount it replaced.
+	Final          bool       `json:"final"`
+	FinalFromMinor string     `json:"final_from_minor,omitempty"`
+	ReleaseBlocks  []string   `json:"release_blocks"`
+	History        []PayEvent `json:"history"`
+	CreatedAt      time.Time  `json:"created_at"`
 }
 
 // EarningsPage provides a stable chronological cursor for agreement history.

@@ -535,13 +535,13 @@ test("expired package discount requires a refreshed review and fresh consent", a
   const check = page.getByRole("button", {
     name: "Continue with this package",
   });
-  const consent = page.getByLabel("I accept the terms and fixed package price");
-  const submit = page.getByRole("button", { name: "Create package order" });
+  const consent = page.getByLabel("I accept the order terms and this price.");
+  const submit = page.getByRole("button", { name: "Continue to payment" });
   await check.click();
   await consent.check();
   await submit.click();
   const refresh = page.getByRole("button", {
-    name: "Refresh package price and availability",
+    name: "Check again",
   });
   await expect(refresh).toBeVisible();
   await expect(submit).toBeDisabled();
@@ -554,7 +554,11 @@ test("expired package discount requires a refreshed review and fresh consent", a
   await expect(page.getByText(/Package refreshed/)).toBeVisible();
   await check.click();
   await expect(consent).not.toBeChecked();
-  await expect(submit).toBeDisabled();
+  // The refreshed price needs a fresh tick; without it nothing is sent.
+  await submit.click();
+  await expect(
+    page.getByText("Tick this to accept the order terms and price."),
+  ).toBeVisible();
   await consent.check();
   await submit.click();
   await expect(refresh).toBeVisible();
@@ -609,8 +613,8 @@ test("agreement and checkout read only the saved contract", async ({
   await isolate(page);
   await page.goto(origin + "/?view=agreement");
   await expect(page.getByText("Agreed price").first()).toBeVisible();
-  const checkout = page.locator(".payment-current");
-  const total = checkout.locator("[data-kind=total]");
+  const checkout = page.locator(".order-pay");
+  const total = checkout.locator(".order-pay-total");
   await expect(total).toContainText("15% off");
   await expect(total.locator("s")).toBeVisible();
   await expect(checkout.locator(".ui-price-off")).toHaveCount(1);

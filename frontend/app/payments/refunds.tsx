@@ -997,15 +997,22 @@ export default function Refunds({
       ["confirmed", "cancelled"].includes(record.state),
     );
     return (
-      <section className="finance-refund-review" aria-label="Refund history">
+      <section
+        className="finance-refund-review"
+        aria-label="Refund history"
+        id={`order-refunds-${orderID}`}
+      >
         <div className="order-section-heading">
-          <h3>Refunds</h3>
-          <Action
-            disabled={resource.loading || disabled}
-            onClick={resource.reload}
-          >
-            Refresh refunds
-          </Action>
+          <h3 tabIndex={-1}>Refunds</h3>
+          {/* The section's quiet Refresh reloads refunds; retry only on failure. */}
+          {!!resource.error && (
+            <Action
+              disabled={resource.loading || disabled}
+              onClick={resource.reload}
+            >
+              Refresh refunds
+            </Action>
+          )}
         </div>
         <ErrorNotice error={resource.error} />
         {resource.loading && <p role="status">Checking refunds…</p>}
@@ -1032,7 +1039,10 @@ export default function Refunds({
               />
             ))}
             {hadCase && (
-              <details className="order-detail-disclosure">
+              <details
+                className="order-detail-disclosure"
+                id={`refund-proposal-${orderID}`}
+              >
                 <summary>Propose another refund</summary>
                 <Proposal
                   orderID={orderID}

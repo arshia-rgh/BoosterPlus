@@ -119,15 +119,13 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     ).toEqual([]);
     await customer.getByRole("link", { name: "Help", exact: true }).click();
     await customer
-      .getByRole("button", { name: "Request a service review", exact: true })
+      .getByRole("button", { name: "Report a problem", exact: true })
       .click();
-    await customer.getByLabel("Review reason").selectOption("cancellation");
+    await customer.getByLabel("What's wrong?").selectOption("cancellation");
     await customer
-      .getByLabel("Describe your case")
+      .getByLabel("Tell us what happened")
       .fill("Please cancel the unused service and review a partial refund.");
-    await customer
-      .getByRole("button", { name: "Open service case", exact: true })
-      .click();
+    await customer.getByRole("button", { name: "Send", exact: true }).click();
     await expect(
       customer.getByRole("region", { name: "Active service case" }),
     ).toBeVisible();
@@ -139,27 +137,39 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       .getByRole("button", { name: "Review case", exact: true })
       .click();
     await page
-      .getByLabel("Customer explanation")
+      .getByLabel("Message to the customer")
       .fill(
         "We reviewed the unused work and propose cancellation with this refund.",
       );
-    await page.getByLabel("Case outcome").selectOption("cancel");
+    await page.getByLabel("Decision", { exact: true }).selectOption("cancel");
     await page
-      .getByLabel("Internal rationale")
+      .getByLabel("Staff note (only staff see this)")
       .fill(
         "Private review of the receipt and unused work supports this remedy.",
       );
-    await page.getByRole("button", { name: "Propose case decision" }).click();
+    await page
+      .getByRole("button", { name: "Send decision", exact: true })
+      .click();
+    const selectedCase = page.getByRole("region", {
+      name: "Selected service case",
+    });
     await expect(
-      page.getByRole("heading", { name: "cancellation · Resolution ready" }),
+      selectedCase.getByRole("heading", { name: "Cancel my order" }),
     ).toBeVisible();
+    await expect(
+      selectedCase.getByText("Decision sent", { exact: true }),
+    ).toBeVisible();
+    // The After cancellation checklist also offers Propose refund; use the form.
+    const refundForm = page.locator("details").filter({
+      has: page.locator("summary", { hasText: "Propose another refund" }),
+    });
     await page.getByText("Propose another refund", { exact: true }).click();
     await page.getByLabel("Refund source receipt").selectOption({ index: 1 });
     await page.getByLabel("Exact refund amount").fill("4.00");
     await page
       .getByLabel("Refund proposal terms")
       .fill("Synthetic exact unused-service refund; no additional test fees.");
-    await page
+    await refundForm
       .getByRole("button", { name: "Propose refund", exact: true })
       .click();
     await expect(
@@ -212,16 +222,17 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     await expect(
       transferHistory.getByText("Destination: PLAYORA wallet").first(),
     ).toBeVisible();
-    await customer.getByText(/^Refund history ·/).click();
+    // Refunds sit open on Help, with the same rows as on the Payment tab.
     await customer
-      .getByRole("button", { name: "Refresh refunds", exact: true })
+      .getByRole("button", { name: "Refresh", exact: true })
       .click();
+    const customerRefund = customer
+      .getByRole("region", { name: "Refunds", exact: true })
+      .locator(".case-refund-row")
+      .filter({ hasText: "USD 4.00 to your wallet" });
     await expect(
-      customer.getByText("Credited to wallet · USD 4.00"),
+      customerRefund.getByText("Sent to your wallet", { exact: true }),
     ).toBeVisible();
-    await customer
-      .getByRole("button", { name: "Refresh cases and order", exact: true })
-      .click();
     await expect(
       customer.getByRole("region", { name: "Active service case" }),
     ).toBeVisible();
@@ -231,13 +242,28 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
         { exact: true },
       ),
     ).toHaveCount(0);
-    await customer.getByRole("button", { name: "Review resolution" }).click();
     await customer
-      .getByLabel("Case message")
-      .fill("I accept the confirmed refund and the cancellation resolution.");
-    await customer
-      .getByRole("button", { name: "Accept resolution and close case" })
+      .getByRole("region", { name: "Active service case" })
+      .getByRole("button", { name: "See decision", exact: true })
       .click();
+    // The decision is shown in full before the customer accepts it.
+    const decision = customer
+      .getByRole("dialog")
+      .getByRole("region", { name: "Our decision" });
+    await expect(decision).toContainText("Cancel the order");
+    await expect(decision).toContainText(
+      "We reviewed the unused work and propose cancellation with this refund.",
+    );
+    await expect(decision).toContainText("USD 4.00");
+    await expect(decision).not.toContainText(
+      "Private review of the receipt and unused work supports this remedy.",
+    );
+    // Accepting a visible decision needs no typed note.
+    await customer
+      .getByRole("dialog")
+      .getByRole("button", { name: "Accept", exact: true })
+      .click();
+    await expect(customer.getByText("Done. The case is closed.")).toBeVisible();
     await expect(
       customer.getByRole("region", { name: "Active service case" }),
     ).toHaveCount(0);
@@ -246,13 +272,8 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       fullPage: true,
     });
 
-    const refundHistory = customer.locator("details").filter({
-      has: customer.locator("summary", { hasText: /^Refund history ·/ }),
-    });
-    if ((await refundHistory.getAttribute("open")) === null)
-      await customer.getByText(/^Refund history ·/).click();
     await expect(
-      customer.getByText("Credited to wallet · USD 4.00", { exact: true }),
+      customerRefund.getByText("Sent to your wallet", { exact: true }),
     ).toBeVisible();
     expect(
       (await new AxeBuilder({ page: customer }).analyze()).violations,

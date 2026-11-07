@@ -127,6 +127,7 @@ function ReviewScrollCue() {
  */
 export function PurchaseReviewDialog({
   item,
+  stepper,
   close,
   busy = false,
   uncertain = false,
@@ -143,6 +144,8 @@ export function PurchaseReviewDialog({
 }: {
   /** One line naming what is being bought. */
   item: ReactNode;
+  /** Shown under the item line when paying is the next step on its own page. */
+  stepper?: ReactNode;
   close: () => void;
   busy?: boolean;
   uncertain?: boolean;
@@ -198,7 +201,12 @@ export function PurchaseReviewDialog({
           focusTitle
           suspended={suspended || originHidden}
           confirm={uncertainCopy ? { uncertain: uncertainCopy } : undefined}
-          header={<p className="purchase-review-item">{item}</p>}
+          header={
+            <>
+              <p className="purchase-review-item">{item}</p>
+              {stepper}
+            </>
+          }
           footer={
             <div className="purchase-review-foot">
               {total && <div className="purchase-review-total">{total}</div>}

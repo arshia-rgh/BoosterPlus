@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   withDeliveryHours,
@@ -513,4 +513,92 @@ it("distinguishes requested timing from the new agreed quote clock", async () =>
     within(comparison).getByText(/Requested only; not yet an agreement/),
   ).toBeVisible();
   expect(post).not.toHaveBeenCalled();
+});
+
+it("keeps one pay action: the banner on Overview, the pay card on Payment", () => {
+  resources();
+  const unpaid = {
+    ...detail("awaiting_payment", "package"),
+    contract: { id: "c", payment_state: "unissued", data: price },
+  };
+  const view = render(
+    <MemoryRouter initialEntries={["/orders/owned-order?section=overview"]}>
+      <CustomerWorkspace
+        detail={unpaid}
+        session={session}
+        refreshing={false}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  const banner = screen.getByRole("region", { name: "Order status" });
+  expect(within(banner).getByRole("link", { name: "Pay now" })).toHaveAttribute(
+    "href",
+    "/orders/owned-order?section=payment",
+  );
+  expect(
+    within(banner).getByRole("list", { name: "Order steps" }),
+  ).toHaveTextContent("OrderedPaidIn progressDone");
+  const total = screen.getByRole("region", { name: "Accepted price" });
+  expect(total).toHaveTextContent("Not paid yet.");
+  expect(
+    screen.queryByRole("link", { name: "Continue to payment" }),
+  ).not.toBeInTheDocument();
+  view.unmount();
+  render(
+    <MemoryRouter initialEntries={["/orders/owned-order?section=payment"]}>
+      <CustomerWorkspace
+        detail={unpaid}
+        session={session}
+        refreshing={false}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  const paying = screen.getByRole("region", { name: "Order status" });
+  expect(paying).toHaveTextContent("Pay to start your order.");
+  expect(within(paying).queryByRole("link", { name: "Pay now" })).toBeNull();
+  expect(screen.getByText("Authoritative payment details")).toBeVisible();
+});
+
+it("leads an accepted price straight on to paying for it", async () => {
+  vi.mocked(post).mockResolvedValue({});
+  const done = vi.fn();
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/orders/:id",
+        element: (
+          <Decisions
+            detail={{
+              ...detail("quoted"),
+              quote: { id: "quote", state: "offered", data: price },
+            }}
+            admin={false}
+            done={done}
+          />
+        ),
+      },
+    ],
+    {
+      initialEntries: [
+        {
+          pathname: "/orders/owned-order",
+          search: "?section=overview",
+          state: { orderListSearch: "state=quoted" },
+        },
+      ],
+    },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(screen.getByLabelText("I accept this quote and its terms"));
+  fireEvent.click(screen.getByRole("button", { name: "Accept quote" }));
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?section=payment");
+  });
+  expect(done).toHaveBeenCalledOnce();
+  expect(router.state.location.state).toEqual({
+    orderListSearch: "state=quoted",
+    focusPayment: true,
+  });
 });

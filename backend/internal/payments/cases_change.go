@@ -3,6 +3,7 @@ package payments
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -10,8 +11,22 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
+// acceptedNote is stored when a customer accepts a visible decision without
+// typing a note. Accepting is an explicit button press on that decision, so it
+// needs no written reason; reply and appeal keep their written minimum.
+const acceptedNote = "The customer accepted the decision."
+
+// caseNote returns the note to store for a case change.
+func caseNote(action string, admin bool, note string) string {
+	if action == "accept" && !admin && strings.TrimSpace(note) == "" {
+		return acceptedNote
+	}
+	return note
+}
+
 // ChangeCase separates review, appeal and final disposition from money movement.
 func (s *Store) ChangeCase(ctx context.Context, p *identity.Principal, id, action string, admin bool, input CaseChange) (CaseView, error) {
+	input.Note = caseNote(action, admin, input.Note)
 	if !validID(id) || input.Version < 1 || input.Version >= maxVersion || !validText(input.Note, 10, 2000) {
 		return CaseView{}, ErrInvalid
 	}

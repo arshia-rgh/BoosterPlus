@@ -44,8 +44,7 @@ const policy = {
     window_minutes: 30,
   },
 };
-const consent =
-  "I accept this payment policy, the agreed price and the cash/credit split shown above";
+const consent = "I agree to the payment terms and to pay USD 50.00 this way.";
 async function isolate(page: Page, mode = "ready") {
   const state = { posts: 0, unexpected: [] as string[], body: null as unknown };
   await page.route("**/api/v1/**", async (route) => {
@@ -105,6 +104,9 @@ async function isolate(page: Page, mode = "ready") {
           sufficient: true,
         },
       });
+    // The paid Payment tab also lists refunds; these orders have none.
+    if (path.endsWith("/refunds"))
+      return route.fulfill({ json: { transfers: [] } });
     if (!path.endsWith("/payments")) {
       state.unexpected.push(path);
       return route.fulfill({ status: 404, json: { code: "unexpected_read" } });
@@ -178,30 +180,50 @@ for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 960 });
       const state = await isolate(page, mode);
       await page.goto(origin);
-      await expect(
-        page.getByRole("heading", { name: "Payment and receipts" }),
-      ).toBeVisible();
+      // Unpaid orders show the pay card; anything already attempted or paid
+      // shows the payment summary. A failed read has no heading of its own.
+      if (mode === "error")
+        await expect(
+          page.getByRole("region", { name: "Payment", exact: true }),
+        ).toBeVisible();
+      else
+        await expect(
+          page.getByRole("heading", {
+            name:
+              mode === "ready" || mode === "paused"
+                ? "Pay for your order"
+                : "Payment",
+            exact: true,
+          }),
+        ).toBeVisible();
       if (mode === "ready") {
         await expect(
-          page.getByRole("heading", { name: "How you will pay" }),
+          page.getByRole("heading", { name: "From your wallet" }),
         ).toBeVisible();
-        await expect(page.locator(".wallet-funding-review")).toContainText(
+        await expect(page.locator(".order-pay-split")).toContainText(
           "CashUSD 50.00",
         );
+        // Pay stays pressable; without the tick it names the box and sends nothing.
+        await page
+          .getByRole("button", { name: "Pay USD 50.00", exact: true })
+          .click();
         await expect(
-          page.getByRole("button", { name: "Pay USD 50.00 from wallet" }),
-        ).toBeDisabled();
+          page.getByText("Tick this to agree before paying."),
+        ).toBeVisible();
         await page.getByLabel(consent).check();
         await expect(
-          page.getByRole("button", { name: "Pay USD 50.00 from wallet" }),
+          page.getByRole("button", { name: "Pay USD 50.00", exact: true }),
         ).toBeEnabled();
-      } else if (mode === "error")
+      } else if (mode === "error") {
         await expect(
-          page.getByRole("button", { name: "Retry payment information" }),
+          page.getByText("We couldn't load your payment."),
         ).toBeVisible();
-      else if (mode === "paused")
         await expect(
-          page.getByText(/Checkout is currently unavailable/),
+          page.getByRole("button", { name: "Try again", exact: true }),
+        ).toBeVisible();
+      } else if (mode === "paused")
+        await expect(
+          page.getByText("Payments are paused right now.", { exact: false }),
         ).toBeVisible();
       else {
         await expect(
@@ -209,7 +231,9 @@ for (const width of [390, 1440]) {
         ).toBeVisible();
         await expect(page.locator('a[href*="nowpayments.io"]')).toHaveCount(0);
         if (mode === "paid")
-          await expect(page.getByText("USDTBSC 50")).toBeVisible();
+          await expect(page.locator(".order-paid-line strong")).toHaveText(
+            "Paid USD 50.00",
+          );
       }
       await expect(
         page.getByText("Payment asset", { exact: true }),
@@ -267,7 +291,7 @@ for (const kind of ["custom", "package", "account", "shop"]) {
     await page.goto(`${origin}/?kind=${kind}`);
     await page.getByLabel(consent).check();
     await page
-      .getByRole("button", { name: "Pay USD 50.00 from wallet" })
+      .getByRole("button", { name: "Pay USD 50.00", exact: true })
       .click();
     await expect.poll(() => state.posts).toBe(1);
     expect(state.body).toEqual({
@@ -278,8 +302,13 @@ for (const kind of ["custom", "package", "account", "shop"]) {
       funding_token: "reviewed-funding",
     });
     expect(state.unexpected).toEqual([]);
+    // Paying again needs a fresh tick; pressing Pay sends nothing more.
+    await page
+      .getByRole("button", { name: "Pay USD 50.00", exact: true })
+      .click();
     await expect(
-      page.getByRole("button", { name: "Pay USD 50.00 from wallet" }),
-    ).toBeDisabled();
+      page.getByText("Tick this to agree before paying."),
+    ).toBeVisible();
+    expect(state.posts).toBe(1);
   });
 }

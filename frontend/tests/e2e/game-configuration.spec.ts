@@ -54,7 +54,7 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
         .getByRole("button", { name: "Check selections", exact: true })
         .click();
       await expect(
-        page.getByRole("link", { name: "Sign in and complete verification" }),
+        page.getByRole("link", { name: "Sign in to continue." }),
       ).toBeVisible();
       await closePurchaseReview(page);
       await page

@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { money } from "../ui/money";
 const minor = z.string().regex(/^\d+$/);
 export const payAgreementSchema = z.object({
   id: z.string(),
@@ -38,6 +39,8 @@ export const earningsSchema = z.object({
   release_eligible: z.boolean(),
   release_blocks: z.array(z.string()),
   work_approved: z.boolean().optional(),
+  final: z.boolean().default(false),
+  final_from_minor: minor.optional(),
   history: z.array(
     z.object({
       id: z.string(),
@@ -65,19 +68,38 @@ export const earningsPageSchema = z.object({
 export type Earnings = z.infer<typeof earningsSchema>;
 export function releaseBlockLabel(block: string, admin = false) {
   const labels: Record<string, string> = {
-    already_released: "This agreement has already been released.",
+    already_released: "Already paid out.",
     agreement_not_accepted: admin
-      ? "The latest pay proposal has not been accepted by the booster."
-      : "The latest pay proposal has not been accepted.",
-    work_not_approved: "Staff need to approve the completed work.",
-    service_review_open: "A service review is still open.",
-    settlement_review_required: "Staff need to review the agreed settlement.",
-    financial_review_pending: "A financial review is still pending.",
+      ? "Waiting for the booster to accept the pay."
+      : "Waiting for you to accept the pay.",
+    work_not_approved: "Pay is released after the work is approved.",
+    service_review_open: "A case on this order is open.",
+    settlement_review_required: admin
+      ? "Decide the final pay for this order."
+      : "Waiting for staff to decide the final pay.",
+    financial_review_pending: "The customer's refund is still processing.",
   };
   return (
     new Map(Object.entries(labels)).get(block) ??
-    "Staff need to review this agreement before release."
+    "Waiting for a staff review before pay."
   );
+}
+const historyLabels = new Map([
+  ["proposed", "Offer sent"],
+  ["accepted", "Accepted"],
+  ["declined", "Declined"],
+  ["cancelled", "Offer withdrawn"],
+  ["final_set", "Final pay set"],
+  ["released", "Paid out"],
+  ["reassigned", "Booster changed"],
+  ["settlement_reviewed", "Pay kept after review"],
+  ["work_approved", "Work approved"],
+]);
+/** Plain names for pay history events; never raw action keys. */
+export function historyLabel(action: string, admin: boolean) {
+  if (action === "final_set" && !admin)
+    return "Final pay set by PLAYORA support";
+  return historyLabels.get(action) ?? "Pay updated";
 }
 /** Stored when a booster declines without giving a reason. */
 const declinedWithoutReason = "The named booster declined this pay revision.";
@@ -95,6 +117,8 @@ export function declinedLine(value: Earnings, admin: boolean) {
   return `${reason ? `Declined: ${reason}.` : "Declined."} Propose again or reassign.`;
 }
 export function earningsStatus(value: Earnings) {
+  if (value.final)
+    return `Final pay · ${money("USD", value.agreement.net_minor)}`;
   if (value.released)
     return value.released.net_minor === "0"
       ? "Agreement closed"

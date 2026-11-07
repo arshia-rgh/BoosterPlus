@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/caseevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/transferrecord"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
@@ -229,9 +230,14 @@ func TestRefundConfirmedEvidenceRecipientAuthorityAndCaseClosure(t *testing.T) {
 	if creates != 1 || verifies != 1 {
 		t.Fatal("repeated financial write", creates, verifies)
 	}
-	result, err := f.store.ChangeCase(ctx, f.base.buyer, f.caseID, "accept", false, payments.CaseChange{Version: decision.Version, Note: "Accept the confirmed refund and cancellation."})
+	// Accepting a visible decision needs no typed note (FLOW231).
+	result, err := f.store.ChangeCase(ctx, f.base.buyer, f.caseID, "accept", false, payments.CaseChange{Version: decision.Version})
 	if err != nil || result.State != "closed" {
 		t.Fatal(err)
+	}
+	accepted, err := f.base.auth.client.CaseEvent.Query().Where(caseevent.CaseIDEQ(f.caseID), caseevent.ActionEQ("accept")).Only(ctx)
+	if err != nil || accepted.Note != "The customer accepted the decision." {
+		t.Fatal("accept without a note did not store the fixed note", err)
 	}
 	row, err := f.base.auth.client.Order.Get(ctx, f.orderID)
 	if err != nil || string(row.State) != "cancelled" {

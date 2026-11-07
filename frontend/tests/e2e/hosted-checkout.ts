@@ -68,12 +68,11 @@ export async function payFromFixtureWallet(page: Page) {
   await page.goto(orderURL);
   await page
     .getByRole("checkbox", {
-      name: "I accept this payment policy, the agreed price and the cash/credit split shown above",
-      exact: true,
+      name: /^I agree to the payment terms and to pay USD [\d,.]+ this way\.$/,
     })
     .check();
-  await page.getByRole("button", { name: /Pay USD .* from wallet/ }).click();
-  await expect(
-    page.getByRole("heading", { name: "Paid from PLAYORA wallet" }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: /^Pay USD [\d,.]+$/ }).click();
+  await expect(page.locator(".order-paid-line strong")).toHaveText(
+    /^Paid USD [\d,.]+$/,
+  );
 }

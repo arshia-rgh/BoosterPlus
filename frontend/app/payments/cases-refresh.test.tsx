@@ -35,7 +35,7 @@ const initialCase = {
   version: 2,
   outcome: "",
   appeals: 0,
-  appeal_until: null,
+  appeal_until: null as string | null,
   policy: null,
   created_at: "2026-11-03T10:00:00Z",
   updated_at: "2026-11-03T11:00:00Z",
@@ -64,6 +64,10 @@ it.each([false, true])(
         detailReads();
         return pending?.promise ?? Promise.resolve(loaded);
       }
+      if (path === `${prefix}/orders/order/refunds`)
+        return Promise.resolve({ transfers: [] });
+      if (path.startsWith("/admin/finance/booster-earnings?"))
+        return Promise.resolve({ earnings: [], next: "" });
       throw new Error(`Unexpected case read: ${path}`);
     });
     vi.mocked(post).mockResolvedValue(initialCase);
@@ -78,22 +82,25 @@ it.each([false, true])(
     });
     fireEvent.click(
       screen.getByRole("button", {
-        name: admin ? "Review case" : "View case & reply",
+        name: admin ? "Review case" : "Open case",
       }),
     );
-    const fieldName = admin ? "Customer explanation" : "Case message";
+    let fieldName = admin ? "Message to the customer" : "Your reply";
     await waitFor(() => expect(screen.getByLabelText(fieldName)).toBeEnabled());
     fireEvent.change(screen.getByLabelText(fieldName), {
       target: { value: "Keep this reply while the resolution is refreshed." },
     });
     if (admin)
-      fireEvent.change(screen.getByLabelText("Internal rationale"), {
-        target: { value: "Keep this private review rationale too." },
-      });
+      fireEvent.change(
+        screen.getByLabelText("Staff note (only staff see this)"),
+        {
+          target: { value: "Keep this private review rationale too." },
+        },
+      );
     const close = () =>
       fireEvent.click(
         screen.getByRole("button", {
-          name: admin ? "Close case review" : /^Close Service case/,
+          name: admin ? "Close case review" : "Close form",
         }),
       );
     close();
@@ -103,19 +110,20 @@ it.each([false, true])(
       version: 3,
       state: "decided",
       outcome: "cancel",
+      appeal_until: new Date(Date.now() + 86400000).toISOString(),
     };
     pending = deferred<typeof loaded>();
     const readsBeforeRefresh = detailReads.mock.calls.length;
-    fireEvent.click(
-      screen.getByRole("button", { name: "Refresh cases and order" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() =>
-      expect(within(summary).getByText("Resolution ready")).toBeVisible(),
+      expect(
+        within(summary).getByText(admin ? "Decision sent" : "Your turn"),
+      ).toBeVisible(),
     );
     expect(detailReads).toHaveBeenCalledTimes(readsBeforeRefresh);
     fireEvent.click(
       screen.getByRole("button", {
-        name: admin ? "Review case" : "Review resolution",
+        name: admin ? "Review case" : "See decision",
       }),
     );
     await waitFor(() => {
@@ -125,7 +133,8 @@ it.each([false, true])(
       "Keep this reply while the resolution is refreshed.",
     );
     expect(screen.getByLabelText(fieldName)).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Send case reply" }));
+    // The stale read still shows the older open case, so nothing is sent.
+    fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
     expect(post).not.toHaveBeenCalled();
     loaded = { ...loaded, case: listed };
     const response = pending;
@@ -134,14 +143,16 @@ it.each([false, true])(
       response.resolve(loaded);
       await response.promise;
     });
+    // In the decided state the customer's draft is kept as the appeal reason.
+    if (!admin) fieldName = "Why you're appealing";
     await waitFor(() => expect(screen.getByLabelText(fieldName)).toBeEnabled());
     expect(screen.getByLabelText(fieldName)).toHaveValue(
       "Keep this reply while the resolution is refreshed.",
     );
     if (admin)
-      expect(screen.getByLabelText("Internal rationale")).toHaveValue(
-        "Keep this private review rationale too.",
-      );
+      expect(
+        screen.getByLabelText("Staff note (only staff see this)"),
+      ).toHaveValue("Keep this private review rationale too.");
 
     if (admin) {
       // A parent refresh must also invalidate an already open review. Even a
@@ -149,9 +160,7 @@ it.each([false, true])(
       listed = { ...listed, version: 4 };
       pending = deferred<typeof loaded>();
       const readsBeforeOpenRefresh = detailReads.mock.calls.length;
-      fireEvent.click(
-        screen.getByRole("button", { name: "Refresh cases and order" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
       await waitFor(() => {
         expect(detailReads).toHaveBeenCalledTimes(readsBeforeOpenRefresh + 1);
       });
@@ -162,7 +171,7 @@ it.each([false, true])(
         await older.promise;
       });
       expect(screen.getByLabelText(fieldName)).toBeDisabled();
-      fireEvent.click(screen.getByRole("button", { name: "Send case reply" }));
+      fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
       expect(post).not.toHaveBeenCalled();
       loaded = { ...loaded, case: listed };
     }
@@ -173,7 +182,7 @@ it.each([false, true])(
     const readsBeforeReopen = detailReads.mock.calls.length;
     fireEvent.click(
       screen.getByRole("button", {
-        name: admin ? "Review case" : "Review resolution",
+        name: admin ? "Review case" : "See decision",
       }),
     );
     await waitFor(() => {
@@ -187,7 +196,7 @@ it.each([false, true])(
       await reopened.promise;
     });
     const action = screen.getByRole("button", {
-      name: admin ? "Send case reply" : "Accept resolution and close case",
+      name: admin ? "Send reply" : "Accept",
     });
     await waitFor(() => expect(action).toBeEnabled());
     fireEvent.click(action);
@@ -198,7 +207,8 @@ it.each([false, true])(
       `${prefix}/cases/case-one/${admin ? "reply" : "accept"}`,
       expect.objectContaining({
         version: listed.version,
-        note: "Keep this reply while the resolution is refreshed.",
+        // Accepting needs no typed note; the appeal draft is not sent.
+        note: admin ? "Keep this reply while the resolution is refreshed." : "",
         ...(admin
           ? { internal_rationale: "Keep this private review rationale too." }
           : {}),

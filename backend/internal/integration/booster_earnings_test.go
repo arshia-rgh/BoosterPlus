@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -81,7 +82,7 @@ func TestBoosterEarningsAcceptanceCompletionAndSingleRelease(t *testing.T) {
 	input := workapi.Assignment{OrderVersion: detail.Order.Version, AssignedID: f.booster.User.ID, Reason: "Assign prospective paid work", PayNetMinor: "1000", PayTerms: "Complete the reviewed synthetic assignment for USD 10.00 net.", PayRequestKey: uuid.NewString()}
 	missing := input
 	missing.PayNetMinor = ""
-	if _, err := f.work.Assign(ctx, f.admin, detail.Order.ID, missing); !errors.Is(err, workapi.ErrInvalid) {
+	if _, err := f.work.Assign(ctx, f.admin, detail.Order.ID, missing); !slices.Contains(issuePaths(err), "pay_net_minor") {
 		t.Fatal("new work accepted without net agreement", err)
 	}
 	v, err := f.work.Assign(ctx, f.admin, detail.Order.ID, input)

@@ -74,6 +74,9 @@ var (
 	ErrBookingProposals    error = codedConflict("booking_too_many_proposals")
 	ErrBoosterIneligible   error = codedConflict("booster_not_eligible")
 	ErrPayChanged          error = codedConflict("pay_offer_changed")
+	ErrPayFinalNotAllowed  error = codedConflict("pay_final_not_allowed")
+	ErrPayNoAgreement      error = codedConflict("pay_not_agreed")
+	ErrPayCaseOpen         error = codedConflict("pay_case_open")
 )
 
 // StartBlocker is one unmet prerequisite. It never carries submitted values.

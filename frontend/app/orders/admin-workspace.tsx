@@ -186,7 +186,14 @@ function Workspace({
                 orderID={detail.order.id}
                 update={latestUpdate(work?.last_change, activity.events)}
                 progress={work?.progress}
-                steps={step === null ? null : <OrderSteps current={step} />}
+                steps={
+                  step === null ? null : (
+                    <OrderSteps
+                      current={step}
+                      custom={detail.order.kind === "custom"}
+                    />
+                  )
+                }
               />
             )
           }
@@ -332,16 +339,33 @@ function Workspace({
                       changed={reload}
                     />
                   ) : (
-                    <FulfillmentPanel
-                      detail={detail}
-                      admin
-                      reload={reload}
-                      visible={visible && !suspended}
-                      disabled={loading}
-                      localCoordination
-                      state={workState}
-                      readiness={readiness}
-                    />
+                    <>
+                      {work?.earnings_id &&
+                        !work.pay_released &&
+                        ["cancelled", "rejected", "expired"].includes(
+                          detail.order.state,
+                        ) && (
+                          <p className="final-pay-callout" role="status">
+                            This order ended. Decide the booster's final pay.{" "}
+                            <Link
+                              className="button"
+                              to={`/admin/finance/booster-earnings/${work.earnings_id}`}
+                            >
+                              Set final pay
+                            </Link>
+                          </p>
+                        )}
+                      <FulfillmentPanel
+                        detail={detail}
+                        admin
+                        reload={reload}
+                        visible={visible && !suspended}
+                        disabled={loading}
+                        localCoordination
+                        state={workState}
+                        readiness={readiness}
+                      />
+                    </>
                   )}
                 </>
               )}
@@ -354,24 +378,26 @@ function Workspace({
               )}
               {section === "payment" && (
                 <>
-                  <h3>Payment evidence & service cases</h3>
                   {detail.contract ? (
-                    <>
-                      <Checkout detail={detail} admin changed={reload} />
-                      <Cases
-                        detail={detail}
-                        admin
-                        owner={owner}
-                        changed={reload}
-                        visible={visible && !suspended}
-                        disabled={loading}
-                      />
-                    </>
+                    <Cases
+                      detail={detail}
+                      admin
+                      owner={owner}
+                      changed={reload}
+                      visible={visible && !suspended}
+                      disabled={loading}
+                      payment={
+                        <Checkout detail={detail} admin changed={reload} />
+                      }
+                    />
                   ) : (
-                    <p>
-                      No accepted agreement yet.{" "}
-                      {local("quote", "Review the quote")}
-                    </p>
+                    <>
+                      <h2>Payment & cases</h2>
+                      <p>
+                        No accepted agreement yet.{" "}
+                        {local("quote", "Review the quote")}
+                      </p>
+                    </>
                   )}
                 </>
               )}

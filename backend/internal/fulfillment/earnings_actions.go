@@ -333,38 +333,43 @@ func (s *Store) ReleasePay(ctx context.Context, p *identity.Principal, id string
 		if !payDecisionMatches(a, g, input) {
 			return ErrPayChanged
 		}
-		view, err := earningsView(ctx, tx.Client(), a, true)
-		if err != nil {
-			return err
-		}
-		if !view.ReleaseEligible {
-			return ErrConflict
-		}
-		amount, err := payCents(g.NetMinor, true)
-		if err != nil {
-			return err
-		}
-		if amount > 0 {
-			if err = walletledger.CreditRecorded(ctx, tx, a.boosterID, "booster_earnings", a.id, strconv.FormatInt(amount, 10), walletledger.Metadata{ActorID: actor.User.ID, Reason: input.Reason, Context: map[string]string{"order_id": a.orderID, "agreement_id": g.ID}}, now); err != nil {
-				return err
-			}
-		}
-		if _, err = tx.ExecContext(ctx, "INSERT INTO booster_pay_releases(assignment_id,agreement_id,net_minor,released_by,reason,released_at) VALUES (?,?,?,?,?,?)", a.id, g.ID, amount, actor.User.ID, input.Reason, now); err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, "UPDATE booster_pay_assignments SET version=version+1,updated_at=? WHERE id=?", now, a.id); err != nil {
-			return err
-		}
-		detail := "Staff released the accepted net to your booster wallet."
-		if amount == 0 {
-			detail = "The accepted zero settlement is closed. No wallet credit was created."
-		}
-		event, err := payEvent(ctx, tx, a.id, g.ID, "released", actor.User.ID, detail, now)
-		if err != nil {
-			return err
-		}
-		return noticeBooster(ctx, tx, a, event, now)
+		return payOut(ctx, tx, actor, a, g, input.Reason, now, true)
 	})
+}
+
+// payOut credits the accepted net once, if every release check passes.
+func payOut(ctx context.Context, tx *ent.Tx, actor *identity.Principal, a payAssignment, g payAgreementRow, reason string, now time.Time, notify bool) error {
+	view, err := earningsView(ctx, tx.Client(), a, true)
+	if err != nil {
+		return err
+	}
+	if !view.ReleaseEligible {
+		return ErrConflict
+	}
+	amount, err := payCents(g.NetMinor, true)
+	if err != nil {
+		return err
+	}
+	if amount > 0 {
+		if err = walletledger.CreditRecorded(ctx, tx, a.boosterID, "booster_earnings", a.id, strconv.FormatInt(amount, 10), walletledger.Metadata{ActorID: actor.User.ID, Reason: reason, Context: map[string]string{"order_id": a.orderID, "agreement_id": g.ID}}, now); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.ExecContext(ctx, "INSERT INTO booster_pay_releases(assignment_id,agreement_id,net_minor,released_by,reason,released_at) VALUES (?,?,?,?,?,?)", a.id, g.ID, amount, actor.User.ID, reason, now); err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, "UPDATE booster_pay_assignments SET version=version+1,updated_at=? WHERE id=?", now, a.id); err != nil {
+		return err
+	}
+	detail := "Staff released the accepted net to your booster wallet."
+	if amount == 0 {
+		detail = "The accepted zero settlement is closed. No wallet credit was created."
+	}
+	event, err := payEvent(ctx, tx, a.id, g.ID, "released", actor.User.ID, detail, now)
+	if err != nil || !notify {
+		return err
+	}
+	return noticeBooster(ctx, tx, a, event, now)
 }
 
 // CancelPay withdraws only an unaccepted offer; it cannot cancel an earned obligation.

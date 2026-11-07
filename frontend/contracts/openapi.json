@@ -32623,6 +32623,67 @@
         ]
       }
     },
+    "/api/v1/admin/finance/booster-earnings/{id}/final": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceBoosterEarningsIdFinal",
+        "summary": "Set a booster's final pay after a cancellation, refund or reassignment, and optionally release it",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfillmentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayFinal"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/booster/earnings/{id}/agreements": {
       "get": {
         "operationId": "getApiV1BoosterEarningsIdAgreements",
@@ -36834,6 +36895,9 @@
               "booking_too_many_proposals",
               "booster_not_eligible",
               "pay_offer_changed",
+              "pay_final_not_allowed",
+              "pay_not_agreed",
+              "pay_case_open",
               "protected_transfer_unavailable"
             ]
           },
@@ -50610,6 +50674,12 @@
           "release_eligible": {
             "type": "boolean"
           },
+          "final": {
+            "type": "boolean"
+          },
+          "final_from_minor": {
+            "type": "string"
+          },
           "release_blocks": {
             "type": "array",
             "items": {
@@ -50691,6 +50761,43 @@
           },
           "evidence": {
             "type": "string"
+          }
+        }
+      },
+      "PayFinal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "agreement_id",
+          "request_key",
+          "net_minor",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "agreement_id": {
+            "type": "string"
+          },
+          "refunds_digest": {
+            "type": "string"
+          },
+          "request_key": {
+            "type": "string"
+          },
+          "net_minor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "release": {
+            "type": "boolean"
           }
         }
       },

@@ -228,6 +228,15 @@ const messages = new Map([
   ],
   ["pay_offer_changed", "This offer changed; review the latest terms."],
   [
+    "pay_final_not_allowed",
+    "Final pay can only be set after a cancellation, refund or reassignment.",
+  ],
+  [
+    "pay_not_agreed",
+    "The booster never accepted pay, so there is nothing to set.",
+  ],
+  ["pay_case_open", "Close the open case first."],
+  [
     "protected_transfer_unavailable",
     "Private sharing is unavailable right now, so nothing was shared. Try again in a few minutes.",
   ],

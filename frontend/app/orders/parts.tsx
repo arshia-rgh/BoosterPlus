@@ -5,7 +5,7 @@ import { supplierContractDelivery } from "../shop/delivery-method";
 import "../ui/secondary.css";
 import { DownloadImage } from "../media/attachment";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "../portal-router";
+import { Link, useLocation, useNavigate } from "../portal-router";
 import { Action, Check, ErrorNotice, Issues, Text } from "../catalog/controls";
 import DynamicForm, { minorDisplay } from "../catalog/dynamic-form";
 import { formatWinRate, isWinRateField } from "../catalog/win-rate";
@@ -212,6 +212,8 @@ export function Decisions({
   done: () => void;
   termsValid?: boolean;
 }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [accepted, setAccepted] = useState(false),
     [message, setMessage] = useState(""),
     [error, setError] = useState<unknown>(null),
@@ -269,6 +271,27 @@ export function Decisions({
         detailSchema,
       );
       done();
+      // Accepting a price leads straight on to paying for it.
+      const kept: unknown = location.state;
+      if (!admin && action === "accept")
+        void navigate(
+          {
+            pathname: location.pathname,
+            search:
+              "?" +
+              new URLSearchParams({
+                ...Object.fromEntries(new URLSearchParams(location.search)),
+                section: "payment",
+              }).toString(),
+          },
+          {
+            preventScrollReset: true,
+            state: {
+              ...(typeof kept === "object" ? kept : {}),
+              focusPayment: true,
+            },
+          },
+        );
     } catch (cause) {
       setError(cause);
     } finally {

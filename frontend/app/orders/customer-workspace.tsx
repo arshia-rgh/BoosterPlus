@@ -32,6 +32,7 @@ import { OrderTimeline } from "./order-timeline";
 import ShopOutcome from "./shop-outcome";
 import Checkout from "../payments/checkout";
 import Cases from "../payments/cases";
+import { useActiveCaseState } from "../payments/case-state";
 import ShopDeliveryPanel from "../shop/delivery";
 import AccountDelivery from "../resale/delivery";
 import PurchaseReview from "../reviews/form";
@@ -182,14 +183,36 @@ export default function CustomerWorkspace({
   });
   const work = workState.work;
   const step = orderStep(detail);
+  // An open help request decides the banner's turn, as on the Help tab.
+  const caseState = useActiveCaseState(
+    detail.order.id,
+    paid && !suspended,
+    detail.order.version,
+  );
   const clarity = orderClarity(
     "customer",
-    clarityOrder(detail, explanation(work?.state ?? state, activity.events)),
+    {
+      ...clarityOrder(
+        detail,
+        explanation(work?.state ?? state, activity.events),
+      ),
+      case_state: caseState,
+    },
     work,
     null,
   );
   // Until the first read returns, "no booster yet" would be a guess.
   const settling = paid && !account && !shop && !workState.checked;
+  // On the Payment tab the pay button below is the one action, so the
+  // banner's "Pay now" (which only leads there) steps aside. The same holds
+  // for a help request's button on the Help tab.
+  const shown = new URLSearchParams(location.search).get("section");
+  const bannerClarity =
+    (shown === "payment" || shown === "help") &&
+    clarity.action?.section === shown &&
+    !clarity.action.focus
+      ? { ...clarity, action: undefined }
+      : clarity;
   const sections = [
     { id: "overview", label: "Overview" },
     { id: "messages", label: "Messages" },
@@ -249,20 +272,30 @@ export default function CustomerWorkspace({
         }
         back={{ to: back, label: "Order list" }}
         banner={
-          settling ? (
-            <p className="order-status-pending" role="status">
-              Checking this order…
-            </p>
-          ) : (
-            <OrderStatusBanner
-              clarity={clarity}
-              viewer="customer"
-              orderID={detail.order.id}
-              update={latestUpdate(work?.last_change, activity.events)}
-              progress={work?.progress}
-              steps={step === null ? null : <OrderSteps current={step} />}
-            />
-          )
+          // Focus lands here once a payment made on the Payment tab is recorded.
+          <div id="order-banner" className="order-banner-focus" tabIndex={-1}>
+            {settling ? (
+              <p className="order-status-pending" role="status">
+                Checking this order…
+              </p>
+            ) : (
+              <OrderStatusBanner
+                clarity={bannerClarity}
+                viewer="customer"
+                orderID={detail.order.id}
+                update={latestUpdate(work?.last_change, activity.events)}
+                progress={work?.progress}
+                steps={
+                  step === null ? null : (
+                    <OrderSteps
+                      current={step}
+                      custom={detail.order.kind === "custom"}
+                    />
+                  )
+                }
+              />
+            )}
+          </div>
         }
         sections={sections}
         keepMounted={["overview", "messages", "progress", "delivery", "help"]}
@@ -345,21 +378,15 @@ export default function CustomerWorkspace({
                       </strong>
                       <p>
                         {paid
-                          ? "Payment verified and allocated to your order."
+                          ? "Paid."
                           : contract.payment_state === "retired"
-                            ? "This contract was retired."
-                            : "Payment has not been verified. Work cannot start yet."}
+                            ? "This price was replaced."
+                            : "Not paid yet."}
                       </p>
-                      <div className="order-primary-actions">
-                        {" "}
-                        {localLink(
-                          "payment",
-                          state === "awaiting_payment"
-                            ? "Continue to payment"
-                            : "View payment & receipts",
-                        )}
-                        {paid &&
-                          localLink(
+                      {paid && (
+                        <div className="order-primary-actions">
+                          {localLink("payment", "View payment")}
+                          {localLink(
                             account || shop ? "delivery" : "progress",
                             shop
                               ? "Review shop delivery"
@@ -367,7 +394,8 @@ export default function CustomerWorkspace({
                                 ? "Review account delivery"
                                 : "View progress & sessions",
                           )}
-                      </div>{" "}
+                        </div>
+                      )}
                       <details data-order-section="Accepted agreement">
                         <summary>Accepted agreement</summary>
                         <section aria-label="Accepted agreement">
@@ -491,24 +519,23 @@ export default function CustomerWorkspace({
                 ))}
               {section === "help" && (
                 <>
-                  <h2>Help with this order</h2>
-                  {contract && (
+                  {contract ? (
                     <Cases
                       detail={detail}
                       admin={false}
                       owner={false}
                       changed={reload}
                       visible={visible && !suspended && !refreshing}
+                      messagesLink={localLink("messages", "Open messages")}
+                      notifyUpdates={session.user?.notify_updates ?? false}
                     />
+                  ) : (
+                    <section className="catalog-section">
+                      <h2>Help</h2>
+                      <p>Ask a question: chat with us about this order.</p>
+                      {localLink("messages", "Open messages")}
+                    </section>
                   )}
-                  <details className="order-detail-disclosure">
-                    <summary>General questions about this order</summary>
-                    <p>
-                      Contact PLAYORA support privately. Use a formal case for a
-                      payment or service issue.
-                    </p>
-                    {localLink("messages", "Chat with support for this order")}
-                  </details>
                   {contract && state !== "completed" && (
                     <PurchaseReview
                       orderID={detail.order.id}

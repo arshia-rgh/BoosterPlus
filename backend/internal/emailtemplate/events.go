@@ -65,6 +65,7 @@ var staffNotices = map[string]Notice{
 	"reassigned":         {"You have a new order", "Review the order and its pay in the booster workspace before starting.", "Open assigned order"},
 	"pay_proposed":       {"You have a new pay offer", "Review the offer in the booster workspace. Your current agreement stays until you accept.", "Review pay"},
 	"pay_released":       {"Your pay was released", "Your earnings have an update. Review them in the booster workspace.", "Review pay"},
+	"pay_final_set":      {"Your final pay was set", "Read the amount and the reason in the booster workspace.", "Review pay"},
 	"hold":               {"PLAYORA support paused your order", "Read the reason in the booster workspace.", "Open assigned order"},
 	"return_completion":  {"More work is needed on your order", "Read what is needed in the booster workspace.", "Open assigned order"},
 	"approve_completion": {"Your work was approved", "The order is finished. Your pay is released separately.", "Open assigned order"},
@@ -76,8 +77,9 @@ var staffNotices = map[string]Notice{
 // label is safe wherever a notice is shown.
 var noticeLabels = map[string]map[string]string{
 	"order_staff": {
-		"pay_proposed": "New pay offer to review",
-		"pay_released": "Your pay was released",
+		"pay_proposed":  "New pay offer to review",
+		"pay_released":  "Your pay was released",
+		"pay_final_set": "Your final pay was set",
 	},
 	"order_admin": {
 		"pay_accepted":      "Booster accepted the pay",

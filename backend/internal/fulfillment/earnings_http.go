@@ -61,6 +61,13 @@ func (s *Store) registerEarnings(mux *http.ServeMux) {
 		}
 		return s.ProposePay(r.Context(), p, r.PathValue("id"), input)
 	}}
+	routes["POST /api/v1/admin/finance/booster-earnings/{id}/final"] = route{"admin", func(r *http.Request, p *identity.Principal) (any, error) {
+		var input PayFinal
+		if err := read(r, &input); err != nil {
+			return nil, err
+		}
+		return s.FinalPay(r.Context(), p, r.PathValue("id"), input)
+	}}
 	routes["POST /api/v1/admin/finance/booster-earnings/{id}/settlement"] = route{"admin", payDecisionHandler(s.SettlePay)}
 	routes["POST /api/v1/admin/finance/booster-earnings/{id}/verify-work"] = route{"admin", payDecisionHandler(s.VerifyPayWork)}
 	routes["POST /api/v1/admin/finance/booster-earnings/{id}/release"] = route{"admin", payDecisionHandler(s.ReleasePay)}

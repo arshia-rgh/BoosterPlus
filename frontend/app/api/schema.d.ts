@@ -7542,6 +7542,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/finance/booster-earnings/{id}/final": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set a booster's final pay after a cancellation, refund or reassignment, and optionally release it */
+    post: operations["postApiV1AdminFinanceBoosterEarningsIdFinal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/booster/earnings/{id}/agreements": {
     parameters: {
       query?: never;
@@ -8830,6 +8847,9 @@ export interface components {
         | "booking_too_many_proposals"
         | "booster_not_eligible"
         | "pay_offer_changed"
+        | "pay_final_not_allowed"
+        | "pay_not_agreed"
+        | "pay_case_open"
         | "protected_transfer_unavailable";
       issues?: components["schemas"]["CatalogIssue"][];
     };
@@ -12543,6 +12563,8 @@ export interface components {
       settlement_required: boolean;
       refunds_digest?: string;
       release_eligible: boolean;
+      final?: boolean;
+      final_from_minor?: string;
       release_blocks: string[];
       history: components["schemas"]["PayEvent"][];
       /** Format: date-time */
@@ -12567,6 +12589,16 @@ export interface components {
       refunds_digest?: string;
       reason?: string;
       evidence?: string;
+    };
+    PayFinal: {
+      version: number;
+      agreement_id: string;
+      refunds_digest?: string;
+      request_key: string;
+      net_minor: string;
+      reason: string;
+      evidence?: string;
+      release?: boolean;
     };
     WithdrawalSummary: {
       portal: string;
@@ -33957,6 +33989,43 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["PayDecision"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsView"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FulfillmentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceBoosterEarningsIdFinal: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayFinal"];
       };
     };
     responses: {

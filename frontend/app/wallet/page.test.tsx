@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import "../../tests/dialog";
@@ -88,15 +88,20 @@ function mount(search = "") {
 it("opens a linked top-up and preserves its stored order return and history cursor on close", () => {
   sessionStorage.setItem(`playora.wallet.return.customer.${id}`, order);
   mount(`?topup=${id}&activity_after=older`);
-  expect(screen.getByRole("dialog", { name: "Your top-up" })).toBeVisible();
+  const dialog = screen.getByRole("dialog", { name: "Your top-up" });
+  expect(dialog).toBeVisible();
   expect(screen.getByText(/Fixed exchange rate/)).toBeVisible();
+  // A confirmed top-up leads straight back to paying for the order.
+  expect(
+    within(dialog).getByRole("link", { name: "Back to your order" }),
+  ).toHaveAttribute("href", `/orders/${order}?section=payment`);
   fireEvent.click(screen.getByRole("button", { name: "Close Your top-up" }));
   expect(
     screen.getByText("Recent top-ups", { exact: true }).closest("summary"),
   ).toHaveFocus();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
-    screen.getByRole("link", { name: "Return to order payment" }),
+    screen.getByRole("link", { name: "Back to your order" }),
   ).toHaveAttribute("href", `/orders/${order}?section=payment`);
   const params = new URLSearchParams(
     screen.getByLabelText("Page query").textContent,

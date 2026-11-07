@@ -52,6 +52,7 @@ export default function MoneyInput({
   value,
   change,
   precision = 8,
+  help,
 }: {
   name: string;
   label: string;
@@ -59,6 +60,7 @@ export default function MoneyInput({
   value: string;
   change: (value: string) => void;
   precision?: number;
+  help?: string | undefined;
 }) {
   const [draft, setDraft] = useState({ value, text: minorToMajor(value) });
   if (value !== draft.value) setDraft({ value, text: minorToMajor(value) });
@@ -71,9 +73,10 @@ export default function MoneyInput({
       value={draft.text}
       inputMode="decimal"
       help={
-        precision === 2
+        help ??
+        (precision === 2
           ? "Enter an amount such as 12.50."
-          : "Enter an amount such as 12.50. Extra decimal places are preserved for exact pricing calculations."
+          : "Enter an amount such as 12.50. Extra decimal places are preserved for exact pricing calculations.")
       }
       error={
         invalid

@@ -170,6 +170,12 @@ async function fixture(page: Page, initial = "review") {
         },
       });
     }
+    // After paying, the Payment tab also lists refunds; this order has none.
+    if (
+      new URL(request.url()).pathname ===
+      "/api/v1/orders/fixture-checkout/refunds"
+    )
+      return route.fulfill({ json: { transfers: [] } });
     expect([
       "/api/v1/orders/fixture-checkout/payments",
       "/api/v1/admin/orders/fixture-checkout/payments",
@@ -207,15 +213,27 @@ for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 940 });
     const state = await fixture(page);
     await page.goto(origin);
-    const pay = page.getByRole("button", { name: "Pay USD 50.00 from wallet" });
-    await expect(pay).toBeDisabled();
-    const split = page.locator(".wallet-funding-review");
+    const pay = page.getByRole("button", {
+      name: "Pay USD 50.00",
+      exact: true,
+    });
+    const split = page.locator(".order-pay-split");
     await expect(split).toContainText("Spending creditUSD 20.00");
     await expect(split).toContainText("CashUSD 30.00");
-    await expect(page.locator(".payment-facts").first()).toContainText(
-      "Available cashUSD 80.00",
+    // Pay stays pressable; without the tick it names the box and sends nothing.
+    await pay.click();
+    await expect(
+      page.getByText("Tick this to agree before paying."),
+    ).toBeVisible();
+    expect(state.posts).toBe(0);
+    await expect(page.locator(".order-pay-quiet")).toHaveText(
+      "You have USD 80.00 cash and USD 20.00 credit.",
     );
-    await page.getByText(policy.data.label, { exact: true }).click();
+    // The full policy stays one click away, in the closed Payment terms.
+    await page.getByText("Payment terms", { exact: true }).click();
+    await expect(
+      page.getByText(policy.data.label, { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByText(policy.data.text, { exact: true }),
     ).toBeVisible();
@@ -226,8 +244,12 @@ for (const width of [320, 390, 1440]) {
     });
     await page.getByRole("checkbox").check();
     await pay.click();
+    // The fixture records the wallet debit without a receipt yet.
     await expect(
-      page.getByRole("heading", { name: "Paid from PLAYORA wallet" }),
+      page.getByRole("heading", { name: "Payment", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("We're checking your payment. This takes a moment."),
     ).toBeVisible();
     expect(state.posts).toBe(1);
     expect(state.departures).toBe(0);
@@ -248,8 +270,12 @@ test("failed debit requires review before retrying", async ({ page }) => {
   state.failCreate = false;
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /Pay USD/ }).click();
+  // The fixture records the wallet debit without a receipt yet.
   await expect(
-    page.getByRole("heading", { name: "Paid from PLAYORA wallet" }),
+    page.getByRole("heading", { name: "Payment", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("We're checking your payment. This takes a moment."),
   ).toBeVisible();
   expect(state.posts).toBe(2);
 });

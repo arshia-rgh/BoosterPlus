@@ -345,9 +345,9 @@ export default function WalletPage() {
       {order && (
         <p>
           <Link to={`/orders/${order}?section=payment`}>
-            Return to order payment
+            Back to your order
           </Link>{" "}
-          · Review the current price and confirm payment from your wallet.
+          · Pay for it from your wallet there.
         </p>
       )}
       {topupID && (
@@ -382,7 +382,19 @@ export default function WalletPage() {
           }}
         >
           {selectedTopup ? (
-            <TopupRow item={selectedTopup} />
+            <>
+              <TopupRow item={selectedTopup} />
+              {order && selectedTopup.state === "settled" && (
+                <p>
+                  <Link
+                    className="button"
+                    to={`/orders/${order}?section=payment`}
+                  >
+                    Back to your order
+                  </Link>
+                </p>
+              )}
+            </>
           ) : selectedWithdrawal ? (
             <WithdrawalRow item={selectedWithdrawal} />
           ) : (

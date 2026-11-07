@@ -69,7 +69,7 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   await expect(identity).toHaveAttribute("data-retained", "original");
   await tabs.getByRole("link", { name: "Payment", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Payment and receipts", exact: true }),
+    page.getByRole("heading", { name: "Pay for your order", exact: true }),
   ).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(

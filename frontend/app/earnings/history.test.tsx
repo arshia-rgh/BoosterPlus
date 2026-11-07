@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
@@ -50,7 +50,7 @@ const value = earningsSchema.parse({
   history: [],
   created_at: accepted.created_at,
 });
-it("keeps accepted money and scope explicit during a proposed reduction and loads earlier exact terms", () => {
+it("keeps the agreed pay and the new offer readable during a reduction and loads earlier terms", () => {
   vi.mocked(useResource).mockImplementation((path) => ({
     data: path.includes("/agreements?")
       ? { agreements: [accepted], next: 0 }
@@ -66,31 +66,29 @@ it("keeps accepted money and scope explicit during a proposed reduction and load
       </Routes>
     </MemoryRouter>,
   );
+  // One line says whose turn it is and what declining keeps.
+  expect(screen.getByText("Your turn")).toBeVisible();
   expect(
-    screen.getByRole("heading", {
-      name: "Your accepted commitment · USD 25.00",
-    }),
+    screen.getByText("Accept USD 10.00, or decline to keep USD 25.00."),
   ).toBeVisible();
+  // While an offer waits, both the agreed and the new terms are open to read.
+  const terms = within(
+    screen
+      .getByText("Work and pay terms", { selector: "summary" })
+      .closest("details") as HTMLElement,
+  );
+  expect(terms.getByText(accepted.terms)).toBeVisible();
   expect(
-    screen.getByRole("heading", { name: "Proposed agreement · USD 10.00" }),
+    terms.getByRole("heading", { name: "New offer · USD 10.00" }),
   ).toBeVisible();
-  expect(screen.getByText(accepted.terms)).toBeVisible();
+  expect(terms.getByText(proposed.terms)).toBeVisible();
   expect(
-    screen.getByText(/You can decline the amendment to keep/),
-  ).toBeVisible();
-  expect(
-    screen.getByText("The latest pay proposal has not been accepted."),
-  ).toBeVisible();
-  expect(
-    screen.getByText("Staff need to approve the completed work."),
-  ).toBeVisible();
-  expect(
-    screen.getByText("Staff need to review this agreement before release."),
+    screen.getByRole("button", { name: "Accept USD 10.00" }),
   ).toBeVisible();
   expect(
     screen.queryByText("unrecognized_future_review"),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByText("Agreement history and reference"));
+  fireEvent.click(screen.getByText("History", { selector: "summary" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Load older agreements" }),
   );
@@ -147,13 +145,14 @@ it("uses authoritative whole-order totals rather than adding the current page an
   );
 });
 
-it("keeps approved work separate from pending earnings and reveals unchanged accepted terms on demand", () => {
+it("says approved work waits for payout and keeps unchanged terms closed until asked", () => {
   vi.mocked(useResource).mockReturnValue({
     data: {
       ...value,
       agreement: accepted,
       accepted_agreement: accepted,
       work_approved: true,
+      release_eligible: true,
       release_blocks: [],
     },
     error: null,
@@ -167,9 +166,11 @@ it("keeps approved work separate from pending earnings and reveals unchanged acc
       </Routes>
     </MemoryRouter>,
   );
-  expect(screen.getByText("Approved")).toBeVisible();
-  expect(screen.getByText("Pending staff release")).toBeVisible();
-  const summary = screen.getByText(/Accepted work & pay terms/, {
+  expect(
+    screen.getByText("Work approved. Waiting for staff to pay you."),
+  ).toBeVisible();
+  expect(screen.getByText("Not yet")).toBeVisible();
+  const summary = screen.getByText("Work and pay terms", {
     selector: "summary",
   });
   expect(summary.closest("details")).not.toHaveAttribute("open");

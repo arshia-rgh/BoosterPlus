@@ -645,14 +645,12 @@ for (const width of [390, 1440]) {
     ).toBeFocused();
     await page.goto(origin + "/booster/earnings/" + ids.earning);
     await expect(
-      page.getByRole("heading", {
-        name: "Your accepted commitment · USD 25.00",
-      }),
+      page.getByText("Accept USD 10.00, or decline to keep USD 25.00."),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Proposed agreement · USD 10.00" }),
+      page.getByRole("heading", { name: "New offer · USD 10.00" }),
     ).toBeVisible();
-    await page.getByText("Agreement history and reference").click();
+    await page.getByText("History", { exact: true }).click();
     await page.getByRole("button", { name: "Load older agreements" }).click();
     await expect(
       page.getByText("Revision 1 · USD 25.00 net · accepted"),
@@ -764,12 +762,16 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     const state = await fixture(page, "admin", true);
     await page.goto(origin + "/admin/finance/booster-earnings/" + ids.earning);
-    await page.getByRole("button", { name: "Review wallet release" }).click();
-    await expect(
-      page.getByRole("button", { name: "Confirm wallet release" }),
-    ).toBeDisabled();
-    await expect(page.getByLabel("Internal decision reason")).toBeVisible();
+    await page.getByRole("button", { name: /^Pay .* USD 25\.00$/ }).click();
+    const release = page.getByRole("dialog", { name: /^Pay .* USD 25\.00\?$/ });
+    await expect(release.getByLabel("Staff note")).toBeVisible();
+    // The capture checks the clean dialog; the error below is deliberate.
     await capture(page, `booster-staff-release-${String(width)}`);
+    // Paying stays a separate, confirmed step with a staff note.
+    await release.getByRole("button", { name: "Pay now" }).click();
+    await expect(
+      release.getByText("Write at least 10 characters.", { exact: true }),
+    ).toBeVisible();
     expect(state.requests).toEqual([]);
     expect(state.unexpected).toEqual([]);
   });
@@ -779,10 +781,13 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     const state = await fixture(page, "customer");
     await page.goto(origin + "/orders/synthetic-order?scene=checkout");
-    await expect(
-      page.getByRole("button", { name: /Pay USD 12.34/ }),
-    ).toBeDisabled();
+    await expect(page.locator(".order-pay-split")).toBeVisible();
     await capture(page, `checkout-funding-${String(width)}`);
+    // Pay stays pressable; without the tick it names the box and sends nothing.
+    await page.getByRole("button", { name: /^Pay USD 12\.34$/ }).click();
+    await expect(
+      page.getByText("Tick this to agree before paying."),
+    ).toBeVisible();
     await page.goto(origin + "/orders/synthetic-order?scene=shop-failed");
     await expect(
       page
@@ -1062,9 +1067,7 @@ for (const width of [390, 1440])
     await page.goto(
       origin + "/orders/synthetic-order?scene=checkout-insufficient",
     );
-    await expect(
-      page.getByText(/Additional cash needed: USD 5.34/),
-    ).toBeVisible();
+    await expect(page.getByText(/You need USD 5\.34 more\./)).toBeVisible();
     await capture(page, `checkout-shortfall-${String(width)}`);
     expect(state.requests).toEqual([]);
     expect(state.unexpected).toEqual([]);

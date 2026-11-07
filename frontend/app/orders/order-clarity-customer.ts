@@ -130,6 +130,36 @@ function deliveryRow(order: ClarityOrder, state: string): Clarity {
       );
 }
 
+/** An open help request leads, matching the Help tab's turn and line. */
+function caseRow(state: string): Clarity {
+  switch (state) {
+    case "decided":
+      return row(
+        "Your turn",
+        "Read our decision on your help request.",
+        "",
+        { label: "See decision", section: "help" },
+        true,
+      );
+    case "awaiting_customer":
+      return row(
+        "Your turn",
+        "We need a reply about your help request.",
+        "",
+        { label: "Reply", section: "help" },
+        true,
+      );
+    default:
+      return row(
+        "PLAYORA's turn",
+        "Work is paused while we look into your help request.",
+        "",
+        openHelp,
+        true,
+      );
+  }
+}
+
 function pausedRow(note: string | undefined): Clarity {
   const reason = sentences(
     reasonLine(note),
@@ -154,14 +184,7 @@ function nextStepRow(
     section: "messages",
     params: chat,
   });
-  if (next?.case_open)
-    return row(
-      "PLAYORA's turn",
-      "Work is paused while a help request is open.",
-      "",
-      openHelp,
-      true,
-    );
+  if (next?.case_open) return caseRow("open");
   switch (next?.code) {
     case "add_details":
       return row(
@@ -237,6 +260,9 @@ export function customerClarity(
   if (closed) return closed;
   const early = beforePayment(order, state);
   if (early) return early;
+  // With or without a booster: the case, not the work, decides the turn.
+  if (order.case_state && order.case_state !== "closed")
+    return caseRow(order.case_state);
   if (!isBoost(order)) return deliveryRow(order, state);
   if (!work) {
     if (state === "on_hold") return pausedRow(order.note);

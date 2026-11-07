@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { post } from "../identity/api";
+import { APIError, post, unknownErrorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import type { Detail } from "../orders/model";
 import Checkout from "./checkout";
@@ -20,18 +22,52 @@ const policy = {
   },
 };
 const detail = {
-  order: { id: "order", state: "awaiting_payment" },
+  order: { id: "order", state: "awaiting_payment", version: 1 },
   contract: {
     id: "contract",
     payment_state: "unissued",
     data: { currency: "USD", amount_minor: "1234", lines: [] },
   },
 } as unknown as Detail;
-function setup(balance: string, method = "wallet", fundingLoaded = true) {
+type Funding = Record<string, unknown>;
+const fundingFor = (balance: string, extra: Funding = {}): Funding => ({
+  contract_id: "contract",
+  policy_id: "policy",
+  category: "shop",
+  total_minor: "1234",
+  cash_minor: "1234",
+  promo_minor: "0",
+  eligible_promo_minor: "0",
+  wallet_version: 1,
+  funding_token: "reviewed-funding",
+  expires_at: "2099-01-01T00:00:00Z",
+  sufficient: BigInt(balance) >= 1234n,
+  frozen: false,
+  shortfall_minor: (BigInt(balance) < 1234n
+    ? 1234n - BigInt(balance)
+    : 0n
+  ).toString(),
+  ...extra,
+});
+function setup(
+  balance: string,
+  method = "wallet",
+  fundingLoaded = true,
+  options: {
+    funding?: () => Funding;
+    history?: Record<string, unknown>;
+    refunds?: unknown[];
+    errors?: Record<string, unknown>;
+  } = {},
+) {
   const reload = vi.fn();
-  vi.mocked(useResource).mockImplementation((path) => ({
-    data:
-      !fundingLoaded && path.includes("/wallet-funding?")
+  vi.mocked(useResource).mockImplementation((path) => {
+    const error =
+      Object.entries(options.errors ?? {}).find(([key]) =>
+        path.includes(key),
+      )?.[1] ?? null;
+    const data =
+      error || (!fundingLoaded && path.includes("/wallet-funding?"))
         ? null
         : path === "/wallet/balance"
           ? {
@@ -42,63 +78,74 @@ function setup(balance: string, method = "wallet", fundingLoaded = true) {
               promo_available_minor: "0",
             }
           : path.includes("/wallet-funding?")
-            ? {
-                contract_id: "contract",
-                policy_id: "policy",
-                category: "shop",
-                total_minor: "1234",
-                cash_minor: "1234",
-                promo_minor: "0",
-                eligible_promo_minor: "0",
-                wallet_version: 1,
-                funding_token: "reviewed-funding",
-                expires_at: "2099-01-01T00:00:00Z",
-                sufficient: BigInt(balance) >= 1234n,
-                frozen: false,
-                shortfall_minor: (BigInt(balance) < 1234n
-                  ? 1234n - BigInt(balance)
-                  : 0n
-                ).toString(),
-              }
-            : {
-                enabled: true,
-                policy: { ...policy, data: { ...policy.data, method } },
-                attempts: [],
-                receipts: [],
-              },
-    error: null,
-    loading: !fundingLoaded && path.includes("/wallet-funding?"),
-    reload,
-  }));
+            ? (options.funding?.() ?? fundingFor(balance))
+            : path.endsWith("/refunds")
+              ? { transfers: options.refunds ?? [] }
+              : {
+                  enabled: true,
+                  policy: { ...policy, data: { ...policy.data, method } },
+                  attempts: [],
+                  receipts: [],
+                  ...options.history,
+                };
+    return {
+      data,
+      error,
+      loading: !fundingLoaded && path.includes("/wallet-funding?"),
+      reload,
+    };
+  });
   return reload;
 }
-it("shows insufficient reviewed funds and links to top-up without initiating either operation", () => {
+const inRouter = (ui: ReactElement, state?: unknown) => (
+  <MemoryRouter
+    initialEntries={[
+      { pathname: "/orders/order", search: "?section=payment", state },
+    ]}
+  >
+    {ui}
+  </MemoryRouter>
+);
+const show = (ui: ReactElement, state?: unknown) => render(inRouter(ui, state));
+
+it("shows the shortfall and Add funds in place of the split and consent", () => {
   setup("200");
-  render(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
-  expect(
-    screen.getByText(
-      "Your available cash and eligible spending credit do not cover this order.",
-    ),
-  ).toBeVisible();
-  expect(screen.getByRole("link", { name: "Top up wallet" })).toHaveAttribute(
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  expect(screen.getByText("You need USD 10.34 more.")).toBeVisible();
+  expect(screen.getByText(/Top-ups have a minimum amount\./)).toBeVisible();
+  expect(screen.getByRole("link", { name: "Add funds" })).toHaveAttribute(
     "href",
     "/account/wallet?action=topup&order=order",
   );
-  expect(screen.getByRole("button", { name: /Pay USD/ })).toBeDisabled();
-  expect(screen.getByText(/Additional cash needed: USD 10.34/)).toBeVisible();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Pay USD/ })).toBeNull();
+  expect(screen.getByText("Payment terms")).toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
 it("binds explicit consent to the current contract, price and policy and locks duplicate clicks", async () => {
   const changed = vi.fn();
   setup("2000");
   vi.mocked(post).mockResolvedValue({});
-  render(<Checkout detail={detail} admin={false} changed={changed} />);
+  show(<Checkout detail={detail} admin={false} changed={changed} />);
   expect(
-    screen.getByRole("heading", { name: "How you will pay" }),
+    screen.getByRole("heading", { level: 2, name: "Pay for your order" }),
   ).toBeVisible();
-  const pay = screen.getByRole("button", { name: "Pay USD 12.34 from wallet" });
-  expect(pay).toBeDisabled();
-  fireEvent.click(screen.getByRole("checkbox"));
+  expect(
+    screen.getByRole("heading", { level: 3, name: "From your wallet" }),
+  ).toBeVisible();
+  expect(
+    screen
+      .getByRole("list", { name: "Checkout steps" })
+      .querySelector('[aria-current="step"]'),
+  ).toHaveTextContent("Pay");
+  const pay = screen.getByRole("button", { name: "Pay USD 12.34" });
+  fireEvent.click(pay);
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByLabelText(
+      "I agree to the payment terms and to pay USD 12.34 this way.",
+    ),
+  );
   fireEvent.click(pay);
   fireEvent.click(pay);
   await waitFor(() => {
@@ -117,115 +164,404 @@ it("binds explicit consent to the current contract, price and policy and locks d
     expect.anything(),
   );
 });
-it("keeps consent unavailable until the funding review has loaded", () => {
-  setup("2000", "wallet", false);
-  const view = render(
+it("shows one total, hides a zero credit row and says what the wallet holds", () => {
+  setup("2000");
+  const view = show(
     <Checkout detail={detail} admin={false} changed={vi.fn()} />,
   );
-  expect(screen.getByText("Checking wallet funding…")).toBeVisible();
-  expect(screen.getByRole("checkbox")).toBeDisabled();
-  expect(screen.getByRole("button", { name: /Pay USD/ })).toBeDisabled();
+  expect(screen.getAllByText("Total")).toHaveLength(1);
+  expect(screen.queryByText("Spending credit")).toBeNull();
+  expect(screen.getByText("Cash").nextSibling).toHaveTextContent("USD 12.34");
+  expect(screen.getByText(/You have USD 20.00 cash\s*\./)).toBeVisible();
+  expect(screen.queryByText("Price details")).toBeNull();
+  // No leftover receipts or support link under an unpaid order.
+  expect(view.container).not.toHaveTextContent(/Receipts|No payment has been/);
+  expect(screen.queryByRole("link", { name: /support/i })).toBeNull();
+  const terms = screen.getByText("Payment terms").closest("details");
+  expect(terms).not.toHaveAttribute("open");
+  expect(terms).toHaveTextContent(
+    "Credit is used first. A refund goes back to the same cash and credit.",
+  );
+  expect(terms).toHaveTextContent("Synthetic wallet policy");
+});
+it("shows credit first in the split and in the wallet line", () => {
+  setup("2000", "wallet", true, {
+    funding: () =>
+      fundingFor("2000", {
+        cash_minor: "734",
+        promo_minor: "500",
+        eligible_promo_minor: "500",
+      }),
+  });
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  const rows = [...document.querySelectorAll(".order-pay-split dt")].map(
+    (node) => node.textContent,
+  );
+  expect(rows).toEqual(["Spending credit", "Cash"]);
+  expect(
+    screen.getByText(/You have USD 20.00 cash and USD 5.00 credit/),
+  ).toBeVisible();
+});
+it("keeps a struck price and badge and moves several lines into Price details", () => {
   setup("2000");
-  view.rerender(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  const discounted = {
+    ...detail,
+    contract: {
+      ...detail.contract,
+      data: {
+        currency: "USD",
+        amount_minor: "1234",
+        lines: [
+          { key: "base", label: "Epic to Legend", amount_minor: "1500" },
+          { key: "discount", label: "Discount", amount_minor: "-266" },
+        ],
+        price_adjustment: {
+          percent_off: 17,
+          original_minor: "1500",
+          amount_off_minor: "266",
+        },
+      },
+    },
+  } as unknown as Detail;
+  show(<Checkout detail={discounted} admin={false} changed={vi.fn()} />);
+  expect(document.querySelector(".order-pay-total s")).toHaveTextContent(
+    "USD 15.00",
+  );
+  expect(screen.getByText("17% off")).toBeVisible();
+  const lines = screen.getByText("Price details").closest("details");
+  expect(lines).not.toHaveAttribute("open");
+  expect(lines).toHaveTextContent("Epic to LegendUSD 15.00");
+});
+it("keeps consent unavailable until the funding review has loaded", () => {
+  setup("2000", "wallet", false);
+  const view = show(
+    <Checkout detail={detail} admin={false} changed={vi.fn()} />,
+  );
+  expect(screen.getByText("Checking your wallet…")).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.getByRole("button", { name: "Pay USD 12.34" })).toBeDisabled();
+  setup("2000");
+  view.rerender(
+    inRouter(<Checkout detail={detail} admin={false} changed={vi.fn()} />),
+  );
   const consent = screen.getByRole("checkbox");
   expect(consent).toBeEnabled();
   fireEvent.click(consent);
   expect(consent).toBeChecked();
-  expect(screen.getByRole("button", { name: /Pay USD/ })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Pay USD 12.34" })).toBeEnabled();
 });
 it("requires new consent when the reviewed funding split changes", () => {
-  setup("2000");
-  const original = vi.mocked(useResource).getMockImplementation();
   let token = "original";
-  vi.mocked(useResource).mockImplementation((path, ...args) => {
-    const result = original?.(path, ...args);
-    if (path.includes("/wallet-funding?"))
-      return {
-        ...result,
-        data: {
-          contract_id: "contract",
-          policy_id: "policy",
-          category: "shop",
-          total_minor: "1234",
-          cash_minor: token === "original" ? "734" : "1234",
-          promo_minor: token === "original" ? "500" : "0",
-          eligible_promo_minor: token === "original" ? "500" : "0",
-          wallet_version: 1,
-          funding_token: token,
-          expires_at: "2099-01-01T00:00:00Z",
-          sufficient: true,
-          shortfall_minor: "0",
-          frozen: false,
-        },
-        error: null,
-        loading: false,
-        reload: vi.fn(),
-      };
-    return result as ReturnType<typeof useResource>;
+  setup("2000", "wallet", true, {
+    funding: () =>
+      fundingFor("2000", {
+        funding_token: token,
+        cash_minor: token === "original" ? "734" : "1234",
+        promo_minor: token === "original" ? "500" : "0",
+        eligible_promo_minor: token === "original" ? "500" : "0",
+      }),
   });
-  const view = render(
+  const view = show(
     <Checkout detail={detail} admin={false} changed={vi.fn()} />,
   );
   fireEvent.click(screen.getByRole("checkbox"));
-  expect(
-    screen.getByRole("button", { name: "Pay USD 12.34 from wallet" }),
-  ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Pay USD 12.34" })).toBeEnabled();
   token = "changed";
-  view.rerender(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  view.rerender(
+    inRouter(<Checkout detail={detail} admin={false} changed={vi.fn()} />),
+  );
   expect(screen.getByRole("checkbox")).not.toBeChecked();
-  expect(
-    screen.getByRole("button", { name: "Pay USD 12.34 from wallet" }),
-  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Pay USD 12.34" }));
   expect(post).not.toHaveBeenCalled();
 });
-it("keeps an order unpaid under a legacy agreement and denies staff a purchase control", () => {
-  setup("2000", "");
-  const v = render(
+it("keeps Pay pressable and points at the empty consent box", async () => {
+  setup("2000");
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  const pay = screen.getByRole("button", { name: "Pay USD 12.34" });
+  expect(pay).toBeEnabled();
+  fireEvent.click(pay);
+  const consent = screen.getByRole("checkbox");
+  await waitFor(() => {
+    expect(consent).toHaveFocus();
+  });
+  expect(consent).toHaveAttribute("aria-invalid", "true");
+  expect(consent).toHaveAccessibleDescription(
+    "Tick this to agree before paying.",
+  );
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(consent);
+  expect(consent).not.toHaveAttribute("aria-invalid");
+});
+it("clears the tick when the check expires and offers to check again", () => {
+  const reload = setup("2000", "wallet", true, {
+    funding: () => fundingFor("2000", { expires_at: "2000-01-01T00:00:00Z" }),
+  });
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  expect(screen.getByText("This check expired.")).toBeVisible();
+  expect(screen.getByRole("checkbox")).toBeDisabled();
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Pay USD 12.34" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(reload).toHaveBeenCalledTimes(2);
+});
+it("replaces the form when the wallet can't be read, with Try again", () => {
+  const reload = setup("2000", "wallet", true, {
+    errors: { "/wallet/balance": new APIError("Balance failed.") },
+  });
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "We couldn't check your wallet.",
+  );
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Pay USD/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(reload).toHaveBeenCalled();
+});
+it("says a generic refusal plainly, keeps mapped messages, and clears the tick", async () => {
+  setup("2000");
+  const generic = Object.assign(new APIError(unknownErrorMessage("boom")), {
+    code: "boom",
+    status: 500,
+  });
+  vi.mocked(post).mockRejectedValueOnce(generic);
+  const view = show(
     <Checkout detail={detail} admin={false} changed={vi.fn()} />,
   );
-  expect(screen.getByText(/Checkout is currently unavailable/)).toBeVisible();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Pay USD 12.34" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "That didn't go through. Check the amounts and try again.",
+  );
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  view.unmount();
   setup("2000");
-  v.rerender(<Checkout detail={detail} admin changed={vi.fn()} />);
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  vi.mocked(post).mockRejectedValueOnce(
+    Object.assign(new APIError("Your wallet funding changed."), {
+      code: "wallet_funding_changed",
+      status: 409,
+    }),
+  );
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Pay USD 12.34" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Your wallet funding changed.",
+  );
 });
-
-it("explains a frozen funding snapshot without suggesting a top-up when cash is sufficient", () => {
-  setup("8000");
-  const original = vi.mocked(useResource).getMockImplementation();
-  vi.mocked(useResource).mockImplementation((path, ...args) => {
-    const result = original?.(path, ...args);
-    if (path.includes("/wallet-funding?"))
-      return {
-        ...result,
-        data: {
-          contract_id: "contract",
-          policy_id: "policy",
-          category: "shop",
-          total_minor: "1234",
-          cash_minor: "1234",
-          promo_minor: "0",
-          eligible_promo_minor: "0",
-          wallet_version: 2,
-          funding_token: "frozen-token",
-          expires_at: "2099-01-01T00:00:00Z",
-          sufficient: false,
-          shortfall_minor: "0",
-          frozen: true,
-        },
-        error: null,
-        loading: false,
-        reload: vi.fn(),
-      };
-    return result as ReturnType<typeof useResource>;
-  });
-  render(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+it("pauses checkout under a legacy agreement and denies staff a purchase control", () => {
+  setup("2000", "");
+  const v = show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
   expect(
     screen.getByText(
-      "Your wallet is under review. Contact support before paying.",
+      "Payments are paused right now. Your order is saved; come back later.",
     ),
   ).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  setup("2000");
+  v.rerender(inRouter(<Checkout detail={detail} admin changed={vi.fn()} />));
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.getByText("Not paid yet.")).toBeVisible();
+});
+it("replaces the form with Message support while the wallet is on hold", () => {
+  setup("8000", "wallet", true, {
+    funding: () =>
+      fundingFor("8000", {
+        sufficient: false,
+        frozen: true,
+        wallet_version: 2,
+      }),
+  });
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
   expect(
-    screen.queryByRole("link", { name: "Top up wallet" }),
-  ).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /Pay USD/ })).toBeDisabled();
+    screen.getByText("Your wallet is on hold. Message support before paying."),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Message support" }).getAttribute("href"),
+  ).toContain("section=messages");
+  expect(screen.queryByRole("link", { name: "Add funds" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Pay USD/ })).toBeNull();
+});
+it("moves focus to the payment heading when arriving from the review", () => {
+  setup("2000");
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />, {
+    focusPayment: true,
+  });
+  expect(
+    screen.getByRole("heading", { name: "Pay for your order" }),
+  ).toHaveFocus();
+});
+
+const paid = {
+  ...detail,
+  order: { id: "order", state: "in_progress", version: 4 },
+  contract: { ...detail.contract, payment_state: "settled" },
+} as unknown as Detail;
+const walletPaid = {
+  attempts: [
+    {
+      id: "attempt-1",
+      order_id: "order",
+      state: "settled",
+      issue: "",
+      currency: "USD",
+      amount_minor: "2500",
+      route: { selection: "wallet", code: "", label: "", network: "" },
+      policy,
+      checkout_url: "",
+      created_at: "2026-11-06T13:31:00Z",
+      expires_at: "2026-11-06T14:01:00Z",
+    },
+  ],
+  receipts: [
+    {
+      id: "receipt-1",
+      state: "allocated",
+      currency: "USD",
+      network: "wallet",
+      amount: "25.00",
+      allocated_currency: "USD",
+      allocated_minor: "2500",
+      created_at: "2026-11-06T13:31:00Z",
+      wallet_funding: {
+        cash_minor: "2000",
+        promo_minor: "500",
+        entry_id: "entry-1",
+      },
+    },
+  ],
+};
+it("shows a wallet payment once, in plain words, with its IDs closed away", () => {
+  setup("2000", "wallet", true, { history: walletPaid });
+  const view = show(<Checkout detail={paid} admin={false} changed={vi.fn()} />);
+  expect(
+    screen.getByRole("heading", { level: 2, name: "Payment" }),
+  ).toBeVisible();
+  expect(screen.getByText("Paid USD 25.00")).toBeVisible();
+  expect(
+    screen.getByText("From your wallet: USD 20.00 cash and USD 5.00 credit."),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "See it in your wallet" }),
+  ).toHaveAttribute("href", "/account/wallet?entry=entry-1");
+  expect(view.container).not.toHaveTextContent(
+    /allocated|settled|Paid from PLAYORA wallet/,
+  );
+  const ids = screen.getByText("Receipt details").closest("details");
+  expect(ids).not.toHaveAttribute("open");
+  expect(ids).toHaveTextContent("receipt-1");
+  expect(ids).toHaveTextContent("attempt-1");
+  expect(
+    screen.getByText("Payment terms").closest("details"),
+  ).not.toHaveAttribute("open");
+  expect(screen.queryByRole("button", { name: /Pay USD/ })).toBeNull();
+});
+it("lists the customer's refunds on the Payment tab", () => {
+  setup("2000", "wallet", true, {
+    history: walletPaid,
+    refunds: [
+      {
+        id: "refund-1",
+        case_id: "case",
+        receipt_id: "receipt-1",
+        order_id: "order",
+        kind: "refund",
+        currency: "USD",
+        network: "wallet",
+        amount: "25.00",
+        terms: "Full refund before work started.",
+        state: "confirmed",
+        issue: "",
+        version: 2,
+        recipient: { address: "", memo: "" },
+        recipient_at: null,
+        approved_at: null,
+        created_at: "2026-11-06T14:00:00Z",
+        updated_at: "2026-11-06T14:00:00Z",
+        wallet_credit: {
+          entry_id: "entry-2",
+          amount_minor: "2500",
+          cash_minor: "2000",
+          promo_minor: "500",
+        },
+      },
+    ],
+  });
+  show(<Checkout detail={paid} admin={false} changed={vi.fn()} />);
+  expect(screen.getByRole("heading", { name: "Refunds" })).toBeVisible();
+  expect(screen.getByText("USD 25.00 to your wallet")).toBeVisible();
+  expect(screen.getByText("Sent to your wallet")).toBeVisible();
+});
+it("leaves the Refunds group out when there are none", () => {
+  setup("2000", "wallet", true, { history: walletPaid });
+  show(<Checkout detail={paid} admin={false} changed={vi.fn()} />);
+  expect(screen.queryByRole("heading", { name: "Refunds" })).toBeNull();
+});
+it("maps earlier crypto checkout states and never prints a raw one", () => {
+  const legacy = (state: string) => ({
+    ...walletPaid.attempts[0],
+    id: "legacy-" + state,
+    state,
+    route: {
+      selection: "provider",
+      code: "usdtbsc",
+      label: "USDT",
+      network: "bsc",
+    },
+  });
+  setup("2000", "wallet", true, {
+    history: {
+      attempts: [legacy("awaiting_payment"), legacy("review_required")],
+      receipts: [],
+    },
+  });
+  const view = show(
+    <Checkout detail={detail} admin={false} changed={vi.fn()} />,
+  );
+  expect(screen.getAllByText("Earlier crypto checkout")).toHaveLength(2);
+  expect(view.container).toHaveTextContent("Waiting for payment");
+  expect(view.container).toHaveTextContent("Being checked");
+  expect(view.container).not.toHaveTextContent(
+    /awaiting_payment|review required/,
+  );
+  expect(
+    screen.getAllByText(/Please do not send another payment for this order\./),
+  ).toHaveLength(2);
+});
+it("gives staff the same paid card with a link to the customer's wallet", () => {
+  setup("2000", "wallet", true, { history: walletPaid });
+  const staffView = {
+    ...paid,
+    order: { ...paid.order, staff: { customer_id: "customer-1" } },
+  } as unknown as Detail;
+  show(<Checkout detail={staffView} admin changed={vi.fn()} />);
+  expect(
+    screen.getByRole("heading", { level: 3, name: "Payment" }),
+  ).toBeVisible();
+  expect(screen.getByText("Paid USD 25.00")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "See it in the customer's wallet" }),
+  ).toHaveAttribute("href", "/admin/finance/wallets/customer-1?entry=entry-1");
+  expect(screen.queryByRole("heading", { name: "Refunds" })).toBeNull();
+});
+it("moves focus to the order banner once a payment made here is recorded", async () => {
+  setup("2000");
+  vi.mocked(post).mockResolvedValue({});
+  const page = (value: Detail) =>
+    inRouter(
+      <>
+        <div id="order-banner" tabIndex={-1}>
+          Order status
+        </div>
+        <Checkout detail={value} admin={false} changed={vi.fn()} />
+      </>,
+    );
+  const view = render(page(detail));
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Pay USD 12.34" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledOnce();
+  });
+  setup("2000", "wallet", true, { history: walletPaid });
+  view.rerender(page(paid));
+  expect(screen.getByText("Order status")).toHaveFocus();
 });

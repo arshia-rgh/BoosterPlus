@@ -24,6 +24,13 @@ import { StatusChange } from "../orders/latest-update";
 import { resumeNeeds, startBlock } from "../orders/order-clarity";
 import type { WorkReadinessState } from "../orders/order-work";
 import "./progress-sessions.css";
+const fieldLabels = new Map([
+  ["assigned_id", "Booster"],
+  ["pay_net_minor", "Booster's pay"],
+  ["pay_terms", "Work and pay terms"],
+  ["reason", "Message to the customer"],
+  ["confirm_pay", "Confirmation"],
+]);
 export function Assignment({
   id,
   orderVersion,
@@ -39,43 +46,69 @@ export function Assignment({
     [assigned, setAssigned] = useState(work?.assigned_id ?? ""),
     [reason, setReason] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState<unknown>(null);
+    [error, setError] = useState<unknown>(null),
+    [done, setDone] = useState("");
   const [payNet, setPayNet] = useState("");
   const [payTerms, setPayTerms] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const lock = useRef(false);
   const newAgreement = !work || assigned !== work.assigned_id;
+  const changing = !!work && assigned !== work.assigned_id;
+  const boosters = staff.data?.staff ?? [];
+  const nameOf = (value: string) =>
+    boosters.find((person) => person.id === value)?.alias ?? "This booster";
   async function save() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
     setError(null);
+    setDone("");
     try {
-      requireText("assigned_id", assigned, 1, 100);
-      requireText("reason", reason);
-      if (newAgreement) {
-        requireText("pay_terms", payTerms);
-        rejectInvalidFields([
-          ...(!/^\d+$/.test(payNet) || BigInt(payNet || "0") <= 0n
-            ? [
-                {
-                  path: "pay_net_minor",
-                  message: "Enter a positive net USD amount.",
-                },
-              ]
-            : []),
-          ...(!accepted
-            ? [
-                {
-                  path: "confirm_pay",
-                  message:
-                    "Review the booster and net amount before assigning.",
-                },
-              ]
-            : []),
-        ]);
-      }
+      // Every wrong field is named at once, in form order, and the first gets focus.
+      rejectInvalidFields([
+        ...(assigned
+          ? []
+          : [{ path: "assigned_id", message: "Choose a booster." }]),
+        ...(newAgreement &&
+        (!/^\d+$/.test(payNet) || BigInt(payNet || "0") <= 0n)
+          ? [
+              {
+                path: "pay_net_minor",
+                message: "Enter an amount above USD 0.00.",
+              },
+            ]
+          : []),
+        ...(newAgreement && payTerms.trim().length < 10
+          ? [{ path: "pay_terms", message: "Write at least 10 characters." }]
+          : []),
+        ...(newAgreement && payTerms.length > 4000
+          ? [
+              {
+                path: "pay_terms",
+                message: "Keep this under 4,000 characters.",
+              },
+            ]
+          : []),
+        ...(reason.trim()
+          ? reason.length > 2000
+            ? [{ path: "reason", message: "Keep this under 2,000 characters." }]
+            : []
+          : [
+              {
+                path: "reason",
+                message: "Write a short message for the customer.",
+              },
+            ]),
+        ...(newAgreement && !accepted
+          ? [
+              {
+                path: "confirm_pay",
+                message: "Tick this to confirm the booster and pay.",
+              },
+            ]
+          : []),
+      ]);
       await post(
         `/admin/fulfillment/${id}/assign`,
         {
@@ -93,121 +126,184 @@ export function Assignment({
         },
         workSchema,
       );
+      setDone(
+        work
+          ? `${nameOf(assigned)} is now the booster. The order is paused until they accept the pay.`
+          : `${nameOf(assigned)} is assigned. They'll see the pay offer now.`,
+      );
       reload();
       setReason("");
       setAccepted(false);
+      setPayNet("");
+      setPayTerms("");
       setRequestKey(crypto.randomUUID());
     } catch (cause) {
+      // An ineligible booster belongs on the booster field, not in a banner.
+      if (
+        cause instanceof APIError &&
+        cause.code === "booster_not_eligible" &&
+        !cause.issues.length
+      ) {
+        cause.issues = [
+          {
+            path: "assigned_id",
+            message: `${nameOf(assigned)} can't take orders right now. Choose another booster.`,
+          },
+        ];
+        staff.reload();
+      }
       setError(cause);
       // The form stays filled in while the newer order loads.
-      if (cause instanceof APIError && cause.status === 409) reload();
+      if (
+        cause instanceof APIError &&
+        cause.status === 409 &&
+        cause.code !== "booster_not_eligible"
+      )
+        reload();
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
+  const issues = error instanceof APIError ? error.issues.length : 0;
   return (
     <ActionFields error={error} busy={busy}>
-      <section className="catalog-section">
-        <h3>{work ? "Change assignment" : "Assign paid order"}</h3>
-        <p>
-          <Link to={`/admin/finance?view=booster-earnings&order_id=${id}`}>
-            Review all booster shares and order pay totals
-          </Link>
-        </p>
-        <ErrorNotice error={error ?? staff.error} />
-        {staff.data?.staff.length === 0 && !staff.error && (
-          <p role="status">
-            No boosters are ready for assignment. A booster must be active and
-            finish authenticator setup in the Pro panel. Ask an owner to invite
-            a booster if needed, then refresh this list.
+      <section className="catalog-section assign-booster">
+        <h3>{work ? "Change booster" : "Assign a booster"}</h3>
+        {done && <p role="status">{done}</p>}
+        {staff.loading ? (
+          <Select
+            name="assigned_id"
+            label="Booster"
+            value=""
+            options={[["", "Loading boosters…"]]}
+            change={() => undefined}
+          />
+        ) : staff.error ? (
+          <p role="alert">
+            We couldn't load boosters.{" "}
+            <Action variant="secondary" onClick={staff.reload}>
+              Check again
+            </Action>
           </p>
+        ) : !boosters.length ? (
+          <p role="status">
+            No booster can take orders yet. A booster needs an active account
+            with an authenticator set up.{" "}
+            <Action variant="secondary" onClick={staff.reload}>
+              Check again
+            </Action>
+          </p>
+        ) : (
+          <Select
+            name="assigned_id"
+            label="Booster"
+            value={assigned}
+            options={[
+              ["", "Choose a booster"],
+              ...boosters.map(
+                (s) => [s.id, `${s.alias} · ${s.id.slice(0, 8)}`] as const,
+              ),
+            ]}
+            change={(value) => {
+              setAssigned(value);
+              setAccepted(false);
+              setDone("");
+            }}
+          />
         )}
-        {(staff.error || staff.data?.staff.length === 0) && (
-          <Action disabled={staff.loading} onClick={staff.reload}>
-            Refresh eligible boosters
-          </Action>
-        )}
-        <Select
-          name="assigned_id"
-          label="Assigned staff"
-          value={assigned}
-          options={[
-            ["", "Choose staff"],
-            ...(staff.data?.staff.map(
-              (s) =>
-                [s.id, `${s.alias} · ${s.role} · ${s.id.slice(0, 8)}`] as const,
-            ) ?? []),
-          ]}
-          change={(value) => {
-            setAssigned(value);
-            setAccepted(false);
-          }}
-        />
-        {newAgreement && (
+        {/* With no boosters, a form that cannot be sent stays hidden. */}
+        {(staff.loading || boosters.length > 0) && !staff.error && (
           <>
-            <MoneyInput
-              name="pay_net_minor"
-              label="Agreed net pay for this booster"
-              currency="USD"
-              precision={2}
-              value={payNet}
-              change={(value) => {
-                setPayNet(value);
-                setAccepted(false);
-              }}
-            />
+            {changing && (
+              <p className="assign-warning">
+                Changing the booster pauses the order and deletes the saved game
+                sign-in. Ask the customer to change their game password before
+                sharing it again.
+              </p>
+            )}
+            {newAgreement && (
+              <>
+                <MoneyInput
+                  name="pay_net_minor"
+                  label="Booster's pay"
+                  currency="USD"
+                  precision={2}
+                  value={payNet}
+                  help="What the booster earns for this order. They accept it before starting."
+                  change={(value) => {
+                    setPayNet(value);
+                    setAccepted(false);
+                  }}
+                />
+                <Text
+                  name="pay_terms"
+                  label="Work and pay terms"
+                  multiline
+                  value={payTerms}
+                  help='The booster sees this. At least 10 characters, for example "Epic III to Legend V, paid after approval."'
+                  change={(value) => {
+                    setPayTerms(value);
+                    setAccepted(false);
+                  }}
+                  maxLength={4000}
+                />
+              </>
+            )}
             <Text
-              name="pay_terms"
-              label="Pay and work-share terms shown to the booster"
-              multiline
-              value={payTerms}
-              change={(value) => {
-                setPayTerms(value);
-                setAccepted(false);
+              name="reason"
+              label="Message to the customer"
+              value={reason}
+              change={setReason}
+              help={`The customer sees this on their order, for example "${assigned ? nameOf(assigned) : "Mina"} will play your order."`}
+            />
+            {newAgreement && (
+              <Check
+                name="confirm_pay"
+                value={accepted}
+                change={setAccepted}
+                label={`I checked the booster and the pay${/^\d+$/.test(payNet) ? ` of ${usd(payNet)}` : " amount"}.`}
+              />
+            )}
+            {issues >= 2 && error instanceof APIError ? (
+              <p role="alert" className="assign-summary">
+                Fix {issues} fields:{" "}
+                {[
+                  ...new Set(
+                    error.issues.map(
+                      (issue) => fieldLabels.get(issue.path) ?? "this form",
+                    ),
+                  ),
+                ].join(", ")}
+              </p>
+            ) : (
+              issues !== 1 && <ErrorNotice error={error} />
+            )}
+            <Action
+              disabled={
+                busy || staff.loading || !!staff.error || !boosters.length
+              }
+              onClick={() => {
+                void save();
               }}
-              maxLength={4000}
-            />
-            <p>
-              The booster must accept before starting work. Staff verify
-              completion, then separately release the agreed earnings.
-              Reassignment preserves the previous booster’s agreement for a
-              separate share review.
-            </p>
-            <Check
-              name="confirm_pay"
-              value={accepted}
-              change={setAccepted}
-              label={`I reviewed this booster and the proposed net ${/^\d+$/.test(payNet) ? usd(payNet) : "USD amount"}`}
-            />
+            >
+              {busy ? "Saving…" : work ? "Change booster" : "Assign booster"}
+            </Action>
           </>
         )}
-        {work?.earnings_id && (
-          <Link to={`/admin/finance/booster-earnings/${work.earnings_id}`}>
-            Review the current pay agreement
+        <p className="quiet">
+          <Link to={`/admin/finance?view=booster-earnings&order_id=${id}`}>
+            See booster pay for this order
           </Link>
-        )}
-        <Text
-          name="reason"
-          label="Assignment reason"
-          value={reason}
-          change={setReason}
-          help="Customer-visible. Reassignment pauses work and removes stored access. Ask the customer to change their game password before sharing access again."
-        />
-        <Action
-          disabled={
-            busy ||
-            staff.loading ||
-            !!staff.error ||
-            !staff.data?.staff.length ||
-            (newAgreement && !accepted)
-          }
-          onClick={() => {
-            void save();
-          }}
-        >
-          Save assignment
-        </Action>
+          {work?.earnings_id && (
+            <>
+              {" · "}
+              <Link to={`/admin/finance/booster-earnings/${work.earnings_id}`}>
+                Current pay offer
+              </Link>
+            </>
+          )}
+        </p>
       </section>
     </ActionFields>
   );

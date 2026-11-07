@@ -153,10 +153,17 @@ var (
 
 // Assign initializes only paid orders with an explicit mode and active MFA staff.
 func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, input Assignment) (View, error) {
-	if !bounded(input.Reason, 1, 2000) || input.Version < 0 || input.Version >= 2147483646 {
-		return View{}, ErrInvalid
-	}
+	var issues []catalog.Issue
 	if parsed, err := uuid.Parse(input.AssignedID); err != nil || parsed.String() != input.AssignedID {
+		issues = append(issues, catalog.Issue{Path: "assigned_id", Message: "Choose a booster."})
+	}
+	if !bounded(input.Reason, 1, 2000) {
+		issues = append(issues, catalog.Issue{Path: "reason", Message: "Write a reason, up to 2,000 characters."})
+	}
+	if len(issues) > 0 {
+		return View{}, &catalog.Invalid{Issues: issues}
+	}
+	if input.Version < 0 || input.Version >= 2147483646 {
 		return View{}, ErrInvalid
 	}
 	var result View

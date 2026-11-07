@@ -130,7 +130,7 @@ it("keeps a legacy hosted invoice read-only after the workspace refreshes", asyn
   const view = render(content(false));
   view.rerender(content(true));
   expect(
-    screen.queryByRole("heading", { name: "Payment and receipts" }),
+    screen.queryByRole("heading", { name: "Pay for your order" }),
   ).not.toBeInTheDocument();
   expect(continueToProvider).not.toHaveBeenCalled();
   data = historySchema.parse({

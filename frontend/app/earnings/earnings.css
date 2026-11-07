@@ -52,3 +52,72 @@
     grid-template-columns: 1fr;
   }
 }
+
+.earnings-sub {
+  margin-top: -0.5rem;
+  color: var(--muted);
+}
+.earnings-status {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+.earnings-status > p {
+  margin: 0;
+}
+.earnings-utilities .text-button {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0;
+  min-height: 44px;
+  color: var(--accent, inherit);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.final-pay,
+.final-pay-card {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  margin-block: 1.25rem;
+  display: grid;
+  gap: 0.85rem;
+}
+.final-pay > *,
+.final-pay-card > * {
+  margin: 0;
+}
+.final-pay fieldset {
+  display: grid;
+  gap: 0.85rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.final-pay-choices {
+  display: grid;
+  gap: 0.5rem;
+}
+.final-pay-agreed,
+.final-pay-summary {
+  font-weight: 600;
+}
+.final-pay-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+}
+.final-pay-facts div {
+  display: contents;
+}
+.final-pay-facts dt {
+  color: var(--muted);
+}
+.final-pay-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.final-pay-card .status-chip {
+  justify-self: start;
+}

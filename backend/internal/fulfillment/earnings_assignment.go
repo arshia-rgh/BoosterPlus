@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
@@ -52,7 +53,17 @@ func bindAssignmentPay(ctx context.Context, tx *ent.Tx, actor *identity.Principa
 		return nil
 	}
 	amount, err := payCents(input.PayNetMinor, false)
-	if err != nil || !bounded(input.PayTerms, 10, 4000) || !payID(input.PayRequestKey) {
+	var issues []catalog.Issue
+	if err != nil {
+		issues = append(issues, catalog.Issue{Path: "pay_net_minor", Message: "Enter an amount above $0.00."})
+	}
+	if !bounded(input.PayTerms, 10, 4000) {
+		issues = append(issues, catalog.Issue{Path: "pay_terms", Message: "Write at least 10 characters, up to 4,000."})
+	}
+	if len(issues) > 0 {
+		return &catalog.Invalid{Issues: issues}
+	}
+	if !payID(input.PayRequestKey) {
 		return ErrInvalid
 	}
 	if prior != nil {

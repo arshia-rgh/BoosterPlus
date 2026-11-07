@@ -54,35 +54,44 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     async function assign(id: string) {
       await page.goto(`/admin/orders/${id}?section=fulfillment`);
       await page
-        .getByLabel("Assigned staff", { exact: true })
+        .getByLabel("Booster", { exact: true })
         .selectOption(fixture(info.project.name, "workbooster_id"));
       const payTerms =
         "USD 10.00 net for this synthetic assignment share. Staff review completion and separately release the accepted earnings.";
-      await page
-        .getByLabel("Agreed net pay for this booster (USD)", { exact: true })
-        .fill("10.00");
-      await page
-        .getByLabel("Pay and work-share terms shown to the booster", {
-          exact: true,
-        })
-        .fill(payTerms);
-      const staffPayReview = page.getByRole("checkbox", {
-        name: "I reviewed this booster and the proposed net USD 10.00",
+      const save = page.getByRole("button", {
+        name: "Assign booster",
         exact: true,
       });
-      await expect(staffPayReview).not.toBeChecked();
+      // An incomplete form is never a dead button: it names each wrong field.
+      await expect(save).toBeEnabled();
+      await save.click();
       await expect(
-        page.getByRole("button", { name: "Save assignment", exact: true }),
-      ).toBeDisabled();
-      await staffPayReview.check();
+        page.getByText("Enter an amount above USD 0.00.", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Tick this to confirm the booster and pay.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(page.getByLabel("Booster's pay (USD)")).toBeFocused();
       await page
-        .getByLabel("Assignment reason")
+        .getByLabel("Booster's pay (USD)", { exact: true })
+        .fill("10.00");
+      await page
+        .getByLabel("Work and pay terms", { exact: true })
+        .fill(payTerms);
+      await page
+        .getByRole("checkbox", {
+          name: "I checked the booster and the pay of USD 10.00.",
+          exact: true,
+        })
+        .check();
+      await page
+        .getByLabel("Message to the customer")
         .fill("Reviewed assignment for this synthetic order");
-      await page
-        .getByRole("button", { name: "Save assignment", exact: true })
-        .click();
+      await save.click();
       await expect(
-        page.getByRole("heading", { name: "Change assignment" }),
+        page.getByRole("heading", { name: "Change booster" }),
       ).toBeVisible();
 
       await staff.goto(`/booster/orders/${id}`);
@@ -96,30 +105,31 @@ test("paid work supports both modes, narrow booster access and reviewed completi
         throw new Error("Missing this assignment's pay agreement link");
       await reviewPay.click();
       await expect(
-        staff.getByRole("heading", {
-          name: "Proposed agreement · USD 10.00",
-          exact: true,
-        }),
+        staff.getByText("Accept or decline USD 10.00.", { exact: true }),
       ).toBeVisible();
       await staff
-        .getByRole("button", { name: "Review and accept", exact: true })
+        .getByRole("button", { name: "Accept USD 10.00", exact: true })
         .click();
       const decision = staff.getByRole("group", {
-        name: "Accept this net-pay agreement",
+        name: "Accept this pay",
         exact: true,
       });
       await expect(decision.getByText(payTerms, { exact: true })).toBeVisible();
-      const boosterPayReview = decision.getByRole("checkbox", {
-        name: "I have reviewed this amount, agreement and decision",
-        exact: true,
-      });
-      await expect(boosterPayReview).not.toBeChecked();
       const confirm = decision.getByRole("button", {
-        name: "Confirm decision",
+        name: "Accept this pay",
         exact: true,
       });
-      await expect(confirm).toBeDisabled();
-      await boosterPayReview.check();
+      // Acceptance stays explicit: without the tick nothing is sent.
+      await confirm.click();
+      await expect(
+        decision.getByText("Tick this to accept the pay.", { exact: true }),
+      ).toBeVisible();
+      await decision
+        .getByRole("checkbox", {
+          name: "I accept USD 10.00 for this work.",
+          exact: true,
+        })
+        .check();
       const accepted = staff.waitForResponse(
         (response) =>
           new URL(response.url()).pathname ===
@@ -129,10 +139,9 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       await confirm.click();
       expect((await accepted).status()).toBe(200);
       await expect(
-        staff.getByText("USD 10.00 agreed net", { exact: true }),
-      ).toBeVisible();
-      await expect(
-        staff.getByText("Pending staff release", { exact: true }),
+        staff.getByText("Pay is released after the work is approved.", {
+          exact: true,
+        }),
       ).toBeVisible();
     }
     async function handoff(id: string) {

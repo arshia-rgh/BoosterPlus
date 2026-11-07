@@ -154,7 +154,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Check selections", exact: true })
       .click();
     await expect(
-      buyer.getByRole("link", { name: "Sign in and complete verification" }),
+      buyer.getByRole("link", { name: "Sign in to continue." }),
     ).toBeVisible();
     await closePurchaseReview(buyer);
     await buyer
@@ -163,9 +163,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await buyer
       .getByRole("button", { name: "Check selections", exact: true })
       .click();
-    await buyer
-      .getByRole("link", { name: "Sign in and complete verification" })
-      .click();
+    await buyer.getByRole("link", { name: "Sign in to continue." }).click();
     await expect(buyer).toHaveURL(/\/login\?returnTo=/);
     const entry = buyer.url();
     await signIn(buyer, request, fixture(info.project.name, "orders"), entry);
@@ -186,11 +184,16 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Check selections", exact: true })
       .click();
     await expect(
-      buyer.getByLabel("I accept the terms and request a final quote"),
+      buyer.getByLabel("I accept the order terms and ask for a price."),
     ).not.toBeChecked();
+    // Without the tick the request is refused at the box and never sent.
+    await buyer
+      .getByRole("button", { name: "Send request", exact: true })
+      .click();
     await expect(
-      buyer.getByRole("button", { name: "Send request", exact: true }),
-    ).toBeDisabled();
+      buyer.getByText("Tick this to accept the order terms and price."),
+    ).toBeVisible();
+    await expect(buyer).not.toHaveURL(/request=/);
     await buyer.goto(`/games/${slug}/services/boost`);
     await buyer.getByLabel("Play mode (required)").selectOption("solo");
     await expect(
@@ -255,7 +258,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Check selections", exact: true })
       .click();
     await buyer
-      .getByLabel("I accept the terms and request a final quote")
+      .getByLabel("I accept the order terms and ask for a price.")
       .check();
     // Persist the order but lose its response, then recover after a full reload.
     await buyer.route(
@@ -305,7 +308,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     );
     await expect(
       buyer.locator('.order-steps [aria-current="step"]'),
-    ).toHaveText("Request received");
+    ).toHaveText("Requested");
     await expect(buyer.locator(".experience")).toHaveAttribute(
       "data-motion",
       "reduced",
@@ -444,6 +447,15 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await buyer
       .getByRole("button", { name: "Accept quote", exact: true })
       .click();
+    // Accepting the price goes straight to paying for it.
+    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
+    await expect(
+      buyer.getByRole("heading", { name: "Pay for your order", exact: true }),
+    ).toBeFocused();
+    await buyer
+      .getByRole("navigation", { name: "Order sections", exact: true })
+      .getByRole("link", { name: "Overview", exact: true })
+      .click();
     await buyer
       .locator('[data-order-section="Accepted agreement"] > summary')
       .click();
@@ -550,11 +562,18 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await buyer
       .getByRole("button", { name: "Continue with this package", exact: true })
       .click();
+    await buyer.getByLabel("I accept the order terms and this price.").check();
     await buyer
-      .getByLabel("I accept the terms and fixed package price")
-      .check();
+      .getByRole("button", { name: "Continue to payment", exact: true })
+      .click();
+    // Confirming the order goes straight to paying for it.
+    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
+    await expect(
+      buyer.getByRole("heading", { name: "Pay for your order", exact: true }),
+    ).toBeFocused();
     await buyer
-      .getByRole("button", { name: "Create package order", exact: true })
+      .getByRole("navigation", { name: "Order sections", exact: true })
+      .getByRole("link", { name: "Overview", exact: true })
       .click();
     await buyer
       .locator('[data-order-section="Accepted agreement"] > summary')

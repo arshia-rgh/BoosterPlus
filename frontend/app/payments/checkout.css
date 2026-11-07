@@ -1,0 +1,187 @@
+/* Customer pay card and paid summary. Text levels follow the shared rules:
+   h2 1.25rem, h3 1rem, body 1rem, labels 0.875rem. */
+.order-pay,
+.payment-panel {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.order-pay > *,
+.payment-panel > * {
+  margin: 0;
+}
+.order-pay h2,
+.payment-panel > h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.order-pay h2:focus {
+  outline: none;
+}
+.order-pay h3,
+.payment-panel h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.order-pay-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.25rem 0.5rem;
+  border-bottom: 1px solid #2f5646;
+}
+.order-pay-total > span:first-child {
+  color: var(--muted);
+}
+.order-pay-total .ui-price-now {
+  color: #ece0c8;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.order-pay-form,
+.order-pay-state {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.order-pay-form > *,
+.order-pay-state > * {
+  margin: 0;
+}
+.order-pay-split,
+.order-pay-lines {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+.order-pay-split > div,
+.order-pay-lines > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-width: 0;
+}
+.order-pay-split dt,
+.order-pay-lines dt {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.order-pay-split dd,
+.order-pay-lines dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.order-pay-quiet {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.order-pay-expired {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.order-pay-expired .button {
+  margin: 0;
+}
+.order-pay-form > .button,
+.order-pay-state > .button {
+  justify-self: start;
+  margin: 0;
+}
+.order-pay .payment-policy-disclosure {
+  margin: 0;
+  border: 1px solid #496852;
+  border-radius: 0.8rem;
+  background: #132b20;
+}
+.order-pay .payment-policy,
+.payment-panel .payment-policy {
+  white-space: pre-line;
+}
+.order-pay-disclosure > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.order-pay-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.order-pay-disclosure > summary::before {
+  content: "›";
+  flex: none;
+  width: 1rem;
+  color: var(--champagne-detail, #d9c49a);
+  transition: transform 0.15s ease;
+}
+.order-pay-disclosure[open] > summary::before {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-pay-disclosure > summary::before {
+    transition: none;
+  }
+}
+.order-pay-disclosure > summary {
+  list-style: none;
+}
+.order-pay-disclosure > :not(summary) {
+  margin: 0 0 0.75rem;
+}
+.order-pay-disclosure code {
+  overflow-wrap: anywhere;
+}
+
+/* Paid summary. */
+.order-paid {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #496852;
+  border-radius: 0.75rem;
+  background: #152c20;
+}
+.order-paid > * {
+  margin: 0;
+}
+.order-paid-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+.order-paid-line strong {
+  font-size: 1.125rem;
+}
+.order-paid-line time {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.order-paid a {
+  justify-self: start;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .order-pay-form > .button,
+  .order-pay-state > .button,
+  .order-pay-state .button {
+    width: 100%;
+  }
+}
