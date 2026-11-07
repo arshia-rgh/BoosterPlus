@@ -658,3 +658,24 @@ Schema stays 60, with no migration.
 - No live payment, mail or provider test.
 - A former booster gets no bell notice for final pay; they see it on their pay page.
 - During the server run the production worker restarted once at 10:49 UTC, for an unknown reason (not out of memory). Its logs were not read.
+
+### Required release remediation
+
+Image build `42380390835` for `60a8f2f6` failed at the scanner image. Alpine's package index no longer has `zlib=1.3.2-r1`; it now offers `1.4-r0`.
+
+Local Trivy 0.74.0 scans of the patched images found three more fixable HIGH findings:
+
+- CVE-2026-107891 in musl, in the scanner and the gateway;
+- CVE-2026-78661 in `golang.org/x/net` v0.60.0, in the gateway's Caddy build.
+
+The fixes:
+
+- **Scanner:** `zlib=1.4-r0 musl=1.2.6-r3 musl-utils=1.2.6-r3`.
+- **Gateway:** `zlib=1.4-r0 musl=1.2.5-r24 musl-utils=1.2.5-r24`, with Caddy built using `x/net` v0.62.0 and its declared minimums, `x/crypto` v0.58.0 and `x/text` v0.43.0.
+
+These fixes were applied, not accepted. Both images then scanned clean locally:
+
+- Caddy reports v2.11.4;
+- ClamAV 1.5.3 runs, with musl 1.2.6-r3 and zlib 1.4-r0.
+
+The backend, storefront and admin images had already scanned clean in the failed run. Application code is unchanged. The release build, scans, signatures and signed scanner controls run again on the new commit.

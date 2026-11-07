@@ -6,13 +6,13 @@ WORKDIR /build
 RUN xcaddy build v2.11.4 --output /build/caddy \
     --replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6 \
     --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.18.7 \
-    --replace golang.org/x/crypto=golang.org/x/crypto@v0.57.0 \
-    --replace golang.org/x/net=golang.org/x/net@v0.60.0 \
-    --replace golang.org/x/text=golang.org/x/text@v0.42.0 \
+    --replace golang.org/x/crypto=golang.org/x/crypto@v0.58.0 \
+    --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
+    --replace golang.org/x/text=golang.org/x/text@v0.43.0 \
     --replace google.golang.org/grpc=google.golang.org/grpc@v1.83.2
 FROM caddy:2.11.4-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
-# Curl is unused at runtime. Keep exact patched TLS and zlib libraries and no file caps.
-RUN apk del curl && apk add --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0 zlib=1.3.2-r1 \
+# Curl is unused at runtime. Keep exact patched TLS, zlib and musl libraries and no file caps.
+RUN apk del curl && apk add --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0 zlib=1.4-r0 musl=1.2.5-r24 musl-utils=1.2.5-r24 \
     && setcap -r /usr/bin/caddy && chown 1000:1000 /data /config
 COPY --from=build /build/caddy /usr/bin/caddy
 USER 1000:1000
