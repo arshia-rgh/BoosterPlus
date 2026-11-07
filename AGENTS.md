@@ -4,7 +4,40 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
-- Owner payment, case and booster pay (7 November 2026), FLOW231, committed and **not deployed**. The owner asked for:
+- FLOW231 delivered (7 November 2026). Signed `7b13ebb53d6d8ac77234a258f0f994985ec8b055` is live at unchanged **schema 60**, with no migration.
+
+  Authority: the owner replied "Yes, deploy it" to "Deploy the payment, case and booster pay update to the live site?", which was asked beside a recap naming `60a8f2f6`. That approval is consumed. `7b13ebb` is `60a8f2f6` plus the required image security fix recorded below; no application code changed.
+
+  Checks that passed:
+  - The normal full-scope commit hook ran on both commits, in the Mac main checkout with the real `TMPDIR`.
+  - Exact CI `42382170372` passed. Image build and scans `42383683278` passed for all five images, followed by the signatures, preflight, activation and final verification.
+  - Eight services are healthy.
+  - 16 of 16 anonymous read-only live checks passed at 390 and 1440 pixels: homepage, games, account sign-in, the MLBB game, shop and accounts pages, and admin and pro sign-in.
+  - The live storefront serves the new purchase steps and "Report a problem" code, and the live admin serves the final-pay code.
+
+  Failures kept as evidence:
+  - Image build `42380390835` for `60a8f2f6`: Alpine had withdrawn `zlib=1.3.2-r1`.
+  - Candidate attempt 1: after staging and pulls passed, the signed scanner controls stopped on a stale `zlib-1.3.2-r1` expectation. The expectation was corrected and the run resumed at that step only. The independent helper review caught a quoting defect in the resume helper before it ran, and passed after the fix.
+  - The first live-check attempt found no Playwright browser on the host. It then ran in the pinned Playwright image.
+
+  Not covered:
+  - No one signed in, so final pay, assignment errors, payment and Help were seen only on fixtures and isolated real-backend runs.
+  - No live payment, refund or payout ran.
+  - No one has run the acceptance script.
+
+  Release files:
+  - Active manifest: `/srv/playora/releases/7b13ebb/deployment.env`.
+  - Next-release baseline: `/srv/playora/releases/7b13ebb/release-state.json`.
+  - The previous signed `3197bf9` is retained. Application rollback remains unqualified, and a forward fix may be required. Never migrate down.
+
+  Backups:
+  - No pre-release backup was taken, under the standing pause.
+  - Scheduled backups uploaded again from 6 November evening onward. The latest finished at 16:32 Tehran on 7 November, before activation; its restore is untested.
+  - The daily retention job failed at 08:53 Tehran on 7 November. The cause is not established.
+
+  See `docs/payment-case-booster-pay-2026-11-07.md`. Private evidence: `.cache/flow231/` and `/srv/playora-qualification/flow231/`.
+
+- Owner payment, case and booster pay (7 November 2026), FLOW231, deployed as FLOW231, see above. The owner asked for:
   - errors shown when a booster assignment has bad fields;
   - a way to cancel or part-pay a booster after a cancelled and refunded boost;
   - better payment and case UX;
@@ -36,7 +69,7 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
   - no live payment, mail or provider test;
   - a former booster gets no bell notice for final pay.
 
-  Deploying needs a new exact owner approval. See `docs/payment-case-booster-pay-2026-11-07.md`; evidence is in `.cache/flow231/`.
+  See `docs/payment-case-booster-pay-2026-11-07.md`; evidence is in `.cache/flow231/`.
 
   Required release remediation (7 November 2026, after the owner replied "Yes, deploy it" to "Deploy the payment, case and booster pay update to the live site?"): image build `42380390835` for `60a8f2f6` stopped at the scanner image because Alpine replaced the pinned `zlib=1.3.2-r1` with `1.4-r0`. Local Trivy 0.74.0 scans then found new fixable HIGH findings:
   - CVE-2026-107891 in musl, in both the scanner and the gateway;

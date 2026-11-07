@@ -588,7 +588,7 @@ The engineers' `admin-payment-cases-open` scene times out because it picks Decis
 
 ---
 
-## Delivery record (7 November 2026), FLOW231, not deployed
+## Delivery record (7 November 2026), FLOW231
 
 The owner asked for four things:
 
@@ -679,3 +679,36 @@ These fixes were applied, not accepted. Both images then scanned clean locally:
 - ClamAV 1.5.3 runs, with musl 1.2.6-r3 and zlib 1.4-r0.
 
 The backend, storefront and admin images had already scanned clean in the failed run. Application code is unchanged. The release build, scans, signatures and signed scanner controls run again on the new commit.
+
+### Deployment (7 November 2026)
+
+Signed `7b13ebb53d6d8ac77234a258f0f994985ec8b055` is live at schema 60, with no migration. It is `60a8f2f6` plus the image fix above.
+
+The owner approved with "Yes, deploy it", answering "Deploy the payment, case and booster pay update to the live site?".
+
+**Checks that passed**
+
+- Exact CI `42382170372`.
+- Image build and scans `42383683278` for all five images, then the signatures and the signed scanner controls.
+- Server preflight, with an empty migration plan.
+- Activation and final verification, with eight healthy services.
+- 16 of 16 anonymous read-only live checks at 390 and 1440 pixels.
+- The served assets contain the new code. The storefront has `purchase-steps` and "Report a problem". The admin portal has "Close with no pay" and `final-pay`.
+
+**Failures, kept as evidence**
+
+- Build `42380390835`: the zlib pin had been withdrawn upstream.
+- Candidate scanner controls, attempt 1, failed on a stale package expectation. The run resumed at that step only, after review.
+- The first live-check attempt found no browser on the host.
+
+**Not covered**
+
+- No signed-in live journey.
+- No live payment, refund or payout.
+- No person has run the acceptance script.
+
+**Rollback and backups**
+
+- The previous signed `3197bf9` is retained. Rollback is unqualified. Never migrate down.
+- No pre-release backup was taken, under the standing pause. The latest scheduled backup finished at 16:32 Tehran before activation; its restore is untested.
+- The 08:53 Tehran retention job failed today, and the cause is not established.
