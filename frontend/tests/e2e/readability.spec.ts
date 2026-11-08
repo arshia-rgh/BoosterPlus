@@ -130,9 +130,14 @@ for (const width of [1440, 390]) {
     ] as const;
     for (const [first, buttons] of bars) {
       const field = await page.getByLabel(first, { exact: true }).boundingBox();
+      // The fixture page holds other searches too; the order buttons live in its filter bar.
+      const scope =
+        first === "Search game or full order ID"
+          ? page.locator(".orders-workspace-list .list-filter-toolbar")
+          : page.locator("body");
       const boxes = await Promise.all(
         buttons.map((name) =>
-          page.getByRole("button", { name, exact: true }).boundingBox(),
+          scope.getByRole("button", { name, exact: true }).boundingBox(),
         ),
       );
       expect(field).toBeTruthy();

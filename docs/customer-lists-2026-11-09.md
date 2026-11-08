@@ -420,3 +420,18 @@ The shared `Segments` component implements the separator technique and is used o
 - Follow-up outside this release, already recorded: thousands grouping in the shared `usd()` formatter.
 
 **Design verdict: all list items 1–10 and chip items 1–8 PASS. From the design side, LISTS232 is ready to deploy.** Only the owner's normal release decision remains.
+
+## Round 4 (chip fallback), 9 November 2026 — **PASS**
+
+The server browser run found the booster chip overflowing by 19px at 320px with 200% text. With zero credit, that chip has a single `nowrap` segment that cannot shrink.
+
+The fix in `wallet/wallet.css`:
+- `.wallet-nav-cash, .wallet-nav-credit { min-width: 0; white-space: normal }`
+- `body .wallet-nav strong { white-space: nowrap }`
+
+Booster-portal captures at 320px, with html font-size 200% and a 240% stress test (scratchpad `overflow-200%.png` and `overflow-240%.png`):
+- The amount "USD 42.00" never breaks.
+- Only the unit word "cash" drops under its amount, left-aligned with it.
+- The chip stays inside the viewport with its border, radius and 44px+ height intact, and the page no longer scrolls sideways.
+
+At normal sizes nothing changes, since the unit word wraps only when one segment alone cannot fit. The same rules apply to the customer chip, and are consistent with the round-3 wrap behaviour: credit under cash, no stray separator. The design verdict stays PASS for LISTS232.

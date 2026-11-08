@@ -60,14 +60,18 @@ body .wallet-nav:active {
 .wallet-nav:is(:hover, :focus-visible) .wallet-nav-icon {
   color: #e4c98f;
 }
+/* Each segment stays on one line when it fits; at very large text on narrow
+   screens the word may drop under its amount so the chip never overflows. */
 .wallet-nav-cash,
 .wallet-nav-credit {
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
   font-size: 0.8rem;
   font-weight: 500;
   color: #bdcec3;
 }
 body .wallet-nav strong {
+  white-space: nowrap;
   font-size: 0.875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

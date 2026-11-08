@@ -583,9 +583,11 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     ).toContainText("USD 12.34");
     await buyer.goto("/orders");
     await expect(buyer.locator(".order-list li")).toHaveCount(2);
+    // LISTS232: the status is a pill beside the game name; the meta line names the kind.
     const fixedPackageOrder = buyer
       .locator(".order-list li")
-      .filter({ hasText: "Fixed package · awaiting payment" });
+      .filter({ hasText: "Fixed package" })
+      .filter({ hasText: "Awaiting payment" });
     await expect(fixedPackageOrder).toHaveCount(1);
     await expect(fixedPackageOrder.locator(".order-list-price")).toContainText(
       "Accepted total",
