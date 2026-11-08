@@ -16,6 +16,7 @@ import {
   paymentStateName,
   stateOption,
   orderStatus,
+  orderStatusName,
 } from "./model";
 import { nextAction, orderKind } from "./presentation";
 import "./order-workspace.css";
@@ -23,7 +24,19 @@ import "./admin-workspace.css";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "./resource";
 import { shopRefundText } from "./shop-outcome";
-import { FilterDisclosure } from "../ui/filter-disclosure";
+import { ListFilters } from "../ui/list-filters";
+import {
+  Chevron,
+  EmptyPanel,
+  ListPager,
+  ListPill,
+  ListSkeleton,
+  ListTime,
+  ResultsBar,
+  Segments,
+  UnreadBadge,
+  type ListTone,
+} from "../ui/list-rows";
 // Only order IDs and filters, never form bodies. Clear at every identity boundary.
 const listAnchors = new Map<string, string>();
 let listEpoch = 0;
@@ -121,40 +134,31 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
     <section className="orders-workspace-list">
       {admin && <h2>Requests and active work</h2>}
       {!admin ? (
-        <FilterDisclosure
-          search={
-            <Text
-              label="Search game or full order ID"
-              value={search}
-              change={setSearch}
-            />
-          }
-          searchLabel="Filter orders"
-          onSubmit={filter}
-          count={params.get("state") ? 1 : 0}
-          applied={[
-            ...(params.get("search")
-              ? [`Search: ${params.get("search") ?? ""}`]
-              : []),
-            ...(params.get("state")
-              ? [`Status: ${stateOption(params.get("state") ?? "")}`]
-              : []),
+        <ListFilters
+          title="Filter orders"
+          values={{
+            search: params.get("search") ?? "",
+            state: params.get("state") ?? "",
+          }}
+          search={{
+            key: "search",
+            label: "Search game or full order ID",
+            submit: "Search",
+          }}
+          fields={[
+            {
+              key: "state",
+              label: "Order status",
+              options: [
+                ["", "All statuses"],
+                ...states.map((v) => [v, stateOption(v)] as const),
+              ],
+            },
           ]}
-          dirty={
-            search !== (params.get("search") ?? "") ||
-            state !== (params.get("state") ?? "")
-          }
-        >
-          <Select
-            label="Order status"
-            value={state}
-            change={setState}
-            options={[
-              ["", "All statuses"],
-              ...states.map((v) => [v, stateOption(v)] as const),
-            ]}
-          />
-        </FilterDisclosure>
+          apply={(values) => {
+            setParams(values);
+          }}
+        />
       ) : (
         <form onSubmit={filter} className="catalog-grid order-filters">
           <Text
@@ -245,153 +249,213 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
           </div>
         </form>
       )}
-      <div
-        className={
-          admin ? "order-toolbar" : "order-toolbar compact-list-utilities"
-        }
-      >
-        <Action variant="secondary" onClick={resource.reload}>
-          Refresh orders
-        </Action>
-        {!!params.toString() && (
-          <Action
-            onClick={() => {
-              setParams({});
-            }}
-          >
-            Clear order filters
-          </Action>
-        )}
-      </div>
-      <ErrorNotice error={resource.error} />
-      {!resource.data ? (
-        <p role="status">
-          {resource.loading
-            ? "Loading orders…"
-            : "Orders could not be loaded. Use Refresh orders to try again."}
-        </p>
-      ) : (
+      {admin ? (
         <>
-          {resource.data.orders.length === 0 && (
-            <p>
-              {admin
-                ? "No orders match the current queue filters. "
-                : query.get("search") || query.get("state")
-                  ? "No orders match these filters. "
-                  : "No orders yet. Your requests and purchases will appear here. "}
-              {admin ? (
-                "Adjust or clear the filters to continue."
-              ) : (
-                <Link to="/games">Explore games</Link>
-              )}
+          <div className="order-toolbar">
+            <Action variant="secondary" onClick={resource.reload}>
+              Refresh orders
+            </Action>
+            {!!params.toString() && (
+              <Action
+                onClick={() => {
+                  setParams({});
+                }}
+              >
+                Clear order filters
+              </Action>
+            )}
+          </div>
+          <ErrorNotice error={resource.error} />
+          {!resource.data ? (
+            <p role="status">
+              {resource.loading
+                ? "Loading orders…"
+                : "Orders could not be loaded. Use Refresh orders to try again."}
             </p>
-          )}
-          {admin ? (
-            <div className="admin-order-table-wrap">
-              <table className="admin-order-table">
-                <caption className="sr-only">
-                  Orders matching the current filters
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Game / order</th>
-                    <th scope="col">Service</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Customer / assignment / payment</th>
-                    <th scope="col">Next action</th>
-                    <th scope="col">Updated</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {resource.data.orders.map((order) => (
-                    <tr key={order.id} data-order-id={order.id}>
-                      <td data-label="Game / order">
-                        <Link
-                          to={`${base}/${order.id}`}
-                          state={{ orderListSearch: params.toString() }}
-                          onClick={() => {
-                            anchor.current = order.id;
-                          }}
-                        >
-                          <strong>{order.game_name}</strong>
-                          <small>Order {order.id}</small>
-                        </Link>
-                      </td>
-                      <td data-label="Service">{orderKind(order.kind)}</td>
-                      <td data-label="Status">
-                        <span className="status">{orderStatus(order)}</span>
-                      </td>
-                      <td data-label="Customer / assignment / payment">
-                        <div className="order-triage-summary">
-                          {order.staff ? (
-                            <>
-                              <span>
-                                Customer {order.staff.customer_id.slice(0, 8)}
-                              </span>
-                              <span>
-                                {order.staff.assigned_id
-                                  ? `Assignee ${order.staff.assigned_id.slice(0, 8)}`
-                                  : "Unassigned"}
-                              </span>
-                              <span>
-                                Payment:{" "}
-                                {paymentStateName(order.staff.payment_state)}
-                              </span>
-                            </>
-                          ) : (
-                            <span>
-                              Queue context unavailable — review the record
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td data-label="Next action">
-                        <Link
-                          to={`${base}/${order.id}?section=${staffAction(order.state).section}`}
-                          state={{ orderListSearch: params.toString() }}
-                          onClick={() => {
-                            anchor.current = order.id;
-                          }}
-                        >
-                          {staffAction(order.state).label}
-                        </Link>
-                      </td>
-                      <td data-label="Updated">
-                        <time dateTime={order.updated_at}>
-                          {new Date(order.updated_at).toLocaleString()}
-                        </time>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           ) : (
             <>
-              <ul className="order-list">
-                {resource.data.orders.map((order) => (
-                  <li key={order.id} data-order-id={order.id}>
-                    <Link
-                      to={orderDestination(order)}
-                      aria-label={`View order ${order.id} · ${order.game_name} · ${orderStatus(order)}`}
-                      state={{ orderListSearch: params.toString() }}
-                      onClick={() => {
-                        anchor.current = order.id;
-                      }}
-                    >
-                      <strong>{order.game_name}</strong>
-                      <span>
-                        {orderKind(order.kind)} · {orderStatus(order)}
+              {resource.data.orders.length === 0 && (
+                <p>
+                  No orders match the current queue filters. Adjust or clear the
+                  filters to continue.
+                </p>
+              )}
+              <div className="admin-order-table-wrap">
+                <table className="admin-order-table">
+                  <caption className="sr-only">
+                    Orders matching the current filters
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Game / order</th>
+                      <th scope="col">Service</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Customer / assignment / payment</th>
+                      <th scope="col">Next action</th>
+                      <th scope="col">Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {resource.data.orders.map((order) => (
+                      <tr key={order.id} data-order-id={order.id}>
+                        <td data-label="Game / order">
+                          <Link
+                            to={`${base}/${order.id}`}
+                            state={{ orderListSearch: params.toString() }}
+                            onClick={() => {
+                              anchor.current = order.id;
+                            }}
+                          >
+                            <strong>{order.game_name}</strong>
+                            <small>Order {order.id}</small>
+                          </Link>
+                        </td>
+                        <td data-label="Service">{orderKind(order.kind)}</td>
+                        <td data-label="Status">
+                          <span className="status">{orderStatus(order)}</span>
+                        </td>
+                        <td data-label="Customer / assignment / payment">
+                          <div className="order-triage-summary">
+                            {order.staff ? (
+                              <>
+                                <span>
+                                  Customer {order.staff.customer_id.slice(0, 8)}
+                                </span>
+                                <span>
+                                  {order.staff.assigned_id
+                                    ? `Assignee ${order.staff.assigned_id.slice(0, 8)}`
+                                    : "Unassigned"}
+                                </span>
+                                <span>
+                                  Payment:{" "}
+                                  {paymentStateName(order.staff.payment_state)}
+                                </span>
+                              </>
+                            ) : (
+                              <span>
+                                Queue context unavailable — review the record
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td data-label="Next action">
+                          <Link
+                            to={`${base}/${order.id}?section=${staffAction(order.state).section}`}
+                            state={{ orderListSearch: params.toString() }}
+                            onClick={() => {
+                              anchor.current = order.id;
+                            }}
+                          >
+                            {staffAction(order.state).label}
+                          </Link>
+                        </td>
+                        <td data-label="Updated">
+                          <time dateTime={order.updated_at}>
+                            {new Date(order.updated_at).toLocaleString()}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <ResultsBar
+            count={resource.data?.orders.length ?? null}
+            singular="order"
+            plural="orders"
+            more={!!resource.data?.next}
+            loading={resource.loading}
+            reload={resource.reload}
+          />
+          <ErrorNotice error={resource.error} />
+          {!resource.data ? (
+            resource.loading ? (
+              <ListSkeleton label="Loading orders…" variant="cards" />
+            ) : (
+              <EmptyPanel title="Orders could not be loaded.">
+                <button
+                  type="button"
+                  className="button secondary compact"
+                  onClick={resource.reload}
+                >
+                  Try again
+                </button>
+              </EmptyPanel>
+            )
+          ) : resource.data.orders.length === 0 ? (
+            query.get("search") || query.get("state") ? (
+              <EmptyPanel title="No orders match these filters">
+                <button
+                  type="button"
+                  className="list-text-button"
+                  onClick={() => {
+                    setParams({});
+                  }}
+                >
+                  Clear filters
+                </button>
+              </EmptyPanel>
+            ) : (
+              <EmptyPanel title="No orders yet">
+                <p>Your boosts, purchases and accounts will appear here.</p>
+                <Link className="button secondary compact" to="/games">
+                  Explore games
+                </Link>
+              </EmptyPanel>
+            )
+          ) : (
+            <ul className="order-list customer-order-list">
+              {resource.data.orders.map((order) => (
+                <li key={order.id} data-order-id={order.id}>
+                  <Link
+                    className="order-card"
+                    to={orderDestination(order)}
+                    aria-label={`View order ${order.id} · ${order.game_name} · ${orderStatus(order)}${order.unread ? " · unread messages" : ""}`}
+                    state={{ orderListSearch: params.toString() }}
+                    onClick={() => {
+                      anchor.current = order.id;
+                    }}
+                  >
+                    <span className="order-card-main">
+                      <span className="order-card-title">
+                        <strong className="order-card-game">
+                          {order.game_name}
+                        </strong>
+                        <span className="order-card-badges">
+                          <ListPill tone={orderTone(order)}>
+                            {orderStatusName(order)}
+                          </ListPill>
+                          {order.unread && (
+                            <UnreadBadge>Unread messages</UnreadBadge>
+                          )}
+                        </span>
                       </span>
-                      <span className="order-next-label">
+                      <span className="order-card-meta">
+                        <Segments>
+                          <span>{orderKind(order.kind)}</span>
+                          <span>Ref {order.id.slice(0, 8)}</span>
+                        </Segments>
+                      </span>
+                      <span className="order-card-next order-next-label">
                         {nextAction(order)}
                       </span>
                       {shopRefundText(order) && (
-                        <span>{shopRefundText(order)}</span>
+                        <span className="order-card-note">
+                          {shopRefundText(order)}
+                        </span>
                       )}
+                    </span>
+                    <span className="order-card-aside">
                       {order.accepted_price && (
-                        <span className="order-list-price">
-                          <span>Accepted total</span>{" "}
+                        <span className="order-list-price order-card-price">
+                          <span className="order-card-price-label">
+                            Accepted total
+                          </span>{" "}
                           <span className="ui-price" data-size="inline">
                             <strong className="ui-price-now">
                               {money(
@@ -423,19 +487,20 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
                           </span>
                         </span>
                       )}
-                      {order.unread && (
-                        <span className="order-unread">Unread messages</span>
-                      )}
-                      <small>Reference {order.id.slice(0, 8)}</small>
-                    </Link>
-                    <time dateTime={order.updated_at}>
-                      Updated {new Date(order.updated_at).toLocaleString()}
-                    </time>
-                  </li>
-                ))}
-              </ul>
-            </>
+                      <span className="order-card-date">
+                        <ListTime iso={order.updated_at} prefix="Updated " />
+                      </span>
+                    </span>
+                    <Chevron />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
+        </>
+      )}
+      {resource.data && admin && (
+        <>
           {params.get("after") && (
             <Link
               to={`${base}?${new URLSearchParams({ ...Object.fromEntries(query), after: "" }).toString()}`}
@@ -452,6 +517,30 @@ function OrderListView({ admin = false }: { admin?: boolean }) {
           )}
         </>
       )}
+      {resource.data &&
+        !admin &&
+        (params.get("after") || resource.data.next) && (
+          <ListPager>
+            {params.get("after") && (
+              <Link
+                className="button secondary compact"
+                to={`${base}?${new URLSearchParams({ ...Object.fromEntries(query), after: "" }).toString()}`}
+              >
+                <span aria-hidden="true">←</span>
+                Newest orders
+              </Link>
+            )}
+            {resource.data.next && (
+              <Link
+                className="button secondary compact"
+                to={`${base}?${new URLSearchParams({ ...Object.fromEntries(query), after: resource.data.next }).toString()}`}
+              >
+                Next orders
+                <span aria-hidden="true">→</span>
+              </Link>
+            )}
+          </ListPager>
+        )}
     </section>
   );
 }
@@ -464,6 +553,25 @@ export default function OrderList({ admin = false }: { admin?: boolean }) {
       admin={admin}
     />
   );
+}
+
+function orderTone(
+  order: Parameters<typeof orderStatus>[0] & { state: string },
+): ListTone {
+  if (order.kind === "shop" && order.shop_resolution === "failed")
+    return "problem";
+  if (order.kind === "shop" && order.shop_resolution === "processing")
+    return "working";
+  if (
+    ["needs_information", "quoted", "awaiting_payment", "on_hold"].includes(
+      order.state,
+    )
+  )
+    return "action";
+  if (order.state === "completed") return "done";
+  if (["cancelled", "rejected", "expired"].includes(order.state))
+    return "closed";
+  return "working";
 }
 
 function staffAction(state: string) {

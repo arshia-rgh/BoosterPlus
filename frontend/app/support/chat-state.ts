@@ -136,6 +136,14 @@ export function kindLabel(kind: string) {
 export function viewerStateLabel(state: string, admin: boolean) {
   return admin || state !== "open" ? stateLabel(state) : "";
 }
+/** Customer wording: whose move it is, never staff queue words. */
+export function customerStateLabel(state: string) {
+  return state === "waiting"
+    ? "Waiting for you"
+    : state === "open"
+      ? "With support"
+      : "Resolved";
+}
 export function stateLabel(state: string) {
   return state === "open"
     ? "Needs staff reply"

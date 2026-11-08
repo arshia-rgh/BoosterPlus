@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
 import Inbox from "./inbox";
 vi.mock("../identity/api", async (original) => ({
@@ -14,7 +14,38 @@ vi.mock("../identity/api", async (original) => ({
   get: vi.fn(),
 }));
 vi.mock("./deliveries", () => ({ default: () => null }));
+const originalShow = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "showModal",
+);
+const originalClose = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "close",
+);
+beforeEach(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+      this.dispatchEvent(new Event("close"));
+    },
+  });
+});
 afterEach(() => {
+  for (const [name, descriptor] of [
+    ["showModal", originalShow],
+    ["close", originalClose],
+  ] as const) {
+    if (descriptor)
+      Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, name);
+  }
   vi.resetAllMocks();
 });
 const thread = {
@@ -68,22 +99,34 @@ it("searches on submit before pagination and preserves filters on next/first", a
     </MemoryRouter>,
   );
   await screen.findByText("Owned conversation");
-  fireEvent.change(screen.getByLabelText("Search conversations"), {
+  expect(
+    screen.getByRole("button", { name: "Remove status filter: With support" }),
+  ).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Search subject or full reference"), {
     target: { value: "Needle" },
   });
   expect(get).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByText("Filters (1)"));
-  fireEvent.change(screen.getByLabelText("Conversation type"), {
+  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  fireEvent.change(screen.getByLabelText("Type"), {
     target: { value: "order" },
   });
-  fireEvent.change(screen.getByLabelText("Read status"), {
+  fireEvent.change(screen.getByLabelText("Messages"), {
     target: { value: "true" },
   });
-  fireEvent.click(screen.getByText("Filters (1)"));
-  expect(screen.getByLabelText("Conversation type")).toHaveValue("order");
   expect(get).toHaveBeenCalledTimes(1);
-  expect(screen.getByText("Filter edits are not applied yet.")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Search conversations" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+  await waitFor(() => {
+    expect(screen.getByLabelText("Current query")).toHaveTextContent(
+      "unread=true",
+    );
+  });
+  expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
+    "after=",
+  );
+  fireEvent.change(screen.getByLabelText("Search subject or full reference"), {
+    target: { value: "Needle" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   await waitFor(() => {
     expect(get).toHaveBeenCalledWith(
       expect.stringContaining("search=Needle"),
@@ -91,27 +134,99 @@ it("searches on submit before pagination and preserves filters on next/first", a
       "customer",
     );
   });
-  expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
-    "after=",
-  );
   expect(
-    screen.getByRole("link", { name: "Next conversations" }),
+    screen.getByRole("link", { name: /Next conversations/ }),
   ).toHaveAttribute(
     "href",
     expect.stringContaining("kind=order&unread=true&after=next-page"),
   );
-  fireEvent.click(screen.getByRole("link", { name: "Next conversations" }));
+  fireEvent.click(screen.getByRole("link", { name: /Next conversations/ }));
   await waitFor(() => {
     expect(
       screen.getByRole("heading", { name: "Conversation results" }),
     ).toHaveFocus();
   });
   expect(
-    screen.getByRole("link", { name: "First conversations" }),
+    screen.getByRole("link", { name: /First conversations/ }),
   ).toHaveAttribute("href", expect.stringContaining("search=Needle"));
-  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-  expect(screen.getByLabelText("Search conversations")).toHaveValue("");
+  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+  expect(screen.getByLabelText("Search subject or full reference")).toHaveValue(
+    "",
+  );
 });
+
+it("shows customer wording, tone, unread badge and one link per row", async () => {
+  vi.mocked(get).mockResolvedValue({
+    conversations: [
+      { ...thread, state: "waiting", unread: 2 },
+      {
+        ...thread,
+        id: "resolved",
+        subject: "Done thread",
+        state: "resolved",
+        unread: 0,
+      },
+    ],
+    next: "",
+  });
+  render(
+    <MemoryRouter initialEntries={["/support"]}>
+      <Inbox />
+    </MemoryRouter>,
+  );
+  const row = (await screen.findByText("Owned conversation")).closest(
+    "li",
+  ) as HTMLElement;
+  const links = within(row).getAllByRole("link");
+  expect(links).toHaveLength(1);
+  expect(links[0]).toHaveAccessibleName(
+    expect.stringMatching(
+      /^Owned conversation · Waiting for you · Order support · Order order-re · .+ · 2 unread$/,
+    ),
+  );
+  expect(within(row).getByText("Waiting for you")).toHaveAttribute(
+    "data-tone",
+    "action",
+  );
+  expect(within(row).getByText("2 unread")).toBeInTheDocument();
+  expect(
+    within(
+      screen.getByText("Done thread").closest("li") as HTMLElement,
+    ).getByText("Resolved"),
+  ).toHaveAttribute("data-tone", "done");
+  expect(
+    screen.queryByText(/Needs staff reply|Waiting for customer/),
+  ).toBeNull();
+  expect(screen.getByText("2 conversations")).toBeInTheDocument();
+});
+
+it("opens and closes the new conversation panel with focus moves", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
+  render(
+    <MemoryRouter initialEntries={["/support"]}>
+      <Inbox />
+    </MemoryRouter>,
+  );
+  await screen.findByText("No conversations yet");
+  const trigger = screen.getByRole("button", { name: "New conversation" });
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(trigger);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("heading", { name: "New conversation" }),
+    ).toHaveFocus();
+  });
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  expect(trigger).toHaveTextContent("Close new conversation");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(
+    screen.queryByRole("heading", { name: "New conversation" }),
+  ).not.toBeInTheDocument();
+  await waitFor(() => {
+    expect(trigger).toHaveFocus();
+  });
+});
+
 it("distinguishes failure from a filtered empty page and retries current criteria", async () => {
   vi.mocked(get)
     .mockRejectedValueOnce(new Error("Network unavailable"))
@@ -121,10 +236,10 @@ it("distinguishes failure from a filtered empty page and retries current criteri
       <Inbox />
     </MemoryRouter>,
   );
-  await screen.findByText(/Conversations could not be loaded/);
+  await screen.findByText("Conversations could not be loaded.");
   expect(screen.queryByText(/No conversations match/)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Refresh inbox" }));
-  await screen.findByText(/No conversations match these filters/);
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("No conversations match these filters");
   expect(get).toHaveBeenCalledTimes(2);
   expect(vi.mocked(get).mock.calls[1]?.[0]).toContain("search=Missing");
 });

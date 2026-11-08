@@ -200,10 +200,13 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     );
   const returnOffset = await readingOffset();
   await buyer.getByRole("link", { name: "← Inbox", exact: true }).click();
-  await buyer.locator(".compact-filter-disclosure > summary").click();
-  await buyer.getByLabel("Conversation status").selectOption("open");
-  await buyer
-    .getByRole("button", { name: "Search conversations", exact: true })
+  await buyer.getByRole("button", { name: /^Filters/ }).click();
+  const inboxFilters = buyer.getByRole("dialog", {
+    name: "Filter conversations",
+  });
+  await inboxFilters.getByLabel("Status").selectOption("open");
+  await inboxFilters
+    .getByRole("button", { name: "Apply filters", exact: true })
     .click();
   await expect(buyer).toHaveURL(/state=open/);
   await buyer
@@ -215,7 +218,9 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     .poll(async () => Math.abs((await readingOffset()) - returnOffset))
     .toBeLessThan(4);
   await buyer.getByRole("link", { name: "← Inbox", exact: true }).click();
-  await expect(buyer.getByLabel("Conversation status")).toHaveValue("open");
+  await expect(
+    buyer.getByRole("button", { name: "Remove status filter: With support" }),
+  ).toBeVisible();
   await buyer
     .locator(".chat-inbox-list")
     .getByRole("link", { name: /A longer conversation/ })

@@ -1,0 +1,222 @@
+/* LISTS232 shared list pieces: pills, results bar, pager, empty and loading panels. */
+.list-pill,
+.list-unread {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.12rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.list-pill[data-tone="action"] {
+  background: #3b301b;
+  color: #ffe0a2;
+  border-color: #aa8b4a;
+}
+.list-pill[data-tone="working"] {
+  background: #2c2645;
+  color: #ddd5ff;
+  border-color: #7d6fc0;
+}
+.list-pill[data-tone="done"] {
+  background: #173e2c;
+  color: #b6f9cd;
+  border-color: #508769;
+}
+.list-pill[data-tone="closed"] {
+  background: #202c26;
+  color: #d3dcd6;
+  border-color: #5a6d62;
+}
+.list-pill[data-tone="problem"] {
+  background: #40232b;
+  color: #ffd0d9;
+  border-color: #ac6575;
+}
+.list-unread {
+  background: #e4c98f;
+  border-color: #e4c98f;
+  color: #1d2a12;
+  font-weight: 700;
+}
+/* Separated segments: the separator sits in each segment's leading padding, and the
+   first segment on every line has its separator clipped by the outer wrapper, so a
+   separator never starts or ends a line. */
+.list-segments {
+  display: block;
+  overflow: hidden;
+  min-width: 0;
+}
+.list-segments > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.3rem;
+  margin-inline-start: -0.9rem;
+}
+.list-segments > span > * {
+  position: relative;
+  padding-inline-start: 0.9rem;
+}
+.list-segments > span > :not([data-plain])::before {
+  content: "·";
+  position: absolute;
+  inset-inline-start: 0.33rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6f8a7a;
+}
+.list-chevron {
+  display: block;
+  width: 20px;
+  height: 20px;
+  color: #9fbfab;
+  transition: transform 150ms ease;
+}
+.list-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1rem 0.75rem;
+  min-width: 0;
+}
+body .list-results-bar > p,
+body .list-results-bar > p.quiet {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: min(100%, 14ch);
+  overflow-wrap: normal;
+  font-size: 0.875rem;
+  color: #bdcec3;
+}
+/* The search and Filters buttons match the 48px search input on these lists only. */
+body :is(.orders-workspace-list, .chat-inbox) .list-filter-toolbar .button {
+  min-height: 3rem;
+  height: 3rem;
+  padding-block: 0;
+}
+body .list-results-bar > .list-refresh,
+body .list-pager > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+body .list-results-bar > .list-refresh {
+  margin-left: auto;
+}
+/* Outrank shared ".button + .button" spacing so wrapped pager buttons share one left edge. */
+.list-pager.list-pager > .button.button {
+  margin: 0;
+}
+.list-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.list-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+  background: #10271b;
+  border: 1px dashed #35513f;
+  border-radius: 0.85rem;
+  padding: 2rem;
+  margin: 0;
+}
+.list-empty p {
+  margin: 0;
+}
+.list-empty .list-empty-title {
+  font-weight: 650;
+  font-size: 1.05rem;
+  color: #eeeae0;
+}
+body .list-empty :is(a, button) {
+  margin: 0;
+  min-height: 44px;
+}
+.list-text-button {
+  border: 0;
+  background: transparent;
+  color: #e4d1ad;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.list-text-button:focus-visible {
+  outline: 2px solid #f1dfbd;
+  outline-offset: 2px;
+}
+.list-skeleton {
+  display: grid;
+  gap: 0.75rem;
+}
+.list-skeleton > div {
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  min-height: 6.5rem;
+  padding: 1rem 1.15rem;
+  background: #10271b;
+  border: 1px solid #35513f;
+  border-radius: 0.85rem;
+}
+.list-skeleton > div > span {
+  display: block;
+  height: 0.85rem;
+  border-radius: 0.25rem;
+  background: #1c3a2b;
+}
+.list-skeleton > div > span:first-child {
+  width: 40%;
+  height: 1rem;
+}
+.list-skeleton > div > span:nth-child(2) {
+  width: 60%;
+}
+.list-skeleton > div > span:last-child {
+  width: 30%;
+}
+.list-skeleton-rows {
+  gap: 0;
+  border: 1px solid #35513f;
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: #0d2118;
+}
+.list-skeleton-rows > div {
+  min-height: 4.75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.list-skeleton-rows > div + div {
+  border-top: 1px solid #2a4436;
+}
+@media (prefers-reduced-motion: reduce) {
+  .list-chevron {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .list-pill,
+  .list-unread {
+    border: 1px solid CanvasText;
+  }
+}

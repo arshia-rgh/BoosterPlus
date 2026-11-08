@@ -4,6 +4,15 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- Owner customer lists and wallet chip (9 November 2026), LISTS232. The owner said the customer Orders filters (a search row plus a misaligned "Filters" disclosure box) had "both ux and ui problems", that hovering an order underlined parts of it while "the whole of it should be cliclable with nice ui", that Messages had the same filter problems and should colour each chat by its last status like their example, and then that the header wallet chip "should not write wallet there it should be the USD X cash and USD X credit" with a hover effect on the whole border. They asked that a senior designer decide, review in round trips until all pass, then deploy.
+  - Both customer lists use the shared `ListFilters` (search, Search, Filters modal, removable chips). The admin orders and admin inbox filters and the other `FilterDisclosure` users are unchanged.
+  - Each order card and each conversation row is one link with no underline. Status pills are coloured by whose move it is (`ui/list-rows.*`: amber your move, violet PLAYORA's move, green done, neutral ended, rose failed). Customers see "Waiting for you", "With support" and "Resolved", never staff queue words; admin rows keep the staff wording.
+  - Separators use the shared `Segments` component, so a "·" never starts or ends a wrapped line.
+  - The customer Messages page is titled "Messages", and "New conversation" is a button that opens an inline panel.
+  - The header wallet chip shows a wallet icon, cash and credit (customers always see credit, including USD 0.00; boosters only when non-zero), and the whole chip reacts on hover and focus. Its accessible name is unchanged.
+  - No latest-message preview: the conversation list API has none, and adding one needs a backend change with privacy review. Thousands grouping in the shared `usd()` formatter is a separate follow-up.
+  - Designer: round 1 FAIL (6 items), round 2 FAIL (3 items), round 3 PASS on all 10 list and 8 chip items. Frontend only, no backend, API or schema change. See `docs/customer-lists-2026-11-09.md`; captures in `.cache/lists232/`.
+
 - FLOW231 delivered (7 November 2026). Signed `7b13ebb53d6d8ac77234a258f0f994985ec8b055` is live at unchanged **schema 60**, with no migration.
 
   Authority: the owner replied "Yes, deploy it" to "Deploy the payment, case and booster pay update to the live site?", which was asked beside a recap naming `60a8f2f6`. That approval is consumed. `7b13ebb` is `60a8f2f6` plus the required image security fix recorded below; no application code changed.

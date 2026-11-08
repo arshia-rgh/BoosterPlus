@@ -122,10 +122,11 @@ for (const width of [1440, 390]) {
       await refresh.evaluate((node) => getComputedStyle(node).backgroundColor),
     ).toBe("rgba(0, 0, 0, 0)");
     // Existing multi-field filters retain their stacked action row. The
-    // approved customer order search aligns its submit button with the input.
+    // customer order search (LISTS232) shares one row with Search and Filters
+    // on wide screens and puts both buttons on one row under it on phones.
     const bars = [
       ["Customer ID", ["Apply filters", "Clear filters"]],
-      ["Search game or full order ID", ["Filter orders"]],
+      ["Search game or full order ID", ["Search", "Filters"]],
     ] as const;
     for (const [first, buttons] of bars) {
       const field = await page.getByLabel(first, { exact: true }).boundingBox();
@@ -136,19 +137,28 @@ for (const width of [1440, 390]) {
       );
       expect(field).toBeTruthy();
       if (first === "Search game or full order ID") {
-        const button = boxes[0];
-        expect(button).toBeTruthy();
-        expect(button?.x ?? 0).toBeGreaterThanOrEqual(
-          (field?.x ?? 0) + (field?.width ?? 0),
-        );
-        expect(Math.abs((button?.y ?? 0) - (field?.y ?? 0))).toBeLessThan(2);
-        expect(
-          Math.abs(
-            (button?.y ?? 0) +
-              (button?.height ?? 0) -
-              ((field?.y ?? 0) + (field?.height ?? 0)),
-          ),
-        ).toBeLessThan(2);
+        for (const button of boxes) {
+          expect(button).toBeTruthy();
+          if (width >= 640) {
+            expect(button?.x ?? 0).toBeGreaterThanOrEqual(
+              (field?.x ?? 0) + (field?.width ?? 0),
+            );
+            expect(
+              Math.abs(
+                (button?.y ?? 0) +
+                  (button?.height ?? 0) -
+                  ((field?.y ?? 0) + (field?.height ?? 0)),
+              ),
+            ).toBeLessThan(3);
+          } else {
+            expect(button?.y ?? 0).toBeGreaterThanOrEqual(
+              (field?.y ?? 0) + (field?.height ?? 0),
+            );
+          }
+        }
+        const [search, filters] = boxes;
+        expect(Math.abs((search?.y ?? 0) - (filters?.y ?? 0))).toBeLessThan(2);
+        continue;
       } else {
         expect(Math.abs((boxes[0]?.x ?? 0) - (field?.x ?? 0))).toBeLessThan(2);
         for (const box of boxes)

@@ -39,8 +39,31 @@ export function WalletHeader({ booster = false }: { booster?: boolean }) {
     ? createPortal(<WalletNavBalance booster={booster} />, host)
     : null;
 }
+function WalletIcon() {
+  return (
+    <svg
+      className="wallet-nav-icon"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" />
+      <path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20H20V8H6.5A2.5 2.5 0 0 1 4 7.5Z" />
+      <path d="M16 14h.01" />
+    </svg>
+  );
+}
 function WalletNavBalance({ booster }: { booster: boolean }) {
   const { data, error } = useWalletBalance(booster);
+  // Customers always see both balances; boosters never spend credit, so theirs shows only when present.
+  const credit = !!data && (!booster || data.promo_available_minor !== "0");
   return (
     <Link
       className="wallet-nav"
@@ -53,21 +76,25 @@ function WalletNavBalance({ booster }: { booster: boolean }) {
             : "Open wallet. Loading balance"
       }
     >
-      <span className="wallet-nav-label">Wallet</span>
-      <span className="wallet-nav-cash">
-        <strong>
-          {data
-            ? usd(data.available_minor)
-            : error
-              ? "Unavailable"
-              : "Loading…"}
-        </strong>
-        {data && <span> cash</span>}
-      </span>
-      {data && data.promo_available_minor !== "0" && (
-        <small className="wallet-nav-credit">
-          {usd(data.promo_available_minor)} credit
-        </small>
+      <WalletIcon />
+      {data ? (
+        <span className="wallet-nav-amounts">
+          <span>
+            <span className="wallet-nav-cash">
+              <strong>{usd(data.available_minor)}</strong> <span>cash</span>
+            </span>
+            {credit && (
+              <span className="wallet-nav-credit">
+                <strong>{usd(data.promo_available_minor)}</strong>{" "}
+                <span>credit</span>
+              </span>
+            )}
+          </span>
+        </span>
+      ) : (
+        <span className="wallet-nav-status">
+          {error ? "Balance unavailable" : "Loading balance…"}
+        </span>
       )}
     </Link>
   );

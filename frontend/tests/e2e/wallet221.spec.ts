@@ -382,7 +382,9 @@ test("unknown balance and signed-out navigation never display a fake zero", asyn
   const state = await fixture(page);
   state.failedRead = true;
   await page.goto(origin + "/account");
-  await expect(page.locator(".wallet-nav strong")).toHaveText("Unavailable");
+  await expect(page.locator(".wallet-nav-status")).toHaveText(
+    "Balance unavailable",
+  );
   await expect(page.getByText("USD 0.00", { exact: true })).toHaveCount(0);
   await page.goto(origin + "/?anonymous=1");
   await expect(page.locator(".wallet-nav")).toHaveCount(0);

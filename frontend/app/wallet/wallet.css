@@ -1,35 +1,137 @@
 #customer-wallet-slot:empty {
   display: none;
 }
-.wallet-nav {
-  display: inline-flex;
-  gap: 0.4rem;
-  align-items: center;
-  flex-wrap: wrap;
-  min-height: 2.75rem;
-  line-height: 1.2;
+/* LISTS232: icon · cash | credit; the whole chip reacts on hover and focus. */
+#customer-wallet-slot {
+  min-width: 0;
   max-width: 100%;
-  overflow-wrap: anywhere;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
+}
+body .wallet-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  width: fit-content;
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 0.85rem;
+  border: 1px solid #35513f;
   border-radius: 0.75rem;
+  background: #0d2118;
+  color: #bdcec3;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    box-shadow 160ms ease-out,
+    transform 160ms ease-out;
+}
+body .wallet-nav,
+body .wallet-nav:is(:hover, :focus-visible, :active) {
+  color: #bdcec3;
   text-decoration: none;
 }
-.wallet-nav-label {
-  color: var(--muted);
-  font-size: 0.85rem;
+body .wallet-nav:hover,
+body .wallet-nav:focus-visible {
+  background: #143023;
+  border-color: #c9a96a;
+  box-shadow: 0 0 0 3px #e4c98f24;
+  transform: translateY(-1px);
 }
-.wallet-nav-cash {
-  min-width: 0;
+body .wallet-nav:focus-visible {
+  outline: 2px solid #f1dfbd;
+  outline-offset: 3px;
 }
+body .wallet-nav:active {
+  background: #0b1d14;
+  border-color: #c9a96a;
+  box-shadow: none;
+  transform: translateY(0);
+}
+.wallet-nav-icon {
+  flex-shrink: 0;
+  width: max(16px, 1.1em);
+  height: max(16px, 1.1em);
+  color: #9fbfab;
+  transition: color 160ms ease-out;
+}
+.wallet-nav:is(:hover, :focus-visible) .wallet-nav-icon {
+  color: #e4c98f;
+}
+.wallet-nav-cash,
 .wallet-nav-credit {
-  padding-left: 0.6rem;
-  border-left: 1px solid var(--line);
-  color: var(--champagne-detail, #e7c78a);
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #bdcec3;
 }
-.wallet-nav strong {
-  color: var(--champagne-detail, #e7c78a);
+body .wallet-nav strong {
+  font-size: 0.875rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+body .wallet-nav .wallet-nav-cash strong {
+  color: #e7c78a;
+}
+body .wallet-nav .wallet-nav-credit strong {
+  color: #b4e8cb;
+}
+/* Cash and credit wrap as whole segments; the bar before credit is clipped
+   when credit starts a new line, and the wrapped credit lines up under cash. */
+.wallet-nav-amounts {
+  min-width: 0;
+  overflow: hidden;
+  padding-block: 0.35rem;
+}
+.wallet-nav-amounts > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.25rem;
+  margin-inline-start: -1.2rem;
+}
+.wallet-nav-amounts > span > * {
+  position: relative;
+  padding-inline-start: 1.2rem;
+}
+.wallet-nav-amounts > span > *::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.6rem;
+  top: 50%;
+  width: 1px;
+  height: 1rem;
+  transform: translateY(-50%);
+  background: #35513f;
+}
+.wallet-nav-status {
+  font-size: 0.85rem;
+  color: #bdcec3;
+}
+@media (prefers-reduced-motion: reduce) {
+  body .wallet-nav,
+  .wallet-nav-icon {
+    transition: none;
+  }
+  body .wallet-nav:is(:hover, :focus-visible, :active) {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  body .wallet-nav {
+    border: 1px solid ButtonText;
+  }
+  body .wallet-nav:is(:hover, :focus-visible) {
+    border-color: Highlight;
+  }
+  body .wallet-nav:focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .wallet-nav-amounts > span > *::before {
+    background: ButtonText;
+  }
 }
 .wallet-page,
 .wallet-form,
@@ -162,10 +264,6 @@
   #customer-wallet-slot {
     margin-right: auto;
     max-width: 100%;
-  }
-  .site-header nav .wallet-nav {
-    display: inline-flex;
-    padding: 0.4rem 0.35rem;
   }
 }
 .account-panel.wallet-overview {
@@ -484,13 +582,6 @@
     border-left: 0;
     border-top: 1px solid var(--line);
     padding: 0.8rem 0 0;
-  }
-  .wallet-nav {
-    gap: 0.35rem 0.55rem;
-  }
-  .wallet-nav-credit {
-    border-left: 0;
-    padding-left: 0;
   }
   .wallet-queue-summary {
     gap: 0.5rem;

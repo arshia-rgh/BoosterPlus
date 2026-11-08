@@ -2,14 +2,16 @@ import { expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 export async function qualifyOrderWorkspace(page: Page, project: string) {
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Filter orders" });
+  await dialog.getByLabel("Order status").selectOption("awaiting_payment");
+  await dialog
+    .getByRole("button", { name: "Apply filters", exact: true })
+    .click();
   await page
     .getByLabel("Search game or full order ID")
     .fill("Order journey game");
-  await page.locator(".compact-filter-disclosure > summary").click();
-  await page.getByLabel("Order status").selectOption("awaiting_payment");
-  await page
-    .getByRole("button", { name: "Filter orders", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   const filteredOrder = page.locator(".order-list li");
   await expect(filteredOrder).toHaveCount(1);
   await expect(filteredOrder.locator(".order-list-price")).toContainText(
@@ -18,7 +20,8 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   await expect(
     filteredOrder.locator(".order-list-price .ui-price-now"),
   ).toHaveText("USD 12.34");
-  await page.locator(".order-list").getByRole("link").click();
+  await expect(filteredOrder.getByRole("link")).toHaveCount(1);
+  await filteredOrder.locator(".order-card-date").click();
   await expect(page).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
   const id = new URL(page.url()).pathname.split("/").at(-1);
   if (!id) throw new Error("Missing order reference");
@@ -106,7 +109,11 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
     fullPage: true,
   });
   await page.getByRole("link", { name: "← Order list", exact: true }).click();
-  await expect(page.getByLabel("Order status")).toHaveValue("awaiting_payment");
+  await expect(
+    page.getByRole("button", {
+      name: "Remove order status filter: Awaiting payment",
+    }),
+  ).toBeVisible();
   await expect(page.getByLabel("Search game or full order ID")).toHaveValue(
     "Order journey game",
   );

@@ -807,3 +807,181 @@
 .order-banner-focus:focus {
   outline: none;
 }
+
+/* LISTS232 customer order cards: the whole card is one link; nothing underlines. */
+.orders-workspace-list .customer-order-list.order-list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  container-type: inline-size;
+}
+.orders-workspace-list .customer-order-list.order-list > li,
+.orders-workspace-list .customer-order-list.order-list > li:hover {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+}
+.orders-workspace-list .customer-order-list.order-list .order-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 1.25rem;
+  grid-template-areas: "main aside chevron";
+  column-gap: 1.5rem;
+  row-gap: 0.35rem;
+  align-items: start;
+  padding: 1rem 1.15rem;
+  background: #10271b;
+  border: 1px solid #35513f;
+  border-radius: 0.85rem;
+  color: #eeeae0;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.orders-workspace-list .customer-order-list .order-card,
+.orders-workspace-list .customer-order-list .order-card *,
+.experience .identity-page .customer-order-list .order-card:hover strong {
+  text-decoration: none;
+}
+.orders-workspace-list .customer-order-list .order-card .ui-price-was {
+  text-decoration: line-through;
+}
+.orders-workspace-list .customer-order-list .order-card:hover {
+  background: #143023;
+  border-color: #5d7f69;
+}
+.orders-workspace-list .customer-order-list .order-card:focus-visible {
+  background: #143023;
+  border-color: #5d7f69;
+  outline: 2px solid #f1dfbd;
+  outline-offset: 3px;
+}
+.orders-workspace-list .customer-order-list .order-card:active {
+  background: #0d2016;
+  border-color: #5d7f69;
+}
+.orders-workspace-list
+  .customer-order-list
+  .order-card:is(:hover, :focus-visible)
+  .list-chevron {
+  transform: translateX(2px);
+}
+.orders-workspace-list .customer-order-list .order-card-main {
+  grid-area: main;
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.orders-workspace-list .customer-order-list .order-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.orders-workspace-list .customer-order-list .order-card-game {
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: #eeeae0;
+  overflow-wrap: anywhere;
+}
+.orders-workspace-list .customer-order-list .order-card-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.orders-workspace-list .customer-order-list .order-card-meta,
+.orders-workspace-list .customer-order-list .order-card-note {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #bdcec3;
+  overflow-wrap: anywhere;
+}
+.orders-workspace-list .customer-order-list .order-card-next {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #b4e8cb;
+}
+.orders-workspace-list .customer-order-list .order-card-aside {
+  grid-area: aside;
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 0.35rem;
+  text-align: right;
+  min-width: 0;
+}
+.orders-workspace-list .customer-order-list .order-card-price {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.orders-workspace-list .customer-order-list .order-card-price-label,
+.orders-workspace-list .customer-order-list .order-card-date,
+.orders-workspace-list .customer-order-list .order-card-date time {
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: #bdcec3;
+  margin: 0;
+}
+.orders-workspace-list .customer-order-list .order-card > .list-chevron {
+  grid-area: chevron;
+  align-self: center;
+}
+@container (max-width: 640px) {
+  .orders-workspace-list .customer-order-list.order-list .order-card {
+    grid-template-columns: minmax(0, 1fr) 1.25rem;
+    grid-template-areas:
+      "main chevron"
+      "aside aside";
+    column-gap: 0.75rem;
+    row-gap: 0.6rem;
+  }
+  .orders-workspace-list .customer-order-list .order-card-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .orders-workspace-list .customer-order-list .order-card-aside {
+    justify-items: start;
+    text-align: left;
+  }
+  .orders-workspace-list .customer-order-list .order-card-price {
+    justify-content: flex-start;
+  }
+  .orders-workspace-list .customer-order-list .order-card > .list-chevron {
+    align-self: start;
+    margin-top: 0.1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orders-workspace-list .customer-order-list .order-card {
+    transition: none;
+  }
+  .orders-workspace-list
+    .customer-order-list
+    .order-card:is(:hover, :focus-visible)
+    .list-chevron {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .orders-workspace-list .customer-order-list .order-card {
+    border-color: CanvasText;
+  }
+  .orders-workspace-list .customer-order-list .order-card:focus-visible {
+    outline-color: Highlight;
+  }
+}
