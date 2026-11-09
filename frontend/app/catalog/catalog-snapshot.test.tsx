@@ -35,7 +35,7 @@ it("withdraws each expired lower bound at its own deadline", () => {
     </MemoryRouter>,
   );
   expect(screen.getByText("At least 100")).toBeInTheDocument();
-  expect(screen.getByText("At least 5")).toBeInTheDocument();
+  expect(screen.getByText("24 hours a day, seven days a week")).toBeVisible();
   expect(screen.getByText("At least 25")).toBeInTheDocument();
   expect(screen.queryByText("Customers served")).not.toBeInTheDocument();
   act(() => {
@@ -123,5 +123,100 @@ it("never commits an expired replacement even when an independent activity windo
   );
   expect(observed).not.toContain(true);
   expect(screen.getByText("Catalog snapshot needs an update.")).toBeVisible();
+  expect(screen.getByText("At least 25")).toBeInTheDocument();
+});
+
+function game(value: Partial<CatalogFigures>) {
+  return render(
+    <MemoryRouter>
+      <CatalogSnapshot
+        snapshot={{ ...snapshot, activity: undefined, ...value }}
+        gameName="Mobile Legends"
+      />
+    </MemoryRouter>,
+  );
+}
+
+it("shows only offers and support hours, never regions or service types", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(asOf));
+  const home = render(
+    <MemoryRouter>
+      <CatalogSnapshot snapshot={snapshot} />
+    </MemoryRouter>,
+  );
+  const strip = game({});
+  for (const view of [home, strip]) {
+    const text = view.container.textContent;
+    expect(text).not.toMatch(/region|Brazil|Indonesia|service type/i);
+    expect(text).not.toMatch(/snapshot 2 November|Nov 2026|Current catalog/);
+    view.unmount();
+  }
+});
+
+it("hides an offer milestone below 10 on both panels", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(asOf));
+  for (const [floor, shown] of [
+    [1, false],
+    [5, false],
+    [10, true],
+  ] as const) {
+    const strip = game({ offer_floor: floor });
+    expect(screen.queryByText(`At least ${String(floor)}`) != null).toBe(shown);
+    expect(screen.getByText("Support")).toBeVisible();
+    strip.unmount();
+    const home = render(
+      <MemoryRouter>
+        <CatalogSnapshot snapshot={{ ...snapshot, offer_floor: floor }} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(`At least ${String(floor)}`) != null).toBe(shown);
+    expect(screen.queryByText("Explore the catalog") == null).toBe(shown);
+    expect(screen.getByRole("link", { name: /Explore games/ })).toBeVisible();
+    home.unmount();
+  }
+});
+
+it("shows support hours only from the published flag and omits an empty game strip", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(asOf));
+  const strip = game({ support_24_7: false });
+  expect(screen.getByText("At least 100")).toBeInTheDocument();
+  expect(screen.queryByText("Support")).not.toBeInTheDocument();
+  expect(screen.queryByText("24/7")).not.toBeInTheDocument();
+  strip.unmount();
+  const empty = game({ support_24_7: false, offer_floor: 5 });
+  expect(empty.container).toBeEmptyDOMElement();
+  empty.unmount();
+  const loading = render(
+    <MemoryRouter>
+      <CatalogSnapshot loading gameName="Mobile Legends" />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByRole("heading", { name: "Mobile Legends at a glance" }),
+  ).toBeVisible();
+  expect(screen.getByText("Loading catalog snapshot…")).toBeVisible();
+  loading.unmount();
+});
+
+it("omits the homepage panel when it has no figures, unless activity is published", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(asOf));
+  const bare = { ...snapshot, offer_floor: 5, support_24_7: false };
+  const empty = render(
+    <MemoryRouter>
+      <CatalogSnapshot snapshot={{ ...bare, activity: undefined }} />
+    </MemoryRouter>,
+  );
+  expect(empty.container).toBeEmptyDOMElement();
+  empty.unmount();
+  render(
+    <MemoryRouter>
+      <CatalogSnapshot snapshot={bare} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("Customer activity")).toBeVisible();
   expect(screen.getByText("At least 25")).toBeInTheDocument();
 });

@@ -90,7 +90,9 @@ func (s *Store) Read(ctx context.Context, slug string, now time.Time) (Figures, 
 			out.RegionExamples = append(out.RegionExamples, regions[:min(3, len(regions))]...)
 		}
 	}
-	if err == nil && slug == "" {
+	// Support hours are a site-wide fact from the published terms, shown on the
+	// homepage and on every active game page alike.
+	if err == nil {
 		var legal sitecontent.View
 		legal, err = sitecontent.Published(ctx, tx.Client(), "legal")
 		if err == nil {

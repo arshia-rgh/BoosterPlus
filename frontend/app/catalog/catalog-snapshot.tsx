@@ -15,23 +15,8 @@ type SnapshotProps = {
   retry?: () => void;
 };
 
-const serviceLabels = {
-  boost: "Boosting",
-  accounts: "accounts",
-  shop: "in-game shopping",
-  news: "news & guides",
-} as const;
-const list = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
-const fullDate = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "long",
-  timeZone: "UTC",
-});
-const shortDate = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
+/** The smallest offer milestone worth showing; "1+" or "5+" undersell the catalog. */
+const minimumOffers = 10;
 
 function Threshold({ value }: { value: number }) {
   const number = value.toLocaleString("en-US");
@@ -60,143 +45,35 @@ function Ornament() {
   );
 }
 
-function SnapshotDate({
-  value,
-  compact = false,
-}: {
-  value: string;
-  compact?: boolean;
-}) {
-  const at = Date.parse(value);
-  return Number.isFinite(at) ? (
-    <time dateTime={value}>{(compact ? shortDate : fullDate).format(at)}</time>
-  ) : null;
+function offersOf(snapshot: CatalogFigures) {
+  const floor = snapshot.offer_floor;
+  return floor != null && floor >= minimumOffers ? floor : undefined;
 }
 
-function GameFigures({ snapshot }: { snapshot: CatalogFigures }) {
+/** Offers and support hours: the only two facts either panel shows. */
+function Figures({ snapshot }: { snapshot: CatalogFigures }) {
+  const offers = offersOf(snapshot);
+  if (offers == null && !snapshot.support_24_7) return null;
   return (
-    <dl className="snapshot-game-values">
-      {snapshot.offer_floor != null && (
+    <dl className="snapshot-figures">
+      {offers != null && (
         <div>
           <dt>Offers to explore</dt>
           <dd>
-            <Threshold value={snapshot.offer_floor} />
+            <Threshold value={offers} />
           </dd>
         </div>
       )}
-      {snapshot.region_floor != null && (
+      {snapshot.support_24_7 && (
         <div>
-          <dt>Shop regions</dt>
+          <dt>Support</dt>
           <dd>
-            <Threshold value={snapshot.region_floor} />
+            <span aria-hidden="true">24/7</span>
+            <span className="sr-only">24 hours a day, seven days a week</span>
           </dd>
         </div>
       )}
-      <div>
-        <dt>Service types</dt>
-        <dd>{snapshot.services.length}</dd>
-      </div>
     </dl>
-  );
-}
-
-function CatalogFeature({ snapshot }: { snapshot: CatalogFigures }) {
-  return (
-    <div className="snapshot-feature">
-      <img
-        className="snapshot-art"
-        src={rainMedium}
-        srcSet={`${rainSmall} 480w, ${rainMedium} 800w, ${rainLarge} 1200w`}
-        sizes="(max-width: 620px) calc(100vw - 32px), (max-width: 700px) calc(100vw - 64px), (max-width: 1264px) calc(58vw - 37px), 696px"
-        alt=""
-        loading="lazy"
-        decoding="async"
-        width={1200}
-        height={675}
-      />
-      <div className="snapshot-field">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="m16.5 7.5-3 6-6 3 3-6z" />
-        </svg>
-        The catalog
-      </div>
-      <div className="snapshot-lead">
-        {snapshot.offer_floor != null && (
-          <strong className="snapshot-lead-number">
-            <Threshold value={snapshot.offer_floor} />
-          </strong>
-        )}
-        <h3>
-          {snapshot.offer_floor != null
-            ? "Offers to explore"
-            : "Explore the catalog"}
-        </h3>
-        <p>
-          {snapshot.offer_floor != null
-            ? "Published listings across the PLAYORA catalog."
-            : "Find the available services for your game."}
-        </p>
-        <Link to="/games">
-          Explore games <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function PlatformFacts({ snapshot }: { snapshot: CatalogFigures }) {
-  const services = list.format(
-    snapshot.services.map((service) => {
-      // eslint-disable-next-line security/detect-object-injection -- Validated service keys index the closed label map.
-      return serviceLabels[service];
-    }),
-  );
-  const regions = list.format(snapshot.region_examples);
-  return (
-    <div className="snapshot-book">
-      <h3 className="snapshot-category">Around the platform</h3>
-      <dl className="snapshot-facts">
-        {snapshot.region_floor != null && (
-          <div>
-            <dt>Shop regions</dt>
-            <dd className="snapshot-value">
-              <Threshold value={snapshot.region_floor} />
-            </dd>
-            <dd className="snapshot-caption">
-              {regions
-                ? `Browse regional selections such as ${regions}. Global listings are separate.`
-                : "Regional selections, excluding Global listings."}
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt>Game service types</dt>
-          <dd className="snapshot-value">{snapshot.services.length}</dd>
-          <dd className="snapshot-caption">
-            {services.charAt(0).toUpperCase() + services.slice(1)}.
-          </dd>
-        </div>
-        {snapshot.support_24_7 && (
-          <div>
-            <dt>Support hours</dt>
-            <dd className="snapshot-value">
-              <span aria-hidden="true">24/7</span>
-              <span className="sr-only">24 hours a day, seven days a week</span>
-            </dd>
-            <dd className="snapshot-caption">
-              Get help with your order or account any day of the week.
-            </dd>
-          </div>
-        )}
-      </dl>
-    </div>
   );
 }
 
@@ -283,32 +160,44 @@ export function CatalogSnapshot({
       </button>
     );
   if (gameName) {
+    // Nothing worth a strip: the service cards below already say what is on offer.
+    if (
+      snapshot &&
+      ready &&
+      !message &&
+      offersOf(snapshot) == null &&
+      !snapshot.support_24_7
+    )
+      return null;
     return (
       <section
         className="snapshot-game"
         aria-labelledby="game-snapshot-title"
         aria-busy={loading}
       >
-        <header>
-          <p className="snapshot-kicker">Game snapshot</p>
-          <h2 id="game-snapshot-title">{gameName} at a glance</h2>
-          {ready && (
-            <p className="snapshot-game-date">
-              Current catalog · <SnapshotDate value={snapshot.as_of} compact />
-            </p>
-          )}
-        </header>
+        <h2 id="game-snapshot-title">{gameName} at a glance</h2>
         {message ? (
           <div className="snapshot-message">
             <p role="status">{message}</p>
             {refresh}
           </div>
         ) : (
-          snapshot && <GameFigures snapshot={snapshot} />
+          snapshot && <Figures snapshot={snapshot} />
         )}
       </section>
     );
   }
+  const offers = snapshot && offersOf(snapshot);
+  // A numbers panel with no numbers is empty; published activity keeps it.
+  if (
+    snapshot &&
+    ready &&
+    !message &&
+    offers == null &&
+    !snapshot.support_24_7 &&
+    !activity
+  )
+    return null;
   return (
     <section
       className="catalog-snapshot home-content-width"
@@ -316,32 +205,48 @@ export function CatalogSnapshot({
       aria-busy={loading}
     >
       <header className="snapshot-head">
-        <div>
-          <p className="snapshot-kicker">
-            <Ornament /> Across PLAYORA
-          </p>
-          <h2 id="catalog-snapshot-title">
-            PLAYORA <em>in numbers.</em>
-          </h2>
-        </div>
-        {ready && (
-          <p className="snapshot-edition">
-            Catalog snapshot <SnapshotDate value={snapshot.as_of} />
-          </p>
-        )}
+        <p className="snapshot-kicker">
+          <Ornament /> Across PLAYORA
+        </p>
+        <h2 id="catalog-snapshot-title">
+          PLAYORA <em>in numbers.</em>
+        </h2>
       </header>
-      {message ? (
-        <div className="snapshot-message">
-          <p role="status">{message}</p>
+      <div className="snapshot-band">
+        <img
+          className="snapshot-art"
+          src={rainMedium}
+          srcSet={`${rainSmall} 480w, ${rainMedium} 800w, ${rainLarge} 1200w`}
+          sizes="(max-width: 1264px) calc(100vw - 32px), 1232px"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          width={1200}
+          height={675}
+        />
+        <div className="snapshot-band-body">
+          {message ? (
+            <div className="snapshot-message">
+              <p role="status">{message}</p>
+              {refresh}
+            </div>
+          ) : (
+            snapshot && (
+              <>
+                {offers == null && (
+                  <h3 className="snapshot-fallback">Explore the catalog</h3>
+                )}
+                <Figures snapshot={snapshot} />
+              </>
+            )
+          )}
+          {!message && (
+            <Link className="snapshot-cta" to="/games">
+              Explore games <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </div>
-      ) : (
-        snapshot && (
-          <div className="snapshot-spread">
-            <CatalogFeature snapshot={snapshot} />
-            <PlatformFacts snapshot={snapshot} />
-          </div>
-        )
-      )}
+      </div>
       {activity && !pending && !failed && !activityStale && (
         <CustomerActivity activity={activity} />
       )}
@@ -350,7 +255,7 @@ export function CatalogSnapshot({
           Customer activity needs an update.
         </p>
       )}
-      {refresh}
+      {!message && refresh}
       <div className="snapshot-end" aria-hidden="true">
         <Ornament />
       </div>

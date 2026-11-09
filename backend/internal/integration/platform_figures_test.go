@@ -73,7 +73,7 @@ func TestPlatformFiguresCatalogScopeAndBindings(t *testing.T) {
 	cfg.Discovery.Capabilities[2].Reason = "Paused for fixture review."
 	saveDiscovery(t, f, cfg)
 	out, err = figures.Read(ctx, f.game.Slug, now)
-	if err != nil || out.ReleaseID != f.game.CurrentRelease || out.OfferFloor != 1 || out.RegionFloor != 0 || len(out.RegionExamples) != 0 || slices.Contains(out.Services, "shop") {
+	if err != nil || out.ReleaseID != f.game.CurrentRelease || out.OfferFloor != 1 || out.RegionFloor != 0 || len(out.RegionExamples) != 0 || slices.Contains(out.Services, "shop") || out.Support24 {
 		t.Fatal("paused shop leaked", out, err)
 	}
 	if _, err = f.auth.client.Game.UpdateOneID(f.game.ID).SetPaused(true).Save(ctx); err != nil {
@@ -108,6 +108,17 @@ func TestPlatformFiguresCatalogScopeAndBindings(t *testing.T) {
 	global, err = figures.Read(ctx, "", now)
 	if err != nil || !global.Support24 {
 		t.Fatal("published support policy missing", err)
+	}
+	// The same published site fact reaches an active game's projection.
+	if _, err = f.auth.client.Game.UpdateOneID(f.game.ID).SetPaused(false).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	out, err = figures.Read(ctx, f.game.Slug, now)
+	if err != nil || !out.Support24 || out.Activity != nil {
+		t.Fatal("published support policy missing from the game", out, err)
+	}
+	if _, err = f.auth.client.Game.UpdateOneID(f.game.ID).SetPaused(true).Save(ctx); err != nil {
+		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
 	figures.Register(f.auth.service)(mux)

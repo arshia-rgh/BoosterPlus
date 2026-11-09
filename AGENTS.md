@@ -4,6 +4,15 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- Owner stats panels (9 November 2026), STATS233. The owner said "The stats details are very bad now, that regions count is bad, the count of service types is very bad also, maybe just +X offers plus 24/7(i am not sure)" and "dont forget each game page stats also", and asked that a senior designer and a senior product manager decide, review in round trips until all pass, then deploy.
+  - The homepage and every active game page show only "Offers to explore" and "24/7 Support".
+    - The offers milestone appears from 10 upward.
+    - 24/7 appears only from the published terms (`support_24_7`), which the server now also computes for game responses.
+  - Removed: region counts and examples, service-type counts, captions and date lines.
+  - A panel with no qualifying figure is not rendered. The homepage section is kept when published customer activity exists.
+  - Never show a count of games, per-service counts, or offers below 10.
+  - Designer: round 1 FAIL (3 items), round 2 PASS on 11. Product manager: round 1 FAIL (2 items), round 2 PASS on 10, conditional on the persisted figures test passing on the server. No migration, schema stays 60. See `docs/stats-panels-2026-11-09.md`.
+
 - LISTS232 delivered (9 November 2026). Signed `b49f6240c2d2454520ed643f99f7c5d81735e2b0` is live at unchanged **schema 60**, with no migration, since 09:21 Tehran.
 
   Authority: the owner's standing "…until all pass then deploy", then "Yes, deploy it" to "Deploy b49f624 (customer lists and wallet chip) to the live site?". That approval is consumed.

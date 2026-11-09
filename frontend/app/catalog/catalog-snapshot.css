@@ -3,17 +3,10 @@
   color: #f2f3e9;
 }
 .snapshot-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 24px;
   margin-bottom: 25px;
 }
-.snapshot-kicker,
-.snapshot-edition,
-.snapshot-field,
-.snapshot-category {
-  font-size: 11px;
+.snapshot-kicker {
+  font-size: 0.6875rem;
   font-weight: 650;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -33,7 +26,7 @@
 }
 .catalog-snapshot .snapshot-head h2 {
   margin: 10px 0 0;
-  font-size: clamp(38px, 4.6vw, 70px);
+  font-size: clamp(2.375rem, 4.6vw, 4.375rem);
   line-height: 1.06;
   letter-spacing: -0.056em;
   font-weight: 650;
@@ -44,39 +37,19 @@
   font-style: italic;
   color: #eed7a7;
 }
-.catalog-snapshot .snapshot-edition {
-  text-align: right;
-  margin: 0;
-  color: #c7d6c9;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  line-height: 1.9;
-}
-.snapshot-edition time {
-  display: block;
-  font-size: 14px;
-  text-transform: none;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: #f1e7d1;
-}
-.snapshot-spread {
-  display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+/* STATS233: one artwork band with two honest figures (offers, support hours). */
+.snapshot-band {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 420px;
   overflow: hidden;
   background: #14291e;
   border: 1px solid #98a58265;
   border-radius: 16px;
 }
-.snapshot-feature {
-  min-height: 400px;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.snapshot-feature::before,
+.snapshot-band::before,
 .snapshot-art {
   position: absolute;
   inset: 0;
@@ -87,44 +60,63 @@
 .snapshot-art {
   z-index: -2;
   object-fit: cover;
-  object-position: 54% center;
+  object-position: 62% 30%;
 }
-.snapshot-feature::before {
+.snapshot-band::before {
   content: "";
   z-index: -1;
   background:
-    linear-gradient(0deg, #06150ff2, #091911b3 25%, transparent 68%),
-    linear-gradient(90deg, #0917118c, transparent 67%);
+    linear-gradient(0deg, #06150ff5, #091911c7 30%, transparent 70%),
+    linear-gradient(90deg, #071610e6, #0917119e 38%, transparent 72%);
 }
-.snapshot-field {
-  align-self: flex-start;
+.snapshot-band-body {
+  container-type: inline-size;
+  width: min(100%, 560px);
+  padding: 32px 34px 30px;
+}
+.snapshot-fallback {
+  margin: 0 0 14px;
+  font-size: clamp(1.5625rem, 2.4vw, 2.25rem);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+.snapshot-figures {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  margin: 0;
+}
+.snapshot-figures > div {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #f0e4c7;
-  margin: 25px 30px;
-  padding: 8px 10px;
-  background: #102319d9;
-  border: 1px solid #cecfaa60;
-  border-radius: 3px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-width: 0;
 }
-.snapshot-field svg {
-  width: 15px;
-  height: 15px;
+.snapshot-figures > div + div {
+  border-left: 1px solid #d9c79a66;
 }
-.snapshot-lead {
-  padding: 22px 30px 28px;
+.catalog-snapshot .snapshot-figures > div {
+  padding-inline: 30px;
 }
-.snapshot-lead-number {
-  display: block;
+.catalog-snapshot .snapshot-figures > div:first-child {
+  padding-left: 0;
+}
+.catalog-snapshot .snapshot-figures dd {
+  margin: 0;
   color: #faf6e8;
-  font-size: clamp(80px, 7.7vw, 120px);
-  line-height: 0.92;
-  letter-spacing: -0.077em;
+  font-size: clamp(4rem, 6.4vw, 6.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.07em;
   font-weight: 620;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+.catalog-snapshot .snapshot-figures dt {
+  margin-top: 10px;
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #f2f3e9;
 }
 .snapshot-plus {
   font-size: 0.62em;
@@ -132,91 +124,26 @@
   color: #e4c489;
   font-weight: 400;
 }
-.snapshot-lead h3 {
-  font-size: clamp(25px, 2.4vw, 36px);
-  letter-spacing: -0.035em;
-  line-height: 1.12;
-  margin: 9px 0;
-}
-.snapshot-lead p {
-  margin: 0;
-  color: #e2e8dc;
-  font-size: 15px;
-  line-height: 1.45;
-}
-.snapshot-lead a {
+.snapshot-cta {
   display: inline-flex;
   align-items: center;
   gap: 13px;
-  min-height: 30px;
-  margin-top: 12px;
+  min-height: 44px;
+  margin-top: 14px;
   color: #f5dfaf;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 650;
   text-decoration: none;
-  border-bottom: 1px solid #d9c79a82;
 }
-.snapshot-lead a:hover {
+.snapshot-cta:hover,
+.snapshot-cta:focus-visible {
   color: #fff3d8;
-  border-color: currentColor;
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
-.snapshot-book {
-  display: flex;
-  flex-direction: column;
-  padding: 25px 29px 10px;
-  border-left: 1px solid #b0b79644;
-  background:
-    radial-gradient(ellipse at 100% 0%, #26412d80, transparent 75%), #13271d;
-}
-.snapshot-book .snapshot-category {
-  color: #d5bd90;
-  font-size: 10px;
-  margin: 0;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #c3ccac45;
-}
-.snapshot-facts {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-.snapshot-facts > div {
-  flex: 1;
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-content: center;
-  column-gap: 17px;
-  padding: 15px 0;
-}
-.snapshot-facts > div + div {
-  border-top: 1px solid #dce6c122;
-}
-.snapshot-facts dt {
-  align-self: end;
-  grid-column: 2;
-  font-size: 18px;
-  font-weight: 620;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-}
-.snapshot-value {
-  grid-area: 1 / 1 / span 2;
-  align-self: center;
-  min-width: 94px;
-  margin: 0;
-  color: #efd8a8;
-  font:
-    400 48px / 1.15 Georgia,
-    serif;
-  letter-spacing: -0.06em;
-}
-.snapshot-caption {
-  grid-column: 2;
-  margin: 5px 0 0;
-  color: #c1d0c1;
-  font-size: 14px;
-  line-height: 1.48;
+.catalog-snapshot .snapshot-band .snapshot-message {
+  padding: 0;
+  color: #e6ede4;
 }
 .snapshot-end {
   display: flex;
@@ -250,13 +177,13 @@
 }
 .snapshot-activity h3 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   letter-spacing: -0.03em;
 }
 .snapshot-activity p {
   color: #bdcbc0;
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .snapshot-activity dl {
   margin: 0;
@@ -274,15 +201,18 @@
 .snapshot-activity dd {
   color: #deedc6;
   margin: 0;
-  font-size: 32px;
+  font-size: 2rem;
   font-weight: 560;
   letter-spacing: -0.05em;
 }
 .snapshot-activity dt {
   color: #d4dfd2;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .snapshot-game {
+  container-type: inline-size;
+  /* The ready height, so the strip does not jump when the figures arrive. */
+  min-height: 7.5rem;
   display: grid;
   grid-template-columns: minmax(200px, 1fr) minmax(0, 1.4fr);
   gap: 24px;
@@ -312,44 +242,33 @@
   right: 0;
 }
 .snapshot-game h2 {
-  margin: 5px 0 0;
-  font-size: clamp(20px, 2.05vw, 31px);
+  margin: 0;
+  font-size: clamp(1.25rem, 2.05vw, 1.9375rem);
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
-.snapshot-game-date {
-  margin: 6px 0 0;
-  color: #c7d6c8;
-  font-size: 13px;
+.snapshot-game .snapshot-figures {
+  justify-content: end;
+  grid-auto-columns: minmax(0, 12rem);
 }
-.snapshot-game-values {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  margin: 0;
+.snapshot-game .snapshot-figures > div {
+  padding: 0 22px;
 }
-.snapshot-game-values > div {
-  border-left: 1px solid #bfd2b637;
-  padding: 0 16px;
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: center;
-}
-.snapshot-game-values dt {
-  font-size: 14px;
+.snapshot-game .snapshot-figures dt {
+  font-size: 0.875rem;
   font-weight: 540;
   color: #d5e3d6;
   line-height: 1.3;
   margin-top: 6px;
 }
-.snapshot-game-values dd {
+.snapshot-game .snapshot-figures dd {
   margin: 0;
   color: #f1d7a1;
   font:
-    46px / 1 Georgia,
+    2.875rem / 1 Georgia,
     serif;
   letter-spacing: -0.05em;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .snapshot-message {
   margin-block: 0;
@@ -359,25 +278,16 @@
 .snapshot-message p {
   margin: 0;
 }
+/* While loading, the strip's message sits where its figures will appear. */
+.snapshot-game .snapshot-message {
+  justify-self: end;
+}
 .snapshot-refresh {
-  margin-top: 8px;
+  margin-top: 12px;
 }
 @media (max-width: 950px) {
-  .snapshot-book {
-    padding: 21px 21px 6px;
-  }
-  .snapshot-facts > div {
-    column-gap: 13px;
-  }
-  .snapshot-value {
-    min-width: 80px;
-    font-size: 38px;
-  }
-  .snapshot-caption {
-    font-size: 13px;
-  }
-  .snapshot-feature {
-    min-height: 380px;
+  .snapshot-band {
+    min-height: 360px;
   }
   .snapshot-activity {
     gap: 12px;
@@ -392,14 +302,14 @@
     gap: 8px;
     padding: 18px;
   }
-  .snapshot-game-values > div {
-    padding: 0 11px;
+  .snapshot-game .snapshot-figures > div {
+    padding: 0 14px;
   }
-  .snapshot-game-values dt {
-    font-size: 13px;
+  .snapshot-game .snapshot-figures dt {
+    font-size: 0.8125rem;
   }
-  .snapshot-game-values dd {
-    font-size: 36px;
+  .snapshot-game .snapshot-figures dd {
+    font-size: 2.25rem;
   }
 }
 @media (max-width: 700px) {
@@ -411,78 +321,51 @@
     margin-bottom: 16px;
   }
   .snapshot-kicker {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .catalog-snapshot .snapshot-head h2 {
-    font-size: 39px;
+    /* Large text still grows, but never wider than the phone's width allows. */
+    font-size: min(2.4375rem, 11vw);
     margin-top: 6px;
   }
-  .catalog-snapshot .snapshot-edition {
-    text-align: left;
-    margin-top: 8px;
-    font-size: 9px;
-  }
-  .snapshot-edition time {
-    display: inline;
-    font-size: 11px;
-    margin-left: 5px;
-  }
-  .snapshot-spread {
-    grid-template-columns: 1fr;
+  /* Phones: the art sits on top with no text over it; figures sit below it. */
+  .snapshot-band {
+    display: block;
+    min-height: 0;
     border-radius: 13px;
   }
-  .snapshot-feature {
-    min-height: 265px;
-  }
-  .snapshot-field {
-    margin: 15px 17px;
-    font-size: 9px;
-    padding: 5px 7px;
+  .snapshot-band::before {
+    content: none;
   }
   .snapshot-art {
-    object-position: center 44%;
+    position: static;
+    display: block;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-position: center 30%;
   }
-  .snapshot-lead {
-    padding: 12px 17px 17px;
-  }
-  .snapshot-lead-number {
-    font-size: 74px;
-  }
-  .snapshot-lead h3 {
-    font-size: 26px;
-    margin: 5px 0;
-  }
-  .snapshot-lead p {
-    font-size: 13px;
-  }
-  .snapshot-lead a {
-    margin-top: 5px;
-    font-size: 12px;
-  }
-  .snapshot-book {
-    padding: 16px 17px 5px;
-    border-left: 0;
+  .snapshot-band-body {
+    width: auto;
+    padding: 18px 17px 14px;
     border-top: 1px solid #bec6a34a;
+    /* The ready height, so the card does not jump when the figures arrive. */
+    min-height: 10.5rem;
   }
-  .snapshot-book .snapshot-category {
-    font-size: 9px;
-    padding-bottom: 9px;
+  .snapshot-figures {
+    grid-auto-columns: minmax(0, 1fr);
   }
-  .snapshot-facts > div {
-    padding: 12px 0;
-    column-gap: 12px;
+  .catalog-snapshot .snapshot-figures > div {
+    padding-inline: 18px;
   }
-  .snapshot-value {
-    min-width: 66px;
-    font-size: 33px;
+  .catalog-snapshot .snapshot-figures dd {
+    font-size: min(3.5rem, 20cqi);
   }
-  .snapshot-facts dt {
-    font-size: 15px;
+  .catalog-snapshot .snapshot-figures dt {
+    font-size: 1rem;
+    margin-top: 6px;
   }
-  .snapshot-caption {
-    font-size: 12px;
-    margin-top: 2px;
-    line-height: 1.4;
+  .snapshot-fallback {
+    font-size: 1.5rem;
   }
   .snapshot-end {
     margin-top: 16px;
@@ -492,48 +375,74 @@
     align-items: stretch;
   }
   .snapshot-activity h3 {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .snapshot-activity dl {
     width: auto;
     flex-wrap: wrap;
   }
   .snapshot-activity dt {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .snapshot-activity dd {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
 }
 @media (max-width: 650px) {
   .snapshot-game {
     display: block;
+    min-height: 8.875rem;
     padding: 16px 14px 17px;
     margin: 10px 0 20px;
   }
   .snapshot-game h2 {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
-  .snapshot-game-date {
-    font-size: 12px;
-  }
-  .snapshot-game-values {
+  .snapshot-game .snapshot-figures {
     margin-top: 14px;
     padding-top: 12px;
     border-top: 1px solid #bfd2b637;
+    grid-auto-columns: minmax(0, 1fr);
+    justify-content: stretch;
   }
-  .snapshot-game-values > div {
-    padding: 0 8px;
-    justify-content: flex-end;
+  .snapshot-game .snapshot-figures > div {
+    padding: 0 12px;
   }
-  .snapshot-game-values > div:first-child {
-    border: 0;
+  .snapshot-game .snapshot-figures > div:first-child {
     padding-left: 0;
   }
-  .snapshot-game-values dt {
-    font-size: 12px;
+  .snapshot-game .snapshot-figures dt {
+    font-size: 0.75rem;
   }
-  .snapshot-game-values dd {
-    font-size: 33px;
+  .snapshot-game .snapshot-figures dd {
+    font-size: 2.0625rem;
+  }
+}
+@container (max-width: 17rem) {
+  .snapshot-game .snapshot-figures {
+    grid-auto-flow: row;
+  }
+  .snapshot-game .snapshot-figures > div + div {
+    border-left: 0;
+    border-top: 1px solid #bfd2b637;
+    margin-top: 12px;
+    padding: 12px 0 0;
+  }
+}
+@container (max-width: 17rem) {
+  .catalog-snapshot .snapshot-figures {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+  .catalog-snapshot .snapshot-figures > div + div {
+    border-left: 0;
+    border-top: 1px solid #d9c79a66;
+  }
+  .catalog-snapshot .snapshot-figures > div,
+  .catalog-snapshot .snapshot-figures > div:first-child {
+    padding: 14px 0;
+  }
+  .catalog-snapshot .snapshot-figures > div:first-child {
+    padding-top: 0;
   }
 }
