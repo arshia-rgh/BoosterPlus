@@ -58,3 +58,49 @@ The component tests in `frontend/app/catalog/catalog-snapshot.test.tsx` cover:
 - the omitted homepage panel, which is kept when activity is published.
 
 All 239 catalog component tests pass. The persisted test `backend/internal/integration/platform_figures_test.go` checks a game with no 24/7 before the terms are published and with 24/7 after. Server results are recorded below.
+
+## Delivery, 9 November 2026
+
+Signed `a340c50482a75aacf83fd586e5722b6c2ce9d7c6` went live at 17:58 Tehran at unchanged **schema 60**, with no migration.
+
+**Authority.** The owner gave a standing instruction before this commit existed: "…until pass then deploy". That authority is consumed.
+
+**Checks that passed**
+- **Commit hook:** the normal hook, full staged-change scope because the backend changed, in the Mac main checkout with the real `TMPDIR`. It ran 307 files and 1,956 component tests, plus Go race tests, lint, gosec, govulncheck and builds.
+- **CI, image and signing:** exact CI `42627331976` passed on its first attempt. Image build and scans `42629698221` passed for all five images, followed by the signatures and signed scanner controls.
+- **Release:** preflight passed at 17:55, then activation and final verification. Eight services are healthy and public policy is unchanged.
+- **Server, isolated fixtures:**
+  - persisted `TestPlatformFiguresCatalogScopeAndBindings` and `TestPlatformFiguresActivityThresholds` passed;
+  - browser specs stats-recovery, placeholder-games, mlbb-catalog and discount-customer passed on desktop and mobile, and media202-review passed on desktop.
+- **Live, anonymous and read-only:** 16 of 16 pages passed at 390 and 1440 pixels. The served storefront code contains `snapshot-figures` and `snapshot-band-body`. The site and the Mobile Legends figures responses both report `support_24_7: true` and `offer_floor: 100`. Live screenshots are in `.cache/stats233/live/`.
+
+**The homepage browser spec**
+- **"Game discovery keeps the hero":** it failed because its fixture game has two offers and no published 24/7 terms, so the strip is now correctly omitted. The test-only commit `561bae8` changes it to expect no strip, and it passed on desktop and mobile. That commit is not in the images.
+- **"No-JS and failed artwork" and the homepage transfer budget:** both fail identically on the unchanged live base `b49f624` with the same fixtures, so they were already failing.
+  - Desktop homepage transfer is 1,649,784 bytes against 1,624,722 on the base, about 25 KB (1.5%) more, from the full-width artwork band.
+  - Mobile is 1,216,552 against 1,220,024.
+  - Both were already over the 1 MiB lab budget.
+
+**Failures, kept as evidence**
+- **Server attempt 1:** stopped in setup. The Go temp directory was missing; logs are in `logs-attempt1-setup`.
+- **Helper review:** round 1 FAIL (stale live-check markers), round 2 PASS.
+- **`download-sign.py`:** stopped before signing because it still pinned the FLOW231 base bundle hash. The unsigned download is kept in `download-attempt1/`; round 3 PASS after the fix.
+- **Candidate staging:** stopped before creating anything because a local path used the server folder name. The logs are kept in `candidate-attempt1/`; round 4 PASS after the fix.
+- **Base reproduction:** the first attempt was queued with wrong arguments and stopped before it ran.
+
+**Not covered**
+- No one signed in.
+- No WebKit or real device was tested.
+- No live payment, mail or message test ran.
+
+**Release files**
+- Active manifest: `/srv/playora/releases/a340c50/deployment.env`.
+- Next-release baseline: `/srv/playora/releases/a340c50/release-state.json`.
+- The previous signed `b49f624` is retained. Application rollback remains unqualified, and a forward fix may be required. Never migrate down.
+
+**Backups**
+- No pre-release backup was taken, under the standing pause.
+- The latest scheduled backup succeeded at 16:34 Tehran on 9 November.
+- Its restore is untested.
+
+Private evidence: `.cache/stats233/` and `/srv/playora-qualification/stats233/` and `stats233-rel/`.

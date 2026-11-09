@@ -4,7 +4,31 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
-- Owner stats panels (9 November 2026), STATS233. The owner said "The stats details are very bad now, that regions count is bad, the count of service types is very bad also, maybe just +X offers plus 24/7(i am not sure)" and "dont forget each game page stats also", and asked that a senior designer and a senior product manager decide, review in round trips until all pass, then deploy.
+- STATS233 delivered (9 November 2026). Signed `a340c50482a75aacf83fd586e5722b6c2ce9d7c6` is live at unchanged **schema 60**, with no migration, since 17:58 Tehran.
+
+  Authority: the owner's standing "…until pass then deploy". It is consumed.
+
+  Checks that passed:
+  - The normal full-scope commit hook ran in the Mac main checkout: 1,956 component tests, plus the Go checks.
+  - Exact CI `42627331976` and image build and scans `42629698221` passed, followed by the signatures, scanner controls, preflight, activation and final verification. Eight services are healthy.
+  - On the server, the persisted figures tests passed, along with the affected browser specs.
+  - 16 of 16 anonymous live pages passed at 390 and 1440 pixels. The live site and Mobile Legends figures both report `support_24_7: true`.
+
+  Homepage spec:
+  - The "game discovery" test now expects no strip for its two-offer fixture. That change is the test-only `561bae8`, which is not in the images.
+  - "No-JS and failed artwork" and the homepage transfer budget fail identically on base `b49f624`. Desktop is about 25 KB larger, from the full-width artwork band, and both were already over 1 MiB.
+
+  Failures kept as evidence: server attempt 1 (missing temp directory); helper review rounds 1, 3 and 4 (stale live-check markers, a stale FLOW231 bundle hash in `download-sign.py`, and a local path in `stage.py`), each fixed before anything was signed or staged.
+
+  Not covered: no one signed in, no WebKit or real device, no live payment, mail or message test.
+
+  Release files: active manifest `/srv/playora/releases/a340c50/deployment.env`; next-release baseline `/srv/playora/releases/a340c50/release-state.json`. The previous signed `b49f624` is retained. Application rollback remains unqualified. Never migrate down.
+
+  Backups: no pre-release backup was taken, under the standing pause. The latest scheduled backup succeeded at 16:34 Tehran on 9 November; its restore is untested.
+
+  See `docs/stats-panels-2026-11-09.md`. Private evidence: `.cache/stats233/`, `/srv/playora-qualification/stats233/` and `stats233-rel/`.
+
+- Owner stats panels (9 November 2026), STATS233, deployed as STATS233, see above. The owner said "The stats details are very bad now, that regions count is bad, the count of service types is very bad also, maybe just +X offers plus 24/7(i am not sure)" and "dont forget each game page stats also", and asked that a senior designer and a senior product manager decide, review in round trips until all pass, then deploy.
   - The homepage and every active game page show only "Offers to explore" and "24/7 Support".
     - The offers milestone appears from 10 upward.
     - 24/7 appears only from the published terms (`support_24_7`), which the server now also computes for game responses.
