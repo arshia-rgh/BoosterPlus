@@ -435,3 +435,48 @@ Booster-portal captures at 320px, with html font-size 200% and a 240% stress tes
 - The chip stays inside the viewport with its border, radius and 44px+ height intact, and the page no longer scrolls sideways.
 
 At normal sizes nothing changes, since the unit word wraps only when one segment alone cannot fit. The same rules apply to the customer chip, and are consistent with the round-3 wrap behaviour: credit under cash, no stray separator. The design verdict stays PASS for LISTS232.
+
+## Delivery, 9 November 2026
+
+Signed `b49f6240c2d2454520ed643f99f7c5d81735e2b0` went live at 09:21 Tehran at unchanged **schema 60**, with no migration.
+
+**Authority.** The owner's standing instruction ("…until all pass then deploy") was given before this commit existed. On 9 November the owner then replied "Yes, deploy it" to "Deploy b49f624 (customer lists and wallet chip) to the live site?". That approval is consumed.
+
+**Checks that passed**
+- The normal frontend-scope commit hook, in the Mac main checkout with the real `TMPDIR`, on `09d9fd06` and `b49f624`: 307 files and 1,952 component tests.
+- Exact CI `42532050749` and image build and scans `42533769110`: all five images, signatures and signed scanner controls.
+- Preflight, activation and final verification. Eight services are healthy, public policy is unchanged and the wallet boundaries were verified.
+- 16 of 16 anonymous read-only live checks at 390 and 1440 pixels: homepage, games, account sign-in, the MLBB game, shop and accounts pages, and admin and pro sign-in.
+- The served storefront code contains "Filter orders", "Filter conversations", `wallet-nav-credit`, `list-segments` and "With support".
+- Server browser specs on the final code, desktop and mobile: support, wallet221, wallet222, wanted-accounts, account, workspace-chrome, fulfillment, mobile-panels, readability, discount-customer and orders.
+  - The orders journey passed on desktop only after a test-only change, `81195b3`: search first, then wait for each new list's chip. The list remounts for each URL, and text typed just after Apply was lost.
+  - `81195b3` and the earlier test-only `b1381cd` are not in the deployed images. The application code is unchanged.
+
+**Failures, kept as evidence**
+- CI `42527063086` for `09d9fd06`: attempt 1 was blocked by GitHub billing; attempt 2 passed after the owner said to retry.
+- Release attempt for `09d9fd0`: build `42528865726` was signed and staged. It was then superseded when the server browser run found the booster chip overflowing by 19px at 320px with 200% text, fixed in `b49f624` (designer round 4 PASS). Evidence: `.cache/lists232/release-attempt1-09d9fd0/`.
+- The first server matrix ran as root and found no Playwright browser. It was stopped and rerun as `playora`; its logs are kept as `logs-attempt1-root`.
+- Spec defects found by the server run, then fixed (test only):
+  - readability: two Search buttons, so the locator is now scoped;
+  - orders: still used the old filter text;
+  - order journey: a remount race.
+- Preflight attempt 1 passed at 02:49 Tehran. It expired before the owner replied and was never authorized or activated. It is archived unchanged in `.cache/lists232/release/preflight-attempt1/` and on the server. A fresh preflight passed at 09:18. Only its time and the observed backup state differed.
+- `identity.spec` (3 cases) and `submissions.spec` (1 case) fail identically on the unchanged base `7b13ebb`. They existed before this release and are not related to it.
+
+**Not covered**
+- No one signed in on the live site, so the new lists and chip were seen only on fixtures and server browser runs.
+- No WebKit or real device was tested.
+- No live payment, mail or message test ran.
+
+**Release files**
+- Active manifest: `/srv/playora/releases/b49f624/deployment.env`.
+- Next-release baseline: `/srv/playora/releases/b49f624/release-state.json`.
+- The previous signed `7b13ebb` is retained. Application rollback remains unqualified, and a forward fix may be required. Never migrate down.
+
+**Backups**
+- No pre-release backup was taken, under the standing pause.
+- The last good scheduled backup finished at 04:44 Tehran on 9 November.
+- The 08:00 run failed with `backup_job_failed`; the cause is not established.
+- No restore of this point has been tested.
+
+Private evidence: `.cache/lists232/release/` and `/srv/playora-qualification/lists232-rel/`; server browser runs are in `/srv/playora-qualification/lists232/logs/`.

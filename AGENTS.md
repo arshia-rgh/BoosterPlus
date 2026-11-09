@@ -4,7 +4,34 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
-- Owner customer lists and wallet chip (9 November 2026), LISTS232. The owner said the customer Orders filters (a search row plus a misaligned "Filters" disclosure box) had "both ux and ui problems", that hovering an order underlined parts of it while "the whole of it should be cliclable with nice ui", that Messages had the same filter problems and should colour each chat by its last status like their example, and then that the header wallet chip "should not write wallet there it should be the USD X cash and USD X credit" with a hover effect on the whole border. They asked that a senior designer decide, review in round trips until all pass, then deploy.
+- LISTS232 delivered (9 November 2026). Signed `b49f6240c2d2454520ed643f99f7c5d81735e2b0` is live at unchanged **schema 60**, with no migration, since 09:21 Tehran.
+
+  Authority: the owner's standing "…until all pass then deploy", then "Yes, deploy it" to "Deploy b49f624 (customer lists and wallet chip) to the live site?". That approval is consumed.
+
+  Checks that passed:
+  - The normal frontend-scope commit hook ran in the Mac main checkout with the real `TMPDIR`: 1,952 component tests.
+  - Exact CI `42532050749` passed. Image build and scans `42533769110` passed, followed by the signatures, scanner controls, preflight, activation and final verification.
+  - Eight services are healthy.
+  - 16 of 16 anonymous read-only live checks passed at 390 and 1440 pixels, and the served storefront contains the new list and wallet chip code.
+  - Server browser specs passed on desktop and mobile for the changed pages. The orders journey needed the test-only `81195b3` (search before Apply, then wait for each new list's chip); it is not in the images.
+
+  Failures kept as evidence:
+  - CI `42527063086` attempt 1 was blocked by billing.
+  - The `09d9fd0` release attempt (build `42528865726`) was superseded by the 320px chip overflow fix.
+  - A root-run matrix found no Playwright browser.
+  - Three spec defects were fixed, test only.
+  - Preflight attempt 1 expired before the owner replied; it was archived, never authorized. A fresh preflight passed at 09:18.
+  - `identity.spec` (3 cases) and `submissions.spec` (1 case) fail identically on the unchanged base `7b13ebb`; they are not related to this release.
+
+  Not covered: no one signed in, no WebKit or real device, and no live payment, mail or message test.
+
+  Release files: active manifest `/srv/playora/releases/b49f624/deployment.env`; next-release baseline `/srv/playora/releases/b49f624/release-state.json`. The previous signed `7b13ebb` is retained. Application rollback remains unqualified, and a forward fix may be required. Never migrate down.
+
+  Backups: no pre-release backup was taken, under the standing pause. The last good scheduled backup finished at 04:44 Tehran on 9 November. The 08:00 run failed with `backup_job_failed`; the cause is not established, and the restore is untested.
+
+  See `docs/customer-lists-2026-11-09.md`. Private evidence: `.cache/lists232/` and `/srv/playora-qualification/lists232-rel/`.
+
+- Owner customer lists and wallet chip (9 November 2026), LISTS232, deployed as LISTS232, see above. The owner said the customer Orders filters (a search row plus a misaligned "Filters" disclosure box) had "both ux and ui problems", that hovering an order underlined parts of it while "the whole of it should be cliclable with nice ui", that Messages had the same filter problems and should colour each chat by its last status like their example, and then that the header wallet chip "should not write wallet there it should be the USD X cash and USD X credit" with a hover effect on the whole border. They asked that a senior designer decide, review in round trips until all pass, then deploy.
   - Both customer lists use the shared `ListFilters` (search, Search, Filters modal, removable chips). The admin orders and admin inbox filters and the other `FilterDisclosure` users are unchanged.
   - Each order card and each conversation row is one link with no underline. Status pills are coloured by whose move it is (`ui/list-rows.*`: amber your move, violet PLAYORA's move, green done, neutral ended, rose failed). Customers see "Waiting for you", "With support" and "Resolved", never staff queue words; admin rows keep the staff wording.
   - Separators use the shared `Segments` component, so a "·" never starts or ends a wrapped line.
