@@ -90,12 +90,13 @@ test("game discovery keeps the hero through services, account browsing, reload a
   await expect(
     page.getByRole("heading", { name: "Featured for your game" }),
   ).toBeVisible();
-  const top = await page
-    .getByRole("region", { name: "Mobile Legends at a glance" })
-    .boundingBox();
+  // This fixture game has two offers (milestone 1) and no published 24/7 terms,
+  // so its stats strip has no qualifying figure and is not shown (STATS233).
+  await expect(
+    page.getByRole("region", { name: "Mobile Legends at a glance" }),
+  ).toHaveCount(0);
   const offer = await page.locator(".featured-offers").boundingBox();
   const chooser = await page.locator(".game-services").boundingBox();
-  expect(top?.y).toBeLessThan(offer?.y ?? 0);
   expect(offer?.y).toBeLessThan(chooser?.y ?? 0);
   await hero.evaluate((element) => {
     element.dataset.identity = "preserved";
