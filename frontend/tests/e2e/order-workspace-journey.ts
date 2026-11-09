@@ -2,19 +2,30 @@ import { expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 export async function qualifyOrderWorkspace(page: Page, project: string) {
+  // The list remounts for each new URL, so wait for the new list's chip after
+  // each step: text typed before the remount would be lost. Search first; Apply
+  // keeps the search that is already in the URL.
+  await page
+    .getByLabel("Search game or full order ID")
+    .fill("Order journey game");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(
+    page.getByRole("button", {
+      name: "Remove search filter: Order journey game",
+    }),
+  ).toBeVisible();
   await page.getByRole("button", { name: /^Filters/ }).click();
   const dialog = page.getByRole("dialog", { name: "Filter orders" });
   await dialog.getByLabel("Order status").selectOption("awaiting_payment");
   await dialog
     .getByRole("button", { name: "Apply filters", exact: true })
     .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Remove order status filter: Awaiting payment",
+    }),
+  ).toBeVisible();
   await expect(page).toHaveURL(/[?&]state=awaiting_payment(&|$)/);
-  await page
-    .getByLabel("Search game or full order ID")
-    .fill("Order journey game");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
-  // The status filter alone already shows one order, so wait for the search to
-  // reach the URL before opening the card; the list link carries that URL back.
   await expect(page).toHaveURL(/[?&]search=Order\+journey\+game(&|$)/);
   const filteredOrder = page.locator(".order-list li");
   await expect(filteredOrder).toHaveCount(1);
