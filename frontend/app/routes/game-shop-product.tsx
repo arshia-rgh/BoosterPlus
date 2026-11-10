@@ -1,8 +1,16 @@
+import type { MetaArgs } from "react-router";
+import { publicPageMetadata } from "../brand/public-metadata";
 import { GameShop } from "../shop/public";
-export { loader } from "./game";
+import { loadShopProduct } from "../catalog/product-loader.server";
+export const loader = loadShopProduct;
 export { GameContentError as ErrorBoundary } from "../catalog/game-shell";
-export function meta() {
-  return [{ title: "Shop product — PLAYORA" }];
+export function meta(args: Partial<MetaArgs<typeof loadShopProduct>> = {}) {
+  return [
+    ...publicPageMetadata(args),
+    {
+      title: `${args.loaderData?.initialProduct.data.definition.title || "Shop product"} — PLAYORA`,
+    },
+  ];
 }
 export default function Page() {
   return <GameShop detail />;

@@ -1,7 +1,12 @@
+import {
+  publicPageMetadata,
+  type PublicMetaArgs,
+} from "../brand/public-metadata";
 import { loadCatalog } from "../catalog/loaders.server";
 import { GameCatalog } from "../catalog/public";
-export function meta() {
+export function meta(args: PublicMetaArgs = {}) {
   return [
+    ...publicPageMetadata(args),
     { title: "Games — PLAYORA" },
     {
       name: "description",

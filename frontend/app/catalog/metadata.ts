@@ -1,7 +1,14 @@
+import {
+  publicPageMetadata,
+  type PublicMetaArgs,
+} from "../brand/public-metadata";
 import type { Release } from "./model";
 export function gameMetadata({
   loaderData: data,
-}: { loaderData?: Release & { public_origin: string | null } } = {}) {
+  ...args
+}: Omit<PublicMetaArgs, "loaderData"> & {
+  loaderData?: Release & { public_origin: string | null };
+} = {}) {
   if (!data)
     return [
       { title: "Game services — PLAYORA" },
@@ -10,14 +17,9 @@ export function gameMetadata({
   return [
     { title: `${data.configuration.name} — PLAYORA` },
     { name: "description", content: data.configuration.description },
-    ...(data.public_origin
-      ? [
-          {
-            tagName: "link",
-            rel: "canonical",
-            href: `${data.public_origin}/games/${data.slug}`,
-          },
-        ]
-      : []),
+    ...publicPageMetadata(args, {
+      origin: data.public_origin,
+      path: `/games/${data.slug}`,
+    }),
   ];
 }

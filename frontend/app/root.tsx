@@ -1,4 +1,5 @@
 import { BrandIdentity } from "./brand/identity";
+import { configuredPublicOrigin } from "./brand/origin.server";
 import { ActionVerificationDialog } from "./identity/action-verification-dialog";
 import CustomerActivity from "./account/activity";
 import ErrorPage from "./ui/error-page";
@@ -24,6 +25,7 @@ import { MediaOriginContext } from "./media/origin";
 
 export function loader({ request }: LoaderFunctionArgs) {
   return {
+    publicOrigin: configuredPublicOrigin(),
     nonce: request.headers.get("x-csp-nonce") ?? undefined,
     routing: routingContext(request),
     mediaOrigin: configuredMediaOrigin(),

@@ -1,3 +1,4 @@
+export { publicPageMetadata as meta } from "../brand/public-metadata";
 import { loadHome } from "../site/loaders.server";
 import HowItWorks from "../site/how-it-works";
 export const loader = loadHome;

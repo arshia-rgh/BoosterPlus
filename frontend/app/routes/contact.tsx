@@ -1,7 +1,12 @@
+import {
+  publicPageMetadata,
+  type PublicMetaArgs,
+} from "../brand/public-metadata";
 import Contact from "../site/contact";
 
-export function meta() {
+export function meta(args: PublicMetaArgs = {}) {
   return [
+    ...publicPageMetadata(args),
     { title: "Contact us | PLAYORA" },
     {
       name: "description",

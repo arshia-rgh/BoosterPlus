@@ -13,6 +13,7 @@ async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
       signal: AbortSignal.timeout(8000),
       redirect: "error",
     });
+    if ([400, 422].includes(response.status)) return failure(404);
     if ([401, 403, 404].includes(response.status))
       return failure(response.status);
     if (response.status === 429) {

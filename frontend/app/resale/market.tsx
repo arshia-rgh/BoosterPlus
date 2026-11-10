@@ -24,7 +24,7 @@ import RequestJourney, {
 } from "../orders/request-recovery";
 import { sessionEventMatches } from "../identity/portal";
 import { detailSchema } from "../orders/model";
-import { useResource } from "../orders/resource";
+import { useResource, type ResourceSeed } from "../orders/resource";
 import {
   publicListingSchema,
   publicListingsSchema,
@@ -508,8 +508,10 @@ function Purchase({
 }
 export function AccountProduct({
   gameSlug,
+  initial,
 }: {
   gameSlug?: string | undefined;
+  initial?: ResourceSeed<PublicListing> | undefined;
 }) {
   const Container = gameSlug ? "section" : "main";
   const base = gameSlug
@@ -537,6 +539,7 @@ export function AccountProduct({
     resource = useResource(
       `/accounts/${encodeURIComponent(id)}`,
       publicListingSchema,
+      initial,
     );
   const listing =
     resource.data &&

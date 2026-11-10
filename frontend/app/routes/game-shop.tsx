@@ -1,3 +1,7 @@
+import {
+  publicPageMetadata,
+  type PublicMetaArgs,
+} from "../brand/public-metadata";
 import { GameShop } from "../shop/public";
 import { loader as loadGame } from "./game";
 import { loadShopPage } from "../shop/loaders.server";
@@ -12,7 +16,7 @@ export async function loader({
   return { ...(await loadGame({ params })), initialShop };
 }
 export { GameContentError as ErrorBoundary } from "../catalog/game-shell";
-export function meta() {
-  return [{ title: "Game shop — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [...publicPageMetadata(args), { title: "Game shop — PLAYORA" }];
 }
 export default GameShop;

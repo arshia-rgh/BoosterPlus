@@ -128,7 +128,7 @@ app.use((req, res, next) => {
   ]).has(req.path);
   const publicPath =
     publicBrandAsset ||
-    /^\/(?:$|games(?:\/|$)|accounts(?:\/|$)|terms$|policies\/|how-it-works$|sitemap\.xml$|sitemap-pages\.xml$|robots\.txt$)/.test(
+    /^\/(?:$|games(?:\/|$)|accounts(?:\/|$)|terms\/?$|policies\/|how-it-works\/?$|contact\/?$|sitemap\.xml$|sitemap-pages\.xml$|robots\.txt$)/.test(
       req.path,
     );
   if (!publicPath || req.path.startsWith("/availability/unsubscribe"))

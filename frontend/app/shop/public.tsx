@@ -32,7 +32,7 @@ import { serviceAvailable } from "../catalog/public-discovery";
 import { Action, Check, ErrorNotice, Text } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
 import { APIError, post, sessionSchema } from "../identity/api";
-import { useResource } from "../orders/resource";
+import { useResource, type ResourceSeed } from "../orders/resource";
 import {
   deliverySchema,
   publicPageSchema,
@@ -54,14 +54,21 @@ import "../ui/immersive-card.css";
 
 export function GameShop({ detail = false }: { detail?: boolean }) {
   const release = useLoaderData<
-    Release & { initialShop?: Promise<ShopSeed | null> }
+    Release & {
+      initialShop?: Promise<ShopSeed | null>;
+      initialProduct?: ResourceSeed<PublicProduct>;
+    }
   >();
   const Title = detail ? "h1" : "h2";
   return (
     <section className="game-panel">
       {serviceAvailable(release, "shop") ? (
         detail ? (
-          <ShopProduct slug={release.slug} game={release.configuration.name} />
+          <ShopProduct
+            slug={release.slug}
+            game={release.configuration.name}
+            initial={release.initialProduct}
+          />
         ) : (
           <ShopBrowse slug={release.slug} initialShop={release.initialShop} />
         )
@@ -331,7 +338,15 @@ function ShopResults({
     </>
   );
 }
-function ShopProduct({ slug, game }: { slug: string; game: string }) {
+function ShopProduct({
+  slug,
+  game,
+  initial,
+}: {
+  slug: string;
+  game: string;
+  initial?: ResourceSeed<PublicProduct> | undefined;
+}) {
   const { id = "" } = useParams();
   const location: Location<unknown> = useLocation();
   const source = z
@@ -340,6 +355,7 @@ function ShopProduct({ slug, game }: { slug: string; game: string }) {
   const resource = useResource(
     `/games/${slug}/shop/${id}`,
     publicProductSchema,
+    initial,
   );
   const [saved, setSaved] = useState<PublicProduct | null>(null);
   if (resource.data && resource.data !== saved) setSaved(resource.data);

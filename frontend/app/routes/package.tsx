@@ -1,7 +1,11 @@
+import {
+  publicPageMetadata,
+  type PublicMetaArgs,
+} from "../brand/public-metadata";
 import { loadOffering } from "../catalog/loaders.server";
 import { PackagePage } from "../catalog/public";
-export function meta() {
-  return [{ title: "Fixed package — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [...publicPageMetadata(args), { title: "Fixed package — PLAYORA" }];
 }
 export function loader({
   params,

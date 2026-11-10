@@ -9,6 +9,7 @@ import GameAccount, {
   meta as gameAccountMeta,
   loader as gameAccountLoader,
 } from "./game-account";
+import { loadAccountProduct } from "../catalog/product-loader.server";
 import { loadGame } from "../catalog/loaders.server";
 import Market, { meta as marketMeta } from "./accounts";
 import Product, { meta as productMeta } from "./account-product";
@@ -43,7 +44,9 @@ it("exposes public listings and protects both inventory routes", () => {
     editorMeta,
     wantedMeta,
   ])
-    expect(meta()[0]?.title).toContain("PLAYORA");
+    expect(meta().find((entry) => "title" in entry)?.title).toContain(
+      "PLAYORA",
+    );
   render(
     <>
       <Market />
@@ -65,13 +68,28 @@ vi.mock("../catalog/game-accounts", () => ({
     <p>{detail ? "Embedded detail" : "Embedded market"}</p>
   ),
 }));
+vi.mock("../catalog/product-loader.server", () => ({
+  loadAccountProduct: vi.fn(),
+}));
 vi.mock("../catalog/loaders.server", () => ({ loadGame: vi.fn() }));
 it("binds account browsing routes to the authoritative game loader", async () => {
   await gameAccountsLoader({ params: { slug: "example" } });
-  await gameAccountLoader({ params: { slug: "example", id: "listing" } });
+  const request = new Request(
+    "https://playora.example/games/example/accounts/listing",
+  );
+  await gameAccountLoader({
+    request,
+    params: { slug: "example", id: "listing" },
+  });
+  expect(loadAccountProduct).toHaveBeenCalledWith({
+    request,
+    params: { slug: "example", id: "listing" },
+  });
   expect(loadGame).toHaveBeenCalledWith("example");
   for (const meta of [gameAccountsMeta, gameAccountMeta])
-    expect(meta()[0]?.title).toContain("PLAYORA");
+    expect(meta().find((entry) => "title" in entry)?.title).toContain(
+      "PLAYORA",
+    );
   render(
     <>
       <GameAccounts />

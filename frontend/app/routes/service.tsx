@@ -1,7 +1,11 @@
+import {
+  publicPageMetadata,
+  type PublicMetaArgs,
+} from "../brand/public-metadata";
 import { loadOffering } from "../catalog/loaders.server";
 import { ServicePage } from "../catalog/public";
-export function meta() {
-  return [{ title: "Custom boosting — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [...publicPageMetadata(args), { title: "Custom boosting — PLAYORA" }];
 }
 export function loader({
   params,

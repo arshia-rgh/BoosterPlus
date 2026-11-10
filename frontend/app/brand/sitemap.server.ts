@@ -39,6 +39,7 @@ export async function publicSitemap(
     "/accounts",
     "/terms",
     "/how-it-works",
+    "/contact",
   ]);
   const maps = new Set(["/sitemap-pages.xml"]);
   const cursors = new Set<string>();

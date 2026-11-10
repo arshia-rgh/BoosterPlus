@@ -1,3 +1,4 @@
+export { publicPageMetadata as meta } from "../brand/public-metadata";
 import { loadTerms } from "../site/loaders.server";
 import PolicyDocument from "../site/policy-document";
 export async function loader({ request }: { request: Request }) {

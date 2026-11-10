@@ -1,8 +1,16 @@
+import type { MetaArgs } from "react-router";
+import { publicPageMetadata } from "../brand/public-metadata";
 import { GameAccounts } from "../catalog/game-accounts";
-export { loader } from "./game";
+import { loadAccountProduct } from "../catalog/product-loader.server";
+export const loader = loadAccountProduct;
 export { GameContentError as ErrorBoundary } from "../catalog/game-shell";
-export function meta() {
-  return [{ title: "Game account details — PLAYORA" }];
+export function meta(args: Partial<MetaArgs<typeof loadAccountProduct>> = {}) {
+  return [
+    ...publicPageMetadata(args),
+    {
+      title: `${args.loaderData?.initialAccount.data.product.title || "Game account details"} — PLAYORA`,
+    },
+  ];
 }
 export default function Page() {
   return <GameAccounts detail />;

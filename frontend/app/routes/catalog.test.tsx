@@ -54,7 +54,9 @@ it("routes catalog requests through authoritative loaders", async () => {
     adminMeta,
     couponMeta,
   ])
-    expect(meta()[0]?.title).toContain("PLAYORA");
+    expect(meta().find((entry) => "title" in entry)?.title).toContain(
+      "PLAYORA",
+    );
   render(
     <>
       <Game />

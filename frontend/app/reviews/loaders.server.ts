@@ -21,7 +21,7 @@ export async function loadReviews(slug: string | undefined, request: Request) {
         signal: AbortSignal.timeout(8000),
       },
     );
-    if (response.status === 404) return failure(404);
+    if ([400, 404, 422].includes(response.status)) return failure(404);
     if (!response.ok) throw new Error("Reviews unavailable");
     return feedSchema.parse(await response.json());
   } catch (error) {

@@ -41,5 +41,5 @@ it("renders published content and fails closed for unavailable legal terms", asy
   });
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
   expect(await loadHome()).toEqual(defaultHome);
-  await expect(loadTerms()).rejects.toThrow();
+  await expect(loadTerms()).rejects.toMatchObject({ status: 503 });
 });

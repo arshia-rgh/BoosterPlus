@@ -1,3 +1,4 @@
+export { publicPageMetadata as meta } from "../brand/public-metadata";
 import { loadPolicy } from "../site/policy-loader.server";
 import PolicyDocument from "../site/policy-document";
 export function loader({

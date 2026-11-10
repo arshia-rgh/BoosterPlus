@@ -23,7 +23,9 @@ vi.mock("../identity/identity", () => ({
 }));
 it("mounts game-local shop routes and a protected manual delivery queue", () => {
   for (const meta of [browseMeta, productMeta, queueMeta])
-    expect(meta()[0]?.title).toContain("PLAYORA");
+    expect(meta().find((entry) => "title" in entry)?.title).toContain(
+      "PLAYORA",
+    );
   render(
     <>
       <Browse />

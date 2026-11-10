@@ -666,3 +666,315 @@ test(
     }
   },
 );
+
+test(
+  "public indexing returns server-rendered products, exact canonicals and honest HTTP failures",
+  { timeout: 90000 },
+  async (t) => {
+    const fixture = JSON.parse(
+      await readFile(
+        new URL(
+          "./fixtures/mlbb-catalog/configuration167.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    for (const item of fixture.configuration.discovery.capabilities)
+      item.state = "active";
+    const release = {
+      id: "release",
+      game_id: "game",
+      slug: "fixture-game",
+      version: 1,
+      paused: false,
+      created_at: "2026-11-11T00:00:00Z",
+      configuration: fixture.configuration,
+    };
+    const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const alias = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const shop = {
+      id,
+      game_id: "game",
+      game_slug: "fixture-game",
+      release_id: "release",
+      version: 1,
+      available: { diamonds: 5 },
+      definition: {
+        title: "Published fixture diamonds",
+        description:
+          "Exact original product description for the anonymous server document.",
+        category: "Diamonds",
+        asset: "",
+        asset_alt: "",
+        asset_source: "",
+        reviewed: true,
+        variants: [
+          {
+            key: "diamonds",
+            label: "86 diamonds",
+            region: "Global",
+            platform: "Mobile",
+            server: "",
+            currency: "USD",
+            unit_amount_minor: "250",
+            min_quantity: 1,
+            max_quantity: 5,
+            enabled: true,
+          },
+        ],
+        recipient: [],
+        policy: {
+          delivery_min_hours: 0,
+          delivery_max_hours: 24,
+          reservation_minutes: 10,
+          delivery_terms: "Read delivery terms before purchase.",
+          cancellation_terms: "Read cancellation terms before purchase.",
+          refund_terms: "Read refund terms before purchase.",
+          fees: "No additional fees.",
+          evidence_required: true,
+          review_enabled: false,
+          review_terms: "",
+        },
+      },
+    };
+    const account = {
+      id,
+      release_id: "release",
+      game: "Fixture",
+      slug: "fixture-game",
+      state: "published",
+      images: [],
+      product: {
+        title: "Published fixture account",
+        description: "Reviewed account details in the initial server document.",
+        region: "Europe",
+        rank: "Mythic",
+        attributes: [],
+        media_ids: [],
+        currency: "USD",
+        amount_minor: "5000",
+        sale_terms: "Read all sale terms before purchase.",
+        transfer_requirements: "Secure transfer.",
+        dispute_terms: "Contact support for disputes.",
+        acknowledgement_terms: "Confirm receipt.",
+        dispute_hours: 48,
+        delivery_min_hours: 1,
+        delivery_max_hours: 24,
+      },
+    };
+    let mode = "normal";
+    const reads = [];
+    const api = createServer((req, res) => {
+      const url = new URL(req.url, "http://fixture.invalid");
+      reads.push({ path: url.pathname, cookie: req.headers.cookie });
+      res.setHeader("Content-Type", "application/json");
+      const sendJSON = (value) => res.end(JSON.stringify(value));
+      if (url.pathname === "/api/v1/catalog/games") {
+        if (url.searchParams.get("after") === "invalid")
+          return res.writeHead(422).end("{}");
+        return sendJSON({ games: [game("fixture-game")], next: "" });
+      }
+      if (url.pathname === "/api/v1/catalog/games/fixture-game")
+        return sendJSON(release);
+      if (url.pathname === "/api/v1/games/fixture-game/shop")
+        return sendJSON({ items: [shop], next: "" });
+      if (url.pathname === "/api/v1/games/fixture-game/news")
+        return sendJSON({ items: [], next: "" });
+      if (url.pathname === "/api/v1/public/reviews/fixture-game")
+        return sendJSON({
+          game: release,
+          items: [],
+          next: "",
+          count: 0,
+          rating_sum: 0,
+          histogram: [],
+        });
+      if (url.pathname.startsWith("/api/v1/site/legal")) {
+        if (mode === "upstream") return res.writeHead(503).end("{}");
+        return sendJSON({
+          kind: "legal",
+          version: 1,
+          release_id: "legal",
+          label: "v1",
+          updated_at: "2026-11-11T00:00:00Z",
+          data: {
+            text: "Published agreement for the synthetic indexing fixture.",
+            sections: [
+              {
+                kind: "privacy",
+                title: "Privacy policy",
+                text: "Public privacy terms for the synthetic indexing fixture.",
+              },
+            ],
+          },
+        });
+      }
+      const isAccount = url.pathname === `/api/v1/accounts/${id}`;
+      const isShop = [
+        `/api/v1/games/fixture-game/shop/${id}`,
+        `/api/v1/games/fixture-game/shop/${alias}`,
+      ].includes(url.pathname);
+      if (isAccount || isShop) {
+        if (mode === "upstream") return res.writeHead(503).end("{}");
+        if (mode === "missing") return res.writeHead(404).end("{}");
+        if (mode === "malformed") return sendJSON({});
+        if (mode === "wrong-game")
+          return sendJSON(
+            isAccount
+              ? { ...account, slug: "another-game" }
+              : { ...shop, game_id: "another-game" },
+          );
+        return sendJSON(isAccount ? account : shop);
+      }
+      res.writeHead(404).end("{}");
+    });
+    const apiPort = await listen(api);
+    t.after(() => new Promise((resolve) => api.close(resolve)));
+    const port = await start(t, apiPort);
+    const origin = `http://127.0.0.1:${port}`;
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    t.after(() => context.close());
+    await context.route("**/*", (route) =>
+      new URL(route.request().url()).origin === origin
+        ? route.continue()
+        : route.abort(),
+    );
+    const page = await context.newPage();
+    const productPath = `/games/fixture-game/shop/${id}`;
+    const accountPath = `/games/fixture-game/accounts/${id}`;
+    for (const [path, canonical] of [
+      ["/contact/", "/contact"],
+      ["/contact?utm_source=ad", "/contact"],
+      ["/games?after=fixture-game&path=custom", "/games?after=fixture-game"],
+      [
+        "/games/fixture-game?path=custom",
+        "/games/fixture-game?service=boost&path=custom",
+      ],
+      [
+        "/games/fixture-game?service=boost&path=packages",
+        "/games/fixture-game?service=boost&path=packages",
+      ],
+      [
+        "/games/fixture-game/shop?q=pass&after=next&utm_source=ad",
+        "/games/fixture-game/shop?q=pass&after=next",
+      ],
+      [
+        "/games/fixture-game/accounts?rank=Mythic&after=next&slug=another-game",
+        "/games/fixture-game/accounts?rank=Mythic&after=next",
+      ],
+      [
+        "/games/fixture-game/news?kind=guide&after=next",
+        "/games/fixture-game/news?kind=guide&after=next",
+      ],
+      [
+        "/games/fixture-game/reviews?service=boost&after=next",
+        "/games/fixture-game/reviews?service=boost&after=next",
+      ],
+      ["/terms?version=v1&utm_medium=mail", "/terms?version=v1"],
+      ["/policies/privacy?version=v1", "/policies/privacy?version=v1"],
+      [productPath + "?variant=diamonds&quantity=2&step=review", productPath],
+      [accountPath + "?step=review&request=private", accountPath],
+    ]) {
+      const response = await page.goto(origin + path, {
+        waitUntil: "domcontentloaded",
+      });
+      assert.equal(response.status(), 200, path);
+      assert.doesNotMatch(
+        response.headers()["x-robots-tag"] ?? "",
+        /noindex/i,
+        path,
+      );
+      assert.equal(
+        await page.locator('link[rel="canonical"]').getAttribute("href"),
+        publicOrigin + canonical,
+        path,
+      );
+      assert.equal(
+        await page.locator('meta[name="robots"][content*="noindex"]').count(),
+        0,
+        path,
+      );
+    }
+    for (const [path, name, text] of [
+      [productPath, shop.definition.title, shop.definition.description],
+      [accountPath, account.product.title, account.product.description],
+    ]) {
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.goto(origin + path, { waitUntil: "load" });
+        assert.equal(await page.title(), name + " — PLAYORA");
+        assert.ok((await page.locator("body").innerText()).includes(name));
+        assert.ok((await page.locator("body").innerText()).includes(text));
+        if (process.env.INDEXING236_CAPTURE_DIR) {
+          await mkdir(process.env.INDEXING236_CAPTURE_DIR, { recursive: true });
+          await page.screenshot({
+            path: join(
+              process.env.INDEXING236_CAPTURE_DIR,
+              `${path.includes("/shop/") ? "shop" : "account"}-${width}.png`,
+            ),
+            fullPage: true,
+          });
+        }
+      }
+    }
+    const redirected = await send(
+      port,
+      "forged.invalid",
+      `/games/fixture-game/shop/${alias}?variant=diamonds&quantity=2&step=review`,
+    );
+    assert.equal(redirected.status, 301);
+    assert.equal(
+      redirected.headers.location,
+      productPath + "?variant=diamonds&quantity=2&step=review",
+    );
+    assertNoStore(redirected.headers["cache-control"]);
+    for (const [failure, path, status] of [
+      ["normal", "/games/fixture-game/shop/invalid", 404],
+      ["normal", "/games/fixture-game/accounts/invalid", 404],
+      ["normal", "/games?after=invalid", 404],
+      ["normal", "/terms?version=../invalid", 404],
+      ["missing", productPath, 404],
+      ["missing", accountPath, 404],
+      ["wrong-game", productPath, 503],
+      ["wrong-game", accountPath, 404],
+      ["malformed", productPath, 503],
+      ["malformed", accountPath, 503],
+      ["upstream", productPath, 503],
+      ["upstream", accountPath, 503],
+      ["upstream", "/terms", 503],
+    ]) {
+      mode = failure;
+      const response = await page.goto(origin + path, {
+        waitUntil: "domcontentloaded",
+      });
+      assert.equal(response.status(), status, `${mode} ${path}`);
+      assert.equal(
+        await page.locator('link[rel="canonical"]').count(),
+        0,
+        `${mode} ${path}`,
+      );
+      assert.ok(
+        await page.locator('meta[name="robots"][content*="noindex"]').count(),
+        `${mode} ${path}`,
+      );
+    }
+    for (const path of [
+      "/login?returnTo=" + productPath,
+      "/account",
+      "/privacy",
+    ]) {
+      const response = await send(port, "127.0.0.1", path);
+      assert.equal(response.status, 200, path);
+      assert.match(response.headers["x-robots-tag"], /noindex/, path);
+      assert.doesNotMatch(
+        response.body.toString(),
+        /<link[^>]+rel="canonical"/,
+        path,
+      );
+    }
+    assert.ok(reads.every((read) => read.cookie === undefined));
+  },
+);
