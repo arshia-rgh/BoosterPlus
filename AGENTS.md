@@ -4,6 +4,18 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- INDEXING236 delivered (11 November 2026). Signed `36d08faa8e02e5c4e11ce3d22bc4309e2e88f394` went live at unchanged **schema 60**, with no migration, at 02:23 Tehran.
+
+  Authority: the owner replied **"Deploy 36d08fa with these recovery limits"** after exact candidate preflight and the recovery summary. That approval is consumed.
+
+  The normal full-focused hook passed in a clean local main clone: 1,977 component tests and the required Go/static/security/race/build and deployment checks. Exact CI `42908684647`, image build/scans `42914141167`, signatures, scanner controls, preflight, activation and separate final verification passed. Eight services were healthy, and all 30 anonymous live checks passed, including initial product content without JavaScript at 390/1440 pixels, canonicals, Contact's sitemap entry, logo files and private login noindex. Independent engineering and rendered reviews passed. The complete repository gate was not requested.
+
+  Public pages now declare trusted canonicals; product details render public content in initial HTML; safe merged IDs redirect to their survivor; missing/unavailable content returns 404 and temporary upstream failure returns 503. The reported old artwork 404 is intentional because it has no current public reference. The historical login 5xx no longer reproduces, but its cause remains unestablished. Private noindex stays intact.
+
+  Active manifest `/srv/playora/releases/36d08fa/deployment.env`; next-release baseline `/srv/playora/releases/36d08fa/release-state.json`. Signed `e47118f` remains retained. Application rollback is unqualified; never migrate down. No pre-release backup was taken under the standing pause. The scheduled backup job remained failed at activation; last good upload was 10 November at 20:53 Tehran and its restore is untested. The owner accepted these exact limits. Backup settings and the four-hour schedule were preserved.
+
+  Not covered: authenticated live journeys, purchases, payments, mail/messages, WebKit, real devices or human acceptance. No-JavaScript content does not mean no-JavaScript checkout or gallery support. Google acceptance is a crawl request, not guaranteed indexing, favicon display or AI Overview inclusion. Retained preparation failures and Google confirmations are recorded in `docs/indexing-fixes-2026-11-11.md`. Private evidence `.cache/indexing236/`, `/srv/playora-qualification/indexing236/` and `indexing236-rel/`. SIMPLE234 source and unrelated shared work were preserved and excluded from this signed release.
+
 - CARDS235 delivered (11 November 2026). Signed `e47118f07397defc43d758ce52d1e91f19dd61d4` is live at unchanged **schema 60**, with no migration, since 00:41 Tehran.
 
   Authority: the owner replied "Yes, deploy it" to "Deploy e47118f (service card overlap fix) to the live site?". That approval is consumed.

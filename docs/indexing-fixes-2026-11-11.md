@@ -1,6 +1,6 @@
 # INDEXING236 — public search indexing
 
-Prepared 11 November 2026 (Asia/Tehran). Base production release: `e47118f07397defc43d758ce52d1e91f19dd61d4`, schema 60. This change has no backend, migration, dependency, purchase-rule or runtime-configuration change. Release qualification and exact production authorization remain separate steps.
+Delivered 11 November 2026 (Asia/Tehran). Base production release: `e47118f07397defc43d758ce52d1e91f19dd61d4`, schema 60. This change has no backend, migration, dependency, purchase-rule or runtime-configuration change. The owner explicitly approved “Deploy 36d08fa with these recovery limits”; that approval is consumed.
 
 ## Findings and changes
 
@@ -27,9 +27,34 @@ The prior Google live inspection showed the MLBB page available to Google. Accep
 - The focused route, metadata, error, resource and purchase batch passed 92 tests. After the review fix, all nine product-loader cases passed, including the three additional concurrency/error tests.
 - Built checks ran on the server. All three existing SEO HTTP/browser groups passed; the expanded fourth group passed after correcting an incomplete synthetic reviews response. Coverage includes exact canonicals, no-JavaScript product content at 390/1440 pixels, alias redirects, 404/503 responses and private noindex. Existing brand/favicon/sitemap checks passed.
 - Independent senior rendered review passed on the four no-JavaScript product captures; see `redesign/reviews/INDEXING236_RENDERING.md`. Purchasing still requires JavaScript.
-- Normal hook, exact CI, image scans/signatures, preflight and live verification are recorded separately when completed. The complete repository gate was not requested.
+- The normal full-focused hook passed in the clean local main clone: 1,977 component tests, required Go/static/security/race/build checks, frontend audit/build/server checks and deployment preparation. Exact CI `42908684647`, image build/scans `42914141167`, signatures, scanner controls, preflight, activation and separate final verification passed. The complete repository gate was not requested.
 - No authenticated live purchase, payment, message, mail, WebKit, real device or human acceptance test ran. Synthetic checks do not establish Google index inclusion.
 
 Retained failures include the original localhost-listen restriction, TypeScript/lint attempts, the server bundle fetch using a nonexistent `main` ref (fixed to advertised `HEAD`), and the incomplete reviews fixture. No failed attempt is counted as a pass.
 
 Private evidence: `.cache/indexing236/handoff/`, `.cache/indexing236/continuation/`, `/srv/playora-qualification/indexing236/frontend1/` and `/srv/playora-qualification/indexing236/artwork1/`. The ready artwork diagnostic is read-only and contains no customer identities or storage credentials.
+
+
+## Deployment outcome
+
+Signed `36d08faa8e02e5c4e11ce3d22bc4309e2e88f394` went live at 02:23 Tehran on 11 November at unchanged schema 60, with no migration. All eight services were healthy. All 30 anonymous live checks passed: ordinary public/portal pages, server-rendered shop/account details at 390/1440 pixels without JavaScript, normalized canonicals, all three brand/logo files, sitemap index and Contact entry, and the private login response. Live product captures were also inspected. Images and purchase interactions still depend on the existing JavaScript layer; this is not no-JavaScript checkout qualification.
+
+Active manifest: `/srv/playora/releases/36d08fa/deployment.env`. Next-release baseline: `/srv/playora/releases/36d08fa/release-state.json`. Signed predecessor `e47118f` remains retained; application rollback is unqualified. Never migrate down. Source/docs pushes were coordinated with SIMPLE234; its separately checked changes stayed out of this signed release.
+
+No pre-release backup was taken under the standing pause. At activation the scheduled job remained failed (`backup_job_failed`), and the last successful upload was 10 November at 20:53 Tehran, predating the previous two releases. Its restore is untested. The owner approved these exact recovery limits. Backup settings and the four-hour schedule were preserved; the schedule and media pointer were bound to the new signed release.
+
+Additional retained preparation failures: the first normal hook attempts stopped on the clean copy's tool-directory setup; the successful third attempt ran the unchanged gate. A release-binding check initially varied with Git's abbreviated hash length and was corrected to full-index output. A subsequent GitHub GET connection failed before build dispatch; bounded retries were added only to observations, independently reviewed. Build dispatch attempt 3 was the single actual dispatch. An adoption helper review found staging/progress-write races, fixed before execution; its first automatic permission review timed out before execution and the one retry succeeded. A post-push read lost its connection; authenticated GitHub reads confirmed the exact main commit. No failed attempt is relabeled passed.
+
+## Google follow-up observed after deployment
+
+Search Console confirmed **“Indexing requested”** and addition to the priority crawl queue for:
+
+- `https://playoragames.com/`
+- `https://playoragames.com/contact`
+- `https://playoragames.com/games/mobile-legends/shop/141d6528-0125-40d5-a771-f8dd5693e376` (a duplicate-report example, now serving its own canonical and title/content in initial HTML).
+
+The Mobile Legends landing page now showed **“URL is on Google” / “Page is indexed”**, so no extra request was sent for it. This is a new observation; it does not retroactively prove acceptance of the earlier interrupted request.
+
+Resubmitting `https://playoragames.com/sitemap.xml` produced **“Sitemap submitted successfully”**. The table updated the submission date to 11 November; its last-read date still showed 10 November and status Success. New sitemap processing is not claimed. Contact is present in the live child page sitemap, verified separately.
+
+Screenshots of all three accepted URL requests and the indexed game page are retained under `.cache/indexing236/release/google-*.jpg`; observed outcomes are in `google-submissions.json`. Acceptance means queued for crawling, not guaranteed indexing, favicon display or AI Overview inclusion. The existing logo/favicon files are live, reachable and indexable; Google still chooses when and whether to display them.
