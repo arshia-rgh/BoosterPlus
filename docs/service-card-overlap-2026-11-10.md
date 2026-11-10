@@ -56,13 +56,59 @@ Noted by the designer, not changed here:
 
 Captures are in `.cache/stats234/cards-r1/`, with the harness in `.cache/stats234/harness/cards.mjs` and `cards-focus.mjs`. They come from a local build of this change with read-only live public data.
 
-## Checks
+## Checks before release
 
-- **Regression test:** `frontend/tests/e2e/game-artwork.spec.ts` has a new case that loads the game page at 720, 1000, 1001, 1024, 1100, 1151, 1152 and 1440 px and requires no sideways scroll, the first card ending before the second begins, both inside the grid, and every card at least 395 px tall. It has **not been run**: it needs the server's test fixtures. The same conditions were measured by hand, and they fail on the live site at 1001, 1024 and 1100 px.
-- **Commit hook:** the normal frontend-scope hook ran in a clean local clone, because another session's uncommitted work in the main checkout blocks the hook there. Its result is recorded with the commit.
+- **Commit hook:** the normal frontend-scope hook ran in a clean local clone on the Mac, because another session's uncommitted work in the main checkout blocks the hook there. It passed on its first attempt: 307 files and 1,948 component tests, the dependency audit, the builds and the server tests.
+- **Regression test:** `frontend/tests/e2e/game-artwork.spec.ts` has a new case that loads the game page at 720, 1000, 1001, 1024, 1100, 1151, 1152 and 1440 px and requires no sideways scroll, the first card ending before the second begins, both inside the grid, and every card at least 395 px tall. The same conditions fail on the previous release at 1001, 1024 and 1100 px.
 
 ## Another fix for the same rule
 
 While this was in review, another working session's uncommitted changes in the main checkout added `width: 100%; min-width: 0;` to the same rule, keeping the aspect ratio. Tried on the live page at 1024 px it also removes the overlap. The owner chose this change. That session should drop its two lines when it next syncs with main.
 
-Not deployed.
+## Delivery, 11 November 2026
+
+Signed `e47118f07397defc43d758ce52d1e91f19dd61d4` went live at 00:41 Tehran at unchanged **schema 60**, with no migration.
+
+**Authority.** The owner replied "Yes, deploy it" to "Deploy e47118f (service card overlap fix) to the live site?". That approval is consumed.
+
+**Checks that passed**
+
+- **CI, image and signing:** exact CI `42896196176` and image build and scans `42899343025` passed on their first attempts for all five images, followed by the signatures and signed scanner controls.
+- **Helper review:** an independent read-only review of the release helpers passed on its first round.
+- **Server, isolated fixtures on the exact commit:** game-artwork (seven cases, including the new card-width case), scene-switching, game-retry, placeholder-games, mlbb-catalog and stats-recovery passed on desktop and mobile.
+- **Release:** preflight passed at 00:39 Tehran, then activation and final verification. Eight services are healthy and public policy is unchanged.
+- **Live, anonymous and read-only:**
+  - 16 of 16 pages passed at 390 and 1440 pixels.
+  - Card measurements on the live Mobile Legends page passed at 1000, 1001, 1024, 1100, 1151 and 1152 px: no sideways scroll, and the first card ends 20 px before the second begins. At 1024 px a card is 450.8 × 400.
+  - The served stylesheet contains the fix (`max(400px,39.3701cqi - .492126rem)` after minification).
+
+**The homepage browser spec.** 18 of 20 cases pass on each width. The two failures and the transfer figures are the same as on STATS234.
+
+**Failures, kept as evidence**
+
+- **Build dispatch, attempt 1:** the helper stopped on a TLS timeout to GitHub while waiting for CI, before dispatching anything. Its second run dispatched the one build.
+- **Download and sign, attempt 1:** interrupted by a session restart while waiting for the build. Nothing had been downloaded or signed; the partial folder is kept in `download-attempt1/` and the second run completed.
+- **Server access after the restart:** the SSH agent no longer held the server key. It was reloaded from the macOS keychain without a prompt.
+
+**Not covered**
+
+- No one signed in.
+- No WebKit or real device was tested.
+- No live payment, mail or message test ran.
+
+**Release files**
+
+- Active manifest: `/srv/playora/releases/e47118f/deployment.env`.
+- Next-release baseline: `/srv/playora/releases/e47118f/release-state.json`.
+- The previous signed `1bc934f` is retained. Application rollback remains unqualified, and a forward fix may be required. Never migrate down.
+
+**Backups need attention**
+
+- No pre-release backup was taken, under the standing pause.
+- The 00:00 Tehran scheduled backup on 11 November failed after 15 minutes with `backup_job_failed`. The tooling records no cause by design, and none is established.
+- The last good recovery point is 20:53 Tehran on 10 November. It predates both STATS234 and this release, and its restore is untested.
+- The owner was told before activation and replied "continue".
+
+Server disk is about 22% free against the 20% floor.
+
+Private evidence: `.cache/cards235/`, `/srv/playora-qualification/cards235/` and `cards235-rel/`.

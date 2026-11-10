@@ -4,11 +4,39 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
-- Owner service card overlap (10 November 2026), CARDS235, **not deployed**. The owner replied "Yes, fix it" to "Fix the game service card overlap at 1024 px next?", then "Push yours now" when another session's uncommitted work turned out to edit the same rule.
+- CARDS235 delivered (11 November 2026). Signed `e47118f07397defc43d758ce52d1e91f19dd61d4` is live at unchanged **schema 60**, with no migration, since 00:41 Tehran.
+
+  Authority: the owner replied "Yes, deploy it" to "Deploy e47118f (service card overlap fix) to the live site?". That approval is consumed.
+
+  Checks that passed:
+  - The normal frontend-scope commit hook ran in a clean local clone on the Mac: 1,948 component tests.
+  - Exact CI `42896196176` and image build and scans `42899343025` passed on their first attempts, followed by the signatures, scanner controls, preflight, activation and final verification. Eight services are healthy.
+  - On the server, the new card-width case and the rest of game-artwork, plus scene-switching, game-retry, placeholder-games, mlbb-catalog and stats-recovery, passed on desktop and mobile.
+  - 16 of 16 anonymous live pages passed at 390 and 1440 pixels. Live card measurements passed at 1000, 1001, 1024, 1100, 1151 and 1152 pixels: no sideways scroll and no overlap. The served stylesheet contains the fix.
+  - The independent helper review passed on its first round.
+
+  Homepage spec: 18 of 20 pass on each width, with the same two failures and the same transfer figures as STATS234.
+
+  Failures kept as evidence:
+  - The build dispatch helper stopped once on a network timeout to GitHub before dispatching anything; its second run dispatched the build.
+  - The download-and-sign helper was interrupted by a session restart while waiting for the build; nothing had been downloaded or signed, and its second run completed.
+  - After that restart the server key was no longer in the SSH agent; it was reloaded from the macOS keychain without a prompt.
+
+  Not covered: no one signed in, no WebKit or real device, no live payment, mail or message test.
+
+  Release files: active manifest `/srv/playora/releases/e47118f/deployment.env`; next-release baseline `/srv/playora/releases/e47118f/release-state.json`. The previous signed `1bc934f` is retained. Application rollback remains unqualified. Never migrate down.
+
+  **Backups need attention.** No pre-release backup was taken, under the standing pause. The 00:00 Tehran scheduled backup on 11 November failed after 15 minutes with `backup_job_failed`; the tooling records no cause and none is established. The last good recovery point is 20:53 Tehran on 10 November, which predates both STATS234 and this release; its restore is untested. The owner was told before activation and replied "continue".
+
+  Server disk is about 22% free against the 20% floor.
+
+  See `docs/service-card-overlap-2026-11-10.md`. Private evidence: `.cache/cards235/`, `/srv/playora-qualification/cards235/` and `cards235-rel/`.
+
+- Owner service card overlap (10 November 2026), CARDS235, deployed as CARDS235, see above. The owner replied "Yes, fix it" to "Fix the game service card overlap at 1024 px next?", then "Push yours now" when another session's uncommitted work turned out to edit the same rule.
   - **Cause.** `.game-service-card` combined `min-height: 400px` with `aspect-ratio: 1.27`, which a browser turns into a 508 px minimum width. From 1001 to 1151 px the columns are narrower, so the cards overlapped and the page scrolled sideways.
   - **Fix.** The card's height comes from the grid's width (`.game-service-grid` is an inline-size container; `min-height: max(400px, …)` with a plain 400 px fallback). Never put `aspect-ratio` back on the card beside a `min-height`.
   - **Result.** No overlap or sideways scroll at 13 widths from 390 to 1920 px; sizes at 1000 px and below and 1152 px and above are unchanged.
-  - **Review and checks.** Senior designer PASS on the first round. The normal frontend-scope hook ran in a clean local clone. The new case in `game-artwork.spec.ts` has not been run; it needs the server fixtures.
+  - **Review and checks.** Senior designer PASS on the first round. The normal frontend-scope hook ran in a clean local clone. The new case in `game-artwork.spec.ts` passed on the server before release.
   - **Other session.** Its uncommitted `width: 100%; min-width: 0;` on the same rule should be dropped when it syncs with main.
   - **Left open by the designer:** the "100+ items" count loses contrast over the Shop chest between 1001 and 1152 px.
 
@@ -19,7 +47,7 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
   Authority: the owner replied "Yes, deploy it" to "Deploy 1bc934f (stats fold-in) to the live site?". That approval is consumed.
 
   Checks that passed:
-  - The normal full-scope commit hook ran in the Mac main checkout with the real `TMPDIR`: 1,958 component tests, plus the Go checks.
+  - The normal full-scope commit hook ran in the Mac main checkout with the real `TMPDIR`: 1,958 component tests, plus the Go checks. Ten of those came from the untracked cameo folder; the tracked suite was 1,948.
   - Exact CI `42824396540` (attempt 2) and image build and scans `42832446081` passed, followed by the signatures, scanner controls, preflight, activation and final verification. Eight services are healthy.
   - On the server, both persisted figures tests passed, along with the stats-recovery, placeholder-games, mlbb-catalog, game-artwork, game-retry and scene-switching browser specs on desktop and mobile.
   - 16 of 16 anonymous live pages passed at 390 and 1440 pixels. The served storefront contains the new hero line and card count code, and both live figures responses carry `service_floors` (boost 5, shop 100, accounts 1), so only the Shop card shows a count.
@@ -35,7 +63,7 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
   Not covered: no one signed in, no WebKit or real device, no live payment, mail or message test.
 
-  Open, not fixed: at about 1024 pixels wide the four game service cards are wider than their columns and overlap, with 6 pixels of sideways scroll. The previous release did the same.
+  Open at the time, fixed by CARDS235: at about 1024 pixels wide the four game service cards were wider than their columns and overlapped, with 6 pixels of sideways scroll. The previous release did the same.
 
   Release files: active manifest `/srv/playora/releases/1bc934f/deployment.env`; next-release baseline `/srv/playora/releases/1bc934f/release-state.json`. The previous signed `a340c50` is retained. Application rollback remains unqualified. Never migrate down.
 

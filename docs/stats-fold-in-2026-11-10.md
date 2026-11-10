@@ -93,7 +93,7 @@ Signed `1bc934f1a626d799f9e6c4f7b101d3c6e903813a` went live at 23:32 Tehran at u
 
 **Checks that passed**
 
-- **Commit hook:** the normal hook, full staged-change scope because the backend changed, in the Mac main checkout with the real `TMPDIR`, on its first attempt. It ran 308 files and 1,958 component tests, plus Go race tests, lint, gosec, govulncheck and builds.
+- **Commit hook:** the normal hook, full staged-change scope because the backend changed, in the Mac main checkout with the real `TMPDIR`, on its first attempt. It ran 308 files and 1,958 component tests, plus Go race tests, lint, gosec, govulncheck and builds. One file and ten tests came from the untracked cameo folder in that checkout; the tracked suite was 307 files and 1,948 tests.
 - **CI, image and signing:** exact CI `42824396540` passed on attempt 2. Image build and scans `42832446081` passed for all five images on the first attempt, followed by the signatures and signed scanner controls.
 - **Helper review:** an independent read-only review of the release helpers passed on its first round.
 - **Release:** the fresh preflight passed at 23:29, then activation and final verification. Eight services are healthy and public policy is unchanged.
