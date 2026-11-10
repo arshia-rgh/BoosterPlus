@@ -67,6 +67,11 @@ export class Fixtures {
       },
     });
     this.catalog.privacy_policy = { id: retained.release_id };
+    const walletSettings = await admin.call("GET", "/api/v1/admin/finance/wallet-settings");
+    await admin.call("POST", "/api/v1/admin/finance/wallet-settings", {
+      ...walletSettings,
+      min_withdraw_minor: "100",
+    });
     let policy = await admin.call("GET", "/api/v1/admin/finance/policy");
     if (!policy.configured || !policy.enabled) throw new Error("isolated checkout/stub configuration is not enabled");
     policy = await admin.call("POST", "/api/v1/admin/finance/policy", {
@@ -350,7 +355,7 @@ export class Fixtures {
     });
     if (target !== "submissions_draft")
       v = await customer.call("POST", `/api/v1/submissions/${id}/submit`, { version: v.submission.version, note: "" });
-    let offer;
+    let offer, listingRecord;
     if (["submissions_offered", "submissions_published", "payouts_payable"].includes(target)) {
       await this.owner.recent();
       v = await this.owner.call("POST", `/api/v1/admin/submissions/${id}/approve_review`, {
@@ -417,7 +422,7 @@ export class Fixtures {
         product,
         public_reviewed: true,
       });
-      await this.owner.call("POST", `/api/v1/admin/account-listings/${listing.id}/publish`, {
+      listingRecord = await this.owner.call("POST", `/api/v1/admin/account-listings/${listing.id}/publish`, {
         version: listing.version,
         product,
         public_reviewed: true,
@@ -430,6 +435,7 @@ export class Fixtures {
       version: v.submission.version,
       offer_id: offer?.id,
       offer_version: offer?.version,
+      listing_id: listingRecord?.id,
       terms_version: this.cfg.marker,
       answers: { region: "Synthetic region" },
     };
@@ -488,35 +494,54 @@ export class Fixtures {
       expected_coupon_version: 0,
     };
   }
-  async checkout(customer, detail, paid) {
-    await customer.call("POST", `/api/v1/orders/${detail.order.id}/checkout`, {
-      contract_id: detail.contract.id,
-      policy_id: this.catalog.payment_policy.id,
-      accept_policy: true,
+  async fundWallet(customer, amountMinor) {
+    const wallet = await customer.call("GET", "/api/v1/wallet");
+    if (!wallet.funding_available || !wallet.funding_policy?.id) throw new Error("Isolated wallet funding unavailable");
+    const topup = await customer.call("POST", "/api/v1/wallet/topups", {
+      request_key: key(),
+      policy_id: wallet.funding_policy.id,
+      settings_version: wallet.settings.version,
+      amount_minor: String(Math.max(Number(amountMinor), Number(wallet.settings.min_topup_minor))),
     });
-    const history = await poll(
-      () => customer.call("GET", `/api/v1/orders/${detail.order.id}/payments`),
-      (v) => v.attempts?.some((a) => a.state === "ready"),
-      "hosted invoice",
+    await poll(
+      () => customer.call("GET", `/api/v1/wallet?topup=${topup.id}`),
+      (v) => v.topups.some((t) => t.id === topup.id && t.state === "awaiting_payment" && t.checkout_url),
+      "wallet invoice",
     );
-    const attempt = history.attempts.find((a) => a.state === "ready");
-    const invoices = await stub(this.cfg, "nowpayments", `/__control/invoices?attempt_id=${attempt.id}`);
-    if (invoices.invoices?.length !== 1) throw new Error("fixture checkout did not create exactly one invoice");
+    const invoices = await stub(this.cfg, "nowpayments", `/__control/invoices?attempt_id=${topup.id}`);
+    if (invoices.invoices?.length !== 1) throw new Error("fixture top-up did not create exactly one invoice");
     const invoice = invoices.invoices[0];
-    let notice;
-    if (paid) {
-      notice = await stub(this.cfg, "nowpayments", `/__control/invoices/${invoice.id}/pay`, {
-        deliver: "push",
-        status: "finished",
-        duplicates: 1,
-      });
-      detail = await poll(
-        () => customer.call("GET", `/api/v1/orders/${detail.order.id}`),
-        (v) => v.contract?.payment_state === "settled" || v.order?.state === "queued",
-        "verified payment settlement",
-      );
-    }
-    return { detail, attempt_id: attempt.id, invoice_id: invoice.id, payment_id: notice?.payment_id };
+    const notice = await stub(this.cfg, "nowpayments", `/__control/invoices/${invoice.id}/pay`, {
+      deliver: "push",
+      status: "finished",
+      duplicates: 1,
+    });
+    await poll(
+      () => customer.call("GET", `/api/v1/wallet?topup=${topup.id}`),
+      (v) => v.topups.some((t) => t.id === topup.id && t.state === "settled"),
+      "wallet top-up settlement",
+    );
+    return { topup_id: topup.id, invoice_id: invoice.id, payment_id: notice.payment_id };
+  }
+  async checkout(customer, detail, paid) {
+    // Unpaid pools are deliberately untouched: their measured iteration creates a fresh top-up.
+    if (!paid) return { detail };
+    const path = `/api/v1/orders/${detail.order.id}/wallet-funding?contract_id=${detail.contract.id}`;
+    let funding = await customer.call("GET", path);
+    const invoice = await this.fundWallet(customer, funding.total_minor);
+    funding = await customer.call("GET", path);
+    if (!funding.sufficient) throw new Error("Synthetic wallet funding is insufficient");
+    const attempt = await customer.call("POST", `/api/v1/orders/${detail.order.id}/checkout`, {
+      contract_id: detail.contract.id,
+      policy_id: funding.policy_id,
+      accept_policy: true,
+      wallet: true,
+      funding_token: funding.funding_token,
+    });
+    detail = await customer.call("GET", `/api/v1/orders/${detail.order.id}`);
+    if (attempt.state !== "settled" || detail.contract?.payment_state !== "settled")
+      throw new Error("Wallet checkout did not settle the exact order");
+    return { detail, attempt_id: attempt.id, ...invoice };
   }
   async order(customer, booster, target, sharedWindow) {
     const input = this.orderInput(
@@ -571,6 +596,17 @@ export class Fixtures {
         version: 0,
         order_version: detail.order.version,
         assigned_id: booster.identity.user_id,
+        reason: fixtureText,
+        pay_net_minor: "500",
+        pay_terms: fixtureText,
+        pay_request_key: key(),
+      });
+      out.earnings_id = work.earnings_id;
+      const earning = await booster.call("GET", `/api/v1/booster/earnings/${work.earnings_id}`);
+      await booster.recent();
+      await booster.call("POST", `/api/v1/booster/earnings/${earning.id}/accept`, {
+        version: earning.version,
+        agreement_id: earning.agreement.id,
         reason: fixtureText,
       });
       {
@@ -684,6 +720,21 @@ export class Fixtures {
       note: fixtureText,
       response: "",
     });
+    const earning = await this.owner.call("GET", `/api/v1/admin/finance/booster-earnings/${reviewOrder.earnings_id}`);
+    if (!earning.release_eligible) throw new Error("Browser booster earning is not eligible for release");
+    await this.owner.call("POST", `/api/v1/admin/finance/booster-earnings/${earning.id}/release`, {
+      version: earning.version,
+      agreement_id: earning.agreement.id,
+      refunds_digest: earning.refunds_digest,
+      reason: fixtureText,
+    });
+    const grant = await this.owner.call("POST", `/api/v1/admin/finance/wallets/${buyer.identity.user_id}/grants`, {
+      request_key: key(),
+      amount_minor: "100",
+      categories: ["accounts"],
+      reason: fixtureText,
+      customer_message: fixtureText,
+    });
     const work = await this.order(buyer, booster, "in_progress");
     const shared = await this.owner.call("POST", `/api/v1/admin/fulfillment/${work.id}/conversation`, {
       version: work.version,
@@ -716,6 +767,8 @@ export class Fixtures {
       seller_discount_id: sellerDiscount.id,
       submission_id: submission.id,
       submission_customer: seller.identity.email,
+      customer_user_id: buyer.identity.user_id,
+      booster_earning_id: earning.id,
       order_id: work.id,
       order_customer: buyer.identity.email,
       conversation_id: conversation.id,
@@ -733,6 +786,11 @@ export class Fixtures {
       media = await this.media(buyer, form.id);
     const refund = await this.pool("refund_recipient_pending", buyer, booster);
     const payout = await this.submission(seller, "payouts_payable");
+    const consignment = await poll(
+      () => seller.call("GET", `/api/v1/submissions/${submission.id}/payouts`),
+      (v) => v.transfers.length === 1,
+      "consignment obligation",
+    );
     const account = await this.pool("account_delivery", buyer, null);
     const shop = await this.pool("shop_recipient_pending", buyer, null);
     await this.checkout(buyer, await buyer.call("GET", `/api/v1/orders/${shop.id}`), true);
@@ -777,7 +835,18 @@ export class Fixtures {
       (value) => value.state === "completed",
       "browser supplier delivery",
     );
+    const fundingOrder = await this.order(buyer, null, "unpaid_package");
+    const customerLedger = await buyer.call("GET", "/api/v1/wallet/activity");
+    const boosterLedger = await booster.call("GET", "/api/v1/booster/wallet/activity");
+    if (!customerLedger.entries?.length || !boosterLedger.entries?.length)
+      throw new Error("Browser ledger fixtures missing");
     this.catalog.observation_data = {
+      funding_order_id: fundingOrder.id,
+      funding_contract_id: fundingOrder.contract_id,
+      customer_wallet_entry: customerLedger.entries[0].id,
+      booster_wallet_entry: boosterLedger.entries[0].id,
+      grant_id: grant.grant.id,
+      booster_earning_id: earning.id,
       supplier_order_id: supplierReserved.order_id,
       supplier_customer: buyer.identity.email,
       customer_user_id: buyer.identity.user_id,
@@ -803,6 +872,7 @@ export class Fixtures {
       form_customer: buyer.identity.email,
       refund_id: refund.refund_id,
       refund_customer: buyer.identity.email,
+      seller_settlement_id: consignment.transfers[0].id,
       payout_id: payout.payout_id,
       payout_customer: seller.identity.email,
       shop_order_id: shop.id,

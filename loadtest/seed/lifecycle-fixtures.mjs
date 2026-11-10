@@ -1,6 +1,7 @@
 // Supplemental business lifecycles. These are ordinary application API writes,
 // called only by the isolated seed runner; no DB edits or time-travel hooks.
 import { randomUUID } from "node:crypto";
+import { createWalletFixture } from "./wallet-fixtures.mjs";
 import { prepareShopRouting } from "./shop-routing.mjs";
 import { pause } from "./client.mjs";
 import { fixtureText } from "./definitions.mjs";
@@ -19,11 +20,14 @@ export const lifecyclePoolNames = [
   "lifecycle_case_aged",
   "lifecycle_refund",
   "lifecycle_payout",
+  "lifecycle_seller_settlement",
   "lifecycle_manual_payout",
   "lifecycle_media",
   "lifecycle_video",
   "lifecycle_alerts",
   "lifecycle_shop_routing",
+  "lifecycle_wallet",
+  "lifecycle_booster_pay",
 ];
 const extraIdentities = {
   lifecycle_identity: 4,
@@ -36,6 +40,9 @@ const extraIdentities = {
   lifecycle_booking_aged: 4,
   lifecycle_case_aged: 1,
   lifecycle_refund: 1,
+  lifecycle_seller_settlement: 1,
+  lifecycle_wallet: 1,
+  lifecycle_booster_pay: 2,
 };
 export function lifecycleIdentityBudget(name) {
   if (!lifecyclePoolNames.includes(name)) throw new Error(`Unknown lifecycle pool ${name}`);
@@ -54,6 +61,8 @@ export async function createLifecycleFixture(factory, name, customer, _booster, 
   lifecycleIdentityBudget(name);
   const base = { customer: customer.identity.email, user_id: customer.identity.user_id };
   const owner = factory.owner;
+  if (["lifecycle_wallet", "lifecycle_booster_pay"].includes(name))
+    return createWalletFixture(factory, name, customer, createIdentity);
   if (name === "lifecycle_shop_routing") return prepareShopRouting(factory);
   if (name === "lifecycle_video") {
     const submission = await factory.submission(customer, "submissions_draft");
@@ -198,8 +207,75 @@ export async function createLifecycleFixture(factory, name, customer, _booster, 
     customer.identity.freeze_for_privacy = true;
     return { ...base, request_id: privacy.id, eligible_at: privacy.eligible_at, dormant: true };
   }
-  if (["lifecycle_payout", "lifecycle_manual_payout"].includes(name))
-    return { ...base, ...(await factory.submission(customer, "payouts_payable")) };
+  if (name === "lifecycle_seller_settlement") {
+    const seller = customer,
+      buyer = await createIdentity("customer");
+    const sale = await factory.submission(seller, "submissions_published");
+    const listing = await buyer.call("GET", `/api/v1/accounts/${sale.listing_id}`);
+    const reserved = await buyer.call("POST", `/api/v1/accounts/${sale.listing_id}/reserve`, {
+      request_key: randomUUID(),
+      release_id: listing.release_id,
+      expected_amount: listing.product.amount_minor,
+      currency: "USD",
+      accept_terms: true,
+      terms_version: factory.cfg.marker,
+    });
+    await factory.checkout(buyer, reserved, true);
+    const opened = await buyer.call("POST", `/api/v1/orders/${reserved.order.id}/cases`, {
+      request_key: randomUUID(),
+      kind: "cancellation",
+      note: fixtureText,
+      message_id: "",
+    });
+    const history = await buyer.call("GET", `/api/v1/orders/${reserved.order.id}/payments`);
+    const receipt = history.receipts.find((r) => r.state === "confirmed");
+    if (!receipt) throw new Error("Seller settlement requires an actual paid buyer receipt");
+    await owner.recent();
+    const refund = await owner.call("POST", `/api/v1/admin/cases/${opened.id}/refunds`, {
+      request_key: randomUUID(),
+      receipt_id: receipt.id,
+      amount: receipt.amount,
+      terms: fixtureText,
+    });
+    const decided = await owner.call("POST", `/api/v1/admin/cases/${opened.id}/decide`, {
+      version: opened.version,
+      outcome: "cancel",
+      note: fixtureText,
+      message_id: "",
+    });
+    const review = await owner.call("GET", `/api/v1/admin/refunds/${refund.id}/wallet-review`);
+    await owner.call("POST", `/api/v1/admin/refunds/${refund.id}/approve`, {
+      version: review.version,
+      reason: fixtureText,
+      code: "",
+      refund_review_token: review.review_token,
+      refund_beneficiary_id: review.beneficiary.id,
+      refund_amount_minor: review.amount_minor,
+      refund_cash_minor: review.cash_minor,
+      refund_promo_minor: review.promo_minor,
+    });
+    await buyer.call("POST", `/api/v1/cases/${opened.id}/accept`, {
+      version: decided.version,
+      note: fixtureText,
+      message_id: "",
+      outcome: "",
+    });
+    const payouts = await waitFor(
+      () => seller.call("GET", `/api/v1/submissions/${sale.id}/payouts`),
+      (v) => v.transfers.length === 1,
+      "refunded consignment obligation",
+    );
+    const transfer = payouts.transfers[0];
+    const settlement = await owner.call("GET", `/api/v1/admin/finance/seller-settlements/${transfer.id}`);
+    if (!settlement.may_decide) throw new Error("Buyer refund did not require seller settlement review");
+    return { ...base, submission_id: sale.id, payout_id: transfer.id };
+  }
+  if (name === "lifecycle_payout") return { ...base, ...(await factory.submission(customer, "payouts_payable")) };
+  if (name === "lifecycle_manual_payout") {
+    const wallet = await customer.call("GET", "/api/v1/wallet");
+    await factory.fundWallet(customer, wallet.settings.min_withdraw_minor);
+    return base;
+  }
   if (name === "lifecycle_media") {
     const conversation = await factory.conversation(customer);
     const media = await factory.media(customer, conversation.id);

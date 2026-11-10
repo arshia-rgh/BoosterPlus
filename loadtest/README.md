@@ -9,6 +9,23 @@ frontend, production configuration, application authentication, or release gates
 The first real run must qualify the future environment before its measurements
 can support a launch or capacity decision.
 
+## 11 November 2026 source refresh
+
+The suite follows the current native USD wallet checkout, refund and seller
+settlement contracts, booster pay agreements and staff final-pay decisions.
+Funding a wallet and settling an order are separate measured steps. Purchase
+races assert one wallet debit and one receipt; repeated callbacks assert one
+wallet credit. New sequential finance scenarios cover restricted grants,
+withdrawal holds, staff takeover, booster earnings and seller refund review.
+Public reads include platform/game figures with service floors; browser source
+checks cover current routes and indexable catalog details.
+
+The comparison includes current committed source and relevant uncommitted
+application changes, which this task does not modify. This is **static source
+readiness only**: no load test or application request was run. Three historical
+provider-transfer operations need a separately prepared legacy fixture and are
+explicit coverage gaps, not passing scenarios. See [docs/REVIEWS.md](docs/REVIEWS.md).
+
 ## Start here
 
 1. Read [SAFETY.md](SAFETY.md). Full suites require a dedicated database/storage
@@ -86,8 +103,8 @@ apply. All values are starting engineering workloads to calibrate in isolation.
 | `lifecycle-extended`  | Staff fulfillment, forecasts, protected access, seller decisions, manual shop delivery, supplier access, chat forms and staff cases.                     |
 | `lifecycle-suppliers` | Versioned supplier markup and imports, single-offer routing/adoption, MLBB automated publication and singleton content drafts. Run exclusively.          |
 | `lifecycle-video`     | Single seller/staff upload, resumed chunks, a real scan, authenticated portal and cookieless stream grants, byte-range playback and denial after logout. |
-| `lifecycle-finance`   | Refund and seller-payout creation, approval, stub settlement and reconciliation.                                                                         |
-| `lifecycle-manual`    | Explicitly synthetic manual payout evidence, with automatic outgoing disabled.                                                                           |
+| `lifecycle-finance`   | Native wallet refunds, seller settlement review, restricted grants, withdrawals and booster pay; sequential dedicated fixtures.                          |
+| `lifecycle-manual`    | Explicitly synthetic manual wallet-withdrawal completion evidence; no external transfer is sent.                                                         |
 | `lifecycle-aged`      | Booking no-show and case closure after their actual eligibility times.                                                                                   |
 | `lifecycle-erasure`   | Retention review and erasure of a dedicated dormant synthetic subject after real retention expires.                                                      |
 | `lifecycle-faults`    | Recover actual exhausted scanner/SMTP jobs through four normal retry controls; see [FAULTS.md](seed/FAULTS.md).                                          |
@@ -301,7 +318,9 @@ Initial SLOs are engineering budgets, not measured promises: API p95 750 ms / p9
 Per-flow budgets, error limits, minimum observations and completion ratios are
 explicit in `slo.json`. Checkout, payment visibility, scanning and supplier
 completion have separate end-to-end deadlines. SSE's buffered eight-second
-connection duration is not presented as per-message delivery latency.
+connection duration is not presented as per-message delivery latency. The retained
+`lt_checkout_ready_ms` name measures hosted wallet-funding instructions becoming
+ready, once per top-up; it does not mean the order has been paid.
 
 - **FAIL:** wrong business outcome, failed thresholds, missing required flow,
   failed authentication, exhausted pool, skipped required work, dropped arrivals,
@@ -355,7 +374,7 @@ does not erase the SUT data.
 
 See [docs/REVIEWS.md](docs/REVIEWS.md) for the independent performance and security
 review rounds, and [docs/COVERAGE.md](docs/COVERAGE.md) for coverage meaning.
-The inventory covers 433 API operations. It classifies 170 as generic GET observations, 250 as other written references, 11 as compatibility aliases and two as inactive Vendoria callbacks. The 107 route records yield 157 source-derived navigation and resource cases. The eight specialized video and routing reads use scenario assertions. These counts describe code coverage, including fixture preparation and provider protocols. Runtime results require executing the suite in the isolated environment.
+The inventory covers 479 API operations and 121 route records, producing 180 source-derived navigation and resource cases and 202 GET observation cases. Eleven compatibility auth aliases, two inactive Vendoria callbacks and three historical-fixture-required operations remain explicitly distinguished from written scenario coverage. The eight specialized video and routing reads use scenario assertions. These counts describe code coverage, including fixture preparation and provider protocols. Runtime results require executing the suite in the isolated environment.
 Both Nexus webhook adapter paths are declared, but each epoch exercises only
 its explicitly configured isolated adapter. No real supplier is contacted.
 

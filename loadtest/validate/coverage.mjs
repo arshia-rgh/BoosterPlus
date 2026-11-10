@@ -30,6 +30,17 @@ function pathMatches(candidate, endpoint) {
     b = endpoint.split("/");
   return a.length === b.length && a.every((item, i) => item === b[i] || /^\{[^}]+\}$/.test(b[i]));
 }
+function possibleEndpoint(candidate, endpoint) {
+  const pattern = routePattern(candidate);
+  const start = pattern.search(/\/api\/|\/health\//);
+  if (start < 0) return false;
+  const left = pattern.slice(start).split("/"),
+    right = endpoint.split("/");
+  return (
+    left.length === right.length &&
+    left.every((part, i) => part === right[i] || /^\{[^}]+\}$/.test(part) || /^\{[^}]+\}$/.test(right[i]))
+  );
+}
 function ownMethod(options) {
   if (!options || !ts.isObjectLiteralExpression(options)) return ["GET"];
   const field = options.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === "method");
@@ -189,10 +200,10 @@ export async function makeCoverage() {
           flow = [];
         if (
           ts.isIdentifier(node.expression) &&
-          ["request", "get", "poll"].includes(called) &&
-          (name.startsWith("k6/flows/") || name === "k6/races.js")
+          ["request", "get", "poll", "op"].includes(called) &&
+          (name.startsWith("k6/flows/") || ["k6/races.js", "k6/supplemental.js"].includes(name))
         ) {
-          if (called === "request") {
+          if (called === "request" || called === "op") {
             method = values(args[1]);
             paths = values(args[2]);
           } else {
@@ -224,6 +235,15 @@ export async function makeCoverage() {
                 class: category,
                 source: name,
                 line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+                // Mailpit shares /api/v1 names but is an isolated protocol
+                // dependency, not an application endpoint. Bind this exception
+                // to the actual source origin expression, never just its path.
+                ...(/^(?:http\.get|request)$/.test(called) &&
+                /^`\$\{(?:CFG|this\.cfg)\.mailpit\}\/api\/v1\//.test(
+                  args[called === "http.get" ? 0 : 1]?.getText(source) ?? "",
+                )
+                  ? { target: "mailpit" }
+                  : {}),
                 ...(flow.length === 1 && flow[0] !== "{*}" ? { flow: flow[0] } : {}),
               });
       }
@@ -233,7 +253,7 @@ export async function makeCoverage() {
   }
   const operations = inventory.operations.map((operation) => {
     const matches = references.filter(
-      (ref) => ref.method === operation.method && pathMatches(ref.path, operation.path),
+      (ref) => !ref.target && ref.method === operation.method && pathMatches(ref.path, operation.path),
     );
     let classification = matches.some((ref) => ref.class === "functional-get-observation")
       ? "functional-get-observation"
@@ -251,6 +271,21 @@ export async function makeCoverage() {
       exclusion =
         "Vendoria is intentionally absent under repository instructions; no live or simulated activation is represented.";
     }
+    if (
+      operation.method === "POST" &&
+      ["/api/v1/admin/transfers/{id}/wallet-conversion", "/api/v1/transfers/{id}/wallet-conversion"].includes(
+        operation.path,
+      )
+    ) {
+      classification = "historical-fixture-required";
+      exclusion =
+        "Requires an eligible pre-wallet provider transfer. A fresh isolated namespace cannot create that historical obligation through the current ordinary API; direct financial row insertion is prohibited. No conversion execution or coverage is claimed. Qualify separately with an approved synthetic historical snapshot.";
+    }
+    if (operation.method === "POST" && operation.path === "/api/v1/admin/finance/outgoing/reconcile") {
+      classification = "historical-fixture-required";
+      exclusion =
+        "Requires a real isolated provider outgoing payment ID for a historical transfer. Native wallet refunds and seller payouts no longer create those provider obligations. A guessed ID or empty request would not qualify reconciliation; test with an approved synthetic historical snapshot.";
+    }
     return {
       ...operation,
       classification,
@@ -259,6 +294,14 @@ export async function makeCoverage() {
       evidence: matches,
     };
   });
+  // Handwritten calls used to be silently dropped if a route was removed.
+  // Keep unresolved calls visible and fail the offline gate, including setup
+  // code; a matching current operation still does not imply a runtime pass.
+  const unknownReferences = references.filter(
+    (ref) =>
+      !ref.target &&
+      !inventory.operations.some((op) => op.method === ref.method && possibleEndpoint(ref.path, op.path)),
+  );
   const publicPaths =
     /^\/(?:$|games(?:\/|$)|accounts(?:\/|$)|terms$|policies\/|how-it-works$|contact$|availability\/unsubscribe$|sitemap(?:-pages)?\.xml$|robots\.txt$)/;
   const routes = [];
@@ -312,6 +355,8 @@ export async function makeCoverage() {
         {},
       ),
     },
+    unknown_references: unknownReferences,
+    external_protocol_references: references.filter((ref) => ref.target),
     operations,
     routes,
   };

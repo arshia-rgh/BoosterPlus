@@ -1,8 +1,14 @@
 {
   "name": "lifecycle-manual",
   "kind": "lifecycle",
-  "description": "Synthetic manual payout record and idempotent replay; automatic outgoing must be disabled. Requires separate manual-record opt-in.",
-  "timeline": [{ "name": "functional", "duration": "5m", "target": 1 }],
+  "description": "Synthetic wallet withdrawal, claimed and manually completed with idempotent evidence replay; requires separate manual-record opt-in and sends no provider transfer.",
+  "timeline": [
+    {
+      "name": "functional",
+      "duration": "5m",
+      "target": 1
+    }
+  ],
   "preAllocatedVUs": 1,
   "maxVUs": 1,
   "staffVUs": 0,

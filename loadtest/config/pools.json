@@ -1,12 +1,13 @@
 {
   "version": 1,
-  "policy": "Every required pool is planned before provisioning, bound to one isolated marker and workload hash, and consumed at most once. Missing, exhausted or incomplete pools fail the run; never skip. Payment pools hold unpaid contracts and create fresh invoices during measurement.",
+  "policy": "Every required pool is planned before provisioning, bound to one isolated marker and workload hash, and consumed at most once. Missing, exhausted or incomplete pools fail the run; never skip. Payment pools hold unpaid contracts and create fresh wallet top-up invoices during measurement, then pay through a freshly reviewed funding token.",
   "authoritative_sources": {
     "mixed_recipes": "config/workflows.json",
     "special_and_core_allocations": "config/plan.mjs",
     "lifecycle_flows": "config/lifecycle.json",
     "factories": "seed/fixtures.mjs",
-    "lifecycle_factories": "seed/lifecycle-fixtures.mjs"
+    "lifecycle_factories": "seed/lifecycle-fixtures.mjs",
+    "wallet_factories": "seed/wallet-fixtures.mjs"
   },
   "runtime": {
     "node_catalog": "private data/catalog.json",

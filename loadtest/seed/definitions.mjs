@@ -154,6 +154,7 @@ export function shopDefinition() {
 }
 export function paymentPolicy() {
   return {
+    method: "wallet",
     label: "Isolated simulated payment terms",
     text: fixtureText,
     currencies: ["USD"],
@@ -177,8 +178,8 @@ export function paymentPolicy() {
 export function sellerTerms() {
   return {
     model: "consignment",
-    currency: "usdttrc20",
-    network: "trx",
+    currency: "usd",
+    network: "wallet",
     amount: "10.570000",
     proceeds_basis: fixtureText,
     fees: fixtureText,

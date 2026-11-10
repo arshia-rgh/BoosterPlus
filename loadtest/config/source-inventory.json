@@ -2,16 +2,16 @@
   "version": 1,
   "sources": {
     "backend/api/openapi.json": {
-      "sha256": "384dbc786d01ed6d9172ca265864b474d3c041688960dc66050eeb9810dd4c20"
+      "sha256": "8998c16edcad9f730cd7dac502a4d992cc2919387427f0fec0ff205fcfd76061"
     },
     "frontend/app/routes.ts": {
-      "sha256": "ca3819d69a8df0f52c83f287c4a620f11620e37b98e84468119faa34aed16119"
+      "sha256": "49c969f58ea3e526c5305aa866a1e2258358a13d4fe127415b1fc3e713c252c2"
     },
     "frontend/admin-app/routes.ts": {
-      "sha256": "5a5bce342480b87d4fedd641dc309261cf5e8c7eea50edb0fdb3c9e043fa37be"
+      "sha256": "484e7117181834cb66af3221eb4c452147904e542d0587c5ed08fb23d53f7f91"
     },
     "frontend/booster-app/routes.ts": {
-      "sha256": "d5dd602d44a3c55d9a438cb85e483f5d8e5517c99ada39497f774cf8fe2be4bb"
+      "sha256": "582544dcd6bdd9add37904357401f20c5ae797a77f40931496b27e437c584b78"
     }
   },
   "operations": [
@@ -1222,11 +1222,6 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/refunds/{id}/recipient",
-      "operationId": "postApiV1RefundsIdRecipient"
-    },
-    {
-      "method": "POST",
       "path": "/api/v1/admin/refunds/{id}/approve",
       "operationId": "postApiV1AdminRefundsIdApprove"
     },
@@ -1234,11 +1229,6 @@
       "method": "POST",
       "path": "/api/v1/admin/refunds/{id}/cancel",
       "operationId": "postApiV1AdminRefundsIdCancel"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/admin/refunds/{id}/verify",
-      "operationId": "postApiV1AdminRefundsIdVerify"
     },
     {
       "method": "POST",
@@ -1372,18 +1362,8 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/payouts/{id}/recipient",
-      "operationId": "postResaleApiV1PayoutsIdRecipient"
-    },
-    {
-      "method": "POST",
       "path": "/api/v1/admin/payouts/{id}/approve",
       "operationId": "postResaleApiV1AdminPayoutsIdApprove"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/admin/payouts/{id}/verify",
-      "operationId": "postResaleApiV1AdminPayoutsIdVerify"
     },
     {
       "method": "GET",
@@ -1871,11 +1851,6 @@
       "operationId": "accountAgreementDefaults"
     },
     {
-      "method": "POST",
-      "path": "/api/v1/admin/payouts/{id}/manual",
-      "operationId": "recordManualSellerPayout"
-    },
-    {
       "method": "GET",
       "path": "/api/v1/submissions/{id}/selling-progress",
       "operationId": "getSellerSellingProgress"
@@ -2189,6 +2164,251 @@
       "method": "POST",
       "path": "/api/v1/admin/orders/{id}/shop/supplier/recipient",
       "operationId": "revealSupplierManualRecipient"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wallet",
+      "operationId": "getCustomerWallet"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wallet/balance",
+      "operationId": "getWalletBalance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wallet/topups",
+      "operationId": "createWalletTopup"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wallet/withdrawals",
+      "operationId": "requestWalletWithdrawal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallet-settings",
+      "operationId": "getWalletSettings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/wallet-settings",
+      "operationId": "saveWalletSettings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/withdrawals",
+      "operationId": "getWithdrawals"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallet-topups",
+      "operationId": "getTopupExceptions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/withdrawals/{id}/claim",
+      "operationId": "claimWithdrawal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/withdrawals/{id}/decision",
+      "operationId": "decideWithdrawal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/transfers/{id}/wallet-conversion",
+      "operationId": "proposeWalletConversion"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transfers/{id}/wallet-conversion",
+      "operationId": "acceptWalletConversion"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/withdrawals/{id}/takeover",
+      "operationId": "takeOverWithdrawal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/wallet-funding",
+      "operationId": "getApiV1OrdersIdWalletFunding"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wallet/activity",
+      "operationId": "getApiV1WalletActivity"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wallet/activity/{entry}",
+      "operationId": "getApiV1WalletActivityEntry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/wallet/activity",
+      "operationId": "getApiV1BoosterWalletActivity"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/wallet/activity/{entry}",
+      "operationId": "getApiV1BoosterWalletActivityEntry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/wallet",
+      "operationId": "getApiV1BoosterWallet"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/wallet/balance",
+      "operationId": "getApiV1BoosterWalletBalance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/wallet/withdrawals",
+      "operationId": "postApiV1BoosterWalletWithdrawals"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallets/{user}",
+      "operationId": "getApiV1AdminFinanceWalletsUser"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/wallets/{user}/grants",
+      "operationId": "postApiV1AdminFinanceWalletsUserGrants"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallets/{user}/activity",
+      "operationId": "getApiV1AdminFinanceWalletsUserActivity"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallets/{user}/activity/{entry}",
+      "operationId": "getApiV1AdminFinanceWalletsUserActivityEntry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallet-activity",
+      "operationId": "getApiV1AdminFinanceWalletActivity"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/deposits",
+      "operationId": "getApiV1AdminFinanceDeposits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/wallet-refund",
+      "operationId": "getApiV1AdminOrdersIdWalletRefund"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/orders/{id}/wallet-refund",
+      "operationId": "postApiV1AdminOrdersIdWalletRefund"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/seller-settlements/{id}",
+      "operationId": "getApiV1AdminFinanceSellerSettlementsId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/seller-settlements/{id}",
+      "operationId": "postApiV1AdminFinanceSellerSettlementsId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/earnings",
+      "operationId": "getApiV1BoosterEarnings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/earnings/{id}",
+      "operationId": "getApiV1BoosterEarningsId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/earnings/{id}/accept",
+      "operationId": "postApiV1BoosterEarningsIdAccept"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/earnings/{id}/decline",
+      "operationId": "postApiV1BoosterEarningsIdDecline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/booster-earnings",
+      "operationId": "getApiV1AdminFinanceBoosterEarnings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}",
+      "operationId": "getApiV1AdminFinanceBoosterEarningsId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}/proposals",
+      "operationId": "postApiV1AdminFinanceBoosterEarningsIdProposals"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}/settlement",
+      "operationId": "postApiV1AdminFinanceBoosterEarningsIdSettlement"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}/verify-work",
+      "operationId": "postApiV1AdminFinanceBoosterEarningsIdVerifyWork"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}/release",
+      "operationId": "postApiV1AdminFinanceBoosterEarningsIdRelease"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}/cancel",
+      "operationId": "postApiV1AdminFinanceBoosterEarningsIdCancel"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}/final",
+      "operationId": "postApiV1AdminFinanceBoosterEarningsIdFinal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/booster/earnings/{id}/agreements",
+      "operationId": "getApiV1BoosterEarningsIdAgreements"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}/agreements",
+      "operationId": "getApiV1AdminFinanceBoosterEarningsIdAgreements"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/booster/privacy/export",
+      "operationId": "exportOwnBoosterData"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wallet/grants/{id}",
+      "operationId": "getOwnGrantReceipt"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallets/{user}/grants/{id}",
+      "operationId": "getSelectedPersonGrantReceipt"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/refunds/{id}/wallet-review",
+      "operationId": "getRefundWalletApprovalReview"
     }
   ],
   "routes": [
@@ -2460,122 +2680,157 @@
     },
     {
       "portal": "customer",
-      "pattern": "/account/settings",
-      "component": "routes/portal.tsx",
+      "pattern": "/account/wallet",
+      "component": "routes/wallet.tsx",
       "source": "frontend/app/routes.ts",
       "line": 51
     },
     {
       "portal": "customer",
-      "pattern": "/account/security",
+      "pattern": "/account/settings",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
       "line": 52
     },
     {
       "portal": "customer",
-      "pattern": "/account/sessions",
+      "pattern": "/account/security",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
       "line": 53
     },
     {
       "portal": "customer",
-      "pattern": "/account/recovery",
+      "pattern": "/account/sessions",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
       "line": 54
     },
     {
       "portal": "customer",
-      "pattern": "/account/preferences",
+      "pattern": "/account/recovery",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
       "line": 55
     },
     {
       "portal": "customer",
+      "pattern": "/account/preferences",
+      "component": "routes/portal.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 56
+    },
+    {
+      "portal": "customer",
       "pattern": "/booster/login",
       "component": "routes/login.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 58
+      "line": 59
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/settings",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 59
+      "line": 60
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/security",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 62
+      "line": 63
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/sessions",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 65
+      "line": 66
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/recovery",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 68
+      "line": 69
     },
     {
       "portal": "customer",
       "pattern": "/booster/account/preferences",
       "component": "routes/portal.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 71
+      "line": 72
     },
     {
       "portal": "customer",
       "pattern": "/booster/support/:id",
       "component": "routes/conversation-booster.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 74
+      "line": 75
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/notifications",
+      "component": "routes/notifications-booster.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 76
     },
     {
       "portal": "customer",
       "pattern": "/booster/calendar",
       "component": "routes/booster-calendar.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 75
+      "line": 77
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/wallet",
+      "component": "routes/booster-wallet.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 78
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/earnings",
+      "component": "routes/booster-earnings.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 79
+    },
+    {
+      "portal": "customer",
+      "pattern": "/booster/earnings/:id",
+      "component": "routes/booster-earning.tsx",
+      "source": "frontend/app/routes.ts",
+      "line": 80
     },
     {
       "portal": "customer",
       "pattern": "/booster/orders",
       "component": "routes/booster-orders.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 76
+      "line": 81
     },
     {
       "portal": "customer",
       "pattern": "/booster/orders/:id",
       "component": "routes/booster-order.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 77
+      "line": 82
     },
     {
       "portal": "customer",
       "pattern": "/booster",
       "component": "routes/booster-home.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 78
+      "line": 83
     },
     {
       "portal": "customer",
       "pattern": "/*",
       "component": "routes/not-found.tsx",
       "source": "frontend/app/routes.ts",
-      "line": 80
+      "line": 85
     },
     {
       "portal": "admin",
@@ -2628,234 +2883,269 @@
     },
     {
       "portal": "admin",
+      "pattern": "/admin?/team/boosters",
+      "component": "../app/routes/team-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 20
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/team/staff",
+      "component": "../app/routes/team-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 23
+    },
+    {
+      "portal": "admin",
       "pattern": "/admin?/media",
       "component": "../app/routes/media-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 20
+      "line": 26
     },
     {
       "portal": "admin",
       "pattern": "/admin?/alerts",
       "component": "../app/routes/alerts-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 21
+      "line": 27
     },
     {
       "portal": "admin",
       "pattern": "/admin?/content",
       "component": "../app/routes/content-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 22
+      "line": 28
     },
     {
       "portal": "admin",
       "pattern": "/admin?/privacy",
       "component": "../app/routes/privacy-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 23
+      "line": 29
     },
     {
       "portal": "admin",
       "pattern": "/admin?/accounts",
       "component": "../app/routes/accounts-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 24
+      "line": 30
     },
     {
       "portal": "admin",
       "pattern": "/admin?/accounts/:id",
       "component": "../app/routes/account-listing-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 25
+      "line": 31
     },
     {
       "portal": "admin",
       "pattern": "/admin?/wanted-accounts",
       "component": "../app/routes/wanted-accounts-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 26
+      "line": 32
     },
     {
       "portal": "admin",
       "pattern": "/admin?/finance",
       "component": "../app/routes/finance-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 27
+      "line": 33
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/finance/booster-earnings/:id",
+      "component": "../app/routes/earnings-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 34
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/finance/wallets/:id",
+      "component": "../app/routes/person-wallet-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 38
     },
     {
       "portal": "admin",
       "pattern": "/admin?/reports",
       "component": "../app/routes/reports-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 28
+      "line": 39
     },
     {
       "portal": "admin",
       "pattern": "/admin?/jobs",
       "component": "../app/routes/jobs-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 29
+      "line": 40
     },
     {
       "portal": "admin",
       "pattern": "/admin?/reviews",
       "component": "../app/routes/reviews-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 30
+      "line": 41
     },
     {
       "portal": "admin",
       "pattern": "/admin?/reviews/:id",
       "component": "../app/routes/review-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 31
+      "line": 42
     },
     {
       "portal": "admin",
       "pattern": "/admin?/news",
       "component": "../app/routes/news-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 32
+      "line": 43
     },
     {
       "portal": "admin",
       "pattern": "/admin?/news/:id",
       "component": "../app/routes/news-editor-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 33
+      "line": 44
     },
     {
       "portal": "admin",
       "pattern": "/admin?/shop",
       "component": "../app/routes/shop-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 34
+      "line": 45
     },
     {
       "portal": "admin",
       "pattern": "/admin?/shop/orders",
       "component": "../app/routes/shop-orders-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 35
+      "line": 46
     },
     {
       "portal": "admin",
       "pattern": "/admin?/shop/suppliers",
       "component": "../app/routes/suppliers-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 36
+      "line": 47
     },
     {
       "portal": "admin",
       "pattern": "/admin?/shop/:id",
       "component": "../app/routes/shop-product-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 37
+      "line": 48
     },
     {
       "portal": "admin",
       "pattern": "/admin?/catalog",
       "component": "../app/routes/catalog-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 38
+      "line": 49
     },
     {
       "portal": "admin",
       "pattern": "/admin?/coupons",
       "component": "../app/routes/coupon-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 39
+      "line": 50
     },
     {
       "portal": "admin",
       "pattern": "/admin?/discounts",
       "component": "../app/routes/discounts-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 40
+      "line": 51
     },
     {
       "portal": "admin",
       "pattern": "/admin?/discounts/new",
       "component": "../app/routes/discounts-admin-new.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 41
+      "line": 52
     },
     {
       "portal": "admin",
       "pattern": "/admin?/discounts/requests/:id",
       "component": "../app/routes/discounts-admin-request.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 42
+      "line": 53
     },
     {
       "portal": "admin",
       "pattern": "/admin?/discounts/:id",
       "component": "../app/routes/discounts-admin-record.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 46
+      "line": 57
     },
     {
       "portal": "admin",
       "pattern": "/admin?/submissions",
       "component": "../app/routes/submissions-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 47
+      "line": 58
     },
     {
       "portal": "admin",
       "pattern": "/admin?/submissions/:id",
       "component": "../app/routes/submission-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 48
+      "line": 59
     },
     {
       "portal": "admin",
       "pattern": "/admin?/orders",
       "component": "../app/routes/orders-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 49
+      "line": 60
     },
     {
       "portal": "admin",
       "pattern": "/admin?/orders/:id",
       "component": "../app/routes/order-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 50
+      "line": 61
+    },
+    {
+      "portal": "admin",
+      "pattern": "/admin?/notifications",
+      "component": "../app/routes/notifications-admin.tsx",
+      "source": "frontend/admin-app/routes.ts",
+      "line": 62
     },
     {
       "portal": "admin",
       "pattern": "/admin?/support",
       "component": "../app/routes/support-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 51
+      "line": 63
     },
     {
       "portal": "admin",
       "pattern": "/admin?/support/:id",
       "component": "../app/routes/conversation-admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 52
+      "line": 64
     },
     {
       "portal": "admin",
       "pattern": "/admin?",
       "component": "../app/routes/admin.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 53
+      "line": 65
     },
     {
       "portal": "admin",
       "pattern": "/admin?/calendar",
       "component": "../app/routes/admin-calendar.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 54
+      "line": 66
     },
     {
       "portal": "admin",
       "pattern": "/*",
       "component": "../app/routes/not-found.tsx",
       "source": "frontend/admin-app/routes.ts",
-      "line": 55
+      "line": 67
     },
     {
       "portal": "booster",
@@ -2908,38 +3198,66 @@
     },
     {
       "portal": "booster",
+      "pattern": "/booster?/notifications",
+      "component": "../app/routes/notifications-booster.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 22
+    },
+    {
+      "portal": "booster",
       "pattern": "/booster?/calendar",
       "component": "../app/routes/booster-calendar.tsx",
       "source": "frontend/booster-app/routes.ts",
-      "line": 22
+      "line": 23
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/wallet",
+      "component": "../app/routes/booster-wallet.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 24
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/earnings",
+      "component": "../app/routes/booster-earnings.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 25
+    },
+    {
+      "portal": "booster",
+      "pattern": "/booster?/earnings/:id",
+      "component": "../app/routes/booster-earning.tsx",
+      "source": "frontend/booster-app/routes.ts",
+      "line": 26
     },
     {
       "portal": "booster",
       "pattern": "/booster?/orders",
       "component": "../app/routes/booster-orders.tsx",
       "source": "frontend/booster-app/routes.ts",
-      "line": 23
+      "line": 27
     },
     {
       "portal": "booster",
       "pattern": "/booster?/orders/:id",
       "component": "../app/routes/booster-order.tsx",
       "source": "frontend/booster-app/routes.ts",
-      "line": 24
+      "line": 28
     },
     {
       "portal": "booster",
       "pattern": "/booster?",
       "component": "../app/routes/booster-home.tsx",
       "source": "frontend/booster-app/routes.ts",
-      "line": 25
+      "line": 29
     },
     {
       "portal": "booster",
       "pattern": "/*",
       "component": "../app/routes/not-found.tsx",
       "source": "frontend/booster-app/routes.ts",
-      "line": 27
+      "line": 31
     }
   ]
 }

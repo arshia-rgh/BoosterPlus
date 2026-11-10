@@ -17,7 +17,13 @@
       "lifecycle_media",
       "lifecycle_alerts"
     ],
-    "lifecycle-finance": ["lifecycle_refund", "lifecycle_payout"],
+    "lifecycle-finance": [
+      "lifecycle_refund",
+      "lifecycle_payout",
+      "lifecycle_wallet",
+      "lifecycle_booster_pay",
+      "lifecycle_seller_settlement"
+    ],
     "lifecycle-manual": ["lifecycle_manual_payout"],
     "lifecycle-aged": ["lifecycle_booking_aged", "lifecycle_case_aged"],
     "lifecycle-erasure": ["lifecycle_privacy_aged"],
@@ -35,8 +41,8 @@
   "requirements": {
     "all": "Isolated marked namespace, synthetic identities, normal MFA/CSRF, deny external provider egress, local OIDC/NOWPayments/supplier stubs, Mailpit, real scanner and workers. All changed identities and fixtures are disposable.",
     "lifecycle": "LT_ALLOW_ISOLATED_PUBLICATION=1 for synthetic review publication; seed availability worker delivers a real signed unsubscribe link to Mailpit after newly published synthetic inventory.",
-    "lifecycle-finance": "LT_ALLOW_STUB_PAYOUTS=1 in runner and provider stub, application automatic outgoing enabled against the isolated provider only; no production financial account or credentials.",
-    "lifecycle-manual": "LT_ALLOW_STUB_PAYOUTS=1 and LT_ALLOW_ISOLATED_MANUAL_RECORDS=1; application automatic outgoing disabled. Records explicitly synthetic evidence and asserts no provider attempt.",
+    "lifecycle-finance": "LT_ALLOW_STUB_PAYOUTS=1 retains the explicit isolated financial-write gate. Native refunds, seller payouts and booster pay credit the synthetic USD wallet without provider payouts. Top-ups use the isolated provider stub; withdrawal rejection restores held cash. No production financial account or credentials.",
+    "lifecycle-manual": "LT_ALLOW_STUB_PAYOUTS=1 and LT_ALLOW_ISOLATED_MANUAL_RECORDS=1; records explicitly synthetic wallet-withdrawal BSC evidence and asserts no provider attempt. No legacy seller payout or real chain transfer is created.",
     "lifecycle-aged": "Preserve the isolated namespace until catalog pools' eligible_at passes (booking end approximately 50 hours; appeal window 48 hours). Refresh synthetic staff sessions normally; do not alter application clocks or database timestamps.",
     "lifecycle-erasure": "LT_ALLOW_ISOLATED_ERASURE=1 plus actual application privacy journal/deletion configuration. Retain dedicated dormant subject until eligible_at (currently at least 30 days of audit retention). Never refresh/sign in this subject. Owner-only execution performs fresh retention review before erasure. No clock bypass. Ordinary fixture freshness rules must explicitly permit this aged profile while still requiring current source/environment provenance and live staff authentication.",
     "lifecycle-extended": "LT_ISOLATED_EXCLUSIVE_WORKERS=1: prepare pending supplier fixture only with no concurrent purchases or other runners. Ordinary quote/payment rules remain enabled; synthetic secret records expire normally.",
@@ -227,7 +233,7 @@
       "pool": "lifecycle_privacy",
       "extra_identities": 0,
       "outcomes": [
-        "all 22 supported export sections return bounded audited output",
+        "All 31 supported export sections, including wallet, booster pay and seller settlements, return bounded audited output",
         "request/hold/release/review",
         "real retention remains in force",
         "customer cancellation persists"
@@ -276,61 +282,52 @@
       "pool": "lifecycle_refund",
       "extra_identities": 1,
       "outcomes": [
-        "receipt-backed proposal and cancellation",
-        "replacement proposal",
-        "recipient consent and owner approval",
-        "stub verification and reconciliation",
-        "one provider attempt; exact amount/recipient confirmed in both histories"
+        "Receipt-backed refund proposal, cancellation and replacement",
+        "Exact beneficiary, amount and cash/credit sources bind the reviewed approval",
+        "Confirmed wallet refund credits original sources once; stale approval conflicts",
+        "Durable history contains no provider payout attempt"
       ],
       "operations": [
         "POST /api/v1/admin/cases/{id}/refunds",
         "POST /api/v1/admin/refunds/{id}/cancel",
         "GET /api/v1/admin/cases/{id}",
         "POST /api/v1/admin/cases/{id}/{action}",
-        "POST /api/v1/refunds/{id}/recipient",
+        "GET /api/v1/admin/refunds/{id}/wallet-review",
         "POST /api/v1/admin/refunds/{id}/approve",
-        "POST /api/v1/admin/refunds/{id}/verify",
-        "POST /api/v1/admin/finance/outgoing/reconcile",
         "GET /api/v1/orders/{id}/refunds",
-        "GET /api/v1/admin/orders/{id}/refunds",
         "GET /api/v1/refunds/{id}/history",
-        "GET /api/v1/admin/refunds/{id}/history"
+        "GET /api/v1/wallet/balance"
       ]
     },
     "lifecycle_payout": {
       "pool": "lifecycle_payout",
       "extra_identities": 0,
       "outcomes": [
-        "real accepted buy-first obligation",
-        "recipient consent, owner approval, stub verification/reconciliation",
-        "exact transfer and one provider attempt confirmed in seller history"
+        "Accepted synthetic buy-first obligation in USD wallet terms",
+        "Staff approval credits seller cash exactly once; stale approval conflicts",
+        "Durable history contains no provider payout attempt"
       ],
       "operations": [
         "GET /api/v1/submissions/{id}/payouts",
-        "GET /api/v1/admin/submissions/{id}/payouts",
-        "POST /api/v1/payouts/{id}/recipient",
         "POST /api/v1/admin/payouts/{id}/approve",
-        "POST /api/v1/admin/payouts/{id}/verify",
-        "POST /api/v1/admin/finance/outgoing/reconcile",
         "GET /api/v1/payouts/{id}/history",
-        "GET /api/v1/admin/payouts/{id}/history"
+        "GET /api/v1/wallet/balance"
       ]
     },
     "lifecycle_manual_payout": {
       "pool": "lifecycle_manual_payout",
       "extra_identities": 0,
       "outcomes": [
-        "manual eligibility requires disabled outgoing",
-        "synthetic receipt persists",
-        "same-key replay returns same receipt",
-        "no provider attempt"
+        "Customer withdrawal holds existing synthetic cash",
+        "Staff claims and records explicitly synthetic BSC completion evidence",
+        "Exact replay preserves one receipt and consumes one hold",
+        "No provider transfer request is sent"
       ],
       "operations": [
-        "GET /api/v1/submissions/{id}/payouts",
-        "GET /api/v1/admin/submissions/{id}/payouts",
-        "POST /api/v1/payouts/{id}/recipient",
-        "POST /api/v1/admin/payouts/{id}/manual",
-        "GET /api/v1/admin/payouts/{id}/history"
+        "GET /api/v1/wallet",
+        "POST /api/v1/wallet/withdrawals",
+        "POST /api/v1/admin/finance/withdrawals/{id}/claim",
+        "POST /api/v1/admin/finance/withdrawals/{id}/decision"
       ]
     },
     "lifecycle_booking_aged": {
@@ -613,6 +610,85 @@
         "POST /api/v1/admin/shop/automation/{game}",
         "POST /api/v1/admin/shop/automation/{game}/run",
         "GET /api/v1/games/{slug}/shop"
+      ]
+    },
+    "lifecycle_wallet": {
+      "pool": "lifecycle_wallet",
+      "extra_identities": 1,
+      "implementation": "k6/flows/wallet-lifecycle.js",
+      "fixtures": "seed/wallet-fixtures.mjs",
+      "function": "walletLifecycle",
+      "outcomes": [
+        "Restricted credit grant and identical-key replay credit exactly once; changed-key content conflicts",
+        "Customer receipt and ledger preserve public message without staff-only evidence",
+        "Withdrawal holds cash only; owner takeover refuses an active claimant and succeeds after staff suspension, then repeated rejection restores cash exactly once"
+      ],
+      "operations": [
+        "GET /api/v1/wallet/balance",
+        "GET /api/v1/wallet",
+        "POST /api/v1/admin/finance/wallets/{user}/grants",
+        "GET /api/v1/wallet/grants/{id}",
+        "GET /api/v1/wallet/activity",
+        "GET /api/v1/wallet/activity/{entry}",
+        "POST /api/v1/wallet/withdrawals",
+        "POST /api/v1/admin/finance/withdrawals/{id}/claim",
+        "POST /api/v1/admin/finance/withdrawals/{id}/takeover",
+        "POST /api/v1/admin/finance/withdrawals/{id}/decision",
+        "POST /api/v1/admin/users/{id}/suspension"
+      ]
+    },
+    "lifecycle_booster_pay": {
+      "pool": "lifecycle_booster_pay",
+      "extra_identities": 2,
+      "implementation": "k6/flows/wallet-lifecycle.js",
+      "fixtures": "seed/wallet-fixtures.mjs",
+      "function": "boosterPayLifecycle",
+      "outcomes": [
+        "Declining an amendment restores the accepted pay; completed work releases once after separate settlement and verification",
+        "Final pay refuses active orders, amounts over the agreed cap and stale refund evidence",
+        "Former booster sees staff final amount and reason without acceptance; replay credits once",
+        "Unaccepted replacement offer cancels without creating earnings",
+        "Booster withdrawal holds earned cash once and staff rejection restores it",
+        "Five own wallet/pay export sections return nonempty bounded audited records"
+      ],
+      "operations": [
+        "GET /api/v1/admin/finance/booster-earnings/{id}",
+        "POST /api/v1/admin/finance/booster-earnings/{id}/proposals",
+        "POST /api/v1/booster/earnings/{id}/decline",
+        "GET /api/v1/booster/wallet/balance",
+        "POST /api/v1/admin/finance/booster-earnings/{id}/settlement",
+        "POST /api/v1/admin/finance/booster-earnings/{id}/verify-work",
+        "POST /api/v1/admin/finance/booster-earnings/{id}/release",
+        "POST /api/v1/admin/finance/booster-earnings/{id}/final",
+        "GET /api/v1/admin/fulfillment/{id}",
+        "POST /api/v1/admin/fulfillment/{id}/assign",
+        "GET /api/v1/booster/earnings/{id}",
+        "GET /api/v1/booster/wallet/activity",
+        "GET /api/v1/admin/orders/{id}",
+        "GET /api/v1/admin/finance/booster-earnings",
+        "POST /api/v1/admin/finance/booster-earnings/{id}/cancel",
+        "GET /api/v1/booster/wallet",
+        "POST /api/v1/booster/wallet/withdrawals",
+        "POST /api/v1/admin/finance/withdrawals/{id}/decision",
+        "POST /api/v1/booster/privacy/export"
+      ]
+    },
+    "lifecycle_seller_settlement": {
+      "pool": "lifecycle_seller_settlement",
+      "extra_identities": 1,
+      "implementation": "k6/flows/lifecycle.js",
+      "fixtures": "seed/lifecycle-fixtures.mjs",
+      "function": "sellerSettlementLifecycle",
+      "outcomes": [
+        "Paid consignment with an approved buyer refund requires an explicit seller settlement review",
+        "Exact review token binds cancellation and identical-key replay preserves one decision",
+        "Customer payout and immutable history show cancellation without credit"
+      ],
+      "operations": [
+        "GET /api/v1/admin/finance/seller-settlements/{id}",
+        "POST /api/v1/admin/finance/seller-settlements/{id}",
+        "GET /api/v1/submissions/{id}/payouts",
+        "GET /api/v1/wallet/balance"
       ]
     }
   }

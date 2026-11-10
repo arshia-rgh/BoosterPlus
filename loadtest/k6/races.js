@@ -1,10 +1,11 @@
 import { sleep } from "k6";
 import { withGuard, setupFingerprint } from "./lib/guard.js";
 import { api } from "./lib/http.js";
-import { poolMember, setPoolOrdinal, catalog } from "./lib/data.js";
+import { poolMember, setPoolOrdinal } from "./lib/data.js";
 import { uuid } from "./lib/ids.js";
 import { authenticated, request, poll, requireValue as must, recent } from "./flows/engine.js";
 import { singleProviderCreate } from "./flows/extended.js";
+import { prepareTopup, awaitTopup, refundFailedShop } from "./flows/wallet.js";
 import { nowpayments } from "./lib/stubs.js";
 import { batchSession } from "./lib/session.js";
 import { flowStarted, flowIterations, flowFailures, raceViolations, raceOutcome } from "./lib/metrics.js";
@@ -50,7 +51,46 @@ function runRaces() {
 
   const checkout = poolMember("race_checkout", "races");
   authenticated("customer", checkout.customer);
-  const body = { contract_id: checkout.contract_id, policy_id: catalog().payment_policy.id, accept_policy: true };
+  // Provider callbacks settle wallet funding; only the reviewed purchase token
+  // can subsequently debit that wallet and settle the order.
+  const fresh = prepareTopup("race_checkout", checkout);
+  invariant(
+    nowpayments.invoices({ attempt_id: fresh.topup_id }).json?.invoices?.length === 1,
+    "provider-invoice-at-most-once",
+  );
+  const notice = nowpayments.pay(fresh.invoice_id, { status: "finished", deliver: "return" });
+  must(notice.status === 200, "signed synthetic callback prepared");
+  const replay = api.batch(
+    "/api/v1/webhooks/payments/nowpayments",
+    Array.from({ length: width }, () => JSON.parse(notice.json.body)),
+    {
+      flow: "race_callback",
+      kind: "callback",
+      name: "/api/v1/webhooks/payments/nowpayments",
+      expect: [202],
+      headers: { "x-nowpayments-sig": notice.json.signature },
+    },
+  );
+  must(
+    replay.every((r) => r.status === 202),
+    "concurrent callback acknowledgements",
+  );
+  const funded = awaitTopup("race_callback", fresh);
+  const funding = request(
+    "race_checkout",
+    "GET",
+    `/api/v1/orders/${checkout.id}/wallet-funding?contract_id=${checkout.contract_id}`,
+    null,
+    { name: "/api/v1/orders/{id}/wallet-funding" },
+  );
+  must(funding.sufficient && !funding.frozen, "fresh wallet funding covers purchase");
+  const body = {
+    contract_id: checkout.contract_id,
+    policy_id: funding.policy_id,
+    accept_policy: true,
+    wallet: true,
+    funding_token: funding.funding_token,
+  };
   const attempts = outcomes(
     api.batch(
       `/api/v1/orders/${checkout.id}/checkout`,
@@ -59,44 +99,21 @@ function runRaces() {
     ),
     [200],
   );
-  invariant(new Set(attempts.map((r) => r.id)).size === 1, "checkout-idempotency");
-  poll(
-    "race_checkout",
-    `/api/v1/orders/${checkout.id}/payments`,
-    (r) => r.attempts?.some((a) => a.checkout_url),
-    { name: "/api/v1/orders/{id}/payments" },
-    30,
-  );
-  const invoices = nowpayments.invoices({ attempt_id: attempts[0].id });
-  invariant(invoices.json?.invoices?.length === 1, "provider-invoice-at-most-once");
-  const notice = nowpayments.pay(invoices.json.invoices[0].id, { status: "finished", deliver: "return" });
-  must(notice.status === 200, "signed synthetic callback prepared");
-  const replay = api.batch(
-    "/api/v1/webhooks/payments/nowpayments",
-    Array.from({ length: width }, () => JSON.parse(notice.json.body)),
-    {
-      flow: "race_callback",
-      name: "/api/v1/webhooks/payments/nowpayments",
-      expect: [200, 202, 204],
-      headers: { "x-nowpayments-sig": notice.json.signature },
-    },
-  );
-  must(
-    replay.every((r) => [200, 202, 204].includes(r.status)),
-    "concurrent callback acknowledgements",
-  );
-  poll(
-    "race_callback",
-    `/api/v1/orders/${checkout.id}`,
-    (r) => r.contract?.payment_state === "settled",
-    { name: "/api/v1/orders/{id}" },
-    120,
+  invariant(
+    new Set(attempts.map((r) => r.id)).size === 1 && attempts.every((a) => a.state === "settled"),
+    "checkout-idempotency",
   );
   const paidHistory = request("race_callback", "GET", `/api/v1/orders/${checkout.id}/payments`, null, {
     name: "/api/v1/orders/{id}/payments",
   });
+  const after = request("race_callback", "GET", "/api/v1/wallet/balance", null);
+  const activity = request("race_callback", "GET", "/api/v1/wallet/activity", null);
   invariant(
-    paidHistory.receipts.length === 1 && paidHistory.receipts[0].allocated_minor === attempts[0].amount_minor,
+    paidHistory.attempts.length === 1 &&
+      paidHistory.receipts.length === 1 &&
+      paidHistory.receipts[0].allocated_minor === attempts[0].amount_minor &&
+      Number(after.available_minor) === Number(funded.available_minor) - Number(funding.cash_minor) &&
+      activity.entries.filter((entry) => entry.kind === "purchase" && entry.reference_id === checkout.id).length === 1,
     "callback-single-allocation",
   );
 
@@ -304,6 +321,7 @@ function runRaces() {
     "customer sees the chosen failure reason",
   );
   singleProviderCreate(supplierBefore.connection, supplier.attempt_id, 0);
+  refundFailedShop("race_supplier", supplier.id, supplier.customer);
   sleep(1);
 }
 export default function () {

@@ -96,7 +96,7 @@ for (const source of coverage.routes)
           const required = index
             ? ["/sitemap-pages.xml", game + "/news/sitemap.xml"]
             : entry.kind === "sitemap-pages"
-              ? ["/", game, game + "/news"]
+              ? ["/", "/contact", game, game + "/news"]
               : [game + "/news/" + catalog.browser_data.news_slug];
           for (const path of required) expect(response.body).toContain(`<loc>${origin}${path}</loc>`);
           for (const location of response.body.matchAll(/<loc>([^<]+)<\/loc>/g))
@@ -136,6 +136,23 @@ for (const source of coverage.routes)
           await expect.poll(() => new URL(page.url()).pathname, { timeout: 30000 }).toBe(entry.clientPath);
         else expect(new URL(page.url()).pathname).toBe(entry.path);
         expect(new URL(page.url()).origin).toBe(config.origins[entry.portal]);
+        if (source.kind === "public" && source.pattern !== "/availability/unsubscribe") {
+          // The public origin is configured for this isolated namespace. Keep
+          // newly server-rendered catalog details indexable before hydration.
+          const canonical = config.origins.customer + entry.path;
+          await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute("href", canonical);
+          expect(
+            await page
+              .locator('meta[name="robots"]')
+              .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("content") ?? "").join(",")),
+          ).not.toMatch(/noindex/i);
+          if (["/games/:slug/accounts/:id", "/games/:slug/shop/:id"].includes(source.pattern)) {
+            const html = await response.text();
+            expect(html).toMatch(/<link\b[^>]*\brel="canonical"/);
+            expect(html).toContain(`href="${canonical}"`);
+            expect(html).not.toMatch(/<meta\b[^>]*\bname="robots"[^>]*\bcontent="[^"]*noindex/i);
+          }
+        }
         if (entry.heading)
           await expect(page.getByRole("heading", { name: entry.heading, exact: true }).first()).toBeVisible();
         else await expect(page.locator("main h1").first()).toBeVisible();

@@ -2643,6 +2643,466 @@
       "response_schema": {
         "$ref": "#/components/schemas/ShopAutomationRules"
       }
+    },
+    {
+      "operationId": "getCustomerWallet",
+      "method": "GET",
+      "path": "/api/v1/wallet",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "customer",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletView"
+      },
+      "email": "browser.order_customer"
+    },
+    {
+      "operationId": "getWalletBalance",
+      "method": "GET",
+      "path": "/api/v1/wallet/balance",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "customer",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletBalance"
+      },
+      "email": "browser.order_customer"
+    },
+    {
+      "operationId": "getWalletSettings",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallet-settings",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletSettings"
+      }
+    },
+    {
+      "operationId": "getWithdrawals",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/withdrawals",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WithdrawalQueue"
+      }
+    },
+    {
+      "operationId": "getTopupExceptions",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallet-topups",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/TopupQueue"
+      }
+    },
+    {
+      "operationId": "getApiV1OrdersIdWalletFunding",
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/wallet-funding",
+      "status": 200,
+      "parameters": {
+        "id": "obs.funding_order_id"
+      },
+      "query": {
+        "contract_id": "obs.funding_contract_id"
+      },
+      "audience": "customer",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletFunding"
+      },
+      "email": "browser.order_customer"
+    },
+    {
+      "operationId": "getApiV1WalletActivity",
+      "method": "GET",
+      "path": "/api/v1/wallet/activity",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "customer",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletActivity"
+      },
+      "email": "browser.order_customer"
+    },
+    {
+      "operationId": "getApiV1WalletActivityEntry",
+      "method": "GET",
+      "path": "/api/v1/wallet/activity/{entry}",
+      "status": 200,
+      "parameters": {
+        "entry": "obs.customer_wallet_entry"
+      },
+      "query": {},
+      "audience": "customer",
+      "assertions": [
+        {
+          "field": "id",
+          "equals": "obs.customer_wallet_entry"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletEntry"
+      },
+      "email": "browser.order_customer"
+    },
+    {
+      "operationId": "getApiV1BoosterWalletActivity",
+      "method": "GET",
+      "path": "/api/v1/booster/wallet/activity",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "booster",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletActivity"
+      },
+      "email": "browser.booster_email"
+    },
+    {
+      "operationId": "getApiV1BoosterWalletActivityEntry",
+      "method": "GET",
+      "path": "/api/v1/booster/wallet/activity/{entry}",
+      "status": 200,
+      "parameters": {
+        "entry": "obs.booster_wallet_entry"
+      },
+      "query": {},
+      "audience": "booster",
+      "assertions": [
+        {
+          "field": "id",
+          "equals": "obs.booster_wallet_entry"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletEntry"
+      },
+      "email": "browser.booster_email"
+    },
+    {
+      "operationId": "getApiV1BoosterWallet",
+      "method": "GET",
+      "path": "/api/v1/booster/wallet",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "booster",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletView"
+      },
+      "email": "browser.booster_email"
+    },
+    {
+      "operationId": "getApiV1BoosterWalletBalance",
+      "method": "GET",
+      "path": "/api/v1/booster/wallet/balance",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "booster",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletBalance"
+      },
+      "email": "browser.booster_email"
+    },
+    {
+      "operationId": "getApiV1AdminFinanceWalletsUser",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallets/{user}",
+      "status": 200,
+      "parameters": {
+        "user": "obs.customer_user_id"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [
+        {
+          "field": "person.id",
+          "equals": "obs.customer_user_id"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/AdminWallet"
+      }
+    },
+    {
+      "operationId": "getApiV1AdminFinanceWalletsUserActivity",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallets/{user}/activity",
+      "status": 200,
+      "parameters": {
+        "user": "obs.customer_user_id"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletActivity"
+      }
+    },
+    {
+      "operationId": "getApiV1AdminFinanceWalletsUserActivityEntry",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallets/{user}/activity/{entry}",
+      "status": 200,
+      "parameters": {
+        "user": "obs.customer_user_id",
+        "entry": "obs.customer_wallet_entry"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [
+        {
+          "field": "id",
+          "equals": "obs.customer_wallet_entry"
+        },
+        {
+          "field": "person.id",
+          "equals": "obs.customer_user_id"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletEntry"
+      }
+    },
+    {
+      "operationId": "getApiV1AdminFinanceWalletActivity",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallet-activity",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletActivity"
+      }
+    },
+    {
+      "operationId": "getApiV1AdminFinanceDeposits",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/deposits",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletDeposits"
+      }
+    },
+    {
+      "operationId": "getApiV1AdminOrdersIdWalletRefund",
+      "method": "GET",
+      "path": "/api/v1/admin/orders/{id}/wallet-refund",
+      "status": 200,
+      "parameters": {
+        "id": "obs.shop_order_id"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/ShopRefundReview"
+      }
+    },
+    {
+      "operationId": "getApiV1AdminFinanceSellerSettlementsId",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/seller-settlements/{id}",
+      "status": 200,
+      "parameters": {
+        "id": "obs.seller_settlement_id"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [
+        {
+          "field": "transfer_id",
+          "equals": "obs.seller_settlement_id"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/SellerSettlementReview"
+      }
+    },
+    {
+      "operationId": "getApiV1BoosterEarnings",
+      "method": "GET",
+      "path": "/api/v1/booster/earnings",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "booster",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/EarningsPage"
+      },
+      "email": "browser.booster_email"
+    },
+    {
+      "operationId": "getApiV1BoosterEarningsId",
+      "method": "GET",
+      "path": "/api/v1/booster/earnings/{id}",
+      "status": 200,
+      "parameters": {
+        "id": "obs.booster_earning_id"
+      },
+      "query": {},
+      "audience": "booster",
+      "assertions": [
+        {
+          "field": "id",
+          "equals": "obs.booster_earning_id"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/EarningsView"
+      },
+      "email": "browser.booster_email"
+    },
+    {
+      "operationId": "getApiV1AdminFinanceBoosterEarnings",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/booster-earnings",
+      "status": 200,
+      "parameters": {},
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/EarningsPage"
+      }
+    },
+    {
+      "operationId": "getApiV1AdminFinanceBoosterEarningsId",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}",
+      "status": 200,
+      "parameters": {
+        "id": "obs.booster_earning_id"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [
+        {
+          "field": "id",
+          "equals": "obs.booster_earning_id"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/EarningsView"
+      }
+    },
+    {
+      "operationId": "getApiV1BoosterEarningsIdAgreements",
+      "method": "GET",
+      "path": "/api/v1/booster/earnings/{id}/agreements",
+      "status": 200,
+      "parameters": {
+        "id": "obs.booster_earning_id"
+      },
+      "query": {},
+      "audience": "booster",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/PayAgreementsPage"
+      },
+      "email": "browser.booster_email"
+    },
+    {
+      "operationId": "getApiV1AdminFinanceBoosterEarningsIdAgreements",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/booster-earnings/{id}/agreements",
+      "status": 200,
+      "parameters": {
+        "id": "obs.booster_earning_id"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/PayAgreementsPage"
+      }
+    },
+    {
+      "operationId": "getOwnGrantReceipt",
+      "method": "GET",
+      "path": "/api/v1/wallet/grants/{id}",
+      "status": 200,
+      "parameters": {
+        "id": "obs.grant_id"
+      },
+      "query": {},
+      "audience": "customer",
+      "assertions": [
+        {
+          "field": "id",
+          "equals": "obs.grant_id"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletGrant"
+      },
+      "email": "browser.order_customer"
+    },
+    {
+      "operationId": "getSelectedPersonGrantReceipt",
+      "method": "GET",
+      "path": "/api/v1/admin/finance/wallets/{user}/grants/{id}",
+      "status": 200,
+      "parameters": {
+        "user": "obs.customer_user_id",
+        "id": "obs.grant_id"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [
+        {
+          "field": "id",
+          "equals": "obs.grant_id"
+        }
+      ],
+      "response_schema": {
+        "$ref": "#/components/schemas/WalletGrant"
+      }
+    },
+    {
+      "operationId": "getRefundWalletApprovalReview",
+      "method": "GET",
+      "path": "/api/v1/admin/refunds/{id}/wallet-review",
+      "status": 200,
+      "parameters": {
+        "id": "obs.refund_id"
+      },
+      "query": {},
+      "audience": "owner",
+      "assertions": [],
+      "response_schema": {
+        "$ref": "#/components/schemas/RefundApprovalReview"
+      }
     }
   ],
   "schemas": {
@@ -4742,6 +5202,12 @@
           "type": "string",
           "enum": ["processing", "completed", "failed"],
           "description": "Explicit staff shop delivery resolution. Supplier failures alone never set this field; financial order state remains independent."
+        },
+        "shop_failure_reason": {
+          "type": "string"
+        },
+        "shop_refund": {
+          "$ref": "#/components/schemas/ShopFinancialOutcome"
         }
       }
     },
@@ -5046,7 +5512,7 @@
     "OrderEvent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "version", "action", "message", "actor_role", "created_at"],
+      "required": ["id", "version", "action", "message", "actor_role", "created_at", "actor_kind", "actor_label"],
       "properties": {
         "id": {
           "type": "string"
@@ -5066,6 +5532,21 @@
         "created_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "actor_kind": {
+          "type": "string",
+          "enum": ["customer", "booster", "support", "system"]
+        },
+        "actor_label": {
+          "type": "string",
+          "description": "Only administrators see other staff's aliases. Otherwise administrators read as PLAYORA support."
+        },
+        "from_state": {
+          "type": "string",
+          "description": "Package and custom orders only, derived by replaying events. Absent when replay cannot settle it; show only the sentence."
+        },
+        "to_state": {
+          "type": "string"
         }
       }
     },
@@ -5219,7 +5700,12 @@
       "properties": {
         "code": {
           "type": "string",
-          "enum": ["conversation_invalid", "conversation_conflict"]
+          "enum": [
+            "conversation_invalid",
+            "conversation_conflict",
+            "conversation_service_hold",
+            "protected_transfer_unavailable"
+          ]
         },
         "issues": {
           "type": "array",
@@ -5411,7 +5897,18 @@
     "ConversationMessage": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "sender_label", "sender_role", "body", "sequence", "visibility", "created_at", "purpose"],
+      "required": [
+        "id",
+        "sender_label",
+        "sender_role",
+        "body",
+        "sequence",
+        "visibility",
+        "created_at",
+        "purpose",
+        "mine",
+        "sender_kind"
+      ],
       "properties": {
         "id": {
           "type": "string"
@@ -5457,6 +5954,15 @@
         "form_id": {
           "type": "string",
           "format": "uuid"
+        },
+        "mine": {
+          "type": "boolean",
+          "description": "The viewer sent this message. Right side when true, left otherwise."
+        },
+        "sender_kind": {
+          "type": "string",
+          "enum": ["customer", "booster", "support"],
+          "description": "Who sent it, by kind. Administrators and owners are support."
         }
       }
     },
@@ -5502,13 +6008,14 @@
     "ActivityNotice": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "kind", "href", "read", "created_at"],
+      "required": ["id", "kind", "href", "read", "created_at", "label"],
       "properties": {
         "id": {
           "type": "string"
         },
         "kind": {
-          "type": "string"
+          "type": "string",
+          "description": "review_customer, submission_seller, conversation_customer, order_customer, booking_customer, coordination_booster, booking_staff, order_staff, conversation_staff or order_admin. order_admin is in-app only."
         },
         "href": {
           "type": "string"
@@ -5519,6 +6026,10 @@
         "created_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "label": {
+          "type": "string",
+          "description": "Fixed activity text. Never contains pay amounts, reasons or other private detail."
         }
       }
     },
@@ -5950,7 +6461,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["key", "label", "value"],
+            "required": ["key", "label", "value", "display", "type", "group"],
             "properties": {
               "key": {
                 "type": "string"
@@ -5973,6 +6484,32 @@
                     }
                   }
                 ]
+              },
+              "display": {
+                "type": "string",
+                "description": "What a person reads: public option names, units and Yes/No. \"Not available\" when unresolvable, empty when unanswered. Never a raw key."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "select",
+                  "radio",
+                  "rank",
+                  "multiselect",
+                  "boolean",
+                  "integer",
+                  "decimal",
+                  "win_rate",
+                  "short_text",
+                  "long_text",
+                  "cosmetics",
+                  "attachment"
+                ]
+              },
+              "group": {
+                "type": "string",
+                "enum": ["goal", "player", "options", "notes"],
+                "description": "Order details group. Fields arrive in display order."
               }
             }
           }
@@ -6017,6 +6554,28 @@
         },
         "next_session": {
           "$ref": "#/components/schemas/BoosterAgendaItem"
+        },
+        "earnings_id": {
+          "type": "string"
+        },
+        "pay_agreement_state": {
+          "type": "string"
+        },
+        "pay_net_minor": {
+          "type": "string"
+        },
+        "legacy_pay": {
+          "type": "boolean"
+        },
+        "last_change": {
+          "$ref": "#/components/schemas/FulfillmentLastChange"
+        },
+        "next": {
+          "$ref": "#/components/schemas/FulfillmentNextStep"
+        },
+        "pay_released": {
+          "type": "boolean",
+          "description": "Staff reads only: the current booster's pay has been released. Absent otherwise, and never sent to customers."
         }
       }
     },
@@ -6053,6 +6612,15 @@
         "reason": {
           "type": "string",
           "maxLength": 2000
+        },
+        "pay_net_minor": {
+          "type": "string"
+        },
+        "pay_terms": {
+          "type": "string"
+        },
+        "pay_request_key": {
+          "type": "string"
         }
       }
     },
@@ -6224,7 +6792,25 @@
       "properties": {
         "code": {
           "type": "string",
-          "enum": ["fulfillment_conflict", "fulfillment_invalid"]
+          "enum": [
+            "fulfillment_conflict",
+            "fulfillment_invalid",
+            "work_needs_pay_agreement",
+            "work_service_hold",
+            "work_needs_details",
+            "work_needs_game_access",
+            "work_needs_confirmed_session",
+            "work_details_locked",
+            "booking_slot_taken",
+            "booking_availability_off",
+            "booking_too_many_proposals",
+            "booster_not_eligible",
+            "pay_offer_changed",
+            "pay_final_not_allowed",
+            "pay_not_agreed",
+            "pay_case_open",
+            "protected_transfer_unavailable"
+          ]
         },
         "issues": {
           "type": "array",
@@ -6734,6 +7320,9 @@
               "type": "string"
             },
             "has_skins": {
+              "type": "string"
+            },
+            "skin_count": {
               "type": "string"
             }
           }
@@ -7709,9 +8298,15 @@
         "oldest_runnable_at": {
           "type": ["string", "null"],
           "format": "date-time"
+        },
+        "withdrawals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WithdrawalSummary"
+          }
         }
       },
-      "required": ["observed_at", "cards", "requests", "sessions", "jobs", "oldest_runnable_at"]
+      "required": ["observed_at", "cards", "requests", "sessions", "jobs", "oldest_runnable_at", "withdrawals"]
     },
     "OperationalProblem": {
       "type": "object",
@@ -8045,8 +8640,8 @@
         },
         "selection": {
           "type": "string",
-          "enum": ["provider"],
-          "description": "Only immutable new hosted attempts carry this marker. Policy routes remain seller payout configuration."
+          "enum": ["provider", "wallet"],
+          "description": "Identifies hosted historical receipts or wallet order settlement."
         }
       }
     },
@@ -8091,6 +8686,10 @@
               "type": "null"
             }
           ]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["wallet"]
         }
       }
     },
@@ -8223,6 +8822,9 @@
         "refundable_amount": {
           "type": "string",
           "description": "Staff-only exact remaining receipt reserve at read time. Absence means unavailable. Creation still rechecks eligibility and reserve transactionally."
+        },
+        "wallet_funding": {
+          "$ref": "#/components/schemas/PaidWalletFunding"
         }
       }
     },
@@ -8349,7 +8951,7 @@
     "PaymentStartInput": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["contract_id", "policy_id", "accept_policy"],
+      "required": ["contract_id", "policy_id", "accept_policy", "wallet", "funding_token"],
       "properties": {
         "contract_id": {
           "type": "string"
@@ -8359,6 +8961,13 @@
         },
         "accept_policy": {
           "type": "boolean"
+        },
+        "wallet": {
+          "type": "boolean",
+          "const": true
+        },
+        "funding_token": {
+          "type": "string"
         }
       }
     },
@@ -8711,7 +9320,9 @@
         "recipient_at",
         "approved_at",
         "created_at",
-        "updated_at"
+        "updated_at",
+        "may_convert",
+        "beneficiary_id"
       ],
       "properties": {
         "id": {
@@ -8791,6 +9402,21 @@
         },
         "manual_recording": {
           "$ref": "#/components/schemas/ManualPayoutRecording"
+        },
+        "may_convert": {
+          "type": "boolean"
+        },
+        "wallet_conversion": {
+          "$ref": "#/components/schemas/WalletConversion"
+        },
+        "wallet_credit": {
+          "$ref": "#/components/schemas/TransferWalletCredit"
+        },
+        "seller_settlement": {
+          "$ref": "#/components/schemas/SellerSettlementSummary"
+        },
+        "beneficiary_id": {
+          "type": "string"
         }
       }
     },
@@ -8857,6 +9483,27 @@
           "type": "string"
         },
         "code": {
+          "type": "string"
+        },
+        "settlement_id": {
+          "type": "string"
+        },
+        "payable_minor": {
+          "type": "string"
+        },
+        "refund_review_token": {
+          "type": "string"
+        },
+        "refund_beneficiary_id": {
+          "type": "string"
+        },
+        "refund_amount_minor": {
+          "type": "string"
+        },
+        "refund_cash_minor": {
+          "type": "string"
+        },
+        "refund_promo_minor": {
           "type": "string"
         }
       }
@@ -9138,6 +9785,11 @@
           "$ref": "#/components/schemas/AccountBuyerCommission"
         },
         "hero_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "skin_count": {
           "type": "integer",
           "minimum": 0,
           "maximum": 10000
@@ -10731,7 +11383,7 @@
     "PublicFigures": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["as_of", "stale_at", "region_examples", "services", "support_24_7"],
+      "required": ["as_of", "stale_at", "region_examples", "services", "service_floors", "support_24_7"],
       "properties": {
         "as_of": {
           "type": "string",
@@ -10771,6 +11423,24 @@
           "items": {
             "type": "string",
             "enum": ["boost", "accounts", "shop", "news"]
+          }
+        },
+        "service_floors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "boost": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "shop": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "accounts": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         },
         "support_24_7": {
@@ -10965,18 +11635,33 @@
     "FulfillmentReadiness": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ready", "requirement", "checked_at"],
+      "required": ["ready", "requirement", "checked_at", "blockers"],
       "properties": {
         "ready": {
           "type": "boolean"
         },
         "requirement": {
           "type": "string",
-          "enum": ["ready", "details", "game_access", "confirmed_session", "service_hold", "not_active"]
+          "enum": [
+            "ready",
+            "details",
+            "game_access",
+            "confirmed_session",
+            "service_hold",
+            "not_active",
+            "pay_agreement"
+          ]
         },
         "checked_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "blockers": {
+          "type": "array",
+          "description": "Every unmet prerequisite, checked in order. requirement is the first of these.",
+          "items": {
+            "$ref": "#/components/schemas/FulfillmentBlocker"
+          }
         }
       }
     },
@@ -11229,6 +11914,12 @@
         },
         "manual_receipt": {
           "$ref": "#/components/schemas/ManualPayoutReceipt"
+        },
+        "wallet_credit": {
+          "$ref": "#/components/schemas/TransferWalletCredit"
+        },
+        "seller_settlement": {
+          "$ref": "#/components/schemas/SellerSettlementSummary"
         }
       }
     },
@@ -12217,6 +12908,9 @@
         },
         "supplier": {
           "$ref": "#/components/schemas/ShopSupplierDelivery"
+        },
+        "wallet_refund": {
+          "$ref": "#/components/schemas/ShopWalletRefund"
         }
       },
       "required": [
@@ -12338,6 +13032,15 @@
         "proof_message_id": {
           "type": "string",
           "maxLength": 36
+        },
+        "refund": {
+          "type": "boolean"
+        },
+        "refund_minor": {
+          "type": "string"
+        },
+        "refund_token": {
+          "type": "string"
         }
       },
       "required": ["version", "order_version", "note"],
@@ -13847,13 +14550,52 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 720
+              },
+              "default_hours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 720,
+                "description": "Suggested expiry: the lesser of 72 hours and max_hours."
+              },
+              "booster_bound": {
+                "type": "boolean",
+                "description": "The server binds the customer as recipient and the assigned booster as viewer. Offer no share choice."
               }
             },
-            "required": ["key", "label", "modes", "max_hours"]
+            "required": ["key", "label", "modes", "max_hours", "default_hours", "booster_bound"]
+          }
+        },
+        "unavailable": {
+          "type": "array",
+          "description": "Purposes staff may expect that this conversation cannot offer, with the reason.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "reason", "message"],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "no_booster",
+                  "play_together",
+                  "open_case",
+                  "use_shared_chat",
+                  "chat_paused",
+                  "order_not_active",
+                  "not_available"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
           }
         }
       },
-      "required": ["open", "booster", "purposes"]
+      "required": ["open", "booster", "purposes", "unavailable"]
     },
     "ChatFormLegacy": {
       "type": "object",
@@ -17578,6 +18320,9 @@
         "uncertain_outcome": {
           "type": "boolean",
           "description": "A purchase request was sent and the supplier may still deliver."
+        },
+        "wallet_refund": {
+          "$ref": "#/components/schemas/ShopWalletRefund"
         }
       },
       "required": [
@@ -17637,6 +18382,15 @@
         "proof_message_id": {
           "type": "string",
           "description": "Exact-order published staff proof message UUID for complete; empty for claim_manual or fail."
+        },
+        "refund": {
+          "type": "boolean"
+        },
+        "refund_minor": {
+          "type": "string"
+        },
+        "refund_token": {
+          "type": "string"
         }
       },
       "required": ["version", "order_version", "request_id", "action", "note", "proof_message_id"]
@@ -17673,6 +18427,1863 @@
         }
       },
       "required": ["order_id", "fields"]
+    },
+    "WalletBalance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available_minor",
+        "held_minor",
+        "promo_available_minor",
+        "pending_earnings_minor",
+        "eligible_promo_by_category",
+        "version",
+        "frozen"
+      ],
+      "properties": {
+        "available_minor": {
+          "type": "string"
+        },
+        "held_minor": {
+          "type": "string"
+        },
+        "promo_available_minor": {
+          "type": "string"
+        },
+        "pending_earnings_minor": {
+          "type": "string"
+        },
+        "eligible_promo_by_category": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "type": "integer"
+        },
+        "frozen": {
+          "type": "boolean"
+        }
+      }
+    },
+    "WalletSettings": {
+      "type": "object",
+      "required": ["rate_mode", "fee_mode", "min_topup_minor", "min_withdraw_minor", "version"],
+      "properties": {
+        "rate_mode": {
+          "type": "string"
+        },
+        "fee_mode": {
+          "type": "string"
+        },
+        "min_topup_minor": {
+          "type": "string"
+        },
+        "min_withdraw_minor": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "reference_id",
+        "amount_minor",
+        "available_delta",
+        "cash_delta",
+        "promo_delta",
+        "held_delta",
+        "created_at",
+        "balance_after",
+        "source",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "reference_id": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "available_delta": {
+          "type": "string"
+        },
+        "cash_delta": {
+          "type": "string"
+        },
+        "promo_delta": {
+          "type": "string"
+        },
+        "held_delta": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "balance_after": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/WalletAfter"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/components/schemas/WalletSource"
+        },
+        "description": {
+          "type": "string"
+        },
+        "person": {
+          "$ref": "#/components/schemas/WalletPerson"
+        },
+        "actor_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletEntrySource"
+          }
+        }
+      }
+    },
+    "WalletTopup": {
+      "type": "object",
+      "required": [
+        "id",
+        "request_key",
+        "amount_minor",
+        "state",
+        "checkout_url",
+        "rate_mode",
+        "fee_mode",
+        "settings_version",
+        "created_at",
+        "policy_id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "request_key": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "checkout_url": {
+          "type": "string"
+        },
+        "rate_mode": {
+          "type": "string"
+        },
+        "fee_mode": {
+          "type": "string"
+        },
+        "settings_version": {
+          "type": "integer"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "policy_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletTopupInput": {
+      "type": "object",
+      "required": ["request_key", "amount_minor", "settings_version", "policy_id"],
+      "properties": {
+        "request_key": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "settings_version": {
+          "type": "integer"
+        },
+        "policy_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletWithdrawalInput": {
+      "type": "object",
+      "required": ["request_key", "amount_minor", "currency", "network", "address", "memo", "settings_version"],
+      "properties": {
+        "request_key": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "memo": {
+          "type": "string"
+        },
+        "settings_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletWithdrawal": {
+      "type": "object",
+      "required": [
+        "id",
+        "user_id",
+        "request_key",
+        "amount_minor",
+        "currency",
+        "network",
+        "address",
+        "memo",
+        "state",
+        "claimed_by",
+        "transaction_hash",
+        "reason",
+        "settings_version",
+        "created_at",
+        "sent_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "request_key": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "memo": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "claimed_by": {
+          "type": "string"
+        },
+        "transaction_hash": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "settings_version": {
+          "type": "integer"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sent_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "person": {
+          "$ref": "#/components/schemas/WalletPerson"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletDecision": {
+      "type": "object",
+      "required": ["state", "transaction_hash", "reason", "confirm"],
+      "properties": {
+        "state": {
+          "type": "string"
+        },
+        "transaction_hash": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "sent_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "funding_available",
+        "funding_policy",
+        "available_minor",
+        "held_minor",
+        "promo_available_minor",
+        "pending_earnings_minor",
+        "eligible_promo_by_category",
+        "version",
+        "frozen",
+        "settings",
+        "routes",
+        "entries",
+        "topups",
+        "withdrawals",
+        "grants",
+        "activity_next"
+      ],
+      "properties": {
+        "funding_available": {
+          "type": "boolean"
+        },
+        "funding_policy": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/WalletFundingPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available_minor": {
+          "type": "string"
+        },
+        "held_minor": {
+          "type": "string"
+        },
+        "promo_available_minor": {
+          "type": "string"
+        },
+        "pending_earnings_minor": {
+          "type": "string"
+        },
+        "eligible_promo_by_category": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "type": "integer"
+        },
+        "frozen": {
+          "type": "boolean"
+        },
+        "settings": {
+          "$ref": "#/components/schemas/WalletSettings"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/PaymentRoute"
+          }
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletEntry"
+          }
+        },
+        "topups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletTopup"
+          }
+        },
+        "withdrawals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletWithdrawal"
+          }
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletGrant"
+          }
+        },
+        "activity_next": {
+          "type": "string"
+        }
+      }
+    },
+    "WithdrawalQueue": {
+      "type": "object",
+      "required": ["withdrawals", "next"],
+      "properties": {
+        "withdrawals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletWithdrawal"
+          }
+        },
+        "next": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TopupException": {
+      "type": "object",
+      "required": ["id", "user_id", "request_key", "amount_minor", "state", "created_at"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "request_key": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TopupQueue": {
+      "type": "object",
+      "required": ["topups"],
+      "properties": {
+        "topups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TopupException"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConversionProposal": {
+      "type": "object",
+      "required": ["amount_minor", "terms", "version"],
+      "properties": {
+        "amount_minor": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConversionAcceptance": {
+      "type": "object",
+      "required": ["amount_minor", "version", "quote_version", "accept"],
+      "properties": {
+        "amount_minor": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "quote_version": {
+          "type": "integer"
+        },
+        "accept": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletConversion": {
+      "type": "object",
+      "required": ["amount_minor", "terms", "version", "accepted_at"],
+      "properties": {
+        "amount_minor": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "accepted_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletTakeover": {
+      "type": "object",
+      "required": ["reason", "reviewed"],
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "reviewed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ShopWalletRefund": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_id",
+        "remaining_minor",
+        "credited_minor",
+        "total_refunded_minor",
+        "refunded_cash_minor",
+        "refunded_promo_minor",
+        "remaining_cash_minor",
+        "remaining_promo_minor",
+        "financial_status",
+        "last_refund_at"
+      ],
+      "properties": {
+        "last_refund_entry_id": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "remaining_minor": {
+          "type": "string"
+        },
+        "credited_minor": {
+          "type": "string"
+        },
+        "total_refunded_minor": {
+          "type": "string"
+        },
+        "refunded_cash_minor": {
+          "type": "string"
+        },
+        "refunded_promo_minor": {
+          "type": "string"
+        },
+        "remaining_cash_minor": {
+          "type": "string"
+        },
+        "remaining_promo_minor": {
+          "type": "string"
+        },
+        "financial_status": {
+          "type": "string"
+        },
+        "review_token": {
+          "type": "string"
+        },
+        "last_refund_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "WalletFundingPolicy": {
+      "type": "object",
+      "required": ["id", "label", "text"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WalletAfter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cash_minor", "promo_minor", "held_minor"],
+      "properties": {
+        "cash_minor": {
+          "type": "string"
+        },
+        "promo_minor": {
+          "type": "string"
+        },
+        "held_minor": {
+          "type": "string"
+        }
+      }
+    },
+    "WalletSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "title", "href"],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "href": {
+          "type": "string"
+        }
+      }
+    },
+    "WalletPerson": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "portal", "display_name", "email"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "portal": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        }
+      }
+    },
+    "WalletActivity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "next"],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletEntry"
+          }
+        },
+        "next": {
+          "type": "string"
+        }
+      }
+    },
+    "WalletGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "amount_minor",
+        "remaining_minor",
+        "categories",
+        "customer_message",
+        "created_at",
+        "expires_at",
+        "user_id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "remaining_minor": {
+          "type": "string"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "customer_message": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "user_id": {
+          "type": "string"
+        }
+      }
+    },
+    "WalletGrantInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_key", "amount_minor", "categories", "reason"],
+      "properties": {
+        "request_key": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string"
+        },
+        "customer_message": {
+          "type": "string"
+        }
+      }
+    },
+    "WalletGrantResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grant", "balance"],
+      "properties": {
+        "grant": {
+          "$ref": "#/components/schemas/WalletGrant"
+        },
+        "balance": {
+          "$ref": "#/components/schemas/WalletBalance"
+        }
+      }
+    },
+    "AdminWallet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["person", "balance", "grants", "activity", "withdrawals"],
+      "properties": {
+        "person": {
+          "$ref": "#/components/schemas/WalletPerson"
+        },
+        "balance": {
+          "$ref": "#/components/schemas/WalletBalance"
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletGrant"
+          }
+        },
+        "activity": {
+          "$ref": "#/components/schemas/WalletActivity"
+        },
+        "withdrawals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WalletWithdrawal"
+          }
+        }
+      }
+    },
+    "AdminTopup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_id",
+        "id",
+        "settings_version",
+        "rate_mode",
+        "fee_mode",
+        "request_key",
+        "amount_minor",
+        "state",
+        "checkout_url",
+        "created_at",
+        "user_id",
+        "person"
+      ],
+      "properties": {
+        "policy_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "settings_version": {
+          "type": "integer"
+        },
+        "rate_mode": {
+          "type": "string"
+        },
+        "fee_mode": {
+          "type": "string"
+        },
+        "request_key": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "checkout_url": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "person": {
+          "$ref": "#/components/schemas/WalletPerson"
+        }
+      }
+    },
+    "WalletDeposits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["topups", "next"],
+      "properties": {
+        "topups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AdminTopup"
+          }
+        },
+        "next": {
+          "type": "string"
+        }
+      }
+    },
+    "PaidWalletFunding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "cash_minor", "promo_minor"],
+      "properties": {
+        "entry_id": {
+          "type": "string"
+        },
+        "cash_minor": {
+          "type": "string"
+        },
+        "promo_minor": {
+          "type": "string"
+        }
+      }
+    },
+    "WalletFunding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_id",
+        "policy_id",
+        "category",
+        "total_minor",
+        "cash_minor",
+        "promo_minor",
+        "eligible_promo_minor",
+        "wallet_version",
+        "funding_token",
+        "expires_at",
+        "sufficient",
+        "shortfall_minor",
+        "frozen"
+      ],
+      "properties": {
+        "contract_id": {
+          "type": "string"
+        },
+        "policy_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "total_minor": {
+          "type": "string"
+        },
+        "cash_minor": {
+          "type": "string"
+        },
+        "promo_minor": {
+          "type": "string"
+        },
+        "eligible_promo_minor": {
+          "type": "string"
+        },
+        "wallet_version": {
+          "type": "integer"
+        },
+        "funding_token": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sufficient": {
+          "type": "boolean"
+        },
+        "shortfall_minor": {
+          "type": "string"
+        },
+        "frozen": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SellerSettlementSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "decision_id", "decision", "original_minor", "payable_minor", "decided_at"],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "decision_id": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "original_minor": {
+          "type": "string"
+        },
+        "payable_minor": {
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SellerSettlementDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "decision",
+        "original_minor",
+        "payable_minor",
+        "refunded_minor",
+        "reason",
+        "basis",
+        "evidence",
+        "seller_response",
+        "created_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "original_minor": {
+          "type": "string"
+        },
+        "payable_minor": {
+          "type": "string"
+        },
+        "refunded_minor": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "seller_response": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "SellerSettlementReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "refunded_minor",
+        "transfer_id",
+        "seller_offer_id",
+        "transfer_version",
+        "required",
+        "decision_id",
+        "decision",
+        "original_minor",
+        "payable_minor",
+        "decided_at",
+        "review_token",
+        "may_decide",
+        "history"
+      ],
+      "properties": {
+        "beneficiary": {
+          "$ref": "#/components/schemas/SettlementBeneficiary"
+        },
+        "refunded_minor": {
+          "type": "string"
+        },
+        "transfer_id": {
+          "type": "string"
+        },
+        "seller_offer_id": {
+          "type": "string"
+        },
+        "transfer_version": {
+          "type": "integer"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "decision_id": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "original_minor": {
+          "type": "string"
+        },
+        "payable_minor": {
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_token": {
+          "type": "string"
+        },
+        "may_decide": {
+          "type": "boolean"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SellerSettlementDecision"
+          }
+        }
+      }
+    },
+    "SettlementBeneficiary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "display_name"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        }
+      }
+    },
+    "SellerSettlementInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_key",
+        "review_token",
+        "decision",
+        "payable_minor",
+        "reason",
+        "basis",
+        "evidence",
+        "seller_response"
+      ],
+      "properties": {
+        "request_key": {
+          "type": "string"
+        },
+        "review_token": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "payable_minor": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "seller_response": {
+          "type": "string"
+        }
+      }
+    },
+    "ShopRefundReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order_id",
+        "order_version",
+        "delivery_version",
+        "active_case_id",
+        "eligible",
+        "blocked_reason",
+        "quote"
+      ],
+      "properties": {
+        "order_id": {
+          "type": "string"
+        },
+        "order_version": {
+          "type": "integer"
+        },
+        "delivery_version": {
+          "type": "integer"
+        },
+        "active_case_id": {
+          "type": "string"
+        },
+        "eligible": {
+          "type": "boolean"
+        },
+        "blocked_reason": {
+          "type": "string"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ShopWalletRefund"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ShopRefundInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_key", "order_version", "delivery_version", "remaining_minor", "review_token", "reason"],
+      "properties": {
+        "request_key": {
+          "type": "string"
+        },
+        "order_version": {
+          "type": "integer"
+        },
+        "delivery_version": {
+          "type": "integer"
+        },
+        "remaining_minor": {
+          "type": "string"
+        },
+        "review_token": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "TransferWalletCredit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "amount_minor", "cash_minor", "promo_minor"],
+      "properties": {
+        "entry_id": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "cash_minor": {
+          "type": "string"
+        },
+        "promo_minor": {
+          "type": "string"
+        }
+      }
+    },
+    "PayAgreement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "state",
+        "net_minor",
+        "terms",
+        "reason",
+        "replaces_id",
+        "created_at",
+        "accepted_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "net_minor": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "replaces_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "accepted_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PayRelease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["net_minor", "released_at", "reason"],
+      "properties": {
+        "net_minor": {
+          "type": "string"
+        },
+        "released_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "PayEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "agreement_id", "action", "detail", "created_at"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agreement_id": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "EarningsView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "order_id",
+        "game",
+        "service",
+        "order_state",
+        "version",
+        "current",
+        "work_approved",
+        "agreement",
+        "accepted_agreement",
+        "agreements",
+        "agreements_next",
+        "released",
+        "settlement_required",
+        "release_eligible",
+        "release_blocks",
+        "history",
+        "created_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "booster_id": {
+          "type": "string"
+        },
+        "booster_name": {
+          "type": "string"
+        },
+        "game": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "order_state": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "work_approved": {
+          "type": "boolean"
+        },
+        "agreement": {
+          "$ref": "#/components/schemas/PayAgreement"
+        },
+        "accepted_agreement": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PayAgreement"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agreements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/PayAgreement"
+          }
+        },
+        "agreements_next": {
+          "type": "integer"
+        },
+        "released": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PayRelease"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settlement_required": {
+          "type": "boolean"
+        },
+        "refunds_digest": {
+          "type": "string"
+        },
+        "release_eligible": {
+          "type": "boolean"
+        },
+        "final": {
+          "type": "boolean"
+        },
+        "final_from_minor": {
+          "type": "string"
+        },
+        "release_blocks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/PayEvent"
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "EarningsPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["earnings", "next"],
+      "properties": {
+        "earnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EarningsView"
+          }
+        },
+        "next": {
+          "type": "string"
+        },
+        "totals": {
+          "$ref": "#/components/schemas/OrderPayTotals"
+        }
+      }
+    },
+    "PayProposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "request_key", "net_minor", "terms", "reason"],
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "request_key": {
+          "type": "string"
+        },
+        "net_minor": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "PayDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "agreement_id"],
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "agreement_id": {
+          "type": "string"
+        },
+        "refunds_digest": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "PayFinal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "agreement_id", "request_key", "net_minor", "reason"],
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "agreement_id": {
+          "type": "string"
+        },
+        "refunds_digest": {
+          "type": "string"
+        },
+        "request_key": {
+          "type": "string"
+        },
+        "net_minor": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "release": {
+          "type": "boolean"
+        }
+      }
+    },
+    "WithdrawalSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["portal", "state", "count", "amount_minor", "oldest_at", "href"],
+      "properties": {
+        "portal": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "oldest_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "href": {
+          "type": "string"
+        }
+      }
+    },
+    "ShopFinancialOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "refunded_minor", "cash_minor", "promo_minor"],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "refunded_minor": {
+          "type": "string"
+        },
+        "cash_minor": {
+          "type": "string"
+        },
+        "promo_minor": {
+          "type": "string"
+        }
+      }
+    },
+    "PayAgreementsPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agreements", "next"],
+      "properties": {
+        "agreements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/PayAgreement"
+          }
+        },
+        "next": {
+          "type": "integer"
+        }
+      }
+    },
+    "RefundApprovalReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "transfer_id",
+        "amount_minor",
+        "cash_minor",
+        "promo_minor",
+        "review_token",
+        "blocked_reason",
+        "version",
+        "beneficiary",
+        "eligible"
+      ],
+      "properties": {
+        "transfer_id": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "cash_minor": {
+          "type": "string"
+        },
+        "promo_minor": {
+          "type": "string"
+        },
+        "review_token": {
+          "type": "string"
+        },
+        "blocked_reason": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "beneficiary": {
+          "$ref": "#/components/schemas/SettlementBeneficiary"
+        },
+        "eligible": {
+          "type": "boolean"
+        }
+      }
+    },
+    "WalletEntrySource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grant_id", "amount_minor", "categories", "customer_message", "href"],
+      "properties": {
+        "grant_id": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "string"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "customer_message": {
+          "type": "string"
+        },
+        "href": {
+          "type": "string"
+        }
+      }
+    },
+    "OrderPayTotals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order_id", "assignments", "agreed_minor", "released_minor", "pending_minor"],
+      "properties": {
+        "order_id": {
+          "type": "string"
+        },
+        "assignments": {
+          "type": "integer"
+        },
+        "agreed_minor": {
+          "type": "string"
+        },
+        "released_minor": {
+          "type": "string"
+        },
+        "pending_minor": {
+          "type": "string"
+        }
+      }
+    },
+    "FulfillmentLastChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "note", "by_kind", "by_label", "at"],
+      "description": "The latest update. Returned on single-order reads and mutations, not list rows.",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "The event's action. Boosters read review_hold for case_opened and payment_reversed, and review_finished for case_resolved, so they never learn about a customer's case or payment."
+        },
+        "from_state": {
+          "type": "string",
+          "description": "Raw order state. Absent when not derivable; show only the sentence."
+        },
+        "to_state": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "by_kind": {
+          "type": "string",
+          "enum": ["customer", "booster", "support", "system"]
+        },
+        "by_label": {
+          "type": "string",
+          "description": "Customers and boosters always see administrators as PLAYORA support."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "FulfillmentNextStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "description": "Customer reads only. Never reveals pay state: unaccepted pay reads as team_working.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "add_details",
+            "complete_access_form",
+            "await_access_form",
+            "propose_session",
+            "session_proposed",
+            "team_working",
+            "none"
+          ]
+        },
+        "form_id": {
+          "type": "string",
+          "description": "With complete_access_form, in the coordination_id conversation."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "With add_details, the labels of the missing fields."
+        },
+        "case_open": {
+          "type": "boolean",
+          "description": "With team_working, work is paused by an open service case."
+        }
+      }
+    },
+    "FulfillmentBlocker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requirement"],
+      "properties": {
+        "requirement": {
+          "type": "string",
+          "enum": ["pay_agreement", "service_hold", "details", "game_access", "confirmed_session"]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "missing",
+            "proposed",
+            "declined",
+            "no_form",
+            "form_sent",
+            "expired",
+            "unbound_form",
+            "none_proposed"
+          ],
+          "description": "pay_agreement: missing, proposed or declined. game_access: no_form, form_sent, expired or unbound_form (an older form that does not count; staff must resend). confirmed_session: none_proposed or proposed."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "details: the labels of the missing fields, never their values."
+        },
+        "reason": {
+          "type": "string",
+          "description": "pay_agreement declined: the booster's reason, when given."
+        },
+        "form_id": {
+          "type": "string",
+          "description": "game_access form_sent: the open form."
+        }
+      }
     }
   }
 }

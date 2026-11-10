@@ -1,31 +1,20 @@
 import { sleep } from "k6";
+import { prepareTopup, awaitTopup, settleCheckout } from "./wallet.js";
 import { api } from "../lib/http.js";
 import { catalog, poolMember } from "../lib/data.js";
 import { uuid } from "../lib/ids.js";
 import { nowpayments, nexus, fazercards } from "../lib/stubs.js";
 import { authenticated, request, poll, requireValue as must, recent } from "./engine.js";
-import { supplierDelivered, fanoutDrain, paidVisible, checkoutReady } from "../lib/metrics.js";
+import { supplierDelivered, fanoutDrain, paidVisible } from "../lib/metrics.js";
 export function prepareCheckout(flow, p) {
-  const start = Date.now();
-  const attempt = request(
-    flow,
-    "POST",
-    `/api/v1/orders/${p.id}/checkout`,
-    { contract_id: p.contract_id, policy_id: catalog().payment_policy.id, accept_policy: true },
-    { name: "/api/v1/orders/{id}/checkout" },
+  const fresh = prepareTopup(flow, p);
+  must(
+    nowpayments.pay(fresh.invoice_id, { status: "finished", deliver: "push" }).status === 200,
+    "synthetic wallet top-up delivered",
   );
-  must(attempt.order_id === p.id, "fresh checkout belongs to fixture order");
-  poll(
-    flow,
-    `/api/v1/orders/${p.id}/payments`,
-    (r) => r.attempts.some((a) => a.id === attempt.id && a.checkout_url),
-    { name: "/api/v1/orders/{id}/payments" },
-    30,
-  );
-  const invoice = nowpayments.invoices({ attempt_id: attempt.id });
-  must(invoice.json?.invoices?.length === 1, "one fresh hosted invoice");
-  checkoutReady.add(Date.now() - start, { flow });
-  return { invoice_id: invoice.json.invoices[0].id, attempt_id: attempt.id };
+  awaitTopup(flow, fresh);
+  const attempt = settleCheckout(flow, p);
+  return { ...fresh, purchase_attempt_id: attempt.id };
 }
 export function supplierPurchase() {
   return buySupplier("supplier_purchase", "supplier_reservable");
@@ -62,27 +51,8 @@ function buySupplier(flow, pool) {
   const detail = request(flow, "GET", `/api/v1/orders/${order.order_id}`, null, {
     name: "/api/v1/orders/{id}",
   });
-  const attempt = request(
-    flow,
-    "POST",
-    `/api/v1/orders/${order.order_id}/checkout`,
-    { contract_id: detail.contract.id, policy_id: catalog().payment_policy.id, accept_policy: true },
-    { name: "/api/v1/orders/{id}/checkout" },
-  );
-  poll(
-    flow,
-    `/api/v1/orders/${order.order_id}/payments`,
-    (r) => r.attempts.some((a) => a.checkout_url),
-    { name: "/api/v1/orders/{id}/payments" },
-    30,
-  );
-  const invoice = nowpayments.invoices({ attempt_id: attempt.id });
-  must(invoice.json?.invoices?.length === 1, "supplier order has one invoice");
   const start = Date.now();
-  must(
-    nowpayments.pay(invoice.json.invoices[0].id, { status: "finished", deliver: "push" }).status === 200,
-    "synthetic supplier order funded",
-  );
+  prepareCheckout(flow, { id: order.order_id, contract_id: detail.contract.id });
   const delivered = poll(
     flow,
     `/api/v1/orders/${order.order_id}/shop`,
@@ -206,7 +176,7 @@ export function reconcilePayment(flow = "worker", pool = "reconcile_ready") {
   authenticated("customer", p.customer);
   const initial = request(flow, "GET", `/api/v1/orders/${p.id}`, null, { name: "/api/v1/orders/{id}" });
   must(initial.contract.payment_state !== "settled", "reconciliation starts before settlement");
-  const fresh = prepareCheckout(flow, p);
+  const fresh = prepareTopup(flow, p);
   const notice = nowpayments.pay(fresh.invoice_id, { status: "finished", deliver: "return" });
   must(notice.status === 200, "provider evidence created without callback");
   authenticated("owner");
@@ -228,19 +198,14 @@ export function reconcilePayment(flow = "worker", pool = "reconcile_ready") {
     { portal: "admin", name: "/api/v1/admin/finance/reconciliation" },
   );
   authenticated("customer", p.customer);
-  poll(
-    flow,
-    `/api/v1/orders/${p.id}`,
-    (r) => r.contract?.payment_state === "settled",
-    { name: "/api/v1/orders/{id}" },
-    120,
-  );
+  awaitTopup(flow, fresh);
+  settleCheckout(flow, p);
   paidVisible.add(Date.now() - start, { flow: flow });
 }
 export function paymentSignals() {
   const p = poolMember("payment_edges", "payment_signals");
   authenticated("customer", p.customer);
-  const fresh = prepareCheckout("payment_signals", p);
+  const fresh = prepareTopup("payment_signals", p);
   const invalid = nowpayments.pay(fresh.invoice_id, { status: "waiting", deliver: "return", bad_signature: true });
   must(invalid.status === 200, "invalid signed fixture prepared");
   const rejected = api.postRaw("/api/v1/webhooks/payments/nowpayments", invalid.json.body, {
@@ -260,13 +225,11 @@ export function paymentSignals() {
     payment_id: invalid.json.payment_id,
   });
   must(partial.status === 200, "partial evidence delivered");
-  // Queue ordering is deliberately bounded. The read confirms partial evidence
-  // has reached history before checking that no fulfillment was granted.
   poll(
     "payment_signals",
-    `/api/v1/orders/${p.id}/payments`,
-    (r) => r.receipts.length > 0,
-    { name: "/api/v1/orders/{id}/payments" },
+    `/api/v1/wallet?topup=${fresh.topup_id}`,
+    (r) => r.topups.some((t) => t.id === fresh.topup_id && t.state === "review"),
+    { name: "/api/v1/wallet" },
     60,
   );
   const mid = request("payment_signals", "GET", `/api/v1/orders/${p.id}`, null, { name: "/api/v1/orders/{id}" });
@@ -280,13 +243,8 @@ export function paymentSignals() {
     }).status === 200,
     "final replayed signal delivered",
   );
-  poll(
-    "payment_signals",
-    `/api/v1/orders/${p.id}`,
-    (r) => r.contract?.payment_state === "settled",
-    { name: "/api/v1/orders/{id}" },
-    60,
-  );
+  awaitTopup("payment_signals", fresh);
+  settleCheckout("payment_signals", p);
   const history = request("payment_signals", "GET", `/api/v1/orders/${p.id}/payments`, null, {
     name: "/api/v1/orders/{id}/payments",
   });

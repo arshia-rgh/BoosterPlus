@@ -87,7 +87,9 @@ its `create:<UUID>`, `order:<UUID>` and native `read:<UUID>` counters. A create 
 purchase counter. Secret cookies, codes and response payloads must not enter reports.
 
 NOWPayments supports hosted invoice creation, authoritative payment reads,
-authenticated paginated discovery, and currency-network discovery. Control
+authenticated paginated discovery, and currency-network discovery. Invoice
+creation validates and echoes the requested fixed-rate and payer-fee booleans
+so the wallet adapter can compare its saved funding terms. Control
 `POST /__control/invoices/{id}/pay` creates/updates authoritative synthetic
 evidence, signs canonical JSON with HMAC-SHA512 and either returns the exact
 `body`/`signature` or pushes it to the single configured customer callback.

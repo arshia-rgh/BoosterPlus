@@ -7,12 +7,15 @@ import { faultFlows } from "./flows/faults.js";
 import { shopRoutingLifecycle } from "./flows/shop-routing.js";
 import { supplierAdminLifecycle, contentAdminLifecycle } from "./flows/supplier-admin.js";
 import { videoLifecycle } from "./flows/video.js";
+import { walletLifecycle, boosterPayLifecycle } from "./flows/wallet-lifecycle.js";
 import { flowStarted, flowIterations, flowFailures, journeyDuration } from "./lib/metrics.js";
 
 const definition = JSON.parse(open(`${__ENV.LT_ROOT}/config/lifecycle.json`));
 const lifecycleFlows = {
   ...baseFlows,
   lifecycle_video: videoLifecycle,
+  lifecycle_wallet: walletLifecycle,
+  lifecycle_booster_pay: boosterPayLifecycle,
   ...faultFlows,
   lifecycle_supplier_admin: supplierAdminLifecycle,
   lifecycle_shop_routing: shopRoutingLifecycle,

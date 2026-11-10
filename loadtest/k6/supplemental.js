@@ -1,7 +1,7 @@
 import { sleep } from "k6";
 import { withGuard, setupFingerprint } from "./lib/guard.js";
 import { CFG } from "./lib/config.js";
-import { setPoolOrdinal, poolMember, catalog } from "./lib/data.js";
+import { setPoolOrdinal, poolMember } from "./lib/data.js";
 import { api } from "./lib/http.js";
 import { anonymous, refreshAnonymousCsrf } from "./lib/session.js";
 import { authenticated, request, poll, requireValue as must } from "./flows/engine.js";
@@ -9,6 +9,8 @@ import { nowpayments } from "./lib/stubs.js";
 import { priceSync, reconcilePayment } from "./flows/extended.js";
 import { currentPhase } from "./lib/phases.js";
 import { flowStarted, flowIterations, flowFailures } from "./lib/metrics.js";
+import { uuid } from "./lib/ids.js";
+import { awaitTopup, settleCheckout } from "./flows/wallet.js";
 export const options = withGuard({
   scenarios: { supplemental: { executor: "shared-iterations", vus: 1, iterations: 1, maxDuration: "15m" } },
   thresholds: { checks: ["rate==1"], lt_flow_failed: ["rate==0"], lt_flow_iterations: ["count>0"] },
@@ -61,24 +63,49 @@ export default function () {
         "controlled provider fault enabled",
       );
       try {
-        const body = { contract_id: p.contract_id, policy_id: catalog().payment_policy.id, accept_policy: true };
-        const a = request("resilience", "POST", `/api/v1/orders/${p.id}/checkout`, body, {
-          name: "/api/v1/orders/{id}/checkout",
-        });
+        const wallet = request("resilience", "GET", "/api/v1/wallet", null);
+        must(wallet.funding_available && wallet.funding_policy, "wallet funding terms available");
+        const funding = request(
+          "resilience",
+          "GET",
+          `/api/v1/orders/${p.id}/wallet-funding?contract_id=${p.contract_id}`,
+          null,
+          {
+            name: "/api/v1/orders/{id}/wallet-funding",
+          },
+        );
+        const amount = String(Math.max(Number(wallet.settings.min_topup_minor), Number(funding.shortfall_minor)));
+        const body = {
+          request_key: uuid(),
+          amount_minor: amount,
+          policy_id: wallet.funding_policy.id,
+          settings_version: wallet.settings.version,
+        };
+        const a = request("resilience", "POST", "/api/v1/wallet/topups", body);
         poll(
           "resilience",
-          `/api/v1/orders/${p.id}/payments`,
-          (r) => r.attempts.some((x) => x.issue || x.instruction_status === "review_required"),
-          { name: "/api/v1/orders/{id}/payments" },
+          `/api/v1/wallet?topup=${a.id}`,
+          (r) => r.topups.some((x) => x.id === a.id && x.state === "uncertain"),
+          { name: "/api/v1/wallet" },
           90,
         );
-        const again = request("resilience", "POST", `/api/v1/orders/${p.id}/checkout`, body, {
-          name: "/api/v1/orders/{id}/checkout",
-        });
-        must(again.id === a.id, "uncertain create never creates another attempt");
+        const again = request("resilience", "POST", "/api/v1/wallet/topups", body);
+        must(again.id === a.id, "uncertain top-up replay preserves the same request");
+        const invoices = nowpayments.invoices({ attempt_id: a.id });
+        must(invoices.status === 200 && invoices.json?.invoices?.length === 1, "uncertain invoice created once");
+        const invoice = invoices.json.invoices[0];
+        const notice = nowpayments.pay(invoice.id, { status: "finished", deliver: "push", duplicates: 2 });
         must(
-          nowpayments.invoices({ attempt_id: a.id }).json?.invoices?.length === 1,
-          "uncertain provider create happened at most once",
+          notice.status === 200 &&
+            notice.json?.callback_statuses?.length === 2 &&
+            notice.json.callback_statuses.every((s) => s === 202),
+          "recovery callbacks accepted",
+        );
+        awaitTopup("resilience", { topup_id: a.id, amount_minor: amount, balance_before: wallet.available_minor });
+        settleCheckout("resilience", p);
+        must(
+          nowpayments.stats({ attempt_id: a.id }).json?.counters?.[`invoice:${a.id}`] === 1,
+          "recovery never creates another invoice",
         );
       } finally {
         must(nowpayments.config({ invoice_failure: "" }).status === 200, "provider fault removed");

@@ -53,6 +53,9 @@ export async function makeObservations() {
       else if (param === "article") item.parameters.article = "browser.news_slug";
       else if (param === "connection") item.parameters.connection = "catalog.supplier_connection";
       else if (param === "staff") item.parameters.staff = "obs.booster_user_id";
+      else if (param === "user") item.parameters.user = "obs.customer_user_id";
+      else if (param === "entry")
+        item.parameters.entry = booster ? "obs.booster_wallet_entry" : "obs.customer_wallet_entry";
       else if (param === "form") item.parameters.form = "obs.form_id";
       else if (param === "slot") item.parameters.slot = "obs.listing_slot";
       else if (param === "variant") item.parameters.variant = "catalog.artwork.0.variant";
@@ -60,7 +63,10 @@ export async function makeObservations() {
         item.parameters.key = "obs.order_request_key";
         item.email = "browser.order_customer";
       } else if (param === "id") {
-        if (/\/artwork\//.test(path)) item.parameters.id = "catalog.artwork.0.id";
+        if (/\/(?:booster-earnings|earnings)\//.test(path)) item.parameters.id = "obs.booster_earning_id";
+        else if (/\/seller-settlements\//.test(path)) item.parameters.id = "obs.seller_settlement_id";
+        else if (/\/grants\//.test(path)) item.parameters.id = "obs.grant_id";
+        else if (/\/artwork\//.test(path)) item.parameters.id = "catalog.artwork.0.id";
         else if (/\/media\//.test(path)) {
           item.parameters.id = staff ? "obs.admin_media_id" : "obs.media_id";
           if (!staff) item.email = "obs.media_customer";
@@ -70,7 +76,7 @@ export async function makeObservations() {
         else if (/\/orders\//.test(path)) {
           item.parameters.id = path.endsWith("/shop/supplier")
             ? "obs.supplier_order_id"
-            : path.includes("/shop")
+            : path.includes("/shop") || path.endsWith("/wallet-refund")
               ? "obs.shop_order_id"
               : "browser.order_id";
           if (!staff) item.email = path.includes("/shop") ? "obs.shop_customer" : "browser.order_customer";
@@ -135,6 +141,12 @@ export async function makeObservations() {
     if (path === "/api/v1/admin/discounts/effective")
       item.query = { kind: "$shop_product", ref: "browser.shop_product_id" };
     if (path === "/api/v1/admin/discounts/targets") item.query.kind = "$shop_product";
+    if (path.endsWith("/wallet-funding")) {
+      // The backend requires an unissued current agreement and contract ID;
+      // the paid browser order cannot supply this preview.
+      item.parameters.id = "obs.funding_order_id";
+      item.query.contract_id = "obs.funding_contract_id";
+    }
     if (path.includes("/auth/portals/")) item.portal_cases = ["customer", "admin", "booster"];
     // Assert identity/resource bindings where the contract exposes them directly.
     const definition = item.response_schema?.$ref
@@ -144,6 +156,12 @@ export async function makeObservations() {
       item.assertions.push({ field: "id", equals: item.parameters.id });
     if (item.parameters.form && definition?.properties?.id)
       item.assertions.push({ field: "id", equals: item.parameters.form });
+    if (item.parameters.entry && definition?.properties?.id)
+      item.assertions.push({ field: "id", equals: item.parameters.entry });
+    if (item.parameters.user && definition?.properties?.person)
+      item.assertions.push({ field: "person.id", equals: item.parameters.user });
+    if (path.includes("/seller-settlements/"))
+      item.assertions.push({ field: "transfer_id", equals: item.parameters.id });
     if (path === "/api/v1/me") item.assertions.push({ field: "id", equals: "$identity_id" });
     if (path.includes("/orders/{id}") && !path.includes("/shop") && definition?.properties?.order)
       item.assertions.push({ field: "order.id", equals: item.parameters.id });

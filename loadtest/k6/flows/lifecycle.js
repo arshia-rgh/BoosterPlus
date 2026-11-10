@@ -458,6 +458,15 @@ const exportSections = [
   "case_events",
   "submission_events",
   "fulfillment",
+  "wallet_entries",
+  "wallet_topups",
+  "wallet_withdrawals",
+  "wallet_conversions",
+  "wallet_grants",
+  "booster_agreements",
+  "booster_releases",
+  "booster_pay_events",
+  "seller_settlements",
 ];
 export function privacyLifecycle() {
   const flow = "lifecycle_privacy",
@@ -602,84 +611,52 @@ function transferRow(flow, path, id, portal = "customer") {
     "expected transfer is present",
   );
 }
-function sendSyntheticTransfer(flow, f, transfer, kind) {
+function creditWalletTransfer(flow, f, transfer, kind) {
   const listing =
     kind === "refunds" ? `/api/v1/orders/${f.id}/refunds` : `/api/v1/submissions/${f.submission_id}/payouts`;
   customer(f.customer);
-  recent();
-  transfer = op(flow, "POST", `/api/v1/${kind}/${transfer.id}/recipient`, {
-    version: transfer.version,
-    address: `synthetic-${uuid()}`,
-    memo: "",
-    accept: true,
-  });
-  checkState(transfer, "verified");
+  const balance = op(flow, "GET", "/api/v1/wallet/balance");
   owner();
-  transfer = op(
-    flow,
-    "POST",
-    `/api/v1/admin/${kind}/${transfer.id}/approve`,
-    { version: transfer.version, reason: note, code: "" },
-    "admin",
-  );
-  checkState(transfer, "approved");
-  const staffListing = listing.replace("/api/v1/", "/api/v1/admin/");
-  const pending = poll(
-    flow,
-    staffListing,
-    (v) => v.transfers.some((x) => x.id === transfer.id && x.state === "awaiting_verification"),
-    { portal: "admin", name: template(staffListing) },
-    180,
-  ).transfers.find((v) => v.id === transfer.id);
-  const history = op(flow, "GET", `/api/v1/admin/${kind}/${transfer.id}/history`, null, "admin");
-  const attempt = requireValue(
-    history.attempts.find((v) => v.provider_id),
-    "outgoing attempt is correlated with stub provider",
-  );
-  requireValue(
-    op(
-      flow,
-      "POST",
-      `/api/v1/admin/${kind}/${transfer.id}/verify`,
-      { version: pending.version, reason: note, code: "123456" },
-      "admin",
-    ).queued,
-    "synthetic provider verification queued",
-  );
-  requireValue(
-    op(
-      flow,
-      "POST",
-      "/api/v1/admin/finance/outgoing/reconcile",
-      { payment_id: attempt.provider_id, reason: note },
-      "admin",
-    ).queued,
-    "authenticated outgoing reconciliation queued",
-  );
-  const final = poll(
-    flow,
-    staffListing,
-    (v) => v.transfers.some((x) => x.id === transfer.id && x.state === "confirmed"),
-    { portal: "admin", name: template(staffListing) },
-    180,
-  ).transfers.find((v) => v.id === transfer.id);
-  requireValue(
-    final.amount === transfer.amount &&
-      final.currency === transfer.currency &&
-      final.recipient.address === transfer.recipient.address,
-    "confirmed transfer preserves approved amount and recipient",
-  );
+  let body = { version: transfer.version, reason: note, code: "" };
+  if (kind === "refunds") {
+    const review = op(flow, "GET", `/api/v1/admin/refunds/${transfer.id}/wallet-review`, null, "admin");
+    requireValue(review.eligible && review.transfer_id === transfer.id, "exact wallet refund is eligible");
+    body = {
+      ...body,
+      version: review.version,
+      refund_review_token: review.review_token,
+      refund_beneficiary_id: review.beneficiary.id,
+      refund_amount_minor: review.amount_minor,
+      refund_cash_minor: review.cash_minor,
+      refund_promo_minor: review.promo_minor,
+    };
+  }
+  const before = nowpayments.stats();
+  requireValue(before.status === 200, "private outgoing counters readable");
+  const approved = op(flow, "POST", `/api/v1/admin/${kind}/${transfer.id}/approve`, body, "admin");
+  checkState(approved, "confirmed");
+  requireValue(approved.wallet_credit?.entry_id, "approval creates durable wallet credit");
+  op(flow, "POST", `/api/v1/admin/${kind}/${transfer.id}/approve`, body, "admin", { expect: [409] });
   customer(f.customer);
-  checkState(transferRow(flow, listing, transfer.id), "confirmed");
-  const durable = op(flow, "GET", `/api/v1/${kind}/${transfer.id}/history`);
+  const visible = transferRow(flow, listing, transfer.id);
+  checkState(visible, "confirmed");
+  const after = op(flow, "GET", "/api/v1/wallet/balance");
   requireValue(
-    durable.events.some((v) => v.snapshot?.state === "confirmed") && durable.attempts.length === 1,
-    "single provider attempt and confirmation have durable evidence",
+    Number(after.available_minor) === Number(balance.available_minor) + Number(approved.wallet_credit.cash_minor) &&
+      Number(after.promo_available_minor) ===
+        Number(balance.promo_available_minor) + Number(approved.wallet_credit.promo_minor),
+    "wallet credit restores exact cash and restricted sources once",
   );
-  const evidence = nowpayments.stats({ attempt_id: attempt.id });
+  const history = op(flow, "GET", `/api/v1/${kind}/${transfer.id}/history`);
   requireValue(
-    evidence.status === 200 && evidence.json?.counters?.[`payout:${attempt.id}`] === 1,
-    "stub received exactly one create for the correlated outgoing attempt",
+    history.attempts.length === 0 && history.events.some((e) => e.snapshot?.state === "confirmed"),
+    "wallet credit is durable without a provider payout attempt",
+  );
+  const provider = nowpayments.stats();
+  requireValue(
+    provider.status === 200 &&
+      (provider.json?.counters?.["POST /v1/payout"] ?? 0) === (before.json?.counters?.["POST /v1/payout"] ?? 0),
+    "wallet credit sends no external transfer",
   );
 }
 export function refundLifecycle() {
@@ -700,7 +677,7 @@ export function refundLifecycle() {
   const refund = op(flow, "POST", `/api/v1/admin/cases/${f.case_id}/refunds`, input(), "admin");
   const before = op(flow, "GET", `/api/v1/admin/cases/${f.case_id}`, null, "admin").case;
   caseAction(flow, f.case_id, "decide", before, true, "continue");
-  sendSyntheticTransfer(flow, f, refund, "refunds");
+  creditWalletTransfer(flow, f, refund, "refunds");
   return true;
 }
 export function payoutLifecycle() {
@@ -708,7 +685,7 @@ export function payoutLifecycle() {
   const flow = "lifecycle_payout",
     f = take(flow);
   customer(f.customer);
-  sendSyntheticTransfer(
+  creditWalletTransfer(
     flow,
     f,
     transferRow(flow, `/api/v1/submissions/${f.submission_id}/payouts`, f.payout_id),
@@ -716,60 +693,105 @@ export function payoutLifecycle() {
   );
   return true;
 }
+export function sellerSettlementLifecycle() {
+  outgoingGuard();
+  const flow = "lifecycle_seller_settlement",
+    f = take(flow);
+  customer(f.customer);
+  const balance = op(flow, "GET", "/api/v1/wallet/balance");
+  owner();
+  const path = `/api/v1/admin/finance/seller-settlements/${f.payout_id}`;
+  const review = op(flow, "GET", path, null, "admin");
+  requireValue(
+    review.may_decide && review.required && Number(review.refunded_minor) > 0,
+    "actual refunded consignment requires separate seller review",
+  );
+  const body = {
+    request_key: uuid(),
+    review_token: review.review_token,
+    decision: "cancel",
+    payable_minor: "0",
+    reason: note,
+    basis: note,
+    evidence: note,
+    seller_response: note,
+  };
+  op(flow, "POST", path, { ...body, review_token: "stale" }, "admin", { expect: [409] });
+  const saved = op(flow, "POST", path, body, "admin");
+  requireValue(
+    saved.decision === "cancel" && saved.payable_minor === "0" && saved.decision_id,
+    "staff records a separate evidenced seller cancellation",
+  );
+  const repeated = op(flow, "POST", path, body, "admin");
+  requireValue(
+    repeated.decision_id === saved.decision_id && repeated.history.length === saved.history.length,
+    "settlement replay preserves immutable decision history",
+  );
+  customer(f.customer);
+  const payout = transferRow(flow, `/api/v1/submissions/${f.submission_id}/payouts`, f.payout_id);
+  requireValue(
+    payout.state === "cancelled" && payout.seller_settlement?.decision === "cancel" && !payout.wallet_credit,
+    "seller sees cancellation without a fabricated credit",
+  );
+  const after = op(flow, "GET", "/api/v1/wallet/balance");
+  requireValue(
+    after.available_minor === balance.available_minor && after.promo_available_minor === balance.promo_available_minor,
+    "seller cancellation does not debit or credit wallet funds",
+  );
+  return true;
+}
 export function manualPayoutLifecycle() {
   outgoingGuard(true);
   const flow = "lifecycle_manual_payout",
-    f = take(flow),
-    listing = `/api/v1/submissions/${f.submission_id}/payouts`;
+    f = take(flow);
   customer(f.customer);
   recent();
-  let transfer = transferRow(flow, listing, f.payout_id);
-  transfer = op(flow, "POST", `/api/v1/payouts/${f.payout_id}/recipient`, {
-    version: transfer.version,
-    address: `synthetic-${uuid()}`,
+  const before = op(flow, "GET", "/api/v1/wallet");
+  const amount = before.settings.min_withdraw_minor;
+  const transfer = op(flow, "POST", "/api/v1/wallet/withdrawals", {
+    request_key: uuid(),
+    settings_version: before.settings.version,
+    amount_minor: amount,
+    currency: "usdtbsc",
+    network: "bsc",
+    address: "0x1111111111111111111111111111111111111111",
     memo: "",
-    accept: true,
   });
+  checkState(transfer, "pending");
   owner();
-  const ready = transferRow(flow, listing.replace("/api/v1/", "/api/v1/admin/"), f.payout_id, "admin");
-  requireValue(ready.manual_recording?.available, "manual recording is eligible and automatic outgoing is disabled");
-  requireValue(ready.network === "trx", "manual fixture uses its actual agreed Tron route");
+  checkState(op(flow, "POST", `/api/v1/admin/finance/withdrawals/${transfer.id}/claim`, {}, "admin"), "processing");
   sleep(0.05);
   const body = {
-    request_key: uuid(),
-    version: transfer.version,
-    amount: transfer.amount,
-    currency: transfer.currency,
-    network: transfer.network,
-    recipient: transfer.recipient,
-    transaction_hash: (uuid() + uuid()).replace(/-/gu, ""),
-    completed_at: new Date().toISOString(),
-    reason: note,
+    state: "completed",
+    transaction_hash: "0x" + (uuid() + uuid()).replace(/-/gu, ""),
+    sent_at: new Date().toISOString(),
+    reason: "",
     confirm: true,
   };
-  const before = nowpayments.stats();
-  requireValue(before.status === 200, "stub counters readable before manual record");
-  transfer = op(flow, "POST", `/api/v1/admin/payouts/${f.payout_id}/manual`, body, "admin");
-  checkState(transfer, "confirmed");
+  const providerBefore = nowpayments.stats();
+  requireValue(providerBefore.status === 200, "provider counters readable");
+  const saved = op(flow, "POST", `/api/v1/admin/finance/withdrawals/${transfer.id}/decision`, body, "admin");
+  checkState(saved, "completed");
+  const replay = op(flow, "POST", `/api/v1/admin/finance/withdrawals/${transfer.id}/decision`, body, "admin");
   requireValue(
-    transfer.manual_receipt?.transaction_hash === body.transaction_hash,
-    "manual evidence persisted exactly",
-  );
-  const replay = op(flow, "POST", `/api/v1/admin/payouts/${f.payout_id}/manual`, body, "admin");
-  requireValue(
-    replay.manual_receipt.id === transfer.manual_receipt.id,
-    "manual request replay creates no duplicate receipt",
-  );
-  const history = op(flow, "GET", `/api/v1/admin/payouts/${f.payout_id}/history`, null, "admin");
-  requireValue(history.attempts.length === 0, "manual evidence creates no provider attempt");
-  const after = nowpayments.stats();
-  requireValue(
-    after.status === 200 &&
-      (after.json?.counters?.["POST /v1/payout"] ?? 0) === (before.json?.counters?.["POST /v1/payout"] ?? 0),
-    "manual record sends no provider payout request",
+    replay.id === saved.id && replay.transaction_hash === body.transaction_hash,
+    "manual withdrawal replay retains exact synthetic evidence",
   );
   customer(f.customer);
-  checkState(transferRow(flow, listing, f.payout_id), "confirmed");
+  const after = op(flow, "GET", `/api/v1/wallet?withdrawal=${transfer.id}`);
+  requireValue(
+    after.withdrawals.some((t) => t.id === transfer.id && t.state === "completed") &&
+      Number(after.available_minor) === Number(before.available_minor) - Number(amount) &&
+      after.held_minor === before.held_minor,
+    "manual withdrawal consumes exactly one hold",
+  );
+  const providerAfter = nowpayments.stats();
+  requireValue(
+    providerAfter.status === 200 &&
+      (providerAfter.json?.counters?.["POST /v1/payout"] ?? 0) ===
+        (providerBefore.json?.counters?.["POST /v1/payout"] ?? 0),
+    "manual recording sends no provider transfer",
+  );
   return true;
 }
 
@@ -869,6 +891,7 @@ export const lifecycleFlows = {
   lifecycle_alerts: availabilityLifecycle,
   lifecycle_refund: refundLifecycle,
   lifecycle_payout: payoutLifecycle,
+  lifecycle_seller_settlement: sellerSettlementLifecycle,
   lifecycle_manual_payout: manualPayoutLifecycle,
   lifecycle_booking_aged: bookingHistoryLifecycle,
   lifecycle_case_aged: caseFinalizationLifecycle,

@@ -1,5 +1,101 @@
 # Static review record
 
+## 11 November 2026 refresh — static PASS
+
+Owner request: compare the load-test code with the latest repository, update it,
+and obtain senior tester, senior QA and senior load-test engineer reviews.
+**Do not run the load tests.** All work below stayed offline.
+
+Comparison started at `3d5068444855d53e056ba1eab7065efc9cd92daa`; the shared
+checkout advanced during the task to
+`3f790d973972c82476ba8c37c8c2c86a8e684f7b`. Final inventories match the current
+OpenAPI and all three route sources, including relevant current uncommitted
+application changes. Application source, production settings and other ongoing
+work were preserved. The final OpenAPI SHA-256 is
+`8998c16edcad9f730cd7dac502a4d992cc2919387427f0fec0ff205fcfd76061`.
+
+### Contract changes and corrections
+
+- Wallet top-ups now receive provider evidence; purchases separately spend cash
+  and eligible restricted credit using a fresh contract-bound funding token.
+  Checkout races assert one purchase debit and one receipt. Callback replay and
+  uncertain invoice creation retain exact once-only checks.
+- Assignments include pay terms and normal booster acceptance. Dedicated finance
+  flows cover proposed/declined pay, review, release, former-booster final pay,
+  stale refund evidence, caps, immutable decisions and repeated release.
+- Refunds and seller proceeds credit the USD wallet. Removed recipient/verify/
+  manual-transfer endpoints were replaced with current approval and manual
+  wallet-withdrawal flows. Consignment refunds have a separate seller settlement
+  review. Failed shop refunds verify the reviewed cap and original wallet sources.
+- Grants retain their service restrictions and private staff notes. Customer and
+  booster withdrawals check holds and restoration; takeover requires loss of the
+  original claimant's staff authority. Customer and booster privacy exports
+  include the current wallet/pay sections.
+- Platform/game figure reads require service floors and support flags. Browser
+  cases use current route/identity bindings and check public canonicals and
+  server-rendered catalog details. Provider invoice fixtures validate and echo
+  fixed-rate/fee booleans without changing application validation.
+- The source checker now detects unknown handwritten application paths,
+  unresolved route bindings and observation fields absent from response schemas.
+  Mailpit reads have exact origin-bound external-protocol accounting.
+
+`lt_checkout_ready_ms` is emitted exactly once when hosted wallet-funding
+instructions are ready, including focused payment/reconciliation flows. It does
+not mean the order has been paid. Paid visibility remains a separate metric.
+The sequential finance window increases from 15 to 20 minutes for five distinct
+one-use journeys; arrival-load profiles, latency/error thresholds and percentile
+sample requirements are unchanged. The isolated seed sets only the withdrawal
+minimum to USD 1.00; other wallet settings are preserved.
+
+### Independent reviews
+
+| Reviewer                  | Corrections and final decision                                                                                                                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Senior tester             | **PASS**, after wallet protocol/fixture changes, native approval replay expectations, consignment prerequisites, claimant-authority correction and current privacy exports. Independently reviewed wallet/pay lifecycles and the engineer's races and recovery changes.                          |
+| Senior QA                 | **PASS**, after new wallet ledger/earnings identifiers, contract-bound unpaid funding previews, consignment observation fixtures and stricter source/route checks. Independently reviewed current finance, callback isolation, final-pay and failed-shop refund assertions against backend code. |
+| Senior load-test engineer | **PASS**, after assignment field correction, callback cookie isolation, native wallet race/recovery changes and restoring readiness-metric emission for focused profiles. Reviewed fixture budgets, once-only effects, safety, phase/sample reporting and unchanged performance gates.           |
+
+Initial failures/findings are retained here: the first offline checker stopped
+on unknown observation parameter `entry`; stale removed lifecycle endpoints then
+blocked regeneration. The stronger handwritten-path check initially identified
+eight Mailpit calls as application paths; they were separated by their actual
+Mailpit origin. Review rejected `request_key` on assignment in favor of
+`pay_request_key`, corrected the exact `pay_offer_changed` error expectation,
+and rejected takeover while the claimant remained active staff. A reviewer
+initially thought missing optional invoice response flags blocked funding;
+source inspection disproved that claim. Echoing them is a fixture-fidelity
+improvement, not a proven application failure.
+
+### Offline evidence and limits
+
+Final checks passed:
+
+- `npm run check`: JavaScript/JSON parsing, workflow schemas, lifecycle mappings,
+  source/coverage drift, route resolution, profile checks and k6 TypeScript.
+- `npm run format:check` and `git diff --check -- loadtest`.
+- Offline planning and plan verification for all 21 profiles and five focused
+  breakpoint workloads (video, checkout, payment, fulfillment and booster work).
+  Finance has five separate pools and ten dedicated fixture identities.
+
+Current source accounting is **479 operations**: 200 canonical GET observations,
+263 other written references, 11 compatibility aliases, two inactive Vendoria
+callbacks, and three historical-fixture-required operations. There are 121 route
+records, 180 browser navigation/resource variants and 202 GET cases including
+portal variants. Earlier prose said 433 operations; the actual saved baseline
+had 435, with this refresh adding 49 and removing five.
+
+The historical gaps are admin/recipient legacy-transfer wallet conversion and
+provider outgoing reconciliation. Fresh native-wallet APIs cannot create those
+historical obligations. They remain `runtime: pending-not-run`, require an
+approved synthetic historical fixture, and are never counted as exercised
+coverage. No direct financial database insertion was introduced.
+
+No load generator, browser, application test, request, seed, service, fault
+injection, teardown or deployment ran. Static PASS establishes source readiness
+only; runtime behavior, worker timing, real throttling, UI rendering, capacity,
+latency, provider integration and recovery remain unqualified. The normal
+repository commit/release gate was not run; changes remain local and uncommitted.
+
 ## 2 November 2026 refresh
 
 The load-test suite was compared with the API and all three route sources at repository revision `48df6cb`. The API added 31 operations and removed the staff supplier retry call. The new inventory contains 433 operations and 107 route records. The independent contract review verified the 157 route variants and the distinction between ordinary GET observations, binary or signed video responses, routing reads and compatibility exclusions.

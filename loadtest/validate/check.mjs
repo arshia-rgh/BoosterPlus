@@ -9,6 +9,7 @@ import { clip } from "../k6/lib/core/video-fixture.js";
 import { inventory } from "./inventory.mjs";
 import { makeCoverage } from "./coverage.mjs";
 import { makeObservations, scenarioReads } from "./api-observations.mjs";
+import { routeCase } from "../browser/routes.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
 const videoFixture = await readFile(resolve(root, clip.path));
@@ -120,6 +121,71 @@ for (const [file, generate] of [
     errors.push(file + ": source references drifted; regenerate and review");
 }
 const coverage = await read("config/coverage.json");
+for (const reference of coverage.unknown_references ?? [])
+  errors.push(
+    `Unknown handwritten API operation: ${reference.method} ${reference.path} (${reference.source}:${reference.line ?? "registry"})`,
+  );
+const observations = await makeObservations();
+for (const entry of observations.cases)
+  for (const assertion of entry.assertions)
+    if (!schemaPath(entry.response_schema, assertion.field))
+      errors.push(`${entry.operationId}: observation field ${assertion.field} absent from contract`);
+// Resolve every current route with explicit synthetic field names. This is
+// pure route planning: no browser, identity renewal or network is invoked.
+const routeFields = [
+  "policy_kind",
+  "review_id",
+  "review_customer",
+  "discount_id",
+  "seller_discount_id",
+  "submission_id",
+  "submission_customer",
+  "order_id",
+  "order_customer",
+  "conversation_id",
+  "conversation_customer",
+  "booster_order_id",
+  "booster_email",
+  "booster_conversation_id",
+  "booster_earning_id",
+  "customer_user_id",
+  "news_id",
+  "news_slug",
+  "listing_id",
+  "shop_product_id",
+];
+const routeData = Object.fromEntries(routeFields.map((key) => [key, `synthetic-${key}`]));
+const routeState = {
+  identities: [
+    { role: "owner", portal: "admin" },
+    { role: "customer", portal: "customer" },
+    ...routeFields
+      .filter((key) => /customer$|email$/.test(key))
+      .map((key) => ({
+        email: routeData[key],
+        portal: key === "booster_email" ? "booster" : "customer",
+      })),
+  ],
+};
+const routeConfig = {
+  origins: Object.fromEntries(["customer", "admin", "booster"].map((portal) => [portal, `https://${portal}.invalid`])),
+};
+for (const route of coverage.routes)
+  for (const variant of route.variants)
+    try {
+      routeCase(
+        route,
+        variant,
+        {
+          browser_data: routeData,
+          games: [{ slug: "synthetic-game", services: [{ key: "boost" }], packages: [{ key: "package" }] }],
+        },
+        routeState,
+        routeConfig,
+      );
+    } catch (error) {
+      errors.push(`Unresolved browser route ${route.portal} ${route.pattern}: ${error.message}`);
+    }
 for (const operation of coverage.operations) {
   if (operation.classification === "unreferenced-contract")
     errors.push(`Missing written coverage: ${operation.method} ${operation.path}`);

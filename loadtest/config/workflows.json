@@ -463,8 +463,43 @@
           "version": 0,
           "order_version": "${values.order_version}",
           "assigned_id": "${fixture.booster_id}",
-          "reason": "Synthetic assignment"
+          "reason": "Synthetic assignment",
+          "pay_net_minor": "500",
+          "pay_terms": "Synthetic isolated completion pay only",
+          "pay_request_key": "$uuid"
+        },
+        "recent": true,
+        "capture": {
+          "earnings_id": "earnings_id"
         }
+      },
+      {
+        "id": "pay_review",
+        "path": "/api/v1/booster/earnings/${values.earnings_id}",
+        "method": "GET",
+        "role": "booster",
+        "portal": "booster",
+        "email": "${fixture.booster}",
+        "capture": {
+          "pay_version": "version",
+          "agreement_id": "agreement.id"
+        },
+        "assert": [{ "path": "agreement.state", "equals": "proposed" }]
+      },
+      {
+        "id": "pay_accept",
+        "path": "/api/v1/booster/earnings/${values.earnings_id}/accept",
+        "method": "POST",
+        "role": "booster",
+        "portal": "booster",
+        "email": "${fixture.booster}",
+        "recent": true,
+        "body": {
+          "version": "${values.pay_version}",
+          "agreement_id": "${values.agreement_id}",
+          "reason": "Synthetic isolated agreement acceptance"
+        },
+        "assert": [{ "path": "agreement.state", "equals": "accepted" }]
       }
     ]
   },

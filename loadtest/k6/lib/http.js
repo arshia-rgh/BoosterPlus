@@ -163,10 +163,12 @@ export const api = {
     if (!/^\/(?!\/)/u.test(path) || /[\\\r\n#]/u.test(path)) throw new Error("Unsafe batch path");
     if (bodies.length < 2 || bodies.length > 32) throw new Error("Race width must be 2..32");
     const portal = opts.portal ?? "customer";
+    const callback = opts.kind === "callback";
+    if (callback && (portal !== "customer" || !path.startsWith("/api/v1/webhooks/") || opts.sessions || opts.paths))
+      throw new Error("Callback races require one anonymous customer webhook target");
     const headers = {
       "Content-Type": "application/json",
-      Origin: CFG.origins[portal],
-      "X-Csrf-Token": csrfFor(portal),
+      ...(callback ? {} : { Origin: CFG.origins[portal], "X-Csrf-Token": csrfFor(portal) }),
       ...(opts.headers ?? {}),
     };
     if (portal !== "customer" && isShared(path)) headers["X-Playora-Portal"] = portal;
@@ -175,7 +177,7 @@ export const api = {
       step: "race",
       name: opts.name,
       portal,
-      kind: "api",
+      kind: callback ? "callback" : "api",
       rw: "write",
       phase: currentPhase(),
     };
@@ -196,7 +198,7 @@ export const api = {
             body: JSON.stringify(body),
             params: {
               headers: { ...headers, ...(session ? { "X-Csrf-Token": session.csrf } : {}) },
-              ...(session ? { jar: session.jar } : {}),
+              ...(callback ? { jar: new http.CookieJar() } : session ? { jar: session.jar } : {}),
               tags,
               timeout: CFG.requestTimeout,
               responseType: "text",

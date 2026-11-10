@@ -9,6 +9,8 @@ function required(data, key) {
 }
 function dynamicID(route, data) {
   const path = route.pattern;
+  if (path.includes("/earnings/") || path.includes("/booster-earnings/")) return required(data, "booster_earning_id");
+  if (path.includes("/finance/wallets/")) return required(data, "customer_user_id");
   if (path.includes("/discounts/requests/")) return required(data, "seller_discount_id");
   if (path.includes("/discounts/")) return required(data, "discount_id");
   if (path.includes("/reviews/")) return required(data, "review_id");

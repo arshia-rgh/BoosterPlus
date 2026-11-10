@@ -468,6 +468,8 @@ async function nowpayments(req, res, url) {
       b.ipn_callback_url !== callback ||
       b.price_currency !== "usd" ||
       b.pay_currency ||
+      typeof b.is_fixed_rate !== "boolean" ||
+      typeof b.is_fee_paid_by_user !== "boolean" ||
       !/^[a-f0-9-]{36}$/.test(b.order_id ?? "") ||
       !(Number(b.price_amount) > 0)
     )
@@ -483,6 +485,8 @@ async function nowpayments(req, res, url) {
       price_amount: b.price_amount,
       price_currency: b.price_currency,
       invoice_url: `https://nowpayments.io/payment/?iid=${invoiceID}`,
+      is_fixed_rate: b.is_fixed_rate,
+      is_fee_paid_by_user: b.is_fee_paid_by_user,
     };
     persistence.put("invoices", invoiceID, row);
     count(`invoice:${b.order_id}`);

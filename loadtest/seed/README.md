@@ -6,8 +6,12 @@ been executed against an application. Do not run them on the live deployment.
 The fixture factory uses ordinary application APIs, real portal cookies and CSRF,
 Mailpit email verification, real TOTP enrollment, and the isolated Google OIDC
 protocol. It never inserts a paid row or creates a session directly in SQL.
-Checkout fixtures settle only after the application verifies a signed simulated
+Wallet funding settles only after the application verifies a signed simulated
 notification and reads the same payment through its normal provider adapter.
+Checkout then obtains a fresh contract-bound funding token and spends that
+wallet balance. Booster assignments include an immutable pay offer accepted
+through the booster portal before work starts. Seller terms use USD wallet
+settlement. No provider callback directly pays a new order.
 
 Preparation is deliberately separate from measurement. Every consumed fixture
 has a separate customer identity; work fixtures also have a separate booster.
@@ -82,15 +86,20 @@ have a 30-minute idle expiry; the runner must use normal OIDC sign-in plus MFA
 when a disjoint fixture identity is first used after becoming idle. No
 authentication timeout is disabled or extended by a hook.
 
-Checkout-related pools contain unpaid orders. The measured journey creates its
-invoice immediately before simulated payment, avoiding a pre-created invoice
+Checkout-related pools contain unpaid orders. The measured journey creates a wallet top-up
+invoice immediately before simulated funding, avoiding a pre-created invoice
 expiring during an eight-hour soak. Quotes, seller offers and ordinary chat forms
 are prepared for 72 hours; protected work credentials use 48 hours within an
 explicit synthetic 72-hour catalog retention policy. Booking slots are at least
 48 hours ahead. Manual inventory is sized from the exact consuming pool budget.
 Each profile uses a fresh fixture epoch; longer campaigns need another complete
 plan and namespace between runs, never wrapping or silently replenishing a
-consumed pool. Dedicated browser fixtures are separate from those pools.
+consumed pool. Dedicated browser fixtures are separate from those pools and include actual
+wallet entries, a grant, booster earnings, an unpaid funding review and a
+consignment settlement review. Foundations set the isolated withdrawal minimum
+to USD 1.00 through the normal owner settings API; other wallet settings are
+preserved. The native finance scenarios use separate customer/staff/booster
+identities and do not fabricate pre-wallet crypto transfer records.
 
 Preparation writes the complete private `catalog.json` for Node/browser tools,
 plus `k6-catalog.json` and one private `pools/<name>.json` file for each exact

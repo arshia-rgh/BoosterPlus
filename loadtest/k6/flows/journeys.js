@@ -1,3 +1,4 @@
+import { prepareTopup, awaitTopup, settleCheckout } from "./wallet.js";
 import {
   supplierPurchase,
   fazerPurchase,
@@ -42,12 +43,29 @@ function visit(flow, path, portal = "customer") {
   assetsFrom(r.res, { flow, portal });
   think(1, 4);
 }
+function checkFigures(figures) {
+  must(
+    typeof figures.support_24_7 === "boolean" &&
+      figures.service_floors &&
+      typeof figures.service_floors === "object" &&
+      !Array.isArray(figures.service_floors),
+    "published figures include support and per-service floors",
+  );
+  for (const key of ["boost", "shop", "accounts"]) {
+    const value = figures.service_floors[key];
+    must(
+      value === undefined || (Number.isInteger(value) && value >= 0),
+      "service floor is an attained nonnegative count",
+    );
+  }
+}
 export function publicBrowse() {
   anonymous("customer");
   if (Math.random() < 0.6) resetAssetCache();
   visit("public", "/");
   get("public", "/api/v1/catalog/games");
   get("public", "/api/v1/site/metrics");
+  checkFigures(get("public", "/api/v1/site/figures"));
   visit("public", "/games");
   visit("public", "/contact");
 }
@@ -57,6 +75,9 @@ export function gameBrowse() {
   visit("game", `/games/${g.slug}`);
   get("game", `/api/v1/catalog/games/${g.slug}`, "customer", "/api/v1/catalog/games/{slug}");
   get("game", `/api/v1/catalog/games/${g.slug}/discovery`, "customer", "/api/v1/catalog/games/{slug}/discovery");
+  checkFigures(
+    get("game", `/api/v1/catalog/games/${g.slug}/figures`, "customer", "/api/v1/catalog/games/{slug}/figures"),
+  );
   visit("game", `/games/${g.slug}/services/${g.services[0].key}`);
   visit("game", `/games/${g.slug}/packages/${g.packages[0].key}`);
 }
@@ -220,18 +241,14 @@ export function checkout() {
 export function payment() {
   const p = poolMember("checkout_ready", "payment");
   authenticated("customer", p.customer);
-  const fresh = prepareCheckout("payment", p);
+  const fresh = prepareTopup("payment", p);
   const start = Date.now();
   const paid = nowpayments.pay(fresh.invoice_id, { status: "finished", deliver: "push", duplicates: 2 });
   must(paid.status === 200, "stub callback delivered");
-  const r = poll(
-    "payment",
-    `/api/v1/orders/${p.id}`,
-    (r) => r.contract?.payment_state === "settled",
-    { name: "/api/v1/orders/{id}" },
-    60,
-  );
-  must(r.order.id === p.id, "paid order identity");
+  awaitTopup("payment", fresh);
+  settleCheckout("payment", p);
+  const r = request("payment", "GET", `/api/v1/orders/${p.id}`, null, { name: "/api/v1/orders/{id}" });
+  must(r.order.id === p.id && r.contract.payment_state === "settled", "paid order identity and settlement");
   paidVisible.add(Date.now() - start, { flow: "payment" });
   const stats = nowpayments.invoices({ attempt_id: fresh.attempt_id });
   must(stats.json?.invoices?.length === 1, "single invoice after duplicate signal");
