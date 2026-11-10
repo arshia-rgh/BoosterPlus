@@ -90,8 +90,7 @@ test("game discovery keeps the hero through services, account browsing, reload a
   await expect(
     page.getByRole("heading", { name: "Featured for your game" }),
   ).toBeVisible();
-  // This fixture game has two offers (milestone 1) and no published 24/7 terms,
-  // so its stats strip has no qualifying figure and is not shown (STATS233).
+  // Game pages have no stats strip (STATS234): featured offers follow the hero.
   await expect(
     page.getByRole("region", { name: "Mobile Legends at a glance" }),
   ).toHaveCount(0);
@@ -416,17 +415,11 @@ test("public evidence states and manual review carousel remain clear and keyboar
   await expect(
     page.getByText("Reviews are temporarily unavailable."),
   ).toBeVisible();
-  await expect(page.getByText("Catalog snapshot unavailable.")).toBeVisible();
-  await expect(page.getByText("At least 100")).toHaveCount(0);
+  // Unreadable figures leave the hero line empty, with no status message.
+  await expect(page.locator(".hero-figures")).toBeEmpty();
+  await expect(page.getByText(/snapshot/i)).toHaveCount(0);
+  await expect(page.locator(".catalog-snapshot")).toHaveCount(0);
   failed = false;
-  await page.getByRole("button", { name: "Refresh snapshot" }).click();
-  await expect(
-    page.getByText("Offers to explore", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("At least 100")).toHaveCount(1);
-  await expect(
-    page.getByText("Customer activity", { exact: true }),
-  ).toHaveCount(0);
   await page.getByRole("button", { name: "Try reviews again" }).click();
   await expect(
     page.getByRole("button", { name: "Previous reviews" }),

@@ -1,20 +1,17 @@
 import { DiscountedPrice } from "../ui/price";
 import { isPlaceholderGame } from "./placeholder";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
-import { Link, useLocation } from "../portal-router";
+import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { minorDisplay } from "./dynamic-form";
 import type { Release } from "./model";
 import {
-  capabilitiesFor,
   discoveryViewSchema,
   type ServiceKind,
   serviceNames,
   serviceLabel,
 } from "./public-discovery";
 import { publicTime } from "./public-metrics";
-import { CatalogSnapshot } from "./catalog-snapshot";
-import { useCatalogFigures } from "./use-catalog-figures";
 import {
   endLabel,
   endsWithinDay,
@@ -49,25 +46,6 @@ export function GameDiscovery(props: GameDiscoveryProps) {
   return <AvailableGameDiscovery {...props} />;
 }
 
-function GameSnapshot({
-  release,
-  refreshRelease,
-}: Pick<GameDiscoveryProps, "release" | "refreshRelease">) {
-  const figures = useCatalogFigures(release, refreshRelease);
-  return (
-    <div className="game-discovery">
-      <CatalogSnapshot
-        snapshot={figures.data}
-        gameName={release.configuration.name}
-        loading={figures.loading}
-        failed={figures.failed}
-        retryAt={figures.retryAt}
-        retry={figures.reload}
-      />
-    </div>
-  );
-}
-
 function AvailableGameDiscovery({
   release,
   selected,
@@ -75,11 +53,6 @@ function AvailableGameDiscovery({
   refreshRelease,
   children,
 }: GameDiscoveryProps) {
-  const { pathname } = useLocation();
-  const overview =
-    !selected &&
-    pathname.replace(/\/$/, "") === `/games/${release.slug}` &&
-    capabilitiesFor(release).some((item) => item.state === "active");
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(release.slug)}/discovery?metrics=off`,
     discoveryViewSchema,
@@ -113,13 +86,6 @@ function AvailableGameDiscovery({
     ) ?? [];
   return (
     <>
-      {overview && (
-        <GameSnapshot
-          key={release.id}
-          release={release}
-          refreshRelease={refreshRelease}
-        />
-      )}
       <div className="game-post-statistics">
         {action}
         <div className="game-discovery">

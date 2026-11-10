@@ -4,6 +4,18 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- Owner stats fold-in (10 November 2026), STATS234, **not deployed**. The owner said the STATS233 panels were "not good", asked a senior designer and a senior researcher to decide with benchmarks ("maybe complete remove it … maybe for each game page be stats for services"), asked to see a proposal first, and then replied **"Option 1, fold in"**.
+  - **Homepage.** No "PLAYORA in numbers" section. One hero line, "N+ products · 24/7 support": products from 10 upward, 24/7 only from the published terms. The line keeps its height while empty.
+  - **Game page.** No "at a glance" strip. "24/7 support →" replaces the filler sentence in "Choose a service". An active service card shows a count beside its title only when that service's own milestone is 10 or more (Shop "items", Boosting "options", Accounts "accounts"; News never).
+  - **No status wording.** Loading, failed and stale figures show nothing: no message, no Refresh button.
+  - **Illidan band.** It returns, with the activity row, only while customer activity is published; the hero line is then empty. Keep the artwork files.
+  - **Rule change.** This replaces STATS233's "never show per-service counts": a per-service count may appear only on that service's card and only from 10 upward. Still never show a count of games, regions or service types, or any figure below 10.
+  - **Server.** The figures response adds `service_floors`. No migration; schema stays 60.
+  - **Reviews.** Designer round 1 FAIL (3 items on the heading row), round 2 PASS on 11 of 13; items 11 and 12 wait for the server test, browser specs and transfer measurement.
+  - **Before release:** run the persisted `TestPlatformFiguresCatalogScopeAndBindings` and the stats-recovery, home, placeholder-games and mlbb-catalog browser specs on the server, and measure homepage transfer. Deployment needs the owner's go-ahead.
+
+  See `docs/stats-fold-in-2026-11-10.md`; captures in `.cache/stats234/`.
+
 - STATS233 delivered (9 November 2026). Signed `a340c50482a75aacf83fd586e5722b6c2ce9d7c6` is live at unchanged **schema 60**, with no migration, since 17:58 Tehran.
 
   Authority: the owner's standing "…until pass then deploy". It is consumed.

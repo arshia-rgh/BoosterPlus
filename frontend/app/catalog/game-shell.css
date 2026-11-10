@@ -859,3 +859,67 @@ body:has(.detail-shell) .site-header:not(:has(.customer-activity)) .brand-logo {
     margin-bottom: 0.5rem;
   }
 }
+/* STATS234: support hours sit on the heading row; a count sits beside a card title. */
+.game-services-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.game-services-head h2 {
+  margin-bottom: 0;
+}
+/* The empty placeholder keeps a text baseline, so the heading row and the
+   cards do not move when the figures arrive. */
+.game-services-support {
+  flex: none;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.game-services-support::before {
+  content: "\200b";
+}
+/* A 44px target without a taller line box. */
+.game-services-support a {
+  display: inline-block;
+  padding-block: 0.72rem;
+  margin-block: -0.72rem;
+  color: #eed7a7;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.game-services-support a:hover,
+.game-services-support a:focus-visible {
+  color: #fff3d8;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+/* Phones: one reserved line under the heading. */
+@media (max-width: 700px) {
+  .game-services-head {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+  .game-services-support {
+    margin-top: 0.7rem;
+  }
+}
+.game-service-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+  margin: 0 0 12px;
+}
+.game-service-card .game-service-title h3 {
+  margin: 0;
+}
+.game-service-count {
+  color: #eed7a7;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -11,8 +11,7 @@
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
-.catalog-snapshot .snapshot-kicker,
-.snapshot-game .snapshot-kicker {
+.catalog-snapshot .snapshot-kicker {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -37,7 +36,7 @@
   font-style: italic;
   color: #eed7a7;
 }
-/* STATS233: one artwork band with two honest figures (offers, support hours). */
+/* The numbers band: shown only while customer activity is published. */
 .snapshot-band {
   position: relative;
   isolation: isolate;
@@ -73,12 +72,6 @@
   container-type: inline-size;
   width: min(100%, 560px);
   padding: 32px 34px 30px;
-}
-.snapshot-fallback {
-  margin: 0 0 14px;
-  font-size: clamp(1.5625rem, 2.4vw, 2.25rem);
-  letter-spacing: -0.035em;
-  line-height: 1.12;
 }
 .snapshot-figures {
   display: grid;
@@ -140,10 +133,6 @@
   color: #fff3d8;
   text-decoration: underline;
   text-underline-offset: 5px;
-}
-.catalog-snapshot .snapshot-band .snapshot-message {
-  padding: 0;
-  color: #e6ede4;
 }
 .snapshot-end {
   display: flex;
@@ -209,82 +198,6 @@
   color: #d4dfd2;
   font-size: 0.875rem;
 }
-.snapshot-game {
-  container-type: inline-size;
-  /* The ready height, so the strip does not jump when the figures arrive. */
-  min-height: 7.5rem;
-  display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(0, 1.4fr);
-  gap: 24px;
-  align-items: center;
-  position: relative;
-  padding: 24px 30px;
-  margin: 16px 0 26px;
-  color: #f2f2e8;
-  border-block: 1px solid #a1b39758;
-  background: linear-gradient(105deg, #213c2ee8, #0c2119ef 65%);
-}
-.snapshot-game::before,
-.snapshot-game::after {
-  content: "";
-  position: absolute;
-  top: -4px;
-  width: 6px;
-  height: 6px;
-  border: 1px solid #d4be8a;
-  transform: rotate(45deg);
-  background: #13291e;
-}
-.snapshot-game::before {
-  left: 0;
-}
-.snapshot-game::after {
-  right: 0;
-}
-.snapshot-game h2 {
-  margin: 0;
-  font-size: clamp(1.25rem, 2.05vw, 1.9375rem);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-.snapshot-game .snapshot-figures {
-  justify-content: end;
-  grid-auto-columns: minmax(0, 12rem);
-}
-.snapshot-game .snapshot-figures > div {
-  padding: 0 22px;
-}
-.snapshot-game .snapshot-figures dt {
-  font-size: 0.875rem;
-  font-weight: 540;
-  color: #d5e3d6;
-  line-height: 1.3;
-  margin-top: 6px;
-}
-.snapshot-game .snapshot-figures dd {
-  margin: 0;
-  color: #f1d7a1;
-  font:
-    2.875rem / 1 Georgia,
-    serif;
-  letter-spacing: -0.05em;
-  white-space: nowrap;
-}
-.snapshot-message {
-  margin-block: 0;
-  padding: 16px 0;
-  color: #d3e0d4;
-}
-.snapshot-message p {
-  margin: 0;
-}
-/* While loading, the strip's message sits where its figures will appear. */
-.snapshot-game .snapshot-message {
-  justify-self: end;
-}
-.snapshot-refresh {
-  margin-top: 12px;
-}
 @media (max-width: 950px) {
   .snapshot-band {
     min-height: 360px;
@@ -294,22 +207,6 @@
   }
   .snapshot-activity dl > div {
     gap: 7px;
-  }
-}
-@media (max-width: 850px) {
-  .snapshot-game {
-    grid-template-columns: 1fr 1.5fr;
-    gap: 8px;
-    padding: 18px;
-  }
-  .snapshot-game .snapshot-figures > div {
-    padding: 0 14px;
-  }
-  .snapshot-game .snapshot-figures dt {
-    font-size: 0.8125rem;
-  }
-  .snapshot-game .snapshot-figures dd {
-    font-size: 2.25rem;
   }
 }
 @media (max-width: 700px) {
@@ -348,8 +245,6 @@
     width: auto;
     padding: 18px 17px 14px;
     border-top: 1px solid #bec6a34a;
-    /* The ready height, so the card does not jump when the figures arrive. */
-    min-height: 10.5rem;
   }
   .snapshot-figures {
     grid-auto-columns: minmax(0, 1fr);
@@ -363,9 +258,6 @@
   .catalog-snapshot .snapshot-figures dt {
     font-size: 1rem;
     margin-top: 6px;
-  }
-  .snapshot-fallback {
-    font-size: 1.5rem;
   }
   .snapshot-end {
     margin-top: 16px;
@@ -388,47 +280,6 @@
     font-size: 1.5625rem;
   }
 }
-@media (max-width: 650px) {
-  .snapshot-game {
-    display: block;
-    min-height: 8.875rem;
-    padding: 16px 14px 17px;
-    margin: 10px 0 20px;
-  }
-  .snapshot-game h2 {
-    font-size: 1.375rem;
-  }
-  .snapshot-game .snapshot-figures {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid #bfd2b637;
-    grid-auto-columns: minmax(0, 1fr);
-    justify-content: stretch;
-  }
-  .snapshot-game .snapshot-figures > div {
-    padding: 0 12px;
-  }
-  .snapshot-game .snapshot-figures > div:first-child {
-    padding-left: 0;
-  }
-  .snapshot-game .snapshot-figures dt {
-    font-size: 0.75rem;
-  }
-  .snapshot-game .snapshot-figures dd {
-    font-size: 2.0625rem;
-  }
-}
-@container (max-width: 17rem) {
-  .snapshot-game .snapshot-figures {
-    grid-auto-flow: row;
-  }
-  .snapshot-game .snapshot-figures > div + div {
-    border-left: 0;
-    border-top: 1px solid #bfd2b637;
-    margin-top: 12px;
-    padding: 12px 0 0;
-  }
-}
 @container (max-width: 17rem) {
   .catalog-snapshot .snapshot-figures {
     grid-auto-flow: row;
@@ -445,4 +296,35 @@
   .catalog-snapshot .snapshot-figures > div:first-child {
     padding-top: 0;
   }
+}
+/* STATS234: the two provable facts as one quiet line in the homepage hero.
+   It keeps one line of height while empty, so the hero does not move. */
+.hero-content .hero-figures {
+  min-height: 1.6em;
+  margin: 1.5rem 0 0;
+  overflow: hidden;
+  color: #d9e6df;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.hero-figures-list {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline-start: -1.6rem;
+}
+/* The separator sits in each item's own padding, so a wrapped line never starts with it. */
+.hero-figures-list > span {
+  position: relative;
+  padding-inline-start: 1.6rem;
+  white-space: nowrap;
+}
+.hero-figures-list > span::before {
+  content: "·";
+  position: absolute;
+  inset-inline-start: 0.65rem;
+  color: #8fa89a;
+}
+.hero-figures b {
+  color: #eed7a7;
+  font-weight: 600;
 }

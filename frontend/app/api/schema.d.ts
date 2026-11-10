@@ -10221,6 +10221,11 @@ export interface components {
       region_floor?: number;
       region_examples: string[];
       services: ("boost" | "accounts" | "shop" | "news")[];
+      service_floors: {
+        boost?: number;
+        shop?: number;
+        accounts?: number;
+      };
       support_24_7: boolean;
       activity?: components["schemas"]["PublicFiguresActivity"];
     };

@@ -6,6 +6,8 @@ import { PackageContents } from "./package-scope";
 import ShopArtwork from "../shop/artwork";
 import { ArtworkImage } from "../artwork/image";
 import { ServiceScene } from "./service-scene";
+import { countOf, useLiveFigures, type LiveFigures } from "./live-figures";
+import { useCatalogFigures } from "./use-catalog-figures";
 import { PackageTilePrice } from "./package-tile-price";
 import "../ui/immersive-card.css";
 import { GameShop } from "../shop/public";
@@ -236,23 +238,78 @@ export function GamePage() {
       </section>
     );
   }
+  // Figures exist only for a game with an active service; others never ask.
+  return offered.some((item) => item.state === "active") ? (
+    <LiveServiceChooser release={release} offered={offered} />
+  ) : (
+    <ServiceChooser release={release} offered={offered} figures={null} />
+  );
+}
+
+type ChooserProps = {
+  release: Release;
+  offered: ReturnType<typeof capabilitiesFor>;
+};
+
+function LiveServiceChooser(props: ChooserProps) {
+  const { revalidate } = useRevalidator();
+  const figures = useLiveFigures(
+    useCatalogFigures(props.release, () => {
+      void revalidate();
+    }),
+  );
+  return <ServiceChooser {...props} figures={figures} />;
+}
+
+/** What a count on a service card is a count of. News has no count. */
+const countNouns = { boost: "options", shop: "items", accounts: "accounts" };
+
+function ServiceChooser({
+  release,
+  offered,
+  figures,
+}: ChooserProps & { figures: LiveFigures | null }) {
   return (
     <section
       className="game-panel game-services"
       aria-labelledby="choose-game-service"
     >
       <p className="eyebrow">YOUR NEXT MOVE</p>
-      <h2 id="choose-game-service">Choose a service</h2>
-      <p>
-        Everything available for {release.configuration.name}, in one place.
-      </p>
+      <div className="game-services-head">
+        <h2 id="choose-game-service">Choose a service</h2>
+        <div className="game-services-support">
+          {figures?.support_24_7 && (
+            <Link to="/support">
+              24/7 support <span aria-hidden="true">→</span>
+            </Link>
+          )}
+        </div>
+      </div>
       <div className="game-service-grid">
         {offered.map((item) => {
+          const count =
+            item.state === "active" && item.service !== "news"
+              ? countOf(figures?.service_floors?.[item.service])
+              : undefined;
           const body = (
             <>
               <ServiceScene release={release} kind={item.service} />
               <div className="game-service-copy">
-                <h3>{serviceNames[item.service]}</h3>
+                <div className="game-service-title">
+                  <h3>{serviceNames[item.service]}</h3>
+                  {count != null && item.service !== "news" && (
+                    <span className="game-service-count">
+                      <span className="sr-only">
+                        At least {count.toLocaleString("en-US")}{" "}
+                        {countNouns[item.service]}
+                      </span>
+                      <span aria-hidden="true">
+                        {count.toLocaleString("en-US")}+{" "}
+                        {countNouns[item.service]}
+                      </span>
+                    </span>
+                  )}
+                </div>
                 <p>
                   {item.description ||
                     (item.service === "boost"

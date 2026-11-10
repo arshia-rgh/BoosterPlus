@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import GameCards from "./game-cards";
@@ -155,52 +155,6 @@ it("filters featured offers by selected service, expiry and exact release", () =
     vi.advanceTimersByTime(31_000);
   });
   expect(screen.queryByText("Scoped offer")).not.toBeInTheDocument();
-});
-it("resyncs a mismatched game release automatically and preserves manual recovery", async () => {
-  const refreshRelease = vi.fn();
-  const activeRelease = {
-    ...release,
-    configuration: {
-      ...release.configuration,
-      discovery: {
-        ...release.configuration.discovery,
-        capabilities: capabilitiesFor(release).map((item) => ({
-          ...item,
-          state: "active" as const,
-        })),
-        promotions: [],
-      },
-    },
-  };
-  const figuresResponse = {
-    game_id: release.game_id,
-    release_id: "newer-release",
-    offer_floor: 100,
-    services: ["boost"],
-    stale_at: "2099-01-01T00:00:00Z",
-    as_of: "2026-11-03T00:00:00Z",
-    region_examples: [],
-    support_24_7: false,
-  };
-  const read = vi
-    .spyOn(globalThis, "fetch")
-    .mockImplementation(() => Promise.resolve(Response.json(figuresResponse)));
-  render(
-    <MemoryRouter initialEntries={["/games/example"]}>
-      <GameDiscovery
-        release={activeRelease}
-        selected={null}
-        refreshRelease={refreshRelease}
-      />
-    </MemoryRouter>,
-  );
-  const retry = await screen.findByRole("button", { name: "Refresh snapshot" });
-  expect(screen.queryByText("At least 100")).not.toBeInTheDocument();
-  expect(refreshRelease).toHaveBeenCalledOnce();
-  fireEvent.click(retry);
-  expect(refreshRelease).toHaveBeenCalledTimes(2);
-  expect(read).toHaveBeenCalledTimes(2);
-  read.mockRestore();
 });
 it("does not render another game's account or its purchase controls inside a game", () => {
   state.data = { slug: "another-game", product: { title: "Foreign account" } };

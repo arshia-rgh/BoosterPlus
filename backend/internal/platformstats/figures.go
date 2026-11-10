@@ -32,8 +32,18 @@ type Figures struct {
 	RegionFloor    int       `json:"region_floor,omitempty"`
 	RegionExamples []string  `json:"region_examples"`
 	Services       []string  `json:"services"`
-	Support24      bool      `json:"support_24_7"`
-	Activity       *Activity `json:"activity,omitempty"`
+	// ServiceFloors lets a service card state the size of its own shelf.
+	ServiceFloors ServiceFloors `json:"service_floors"`
+	Support24     bool          `json:"support_24_7"`
+	Activity      *Activity     `json:"activity,omitempty"`
+}
+
+// ServiceFloors are attained lower bounds for each active service's own offers.
+// News has none: articles are not inventory.
+type ServiceFloors struct {
+	Boost    int `json:"boost,omitempty"`
+	Shop     int `json:"shop,omitempty"`
+	Accounts int `json:"accounts,omitempty"`
 }
 
 // Store reads catalog and activity snapshots using the configured public shop visibility.
@@ -86,6 +96,7 @@ func (s *Store) Read(ctx context.Context, slug string, now time.Time) (Figures, 
 			var accounts int
 			accounts, err = accountOffers(ctx, tx, scope.accountGames)
 			out.OfferFloor = floor(scope.boosts + offers + accounts)
+			out.ServiceFloors = ServiceFloors{Boost: floor(scope.boosts), Shop: floor(offers), Accounts: floor(accounts)}
 			out.RegionFloor = floor(len(regions))
 			out.RegionExamples = append(out.RegionExamples, regions[:min(3, len(regions))]...)
 		}

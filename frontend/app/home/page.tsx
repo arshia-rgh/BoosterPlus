@@ -4,7 +4,8 @@ import { defaultHome } from "../site/content";
 import type { HomeContent } from "../site/model";
 import type { Listing } from "../catalog/model";
 import GameCards from "../catalog/game-cards";
-import { CatalogSnapshot } from "../catalog/catalog-snapshot";
+import { CatalogSnapshot, HeroFigures } from "../catalog/catalog-snapshot";
+import { useLiveFigures } from "../catalog/live-figures";
 import { useCatalogFigures } from "../catalog/use-catalog-figures";
 import { useMotionPreference, useSectionReveals } from "./motion";
 import { ServiceExplorer } from "./service-explorer";
@@ -25,7 +26,9 @@ export function HomePage({
   const preference = useMotionPreference();
   const enabled = preference === "system-full";
   const root = useSectionReveals(enabled);
-  const statistics = useCatalogFigures();
+  const figures = useLiveFigures(useCatalogFigures());
+  // Published customer activity earns the numbers band; it then replaces the line.
+  const band = figures?.activity != null;
   const catalog = content.catalog;
   const chooseGame = useCallback(() => {
     const target = document.getElementById("game-selection-title");
@@ -64,18 +67,13 @@ export function HomePage({
             <em>{content.accent}</em>
           </h1>
           <p className="hero-description">{content.description}</p>
+          <HeroFigures figures={band ? null : figures} />
           <p className="hero-scroll">
             Scroll to explore <span aria-hidden="true">↓</span>
           </p>
         </div>
       </section>
-      <CatalogSnapshot
-        snapshot={statistics.data}
-        loading={statistics.loading}
-        failed={statistics.failed}
-        retryAt={statistics.retryAt}
-        retry={statistics.reload}
-      />
+      {figures && band && <CatalogSnapshot figures={figures} />}
       <ServiceExplorer content={content} chooseGame={chooseGame} />
       <ReviewCarousel />
       <section

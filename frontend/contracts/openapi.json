@@ -41766,6 +41766,7 @@
           "stale_at",
           "region_examples",
           "services",
+          "service_floors",
           "support_24_7"
         ],
         "properties": {
@@ -41807,6 +41808,24 @@
             "items": {
               "type": "string",
               "enum": ["boost", "accounts", "shop", "news"]
+            }
+          },
+          "service_floors": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "boost": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "shop": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "accounts": {
+                "type": "integer",
+                "minimum": 1
+              }
             }
           },
           "support_24_7": {

@@ -39,25 +39,25 @@ for (const scope of ["homepage", "game"]) {
             offer_floor: reads === 2 ? 100 : 150,
             services: ["boost", "shop"],
             region_examples: [],
+            service_floors: { boost: reads === 2 ? 100 : 150 },
             support_24_7: false,
           },
         });
       },
     );
     await page.goto(path);
-    const panel = page.locator(game ? ".snapshot-game" : ".catalog-snapshot");
-    await expect(panel.getByText("At least 100", { exact: true })).toHaveCount(
-      1,
-      { timeout: 10_000 },
-    );
+    // The homepage hero line counts products; a game's Boosting card counts options.
+    const panel = page.locator(game ? ".game-services" : ".hero-figures");
+    const unit = game ? "options" : "products";
+    await expect(
+      panel.getByText(`At least 100 ${unit}`, { exact: true }),
+    ).toHaveCount(1, { timeout: 10_000 });
     expect(reads).toBe(2);
     await page.clock.fastForward(300_001);
-    await expect(panel.getByText("At least 150", { exact: true })).toHaveCount(
-      1,
-    );
     await expect(
-      panel.getByText("Catalog snapshot needs an update."),
-    ).toHaveCount(0);
+      panel.getByText(`At least 150 ${unit}`, { exact: true }),
+    ).toHaveCount(1);
+    await expect(page.getByText(/snapshot/i)).toHaveCount(0);
     expect(reads).toBe(3);
   });
 }

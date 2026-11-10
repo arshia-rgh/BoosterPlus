@@ -69,12 +69,19 @@ func TestPlatformFiguresCatalogScopeAndBindings(t *testing.T) {
 	if err != nil || out.GameID != f.game.ID || out.ReleaseID != f.game.CurrentRelease || out.OfferFloor != 5 || out.RegionFloor != 1 || !slices.Equal(out.RegionExamples, []string{"Brazil"}) || len(out.Services) != 3 || out.Support24 || out.Activity != nil {
 		t.Fatal("incorrect game projection", out, err)
 	}
+	// Each active service states its own shelf: two shop products, one account.
+	if out.ServiceFloors.Boost != 1 || out.ServiceFloors.Shop != 1 || out.ServiceFloors.Accounts != 1 {
+		t.Fatal("incorrect service floors", out.ServiceFloors)
+	}
 	cfg.Discovery.Capabilities[2].State = "paused"
 	cfg.Discovery.Capabilities[2].Reason = "Paused for fixture review."
 	saveDiscovery(t, f, cfg)
 	out, err = figures.Read(ctx, f.game.Slug, now)
 	if err != nil || out.ReleaseID != f.game.CurrentRelease || out.OfferFloor != 1 || out.RegionFloor != 0 || len(out.RegionExamples) != 0 || slices.Contains(out.Services, "shop") || out.Support24 {
 		t.Fatal("paused shop leaked", out, err)
+	}
+	if out.ServiceFloors.Shop != 0 || out.ServiceFloors.Accounts != 1 {
+		t.Fatal("paused shop kept its floor", out.ServiceFloors)
 	}
 	if _, err = f.auth.client.Game.UpdateOneID(f.game.ID).SetPaused(true).Save(ctx); err != nil {
 		t.Fatal(err)
