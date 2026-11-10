@@ -12,6 +12,13 @@ import {
 import { maximumDisplay, maximumMinor } from "./market-price";
 import { percentLabel } from "../ui/price";
 
+/** Earlier listings may publish only the saving on the total, without a new base or fee. */
+export function discountedBuyerAmounts(listing?: PublicListing) {
+  const parts = listing?.price?.discount && listing.price_breakdown;
+  if (!parts?.discounted_base_minor || !parts.discounted_fee_minor) return;
+  return { base: parts.discounted_base_minor, fee: parts.discounted_fee_minor };
+}
+
 export function BuyerBreakdown({
   price,
   listing,
@@ -20,26 +27,55 @@ export function BuyerBreakdown({
   /** The public listing; its server breakdown adds any discount line. */
   listing?: PublicListing | undefined;
 }) {
-  const sale = listing?.price?.discount ? listing.price_breakdown : undefined;
+  const discount = listing?.price?.discount;
+  const sale = discount ? listing.price_breakdown : undefined;
+  const adjusted = discountedBuyerAmounts(listing);
+  const originalTotal =
+    sale?.original_total_minor ??
+    (discount ? listing.price?.original_minor : undefined);
+  const saving = sale?.saving_minor ?? discount?.amount_off_minor;
   return (
     <dl
       className="account-price-breakdown"
       aria-label="Account price breakdown"
     >
       <div>
-        <dt>Account price</dt>
-        <dd>USD {minorDisplay(price.base_minor)}</dd>
+        <dt>
+          {discount && !adjusted
+            ? "Account price before discount"
+            : "Account price"}
+        </dt>
+        <dd>
+          {adjusted && (
+            <>
+              <s className="ui-price-was">
+                <span className="ui-visually-hidden">
+                  Original account price{" "}
+                </span>
+                USD {minorDisplay(price.base_minor)}
+              </s>{" "}
+            </>
+          )}
+          USD {minorDisplay(adjusted?.base ?? price.base_minor)}
+        </dd>
       </div>
       <div>
-        <dt>Buyer commission (5%)</dt>
-        <dd>USD {minorDisplay(price.fee_minor)}</dd>
+        <dt>
+          {discount && !adjusted
+            ? "Buyer commission before discount (5%)"
+            : "Buyer commission (5%)"}
+        </dt>
+        <dd>USD {minorDisplay(adjusted?.fee ?? price.fee_minor)}</dd>
       </div>
-      {sale?.saving_minor && listing?.price?.discount && (
+      {saving && discount && (
         <div className="account-discount-line">
-          <dt>Discount ({percentLabel(listing.price.discount.percent_off)})</dt>
+          <dt>
+            {adjusted ? "Savings included" : "Discount"} (
+            {percentLabel(discount.percent_off)})
+          </dt>
           <dd>
             <span className="account-money">
-              −USD {minorDisplay(sale.saving_minor)}
+              {adjusted ? "" : "−"}USD {minorDisplay(saving)}
             </span>
           </dd>
         </div>
@@ -47,18 +83,23 @@ export function BuyerBreakdown({
       <div>
         <dt>Total to pay</dt>
         <dd>
-          {sale?.original_total_minor && (
+          {originalTotal && (
             <>
               <s className="ui-price-was">
                 <span className="ui-visually-hidden">Original total </span>
                 <span className="account-money">
-                  USD {minorDisplay(sale.original_total_minor)}
+                  USD {minorDisplay(originalTotal)}
                 </span>
               </s>{" "}
             </>
           )}
           <strong className="account-money">
-            USD {minorDisplay(sale?.total_minor ?? price.total_minor)}
+            USD{" "}
+            {minorDisplay(
+              listing?.price?.amount_minor ??
+                sale?.total_minor ??
+                price.total_minor,
+            )}
           </strong>
         </dd>
       </div>
@@ -69,9 +110,12 @@ export function BuyerBreakdown({
 export function SellerBreakdown({
   price,
   asset,
+  showNet = true,
 }: {
   price: SellerCommission;
   asset: string;
+  /** The offer heading already shows the net wallet proceeds. */
+  showNet?: boolean;
 }) {
   return (
     <section aria-label="Seller price breakdown">
@@ -84,10 +128,12 @@ export function SellerBreakdown({
           <dt>Seller commission (10%)</dt>
           <dd>− USD {minorDisplay(price.fee_minor)}</dd>
         </div>
-        <div>
-          <dt>Your net proceeds</dt>
-          <dd>USD {minorDisplay(price.net_minor)}</dd>
-        </div>
+        {showNet && (
+          <div>
+            <dt>Your net proceeds</dt>
+            <dd>USD {minorDisplay(price.net_minor)}</dd>
+          </div>
+        )}
         {asset !== "usd" && (
           <div>
             <dt>Exact crypto you receive</dt>
@@ -100,10 +146,12 @@ export function SellerBreakdown({
         )}
       </dl>
       {asset === "usd" ? (
-        <p>
-          These proceeds are credited to your PLAYORA wallet once eligible and
-          approved.
-        </p>
+        showNet && (
+          <p>
+            These proceeds are credited to your PLAYORA wallet once eligible and
+            approved.
+          </p>
+        )
       ) : (
         <>
           <p>

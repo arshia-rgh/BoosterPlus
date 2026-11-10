@@ -532,10 +532,10 @@ const normalStates: Case[] = [
     role: "customer",
     order: order({ kind: "account", state: "in_progress" }),
     row: [
-      "PLAYORA's turn",
-      "We're transferring your account.",
-      "Sign-in details arrive privately in Messages.",
-      "Open messages",
+      "In progress",
+      "Account delivery is in progress.",
+      "See Delivery for access updates and your next step.",
+      "See delivery",
     ],
   },
   {

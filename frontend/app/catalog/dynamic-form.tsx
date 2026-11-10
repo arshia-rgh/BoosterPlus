@@ -166,6 +166,8 @@ export function Input({
     validation?.correct(name);
   };
   const [editing, setEditing] = useState(false);
+  const [attachmentOpen, setAttachmentOpen] = useState(false);
+  const [attachmentBusy, setAttachmentBusy] = useState(false);
   const error =
     suppliedError ||
     fieldError(validation, name) ||
@@ -295,7 +297,11 @@ export function Input({
             change={(next) => {
               change(next ? [next] : undefined);
             }}
-            pending={intake.pending}
+            required={required}
+            pending={(busy) => {
+              setAttachmentBusy(busy);
+              intake.pending(busy);
+            }}
             onSignIn={intake.onSignIn}
             describedBy={common["aria-describedby"]}
             invalid={!!error}
@@ -359,7 +365,7 @@ export function Input({
         />
       </>
     );
-  return (
+  const fieldContent = (
     <div
       ref={field.type === "cosmetics" ? undefined : fieldRef}
       id={field.type === "cosmetics" ? undefined : id + "-field"}
@@ -404,6 +410,31 @@ export function Input({
       )}
     </div>
   );
+  if (
+    field.type === "attachment" &&
+    intake &&
+    field.stage === "order" &&
+    !required
+  ) {
+    return (
+      <details
+        className="configuration-attachment"
+        open={
+          attachmentOpen ||
+          attachmentBusy ||
+          !!error ||
+          (Array.isArray(value) && !!value.length)
+        }
+        onToggle={(event) => {
+          setAttachmentOpen(event.currentTarget.open);
+        }}
+      >
+        <summary>{field.label} (optional)</summary>
+        {fieldContent}
+      </details>
+    );
+  }
+  return fieldContent;
 }
 /** Best-of copy: codes never combine with automatic discounts. */
 export function couponOutcome(
@@ -482,6 +513,19 @@ function ConfigurationForm({
     [estimate, setEstimate] = useState<Estimate | null>(null),
     [coupon, setCoupon] = useState(initialCoupon);
   const [changed, setChanged] = useState(false);
+  const [couponOpen, setCouponOpen] = useState(!!initialCoupon);
+  const couponDisclosure = useRef<HTMLDetailsElement>(null);
+  const simplePackage =
+    !!variant && !variant.required_fields.length && !previewPath && !onCommit;
+  const customerReview = !previewPath && !onCommit && stage === "order";
+  const submitLabel =
+    journey && stage === "estimate"
+      ? "Continue to details"
+      : customerReview
+        ? variant
+          ? "Review package"
+          : "Review boost request"
+        : "Check selections";
   const continueButton = useRef<HTMLButtonElement>(null);
   const [packageRefreshed, setPackageRefreshed] = useState(false);
   useEffect(() => {
@@ -619,6 +663,13 @@ function ConfigurationForm({
     answers: estimateAnswers,
     coupon,
   });
+  const couponIssue =
+    live.couponError ||
+    issues.find((issue) => issue.path === "coupon")?.message;
+  useEffect(() => {
+    if (couponIssue && couponDisclosure.current)
+      couponDisclosure.current.open = true;
+  }, [couponIssue, stage]);
   const shownEstimate =
     estimate ?? (!issues.length && !error && !busy ? live.estimate : undefined);
   const priceState = unavailable
@@ -790,7 +841,9 @@ function ConfigurationForm({
       <form
         className="dynamic-form guided-configuration"
         ref={form}
-        onSubmit={(event) => void submit(event)}
+        onSubmit={(event) =>
+          void submit(event, !!journey && stage === "estimate")
+        }
         noValidate
       >
         {!hydrated && <p role="status">Preparing your form…</p>}
@@ -1010,7 +1063,19 @@ function ConfigurationForm({
             {!previewPath &&
               (!journey || stage === "estimate") &&
               (stage === "estimate" || stage === "order") && (
-                <div className="configuration-fields configuration-coupon">
+                <details
+                  className="configuration-coupon"
+                  ref={couponDisclosure}
+                  open={couponOpen}
+                  onToggle={(event) => {
+                    setCouponOpen(event.currentTarget.open);
+                  }}
+                >
+                  <summary>
+                    {coupon.trim()
+                      ? `Coupon · ${coupon.trim()}`
+                      : "Add a coupon"}
+                  </summary>
                   <Text
                     name="coupon"
                     label="Coupon code (optional)"
@@ -1031,7 +1096,7 @@ function ConfigurationForm({
                       setError(null);
                     }}
                   />
-                </div>
+                </details>
               )}
             {shownEstimate?.coupon_outcome && coupon.trim() && (
               <p role="status" className="coupon-outcome">
@@ -1040,10 +1105,9 @@ function ConfigurationForm({
             )}
             {journey && stage === "order" && (
               <p>
-                Your goal and preferences are shown in the summary.{" "}
                 <button
                   type="button"
-                  className="button compact"
+                  className="button secondary compact"
                   disabled={uploadPending}
                   onClick={journey.edit}
                 >
@@ -1051,34 +1115,28 @@ function ConfigurationForm({
                 </button>
               </p>
             )}
-            <p className="quiet">
-              Do not enter game passwords or recovery codes in this form.
-            </p>
+            {service.fields.some(
+              (field) =>
+                ["short_text", "long_text", "attachment"].includes(
+                  field.type,
+                ) &&
+                (!variant || variant.required_fields.includes(field.key)) &&
+                (!journey || stage !== "order" || field.stage === "order") &&
+                stageIndex(field.stage) <= stageIndex(stage) &&
+                matches(field.visible_when, values, service.fields),
+            ) && (
+              <p className="quiet">
+                Keep game passwords and recovery codes out of this form.
+              </p>
+            )}
             <div className="configuration-actions">
-              {journey && stage === "estimate" && (
-                <button
-                  className="button"
-                  type="button"
-                  onClick={() => void submit(undefined, true)}
-                >
-                  {busy ? "Checking…" : "Continue to order information →"}
-                </button>
-              )}
               <button
-                className={
-                  journey && stage === "estimate"
-                    ? "button secondary"
-                    : "button"
-                }
+                className="button"
                 ref={continueButton}
                 type="submit"
                 disabled={uploadPending}
               >
-                {busy
-                  ? "Checking…"
-                  : variant
-                    ? "Continue with this package"
-                    : "Check selections"}
+                {busy ? "Checking…" : submitLabel}
               </button>
             </div>
             {packageRefreshed && (
@@ -1104,7 +1162,7 @@ function ConfigurationForm({
               </details>
             )}
           </fieldset>
-          {!previewPath && !onCommit && (
+          {!previewPath && !onCommit && !simplePackage && (
             <SelectionSummary
               config={config}
               service={service}
@@ -1165,7 +1223,7 @@ function ConfigurationForm({
             Selections checked. No order has been created yet.
           </p>
         )}
-        {(previewPath || onCommit) && priceView}
+        {(previewPath || onCommit || simplePackage) && priceView}
         {valid &&
           !uploadPending &&
           stage === "order" &&

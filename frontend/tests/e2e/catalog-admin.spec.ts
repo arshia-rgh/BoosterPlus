@@ -728,7 +728,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .locator(".game-service-card")
       .filter({ hasText: "Boosting" })
       .click();
-    await customer.getByRole("link", { name: "Configure Duo boost" }).click();
+    await customer.getByRole("link", { name: "Choose Duo boost" }).click();
     await customer.getByLabel("Play mode (required)").selectOption("solo");
     await customer.getByLabel("Matches (required)").fill("2");
     await customer
@@ -737,7 +737,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.getByLabel("Lower win rate (%)", { exact: true }).fill("80");
     await customer.getByLabel("Upper win rate (%)", { exact: true }).fill("60");
     await customer
-      .getByRole("button", { name: "Check selections", exact: true })
+      .getByRole("button", { name: "Continue to details", exact: true })
       .click();
     await expect(
       customer.getByLabel("Upper win rate (%)", { exact: true }),
@@ -756,22 +756,21 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.getByLabel("Single hero").selectOption("true");
     await expect(customer.getByLabel("Hero (required)")).toBeVisible();
     await customer
-      .getByRole("button", { name: "Check selections", exact: true })
+      .getByRole("button", { name: "Continue to details", exact: true })
       .click();
     await expect(
       customer.getByText("This field is required.", { exact: true }),
     ).toBeVisible();
     await customer.getByLabel("Hero (required)").selectOption("alpha");
     await customer
-      .getByRole("button", { name: "Check selections", exact: true })
+      .getByRole("button", { name: "Continue to details", exact: true })
       .click();
-    await expect(customer.getByText(/Selections checked/)).toBeVisible();
+    await expect(
+      customer.getByRole("button", { name: "Review boost request" }),
+    ).toBeVisible();
+    await customer.getByRole("button", { name: "Edit choices" }).click();
     await customer.getByLabel("Single hero").selectOption("false");
     await expect(customer.getByLabel("Hero (required)")).toHaveCount(0);
-    await customer
-      .getByRole("button", { name: "Check selections", exact: true })
-      .click();
-    await expect(customer.getByText(/Selections checked/)).toBeVisible();
     expect(
       (await new AxeBuilder({ page: customer }).analyze()).violations,
     ).toEqual([]);
@@ -785,10 +784,8 @@ test("staff builds, previews, publishes and archives another game through the ge
       path: `.cache/pricing-${info.project.name}.png`,
       fullPage: true,
     });
+    await customer.getByText("Add a coupon", { exact: true }).click();
     await customer.getByLabel("Coupon code (optional)").fill(couponCode);
-    await customer
-      .getByRole("button", { name: "Check selections", exact: true })
-      .click();
     await expect(
       customer.getByRole("heading", {
         name: "Estimated price: USD 1.50",
@@ -830,7 +827,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByLabel("Delivery server (required)")
       .selectOption("beta");
     await customer
-      .getByRole("button", { name: "Continue with this package", exact: true })
+      .getByRole("button", { name: "Review package", exact: true })
       .click();
     await expect(
       customer.getByText(/not eligible for the chosen package variant/),
@@ -839,7 +836,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByLabel("Delivery server (required)")
       .selectOption("alpha");
     await customer
-      .getByRole("button", { name: "Continue with this package", exact: true })
+      .getByRole("button", { name: "Review package", exact: true })
       .click();
     await expect(
       customer.getByRole("status").filter({
@@ -847,9 +844,10 @@ test("staff builds, previews, publishes and archives another game through the ge
       }),
     ).toBeVisible();
     await closePurchaseReview(customer);
+    await customer.getByText("Add a coupon", { exact: true }).click();
     await customer.getByLabel("Coupon code (optional)").fill("UNKNOWN-COUPON");
     await customer
-      .getByRole("button", { name: "Continue with this package", exact: true })
+      .getByRole("button", { name: "Review package", exact: true })
       .click();
     await expect(
       customer.getByRole("textbox", {
@@ -866,7 +864,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     ).toBeVisible();
     await customer.getByLabel("Coupon code (optional)").fill(couponCode);
     await customer
-      .getByRole("button", { name: "Continue with this package", exact: true })
+      .getByRole("button", { name: "Review package", exact: true })
       .click();
     await expect(
       customer.getByRole("heading", {
@@ -913,7 +911,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByLabel("Delivery server (required)")
       .selectOption("alpha");
     await customer
-      .getByRole("button", { name: "Continue with this package", exact: true })
+      .getByRole("button", { name: "Review package", exact: true })
       .click();
     await expect(
       customer.getByText(/This catalog changed or is unavailable/),
@@ -953,7 +951,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.reload();
     await expect(
       customer.getByRole("button", {
-        name: "Continue with this package",
+        name: "Review package",
         exact: true,
       }),
     ).toBeDisabled();

@@ -15,11 +15,13 @@ import {
   restoredAutomaticParents,
 } from "../catalog/linked-choices";
 import {
+  conditionFields,
   intakeService,
   matches,
   optionsFor,
   visibleAnswers,
   type Answers,
+  type Field,
   type Release,
 } from "../catalog/model";
 import { selectedLabel } from "../experience/selection-summary";
@@ -96,9 +98,7 @@ export function draftStep(value: Submission): SellStep {
   if (incomplete) return "account";
   const profile = currentMedia(value.media, "profile");
   const unfinished =
-    value.media.some(
-      (item) => item.current && !["ready", "rejected"].includes(item.state),
-    ) ||
+    value.media.some((item) => item.current && item.state !== "ready") ||
     !!readResume(
       videoResumeKey({
         purpose: "seller",
@@ -213,7 +213,23 @@ function Stepper({
   );
 }
 
-/** Review strip: one thumbnail, label and state per slot. */
+const reviewUploadLabel = new Map(
+  Object.entries({
+    invalid: "File not added",
+    preparing: "Preparing file",
+    uploading: "Uploading",
+    paused: "Paused",
+    waiting: "Waiting for connection",
+    checking: "Checking file",
+    delayed: "Check delayed",
+    removing: "Removing",
+    removal_uncertain: "Removal not confirmed",
+    stopped: "Upload stopped",
+    rejected: "Not accepted.",
+  } satisfies Record<Exclude<SlotPhase, "ready" | "empty">, string>),
+);
+
+/** Review the required screenshot and any optional files the seller chose. */
 function ReviewMedia({
   value,
   phases,
@@ -231,26 +247,20 @@ function ReviewMedia({
       {sellSlots.map((slot) => {
         const item = currentMedia(value.media, slot.key);
         const phase = phases[slot.key];
+        if (!slot.required && !item && (!phase || phase === "empty"))
+          return null;
         const ready = item?.state === "ready";
         const state =
-          phase === "rejected"
-            ? "Not accepted."
-            : phase === "stopped" || phase === "removal_uncertain"
-              ? "Upload stopped"
-              : phase === "preparing" ||
-                  phase === "uploading" ||
-                  phase === "paused" ||
-                  phase === "waiting"
-                ? "Uploading"
-                : phase === "checking" || phase === "delayed"
-                  ? "Checking file"
-                  : ready
-                    ? "Ready ✓"
-                    : slot.required
-                      ? "Required"
-                      : "Not added";
+          reviewUploadLabel.get(phase ?? "empty") ??
+          (ready
+            ? "Ready ✓"
+            : item?.state === "rejected"
+              ? "Not accepted."
+              : item
+                ? "Checking file"
+                : "Required");
         return (
-          <li key={slot.key} data-ready={ready || undefined}>
+          <li key={slot.key} data-ready={state === "Ready ✓" || undefined}>
             <span className="sell-review-thumb">
               <ReviewThumb
                 kind={slot.kind}
@@ -260,7 +270,9 @@ function ReviewMedia({
               />
             </span>
             <span className="sell-review-label">{slot.title}</span>
-            <span className="sell-review-state">{state}</span>
+            <span className="sell-review-state">
+              {phase === "invalid" && ready ? "Previous file kept" : state}
+            </span>
           </li>
         );
       })}
@@ -316,6 +328,7 @@ export type SellAccountDialogProps = {
   release: Release | null;
   /** Latest known submission; null before the draft exists. */
   value: Submission | null;
+  suspended?: boolean | undefined;
   initialStep?: SellStep;
   /** The draft was created (end of step 1). */
   onCreated?: ((value: Submission) => void) | undefined;
@@ -332,6 +345,7 @@ export function SellAccountDialog({
   release,
   value: given,
   initialStep = "account",
+  suspended = false,
   onCreated,
   onStep,
   onSaved,
@@ -538,6 +552,17 @@ export function SellAccountDialog({
     !profileReady &&
     profileActivity !== "sending" &&
     profileActivity !== "checking";
+  const optionalMedia = useRef<HTMLDetailsElement>(null);
+  const hasOptionalMedia = sellSlots.some(
+    (slot) =>
+      !slot.required &&
+      (currentMedia(current?.media ?? [], slot.key) ||
+        (phases[slot.key] && phases[slot.key] !== "empty")),
+  );
+  useEffect(() => {
+    if (hasOptionalMedia && step === "media" && optionalMedia.current)
+      optionalMedia.current.open = true;
+  }, [hasOptionalMedia, step]);
   const unaccepted = Object.values(phases).some(
     (phase) =>
       phase === "rejected" ||
@@ -734,6 +759,13 @@ export function SellAccountDialog({
     }
     moveTo(target);
   }
+  function focusOwnership() {
+    const checkbox = review.fields.find(
+      (field) => field.name === "ownership_declared",
+    );
+    if (checkbox) review.focus(checkbox);
+  }
+
   async function submit() {
     if (lock.current || !current) return;
     setAttempted(true);
@@ -745,8 +777,18 @@ export function SellAccountDialog({
       unaccepted ||
       !declared;
     if (blocked) {
-      focusSummary.current = true;
-      setLive("Check the highlighted details before continuing.");
+      if (
+        !declared &&
+        !profileMissing &&
+        !media.sending &&
+        !media.checking &&
+        !unaccepted
+      ) {
+        focusOwnership();
+      } else {
+        focusSummary.current = true;
+        setLive("Check the highlighted details before continuing.");
+      }
       return;
     }
     if (stale && dirty) return;
@@ -801,7 +843,16 @@ export function SellAccountDialog({
               : issue,
           ),
         );
-        focusSummary.current = true;
+        if (local.some((issue) => issue.path === "ownership_declared")) {
+          setDeclared(false);
+          setDirty(true);
+        }
+        if (
+          local.every((issue) => issue.path === "ownership_declared") &&
+          !others.length
+        )
+          focusOwnership();
+        else focusSummary.current = true;
       }
       if (others.length || !local.length) setError(cause);
       setIssues([...others]);
@@ -820,6 +871,7 @@ export function SellAccountDialog({
       return;
     }
     if (issue.path.startsWith("media")) {
+      if (optionalMedia.current) optionalMedia.current.open = true;
       moveTo("media");
       return;
     }
@@ -827,13 +879,120 @@ export function SellAccountDialog({
     if (field) review.focus(field);
   }
 
+  // Keep fields that affect another answer beside required questions.
+  const drivers = new Set(
+    service.fields.flatMap((field) => [
+      ...conditionFields(field.visible_when),
+      ...conditionFields(field.required_when),
+    ]),
+  );
+  for (const rule of service.rules) {
+    for (const key of [rule.from, rule.to, ...conditionFields(rule.when)]) {
+      if (key) drivers.add(key);
+    }
+  }
+  const visibleFields = service.fields.filter((field) =>
+    matches(field.visible_when, values, service.fields),
+  );
+  const mainFields: Field[] = [],
+    optionalFields: Field[] = [];
+  for (const field of visibleFields) {
+    const fields =
+      field.required || field.required_when || drivers.has(field.key)
+        ? mainFields
+        : optionalFields;
+    fields.push(field);
+  }
+  const hasOptionalError = issues.some(
+    (issue) =>
+      issue.path === "ownership_notes" ||
+      optionalFields.some(
+        (field) =>
+          issue.path === field.key || issue.path.startsWith(field.key + "."),
+      ),
+  );
+  function renderField(field: Field) {
+    return (
+      <Input
+        key={field.key}
+        config={config}
+        field={field}
+        value={values[field.key]}
+        required={
+          field.required ||
+          (!!field.required_when &&
+            matches(field.required_when, values, service.fields))
+        }
+        error={undefined}
+        choiceState={linkedChoiceState(
+          service,
+          config,
+          field,
+          values,
+          automaticParents,
+        )}
+        change={(next) => {
+          const changed = changeLinkedChoice(
+            service,
+            answers,
+            field.key,
+            next,
+            automaticParents,
+          );
+          const nextValues = visibleAnswers(service, changed.answers, "order");
+          setAnswers(nextValues);
+          setAutomaticParents(changed.automatic);
+          setChoiceNotice(changed.notice);
+          validation.correct(field.key);
+          // M203-02: the summary never keeps a problem for a
+          // field that is now hidden, or a missing-answer note
+          // for a field that is no longer required.
+          setIssues((old) => {
+            const next = old.filter((issue) => stillApplies(issue, nextValues));
+            return next.length === old.length ? old : next;
+          });
+          setDirty(true);
+        }}
+      />
+    );
+  }
+
+  function renderSlot(slot: (typeof sellSlots)[number]) {
+    if (!current) return null;
+    return (
+      <MediaSlot
+        key={slot.key}
+        title={slot.title}
+        help={slot.help}
+        tag={slot.required ? "Required" : undefined}
+        adapter={
+          slot.kind === "video"
+            ? { kind: "video", purpose: "seller", submissionId: id }
+            : {
+                kind: "seller-picture",
+                conversationId: current.conversation_id,
+              }
+        }
+        value={slotItem(currentMedia(current.media, slot.key))}
+        bind={binders[slot.key]}
+        announce={announce}
+        onActivity={reporters[slot.key]}
+        onPreview={previewReporters[slot.key]}
+        error={slot.key === "profile" ? profileError : undefined}
+        inputId={slot.key === "profile" ? profileInput : undefined}
+        resolvePreview={slot.kind === "image" ? sellerPreview : undefined}
+        removable={!(slot.key === "profile" && state === "needs_information")}
+      />
+    );
+  }
+
   const primary =
     step === "account"
       ? unknown
         ? "Check the same submission request"
-        : "Continue"
+        : "Save and add photos"
       : step === "media"
-        ? "Continue"
+        ? "Review submission"
         : state === "needs_information"
           ? "Resubmit for review"
           : "Submit for review";
@@ -890,6 +1049,7 @@ export function SellAccountDialog({
     <FormDialog
       title={`Sell your ${game} account`}
       className="sell-dialog"
+      suspended={suspended}
       close={() => {
         onClose(current);
       }}
@@ -958,6 +1118,12 @@ export function SellAccountDialog({
           >
             Account
           </h3>
+          {!requested && (
+            <p>
+              Describe your account, then add a screenshot of your in-game
+              profile for private review.
+            </p>
+          )}
           {requested && (
             <section className="sell-requested" aria-label="Requested changes">
               <h4>Requested changes</h4>
@@ -1001,71 +1167,35 @@ export function SellAccountDialog({
                   setDirty(true);
                 }}
               />
-              {service.fields
-                .filter((field) =>
-                  matches(field.visible_when, values, service.fields),
-                )
-                .map((field) => (
-                  <Input
-                    key={field.key}
-                    config={config}
-                    field={field}
-                    value={values[field.key]}
-                    required={
-                      field.required ||
-                      (!!field.required_when &&
-                        matches(field.required_when, values, service.fields))
-                    }
-                    error={undefined}
-                    choiceState={linkedChoiceState(
-                      service,
-                      config,
-                      field,
-                      values,
-                      automaticParents,
-                    )}
-                    change={(next) => {
-                      const changed = changeLinkedChoice(
-                        service,
-                        answers,
-                        field.key,
-                        next,
-                        automaticParents,
-                      );
-                      const nextValues = visibleAnswers(
-                        service,
-                        changed.answers,
-                        "order",
-                      );
-                      setAnswers(nextValues);
-                      setAutomaticParents(changed.automatic);
-                      setChoiceNotice(changed.notice);
-                      validation.correct(field.key);
-                      // M203-02: the summary never keeps a problem for a
-                      // field that is now hidden, or a missing-answer note
-                      // for a field that is no longer required.
-                      setIssues((old) => {
-                        const next = old.filter((issue) =>
-                          stillApplies(issue, nextValues),
-                        );
-                        return next.length === old.length ? old : next;
-                      });
-                      setDirty(true);
-                    }}
-                  />
-                ))}
-              <Text
-                name="ownership_notes"
-                label="Notes (optional)"
-                multiline
-                value={notes}
-                help="Anything a buyer should know. No login details."
-                change={(next) => {
-                  setNotes(next);
-                  setDirty(true);
-                }}
-              />
+              {mainFields.map(renderField)}
             </div>
+            <details
+              className="sell-optional-details media-disclosure"
+              open={
+                requested ||
+                optionalFields.some((field) =>
+                  answered(current?.answers[field.key] ?? field.default),
+                ) ||
+                !!current?.ownership_notes.trim() ||
+                hasOptionalError
+              }
+            >
+              <summary>Optional details</summary>
+              <div className="seller-intake-fields form-grid">
+                {optionalFields.map(renderField)}
+                <Text
+                  name="ownership_notes"
+                  label="Notes (optional)"
+                  multiline
+                  value={notes}
+                  help="Anything a buyer should know. No login details."
+                  change={(next) => {
+                    setNotes(next);
+                    setDirty(true);
+                  }}
+                />
+              </div>
+            </details>
           </fieldset>
           {unknown && (
             <p role="status">
@@ -1105,7 +1235,7 @@ export function SellAccountDialog({
               <p>{current.note}</p>
             </details>
           )}
-          <p>Hide your login, email and recovery details.</p>
+          <p>Hide your login, email and recovery details in every upload.</p>
           <p className="quiet">
             Pictures: JPEG, PNG or WebP, up to {String(PIC_MB)} MB.
           </p>
@@ -1113,37 +1243,22 @@ export function SellAccountDialog({
             <p className="quiet">Earlier screenshots stay in Messages.</p>
           )}
           {current && (
-            <MediaSlotGrid label="Photos & video">
-              {sellSlots.map((slot) => (
-                <MediaSlot
-                  key={slot.key}
-                  title={slot.title}
-                  help={slot.help}
-                  tag={slot.required ? "Required" : undefined}
-                  adapter={
-                    slot.kind === "video"
-                      ? { kind: "video", purpose: "seller", submissionId: id }
-                      : {
-                          kind: "seller-picture",
-                          conversationId: current.conversation_id,
-                        }
-                  }
-                  value={slotItem(currentMedia(current.media, slot.key))}
-                  bind={binders[slot.key]}
-                  announce={announce}
-                  onActivity={reporters[slot.key]}
-                  onPreview={previewReporters[slot.key]}
-                  error={slot.key === "profile" ? profileError : undefined}
-                  inputId={slot.key === "profile" ? profileInput : undefined}
-                  resolvePreview={
-                    slot.kind === "image" ? sellerPreview : undefined
-                  }
-                  removable={
-                    !(slot.key === "profile" && state === "needs_information")
-                  }
-                />
-              ))}
-            </MediaSlotGrid>
+            <>
+              <div className="sell-profile-upload">
+                <MediaSlotGrid label="Required screenshot">
+                  {sellSlots.filter((slot) => slot.required).map(renderSlot)}
+                </MediaSlotGrid>
+              </div>
+              <details
+                ref={optionalMedia}
+                className="sell-optional-media media-disclosure"
+              >
+                <summary>Optional photos &amp; video</summary>
+                <MediaSlotGrid label="Optional uploads">
+                  {sellSlots.filter((slot) => !slot.required).map(renderSlot)}
+                </MediaSlotGrid>
+              </details>
+            </>
           )}
         </section>
 
@@ -1163,7 +1278,7 @@ export function SellAccountDialog({
           >
             Review
           </h3>
-          {blockers.length > 0 && (
+          {blockers.some((issue) => issue.path !== "ownership_declared") && (
             <div
               ref={summary}
               tabIndex={-1}
@@ -1223,8 +1338,8 @@ export function SellAccountDialog({
                     <dt>Account title</dt>
                     <dd>{title}</dd>
                   </div>
-                  {service.fields
-                    .filter((field) => values[field.key] !== undefined)
+                  {visibleFields
+                    .filter((field) => answered(values[field.key]))
                     .map((field) => (
                       <div key={field.key}>
                         <dt>{field.label}</dt>
@@ -1232,14 +1347,16 @@ export function SellAccountDialog({
                           {selectedLabel(
                             values[field.key],
                             optionsFor(field, config),
-                          )}
+                          ) || "No skin groups"}
                         </dd>
                       </div>
                     ))}
-                  <div>
-                    <dt>Notes</dt>
-                    <dd>{notes || "Not provided"}</dd>
-                  </div>
+                  {notes.trim() && (
+                    <div>
+                      <dt>Notes</dt>
+                      <dd>{notes}</dd>
+                    </div>
+                  )}
                 </dl>
               </section>
               <section
@@ -1267,6 +1384,10 @@ export function SellAccountDialog({
                   visible={step === "review"}
                 />
               </section>
+              <p>
+                Your details stay private during review. If approved, you’ll
+                receive a sale proposal to accept before your account is listed.
+              </p>
               <FieldValidation value={review}>
                 <Check
                   name="ownership_declared"

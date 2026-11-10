@@ -94,9 +94,7 @@ it("shows fixed contents but only asks the customer for approved delivery facts"
     answers: { rank: "gold", player: "synthetic-player" },
     issues: [],
   });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Continue with this package" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Review package" }));
   await screen.findByText("Review agreement");
   expect(post).toHaveBeenCalledWith(
     expect.stringContaining("/validate"),
@@ -129,9 +127,7 @@ it("keeps legacy incomplete offers unavailable until staff defines their scope",
       stage="order"
     />,
   );
-  expect(
-    screen.getByRole("button", { name: "Continue with this package" }),
-  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Review package" })).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
 });
 

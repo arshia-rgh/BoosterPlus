@@ -70,7 +70,7 @@ it("makes rank, region, selected facts and inclusive total scannable without inv
   expect(within(card).getByText("No account screenshot")).toBeVisible();
   expect(within(card).queryByRole("img")).not.toBeInTheDocument();
   expect(
-    within(card).getByRole("link", { name: "Review account" }),
+    within(card).getByRole("link", { name: "View account" }),
   ).toHaveAttribute("href", "/games/mobile-legends/accounts/account");
 });
 

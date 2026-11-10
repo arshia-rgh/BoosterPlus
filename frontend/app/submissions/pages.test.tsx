@@ -116,7 +116,11 @@ function renderAt(entry: string) {
 it("shows open games as tiles and opens the sell dialog for the chosen game", async () => {
   resources();
   const router = renderAt("/sell/new");
-  expect(screen.getByText("Choose your game.")).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "Choose your game. You’ll need a screenshot of your in-game profile.",
+    ),
+  ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Closed game" }),
   ).not.toBeInTheDocument();
@@ -141,7 +145,7 @@ it("creates the draft, records it in the address and resumes it after closing", 
   fireEvent.change(await screen.findByLabelText("Account title (required)"), {
     target: { value: "Private review title" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save and add photos" }));
   await screen.findByRole("heading", { name: "Photos & video" });
   await waitFor(() => {
     expect(router.state.location.search).toBe(
@@ -231,10 +235,11 @@ it("keeps a newly created draft on Account when the details save fails", async (
   fireEvent.change(await screen.findByLabelText("Account title (required)"), {
     target: { value: "Private review title" },
   });
+  fireEvent.click(screen.getByText("Optional details"));
   fireEvent.change(screen.getByLabelText("Notes (optional)"), {
     target: { value: "Keep my entered notes for retry" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save and add photos" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Could not save account details",
   );

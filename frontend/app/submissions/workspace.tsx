@@ -164,20 +164,27 @@ function Workspace({
             {section === "overview" && (
               <>
                 {submittedNotice && visible && <SubmittedNotice />}
-                <SaleProgress
-                  id={row.id}
-                  admin={admin}
-                  owner={identity?.session.user?.role === "owner"}
-                  resource={progress}
-                />
-                {!admin && progress.data?.listing_state && (
-                  <SellerDiscount id={row.id} />
-                )}
                 {row.state === "needs_information" && value.note && (
                   <section className="catalog-section">
                     <h3>Requested changes</h3>
                     <p>{value.note}</p>
                   </section>
+                )}
+                <SaleProgress
+                  id={row.id}
+                  admin={admin}
+                  owner={identity?.session.user?.role === "owner"}
+                  resource={progress}
+                  edit={
+                    editable
+                      ? () => {
+                          setEditing(true);
+                        }
+                      : undefined
+                  }
+                />
+                {!admin && progress.data?.listing_state && (
+                  <SellerDiscount id={row.id} />
                 )}
                 <ReviewActions value={value} admin={admin} reload={refresh} />
               </>
@@ -239,19 +246,6 @@ function Workspace({
                   </section>
                 }
                 {!admin && <SellerMediaSummary value={value} />}
-                {editing && editable && (
-                  <SellAccountDialog
-                    release={null}
-                    value={value}
-                    initialStep={draftStep(value)}
-                    onClose={() => {
-                      closeEditor(false);
-                    }}
-                    onSubmitted={() => {
-                      closeEditor(true);
-                    }}
-                  />
-                )}
                 {admin && (
                   <ReviewActions value={value} admin reload={refresh} />
                 )}
@@ -288,6 +282,20 @@ function Workspace({
           </fieldset>
         )}
       </RecordShell>
+      {editing && editable && (
+        <SellAccountDialog
+          suspended={suspended}
+          release={null}
+          value={value}
+          initialStep={draftStep(value)}
+          onClose={() => {
+            closeEditor(false);
+          }}
+          onSubmitted={() => {
+            closeEditor(true);
+          }}
+        />
+      )}
     </div>
   );
 }

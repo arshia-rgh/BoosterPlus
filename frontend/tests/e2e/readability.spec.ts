@@ -55,9 +55,7 @@ for (const width of [320, 768, 1440]) {
       expect(b).not.toBeNull();
       expect(Math.abs((a?.y ?? 0) - (b?.y ?? 0))).toBeLessThan(2);
     }
-    await page
-      .getByRole("button", { name: "Continue with this package" })
-      .click();
+    await page.getByRole("button", { name: "Review package" }).click();
     await expect(region).toBeFocused();
     await expect(region).toHaveAttribute("aria-invalid", "true");
     const faq = page.locator(".game-faq details").first();
@@ -264,6 +262,73 @@ test("account descriptions and complete terms remain readable at enlarged text",
   });
 });
 
+for (const viewport of [
+  { width: 320, height: 800 },
+  { width: 1024, height: 600 },
+]) {
+  test(`SIMPLE234 enlarged purchase review stays reachable at ${String(viewport.width)} by ${String(viewport.height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(
+      `${origin}/games/mobile-legends/accounts/00000000-0000-4000-8000-000000000166`,
+    );
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    await page.getByRole("button", { name: "Review purchase" }).click();
+    const review = page.getByRole("dialog", { name: "Review your order" });
+    const heading = review.getByRole("heading", { name: "Review your order" });
+    await expect(heading).toBeFocused();
+
+    // Enlarged header and consent content must not consume all the body's
+    // height. The complete review participates in the dialog's scroll area.
+    expect(
+      await review.evaluate((node) => node.scrollHeight > node.clientHeight),
+    ).toBe(true);
+    expect(
+      await review
+        .locator(".form-dialog-body, .form-dialog-foot")
+        .evaluateAll((nodes) =>
+          nodes.every((node) => node.scrollHeight <= node.clientHeight + 1),
+        ),
+    ).toBe(true);
+    const delivery = review.getByRole("heading", {
+      name: "Delivery & inspection",
+    });
+    await delivery.scrollIntoViewIfNeeded();
+    await expect(delivery).toBeInViewport();
+    const agreement = review.getByText("Sale agreement", { exact: true });
+    await agreement.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      review
+        .locator(".payment-policy")
+        .filter({ hasText: "Synthetic sale terms." }),
+    ).toBeVisible();
+    await review.getByText("Ownership transfer", { exact: true }).focus();
+    await expect(
+      review.getByText("Ownership transfer", { exact: true }),
+    ).toBeInViewport();
+
+    const reserve = review.getByRole("button", {
+      name: "Reserve and continue to payment",
+    });
+    await reserve.scrollIntoViewIfNeeded();
+    await expect(reserve).toBeInViewport();
+    await reserve.click();
+    const consent = review.getByRole("checkbox");
+    await expect(consent).toBeFocused();
+    await expect(consent).toHaveAttribute("aria-invalid", "true");
+    await expect(consent).toBeInViewport();
+    await heading.scrollIntoViewIfNeeded();
+    await expect(
+      review.getByRole("button", { name: "Close form" }),
+    ).toBeInViewport();
+    expect(
+      await review.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+    ).toBe(true);
+  });
+}
+
 for (const width of [320, 768, 1440]) {
   test(`FORMS217 account purchase requires fresh consent after a sale expires at ${String(width)}px`, async ({
     page,
@@ -272,9 +337,7 @@ for (const width of [320, 768, 1440]) {
     await page.goto(
       `${origin}/games/mobile-legends/accounts/00000000-0000-4000-8000-000000000166?discount=expires${width === 320 ? "&retry=1" : ""}`,
     );
-    await page
-      .getByRole("button", { name: "Review this account purchase" })
-      .click();
+    await page.getByRole("button", { name: "Review purchase" }).click();
     const review = page.getByRole("dialog", {
       name: "Review your order",
     });
@@ -288,7 +351,10 @@ for (const width of [320, 768, 1440]) {
     await expect(review.locator(".purchase-review-total")).toContainText(
       "94.50",
     );
-    await expect(reserve).toBeDisabled();
+    await expect(reserve).toBeEnabled();
+    await reserve.click();
+    await expect(consent).toBeFocused();
+    await expect(consent).toHaveAttribute("aria-invalid", "true");
     await consent.check();
     await expect(reserve).toBeEnabled();
     await page.screenshot({
@@ -313,7 +379,10 @@ for (const width of [320, 768, 1440]) {
       "105.00",
     );
     await expect(consent).not.toBeChecked();
-    await expect(reserve).toBeDisabled();
+    await expect(reserve).toBeEnabled();
+    await reserve.click();
+    await expect(consent).toBeFocused();
+    await expect(consent).toHaveAttribute("aria-invalid", "true");
     await consent.check();
     await expect(review.getByRole("alert")).toHaveCount(0);
     await expect(reserve).toBeEnabled();

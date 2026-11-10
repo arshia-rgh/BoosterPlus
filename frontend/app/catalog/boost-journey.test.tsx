@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import {
   act,
   fireEvent,
@@ -7,8 +8,8 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
-import { post } from "../identity/api";
-import { ServicePage, PackagePage } from "./public";
+import { APIError, get, post } from "../identity/api";
+import { GamePage, ServicePage, PackagePage } from "./public";
 import {
   emptyConfiguration,
   emptyField,
@@ -18,6 +19,7 @@ import {
 vi.mock("../orders/favorites", () => ({ FavoriteButton: () => null }));
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
+  get: vi.fn(),
   post: vi.fn(),
 }));
 const release: Release = {
@@ -58,7 +60,7 @@ const release: Release = {
   },
 };
 const button = () =>
-  screen.getByRole("button", { name: "Continue to order information →" });
+  screen.getByRole("button", { name: "Continue to details" });
 function validated(mode = "duo") {
   vi.mocked(post)
     .mockResolvedValueOnce({ answers: { mode }, issues: [] })
@@ -129,7 +131,10 @@ it("updates the price beside the choices without changing focus or advancing the
     await screen.findByRole("heading", { name: "Estimated price: USD 25.00" }),
   ).toBeVisible();
   expect(choice).toHaveFocus();
-  fireEvent.click(button());
+  // Enter on a field submits the one primary form action, just like a click.
+  const form = choice.closest("form");
+  if (!form) throw new Error("Missing goal form");
+  fireEvent.submit(form);
   await screen.findByLabelText("Instructions");
   expect(post).toHaveBeenCalledWith(
     "/catalog/games/game/validate",
@@ -160,7 +165,7 @@ it("requires validation before review and preserves private in-memory details th
   await screen.findByLabelText("Instructions");
   await waitFor(() => {
     expect(
-      screen.getByRole("heading", { name: "2. Review & request" }),
+      screen.getByRole("heading", { name: "Your boost details" }),
     ).toHaveFocus();
   });
   expect(router.state.location.search).toBe("?step=review");
@@ -254,9 +259,7 @@ it("retired variants require an explicit current selection and preserve history"
   render(<RouterProvider router={router} />);
   const choice = await screen.findByLabelText("Package variant");
   expect(choice).toHaveValue("");
-  expect(
-    screen.queryByRole("button", { name: "Continue with this package" }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: "Review package" })).toBeNull();
   fireEvent.change(choice, { target: { value: "duo" } });
   await waitFor(() => {
     expect(router.state.location.search).toBe("?variant=duo&coupon=SAVE");
@@ -266,7 +269,126 @@ it("retired variants require an explicit current selection and preserve history"
     await router.navigate(-1);
   });
   expect(choice).toHaveValue("");
+  expect(screen.queryByRole("button", { name: "Review package" })).toBeNull();
+});
+
+it("opens a fixed offer without delivery fields for review from its price panel", async () => {
+  const current = {
+    ...release,
+    configuration: {
+      ...release.configuration,
+      packages: [
+        {
+          key: "pack",
+          name: "Five games",
+          description: "Five fixed games",
+          service: "boost",
+          variants: [
+            {
+              ...emptyVariant("only"),
+              name: "Five games",
+              preset_answers: { mode: "duo" },
+              amount_minor: "1250",
+              currency: "USD",
+            },
+          ],
+        },
+      ],
+    },
+  };
+  vi.mocked(get).mockResolvedValue({ user: null, mfa_required: false });
+  vi.mocked(post).mockResolvedValue({ answers: { mode: "duo" }, issues: [] });
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug/packages/:pack",
+        loader: () => current,
+        Component: PackagePage,
+      },
+    ],
+    { initialEntries: ["/games/game/packages/pack"] },
+  );
+  render(<RouterProvider router={router} />);
+  const review = await screen.findByRole("button", { name: "Review package" });
+  expect(review.closest(".fixed-receipt")).toHaveTextContent("12.50");
+  expect(screen.queryByLabelText("Package variant")).toBeNull();
   expect(
-    screen.queryByRole("button", { name: "Continue with this package" }),
+    screen.queryByRole("heading", { name: "Your delivery details" }),
   ).toBeNull();
+  expect(
+    screen.getByLabelText("Coupon code (optional)").closest("details"),
+  ).not.toHaveAttribute("open");
+  fireEvent.click(review);
+  expect(
+    await screen.findByRole("dialog", { name: "Review your order" }),
+  ).toBeVisible();
+  expect(post).toHaveBeenCalledWith(
+    "/catalog/games/game/validate",
+    expect.objectContaining({ variant: "only", answers: { mode: "duo" } }),
+    expect.anything(),
+  );
+});
+
+it("reveals an invalid coupon when feedback arrives after the customer collapses it", async () => {
+  const failure = Object.assign(new APIError("Check the coupon."), {
+    status: 422,
+    issues: [{ path: "coupon", message: "This code is unavailable." }],
+  });
+  vi.mocked(post).mockImplementation((path) =>
+    path.endsWith("/discount")
+      ? Promise.reject(failure)
+      : Promise.resolve({ answers: { mode: "duo" }, issues: [] }),
+  );
+  await setup();
+  fireEvent.change(screen.getByLabelText("Play mode (required)"), {
+    target: { value: "duo" },
+  });
+  const summary = screen.getByText("Add a coupon");
+  const disclosure = summary.closest("details");
+  if (!disclosure) throw new Error("Missing coupon disclosure");
+  fireEvent.click(summary);
+  const coupon = screen.getByLabelText("Coupon code (optional)");
+  fireEvent.change(coupon, { target: { value: "EXPIRED" } });
+  fireEvent.click(summary);
+  expect(summary).toHaveTextContent("EXPIRED");
+  expect(disclosure.open).toBe(false);
+  await waitFor(() => {
+    expect(disclosure.open).toBe(true);
+    expect(coupon).toHaveAttribute("aria-invalid", "true");
+  });
+  fireEvent.click(button());
+  await waitFor(() => expect(coupon).toHaveFocus());
+  expect(coupon).toHaveValue("EXPIRED");
+});
+
+it("switches boost types directly and restores the previous type on Back", async () => {
+  const router = createMemoryRouter(
+    [{ path: "/games/:slug", loader: () => release, Component: GamePage }],
+    { initialEntries: ["/games/game?path=packages&coupon=KEEP"] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(
+    await screen.findByRole("link", { name: "Fixed packages" }),
+  ).toHaveAttribute("aria-current", "page");
+  expect(screen.queryByRole("heading", { name: "Custom boosting" })).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "Custom boosting" }));
+  expect(
+    await screen.findByRole("heading", { name: "Custom boosting" }),
+  ).toBeVisible();
+  expect(router.state.location.search).toContain("coupon=KEEP");
+  expect(screen.queryByRole("heading", { name: "Fixed packages" })).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "All boosts" }));
+  expect(
+    await screen.findByRole("heading", { name: "Fixed packages" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Custom boosting" }),
+  ).toBeVisible();
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  expect(screen.getByRole("link", { name: "Custom boosting" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });

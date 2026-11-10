@@ -67,8 +67,8 @@ const defaults: Record<"dirty" | "uncertain", DialogConfirmCopy> = {
  * - `className` adds a size/variant class.
  * - `confirm` overrides the close prompt per reason; supplying `busy` lets a
  *   running action ask before closing instead of disabling Close.
- * - `header`/`footer` switch to the sticky layout: sticky header (title,
- *   close, extra header content), scrolling body and sticky footer.
+ * - `header`/`footer` keep the header and footer visible around a scrolling
+ *   body on roomy viewports. Narrow or short viewports scroll the whole dialog.
  * - `focusTitle` moves focus to the title after `showModal`; child effects run
  *   too early to do this themselves.
  * - `suspended` closes the native modal while keeping its contents mounted, so

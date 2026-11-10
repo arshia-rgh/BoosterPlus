@@ -53,7 +53,9 @@ export function GameShell({
   const { pathname } = useLocation();
   const requested = query.get("path");
   const detail =
-    /^\/games\/[^/]+\/(accounts|packages|shop|news)\/[^/]+\/?$/.test(pathname);
+    /^\/games\/[^/]+\/(accounts|packages|services|shop|news)\/[^/]+\/?$/.test(
+      pathname,
+    );
   const localContent = useRef<HTMLDivElement>(null);
   const focusPath =
     pathname +
@@ -182,7 +184,7 @@ export function GameShell({
           <p className="status">Ordering is paused for this game.</p>
         )}
         {localPanel}
-        {path === "packages" && faq}
+        {(path === "packages" || path === "custom") && faq}
       </main>
     );
   }
@@ -258,8 +260,8 @@ export function GameShell({
 
 export function GameContentError() {
   const error = useRouteError();
-  const { slug, pack, id } = useParams();
-  const Title = pack || id ? "h1" : "h2";
+  const { slug, pack, service, id } = useParams();
+  const Title = pack || service || id ? "h1" : "h2";
   const retry = useRevalidator();
   const requestFocus = useContext(RetryFocus);
   const missing = isRouteErrorResponse(error) && error.status === 404;

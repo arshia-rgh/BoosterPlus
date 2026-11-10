@@ -418,7 +418,7 @@ const surfaces: Surface[] = [
         cards.nth(2).getByText("Video", { exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: /Review account/ }),
+        page.getByRole("link", { name: /View account/ }),
       ).toHaveCount(5);
     },
     async findings(page, width, take) {
@@ -1717,7 +1717,7 @@ for (const width of [320, 1280] as const)
         .getByRole("button", { name: "Back", exact: true })
         .boundingBox();
       const next = await dialog
-        .getByRole("button", { name: "Continue", exact: true })
+        .getByRole("button", { name: "Review submission", exact: true })
         .boundingBox();
       if (!back || !next) throw new Error("Missing footer actions");
       expect(Math.abs(back.y - next.y)).toBeLessThan(2);
@@ -1758,7 +1758,7 @@ for (const width of [320, 1280] as const)
         dialog.getByRole("button", { name: "Back", exact: true }),
       ).toHaveCount(0);
       await expect(
-        dialog.getByRole("button", { name: "Continue", exact: true }),
+        dialog.getByRole("button", { name: "Review submission", exact: true }),
       ).toHaveCount(0);
       await shot(page, info, browserName, "sell-close-uploading", width, {
         fullPage: false,
@@ -1775,7 +1775,7 @@ for (const width of [320, 1280] as const)
 
       // Review with blocking problems: summary receives focus.
       await dialog
-        .getByRole("button", { name: "Continue", exact: true })
+        .getByRole("button", { name: "Review submission", exact: true })
         .click();
       await expect(
         dialog.getByRole("heading", { name: "Review", exact: true }),
@@ -2122,8 +2122,10 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
       fullPage: false,
     });
   };
-  await footer("Continue", "step2");
-  await foot.getByRole("button", { name: "Continue", exact: true }).click();
+  await footer("Review submission", "step2");
+  await foot
+    .getByRole("button", { name: "Review submission", exact: true })
+    .click();
   await expect(
     dialog.getByRole("heading", { name: "Review", exact: true }),
   ).toBeFocused();
@@ -2133,7 +2135,7 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
   await expect(
     dialog.getByRole("heading", { name: "Account", exact: true }),
   ).toBeFocused();
-  await footer("Continue", "step1", false);
+  await footer("Save and add photos", "step1", false);
 
   // R2-06: heading, then the note clamped to two lines, then "Show".
   await load(page, "sell-dialog", "&scene=needs-information");
@@ -2200,7 +2202,7 @@ for (const width of [320, 1280] as const)
     const summary = dialog.getByRole("list", { name: "Fields to check" });
     const next = dialog
       .locator(".form-dialog-foot")
-      .getByRole("button", { name: "Continue", exact: true });
+      .getByRole("button", { name: "Save and add photos", exact: true });
     const title = dialog.getByLabel("Account title (required)");
     const region = dialog.getByLabel("Region (required)");
     // The choice group itself (the step's outer "Account details" fieldset
@@ -2358,7 +2360,7 @@ test("MEDIA203 several problems at 200% text size at 1280px", async ({
   await title.fill("");
   await dialog
     .locator(".form-dialog-foot")
-    .getByRole("button", { name: "Continue", exact: true })
+    .getByRole("button", { name: "Save and add photos", exact: true })
     .click();
   await expect(title).toBeFocused();
   await expect(

@@ -19,15 +19,13 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
       ).toBeVisible();
       await expect(mode).toBeDisabled();
       await expect(
-        page.getByRole("button", { name: "Continue to order information →" }),
+        page.getByRole("button", { name: "Continue to details" }),
       ).toBeDisabled();
     } else {
       await heading.evaluate((element) => {
         element.setAttribute("data-configuration-identity", "original");
       });
-      await page
-        .getByRole("button", { name: "Continue to order information →" })
-        .click();
+      await page.getByRole("button", { name: "Continue to details" }).click();
       await expect(
         page.getByText("This field is required.", { exact: true }),
       ).toBeVisible();
@@ -38,9 +36,7 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
         page.getByRole("link", { name: "Mode: This field is required." }),
       ).toBeVisible();
       await mode.selectOption("solo");
-      await page
-        .getByRole("button", { name: "Continue to order information →" })
-        .click();
+      await page.getByRole("button", { name: "Continue to details" }).click();
       await expect(page).toHaveURL(/step=review/);
       await expect(heading).toHaveAttribute(
         "data-configuration-identity",
@@ -51,10 +47,10 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
         page.getByRole("complementary", { name: "Selection summary" }),
       ).toContainText("Solo");
       await page
-        .getByRole("button", { name: "Check selections", exact: true })
+        .getByRole("button", { name: "Review boost request", exact: true })
         .click();
       await expect(
-        page.getByRole("link", { name: "Sign in to continue." }),
+        page.getByRole("link", { name: "Sign in to continue" }),
       ).toBeVisible();
       await closePurchaseReview(page);
       await page

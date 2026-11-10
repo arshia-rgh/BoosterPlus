@@ -1,6 +1,7 @@
 import { Link, useLocation, type Location } from "../portal-router";
 import { useEffect, useRef, useState } from "react";
 import { Action, Check, ErrorNotice, Issues, Text } from "../catalog/controls";
+import { useEvidenceClock } from "../catalog/public-metrics";
 import { APIError, post } from "../identity/api";
 import { FieldValidation, focusValidationTarget } from "../ui/form-validation";
 import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
@@ -11,6 +12,52 @@ import { ProductTerms } from "./market";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
 import "../orders/progressive-details.css";
+
+function deliverySummary(
+  state: string,
+  paid: boolean,
+  paused: boolean,
+  chatAccess: boolean,
+  admin: boolean,
+) {
+  if (paused)
+    return [
+      "Access paused",
+      "Account access is paused while PLAYORA reviews the open case. Your recorded delivery and receipt remain unchanged.",
+    ];
+  if (!paid)
+    return [
+      "Account access unavailable",
+      "Payment must be verified and holds resolved before access is available.",
+    ];
+  switch (state) {
+    case "pending":
+      return [
+        "Preparing account access",
+        "The team is preparing protected account access. You can return here when it is ready.",
+      ];
+    case "acknowledged":
+      return [
+        "Receipt confirmed",
+        "You confirmed receipt. Your agreed support and dispute terms still apply.",
+      ];
+    case "delivered":
+      return chatAccess || admin
+        ? [
+            "Account access ready",
+            "Follow the handover steps, test the account, then confirm receipt.",
+          ]
+        : [
+            "Private access unavailable",
+            "If you still need the sign-in details, ask PLAYORA in this order’s Messages.",
+          ];
+    default:
+      return [
+        "Delivery status unavailable",
+        "Ask PLAYORA about this delivery in your order’s Messages.",
+      ];
+  }
+}
 
 export default function AccountDelivery({
   id,
@@ -99,7 +146,7 @@ export default function AccountDelivery({
       resource.loading ||
       lock.current ||
       !paid ||
-      !accept ||
+      (admin && !accept) ||
       (!admin && review !== "receipt") ||
       (admin
         ? resource.data.state !== "pending"
@@ -111,7 +158,15 @@ export default function AccountDelivery({
         (!admin || !owner || resource.data.version <= 0))
     )
       return;
-    if (!fields.check(boundedTextIssue("instructions", note, 10, 4000))) return;
+    const issues = boundedTextIssue("instructions", note, 10, 4000);
+    if (!admin && !accept) {
+      issues.push({
+        path: "accept",
+        message:
+          "Confirm you received and tested access before acknowledging receipt.",
+      });
+    }
+    if (!fields.check(issues)) return;
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -151,6 +206,25 @@ export default function AccountDelivery({
     }
   }
   const row = resource.error || denied(error) ? null : resource.data;
+  const expires = row?.secret.expires_at ?? "";
+  const clock = useEvidenceClock(expires ? [expires] : []);
+  const delivered = row?.state === "delivered" || row?.state === "acknowledged";
+  const chatAccess =
+    paid &&
+    !row?.active_case &&
+    delivered &&
+    !!row.form_id &&
+    row.secret.state === "active" &&
+    clock > 0 &&
+    Date.parse(expires) > clock;
+  const needsAccessHelp = paid && !row?.active_case && delivered && !chatAccess;
+  const [status, nextStep] = deliverySummary(
+    row?.state ?? "",
+    paid,
+    !!row?.active_case,
+    chatAccess,
+    admin,
+  );
   return (
     <FieldValidation value={fields.validation}>
       <section
@@ -228,29 +302,9 @@ export default function AccountDelivery({
         {row && (
           <>
             <p className="order-state-label" role="status">
-              {admin
-                ? `Transfer: ${row.state}`
-                : row.active_case
-                  ? "Access paused"
-                  : row.state === "delivered"
-                    ? "Account access ready"
-                    : row.state === "acknowledged"
-                      ? "Receipt confirmed"
-                      : "Preparing account access"}
+              {admin ? `Transfer: ${row.state}` : status}
             </p>
-            <p className="seller-next-step">
-              {row.active_case
-                ? "Account access is paused while PLAYORA reviews the open case. Your recorded delivery and receipt remain unchanged."
-                : !paid
-                  ? "Payment must be verified and holds resolved before access is available."
-                  : row.state === "pending"
-                    ? "The team is preparing protected account access. You can return here when it is ready."
-                    : row.state === "delivered"
-                      ? "Access is ready. Follow the ownership checklist, test access, then confirm receipt."
-                      : row.state === "acknowledged"
-                        ? "You confirmed receipt. Keep your account secure; the agreed dispute terms remain available."
-                        : "Contact support for the current ownership status."}
-            </p>
+            <p className="seller-next-step">{nextStep}</p>
             {row.active_case && (
               <p>
                 <Link
@@ -269,7 +323,7 @@ export default function AccountDelivery({
                 <ProductTerms listing={row.listing} accepted />
               </details>
             )}
-            {!paid && (
+            {!paid && admin && (
               <p>
                 Verified payment and an order without an active hold are
                 required for protected transfer.
@@ -329,33 +383,32 @@ export default function AccountDelivery({
             {!admin && (
               <section className="order-access-step">
                 <h3 className="order-step-heading">
-                  {paid && !row.active_case && row.state === "delivered" && (
+                  {chatAccess && row.state === "delivered" && (
                     <span className="order-step-number" aria-hidden="true">
                       1
                     </span>
                   )}
                   <span>
-                    {paid && !row.active_case
+                    {chatAccess
                       ? "Open your private account access"
-                      : "Account handover instructions"}
+                      : "Account handover"}
                   </span>
                 </h3>
-                <p>
-                  {paid && !row.active_case
-                    ? "Check the private access details and complete the handover steps."
-                    : "Read the recorded handover steps while your access is unavailable."}
-                </p>
                 <div className="button-row">
-                  {paid && !row.active_case && !resource.loading && (
-                    <Link
-                      className="button"
-                      to="?section=messages&channel=support"
-                      state={location.state}
-                      preventScrollReset
-                    >
-                      View account access in chat
-                    </Link>
-                  )}
+                  {(chatAccess || needsAccessHelp) &&
+                    visible &&
+                    !resource.loading && (
+                      <Link
+                        className={chatAccess ? "button" : "button secondary"}
+                        to="?section=messages&channel=support"
+                        state={location.state}
+                        preventScrollReset
+                      >
+                        {chatAccess
+                          ? "View account access in chat"
+                          : "Ask about account access"}
+                      </Link>
+                    )}
                   <button
                     className="button secondary"
                     type="button"
@@ -408,9 +461,11 @@ export default function AccountDelivery({
               row.state === "delivered" && (
                 <div className="order-next-action">
                   <h3 className="order-step-heading">
-                    <span className="order-step-number" aria-hidden="true">
-                      2
-                    </span>
+                    {chatAccess && (
+                      <span className="order-step-number" aria-hidden="true">
+                        2
+                      </span>
+                    )}
                     <span>Confirm receipt when access works</span>
                   </h3>
                   <p>
@@ -543,7 +598,7 @@ export default function AccountDelivery({
                       value={accept}
                       change={setAccept}
                     />
-                    <Action disabled={!accept} onClick={() => void act()}>
+                    <Action onClick={() => void act()}>
                       Acknowledge account received
                     </Action>
                   </fieldset>
@@ -552,14 +607,16 @@ export default function AccountDelivery({
             )}
             {!admin && (
               <p className="order-secondary-links">
-                <Link
-                  to="?section=messages&channel=support"
-                  state={location.state}
-                  preventScrollReset
-                >
-                  Ask about this delivery
-                </Link>
-                {" · "}
+                {!needsAccessHelp && (
+                  <Link
+                    to="?section=messages&channel=support"
+                    state={location.state}
+                    preventScrollReset
+                  >
+                    Ask about this delivery
+                  </Link>
+                )}
+                {!needsAccessHelp && " · "}
                 <Link
                   to="?section=help"
                   state={location.state}

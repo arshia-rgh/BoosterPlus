@@ -1,6 +1,10 @@
 import { Loading } from "../ui/loading";
+import { consentIssue } from "../orders/consent-issue";
+import { paymentPage, PurchaseSteps } from "../orders/purchase-steps";
+import { ActionFields } from "../ui/action-fields";
+import { money } from "../ui/money";
 import { PurchaseReviewDialog } from "../orders/purchase-review-dialog";
-import { BuyerBreakdown } from "./commission-fields";
+import { BuyerBreakdown, discountedBuyerAmounts } from "./commission-fields";
 import { Anchor } from "../portal-router";
 import MarketFilters from "./market-filters";
 import AccountAlerts from "../availability/accounts";
@@ -34,7 +38,8 @@ import {
 import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
 import {
   AccountCard,
-  AccountConditions,
+  AccountAgreements,
+  AccountDeliveryFacts,
   AccountDescription,
   AccountFacts,
   AccountPrice,
@@ -128,28 +133,21 @@ function MarketResults({
           : "page catalog-page marketplace"
       }
     >
-      <p className="eyebrow">PLAYORA marketplace</p>
-      <Heading>Find your next account</Heading>
-      <p>
-        Compare rank, region and price. Open an account for screenshots and
-        delivery terms.
-      </p>
-      <p className="market-sell-links">
-        <Link
-          to={
-            gameSlug
-              ? `/sell/new?slug=${encodeURIComponent(gameSlug)}`
-              : "/sell"
-          }
-        >
-          Sell an account →
-        </Link>
-        {teaser}
-      </p>
-      <details className="market-alerts">
-        <summary>Get notified about accounts</summary>
-        <AccountAlerts {...(gameSlug ? { slug: gameSlug } : {})} />
-      </details>
+      <div className="market-browse-heading">
+        <Heading>Find your next account</Heading>
+        <p className="market-sell-links">
+          <Link
+            to={
+              gameSlug
+                ? `/sell/new?slug=${encodeURIComponent(gameSlug)}`
+                : "/sell/new"
+            }
+          >
+            Sell an account →
+          </Link>
+          {teaser}
+        </p>
+      </div>
       <MarketFilters
         params={params}
         gameSlug={gameSlug}
@@ -175,7 +173,9 @@ function MarketResults({
             className="market-result-count"
             role="status"
           >
-            {resource.data.items.length} accounts in this view
+            {resource.data.items.length}{" "}
+            {resource.data.items.length === 1 ? "account" : "accounts"} in this
+            view
             {resource.data.next ? " · More available" : ""}
           </p>
           <div className="account-card-grid">
@@ -225,6 +225,10 @@ function MarketResults({
           First accounts
         </Action>
       )}
+      <details className="market-alerts">
+        <summary>Get notified about accounts</summary>
+        <AccountAlerts {...(gameSlug ? { slug: gameSlug } : {})} />
+      </details>
       {footer}
     </Container>
   );
@@ -252,6 +256,8 @@ function Purchase({
     previousReview.current = review;
   }, [review]);
   function step(value: string) {
+    setConsentMissing(null);
+    setAcceptedReview("");
     const next = new URLSearchParams(params);
     if (value) next.set("step", value);
     else next.delete("step");
@@ -259,12 +265,19 @@ function Purchase({
   }
   const session = useResource("/auth/session", sessionSchema),
     [acceptedReview, setAcceptedReview] = useState(""),
+    [consentMissing, setConsentMissing] = useState<APIError | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
     [key] = useState(() => requestReference(params) || crypto.randomUUID()),
     navigate = useNavigate();
   const total = listing.price?.amount_minor ?? listing.product.amount_minor;
   const discount = listing.price?.discount?.token ?? "";
+  const buyerFee = listing.price?.discount
+    ? discountedBuyerAmounts(listing)?.fee
+    : listing.product.commission?.fee_minor;
+  const reviewSearch = new URLSearchParams({ step: "review" });
+  const reference = requestReference(params);
+  if (reference) reviewSearch.set("request", reference);
   const reviewKey = JSON.stringify([
     listing.id,
     listing.release_id,
@@ -290,6 +303,7 @@ function Purchase({
     const changed = (event: Event) => {
       if (sessionEventMatches(event, "customer")) {
         generation.current++;
+        setConsentMissing(null);
         setAcceptedReview("");
         setError(null);
         reloadSession();
@@ -308,16 +322,24 @@ function Purchase({
       session.loading ||
       session.error ||
       !session.data?.user ||
-      session.data.mfa_required ||
-      !accept
+      session.data.mfa_required
     )
       return;
+    if (!accept) {
+      setConsentMissing(
+        consentIssue(
+          "accept_terms",
+          "Accept the price and terms to reserve this account.",
+        ),
+      );
+      return;
+    }
     lock.current = true;
     submitting(true);
     const epoch = generation.current;
-    const reference = requestReference(params) || key;
+    const reservationKey = reference || key;
     const next = new URLSearchParams(params);
-    next.set("request", reference);
+    next.set("request", reservationKey);
     setBusy(true);
     setError(null);
     try {
@@ -330,19 +352,20 @@ function Purchase({
       });
       if (epoch !== generation.current) return;
       const existing = await get(
-        `/me/order-requests/${reference}`,
+        `/me/order-requests/${reservationKey}`,
         recoverySchema,
         "customer",
       );
       if (epoch !== generation.current) return;
       if (existing.order_id) {
-        await navigate(`/orders/${existing.order_id}`);
+        const page = paymentPage(existing.order_id);
+        await navigate(page.to, { state: page.state });
         return;
       }
       const result = await post(
         `/accounts/${listing.id}/reserve`,
         {
-          request_key: reference,
+          request_key: reservationKey,
           release_id: listing.release_id,
           expected_amount: total,
           expected_discount: discount,
@@ -352,8 +375,10 @@ function Purchase({
         },
         detailSchema,
       );
-      if (epoch === generation.current)
-        void navigate(`/orders/${result.order.id}`);
+      if (epoch === generation.current) {
+        const page = paymentPage(result.order.id);
+        await navigate(page.to, { state: page.state });
+      }
     } catch (cause) {
       if (epoch !== generation.current) return;
       setError(cause);
@@ -411,7 +436,7 @@ function Purchase({
             step("review");
           }}
         >
-          Review this account purchase <span aria-hidden="true">→</span>
+          Review purchase <span aria-hidden="true">→</span>
         </Action>
         <p className="account-purchase-note">
           Nothing is reserved or charged yet.
@@ -419,34 +444,41 @@ function Purchase({
       </section>
       {review && (
         <PurchaseReviewDialog
+          stepper={<PurchaseSteps current="review" />}
           item={`${listing.game} · ${listing.product.title}`}
+          buyingTitle="Delivery & inspection"
           close={() => {
             step("");
           }}
           busy={busy}
           buying={
             <>
-              <AccountFacts listing={listing} />
+              <AccountDeliveryFacts listing={listing} />
               {listing.product.commission && (
-                <BuyerBreakdown
-                  price={listing.product.commission}
-                  listing={listing}
-                />
+                <details>
+                  <summary>
+                    Price breakdown ·{" "}
+                    {buyerFee !== undefined
+                      ? `includes ${money("USD", buyerFee)} buyer commission (5%)`
+                      : "buyer commission included"}
+                  </summary>
+                  <BuyerBreakdown
+                    price={listing.product.commission}
+                    listing={listing}
+                  />
+                </details>
               )}
               <details className="account-review-description">
-                <summary>Account description & features</summary>
+                <summary>Account details</summary>
+                <AccountFacts listing={listing} />
                 <AccountDescription listing={listing} />
               </details>
             </>
           }
-          steps={[
-            "We reserve this exact account and create your order.",
-            "You pay from your PLAYORA wallet on the next page, before the checkout deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
-            "After your payment is verified, we deliver the account securely on your order page. You then confirm you received it, and your inspection period starts.",
-          ]}
+          nextStep="After reserving, pay from your PLAYORA wallet before the deadline shown on your order."
           terms={
             <>
-              <AccountConditions listing={listing} />
+              <AccountAgreements listing={listing} />
               <p>
                 <Anchor href="/terms" target="_blank" rel="noopener noreferrer">
                   Site terms (opens in a new tab)
@@ -465,7 +497,8 @@ function Purchase({
           ) : session.error ? null : !session.data?.user ||
             session.data.mfa_required ? (
             <Link
-              to={`/login?returnTo=${encodeURIComponent(`${base}/${listing.id}?step=review`)}`}
+              className="button"
+              to={`/login?returnTo=${encodeURIComponent(`${base}/${listing.id}?${reviewSearch.toString()}`)}`}
             >
               Sign in to reserve this account
             </Link>
@@ -474,14 +507,17 @@ function Purchase({
               <legend className="ui-visually-hidden">
                 Reserve this exact account
               </legend>
-              <Check
-                label="I accept this account's price, sale, transfer, dispute and acknowledgement terms and the site terms"
-                value={accept}
-                change={(checked) => {
-                  setAcceptedReview(checked ? reviewKey : "");
-                  if (checked && conflict) setError(null);
-                }}
-              />
+              <ActionFields error={consentMissing} busy={busy || refreshing}>
+                <Check
+                  name="accept_terms"
+                  label="I accept the price, buyer terms and site terms."
+                  value={accept}
+                  change={(checked) => {
+                    setAcceptedReview(checked ? reviewKey : "");
+                    if (checked && conflict) setError(null);
+                  }}
+                />
+              </ActionFields>
               {conflict ? (
                 <>
                   <p role="alert">
@@ -496,8 +532,8 @@ function Purchase({
               ) : (
                 <ErrorNotice error={error} />
               )}
-              <Action disabled={!accept} onClick={() => void reserve()}>
-                Reserve and continue to payment
+              <Action onClick={() => void reserve()}>
+                {busy ? "Reserving…" : "Reserve and continue to payment"}
               </Action>
             </fieldset>
           )}
@@ -591,7 +627,6 @@ export function AccountProduct({
           <h1 data-detail-loading={resource.loading ? true : undefined}>
             Account details
           </h1>
-          {refresh}
         </div>
       )}
       <ErrorNotice error={resource.error} />

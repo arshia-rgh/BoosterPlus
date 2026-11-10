@@ -290,6 +290,9 @@
 
 /* Short viewports keep as much of the review in view as they can. */
 @media (max-height: 760px), (max-width: 600px) {
+  .purchase-review .form-dialog-body[data-more]::after {
+    display: none;
+  }
   .purchase-review .form-dialog-body {
     padding-top: 0.75rem;
   }

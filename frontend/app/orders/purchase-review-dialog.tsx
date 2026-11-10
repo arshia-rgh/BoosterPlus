@@ -127,6 +127,8 @@ function ReviewScrollCue() {
  */
 export function PurchaseReviewDialog({
   item,
+  title = "Review your order",
+  buyingTitle = "What you’re buying",
   stepper,
   close,
   busy = false,
@@ -138,13 +140,16 @@ export function PurchaseReviewDialog({
   details,
   detailsAction,
   steps,
+  nextStep,
   terms,
   total,
   children,
 }: {
   /** One line naming what is being bought. */
   item: ReactNode;
-  /** Shown under the item line when paying is the next step on its own page. */
+  title?: string;
+  buyingTitle?: string;
+  /** Progress through this purchase or quote request. */
   stepper?: ReactNode;
   close: () => void;
   busy?: boolean;
@@ -156,11 +161,13 @@ export function PurchaseReviewDialog({
   buyingAction?: ReactNode;
   details?: ReactNode;
   detailsAction?: ReactNode;
-  steps: readonly [string, string, string];
   terms?: ReactNode;
   total?: ReactNode;
   children: ReactNode;
-}) {
+} & (
+  | { nextStep: string; steps?: never }
+  | { steps: readonly [string, string, string]; nextStep?: never }
+)) {
   const anchor = useRef<HTMLSpanElement>(null);
   // Null until mounted: the server has no document.body to portal into, and
   // ?step=review can server-render an open account review.
@@ -195,7 +202,7 @@ export function PurchaseReviewDialog({
       <span ref={anchor} hidden />
       {originHidden !== null && (
         <FormDialog
-          title="Review your order"
+          title={title}
           className="purchase-review"
           close={close}
           focusTitle
@@ -216,7 +223,7 @@ export function PurchaseReviewDialog({
         >
           <ReviewGuard busy={busy} uncertain={uncertain} />
           <ReviewScrollCue />
-          <ReviewSection title="What you’re buying" action={buyingAction}>
+          <ReviewSection title={buyingTitle} action={buyingAction}>
             {buying}
           </ReviewSection>
           {details && (
@@ -225,11 +232,15 @@ export function PurchaseReviewDialog({
             </ReviewSection>
           )}
           <ReviewSection title="What happens next">
-            <ol className="purchase-review-steps">
-              {steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+            {steps ? (
+              <ol className="purchase-review-steps">
+                {steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            ) : (
+              <p>{nextStep}</p>
+            )}
           </ReviewSection>
           {terms && <ReviewSection title="Terms">{terms}</ReviewSection>}
         </FormDialog>

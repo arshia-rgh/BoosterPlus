@@ -317,6 +317,7 @@ for (const width of [390, 1280]) {
       .getByRole("region", { name: "Current rank", exact: true })
       .getByRole("combobox");
     const selected = await current.inputValue();
+    await page.getByText("Add a coupon", { exact: true }).click();
     await page.getByRole("textbox", { name: "Coupon code" }).fill("ERROR");
     await expect(price).toContainText("Estimate unavailable");
     await expect(current).toHaveValue(selected);
@@ -334,11 +335,9 @@ test("review and edit keep the same chosen rank without duplicate inputs", async
   const chosen = await page
     .getByLabel(/Starting rank \/ division/)
     .inputValue();
-  await page
-    .getByRole("button", { name: "Continue to order information →" })
-    .click();
+  await page.getByRole("button", { name: "Continue to details" }).click();
   await expect(
-    page.getByRole("heading", { name: "2. Review & request", exact: true }),
+    page.getByRole("heading", { name: "Your boost details", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".rank-goal-card")).toHaveCount(0);
   if (process.env.RANK_SHOTS)

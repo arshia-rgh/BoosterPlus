@@ -89,18 +89,30 @@ it("keeps seller conflicts in the seller agreement and requires fresh review aft
     </MemoryRouter>
   );
   const view = render(component());
-  const note = screen.getByLabelText("Seller agreement decision note");
+  const note = screen.getByLabelText("Decision note");
+  const submit = screen.getByRole("button", { name: "Accept offer" });
+  const consent = screen.getByLabelText(
+    "I confirm these exact terms and this decision",
+  );
+  expect(
+    screen.getByText("Read full offer terms").closest("details"),
+  ).not.toHaveAttribute("open");
+  fireEvent.click(submit);
+  await waitFor(() => expect(note).toHaveFocus());
+  expect(note).toHaveAttribute("aria-invalid", "true");
+  expect(consent).toHaveAttribute("aria-invalid", "true");
+  expect(post).not.toHaveBeenCalled();
   fireEvent.change(note, {
     target: { value: "I reviewed the exact seller agreement." },
   });
-  fireEvent.click(
-    screen.getByLabelText("I confirm these exact terms and this decision"),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Accept seller agreement" }),
-  );
+  fireEvent.click(submit);
+  await waitFor(() => expect(consent).toHaveFocus());
+  fireEvent.click(consent);
+  fireEvent.click(screen.getByRole("button", { name: "Accept offer" }));
   await screen.findByText(/This seller agreement or submission changed/);
   expect(note).toHaveValue("I reviewed the exact seller agreement.");
+  expect(submit).toBeDisabled();
+  expect(consent).not.toBeChecked();
   expect(
     screen.queryByText(/Buyer listing and reservation guidance/),
   ).not.toBeInTheDocument();
@@ -115,9 +127,11 @@ it("keeps seller conflicts in the seller agreement and requires fresh review aft
   expect(
     screen.getByLabelText("I confirm these exact terms and this decision"),
   ).not.toBeChecked();
-  expect(
-    screen.getByRole("button", { name: "Accept seller agreement" }),
-  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Accept offer" }));
+  expect(screen.getByLabelText("Decision note")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
   expect(post).toHaveBeenCalledOnce();
 });
 it.each(["buy_first", "consignment"])(
@@ -176,15 +190,13 @@ it.each(["buy_first", "consignment"])(
         />
       </MemoryRouter>,
     );
-    fireEvent.change(screen.getByLabelText("Seller agreement decision note"), {
+    fireEvent.change(screen.getByLabelText("Decision note"), {
       target: { value: "I reviewed these exact seller terms." },
     });
     fireEvent.click(
       screen.getByLabelText("I confirm these exact terms and this decision"),
     );
-    expect(
-      screen.getByRole("button", { name: "Accept seller agreement" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Accept offer" })).toBeDisabled();
     expect(screen.getByText(/This offer has expired/)).toBeVisible();
     expect(
       screen.getByText(

@@ -1,8 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
+import { orderClarity } from "../orders/order-clarity";
+import { OrderStatusBanner } from "../orders/order-status-banner";
 import AccountDelivery from "./delivery";
 import "../../tests/dialog";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -239,14 +247,29 @@ it.each([false, true])(
     const confirm = screen.getByRole("button", {
       name: admin ? "Deliver account access" : "Acknowledge account received",
     });
-    expect(confirm).toBeDisabled();
-    fireEvent.click(
-      screen.getByLabelText(
-        admin
-          ? "I verified the buyer bundle and ownership checklist"
-          : "I received and tested account access and accept the acknowledgement terms",
-      ),
+    const consent = screen.getByLabelText(
+      admin
+        ? "I verified the buyer bundle and ownership checklist"
+        : "I received and tested account access and accept the acknowledgement terms",
     );
+    if (admin) {
+      expect(confirm).toBeDisabled();
+    } else {
+      fireEvent.click(confirm);
+      await waitFor(() => expect(note).toHaveFocus());
+      expect(note).toHaveAttribute("aria-invalid", "true");
+      expect(consent).toHaveAttribute("aria-invalid", "true");
+      fireEvent.change(note, {
+        target: { value: "Checked sign-in and account details." },
+      });
+      fireEvent.click(confirm);
+      await waitFor(() => expect(consent).toHaveFocus());
+      expect(consent).toHaveAccessibleDescription(
+        /Confirm you received and tested access/,
+      );
+      expect(post).not.toHaveBeenCalled();
+    }
+    fireEvent.click(consent);
     for (const value of ["Done", "x".repeat(4001), "invalid\0note"]) {
       fireEvent.change(note, { target: { value } });
       fireEvent.click(confirm);
@@ -382,12 +405,145 @@ it("preserves ordinary delivery instructions while keeping credential entry excl
   rendered.rerender(view(true));
   expect(screen.queryByText("Protected upload field")).not.toBeInTheDocument();
 });
+it.each([
+  ["pending", "active", "Preparing account access", null],
+  [
+    "delivered",
+    "active",
+    "Account access ready",
+    "View account access in chat",
+  ],
+  [
+    "delivered",
+    "expired",
+    "Private access unavailable",
+    "Ask about account access",
+  ],
+] as const)(
+  "keeps the order banner neutral while delivery owns the next step (%s, %s)",
+  (state, secretState, deliveryHeading, accessAction) => {
+    vi.mocked(useResource).mockReturnValue({
+      data: {
+        state,
+        form_id: "buyer-form",
+        version: 1,
+        secret: {
+          version: 1,
+          state: secretState,
+          expires_at: "2099-01-01T00:00:00Z",
+        },
+        instructions: "Test the account before confirming receipt.",
+        dispute_until: null,
+        listing: { product: {} },
+      },
+      loading: false,
+      error: null,
+      reload: vi.fn(),
+    });
+    const clarity = orderClarity(
+      "customer",
+      { id: "this-order", kind: "account", state: "in_progress", paid: true },
+      null,
+      null,
+    );
+    render(
+      <MemoryRouter initialEntries={["/orders/this-order?section=delivery"]}>
+        <OrderStatusBanner
+          clarity={clarity}
+          viewer="customer"
+          orderID="this-order"
+          update={null}
+        />
+        <AccountDelivery id="this-order" admin={false} paid changed={vi.fn()} />
+      </MemoryRouter>,
+    );
+    const banner = within(screen.getByRole("region", { name: "Order status" }));
+    expect(banner.getByText("In progress")).toHaveAttribute("data-neutral");
+    expect(banner.queryByText("Your turn")).not.toBeInTheDocument();
+    expect(
+      banner.getByRole("heading", { name: "Account delivery is in progress." }),
+    ).toBeVisible();
+    expect(
+      banner.getByText("See Delivery for access updates and your next step."),
+    ).toBeVisible();
+    expect(banner.getByRole("link", { name: "See delivery" })).toHaveAttribute(
+      "href",
+      "/orders/this-order?section=delivery",
+    );
+    expect(screen.getByText(deliveryHeading, { exact: true })).toBeVisible();
+    if (accessAction)
+      expect(screen.getByRole("link", { name: accessAction })).toBeVisible();
+    else
+      expect(
+        screen.queryByRole("link", { name: "View account access in chat" }),
+      ).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  ["pending", "active", "2099-01-01T00:00:00Z", "form", false],
+  ["delivered", "expired", "2099-01-01T00:00:00Z", "form", true],
+  ["delivered", "active", "2000-01-01T00:00:00Z", "form", true],
+  ["delivered", "active", "invalid", "form", true],
+  ["delivered", "active", "2099-01-01T00:00:00Z", "", true],
+  ["delivered", "missing", null, "", true],
+] as const)(
+  "does not offer unavailable buyer access (%s, %s, %s, %s)",
+  (state, secretState, expiresAt, form, ask) => {
+    vi.mocked(useResource).mockReturnValue({
+      data: {
+        state,
+        form_id: form,
+        version: 1,
+        secret: { version: 1, state: secretState, expires_at: expiresAt },
+        instructions: "",
+        dispute_until: null,
+        listing: { product: {} },
+      },
+      loading: false,
+      error: null,
+      reload: vi.fn(),
+    });
+    render(
+      <MemoryRouter initialEntries={["/orders/this-order?section=delivery"]}>
+        <AccountDelivery id="this-order" admin={false} paid changed={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByRole("link", { name: "View account access in chat" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Account access ready")).not.toBeInTheDocument();
+    if (ask) {
+      expect(
+        screen.getByRole("link", { name: "Ask about account access" }),
+      ).toHaveAttribute(
+        "href",
+        "/orders/this-order?section=messages&channel=support",
+      );
+      expect(
+        screen.getByRole("button", { name: "Review & confirm receipt" }),
+      ).toBeEnabled();
+    } else {
+      expect(screen.getByText("Preparing account access")).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Review & confirm receipt" }),
+      ).not.toBeInTheDocument();
+    }
+  },
+);
+
 it("conceals buyer access when delivery is hidden or payment eligibility changes", () => {
   vi.mocked(useResource).mockReturnValue({
     data: {
       state: "delivered",
       version: 1,
-      secret: { version: 1, state: "active" },
+      form_id: "buyer-form",
+      secret: {
+        version: 1,
+        state: "active",
+        expires_at: "2099-01-01T00:00:00Z",
+      },
       instructions: "Verify access",
       dispute_until: null,
       listing: { product: {} },

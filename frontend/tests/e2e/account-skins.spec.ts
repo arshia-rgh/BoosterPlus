@@ -48,6 +48,7 @@ for (const width of [320, 390, 820, 1280, 1440])
       });
     });
     await page.goto(origin);
+    await page.getByText("Optional details", { exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Add skin group" }),
     ).toBeVisible();
@@ -80,6 +81,7 @@ for (const width of [320, 390, 820, 1280, 1440])
     // not jump when the first group is added.
     const widths = await page
       .locator(".seller-intake-fields")
+      .filter({ has: page.locator(".cosmetic-collection") })
       .evaluate((grid) => {
         const field = grid.querySelector(".cosmetic-collection");
         const cell = field?.closest(".catalog-input");
@@ -110,11 +112,15 @@ for (const width of [320, 390, 820, 1280, 1440])
       .getByLabel(/^Why choose this account\?/)
       .fill("Two Collector skins and a strong ranked record.");
     // A blank total is stopped beside the field; 0 is a valid answer.
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
     await expect(total).toBeFocused();
     await expect(total).toHaveAttribute("aria-invalid", "true");
     await total.fill("0");
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
     await expect(page.getByLabel("Quantity in group 1")).toBeFocused();
     await expect(page.getByLabel("Quantity in group 1")).toHaveAttribute(
       "aria-invalid",

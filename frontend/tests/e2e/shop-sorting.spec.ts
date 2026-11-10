@@ -322,7 +322,7 @@ test("account filters retain currency guards and clear dependent chips", async (
   ).toBeVisible();
 });
 
-test("news and boosting use the same staged filters without changing service context", async ({
+test("news filters and direct boost type links preserve service context", async ({
   page,
 }, info) => {
   await page.goto(origin + "/games/example/news?q=hero&kind=guide");
@@ -346,21 +346,20 @@ test("news and boosting use the same staged filters without changing service con
   await expect(
     page.getByRole("heading", { name: "Fixed packages", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  await expect(page.getByLabel("Boosting type", { exact: true })).toHaveValue(
-    "packages",
-  );
-  await page
-    .getByLabel("Boosting type", { exact: true })
-    .selectOption("custom");
-  await page.getByRole("button", { name: "Apply filters" }).click();
+  const types = page.getByRole("navigation", { name: "Boosting type" });
+  await expect(
+    types.getByRole("link", { name: "Fixed packages" }),
+  ).toHaveAttribute("aria-current", "page");
+  await types.getByRole("link", { name: "Custom boosting" }).click();
   await expect(page).toHaveURL(/service=boost.*path=custom/);
   await expect(
     page.getByRole("heading", { name: "Fixed packages", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: /^Filters/ }).click();
+  await expect(
+    types.getByRole("link", { name: "Custom boosting" }),
+  ).toHaveAttribute("aria-current", "page");
   await page.screenshot({
-    path: info.outputPath("boosting-modal.png"),
+    path: info.outputPath("boosting-types.png"),
     fullPage: true,
   });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

@@ -127,9 +127,37 @@ it("preserves return context for an existing listing and keeps customer blockers
       name: "Complete buyer terms and delivery timing",
     }),
   ).not.toBeInTheDocument();
-  expect(
-    screen.getByRole("link", { name: "Message the team" }),
-  ).toHaveAttribute("href", "/?section=messages");
+  const messages = screen.getByRole("link", { name: "Message the team" });
+  expect(messages).toHaveAttribute("href", "/?section=messages");
+  expect(messages).not.toHaveClass("button");
+});
+it("opens requested changes from the next step", () => {
+  const edit = vi.fn();
+  render(
+    <RouterProvider
+      router={createMemoryRouter([
+        {
+          path: "*",
+          element: (
+            <SaleProgress
+              id="submission"
+              admin={false}
+              owner={false}
+              edit={edit}
+              resource={resource({
+                ...base,
+                submission_state: "needs_information",
+                listing_state: "",
+                offer_state: "missing",
+              })}
+            />
+          ),
+        },
+      ])}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit and resubmit" }));
+  expect(edit).toHaveBeenCalledOnce();
 });
 it("shows an actionable retry and no cached next step when progress fails", () => {
   const r = resource(base, new Error("offline"));

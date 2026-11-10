@@ -533,7 +533,7 @@ test("expired package discount requires a refreshed review and fresh consent", a
   });
   await page.goto(origin + "/games/mobile-legends/packages/mythic");
   const check = page.getByRole("button", {
-    name: "Continue with this package",
+    name: "Review package",
   });
   const consent = page.getByLabel("I accept the order terms and this price.");
   const submit = page.getByRole("button", { name: "Continue to payment" });
@@ -602,7 +602,7 @@ test("account price and breakdown add up with the buyer commission", async ({
     "Discounted price, USD 189.00Original price USD 210.0010% off",
   );
   await expect(page.getByLabel("Account price breakdown")).toContainText(
-    "Discount (10%)−USD 21.00",
+    "Savings included (10%)USD 21.00",
   );
   await review(page, "account");
 });

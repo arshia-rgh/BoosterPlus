@@ -117,6 +117,13 @@ function beforePayment(order: ClarityOrder, state: string): Clarity | null {
 
 function deliveryRow(order: ClarityOrder, state: string): Clarity {
   if (state === "on_hold") return pausedRow(order.note);
+  if (order.kind === "account" && state === "in_progress")
+    return row(
+      "In progress",
+      "Account delivery is in progress.",
+      "See Delivery for access updates and your next step.",
+      { label: "See delivery", section: "delivery" },
+    );
   return order.kind === "shop"
     ? row("PLAYORA's turn", "We're delivering your item.", "", {
         label: "See delivery",
@@ -125,8 +132,8 @@ function deliveryRow(order: ClarityOrder, state: string): Clarity {
     : row(
         "PLAYORA's turn",
         "We're transferring your account.",
-        "Sign-in details arrive privately in Messages.",
-        openMessages,
+        "Follow your handover and confirm receipt in Delivery.",
+        { label: "See delivery", section: "delivery" },
       );
 }
 

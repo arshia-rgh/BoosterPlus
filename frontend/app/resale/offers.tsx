@@ -7,6 +7,7 @@ import {
   focusValidationTarget,
   issueField,
 } from "../ui/form-validation";
+import { boundedTextIssue } from "../ui/editor-validation";
 import { useActionValidation } from "../ui/action-validation";
 import { sellerIssues } from "./validation";
 import { Button } from "../ui/primitives";
@@ -390,6 +391,7 @@ function OfferRecord({
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
     [history, setHistory] = useState(false);
+  const decision = useActionValidation();
   const lock = useRef(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -405,15 +407,36 @@ function OfferRecord({
     expired = !Number.isFinite(deadline) || deadline <= now;
   const walletOffer =
     offer.terms.currency === "usd" && offer.terms.network === "wallet";
+  const currentOfferStatus =
+    offer.state === "offered"
+      ? expired
+        ? "Expired"
+        : "Awaiting your decision"
+      : offer.state.charAt(0).toUpperCase() +
+        offer.state.slice(1).replaceAll("_", " ");
+  const walletHeading =
+    offer.state === "accepted"
+      ? "Agreed wallet proceeds"
+      : "Proposed wallet proceeds";
+  const [conflictedOffer, setConflictedOffer] = useState<Offer | null>(null);
+  const needsRefresh = conflictedOffer === offer;
   async function act(action: string) {
     if (
       lock.current ||
-      !accept ||
-      note.trim().length < 10 ||
-      Array.from(note).length > 2000 ||
-      (action === "accept" && (expired || !walletOffer))
+      needsRefresh ||
+      (action === "accept" &&
+        (Date.now() >= deadline || expired || !walletOffer))
     )
       return;
+    const issues = boundedTextIssue("note", note, 10, 2000);
+    if (!accept) {
+      issues.push({
+        path: "accept",
+        message: "Confirm the terms and your decision.",
+      });
+    }
+    if (!decision.check(issues)) return;
+    setConflictedOffer(null);
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -425,7 +448,12 @@ function OfferRecord({
       );
       changed();
     } catch (cause) {
+      decision.server(cause);
       setError(cause);
+      if (cause instanceof APIError && cause.status === 409) {
+        setAccept(false);
+        setConflictedOffer(offer);
+      }
     } finally {
       lock.current = false;
       setBusy(false);
@@ -438,38 +466,44 @@ function OfferRecord({
           ? "Buy before resale"
           : "Consignment after buyer delivery"}
       </h3>
-      <p role="status">Offer: {offer.state}</p>
-      {view !== "handover" && (
-        <p className="seller-next-step">
-          {offer.state === "offered"
-            ? expired
-              ? "This offer has expired. Ask the team for updated terms before accepting."
-              : !walletOffer
-                ? "Ask staff for a new USD wallet offer before accepting."
-                : "Review the exact amount, fees and timing below before making your decision."
-            : offer.state === "accepted"
-              ? "Agreement accepted. Follow Overview for the current next step and publication status."
-              : "This offer is no longer open for acceptance. Its terms remain available for your records."}
-        </p>
-      )}
+      <p role="status">
+        {admin ? `Offer: ${offer.state}` : currentOfferStatus}
+      </p>
+      {view !== "handover" &&
+        (admin || expired || !walletOffer || offer.state !== "offered") && (
+          <p className="seller-next-step">
+            {offer.state === "offered"
+              ? expired
+                ? "This offer has expired. Ask the team for updated terms before accepting."
+                : !walletOffer
+                  ? "Ask staff for a new USD wallet offer before accepting."
+                  : "Review the exact amount, fees and timing below before making your decision."
+              : offer.state === "accepted"
+                ? "Agreement accepted. Follow Overview for the current next step and publication status."
+                : "This offer is no longer open for acceptance. Its terms remain available for your records."}
+          </p>
+        )}
       {view !== "handover" && (
         <>
           <p className="package-price">
             {walletOffer && offer.terms.commission
-              ? `Wallet proceeds · ${money("USD", offer.terms.commission.net_minor)}`
+              ? admin
+                ? `Wallet proceeds · ${money("USD", offer.terms.commission.net_minor)}`
+                : `${walletHeading} · ${money("USD", offer.terms.commission.net_minor)}`
               : `${offer.terms.amount} ${offer.terms.currency.toUpperCase()} · ${offer.terms.network}`}
           </p>
           {offer.terms.commission && (
             <SellerBreakdown
               price={offer.terms.commission}
               asset={offer.terms.currency}
+              showNet={admin || !walletOffer}
             />
           )}
-          <details open={offer.state === "offered" ? true : undefined}>
+          <details open={admin && offer.state === "offered" ? true : undefined}>
             <summary>
               {offer.state === "accepted"
                 ? "Read the accepted terms"
-                : "Read proposal terms"}
+                : "Read full offer terms"}
             </summary>
             <dl className="seller-term-list">
               {termFields.map(([key, label]) => (
@@ -483,13 +517,15 @@ function OfferRecord({
             </dl>
           </details>
           <p>
-            Extra payout delay {offer.terms.payout_delay_hours} hours;
-            initiation target {offer.terms.payout_deadline_hours} hours after{" "}
+            {offer.terms.payout_delay_hours > 0 && (
+              <>Payout delay: {offer.terms.payout_delay_hours} hours. </>
+            )}
+            Payout target: {offer.terms.payout_deadline_hours} hours after{" "}
             {offer.terms.model === "buy_first"
               ? offer.control_verified_at
                 ? "the previously recorded handover milestone"
                 : "receipt of secure account details and satisfaction of the accepted payout conditions"
-              : "buyer acknowledgement and the initial inspection period"}
+              : "buyer acknowledgement and inspection, once the sale is complete and any disputes are resolved"}
             .
           </p>
           <p>
@@ -500,66 +536,58 @@ function OfferRecord({
           </p>
         </>
       )}
-      <SellerOfferError error={error} />
+      <SellerOfferError
+        error={conflictedOffer && !needsRefresh ? null : error}
+      />
       {view !== "handover" &&
         offer.state === "offered" &&
         (!admin || owner) && (
-          <fieldset disabled={busy}>
-            <legend>Commercial decision</legend>
-            <Text
-              label="Seller agreement decision note"
-              help="Enter 10–2,000 characters explaining this decision, then confirm the terms below."
-              error={
-                note &&
-                (Array.from(note.trim()).length < 10 ||
-                  Array.from(note).length > 2000)
-                  ? "Enter a decision note of 10–2,000 characters."
-                  : undefined
-              }
-              value={note}
-              change={setNote}
-              multiline
-            />
-            <Check
-              label="I confirm these exact terms and this decision"
-              value={accept}
-              change={setAccept}
-            />
-            {
+          <FieldValidation value={decision.validation}>
+            <fieldset disabled={busy || needsRefresh}>
+              <legend>{admin ? "Commercial decision" : "Your decision"}</legend>
+              <Text
+                name="note"
+                label={
+                  admin ? "Seller agreement decision note" : "Decision note"
+                }
+                help="Explain your decision in 10–2,000 characters."
+                value={note}
+                change={setNote}
+                multiline
+              />
+              <Check
+                name="accept"
+                label="I confirm these exact terms and this decision"
+                value={accept}
+                change={setAccept}
+              />
               <div className="ui-state-actions">
                 {!admin && (
                   <Action
-                    disabled={
-                      expired ||
-                      !walletOffer ||
-                      !accept ||
-                      note.trim().length < 10 ||
-                      Array.from(note).length > 2000
-                    }
+                    disabled={expired || !walletOffer}
                     onClick={() => void act("accept")}
                   >
-                    Accept seller agreement
+                    Accept offer
                   </Action>
                 )}
                 <Button
                   variant="secondary"
                   className="button compact"
                   disabled={
-                    !accept ||
-                    note.trim().length < 10 ||
-                    Array.from(note).length > 2000
+                    admin &&
+                    (!accept ||
+                      boundedTextIssue("note", note, 10, 2000).length > 0)
                   }
                   onClick={() => void act(admin ? "withdraw" : "decline")}
                 >
-                  {admin
-                    ? "Withdraw unaccepted offer"
-                    : "Decline seller agreement"}
+                  {admin ? "Withdraw unaccepted offer" : "Decline offer"}
                 </Button>
               </div>
-            }
-          </fieldset>
+            </fieldset>
+          </FieldValidation>
         )}
       <Action
+        variant="secondary"
         onClick={() => {
           setHistory((v) => !v);
         }}
@@ -724,7 +752,11 @@ export default function SellerOffers({
             )}
           </p>
         )}
-      <Action disabled={resource.loading} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={resource.loading}
+        onClick={resource.reload}
+      >
         Refresh seller agreements
       </Action>
       {resource.loading && (

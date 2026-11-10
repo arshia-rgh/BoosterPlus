@@ -130,6 +130,33 @@
   font-size: 0.9rem;
 }
 
+.sell-optional-details,
+.sell-optional-media {
+  margin-top: 1rem;
+  border-top: 1px solid #2f5646;
+}
+.sell-profile-upload .media-slot-grid-items {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 34rem) {
+  .sell-profile-upload .media-slot {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    align-content: start;
+  }
+  .sell-profile-upload
+    .media-slot
+    > :not(.media-slot-drop, .media-slot-preview, .media-slot-input) {
+    grid-column: 2;
+  }
+  .sell-profile-upload
+    .media-slot
+    > :is(.media-slot-drop, .media-slot-preview) {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    align-self: start;
+  }
+}
+
 /* Stepper: numbered steps; text form below 25 rem (also at 200 % text). */
 .sell-dialog > .form-dialog-head {
   container-type: inline-size;

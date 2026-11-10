@@ -14,11 +14,13 @@ export default function IntakeImage({
   change,
   pending,
   onSignIn,
+  required = false,
   describedBy,
   invalid,
 }: {
   scope: string;
   label: string;
+  required?: boolean;
   value: string | undefined;
   change: (id: string | undefined) => void;
   pending: (busy: boolean) => void;
@@ -42,7 +44,8 @@ export default function IntakeImage({
   return (
     <section aria-label={label} className="intake-image">
       <h3>
-        {label} <span className="quiet">(optional)</span>
+        {label}{" "}
+        <span className="quiet">{required ? "(required)" : "(optional)"}</span>
       </h3>
       <p>
         Only PLAYORA staff see this image. Hide personal details, passwords and
@@ -64,7 +67,10 @@ export default function IntakeImage({
           >
             Sign in to attach a screenshot
           </Link>
-          . You can continue without one.
+          .{" "}
+          {required
+            ? "This image is required to continue."
+            : "You can continue without one."}
         </p>
       ) : existing ? (
         <>

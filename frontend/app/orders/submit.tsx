@@ -1,11 +1,15 @@
-import { DiscountedPrice, type PriceView } from "../ui/price";
+import { CurrencyAmount, DiscountedPrice, type PriceView } from "../ui/price";
 import {
   PurchaseReviewDialog,
   ReviewFacts,
   type ReviewFact,
 } from "./purchase-review-dialog";
 import { Loading } from "../ui/loading";
-import { PurchaseSteps } from "./purchase-steps";
+import {
+  BoostRequestSteps,
+  paymentPage,
+  PurchaseSteps,
+} from "./purchase-steps";
 import { ActionFields } from "../ui/action-fields";
 import { consentIssue } from "./consent-issue";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -33,25 +37,9 @@ import {
   RequestSubmission,
 } from "./request-recovery";
 
-const packageSteps = [
-  "Confirm your order.",
-  "Pay from your PLAYORA wallet. Nothing is charged until you pay.",
-  "We assign a booster, then you add your game IDs.",
-] as const;
-const quoteSteps = [
-  "Send your request. Nothing is charged.",
-  "We send you a price, or ask a question.",
-  "Accept the price, pay from your wallet, and we assign a booster.",
-] as const;
-
 /** Where a new order opens: straight onto paying for a package. */
 function orderPage(id: string, pay: boolean) {
-  return pay
-    ? {
-        to: `/orders/${id}?section=payment`,
-        state: { focusPayment: true },
-      }
-    : { to: `/orders/${id}`, state: undefined };
+  return pay ? paymentPage(id) : { to: `/orders/${id}`, state: undefined };
 }
 
 export default function SubmitOrder({
@@ -99,6 +87,7 @@ export default function SubmitOrder({
   const [params] = useSearchParams();
   const lock = useRef(false);
   const submitting = useContext(RequestSubmission);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
   const [session, setSession] = useState<Session | null>(null),
     [sessionError, setSessionError] = useState<unknown>(null),
     [error, setError] = useState<unknown>(null),
@@ -142,7 +131,7 @@ export default function SubmitOrder({
       window.removeEventListener("focus", refresh);
       window.removeEventListener("boosterplus:session-changed", changed);
     };
-  }, []);
+  }, [sessionAttempt]);
   // The server prices packages and their discount; a coupon check returns the
   // better of the code and the discount. The browser never computes either.
   const amount = variant
@@ -204,7 +193,9 @@ export default function SubmitOrder({
       setConsentMissing(
         consentIssue(
           "accept_terms",
-          "Tick this to accept the order terms and price.",
+          variant
+            ? "Tick this to accept the order terms and price."
+            : "Tick this to accept the order terms and request a quote.",
         ),
       );
       return;
@@ -287,6 +278,7 @@ export default function SubmitOrder({
   const signInLink = (
     <p>
       <Link
+        className="button"
         to={
           "/login?returnTo=" +
           encodeURIComponent(
@@ -304,7 +296,7 @@ export default function SubmitOrder({
         }
         onClick={onSignIn}
       >
-        Sign in to continue.
+        Sign in to continue
       </Link>{" "}
       Your choices stay in this tab for 15 minutes. Private details are not
       saved.
@@ -313,7 +305,15 @@ export default function SubmitOrder({
   return (
     <PurchaseReviewDialog
       item={item ?? (variant ? variant.name : "Your request for a final price")}
-      stepper={variant ? <PurchaseSteps current="review" /> : undefined}
+      title={variant ? "Review your order" : "Review your boost request"}
+      buyingTitle={variant ? "What you’re buying" : "Your request"}
+      stepper={
+        variant ? (
+          <PurchaseSteps current="review" />
+        ) : (
+          <BoostRequestSteps current="Review" />
+        )
+      }
       close={() => {
         // A package's step param only exists to reopen this after sign-in. A
         // custom request's belongs to its journey, which keeps that page open.
@@ -331,11 +331,22 @@ export default function SubmitOrder({
       buying={
         <>
           {buying.length > 0 && <ReviewFacts facts={buying} />}
-          <p>
-            {variant
-              ? "We check availability when you continue."
-              : "No price yet. We’ll send one for you to accept before you pay."}
-          </p>
+          {!variant && estimate?.outcome === "estimated" && (
+            <p className="boost-review-estimate">
+              Estimate{" "}
+              <strong>
+                <CurrencyAmount
+                  currency={estimate.currency}
+                  amount={estimate.amount_minor}
+                />
+              </strong>
+            </p>
+          )}
+          {variant ? (
+            <p>We check availability when you continue.</p>
+          ) : estimate?.outcome !== "estimated" ? (
+            <p>We’ll review your goal and send a quote.</p>
+          ) : null}
         </>
       }
       details={
@@ -343,7 +354,11 @@ export default function SubmitOrder({
           <ReviewFacts facts={details} label="Your order details" />
         ) : undefined
       }
-      steps={variant ? packageSteps : quoteSteps}
+      nextStep={
+        variant
+          ? "Pay from your PLAYORA wallet on the next screen. We assign a booster after payment."
+          : "Sending is free. You’ll review the final price before deciding whether to pay."
+      }
       terms={
         session ? (
           <details>
@@ -374,9 +389,14 @@ export default function SubmitOrder({
         sessionError ? (
           <>
             <ErrorNotice error={sessionError} />
-            <p role="status">
-              Sign-in could not be checked. Return to this tab to retry.
-            </p>
+            <Action
+              onClick={() => {
+                setSessionError(null);
+                setSessionAttempt((attempt) => attempt + 1);
+              }}
+            >
+              Retry sign-in check
+            </Action>
           </>
         ) : (
           <Loading compact label="Checking sign-in…" />

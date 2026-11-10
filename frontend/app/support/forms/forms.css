@@ -208,7 +208,8 @@ html .form-secure-badge {
 }
 
 /* Sticky dialog layout (MEDIA202): header and footer stay visible while the
-   body scrolls. Opt-in through FormDialog `header`/`footer`. */
+   body scrolls when the viewport has room. Opt-in through FormDialog
+   `header`/`footer`. Narrow or short viewports scroll the whole dialog. */
 .chat-form-dialog.form-dialog-sticky {
   padding: 0;
   overflow: hidden;
@@ -263,6 +264,21 @@ html .form-secure-badge {
   padding: 0.75rem clamp(1rem, 3vw, 1.5rem);
   border-top: 1px solid #2f5646;
   background: #10281f;
+}
+/* A tall header or consent footer must not squeeze the form into a sliver,
+   especially with enlarged text. Keep one scroll surface on small screens. */
+@media (max-width: 600px), (max-height: 760px) {
+  .chat-form-dialog.form-dialog-sticky[open] {
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .chat-form-dialog.form-dialog-sticky > .form-dialog-body,
+  .chat-form-dialog.form-dialog-sticky > .form-dialog-foot {
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+  }
 }
 .form-dialog-confirm h3:focus,
 .form-dialog-title h2:focus {

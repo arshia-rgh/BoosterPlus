@@ -187,7 +187,7 @@ test(
       await expect(page.getByText("No account screenshot")).toBeVisible();
       await card.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${evidence}/cards-${width}.png` });
-      await card.getByRole("link", { name: "Review account" }).click();
+      await card.getByRole("link", { name: "View account" }).click();
       const purchase = page.getByRole("region", {
         name: "Purchase this account",
       });
@@ -226,42 +226,23 @@ test(
         .first()
         .scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${evidence}/detail-${width}.png` });
-      await purchase
-        .getByRole("button", { name: "Review this account purchase" })
-        .click();
-      const review = page.getByRole("region", {
-        name: "Account purchase review",
-      });
-      await expect(review).toBeFocused();
-      const navigationBounds = await page
-        .locator(".site-header")
-        .evaluate((element) => {
-          const rect = element.getBoundingClientRect();
-          return getComputedStyle(element).position === "sticky"
-            ? rect.bottom
-            : 0;
-        });
-      const reviewTitleBounds = await review
-        .locator(".account-detail-title")
-        .boundingBox();
-      assert.ok(
-        reviewTitleBounds && reviewTitleBounds.y > navigationBounds,
-        `Review identity must be visible below the sticky header after the step transition: width=${width}, title=${JSON.stringify(reviewTitleBounds)}, header=${navigationBounds}`,
+      await purchase.getByRole("button", { name: "Review purchase" }).click();
+      const review = page.getByRole("dialog", { name: "Review your order" });
+      await expect(
+        review.getByRole("heading", { name: "Review your order" }),
+      ).toBeFocused();
+      await expect(
+        review.getByText(account.product.title, { exact: false }).first(),
+      ).toBeVisible();
+      await expect(review.locator(".purchase-review-total")).toContainText(
+        "USD 105.00",
       );
-      const backBounds = await review
-        .getByRole("button", { name: "Back to account listing" })
-        .boundingBox();
-      assert.ok(
-        backBounds &&
-          backBounds.height >= 44 &&
-          backBounds.y > navigationBounds,
-        "Secondary actions retain touch-sized controls and stay below the sticky header",
-      );
-      await expect(review.getByLabel("Account price breakdown")).toContainText(
-        "Total to payUSD 105.00",
-      );
+      const breakdown = review.getByLabel("Account price breakdown");
+      await expect(breakdown).toBeHidden();
+      await review.getByText(/Price breakdown · includes/).click();
+      await expect(breakdown).toBeVisible();
       for (const row of await review
-        .locator(".account-price-breakdown > div")
+        .locator(".account-price-breakdown > div:visible")
         .all()) {
         const labelBounds = await row.locator("dt").boundingBox();
         const amountBounds = await row.locator("dd").boundingBox();
@@ -272,9 +253,15 @@ test(
           "Price amounts stay in a separate aligned column on narrow screens",
         );
       }
-      await expect(
-        review.getByRole("button", { name: "Reserve and continue to payment" }),
-      ).toBeDisabled();
+      const reserve = review.getByRole("button", {
+        name: "Reserve and continue to payment",
+      });
+      await reserve.click();
+      await expect(review.getByRole("checkbox")).toBeFocused();
+      await expect(review.getByRole("checkbox")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
       await review.getByText("Sale agreement", { exact: true }).click();
       await expect(review.getByText(account.product.sale_terms)).toBeVisible();
       await expect(review.locator(".account-gallery")).toHaveCount(0);
@@ -285,11 +272,9 @@ test(
         false,
       );
       await page.screenshot({ path: `${evidence}/review-${width}.png` });
-      await review
-        .getByRole("button", { name: "Back to account listing" })
-        .click();
+      await page.keyboard.press("Escape");
       await expect(
-        purchase.getByRole("button", { name: "Review this account purchase" }),
+        purchase.getByRole("button", { name: "Review purchase" }),
       ).toBeFocused();
       await page.waitForLoadState("networkidle");
       await page.goto(`${origin}/games/mobile-legends/accounts/${sparse.id}`);

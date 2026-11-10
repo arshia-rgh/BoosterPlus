@@ -186,7 +186,7 @@ it("requires completion of the staff second factor before an order can be submit
   );
   expect(
     await screen.findByRole("link", {
-      name: "Sign in to continue.",
+      name: "Sign in to continue",
     }),
   ).toBeVisible();
   expect(
@@ -217,7 +217,7 @@ it("uses local sign-in return and ignores stale session responses", async () => 
     </MemoryRouter>,
   );
   const link = await screen.findByRole("link", {
-    name: "Sign in to continue.",
+    name: "Sign in to continue",
   });
   expect(link).toHaveAttribute("href", "/login?returnTo=%2F%3Fstep%3Dreview");
   expect(link).not.toHaveAttribute("target");
@@ -342,8 +342,9 @@ it("reviews a package in layers with what happens next and returns to the form o
   const next = within(dialog).getByRole("region", {
     name: "What happens next",
   });
-  expect(within(next).getAllByRole("listitem")).toHaveLength(3);
-  expect(next).toHaveTextContent(/Nothing is charged until you pay/);
+  expect(next).toHaveTextContent(
+    /Pay from your PLAYORA wallet on the next screen/,
+  );
   expect(next).toHaveTextContent(/We assign a booster/);
   expect(
     within(dialog).getByRole("list", { name: "Checkout steps" }),
@@ -370,18 +371,19 @@ it("shows a quote request without a price and says nothing is charged", async ()
     </MemoryRouter>,
   );
   const dialog = await screen.findByRole("dialog", {
-    name: "Review your order",
+    name: "Review your boost request",
   });
   await within(dialog).findByRole("button", { name: "Send request" });
   expect(dialog).not.toHaveTextContent(/USD/);
   expect(
     within(dialog).getByRole("region", { name: "What happens next" }),
-  ).toHaveTextContent(/We send you a price, or ask a question/);
-  expect(dialog).toHaveTextContent(/Nothing is charged/);
-  expect(dialog).toHaveTextContent(
-    "No price yet. We’ll send one for you to accept before you pay.",
-  );
-  // Paying is not the next step for a request, so there is no stepper.
+  ).toHaveTextContent(/Sending is free/);
+  expect(dialog).toHaveTextContent("We’ll review your goal and send a quote.");
+  expect(
+    within(dialog)
+      .getByRole("list", { name: "Configure your boost" })
+      .querySelector('[aria-current="step"]'),
+  ).toHaveTextContent("Review");
   expect(
     within(dialog).queryByRole("list", { name: "Checkout steps" }),
   ).toBeNull();
@@ -405,7 +407,7 @@ it("gives a signed-out package buyer a sign-in return that reopens the review", 
   );
   const dialog = await screen.findByRole("dialog");
   const link = await within(dialog).findByRole("link", {
-    name: "Sign in to continue.",
+    name: "Sign in to continue",
   });
   expect(link.getAttribute("href")).toContain(
     encodeURIComponent("?variant=basic&step=review"),
@@ -465,41 +467,62 @@ it("leaves a custom request's step param with its journey on close", async () =>
   expect(router.state.location.search).toBe("?step=review");
 });
 
-it("says what happens next for a package and a request in short steps", async () => {
+it("reviews an estimate as provisional and gives quote-specific consent feedback", async () => {
   signedIn();
-  const { unmount } = render(
+  render(
+    <MemoryRouter>
+      <SubmitOrder
+        {...packageProps}
+        pack=""
+        estimate={{
+          release_id: "release",
+          version: 1,
+          evaluator: "pricing-v1",
+          expires_at: "2099-01-01T00:00:00Z",
+          outcome: "estimated",
+          currency: "USD",
+          amount_minor: "2400",
+          answers: {},
+          lines: [],
+          issues: [],
+        }}
+      />
+    </MemoryRouter>,
+  );
+  const review = await screen.findByRole("dialog", {
+    name: "Review your boost request",
+  });
+  expect(
+    within(review).getByRole("region", { name: "Your request" }),
+  ).toHaveTextContent(/Estimate.*24.00/);
+  expect(review).toHaveTextContent(
+    "You’ll review the final price before deciding whether to pay.",
+  );
+  fireEvent.click(
+    await within(review).findByRole("button", { name: "Send request" }),
+  );
+  await waitFor(() =>
+    expect(within(review).getByRole("checkbox")).toHaveAccessibleDescription(
+      "Tick this to accept the order terms and request a quote.",
+    ),
+  );
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("retries the sign-in check in the open review without submitting", async () => {
+  vi.mocked(get)
+    .mockRejectedValueOnce(new APIError("Connection failed."))
+    .mockResolvedValueOnce(session);
+  render(
     <MemoryRouter>
       <SubmitOrder {...packageProps} variant={variant} />
     </MemoryRouter>,
   );
-  const next = async () =>
-    within(await screen.findByRole("dialog")).getByRole("region", {
-      name: "What happens next",
-    });
-  expect(
-    within(await next())
-      .getAllByRole("listitem")
-      .map((item) => item.textContent),
-  ).toEqual([
-    "Confirm your order.",
-    "Pay from your PLAYORA wallet. Nothing is charged until you pay.",
-    "We assign a booster, then you add your game IDs.",
-  ]);
-  unmount();
-  render(
-    <MemoryRouter>
-      <SubmitOrder {...packageProps} pack="" />
-    </MemoryRouter>,
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Retry sign-in check" }),
   );
-  expect(
-    within(await next())
-      .getAllByRole("listitem")
-      .map((item) => item.textContent),
-  ).toEqual([
-    "Send your request. Nothing is charged.",
-    "We send you a price, or ask a question.",
-    "Accept the price, pay from your wallet, and we assign a booster.",
-  ]);
+  expect(await screen.findByRole("checkbox")).not.toBeChecked();
+  expect(post).not.toHaveBeenCalled();
 });
 
 it("opens a new package order on its Payment tab with focus asked for", async () => {

@@ -483,6 +483,13 @@ export function matches(
     condition.values.includes(String(value))
   );
 }
+export function conditionFields(condition: Condition | undefined): string[] {
+  if (!condition) return [];
+  return condition.field
+    ? [condition.field]
+    : condition.children.flatMap(conditionFields);
+}
+
 // Drop hidden/future answers on every input change so stale values cannot reappear.
 export function visibleAnswers(
   service: Service,
@@ -492,9 +499,6 @@ export function visibleAnswers(
   const result: Answers = Object.create(null) as Answers;
   const done = new Set<string>(),
     visiting = new Set<string>();
-  function dependencies(c: Condition | undefined): string[] {
-    return !c ? [] : c.field ? [c.field] : c.children.flatMap(dependencies);
-  }
   function visit(field: Field) {
     if (
       done.has(field.key) ||
@@ -504,8 +508,8 @@ export function visibleAnswers(
       return;
     visiting.add(field.key);
     for (const key of [
-      ...dependencies(field.visible_when),
-      ...dependencies(field.required_when),
+      ...conditionFields(field.visible_when),
+      ...conditionFields(field.required_when),
     ]) {
       const dep = service.fields.find((f) => f.key === key);
       if (dep) visit(dep);

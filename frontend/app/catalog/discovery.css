@@ -1,25 +1,3 @@
-.configuration-steps {
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-  margin: 1.6rem 0;
-}
-.configuration-steps li {
-  border: 1px solid #466751;
-  background: #10271b;
-  color: #c5dccd;
-  border-radius: 999px;
-  padding: 0.8rem 1.2rem;
-  min-height: 44px;
-  font: inherit;
-}
-.configuration-steps [aria-current="step"] {
-  background: #bddf9c;
-  color: #122019;
-  border-color: #bddf9c;
-}
 .configuration-group {
   margin: 1.25rem 0;
   padding: 1rem 0;
@@ -399,11 +377,6 @@ body:has(.selection-details-dialog[open]) {
     grid-row: auto;
     max-height: none;
   }
-  .configuration-steps li {
-    display: inline-flex;
-    align-items: center;
-    width: auto;
-  }
 }
 
 .offering-paths {
@@ -412,7 +385,10 @@ body:has(.selection-details-dialog[open]) {
   gap: 0.5rem;
   margin-block: 1.5rem;
 }
-.offering-paths button {
+.offering-paths a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   font: inherit;
   font-size: 0.85rem;
   color: #c5dccd;
@@ -423,7 +399,7 @@ body:has(.selection-details-dialog[open]) {
   min-height: 44px;
   cursor: pointer;
 }
-.offering-paths [aria-pressed="true"] {
+.offering-paths [aria-current="page"] {
   background: #bddf9c;
   border-color: #bddf9c;
   color: #122019;
@@ -580,4 +556,17 @@ body:has(.selection-details-dialog[open]) {
   .package-specifications {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.configuration-coupon > summary,
+.configuration-attachment > summary {
+  cursor: pointer;
+  color: #c5dccd;
+  padding-block: 0.65rem;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.fixed-receipt .configuration-layout {
+  display: block;
 }

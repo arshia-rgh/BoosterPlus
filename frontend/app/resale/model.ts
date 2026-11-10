@@ -141,6 +141,7 @@ export const secretSchema = z.object({
 });
 export const deliverySchema = z.object({
   active_case: z.boolean().optional(),
+  form_id: z.string().optional(),
   order_id: z.string(),
   listing: publicListingSchema,
   version: z.number().int(),

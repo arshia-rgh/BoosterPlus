@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { fixture } from "./identity-fixtures";
 
-test("game identity persists through service, package, review and missing-option navigation", async ({
+test("game identity leads into focused service and package pages with recovery on missing options", async ({
   page,
 }, info) => {
   const slug = fixture(info.project.name, "work_slug");
@@ -29,18 +29,17 @@ test("game identity persists through service, package, review and missing-option
     async () => {
       await custom.click();
       await expect(page).toHaveURL(`/games/${slug}/services/boost`);
-      await expect(
-        page.locator(".game-local-content h2").first(),
-      ).toBeFocused();
+      await expect(heading).toBeFocused();
     },
   );
-  await expect(heading).toHaveAttribute("data-persistence-check", "original");
-  await expect(page.locator(".game-local-content h2").first()).toBeFocused();
+  await expect(page.locator(".game-stage")).toHaveCount(0);
   await expect(page.getByRole("main")).toHaveCount(1);
-  await expect(heading).toHaveText(name ?? "");
+  await expect(
+    page.getByRole("navigation", { name: "Breadcrumb" }),
+  ).toContainText(name ?? "");
   await page.goBack();
   await expect(page).toHaveURL(`/games/${slug}?service=boost`);
-  await expect(heading).toHaveAttribute("data-persistence-check", "original");
+  await expect(heading).toHaveText(name ?? "");
   await page.locator(`a[href="/games/${slug}/packages/pack"]`).click();
   await expect(page).toHaveURL(`/games/${slug}/packages/pack`);
   await expect(page.locator(".game-stage")).toHaveCount(0);
@@ -61,7 +60,7 @@ test("game identity persists through service, package, review and missing-option
   await expect(
     page.getByRole("heading", { name: "This option is unavailable" }),
   ).toBeVisible();
-  await expect(heading).toHaveText(name ?? "");
+  await expect(heading).toHaveText("This option is unavailable");
   await expect(
     page.getByRole("link", { name: "Back to game services" }),
   ).toHaveAttribute("href", `/games/${slug}`);

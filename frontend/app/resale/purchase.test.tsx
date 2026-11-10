@@ -82,23 +82,29 @@ function mount(search = "") {
     rendered.rerender(view());
   };
 }
-it("separates inspection from explicit purchase acceptance without creating an order", () => {
+it("separates inspection from explicit purchase acceptance without creating an order", async () => {
   mount();
   expect(
     screen.queryByRole("button", { name: "Reserve and continue to payment" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Review this account purchase" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
   expect(
     screen.getByRole("heading", { name: "Review your order" }),
   ).toBeVisible();
   expect(
     screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
-  expect(
-    screen.getByRole("button", { name: "Reserve and continue to payment" }),
-  ).toBeDisabled();
+  const reserve = screen.getByRole("button", {
+    name: "Reserve and continue to payment",
+  });
+  expect(reserve).toBeEnabled();
+  fireEvent.click(reserve);
+  const consent = screen.getByRole("checkbox");
+  await waitFor(() => expect(consent).toHaveFocus());
+  expect(consent).toHaveAccessibleDescription(
+    "Accept the price and terms to reserve this account.",
+  );
+  expect(post).not.toHaveBeenCalled();
   expect(
     screen.queryByRole("button", { name: "Back to account listing" }),
   ).not.toBeInTheDocument();
@@ -107,9 +113,7 @@ it("separates inspection from explicit purchase acceptance without creating an o
   expect(
     screen.getByRole("heading", { level: 1, name: listing.product.title }),
   ).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Review this account purchase" }),
-  ).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Review purchase" })).toHaveFocus();
   expect(post).not.toHaveBeenCalled();
 });
 it.each([false, true])(
@@ -131,15 +135,15 @@ it.each([false, true])(
     }));
     mount(direct ? "?step=review" : "");
     if (!direct)
-      fireEvent.click(
-        screen.getByRole("button", { name: "Review this account purchase" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
     const review = screen.getByRole("dialog", {
       name: "Review your order",
     });
-    const breakdown = within(review).getAllByLabelText(
-      "Account price breakdown",
-    )[0];
+    const fee = within(review).getByText(/includes USD 2.50 buyer commission/i);
+    expect(fee).toBeVisible();
+    const breakdown = within(review).getByLabelText("Account price breakdown");
+    expect(breakdown).not.toBeVisible();
+    fireEvent.click(fee);
     expect(breakdown).toBeVisible();
     expect(breakdown).toHaveTextContent("Account priceUSD 49.99");
     expect(breakdown).toHaveTextContent("Buyer commission (5%)USD 2.50");
@@ -148,10 +152,53 @@ it.each([false, true])(
       within(review).getByRole("button", {
         name: "Reserve and continue to payment",
       }),
-    ).toBeDisabled();
+    ).toBeEnabled();
     expect(post).not.toHaveBeenCalled();
   },
 );
+it("states the fee on the discounted price in the receipt and its breakdown", () => {
+  const priced = structuredClone(listing);
+  priced.product.amount_minor = "21000";
+  priced.product.commission = {
+    version: "account_commission_v1",
+    base_minor: "20000",
+    fee_minor: "1000",
+    total_minor: "21000",
+  };
+  priced.price = {
+    currency: "USD",
+    amount_minor: "18900",
+    original_minor: "21000",
+    discount: { percent_off: 10, amount_off_minor: "2100", token: "sale" },
+  };
+  priced.price_breakdown = {
+    base_minor: "20000",
+    fee_minor: "1000",
+    discount_minor: "2000",
+    discounted_base_minor: "18000",
+    discounted_fee_minor: "900",
+    saving_minor: "2100",
+    total_minor: "18900",
+    original_total_minor: "21000",
+  };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path === "/auth/session" ? session : priced,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  mount("?step=review");
+  const review = screen.getByRole("dialog");
+  const fee = within(review).getByText(/includes USD 9.00 buyer commission/i);
+  expect(fee).toBeVisible();
+  fireEvent.click(fee);
+  expect(
+    within(review).getByLabelText("Account price breakdown"),
+  ).toHaveTextContent("Buyer commission (5%)USD 9.00");
+  expect(review.querySelector(".purchase-review-total")).toHaveTextContent(
+    "189.00",
+  );
+});
 it("keeps a historical purchase total without inventing a commission", () => {
   mount("?step=review");
   const review = screen.getByRole("dialog", {
@@ -179,13 +226,9 @@ it("recovers a saved purchase after a lost response instead of creating a second
     return Promise.reject(new Error("Lost response"));
   });
   mount();
+  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
   fireEvent.click(
-    screen.getByRole("button", { name: "Review this account purchase" }),
-  );
-  fireEvent.click(
-    screen.getByLabelText(
-      "I accept this account's price, sale, transfer, dispute and acknowledgement terms and the site terms",
-    ),
+    screen.getByLabelText("I accept the price, buyer terms and site terms."),
   );
   fireEvent.click(
     screen.getByRole("button", { name: "Reserve and continue to payment" }),
@@ -241,11 +284,11 @@ it("commits the request reference to the address before submitting", async () =>
   vi.mocked(post).mockResolvedValue({ order: { id: "new-order" } });
   render(<RouterProvider router={router} />);
   fireEvent.click(
-    await screen.findByRole("button", { name: "Review this account purchase" }),
+    await screen.findByRole("button", { name: "Review purchase" }),
   );
   fireEvent.click(
     await screen.findByLabelText(
-      "I accept this account's price, sale, transfer, dispute and acknowledgement terms and the site terms",
+      "I accept the price, buyer terms and site terms.",
     ),
   );
   fireEvent.click(
@@ -268,6 +311,8 @@ it("commits the request reference to the address before submitting", async () =>
     vi.mocked(post).mock.calls[0]?.[1] as { request_key: string }
   ).request_key;
   expect(reference).toMatch(/^[0-9a-f-]{36}$/);
+  expect(router.state.location.search).toBe("?section=payment");
+  expect(router.state.location.state).toEqual({ focusPayment: true });
 });
 
 it.each(["loading", "failed"])(
@@ -313,7 +358,7 @@ it("shows the purchase action beside its total without requiring a read through 
   expect(screen.getByText("Exact sale terms")).not.toBeVisible();
   expect(
     within(purchase).getByRole("button", {
-      name: "Review this account purchase",
+      name: "Review purchase",
     }),
   ).toBeVisible();
   expect(post).not.toHaveBeenCalled();
@@ -396,7 +441,9 @@ it.each(["", "replacement"])(
     loading = false;
     update();
     expect(box).not.toBeChecked();
-    expect(reserve).toBeDisabled();
+    expect(reserve).toBeEnabled();
+    fireEvent.click(reserve);
+    expect(box).toHaveAttribute("aria-invalid", "true");
     expect(post).not.toHaveBeenCalled();
   },
 );
@@ -406,12 +453,18 @@ it("says what happens next and keeps every account term closed in the review", (
   const dialog = screen.getByRole("dialog", {
     name: "Review your order",
   });
-  const next = within(dialog).getByRole("region", {
-    name: "What happens next",
-  });
-  expect(next).toHaveTextContent("We reserve this exact account");
-  expect(next).toHaveTextContent(/PLAYORA wallet/);
-  expect(next).toHaveTextContent(/confirm you received it/);
+  expect(
+    within(dialog).getByText(/PLAYORA wallet before the deadline/),
+  ).toBeVisible();
+  expect(
+    within(dialog).getByText(/1–24 hours after verified payment/),
+  ).toBeVisible();
+  expect(
+    within(dialog).getByText(/48 hours after you acknowledge delivery/),
+  ).toBeVisible();
+  expect(
+    within(dialog).getByText(listing.product.description),
+  ).not.toBeVisible();
   for (const text of ["Exact sale terms", "Secure transfer", "Dispute terms"])
     expect(
       within(dialog).getByText(text).closest("details"),

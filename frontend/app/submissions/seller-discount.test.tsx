@@ -153,8 +153,16 @@ it("previews exact figures and sends only with consent to them", async () => {
       "Your payout",
     ).nextSibling,
   ).toHaveTextContent("Original agreement USD 180.00If approved USD 162.00");
-  expect(send).toBeDisabled();
-  fireEvent.click(screen.getByRole("checkbox", { name: figures.consent_text }));
+  expect(send).toBeEnabled();
+  fireEvent.click(send);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(32);
+  });
+  const checkbox = screen.getByRole("checkbox", { name: figures.consent_text });
+  expect(checkbox).toHaveAttribute("aria-invalid", "true");
+  expect(checkbox).toHaveFocus();
+  expect(post).toHaveBeenCalledTimes(1);
+  fireEvent.click(checkbox);
   expect(send).toBeEnabled();
   // Changing the percentage withdraws consent to the old figures.
   fireEvent.change(screen.getByLabelText("Discount"), {
@@ -345,9 +353,11 @@ it("preserves input and requires fresh consent after a failed preview retry", as
   expect(
     screen.getByRole("checkbox", { name: figures.consent_text }),
   ).not.toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
   expect(
-    screen.getByRole("button", { name: "Send for approval" }),
-  ).toBeDisabled();
+    screen.getByRole("checkbox", { name: figures.consent_text }),
+  ).toHaveAttribute("aria-invalid", "true");
+  expect(post).toHaveBeenCalledTimes(2);
 });
 
 it("shows loading and retry when price details cannot be read", () => {

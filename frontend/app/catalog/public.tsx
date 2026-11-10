@@ -1,5 +1,4 @@
 import { isPlaceholderGame } from "./placeholder";
-import { ListFilters } from "../ui/list-filters";
 import { fixedClimb, PackageOverview } from "./package-overview";
 import { DetailBreadcrumb } from "./detail-breadcrumb";
 import { PackageContents } from "./package-scope";
@@ -33,6 +32,7 @@ import {
 } from "../portal-router";
 import { FavoriteButton } from "../orders/favorites";
 import DynamicForm from "./dynamic-form";
+import { BoostRequestSteps } from "../orders/purchase-steps";
 import RequestJourney from "../orders/request-recovery";
 import "./discovery.css";
 import { Select } from "./controls";
@@ -72,32 +72,33 @@ function pathQuery(path: string) {
   return path === "all" ? "" : `?path=${path}`;
 }
 function PathPicker() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const current = offeringPath(params);
   return (
-    <ListFilters
-      title="Boosting filters"
-      values={{ path: current }}
-      defaults={{ path: "all" }}
-      fields={[
-        {
-          key: "path",
-          label: "Boosting type",
-          options: [
-            ["all", "All boosting"],
-            ["custom", "Custom boosting"],
-            ["packages", "Fixed packages"],
-          ],
-        },
-      ]}
-      apply={(values) => {
+    <nav className="offering-paths" aria-label="Boosting type">
+      {(
+        [
+          ["all", "All boosts"],
+          ["packages", "Fixed packages"],
+          ["custom", "Custom boosting"],
+        ] as const
+      ).map(([value, label]) => {
         const next = filterQuery(params, {
-          path: values.path === "all" ? null : (values.path ?? null),
+          service: "boost",
+          path: value === "all" ? null : value,
         });
-        next.set("service", "boost");
-        setParams(next, { preventScrollReset: true });
-      }}
-    />
+        return (
+          <Link
+            key={value}
+            preventScrollReset
+            to={`?${next.toString()}`}
+            aria-current={current === value ? "page" : undefined}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -214,8 +215,8 @@ export function GamePage() {
           <>
             <h2>Boosting for {release.configuration.name}</h2>
             <p>
-              A fixed package or a custom request. Choose the option that fits
-              your goal.
+              Choose a package for a set price, or request a quote for your own
+              goal.
             </p>
             <PathPicker />
             <Offerings release={release} path={offeringPath(params)} />
@@ -440,19 +441,15 @@ export function Offerings({
           <div className="catalog-cards">
             {config.services.map((service) => (
               <article className="game-card" key={service.key}>
-                <span className="status">Built around you</span>
                 <h3>{service.name}</h3>
                 <ServiceSale release={release} service={service} />
                 <p>{service.description}</p>
-                <p className="quiet">
-                  Final price follows administrator review.
-                </p>
                 <Link
                   preventScrollReset
                   className="button"
                   to={`/games/${release.slug}/services/${service.key}`}
                 >
-                  Configure {service.name}
+                  Choose {service.name}
                 </Link>
               </article>
             ))}
@@ -506,25 +503,19 @@ function ServiceDetails({
   }, [stage]);
   return (
     <section className="game-panel">
-      <Link preventScrollReset to={`/games/${release.slug}?path=custom`}>
-        ← {release.configuration.name}
-      </Link>
-      <p className="eyebrow">CUSTOM BOOSTING</p>
-      <h2>{service.name}</h2>
+      <DetailBreadcrumb slug={release.slug} game={release.configuration.name}>
+        <Link preventScrollReset to={`/games/${release.slug}?path=custom`}>
+          Custom boosting
+        </Link>
+      </DetailBreadcrumb>
+      <h1>{service.name}</h1>
       <FavoriteButton
         kind="service"
         slug={release.slug}
         service={service.key}
       />
       <p>{service.description}</p>
-      <ol className="configuration-steps" aria-label="Configure your boost">
-        <li aria-current={stage === "estimate" ? "step" : undefined}>
-          1. Your goal & estimate
-        </li>
-        <li aria-current={stage === "order" ? "step" : undefined}>
-          2. Review & request
-        </li>
-      </ol>
+      <BoostRequestSteps current={stage === "estimate" ? "Goal" : "Details"} />
       {query.get("step") === "review" && !reviewed && (
         <p role="status">
           Check your restored choices. Private details and consent need to be
@@ -536,16 +527,8 @@ function ServiceDetails({
         tabIndex={-1}
         className="configuration-step-title sr-only"
       >
-        {stage === "estimate"
-          ? "1. Your goal & estimate"
-          : "2. Review & request"}
+        {stage === "estimate" ? "Your goal and estimate" : "Your boost details"}
       </h2>
-      {stage === "order" && (
-        <p>
-          Add the order details below. Nothing is charged yet; we confirm the
-          final price before payment.
-        </p>
-      )}
       <RequestJourney>
         <DynamicForm
           key={release.id + service.key}
@@ -599,6 +582,24 @@ function PackageDetails({
     shown = variant ? variantPrice(release, pack.key, variant) : undefined;
   const active = serviceAvailable(release, "boost");
   const climb = variant && fixedClimb(release, service, variant);
+  const deliveryForm = service && variant?.preset_answers !== undefined && (
+    <DynamicForm
+      key={release.id + pack.key + variant.key}
+      config={release.configuration}
+      service={service}
+      slug={release.slug}
+      releaseID={release.id}
+      stage="order"
+      initialCoupon={params.get("coupon")?.slice(0, 40) ?? ""}
+      pack={pack.key}
+      variant={variant}
+      refreshPackage={revalidate}
+      variantPrice={shown}
+      salePercent={shown?.discount?.percent_off}
+      paused={!active}
+    />
+  );
+  const needsDetails = !!variant?.required_fields.length;
   const variantSelect = (
     <Select
       label="Package variant"
@@ -651,33 +652,19 @@ function PackageDetails({
             shown={shown}
             active={active}
             climb={climb}
+            checkout={needsDetails ? undefined : deliveryForm}
           />
           <div className="fixed-lower">
-            {service && variant.preset_answers !== undefined && (
+            {needsDetails && deliveryForm && (
               <section aria-labelledby="package-delivery-details">
                 <h2 id="package-delivery-details" tabIndex={-1}>
                   Your delivery details
                 </h2>
-                <DynamicForm
-                  key={release.id + pack.key + variant.key}
-                  config={release.configuration}
-                  service={service}
-                  slug={release.slug}
-                  releaseID={release.id}
-                  stage="order"
-                  initialCoupon={params.get("coupon")?.slice(0, 40) ?? ""}
-                  pack={pack.key}
-                  variant={variant}
-                  refreshPackage={revalidate}
-                  variantPrice={shown}
-                  salePercent={shown?.discount?.percent_off}
-                  paused={!active}
-                />
+                {deliveryForm}
               </section>
             )}
             <section className="fixed-scope">
               <h2>Package scope</h2>
-              {pack.variants.length === 1 && variantSelect}
               {service && variant.preset_answers !== undefined && (
                 <PackageContents
                   config={release.configuration}

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ArtworkImage } from "../artwork/image";
 import { DiscountedPrice, type PriceView } from "../ui/price";
 import {
@@ -66,6 +66,7 @@ export function PackageOverview({
   shown,
   active,
   climb,
+  checkout,
 }: {
   release: Release;
   pack: Package;
@@ -74,6 +75,7 @@ export function PackageOverview({
   shown: PriceView | undefined;
   active: boolean;
   climb: ReturnType<typeof fixedClimb>;
+  checkout?: ReactNode;
 }) {
   const modeField = service?.fields.find(
     (field) => field.key === service.fulfillment?.field,
@@ -166,11 +168,12 @@ export function PackageOverview({
             information and access.
           </small>
         </div>
-        {orderable && (
-          <a className="button fixed-jump" href="#package-delivery-details">
-            Add delivery details <span aria-hidden="true">↓</span>
-          </a>
-        )}
+        {checkout ||
+          (orderable && (
+            <a className="button fixed-jump" href="#package-delivery-details">
+              Add delivery details <span aria-hidden="true">↓</span>
+            </a>
+          ))}
         <small>{availability} Availability is not a reservation.</small>
       </div>
     </div>

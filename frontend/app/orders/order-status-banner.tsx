@@ -30,7 +30,11 @@ export function OrderStatusBanner({
       <p
         className="order-turn-chip"
         data-mine={clarity.chip === "Your turn" || undefined}
-        data-neutral={clarity.chip === "Paused" || undefined}
+        data-neutral={
+          clarity.chip === "Paused" ||
+          clarity.chip === "In progress" ||
+          undefined
+        }
       >
         {clarity.chip}
       </p>

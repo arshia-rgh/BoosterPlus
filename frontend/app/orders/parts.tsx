@@ -27,6 +27,7 @@ import {
   type Reorder,
 } from "./model";
 import { useResource } from "./resource";
+import { consentIssue } from "./consent-issue";
 function selectionLabel(
   field: Field | undefined,
   value: unknown,
@@ -221,8 +222,10 @@ export function Decisions({
   // Acceptance belongs to what was read, so a change clears it and says so.
   const [readVersion, setReadVersion] = useState(detail.order.version);
   const [consentCleared, setConsentCleared] = useState(false);
+  const [consentMissing, setConsentMissing] = useState<APIError | null>(null);
   if (readVersion !== detail.order.version) {
     setReadVersion(detail.order.version);
+    setConsentMissing(null);
     if (accepted) {
       setAccepted(false);
       setConsentCleared(true);
@@ -246,15 +249,30 @@ export function Decisions({
     };
   }, []);
   const expired =
-    !!detail.quote && Date.parse(detail.quote.data.expires_at) <= now;
+    !!detail.quote && !(Date.parse(detail.quote.data.expires_at) > now);
   async function act(action: string) {
-    if (
-      lock.current ||
-      (action === "accept" && (!accepted || !termsValid || expired))
-    )
-      return;
+    if (lock.current) return;
+    if (action === "accept") {
+      if (
+        !detail.quote ||
+        !termsValid ||
+        !(Date.parse(detail.quote.data.expires_at) > Date.now())
+      )
+        return;
+      if (!accepted) {
+        setError(null);
+        setConsentMissing(
+          consentIssue(
+            "accept_terms",
+            "Accept this price and its terms to continue to payment.",
+          ),
+        );
+        return;
+      }
+    }
     lock.current = true;
     setBusy(true);
+    setConsentMissing(null);
     setError(null);
     try {
       if (admin && ["clarify", "reject", "cancel"].includes(action))
@@ -301,7 +319,7 @@ export function Decisions({
   }
   if (!admin && !cancellable && state !== "needs_information") return null;
   return (
-    <ActionFields error={error} busy={busy}>
+    <ActionFields error={consentMissing ?? error} busy={busy}>
       <section className="catalog-section" aria-label="Order actions">
         <h2>{admin ? "Next steps" : "Order options"}</h2>
         <fieldset className="order-task-controls" disabled={busy}>
@@ -321,7 +339,7 @@ export function Decisions({
                 >
                   Read terms
                 </Link>
-                . Accepting creates an unpaid order contract.
+                . You’ll pay separately on the next screen.
               </p>
               {consentCleared && (
                 <p role="status">
@@ -336,13 +354,14 @@ export function Decisions({
                 change={(value) => {
                   setAccepted(value);
                   setConsentCleared(false);
+                  setConsentMissing(null);
                 }}
               />
               <Action
-                disabled={!accepted || !termsValid || expired}
+                disabled={!termsValid || expired}
                 onClick={() => void act("accept")}
               >
-                Accept quote
+                Accept and continue to payment
               </Action>
               {expired && (
                 <p role="status">

@@ -123,7 +123,9 @@ it.each(["goal", "region"])(
         <Journey />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Check selections" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review boost request" }),
+    );
     const submit = await screen.findByRole("button", {
       name: "Send request",
     });
@@ -278,7 +280,7 @@ it("merges ranks and their stars into one goal line in the review", async () => 
       />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Check selections" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review boost request" }));
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent("GoalEpic III, 2 stars → Legend V");
   expect(dialog).not.toHaveTextContent("Current stars");

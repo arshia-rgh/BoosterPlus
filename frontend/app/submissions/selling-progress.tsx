@@ -202,9 +202,15 @@ export function saleNextStep(
         : "Update the requested details",
       admin
         ? "The seller needs to finish the details before review."
-        : "Add the details and photos, then send the account for review.",
+        : p.submission_state === "draft"
+          ? "Finish your details and profile screenshot, then submit them for review."
+          : "Update your account details or photos, then send them back to PLAYORA.",
       "details",
-      admin ? "View account details" : "Continue account details",
+      admin
+        ? "View account details"
+        : p.submission_state === "draft"
+          ? "Continue selling"
+          : "Edit and resubmit",
       admin ? "Seller" : "You",
       0,
     );
@@ -213,7 +219,7 @@ export function saleNextStep(
       admin ? "Review this account" : "Your account is in review",
       admin
         ? "Check the details and leave the seller a clear decision."
-        : "PLAYORA will review your details and send a proposal or request more information.",
+        : "Nothing else to do now. We’ll send a proposal or ask for more details here.",
       admin ? "details" : "messages",
       admin ? "Review account details" : "Message the team",
       admin ? "You" : "PLAYORA",
@@ -376,11 +382,13 @@ export function SaleProgress({
   admin,
   owner,
   resource,
+  edit,
 }: {
   id: string;
   admin: boolean;
   owner: boolean;
   resource: ReturnType<typeof useSellingProgress>;
+  edit?: (() => void) | undefined;
 }) {
   const location: Location<unknown> = useLocation();
   const listingContext = {
@@ -449,11 +457,15 @@ export function SaleProgress({
         <p className="eyebrow">Next step · {next.actor}</p>
         <h3>{next.title}</h3>
         <p>{next.body}</p>
-        {next.section === "listing" && admin && !p.listing_id ? (
+        {edit && next.section === "details" ? (
+          <Action onClick={edit}>{next.label}</Action>
+        ) : next.section === "listing" && admin && !p.listing_id ? (
           <PrepareListing offerID={p.offer_id} submissionID={id} />
         ) : (
           <Link
-            className="button compact"
+            className={
+              !admin && next.actor !== "You" ? "context-back" : "button compact"
+            }
             to={destination(next.section)}
             state={next.section === "listing" ? listingContext : location.state}
             preventScrollReset

@@ -208,7 +208,9 @@ export default function CustomerWorkspace({
   // for a help request's button on the Help tab.
   const shown = new URLSearchParams(location.search).get("section");
   const bannerClarity =
-    (shown === "payment" || shown === "help") &&
+    (shown === "payment" ||
+      shown === "help" ||
+      (account && shown === "delivery")) &&
     clarity.action?.section === shown &&
     !clarity.action.focus
       ? { ...clarity, action: undefined }

@@ -144,7 +144,7 @@ export function AccountCard({
             state={{ market, globalMarket }}
             aria-describedby={titleID}
           >
-            Review account{" "}
+            View account{" "}
             <span className="immersive-arrow" aria-hidden="true">
               →
             </span>
@@ -234,31 +234,29 @@ export function AccountDescription({
   );
 }
 
-/** Complete published/accepted terms; disclosures change presentation, never content. */
-export function AccountConditions({
-  listing,
-  heading: Heading = "h3",
-}: {
-  listing: PublicListing;
-  heading?: "h2" | "h3";
-}) {
+export function AccountDeliveryFacts({ listing }: { listing: PublicListing }) {
   const p = listing.product;
   return (
-    <section className="account-conditions" aria-label="Sale terms">
-      <Heading>Delivery &amp; buyer terms</Heading>
-      <dl className="account-delivery-facts">
-        <div>
-          <dt>Estimated delivery</dt>
-          <dd>
-            {p.delivery_min_hours}–{p.delivery_max_hours} hours after verified
-            payment
-          </dd>
-        </div>
-        <div>
-          <dt>Initial inspection</dt>
-          <dd>{p.dispute_hours} hours after you acknowledge delivery</dd>
-        </div>
-      </dl>
+    <dl className="account-delivery-facts">
+      <div>
+        <dt>Estimated delivery</dt>
+        <dd>
+          {p.delivery_min_hours}–{p.delivery_max_hours} hours after verified
+          payment
+        </dd>
+      </div>
+      <div>
+        <dt>Initial inspection</dt>
+        <dd>{p.dispute_hours} hours after you acknowledge delivery</dd>
+      </div>
+    </dl>
+  );
+}
+
+export function AccountAgreements({ listing }: { listing: PublicListing }) {
+  const p = listing.product;
+  return (
+    <>
       <p className="account-rights-note">
         The inspection period does not end your protected refund or support
         rights.
@@ -276,6 +274,23 @@ export function AccountConditions({
         <p className="payment-policy">{p.dispute_terms}</p>
         <p className="payment-policy">{p.acknowledgement_terms}</p>
       </details>
+    </>
+  );
+}
+
+/** Complete published/accepted terms; disclosures change presentation, never content. */
+export function AccountConditions({
+  listing,
+  heading: Heading = "h3",
+}: {
+  listing: PublicListing;
+  heading?: "h2" | "h3";
+}) {
+  return (
+    <section className="account-conditions" aria-label="Sale terms">
+      <Heading>Delivery &amp; buyer terms</Heading>
+      <AccountDeliveryFacts listing={listing} />
+      <AccountAgreements listing={listing} />
     </section>
   );
 }

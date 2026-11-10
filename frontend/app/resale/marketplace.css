@@ -1,3 +1,16 @@
+.market-browse-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.market-browse-heading > :is(h1, h2, .market-sell-links) {
+  margin: 0;
+}
+.purchase-review .account-delivery-facts {
+  margin-bottom: 0.75rem;
+}
 .marketplace .market-alerts {
   margin: 1rem 0;
   max-width: 44rem;

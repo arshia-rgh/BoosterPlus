@@ -247,11 +247,15 @@ for (const width of [320, 390, 768, 1280]) {
       fullPage: true,
     });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
     await expect(
       dialog.getByRole("heading", { name: "Photos & video", exact: true }),
     ).toBeFocused();
-    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Review submission", exact: true })
+      .click();
     await expect(
       dialog.getByRole("heading", { name: "Review", exact: true }),
     ).toBeFocused();
@@ -260,9 +264,13 @@ for (const width of [320, 390, 768, 1280]) {
       exact: true,
     });
     await submit.click();
-    const blockers = dialog.locator(".sell-blockers");
-    await expect(blockers).toBeFocused();
-    await expect(blockers).toContainText("Confirm you control this account.");
+    const ownership = dialog.getByRole("checkbox", {
+      name: /I control this account/,
+    });
+    await expect(ownership).toBeFocused();
+    await expect(ownership).toHaveAccessibleDescription(
+      "Confirm you control this account.",
+    );
     await dialog
       .getByLabel(
         "I control this account and have authority to submit it for review",
@@ -417,7 +425,9 @@ test("new listing and new submission return to an explicit next step", async ({
   await dialog.getByLabel("Account title").fill("New synthetic account");
   // MEDIA203: the required game question is answered before Continue.
   await dialog.getByLabel(/^Region/).fill("Europe");
-  await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "Save and add photos", exact: true })
+    .click();
   await expect(page).toHaveURL(
     new RegExp(`/sell/new\\?slug=mobile-legends&draft=${id}&step=media$`),
   );
@@ -446,21 +456,28 @@ for (const width of [320, 1280]) {
     await dialog.getByLabel("Account title").fill("Profile check account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
-    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
     await expect(
       dialog.getByRole("heading", { name: "Photos & video", exact: true }),
     ).toBeVisible();
     await expect(
       dialog.locator(".media-slot-tag", { hasText: "Required" }),
     ).toBeVisible();
-    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Review submission", exact: true })
+      .click();
     const profile = dialog.getByLabel("Profile: Add picture");
     await expect(profile).toBeFocused();
     await expect(profile).toHaveAttribute("aria-invalid", "true");
     await expect(
       dialog.getByText("Add a profile picture.", { exact: true }),
     ).toBeVisible();
-    // Sticky footer stays reachable at narrow widths.
+    // Narrow and short dialogs scroll as one sheet; the footer stays reachable.
+    await dialog
+      .getByRole("button", { name: "Back", exact: true })
+      .scrollIntoViewIfNeeded();
     await expect(
       dialog.getByRole("button", { name: "Back", exact: true }),
     ).toBeInViewport();
@@ -472,7 +489,7 @@ for (const width of [320, 1280]) {
       .getByRole("button", { name: "Back", exact: true })
       .boundingBox();
     const next = await dialog
-      .getByRole("button", { name: "Continue", exact: true })
+      .getByRole("button", { name: "Review submission", exact: true })
       .boundingBox();
     const title = await dialog.locator(".form-dialog-title h2").boundingBox();
     const close = await dialog
@@ -627,7 +644,11 @@ for (const width of [320, 1280] as const) {
     await expect(
       page.getByRole("heading", { name: "Sell your account", level: 2 }),
     ).toBeVisible();
-    await expect(page.getByText("Choose your game.")).toBeVisible();
+    await expect(
+      page.getByText(
+        "Choose your game. You’ll need a screenshot of your in-game profile.",
+      ),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Mobile Legends", exact: true }),
     ).toBeVisible();
@@ -666,10 +687,11 @@ for (const width of [320, 1280] as const) {
     const titleHelp = await dialog
       .getByText("Only you and our team see this.")
       .boundingBox();
+    await dialog.getByText("Optional details", { exact: true }).click();
     const notes = await dialog.getByText("Notes (optional)").boundingBox();
     const field = await dialog.getByLabel("Account title").boundingBox();
     const primary = await dialog
-      .getByRole("button", { name: "Continue", exact: true })
+      .getByRole("button", { name: "Save and add photos", exact: true })
       .boundingBox();
     if (!titleHelp || !notes || !field || !primary)
       throw new Error("Missing step 1 layout");
@@ -685,7 +707,9 @@ for (const width of [320, 1280] as const) {
     // Validation: summary plus focus on the first invalid field.
     await dialog.getByLabel("Account title").fill("");
     await dialog.getByLabel("Region").fill("");
-    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
     const title = dialog.getByLabel("Account title");
     await expect(title).toBeFocused();
     await expect(title).toHaveAttribute("aria-invalid", "true");
@@ -711,7 +735,9 @@ for (const width of [320, 1280] as const) {
     await dialog.getByLabel("Account title").fill("Uncertain account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
-    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
     await expect(
       dialog.getByRole("button", {
         name: "Check the same submission request",
@@ -765,14 +791,16 @@ for (const width of [320, 1280] as const) {
     });
     const footer = dialog.locator(".form-dialog-foot");
     await expect(
-      footer.getByRole("button", { name: "Continue", exact: true }),
+      footer.getByRole("button", { name: "Save and add photos", exact: true }),
     ).toBeInViewport();
     expect(await noOverflow(page)).toBe(true);
     await capture(page, info, "sell-zoom200-step1", width);
     await dialog.getByLabel("Account title").fill("Large text account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
-    await footer.getByRole("button", { name: "Continue", exact: true }).click();
+    await footer
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
     await expect(
       dialog.getByRole("heading", { name: "Photos & video", exact: true }),
     ).toBeFocused();
@@ -786,7 +814,10 @@ for (const width of [320, 1280] as const) {
     await capture(page, info, "sell-zoom200-step2", width);
     // R2-02: at 200 % text, Back and Continue keep one-line labels on one row.
     const back = footer.getByRole("button", { name: "Back", exact: true });
-    const next = footer.getByRole("button", { name: "Continue", exact: true });
+    const next = footer.getByRole("button", {
+      name: "Review submission",
+      exact: true,
+    });
     for (const button of [back, next])
       expect(
         await button.evaluate((element) => {

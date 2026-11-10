@@ -165,17 +165,15 @@ export async function resaleJourney(
     await accessible(page);
     await seller.goto(`/sell/${id}?section=agreement`);
     await expect(
-      seller.getByText("Offer: offered", { exact: true }),
+      seller.getByText("Awaiting your decision", { exact: true }),
     ).toBeVisible();
-    await expect(
-      seller.getByLabel("Seller agreement decision note"),
-    ).toBeVisible();
+    await expect(seller.getByLabel("Decision note")).toBeVisible();
     await seller.screenshot({
       path: `.cache/seller-offer-${info.project.name}.png`,
       fullPage: true,
     });
     await seller
-      .getByLabel("Seller agreement decision note")
+      .getByLabel("Decision note")
       .fill("I accept the exact synthetic agreement and timing.");
     await seller
       .getByLabel("I confirm these exact terms and this decision")
@@ -189,13 +187,11 @@ export async function resaleJourney(
           new URL(response.url()).pathname ===
             `/api/v1/submissions/${id}/offers`,
       ),
-      seller.getByRole("button", { name: "Accept seller agreement" }).click(),
+      seller.getByRole("button", { name: "Accept offer" }).click(),
     ]);
     expect(refreshedOffers.ok()).toBe(true);
 
-    await expect(
-      seller.getByText("Offer: accepted", { exact: true }),
-    ).toBeVisible();
+    await expect(seller.getByText("Accepted", { exact: true })).toBeVisible();
     await expect(
       seller.getByRole("link", { name: "Secure handover", exact: true }),
     ).toHaveCount(0);
@@ -301,7 +297,7 @@ export async function resaleJourney(
     await expect(buyer).toHaveURL(/sort=price_asc/);
     const accountLink = buyer
       .getByRole("article", { name: title, exact: true })
-      .getByRole("link", { name: "Review account", exact: true });
+      .getByRole("link", { name: "View account", exact: true });
     await expect(accountLink).toHaveAttribute(
       "href",
       `/games/${slug}/accounts/${item.id}`,
@@ -419,7 +415,7 @@ export async function resaleJourney(
     ).toHaveCount(0);
     await buyer
       .getByRole("button", {
-        name: "Review this account purchase",
+        name: "Review purchase",
         exact: true,
       })
       .click();
@@ -430,20 +426,14 @@ export async function resaleJourney(
       }),
     ).toBeVisible();
     await buyer
-      .getByLabel(
-        "I accept this account's price, sale, transfer, dispute and acknowledgement terms and the site terms",
-      )
+      .getByLabel("I accept the price, buyer terms and site terms.")
       .check();
     await buyer
       .getByRole("button", { name: "Reserve and continue to payment" })
       .click();
-    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+$/);
-    const order = buyer.url().split("/").at(-1);
+    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
+    const order = new URL(buyer.url()).pathname.split("/").at(-1);
     if (!order) throw new Error("Missing account order");
-    await buyer
-      .getByRole("navigation", { name: "Order sections" })
-      .getByRole("link", { name: "Payment", exact: true })
-      .click();
     await payFromFixtureWallet(buyer);
     await buyer
       .getByRole("navigation", { name: "Order sections" })

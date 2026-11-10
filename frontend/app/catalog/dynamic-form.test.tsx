@@ -273,12 +273,11 @@ it("prevents validation for paused or exhausted offerings", () => {
       service={service}
       slug="test"
       releaseID="release"
+      stage="order"
       variant={{ ...emptyVariant("v"), capacity: 0 }}
     />,
   );
-  expect(
-    screen.getByRole("button", { name: "Continue with this package" }),
-  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Review package" })).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
 });
 

@@ -280,7 +280,7 @@ function SellStart() {
     <section className="sell-start">
       <Link to="/sell">← Your account sales</Link>
       <h2>Sell your account</h2>
-      <p>Choose your game.</p>
+      <p>Choose your game. You’ll need a screenshot of your in-game profile.</p>
       {lost && (
         <section aria-label="Submission access removed">
           <p role="alert">

@@ -5,7 +5,9 @@ import { z } from "../validation";
 import { APIError, errorMessage, post } from "../identity/api";
 import { DiscountConfirmation } from "../discounts/confirmation";
 import { useResource } from "../orders/resource";
-import { ErrorNotice } from "../catalog/controls";
+import { Check, ErrorNotice } from "../catalog/controls";
+import { ActionFields } from "../ui/action-fields";
+import { consentIssue } from "../orders/consent-issue";
 import { Button, Skeleton, StatusBadge } from "../ui/primitives";
 import "../ui/forms.css";
 import { DiscountedPrice, OfferTag, minorAmount, offLabel } from "../ui/price";
@@ -491,6 +493,7 @@ function DiscountPanel({
     preview: Preview;
   } | null>(null);
   const [consentKey, setConsentKey] = useState("");
+  const [consentError, setConsentError] = useState<APIError | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
@@ -526,6 +529,7 @@ function DiscountPanel({
         .then((result) => {
           if (active) {
             setPreviewed({ key: inputKey, preview: result });
+            setConsentError(null);
             setConsentKey("");
             setPreviewFailed(false);
             setError(null);
@@ -546,8 +550,13 @@ function DiscountPanel({
     };
   }, [id, value, validPercent, validEnd, endsAt, inputKey, attempt]);
   async function send() {
-    if (!preview || !consent || !validPercent || !validEnd || lock.current)
+    if (!preview || !validPercent || !validEnd || lock.current) return;
+    if (!consent) {
+      setConsentError(
+        consentIssue("consent", "Confirm the updated payout before sending."),
+      );
       return;
+    }
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -771,17 +780,17 @@ function DiscountPanel({
             agreement’s exchange rate. Buyers see “
             {offLabel(preview.percent_off)}” while the discount runs.
           </p>
-          <label className="catalog-check seller-discount-consent">
-            <input
-              type="checkbox"
+          <ActionFields error={consentError} busy={busy}>
+            <Check
+              name="consent"
               disabled={busy}
-              checked={consent}
-              onChange={(event) => {
-                setConsentKey(event.target.checked ? inputKey : "");
+              value={consent}
+              change={(checked) => {
+                setConsentKey(checked ? inputKey : "");
               }}
+              label={preview.consent_text}
             />
-            <span>{preview.consent_text}</span>
-          </label>
+          </ActionFields>
         </section>
       )}
       <ErrorNotice error={error} />
@@ -799,7 +808,7 @@ function DiscountPanel({
       )}
       <div className="form-actions">
         <Button
-          disabled={!preview || !consent}
+          disabled={!preview || !validPercent || !validEnd}
           busy={busy}
           busyLabel="Sending…"
           onClick={() => void send()}

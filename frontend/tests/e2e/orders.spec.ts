@@ -147,23 +147,21 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
   try {
     await buyer.goto(`/games/${slug}/services/boost`);
     await buyer.getByLabel("Play mode (required)").selectOption("duo");
+    await buyer.getByRole("button", { name: "Continue to details" }).click();
     await buyer
-      .getByRole("button", { name: "Continue to order information →" })
-      .click();
-    await buyer
-      .getByRole("button", { name: "Check selections", exact: true })
+      .getByRole("button", { name: "Review boost request", exact: true })
       .click();
     await expect(
-      buyer.getByRole("link", { name: "Sign in to continue." }),
+      buyer.getByRole("link", { name: "Sign in to continue" }),
     ).toBeVisible();
     await closePurchaseReview(buyer);
     await buyer
       .getByLabel("Ordinary instructions")
       .fill("Private text must not survive sign-in");
     await buyer
-      .getByRole("button", { name: "Check selections", exact: true })
+      .getByRole("button", { name: "Review boost request", exact: true })
       .click();
-    await buyer.getByRole("link", { name: "Sign in to continue." }).click();
+    await buyer.getByRole("link", { name: "Sign in to continue" }).click();
     await expect(buyer).toHaveURL(/\/login\?returnTo=/);
     const entry = buyer.url();
     await signIn(buyer, request, fixture(info.project.name, "orders"), entry);
@@ -173,15 +171,13 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     // The private text is gone, so sign-in returns to the form, not the review.
     await expect(buyer.locator("dialog.purchase-review[open]")).toHaveCount(0);
     await expect(buyer.getByLabel("Play mode (required)")).toHaveValue("duo");
-    await buyer
-      .getByRole("button", { name: "Continue to order information →" })
-      .click();
+    await buyer.getByRole("button", { name: "Continue to details" }).click();
     await expect(buyer.getByLabel("Ordinary instructions")).toHaveValue("");
     await expect(
       buyer.getByRole("region", { name: "Submit order" }),
     ).toHaveCount(0);
     await buyer
-      .getByRole("button", { name: "Check selections", exact: true })
+      .getByRole("button", { name: "Review boost request", exact: true })
       .click();
     await expect(
       buyer.getByLabel("I accept the order terms and ask for a price."),
@@ -191,7 +187,9 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Send request", exact: true })
       .click();
     await expect(
-      buyer.getByText("Tick this to accept the order terms and price."),
+      buyer.getByText(
+        "Tick this to accept the order terms and request a quote.",
+      ),
     ).toBeVisible();
     await expect(buyer).not.toHaveURL(/request=/);
     await buyer.goto(`/games/${slug}/services/boost`);
@@ -208,9 +206,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       "data-motion",
       "reduced",
     );
-    await buyer
-      .getByRole("button", { name: "Continue to order information →" })
-      .click();
+    await buyer.getByRole("button", { name: "Continue to details" }).click();
     await expect(buyer.getByLabel("Play mode (required)")).toHaveCount(0);
     await expect(
       buyer.getByRole("complementary", { name: "Selection summary" }),
@@ -222,10 +218,14 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       buyer.getByRole("complementary", { name: "Selection summary" }),
     ).not.toContainText("Keep this ordinary note");
     await buyer
+      .locator("summary")
+      .filter({ hasText: "Rank screenshot (optional)" })
+      .click();
+    await buyer
       .getByLabel("Choose rank screenshot")
       .setInputFiles("tests/fixtures/proof.png");
     await expect(
-      buyer.getByRole("button", { name: "Check selections", exact: true }),
+      buyer.getByRole("button", { name: "Review boost request", exact: true }),
     ).toBeDisabled();
     await buyer
       .getByRole("button", { name: "Upload image", exact: true })
@@ -234,7 +234,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       buyer.getByText("Image checked and ready to send."),
     ).toBeVisible();
     await expect(
-      buyer.getByRole("button", { name: "Check selections", exact: true }),
+      buyer.getByRole("button", { name: "Review boost request", exact: true }),
     ).toBeEnabled();
     await accessible(buyer);
     await buyer.screenshot({
@@ -255,7 +255,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       buyer.getByRole("button", { name: "Saved to favorites" }),
     ).toBeVisible();
     await buyer
-      .getByRole("button", { name: "Check selections", exact: true })
+      .getByRole("button", { name: "Review boost request", exact: true })
       .click();
     await buyer
       .getByLabel("I accept the order terms and ask for a price.")
@@ -440,12 +440,21 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(
       buyer.getByRole("heading", { name: "Current quote · revision 2" }),
     ).toBeVisible();
+    await buyer
+      .getByRole("button", {
+        name: "Accept and continue to payment",
+        exact: true,
+      })
+      .click();
     await expect(
-      buyer.getByRole("button", { name: "Accept quote", exact: true }),
-    ).toBeDisabled();
+      buyer.getByLabel("I accept this quote and its terms"),
+    ).toBeFocused();
     await buyer.getByLabel("I accept this quote and its terms").check();
     await buyer
-      .getByRole("button", { name: "Accept quote", exact: true })
+      .getByRole("button", {
+        name: "Accept and continue to payment",
+        exact: true,
+      })
       .click();
     // Accepting the price goes straight to paying for it.
     await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
@@ -519,7 +528,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       await expect(buyer.getByLabel("Play mode (required)")).toHaveCount(0);
       await expect(
         buyer.getByRole("button", {
-          name: "Continue with this package",
+          name: "Review package",
           exact: true,
         }),
       ).toBeDisabled();
@@ -560,7 +569,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .locator(".dynamic-form")
       .screenshot({ path: info.outputPath("package-ready.png") });
     await buyer
-      .getByRole("button", { name: "Continue with this package", exact: true })
+      .getByRole("button", { name: "Review package", exact: true })
       .click();
     await buyer.getByLabel("I accept the order terms and this price.").check();
     await buyer

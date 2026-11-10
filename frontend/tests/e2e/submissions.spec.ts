@@ -103,9 +103,40 @@ test("seller drafts, clarification and review stay private and create no commerc
     const dialog = seller.getByRole("dialog", {
       name: `Sell your Intake ${info.project.name} account`,
     });
+    const draftPosts: string[] = [];
+    seller.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        request.url().includes("/api/v1/submissions")
+      )
+        draftPosts.push(request.url());
+    });
     await dialog.getByLabel("Account title").fill(privateTitle);
     await accessible(seller);
-    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
+    const region = dialog.getByLabel("Account region (required)");
+    await expect(region).toBeFocused();
+    await expect(region).toBeInViewport();
+    await expect(region).toHaveAttribute("aria-invalid", "true");
+    await expect(region).toHaveAccessibleDescription("This field is required.");
+    await expect(
+      dialog.getByRole("link", {
+        name: "Account region: This field is required.",
+        exact: true,
+      }),
+    ).toBeVisible();
+    expect(draftPosts).toHaveLength(0);
+    await seller.screenshot({
+      path: `.cache/seller-intake-${info.project.name}.png`,
+      fullPage: true,
+    });
+    await region.fill("Synthetic region");
+    await expect(region).not.toHaveAttribute("aria-invalid", "true");
+    await dialog
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
     await expect(seller).toHaveURL(
       /\/sell\/new\?slug=[^&]+&draft=[a-f0-9-]+&step=media$/,
     );
@@ -119,12 +150,12 @@ test("seller drafts, clarification and review stay private and create no commerc
       )
         submitRequests.push(request.url());
     });
-    const continueButton = dialog.getByRole("button", {
-      name: "Continue",
+    const reviewButton = dialog.getByRole("button", {
+      name: "Review submission",
       exact: true,
     });
     // MEDIA202: the profile picture is required before review.
-    await continueButton.click();
+    await reviewButton.click();
     const profileInput = dialog.getByLabel("Profile: Add picture");
     await expect(profileInput).toBeFocused();
     await profileInput.setInputFiles("tests/fixtures/proof.png");
@@ -133,7 +164,7 @@ test("seller drafts, clarification and review stay private and create no commerc
         .getByRole("article", { name: "Profile", exact: true })
         .getByText("Ready ✓", { exact: true }),
     ).toBeVisible({ timeout: 60000 });
-    await continueButton.click();
+    await reviewButton.click();
     const submit = dialog.getByRole("button", {
       name: "Submit for review",
       exact: true,
@@ -142,42 +173,13 @@ test("seller drafts, clarification and review stay private and create no commerc
     const authority = dialog.getByLabel(
       "I control this account and have authority to submit it for review",
     );
-    await expect(dialog.locator(".sell-blockers")).toBeFocused();
-    await expect(dialog.locator(".sell-blockers")).toHaveText(
-      /Confirm you control this account\./,
+    await expect(authority).toBeFocused();
+    await expect(authority).toHaveAccessibleDescription(
+      "Confirm you control this account.",
     );
     await expect(authority).toHaveAttribute("aria-invalid", "true");
     expect(submitRequests).toHaveLength(0);
-    // Submitting saves current details before the game's required fields are
-    // checked; the reported field reopens its step.
     await authority.check();
-    const requiredRegion = seller.waitForResponse(
-      (response) =>
-        response.request().method() === "POST" &&
-        response.url().endsWith(`/submissions/${id}/submit`),
-    );
-    await submit.click();
-    expect((await requiredRegion).status()).toBe(422);
-    const region = dialog.getByLabel("Account region (required)");
-    await expect(region).toBeFocused();
-    await expect(region).toBeInViewport();
-    await expect(region).toHaveAttribute("aria-invalid", "true");
-    await expect(region).toHaveAccessibleDescription("This field is required.");
-    await expect(
-      dialog.getByRole("link", {
-        name: "Account region: This field is required.",
-        exact: true,
-      }),
-    ).toBeVisible();
-    expect(submitRequests).toHaveLength(1);
-    await region.fill("Synthetic region");
-    await expect(region).not.toHaveAttribute("aria-invalid", "true");
-    await seller.screenshot({
-      path: `.cache/seller-intake-${info.project.name}.png`,
-      fullPage: true,
-    });
-    await continueButton.click();
-    await continueButton.click();
     await action(seller, "Submit for review", `/submissions/${id}/submit`);
     await expect(seller).toHaveURL(
       new RegExp(`/sell/${id}\\?section=overview$`),
@@ -219,9 +221,6 @@ test("seller drafts, clarification and review stay private and create no commerc
       .getByRole("button", { name: "Refresh submission", exact: true })
       .click();
     await seller
-      .getByRole("link", { name: "Account details", exact: true })
-      .click();
-    await seller
       .getByRole("button", { name: "Edit and resubmit", exact: true })
       .click();
     await expect(
@@ -230,8 +229,10 @@ test("seller drafts, clarification and review stay private and create no commerc
     await dialog
       .getByLabel("Notes (optional)")
       .fill("Synthetic account has no restrictions.");
-    await continueButton.click();
-    await continueButton.click();
+    await dialog
+      .getByRole("button", { name: "Save and add photos", exact: true })
+      .click();
+    await reviewButton.click();
     await action(seller, "Resubmit for review", `/submissions/${id}/submit`);
     await expect(seller).toHaveURL(
       new RegExp(`/sell/${id}\\?section=overview$`),
@@ -269,9 +270,11 @@ test("seller drafts, clarification and review stay private and create no commerc
       fullPage: true,
     });
     await seller.getByRole("link", { name: "Messages", exact: true }).click();
-    await expect(seller.locator(".chat-title")).toContainText(
-      "Private seller review · Needs staff reply",
-    );
+    const title = seller.locator(".chat-title");
+    await expect(
+      title.getByRole("heading", { name: "Account submission review" }),
+    ).toBeVisible();
+    await expect(title).not.toContainText("Needs staff reply");
     await accessible(seller);
     await seller.goto(`/sell/${id}`);
     await seller.getByText("Submission options", { exact: true }).click();

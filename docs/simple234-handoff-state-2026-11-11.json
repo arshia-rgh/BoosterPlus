@@ -1,0 +1,523 @@
+{
+  "date_tehran": "2026-11-11",
+  "repository": "/Users/arshia/Projects/sites/boosting",
+  "main_head": "30a9c37d555ff60a2ec50af58a938d6fa1067665",
+  "validation_head": "30a9c37d555ff60a2ec50af58a938d6fa1067665",
+  "scope_file_count": 60,
+  "matching_scope_files": 58,
+  "scope_files": [
+    {
+      "path": "docs/progress.md",
+      "recorded_sha256": "c20b78526f0c4cabc150d6e81ab02c7681309bcf1209af0c0d000e4eb79ab989",
+      "current_sha256": "fd71c049875c2f731dee1833ab7289c624bae9306b7dd8475a6d62a268be96be",
+      "matches": false
+    },
+    {
+      "path": "frontend/app/catalog/boost-journey.test.tsx",
+      "recorded_sha256": "b7df6bc083af425802c5fb85b03d395a4f45871fe58d281fb60d769aec3f0423",
+      "current_sha256": "b7df6bc083af425802c5fb85b03d395a4f45871fe58d281fb60d769aec3f0423",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/discovery.css",
+      "recorded_sha256": "4bf85de2094debde5d4df2ee597d2e3c30da863abcd21ae349ed47681ccb9711",
+      "current_sha256": "4bf85de2094debde5d4df2ee597d2e3c30da863abcd21ae349ed47681ccb9711",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/dynamic-form.test.tsx",
+      "recorded_sha256": "f4d8a931ed78c92e22b90f6a1c1cbe87070f8370a9e08b7ec27541cc59147220",
+      "current_sha256": "f4d8a931ed78c92e22b90f6a1c1cbe87070f8370a9e08b7ec27541cc59147220",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/dynamic-form.tsx",
+      "recorded_sha256": "0ce17a6ffbb5d57a7823b2cc7b256235ad699a2a3133be90cd2ce9ea761829af",
+      "current_sha256": "0ce17a6ffbb5d57a7823b2cc7b256235ad699a2a3133be90cd2ce9ea761829af",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/game-shell.test.tsx",
+      "recorded_sha256": "6eca50d08331e9a888abb4925200b9a2881adfdb52274ffe03bcdbe171ee07b6",
+      "current_sha256": "6eca50d08331e9a888abb4925200b9a2881adfdb52274ffe03bcdbe171ee07b6",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/game-shell.tsx",
+      "recorded_sha256": "78d38f02bf9f128633c70d44499132620e221e608b20845e9a1de08a964731ba",
+      "current_sha256": "78d38f02bf9f128633c70d44499132620e221e608b20845e9a1de08a964731ba",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/model.ts",
+      "recorded_sha256": "de80503fcfc0b457f80254c9389fe55906649fb35469b6518cf79e18cf81fb24",
+      "current_sha256": "de80503fcfc0b457f80254c9389fe55906649fb35469b6518cf79e18cf81fb24",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/order-rejection.test.tsx",
+      "recorded_sha256": "855e2de76c5bb2c529df32b255437c6f8332803e5d7c2558d9df47b21e4a7e6d",
+      "current_sha256": "855e2de76c5bb2c529df32b255437c6f8332803e5d7c2558d9df47b21e4a7e6d",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/package-overview.tsx",
+      "recorded_sha256": "fc8a1e40b30bec92fb87558d0f15ae7753396019e654c9db3e1fcb6a426f9773",
+      "current_sha256": "fc8a1e40b30bec92fb87558d0f15ae7753396019e654c9db3e1fcb6a426f9773",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/package-scope.test.tsx",
+      "recorded_sha256": "46d7feafb9b6b0c0bcb21548de25c7651cf6422b405cd3f74b6e05f99fbc594f",
+      "current_sha256": "46d7feafb9b6b0c0bcb21548de25c7651cf6422b405cd3f74b6e05f99fbc594f",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/catalog/public.tsx",
+      "recorded_sha256": "2ddafc32e34d6fb70dcb2f56dc1063c116bd6c6d0528251f5615ce5ce830bd1b",
+      "current_sha256": "2ddafc32e34d6fb70dcb2f56dc1063c116bd6c6d0528251f5615ce5ce830bd1b",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/media/intake-image.tsx",
+      "recorded_sha256": "d77196006064d17677118488b529ff09e48e0fb41bb892adb9e2121f17900bdc",
+      "current_sha256": "d77196006064d17677118488b529ff09e48e0fb41bb892adb9e2121f17900bdc",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/customer-workspace.tsx",
+      "recorded_sha256": "30db6557bc00b990ea88aa4c51c9915ef50ceefe42ca4270d39ba5a518703ae6",
+      "current_sha256": "30db6557bc00b990ea88aa4c51c9915ef50ceefe42ca4270d39ba5a518703ae6",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/order-clarity-customer.ts",
+      "recorded_sha256": "08061e83e7d736ae8c315493818d9ed08e17e61136a3cf7b688081f96892f745",
+      "current_sha256": "08061e83e7d736ae8c315493818d9ed08e17e61136a3cf7b688081f96892f745",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/order-clarity.test.ts",
+      "recorded_sha256": "87c65e6e69a73f4697c0de3b38114ff6d243164af4afc4919c7c552faa54b5bb",
+      "current_sha256": "87c65e6e69a73f4697c0de3b38114ff6d243164af4afc4919c7c552faa54b5bb",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/parts.tsx",
+      "recorded_sha256": "192d77fd1146b447d52420c669e73c13fe6889b184e693b2b8e3f5b1113f1ec4",
+      "current_sha256": "192d77fd1146b447d52420c669e73c13fe6889b184e693b2b8e3f5b1113f1ec4",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/purchase-review-dialog.tsx",
+      "recorded_sha256": "ff06bffe84ba5898a6163f3a84a4aa462efa54616b7ee43d43a06f45b193bd9a",
+      "current_sha256": "ff06bffe84ba5898a6163f3a84a4aa462efa54616b7ee43d43a06f45b193bd9a",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/purchase-steps.tsx",
+      "recorded_sha256": "442ca402949672c90f8d690a6af7c30828733ad286cee2881168599bcbec0728",
+      "current_sha256": "442ca402949672c90f8d690a6af7c30828733ad286cee2881168599bcbec0728",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/submit.test.tsx",
+      "recorded_sha256": "bf6d307748bc6119e5c94b06516a8a6936a15426a4566c08af9581cd43689b70",
+      "current_sha256": "bf6d307748bc6119e5c94b06516a8a6936a15426a4566c08af9581cd43689b70",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/submit.tsx",
+      "recorded_sha256": "7d07262b6165bd248e97563ec9a3705d64aca74ef72d4cbca83f96036aad73c3",
+      "current_sha256": "7d07262b6165bd248e97563ec9a3705d64aca74ef72d4cbca83f96036aad73c3",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/orders/workspace.test.tsx",
+      "recorded_sha256": "45f89f05c34363f67c5188e687e5a1a6bac9c40c18b060d20e38a5298c25d7ef",
+      "current_sha256": "45f89f05c34363f67c5188e687e5a1a6bac9c40c18b060d20e38a5298c25d7ef",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/account-presentation.test.tsx",
+      "recorded_sha256": "5163be142c5832785a9a82520180b6da3716ee6a0c0561899efb60a1acd136f3",
+      "current_sha256": "5163be142c5832785a9a82520180b6da3716ee6a0c0561899efb60a1acd136f3",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/account-presentation.tsx",
+      "recorded_sha256": "0f0a594d23d995cf503d94b3a11c1d23af36dc51ad89da5068c3b0dc7efdb14f",
+      "current_sha256": "0f0a594d23d995cf503d94b3a11c1d23af36dc51ad89da5068c3b0dc7efdb14f",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/commission-fields.tsx",
+      "recorded_sha256": "31a24cb013314fd6712a978b0c7cc1accf49f0bcc0d7d0668acb26edacda3648",
+      "current_sha256": "31a24cb013314fd6712a978b0c7cc1accf49f0bcc0d7d0668acb26edacda3648",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/delivery.test.tsx",
+      "recorded_sha256": "363cf8fc9a3602a03f12f589a8d019f709e94033f747d5a7a5a29c89bcdfce8c",
+      "current_sha256": "363cf8fc9a3602a03f12f589a8d019f709e94033f747d5a7a5a29c89bcdfce8c",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/delivery.tsx",
+      "recorded_sha256": "7a48dfde4eaa580ce9aabdb5fba5ce1adfabc5d2ece3d95524edf46bc03ab051",
+      "current_sha256": "7a48dfde4eaa580ce9aabdb5fba5ce1adfabc5d2ece3d95524edf46bc03ab051",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/discount-price.test.tsx",
+      "recorded_sha256": "d334a99a360f1bd02d5fe2451a7664565bcd6a37522e6eca7a3bb636e20457aa",
+      "current_sha256": "d334a99a360f1bd02d5fe2451a7664565bcd6a37522e6eca7a3bb636e20457aa",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/market.tsx",
+      "recorded_sha256": "ecbfffee6220625e1043958e221cf3b1b0325b4217b211d873526d7914da8860",
+      "current_sha256": "2bde87f92bece439a881d03bbbb14483c519d00355f8df8371ec1ac700784426",
+      "matches": false
+    },
+    {
+      "path": "frontend/app/resale/marketplace.css",
+      "recorded_sha256": "1a069cf4bccf6d98c4be8f2387582442d124f7f990788d1b830a5f6d3368c589",
+      "current_sha256": "1a069cf4bccf6d98c4be8f2387582442d124f7f990788d1b830a5f6d3368c589",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/model.ts",
+      "recorded_sha256": "fecf8f343cb51dac3b97d7274c060502625956b58ce9cc22e877d78f1db53f1c",
+      "current_sha256": "fecf8f343cb51dac3b97d7274c060502625956b58ce9cc22e877d78f1db53f1c",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/offers.test.tsx",
+      "recorded_sha256": "1128ac4fd8f9428a0a30097a28bbc1b5fe4ea172b0e53f0953991d279d3e9cc4",
+      "current_sha256": "1128ac4fd8f9428a0a30097a28bbc1b5fe4ea172b0e53f0953991d279d3e9cc4",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/offers.tsx",
+      "recorded_sha256": "3bfcd4ce58e9e677bed2a4b6bd405d70c236e685c84630ad121bebe20e6186aa",
+      "current_sha256": "3bfcd4ce58e9e677bed2a4b6bd405d70c236e685c84630ad121bebe20e6186aa",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/resale/purchase.test.tsx",
+      "recorded_sha256": "93ba6eeede2ac972aa974371c571803f646bb83be046091b3e20d71fbcadd061",
+      "current_sha256": "93ba6eeede2ac972aa974371c571803f646bb83be046091b3e20d71fbcadd061",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/pages.test.tsx",
+      "recorded_sha256": "fbe061df13c0e1c02de888d4c7ce2c265f410e63389391cc5b118dc8f1517f61",
+      "current_sha256": "fbe061df13c0e1c02de888d4c7ce2c265f410e63389391cc5b118dc8f1517f61",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/pages.tsx",
+      "recorded_sha256": "6815896733be4965dbae3cbd221b5e708159c6fff572148ac1cad49db2e316e7",
+      "current_sha256": "6815896733be4965dbae3cbd221b5e708159c6fff572148ac1cad49db2e316e7",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/sell-dialog.test.tsx",
+      "recorded_sha256": "0cf6658bf15ad3a152ccc4f31bb670dd30374f5cfbb246dd16057637d2590eee",
+      "current_sha256": "0cf6658bf15ad3a152ccc4f31bb670dd30374f5cfbb246dd16057637d2590eee",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/sell-dialog.tsx",
+      "recorded_sha256": "810adf03b3b73143bbd15f7e0524883b4e16642e737184ed1f70b28c6a820f36",
+      "current_sha256": "810adf03b3b73143bbd15f7e0524883b4e16642e737184ed1f70b28c6a820f36",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/sell.css",
+      "recorded_sha256": "8caf10816b28597612e4de988a289e38298e98492d440809e817dcb16df68fcd",
+      "current_sha256": "8caf10816b28597612e4de988a289e38298e98492d440809e817dcb16df68fcd",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/seller-discount.test.tsx",
+      "recorded_sha256": "cd959a75d0ac37d47ec4f804a5003732b964f043aa5299707c1ffb19a72292c0",
+      "current_sha256": "cd959a75d0ac37d47ec4f804a5003732b964f043aa5299707c1ffb19a72292c0",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/seller-discount.tsx",
+      "recorded_sha256": "010edf7e32190d54a7aa75a6673936e90d27518ea5e0167b8b4f2aebd38aacb3",
+      "current_sha256": "010edf7e32190d54a7aa75a6673936e90d27518ea5e0167b8b4f2aebd38aacb3",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/selling-progress.test.tsx",
+      "recorded_sha256": "c45b0fc4a29b40ea7d0d429e49c101cc1e5ba4e0e32cabe4de44e321bba39829",
+      "current_sha256": "c45b0fc4a29b40ea7d0d429e49c101cc1e5ba4e0e32cabe4de44e321bba39829",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/selling-progress.tsx",
+      "recorded_sha256": "0053c4f24868b23e73caa2f6b86a8844baafa0dcf57c218e84bf1882007e8df0",
+      "current_sha256": "0053c4f24868b23e73caa2f6b86a8844baafa0dcf57c218e84bf1882007e8df0",
+      "matches": true
+    },
+    {
+      "path": "frontend/app/submissions/workspace.tsx",
+      "recorded_sha256": "89a08dd01f9a69b673a68a096e31a5349d4cc048d1a7ebe42efa6bcae958f356",
+      "current_sha256": "89a08dd01f9a69b673a68a096e31a5349d4cc048d1a7ebe42efa6bcae958f356",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/account-skins.spec.ts",
+      "recorded_sha256": "f74841ae81300697c753fb901ab5611f3d419c39bdc7fa1bcad42db25feeaf62",
+      "current_sha256": "f74841ae81300697c753fb901ab5611f3d419c39bdc7fa1bcad42db25feeaf62",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/catalog-admin.spec.ts",
+      "recorded_sha256": "6e4162eee576fccc504475ea02afa5819b5af52b8dd61fbca1aa21f9d186f540",
+      "current_sha256": "6e4162eee576fccc504475ea02afa5819b5af52b8dd61fbca1aa21f9d186f540",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/catalog-refinement.spec.ts",
+      "recorded_sha256": "06ea0d6ab89846f6f6373aa09b1d4e726a2798dac170f4c01d5c4796693531af",
+      "current_sha256": "06ea0d6ab89846f6f6373aa09b1d4e726a2798dac170f4c01d5c4796693531af",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/discount-customer.spec.ts",
+      "recorded_sha256": "92562d69e6a46f193a89de1ac645da8b3e47373bb4bfee142a70c2185d899fde",
+      "current_sha256": "92562d69e6a46f193a89de1ac645da8b3e47373bb4bfee142a70c2185d899fde",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/game-configuration.spec.ts",
+      "recorded_sha256": "808b48019a3b4ea3408cf0aac37a2ca76433b72c2602203643c492a67359ed99",
+      "current_sha256": "808b48019a3b4ea3408cf0aac37a2ca76433b72c2602203643c492a67359ed99",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/game-shell.spec.ts",
+      "recorded_sha256": "3f93ea3e1431a0b0189fed08c445dedf3e9829f4bd054c425d69e44cb8796bfe",
+      "current_sha256": "3f93ea3e1431a0b0189fed08c445dedf3e9829f4bd054c425d69e44cb8796bfe",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/live-estimate.spec.ts",
+      "recorded_sha256": "32b6862e153a09f60e3ac26bb573ce50474923341f96c9d9910d219329cd5efd",
+      "current_sha256": "32b6862e153a09f60e3ac26bb573ce50474923341f96c9d9910d219329cd5efd",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/media202-review.spec.ts",
+      "recorded_sha256": "b3ba5a293c569988f0a454897dc8d5ec03b68e6a68cbc6a9bbee72da9f6a0ccf",
+      "current_sha256": "b3ba5a293c569988f0a454897dc8d5ec03b68e6a68cbc6a9bbee72da9f6a0ccf",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/orders.spec.ts",
+      "recorded_sha256": "a225c105dc434159eba71e585aa4436e370adcb8de633630884523b5ac6f182e",
+      "current_sha256": "a225c105dc434159eba71e585aa4436e370adcb8de633630884523b5ac6f182e",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/rank-goal.spec.ts",
+      "recorded_sha256": "c0da401e3bb63abba66a7e2bd7265ed37c22c93a4c0fb93acdd747fb4dee9c28",
+      "current_sha256": "c0da401e3bb63abba66a7e2bd7265ed37c22c93a4c0fb93acdd747fb4dee9c28",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/readability.spec.ts",
+      "recorded_sha256": "c760d3da851331da8dbf922d483c67ac92cf9792d4a1f34e802cc65f1f749b75",
+      "current_sha256": "c760d3da851331da8dbf922d483c67ac92cf9792d4a1f34e802cc65f1f749b75",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/resale-journey.ts",
+      "recorded_sha256": "ed7fee1e2db1945542c8d110afaec1695e3f056ad1074992377acb0b4f1f1166",
+      "current_sha256": "ed7fee1e2db1945542c8d110afaec1695e3f056ad1074992377acb0b4f1f1166",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/selling-flow.spec.ts",
+      "recorded_sha256": "c76437df8aa1fffea17d394cdb6df90e7b74a95d9043133907e36d9a4dc7a6f1",
+      "current_sha256": "c76437df8aa1fffea17d394cdb6df90e7b74a95d9043133907e36d9a4dc7a6f1",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/shop-sorting.spec.ts",
+      "recorded_sha256": "c929fe560ecc4f75d686f56dc4aa7632a7c09b444d6ea30f21b750cd01380775",
+      "current_sha256": "c929fe560ecc4f75d686f56dc4aa7632a7c09b444d6ea30f21b750cd01380775",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/e2e/submissions.spec.ts",
+      "recorded_sha256": "bdd65b801482615e932e7ffd16b95cfc9b5a436b775e9ba7a811e8ecd9bd03b6",
+      "current_sha256": "bdd65b801482615e932e7ffd16b95cfc9b5a436b775e9ba7a811e8ecd9bd03b6",
+      "matches": true
+    },
+    {
+      "path": "frontend/tests/portals/account-market.test.mjs",
+      "recorded_sha256": "86e85e96eff02cb63356bc79f10dbe5a77e727bee2942fe1e869a2e0023c0252",
+      "current_sha256": "86e85e96eff02cb63356bc79f10dbe5a77e727bee2942fe1e869a2e0023c0252",
+      "matches": true
+    }
+  ],
+  "checkout_status_porcelain_entries": [
+    " M backend/internal/catalog/store.go",
+    " M backend/internal/fulfillment/blocked.go",
+    " M backend/internal/integration/refunds_http_test.go",
+    " M backend/internal/jobs/store.go",
+    " M backend/internal/jobs/store_test.go",
+    " M backend/internal/jobs/worker.go",
+    " M backend/internal/orders/store.go",
+    " M backend/internal/orderstate/state.go",
+    " M backend/internal/payments/nowpayments/client.go",
+    " M backend/internal/payments/nowpayments/currencies.go",
+    " M backend/internal/payments/nowpayments/currencies_test.go",
+    " M backend/internal/payments/nowpayments/discovery.go",
+    " M backend/internal/payments/nowpayments/discovery_test.go",
+    " M docs/progress.md",
+    " M frontend/app/account/activity-count.ts",
+    " M frontend/app/account/navigation.tsx",
+    " M frontend/app/admin/shell.tsx",
+    " M frontend/app/brand/sitemap.server.ts",
+    " M frontend/app/build-image-copies.test.ts",
+    " M frontend/app/catalog/boost-journey.test.tsx",
+    " M frontend/app/catalog/discovery.css",
+    " M frontend/app/catalog/dynamic-form.test.tsx",
+    " M frontend/app/catalog/dynamic-form.tsx",
+    " M frontend/app/catalog/game-accounts.tsx",
+    " M frontend/app/catalog/game-shell.test.tsx",
+    " M frontend/app/catalog/game-shell.tsx",
+    " M frontend/app/catalog/loaders.server.ts",
+    " M frontend/app/catalog/loaders.test.tsx",
+    " M frontend/app/catalog/metadata.ts",
+    " M frontend/app/catalog/model.ts",
+    " M frontend/app/catalog/order-rejection.test.tsx",
+    " M frontend/app/catalog/package-overview.tsx",
+    " M frontend/app/catalog/package-scope.test.tsx",
+    " M frontend/app/catalog/public.tsx",
+    " M frontend/app/home/service-artwork.tsx",
+    " M frontend/app/home/service-explorer.test.tsx",
+    " M frontend/app/media/intake-image.tsx",
+    " M frontend/app/orders/customer-workspace.tsx",
+    " M frontend/app/orders/order-clarity-customer.ts",
+    " M frontend/app/orders/order-clarity.test.ts",
+    " M frontend/app/orders/order-work.test.tsx",
+    " M frontend/app/orders/order-work.ts",
+    " M frontend/app/orders/parts.tsx",
+    " M frontend/app/orders/purchase-review-dialog.tsx",
+    " M frontend/app/orders/purchase-steps.tsx",
+    " M frontend/app/orders/submit.test.tsx",
+    " M frontend/app/orders/submit.tsx",
+    " M frontend/app/orders/workspace.test.tsx",
+    " M frontend/app/resale/account-presentation.test.tsx",
+    " M frontend/app/resale/account-presentation.tsx",
+    " M frontend/app/resale/commission-fields.tsx",
+    " M frontend/app/resale/delivery.test.tsx",
+    " M frontend/app/resale/delivery.tsx",
+    " M frontend/app/resale/discount-price.test.tsx",
+    " M frontend/app/resale/market.tsx",
+    " M frontend/app/resale/marketplace.css",
+    " M frontend/app/resale/model.ts",
+    " M frontend/app/resale/offers.test.tsx",
+    " M frontend/app/resale/offers.tsx",
+    " M frontend/app/resale/purchase.test.tsx",
+    " M frontend/app/reviews/loaders.server.ts",
+    " M frontend/app/root.tsx",
+    " M frontend/app/routes/account-product.tsx",
+    " M frontend/app/routes/accounts.tsx",
+    " M frontend/app/routes/catalog.test.tsx",
+    " M frontend/app/routes/contact.tsx",
+    " M frontend/app/routes/game-account.tsx",
+    " M frontend/app/routes/game-accounts.tsx",
+    " M frontend/app/routes/game-news.tsx",
+    " M frontend/app/routes/game-reviews.tsx",
+    " M frontend/app/routes/game-shell.test.tsx",
+    " M frontend/app/routes/game-shell.tsx",
+    " M frontend/app/routes/game-shop-product.tsx",
+    " M frontend/app/routes/game-shop.tsx",
+    " M frontend/app/routes/game.tsx",
+    " M frontend/app/routes/games.tsx",
+    " M frontend/app/routes/how-it-works.tsx",
+    " M frontend/app/routes/package.tsx",
+    " M frontend/app/routes/policy.tsx",
+    " M frontend/app/routes/resale.test.tsx",
+    " M frontend/app/routes/reviews.test.tsx",
+    " M frontend/app/routes/service.tsx",
+    " M frontend/app/routes/shop-public.test.tsx",
+    " M frontend/app/routes/terms.tsx",
+    " M frontend/app/shop/public.tsx",
+    " M frontend/app/site/loaders.server.ts",
+    " M frontend/app/site/loaders.test.tsx",
+    " M frontend/app/submissions/pages.test.tsx",
+    " M frontend/app/submissions/pages.tsx",
+    " M frontend/app/submissions/sell-dialog.test.tsx",
+    " M frontend/app/submissions/sell-dialog.tsx",
+    " M frontend/app/submissions/sell.css",
+    " M frontend/app/submissions/seller-discount.test.tsx",
+    " M frontend/app/submissions/seller-discount.tsx",
+    " M frontend/app/submissions/selling-progress.test.tsx",
+    " M frontend/app/submissions/selling-progress.tsx",
+    " M frontend/app/submissions/workspace.tsx",
+    " M frontend/app/support/notifications.test.tsx",
+    " M frontend/app/ui/loading-image.css",
+    " M frontend/package-lock.json",
+    " M frontend/package.json",
+    " M frontend/server.mjs",
+    " M frontend/tests/e2e/account-skins.spec.ts",
+    " M frontend/tests/e2e/catalog-admin.spec.ts",
+    " M frontend/tests/e2e/catalog-refinement.spec.ts",
+    " M frontend/tests/e2e/discount-customer.spec.ts",
+    " M frontend/tests/e2e/game-configuration.spec.ts",
+    " M frontend/tests/e2e/game-shell.spec.ts",
+    " M frontend/tests/e2e/home.spec.ts",
+    " M frontend/tests/e2e/identity.spec.ts",
+    " M frontend/tests/e2e/immersive-cards.spec.ts",
+    " M frontend/tests/e2e/live-estimate.spec.ts",
+    " M frontend/tests/e2e/media202-review.spec.ts",
+    " M frontend/tests/e2e/orders.spec.ts",
+    " M frontend/tests/e2e/rank-goal.spec.ts",
+    " M frontend/tests/e2e/readability.spec.ts",
+    " M frontend/tests/e2e/resale-journey.ts",
+    " M frontend/tests/e2e/selling-flow.spec.ts",
+    " M frontend/tests/e2e/shop-sorting.spec.ts",
+    " M frontend/tests/e2e/submissions.spec.ts",
+    " M frontend/tests/portals/account-market.test.mjs",
+    " M frontend/tests/server.test.mjs",
+    " M production/media-transfer/main.go",
+    " M production/media-transfer/main_test.go",
+    "?? .claude/",
+    "?? docs/engineering-audit-2026-11-10.md",
+    "?? docs/engineering-audit-handoff-2026-11-11.md",
+    "?? docs/infrastructure-purchase-list-2026-10-26.md",
+    "?? docs/infrastructure-purchase-plan-2026-10-25.md",
+    "?? docs/monitoring-and-game-analytics-2026-10-25.md",
+    "?? docs/security-hardening-proposal-2026-10-25.md",
+    "?? docs/simple234-handoff-2026-11-11.md",
+    "?? docs/ux/prototypes/",
+    "?? frontend/app/brand/public-metadata.test.ts",
+    "?? frontend/app/brand/public-metadata.ts",
+    "?? frontend/app/catalog/product-loader.server.ts",
+    "?? frontend/app/catalog/product-loader.test.ts",
+    "?? frontend/app/home/cameo/",
+    "?? frontend/app/home/scenes/accounts-v1-128.webp",
+    "?? frontend/app/home/scenes/boost-v1-128.webp",
+    "?? frontend/app/home/scenes/news-v1-128.webp",
+    "?? frontend/app/home/scenes/payment-v1-128.webp",
+    "?? frontend/app/home/scenes/shop-v1-128.webp",
+    "?? frontend/app/site/indexing-errors.test.ts",
+    "?? frontend/public/artwork/service-scenes/accounts-v1-128.webp",
+    "?? frontend/public/artwork/service-scenes/boost-v1-128.webp",
+    "?? frontend/public/artwork/service-scenes/news-v1-128.webp",
+    "?? frontend/public/artwork/service-scenes/payment-v1-128.webp",
+    "?? frontend/public/artwork/service-scenes/shop-v1-128.webp",
+    "?? frontend/scripts/precompress.mjs"
+  ],
+  "note": "Read-only inventory for handoff. Dirty checkout includes unrelated work. No application tests executed in this continuation turn."
+}

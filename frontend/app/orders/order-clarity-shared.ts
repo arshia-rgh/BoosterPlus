@@ -7,6 +7,7 @@ export type TurnChip =
   | "PLAYORA's turn"
   | "Booster's turn"
   | "Customer's turn"
+  | "In progress"
   | "Paused"
   | "Finished"
   | "Closed";

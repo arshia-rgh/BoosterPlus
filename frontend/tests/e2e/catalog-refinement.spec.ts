@@ -11,11 +11,13 @@ test("legacy boosting intent survives the game directory, reload and back; form 
     await page.locator(`a[href="/games/${slug}?path=${path}"]`).first().click();
     await expect(page).toHaveURL(`/games/${slug}?path=${path}`);
     await page.reload();
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    await expect(page.getByLabel("Boosting type", { exact: true })).toHaveValue(
-      path,
-    );
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Boosting type" })
+        .getByRole("link", {
+          name: path === "custom" ? "Custom boosting" : "Fixed packages",
+        }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(
       page.getByRole("heading", {
         name: path === "custom" ? "Fixed packages" : "Custom boosting",
@@ -38,9 +40,7 @@ test("legacy boosting intent survives the game directory, reload and back; form 
   const summary = page.getByRole("complementary", {
     name: "Selection summary",
   });
-  await page
-    .getByRole("button", { name: "Check selections", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Continue to details" }).click();
   await expect(summary).toContainText(
     "Check your selections to update the estimate",
   );
@@ -48,9 +48,6 @@ test("legacy boosting intent survives the game directory, reload and back; form 
   await expect(
     summary.getByText("Updating your estimate…", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Check selections", exact: true })
-    .click();
   const result = page.getByRole("region", { name: "Price estimate" });
   await expect(result).toContainText("manual price review");
   await expect(summary).toContainText(
@@ -79,11 +76,9 @@ test("legacy boosting intent survives the game directory, reload and back; form 
     fullPage: true,
   });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page
-    .getByRole("button", { name: "Continue to order information →" })
-    .click();
+  await page.getByRole("button", { name: "Continue to details" }).click();
   await expect(
-    page.getByRole("heading", { name: "2. Review & request" }),
+    page.getByRole("heading", { name: "Your boost details" }),
   ).toBeFocused();
   await expect(result).toContainText("manual price review");
   await page.setViewportSize({ width: 320, height: 480 });

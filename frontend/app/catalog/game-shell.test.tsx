@@ -24,7 +24,7 @@ const release: Release = {
     description: "Your published game introduction.",
   },
 };
-it("keeps the game identity mounted through nested navigation and image failure", async () => {
+it("opens a focused service page and restores the game introduction on return", async () => {
   const router = createMemoryRouter(
     [
       {
@@ -43,7 +43,7 @@ it("keeps the game identity mounted through nested navigation and image failure"
             path: "services/:service",
             element: (
               <>
-                <h2>Configure your goal</h2>
+                <h1>Configure your goal</h1>
                 <Link to="/games/example?path=custom">Back to custom</Link>
               </>
             ),
@@ -54,24 +54,25 @@ it("keeps the game identity mounted through nested navigation and image failure"
     { initialEntries: ["/games/example?path=custom"] },
   );
   render(<RouterProvider router={router} />);
-  const heading = screen.getByRole("heading", {
-    level: 1,
-    name: "Example game",
-  });
-  fireEvent.click(screen.getByRole("link", { name: "Configure boost" }));
-  await screen.findByRole("heading", { name: "Configure your goal" });
-  expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
-  expect(screen.getByText("Your published game introduction.")).toBeVisible();
   expect(screen.getByRole("link", { name: "← All games" })).toHaveAttribute(
     "href",
     "/games?path=custom",
   );
   fireEvent.error(screen.getByAltText("Example game artwork"));
   expect(document.querySelector(".game-stage-compact")).toBeVisible();
+  fireEvent.click(screen.getByRole("link", { name: "Configure boost" }));
+  const serviceTitle = await screen.findByRole("heading", {
+    level: 1,
+    name: "Configure your goal",
+  });
+  expect(serviceTitle).toHaveFocus();
+  expect(screen.queryByText("Your published game introduction.")).toBeNull();
   expect(screen.getByText("Ordering is paused for this game.")).toBeVisible();
   fireEvent.click(screen.getByRole("link", { name: "Back to custom" }));
   await screen.findByRole("link", { name: "Configure boost" });
-  expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Example game" }),
+  ).toBeVisible();
 });
 it.each([404, 503])(
   "retains game context when a child section fails (%s)",
@@ -106,9 +107,11 @@ it.each([404, 503])(
           ? "This option is unavailable"
           : "This section could not load",
     });
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Example game" }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      status === 404
+        ? "This option is unavailable"
+        : "This section could not load",
+    );
     expect(
       screen.getByRole("link", { name: "Back to game services" }),
     ).toHaveAttribute("href", "/games/example");

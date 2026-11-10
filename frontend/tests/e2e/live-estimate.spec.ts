@@ -155,14 +155,18 @@ for (const width of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await isolate(page);
     await page.goto(`${origin}/games/mobile-legends/services/rank_boost`);
+    await page.getByText("Add a coupon", { exact: true }).click();
     const coupon = page.getByRole("textbox", { name: "Coupon code" });
     await coupon.fill("EXPIRED");
+    const disclosure = page.locator(".configuration-coupon");
+    await disclosure.locator("summary").click();
+    await expect(disclosure.locator("summary")).toContainText("EXPIRED");
+    await expect(disclosure).toHaveAttribute("open", "");
     await expect(coupon).toHaveAccessibleDescription(
       /This code is unavailable/,
     );
     await expect(coupon).toHaveAttribute("aria-invalid", "true");
-    await expect(coupon).toBeFocused();
-    await page.getByRole("button", { name: "Check selections" }).click();
+    await page.getByRole("button", { name: "Continue to details" }).click();
     await expect(
       page.getByRole("link", { name: /This code is unavailable/ }),
     ).toBeVisible();
@@ -188,13 +192,11 @@ for (const width of [320, 390, 820, 1440]) {
     await page.screenshot({
       path: info.outputPath(`coupon-${String(width)}.png`),
     });
-    await page
-      .getByRole("button", { name: "Continue to order information" })
-      .click();
+    await page.getByRole("button", { name: "Continue to details" }).click();
     await expect(coupon).toHaveCount(0);
     await expect(outcome).toContainText(long);
     await expect(price).toContainText("USD 15.00");
-    await page.getByRole("button", { name: "Check selections" }).click();
+    await page.getByRole("button", { name: "Review boost request" }).click();
     await expect(coupon).toBeFocused();
     await expect(coupon).toHaveValue(long);
     await expect(coupon).toHaveAccessibleDescription(
@@ -216,6 +218,7 @@ for (const width of [320, 390, 768, 1280]) {
     const card = page.getByRole("complementary", { name: "Selection summary" });
     const price = card.getByRole("region", { name: "Price estimate" });
     await expect(price).toContainText("USD 25.00");
+    await page.getByText("Add a coupon", { exact: true }).click();
     const coupon = page.getByRole("textbox", { name: "Coupon code" });
     await coupon.fill("ERROR");
     const before = await bounds(card);
