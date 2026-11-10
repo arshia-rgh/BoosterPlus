@@ -4,15 +4,43 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
-- Owner stats fold-in (10 November 2026), STATS234, **not deployed**. The owner said the STATS233 panels were "not good", asked a senior designer and a senior researcher to decide with benchmarks ("maybe complete remove it … maybe for each game page be stats for services"), asked to see a proposal first, and then replied **"Option 1, fold in"**.
+- STATS234 delivered (10 November 2026). Signed `1bc934f1a626d799f9e6c4f7b101d3c6e903813a` is live at unchanged **schema 60**, with no migration, since 23:32 Tehran.
+
+  Authority: the owner replied "Yes, deploy it" to "Deploy 1bc934f (stats fold-in) to the live site?". That approval is consumed.
+
+  Checks that passed:
+  - The normal full-scope commit hook ran in the Mac main checkout with the real `TMPDIR`: 1,958 component tests, plus the Go checks.
+  - Exact CI `42824396540` (attempt 2) and image build and scans `42832446081` passed, followed by the signatures, scanner controls, preflight, activation and final verification. Eight services are healthy.
+  - On the server, both persisted figures tests passed, along with the stats-recovery, placeholder-games, mlbb-catalog, game-artwork, game-retry and scene-switching browser specs on desktop and mobile.
+  - 16 of 16 anonymous live pages passed at 390 and 1440 pixels. The served storefront contains the new hero line and card count code, and both live figures responses carry `service_floors` (boost 5, shop 100, accounts 1), so only the Shop card shows a count.
+  - The independent helper review passed on its first round.
+
+  Homepage spec: 18 of 20 pass on each width. "No-JS and failed artwork" and the transfer budget fail the same way as on base `a340c50`. Desktop transfer fell to 1,590,591 bytes (1,649,784 on STATS233) and mobile to 1,157,359 (1,216,552); both are still over 1 MiB.
+
+  Failures kept as evidence:
+  - CI attempt 1 was not started by GitHub (billing).
+  - The first upload of the full source archive to the server was too slow and was stopped; a small bundle replaced it.
+  - Preflight attempt 1 passed at 17:57 Tehran and expired while the working session was suspended. It was archived, never authorized. A fresh preflight passed at 23:29.
+  - One live `/api/v1/site/figures` read returned 500 about two minutes after the restart. The next 13 reads returned 200. The cause is not established; the page showed an empty line and retried.
+
+  Not covered: no one signed in, no WebKit or real device, no live payment, mail or message test.
+
+  Open, not fixed: at about 1024 pixels wide the four game service cards are wider than their columns and overlap, with 6 pixels of sideways scroll. The previous release did the same.
+
+  Release files: active manifest `/srv/playora/releases/1bc934f/deployment.env`; next-release baseline `/srv/playora/releases/1bc934f/release-state.json`. The previous signed `a340c50` is retained. Application rollback remains unqualified. Never migrate down.
+
+  Backups: no pre-release backup was taken, under the standing pause. The latest scheduled backup succeeded at 20:53 Tehran on 10 November, 53 minutes into its 55-minute limit; its restore is untested.
+
+  See `docs/stats-fold-in-2026-11-10.md`. Private evidence: `.cache/stats234/`, `/srv/playora-qualification/stats234/` and `stats234-rel/`.
+
+- Owner stats fold-in (10 November 2026), STATS234, deployed as STATS234, see above. The owner said the STATS233 panels were "not good", asked a senior designer and a senior researcher to decide with benchmarks ("maybe complete remove it … maybe for each game page be stats for services"), asked to see a proposal first, and then replied **"Option 1, fold in"**.
   - **Homepage.** No "PLAYORA in numbers" section. One hero line, "N+ products · 24/7 support": products from 10 upward, 24/7 only from the published terms. The line keeps its height while empty.
   - **Game page.** No "at a glance" strip. "24/7 support →" replaces the filler sentence in "Choose a service". An active service card shows a count beside its title only when that service's own milestone is 10 or more (Shop "items", Boosting "options", Accounts "accounts"; News never).
   - **No status wording.** Loading, failed and stale figures show nothing: no message, no Refresh button.
   - **Illidan band.** It returns, with the activity row, only while customer activity is published; the hero line is then empty. Keep the artwork files.
   - **Rule change.** This replaces STATS233's "never show per-service counts": a per-service count may appear only on that service's card and only from 10 upward. Still never show a count of games, regions or service types, or any figure below 10.
   - **Server.** The figures response adds `service_floors`. No migration; schema stays 60.
-  - **Reviews.** Designer round 1 FAIL (3 items on the heading row), round 2 PASS on 11 of 13; items 11 and 12 wait for the server test, browser specs and transfer measurement.
-  - **Before release:** run the persisted `TestPlatformFiguresCatalogScopeAndBindings` and the stats-recovery, home, placeholder-games and mlbb-catalog browser specs on the server, and measure homepage transfer. Deployment needs the owner's go-ahead.
+  - **Reviews.** Designer round 1 FAIL (3 items on the heading row), round 2 PASS on 11 of 13. The other two needed the server test, browser specs and transfer measurement, which then ran and are recorded above; nothing rendered changed after round 2.
 
   See `docs/stats-fold-in-2026-11-10.md`; captures in `.cache/stats234/`.
 

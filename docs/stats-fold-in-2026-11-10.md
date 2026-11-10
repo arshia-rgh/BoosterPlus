@@ -83,11 +83,58 @@ Passed on the Mac, 10 November:
   - the support link's baseline equals the heading's at 820 and 1440, with a 44 px target;
   - none of "offers to explore", "at a glance", "in one place", "snapshot" or "Refresh" appears in any state.
 
-Not run yet:
+The persisted server test, the browser specs and the transfer measurement ran before release and are recorded under Delivery.
 
-- the persisted `TestPlatformFiguresCatalogScopeAndBindings` (it now also checks `service_floors` before and after the shop is paused); it needs the server's test database;
-- the browser specs. `stats-recovery.spec.ts` and `home.spec.ts` were updated for the new elements but have not been executed;
-- a production-build measurement of homepage transfer;
-- WebKit or a real device.
+## Delivery, 10 November 2026
 
-The commit hook result is recorded with the commit. Nothing is deployed.
+Signed `1bc934f1a626d799f9e6c4f7b101d3c6e903813a` went live at 23:32 Tehran at unchanged **schema 60**, with no migration.
+
+**Authority.** The owner replied "Yes, deploy it" to "Deploy 1bc934f (stats fold-in) to the live site?". That approval is consumed.
+
+**Checks that passed**
+
+- **Commit hook:** the normal hook, full staged-change scope because the backend changed, in the Mac main checkout with the real `TMPDIR`, on its first attempt. It ran 308 files and 1,958 component tests, plus Go race tests, lint, gosec, govulncheck and builds.
+- **CI, image and signing:** exact CI `42824396540` passed on attempt 2. Image build and scans `42832446081` passed for all five images on the first attempt, followed by the signatures and signed scanner controls.
+- **Helper review:** an independent read-only review of the release helpers passed on its first round.
+- **Release:** the fresh preflight passed at 23:29, then activation and final verification. Eight services are healthy and public policy is unchanged.
+- **Server, isolated fixtures on the exact commit:**
+  - persisted `TestPlatformFiguresCatalogScopeAndBindings` (now also checking `service_floors`) and `TestPlatformFiguresActivityThresholds` passed;
+  - browser specs stats-recovery, placeholder-games, mlbb-catalog, game-artwork, game-retry and scene-switching passed on desktop and mobile.
+- **Live, anonymous and read-only:** 16 of 16 pages passed at 390 and 1440 pixels. The served storefront code contains `hero-figures`, `game-service-count` and `game-services-support`. The site and the Mobile Legends figures responses both report `support_24_7: true`, `offer_floor: 100` and `service_floors` of boost 5, shop 100, accounts 1. A look at the live pages showed "100+ products · 24/7 support" in the hero, "100+ items" on the Shop card only, and the "24/7 support →" link.
+
+**The homepage browser spec**
+
+- 18 of 20 cases pass on each width.
+- "No-JS and failed artwork" (30-second timeout) and the homepage transfer budget fail the same way as on base `a340c50`.
+- Transfer went down: desktop is 1,590,591 bytes against 1,649,784 on STATS233 and 1,624,722 before it; mobile is 1,157,359 against 1,216,552. Both are still over the 1 MiB lab budget.
+
+This settles the designer's two open checklist items (11 and 12). Nothing rendered changed after round 2, so no further design round was needed, as the designer had said.
+
+**Failures, kept as evidence**
+
+- **CI attempt 1:** GitHub did not start the job ("recent account payments have failed or your spending limit needs to be increased"). Attempt 2 of the same run passed.
+- **Source upload:** uploading the full 78 MB archive to the server ran at about 20 KB/s and was stopped. A 21 KB bundle of the three new commits was sent instead, and the server rebuilt the identical archive from the retained live source.
+- **Preflight attempt 1:** passed at 17:57 Tehran and expired while the working session was suspended. It was archived in `preflight-attempt1`, never authorized or activated.
+- **One live 500:** the first `/api/v1/site/figures` read from a browser, about two minutes after the restart, returned 500. The next 13 reads returned 200 in 0.6 to 2.1 seconds. The API log has no entry for it, so the cause is not established. The page showed an empty hero line and retried on its own.
+
+**Not covered**
+
+- No one signed in.
+- No WebKit or real device was tested.
+- No live payment, mail or message test ran.
+
+**Open, not fixed.** At about 1024 pixels wide the four service cards on the game page are wider than their columns (a fixed 400 px minimum height with a 1.27 aspect ratio makes them 508 px in 451 px columns), so they overlap and the page scrolls sideways by 6 pixels. The previous release did the same; the live checks run at 390 and 1440 pixels and do not see it.
+
+**Release files**
+
+- Active manifest: `/srv/playora/releases/1bc934f/deployment.env`.
+- Next-release baseline: `/srv/playora/releases/1bc934f/release-state.json`.
+- The previous signed `a340c50` is retained. Application rollback remains unqualified, and a forward fix may be required. Never migrate down.
+
+**Backups**
+
+- No pre-release backup was taken, under the standing pause.
+- The latest scheduled backup succeeded at 20:53 Tehran on 10 November, 53 minutes into its 55-minute limit.
+- Its restore is untested.
+
+Private evidence: `.cache/stats234/`, `/srv/playora-qualification/stats234/` and `stats234-rel/`.
