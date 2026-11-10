@@ -53,3 +53,40 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
     });
   });
 }
+
+// Between the tablet and wide layouts a card used to be wider than its column.
+test("service cards stay inside their columns at every two-column width", async ({
+  page,
+}, info) => {
+  const path = `/games/${fixture(info.project.name, "discovery_mlbb")}`;
+  for (const width of [720, 1000, 1001, 1024, 1100, 1151, 1152, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    await expect(page.locator(".game-service-card").first()).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const grid = document.querySelector(".game-service-grid");
+      const edges = grid?.getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        left: edges?.left ?? 0,
+        right: edges?.right ?? 0,
+        cards: [...document.querySelectorAll(".game-service-card")].map(
+          (card) => {
+            const box = card.getBoundingClientRect();
+            return { left: box.left, right: box.right, height: box.height };
+          },
+        ),
+      };
+    });
+    expect(layout.overflow, `sideways scroll at ${String(width)}px`).toBe(0);
+    expect(layout.cards.length).toBeGreaterThanOrEqual(2);
+    const [first, second] = layout.cards;
+    if (!first || !second) throw new Error("Two service cards are required");
+    // Two columns: the first card ends before the second begins, inside the grid.
+    expect(first.left).toBeGreaterThanOrEqual(layout.left - 0.5);
+    expect(first.right).toBeLessThan(second.left);
+    expect(second.right).toBeLessThanOrEqual(layout.right + 0.5);
+    for (const card of layout.cards)
+      expect(card.height).toBeGreaterThanOrEqual(395);
+  }
+});

@@ -4,6 +4,16 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- Owner service card overlap (10 November 2026), CARDS235, **not deployed**. The owner replied "Yes, fix it" to "Fix the game service card overlap at 1024 px next?", then "Push yours now" when another session's uncommitted work turned out to edit the same rule.
+  - **Cause.** `.game-service-card` combined `min-height: 400px` with `aspect-ratio: 1.27`, which a browser turns into a 508 px minimum width. From 1001 to 1151 px the columns are narrower, so the cards overlapped and the page scrolled sideways.
+  - **Fix.** The card's height comes from the grid's width (`.game-service-grid` is an inline-size container; `min-height: max(400px, …)` with a plain 400 px fallback). Never put `aspect-ratio` back on the card beside a `min-height`.
+  - **Result.** No overlap or sideways scroll at 13 widths from 390 to 1920 px; sizes at 1000 px and below and 1152 px and above are unchanged.
+  - **Review and checks.** Senior designer PASS on the first round. The normal frontend-scope hook ran in a clean local clone. The new case in `game-artwork.spec.ts` has not been run; it needs the server fixtures.
+  - **Other session.** Its uncommitted `width: 100%; min-width: 0;` on the same rule should be dropped when it syncs with main.
+  - **Left open by the designer:** the "100+ items" count loses contrast over the Shop chest between 1001 and 1152 px.
+
+  See `docs/service-card-overlap-2026-11-10.md`; captures in `.cache/stats234/cards-r1/`.
+
 - STATS234 delivered (10 November 2026). Signed `1bc934f1a626d799f9e6c4f7b101d3c6e903813a` is live at unchanged **schema 60**, with no migration, since 23:32 Tehran.
 
   Authority: the owner replied "Yes, deploy it" to "Deploy 1bc934f (stats fold-in) to the live site?". That approval is consumed.

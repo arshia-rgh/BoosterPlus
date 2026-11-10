@@ -629,14 +629,22 @@ html :is(.game-service-symbol, .service-card-action) {
 .game-shell .custom-boost-action-inner {
   max-width: var(--game-content-width);
 }
+/* A card is 1.27 times as wide as it is tall once its column allows it, and
+   never shorter than 400px. The height is derived from the grid's width:
+   min-height with aspect-ratio would become a minimum width (508px) and push
+   the cards out of narrower columns. 1.25rem is the grid gap. */
+.game-service-grid {
+  container-type: inline-size;
+}
 .game-service-card {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: flex;
   align-items: flex-end;
+  /* Plain fallback first, for a browser without container units. */
   min-height: 400px;
-  aspect-ratio: 1.27;
+  min-height: max(400px, calc((100cqi - 1.25rem) / 2 / 1.27));
   padding: 30px 32px;
   border-color: #c4d6bd38;
   border-radius: 20px;
@@ -746,7 +754,6 @@ a.game-service-card:hover {
 @media (max-width: 1000px) {
   .game-service-card {
     min-height: 395px;
-    aspect-ratio: auto;
     padding: 25px;
   }
   .game-service-card .game-service-art-scene {
