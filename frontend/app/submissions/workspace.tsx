@@ -149,8 +149,12 @@ function Workspace({
             <strong>{row.title}</strong>
             <span>{row.game}</span>
             <span className="status">{stateLabel(row.state)}</span>
-            <Action disabled={loading} onClick={reload}>
-              Refresh submission
+            <Action
+              {...(admin ? {} : { variant: "secondary" as const })}
+              disabled={loading || (!admin && progress.loading)}
+              onClick={admin ? reload : refresh}
+            >
+              {admin ? "Refresh submission" : "Refresh account sale"}
             </Action>
           </>
         }

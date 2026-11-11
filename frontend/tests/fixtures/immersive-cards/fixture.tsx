@@ -79,7 +79,9 @@ const products = [
   p.id = `product-${String(i)}`;
   p.definition.title = title;
   p.game_slug = release.slug;
-  p.definition.asset = "/artwork/mlbb-services/shop-v1-960.jpg";
+  p.definition.asset = new URLSearchParams(location.search).has("valid-artwork")
+    ? "/catalog-assets/game-mlbb-640.jpg"
+    : "/artwork/mlbb-services/shop-v1-960.jpg";
   if (p.definition.supplier && i < 2)
     p.definition.supplier.quantity = {
       kind: "one",

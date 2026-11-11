@@ -41,6 +41,34 @@ func authority(p *identity.Principal, row *ent.Order, work *ent.Fulfillment, aud
 	return identity.ErrForbidden
 }
 func view(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillment, audience string) (View, error) {
+	target, err := c.User.Get(ctx, work.AssignedID)
+	if err != nil {
+		return View{}, err
+	}
+	workload := 0
+	if len(work.Forecast) > 0 {
+		workload, err = forecastWorkload(ctx, c, work)
+		if err != nil {
+			return View{}, err
+		}
+	}
+	thread, err := c.Conversation.Query().Where(conversation.FulfillmentOrderIDEQ(row.ID)).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return View{}, err
+	}
+	result, err := projectView(row, work, target, thread, workload, audience)
+	if err != nil {
+		return View{}, err
+	}
+	if err = addPayView(ctx, c, row, work, &result, audience); err != nil {
+		return View{}, err
+	}
+	return result, nil
+}
+
+// projectView is shared by single-record and page reads; all supplied records
+// were read inside the caller's existing authorization transaction.
+func projectView(row *ent.Order, work *ent.Fulfillment, target *ent.User, thread *ent.Conversation, workload int, audience string) (View, error) {
 	release, service, answers, err := definition(row)
 	if err != nil {
 		return View{}, err
@@ -52,10 +80,6 @@ func view(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillm
 	for key, value := range later {
 		answers[key] = value
 	}
-	target, err := c.User.Get(ctx, work.AssignedID)
-	if err != nil {
-		return View{}, err
-	}
 	alias := target.StaffAlias
 	if alias == "" {
 		alias = "Boosting team"
@@ -66,16 +90,8 @@ func view(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillm
 		if e != nil {
 			return View{}, e
 		}
-		count, e := forecastWorkload(ctx, c, work)
-		if e != nil {
-			return View{}, e
-		}
 		result.Forecast = &saved.Forecast
-		result.ForecastReview = work.Version != saved.Version || count != saved.Workload || target.Suspended || !target.MfaEnabled || !slices.Contains([]string{"booster", "administrator", "owner"}, target.Role)
-	}
-	thread, threadErr := c.Conversation.Query().Where(conversation.FulfillmentOrderIDEQ(row.ID)).Only(ctx)
-	if threadErr != nil && !ent.IsNotFound(threadErr) {
-		return View{}, threadErr
+		result.ForecastReview = work.Version != saved.Version || workload != saved.Workload || target.Suspended || !target.MfaEnabled || !slices.Contains([]string{"booster", "administrator", "owner"}, target.Role)
 	}
 	if thread != nil && (audience != "booster" || thread.BoosterShared && active(row)) {
 		result.CoordinationID, result.CoordinationShared = thread.ID, thread.BoosterShared
@@ -87,9 +103,6 @@ func view(ctx context.Context, c *ent.Client, row *ent.Order, work *ent.Fulfillm
 		result.AssignedID = work.AssignedID
 	}
 	result.Shared = catalog.SharedFields(release.Configuration, service, answers)
-	if err = addPayView(ctx, c, row, work, &result, audience); err != nil {
-		return View{}, err
-	}
 	return result, nil
 }
 

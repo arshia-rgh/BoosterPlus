@@ -255,6 +255,7 @@ app.use("/api", (req, res) => {
   const videoStream =
     ["GET", "HEAD"].includes(req.method) &&
     (/^\/v1\/videos\/[a-f0-9-]{36}$/.test(req.path) ||
+      /^\/v1\/media\/videos\/[a-f0-9-]{36}\/stream$/.test(req.path) ||
       /^\/v1\/(?:admin\/)?media\/videos\/[a-f0-9-]{36}\/content$/.test(
         req.path,
       ));

@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
-	"github.com/arshia-rgh/BoosterPlus/backend/ent/booking"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/fulfillment"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
@@ -109,25 +108,9 @@ func (s *Store) ListFiltered(ctx context.Context, p *identity.Principal, audienc
 			result.Next = base64.RawURLEncoding.EncodeToString([]byte(last.UpdatedAt.Format(time.RFC3339Nano) + "\n" + last.ID))
 			rows = rows[:50]
 		}
-		for _, work := range rows {
-			row, readErr := paid(ctx, tx.Client(), work.OrderID)
-			if readErr != nil {
-				return readErr
-			}
-			item, readErr := view(ctx, tx.Client(), row, work, audience)
-			if readErr != nil {
-				return readErr
-			}
-			if active(row) && work.Mode == fulfillment.ModeTogether {
-				next, lookupErr := tx.Booking.Query().Where(booking.OrderIDEQ(row.ID), booking.AssignedIDEQ(work.AssignedID), booking.StateEQ(booking.StateConfirmed), booking.EndsAtGT(s.now())).Order(ent.Asc(booking.FieldStartsAt), ent.Asc(booking.FieldID)).First(ctx)
-				if lookupErr != nil && !ent.IsNotFound(lookupErr) {
-					return lookupErr
-				}
-				if next != nil {
-					item.NextSession = &AgendaItem{next.ID, next.OrderID, row.GameName, next.StartsAt, next.EndsAt, next.Timezone, string(next.State)}
-				}
-			}
-			result.Items = append(result.Items, item)
+		result.Items, e = s.listViews(ctx, tx.Client(), rows, audience)
+		if e != nil {
+			return e
 		}
 		return nil
 	})

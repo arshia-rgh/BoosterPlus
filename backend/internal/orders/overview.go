@@ -63,11 +63,16 @@ func (s *Store) unreadThreads(ctx context.Context, userID string) ([]UnreadThrea
 		return nil, false, err
 	}
 	items := make([]UnreadThread, 0, min(len(rows), 5))
+	ids := make([]string, 0, cap(items))
 	for _, row := range rows[:min(len(rows), 5)] {
-		unread, _, readErr := communication.Unread(ctx, s.client, row.ID, userID, false)
-		if readErr != nil {
-			return nil, false, readErr
-		}
+		ids = append(ids, row.ID)
+	}
+	counts, err := communication.UnreadBatch(ctx, s.client, ids, userID, false)
+	if err != nil {
+		return nil, false, err
+	}
+	for _, row := range rows[:min(len(rows), 5)] {
+		unread := counts[row.ID].Count
 		if unread > 0 {
 			items = append(items, UnreadThread{row.ID, row.Subject, unread})
 		}

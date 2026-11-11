@@ -23,7 +23,6 @@ import {
   readingPosition,
   senderIdentity,
   senderLabel,
-  stateLabel,
   viewerStateLabel,
 } from "./chat-state";
 import { useChat } from "./use-chat";
@@ -74,7 +73,9 @@ function ConversationRail({
               aria-current={current === thread.id ? "page" : undefined}
             >
               <strong>{thread.subject}</strong>
-              <small>{viewerStateLabel(thread.state, admin)}</small>
+              <small>
+                {viewerStateLabel(thread.state, admin ? "admin" : "customer")}
+              </small>
               {!!thread.unread && (
                 <span className="chat-unread">{thread.unread} unread</span>
               )}
@@ -101,6 +102,10 @@ function ContextLinks({
   const source = z
     .object({ orderListSearch: z.string().max(2048) })
     .safeParse(location.state);
+  const status = viewerStateLabel(
+    thread.state,
+    admin ? "admin" : booster ? "booster" : "customer",
+  );
   return (
     <>
       <dl className="chat-details-facts">
@@ -108,10 +113,10 @@ function ContextLinks({
           <dt>Chat</dt>
           <dd>{kindLabel(thread.kind)}</dd>
         </div>
-        {!!viewerStateLabel(thread.state, admin) && (
+        {!!status && (
           <div>
             <dt>Status</dt>
-            <dd>{stateLabel(thread.state)}</dd>
+            <dd>{status}</dd>
           </div>
         )}
         <div>
@@ -527,6 +532,7 @@ function ThreadSession({
     : "";
   const mediaBack = admin ? mediaReturn(location.state) : null;
   const viewer = admin ? "admin" : booster ? "booster" : "customer";
+  const status = chat.thread ? viewerStateLabel(chat.thread.state, viewer) : "";
   const back = booster
     ? "/booster/orders"
     : (mediaBack ?? (admin ? "/admin" : "") + "/support" + inboxSearch);
@@ -587,11 +593,7 @@ function ThreadSession({
               <span className="chat-participants">
                 {participantsLabel(chat.thread, chat.messages, viewer)}
               </span>
-              {!!viewerStateLabel(chat.thread.state, admin) && (
-                <span className="chat-state">
-                  {stateLabel(chat.thread.state)}
-                </span>
-              )}
+              {!!status && <span className="chat-state">{status}</span>}
             </div>
             <details ref={details} className="chat-details">
               <summary>{admin ? "Details & actions" : "Details"}</summary>

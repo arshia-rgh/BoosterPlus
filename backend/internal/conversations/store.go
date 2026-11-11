@@ -71,6 +71,14 @@ func owned(ctx context.Context, client *ent.Client, p *identity.Principal, id st
 	return row, nil
 }
 func visible(ctx context.Context, client *ent.Client, p *identity.Principal, row *ent.Conversation, admin bool) (View, error) {
+	unread, first, err := communication.Unread(ctx, client, row.ID, p.User.ID, admin)
+	if err != nil {
+		return View{}, err
+	}
+	return project(row, admin, unread, first), nil
+}
+
+func project(row *ent.Conversation, admin bool, unread, first int) View {
 	subject := row.Subject
 	// Threads opened before this wording keep their immutable stored subject.
 	if subject == "Boosting coordination and proof" {
@@ -95,12 +103,8 @@ func visible(ctx context.Context, client *ent.Client, p *identity.Principal, row
 		result.UpdatedAt = row.UpdatedAt
 		result.AssignedTo = row.AssignedTo
 	}
-	var err error
-	result.Unread, result.FirstUnreadSequence, err = communication.Unread(ctx, client, row.ID, p.User.ID, admin)
-	if err != nil {
-		return View{}, err
-	}
-	return result, nil
+	result.Unread, result.FirstUnreadSequence = unread, first
+	return result
 }
 
 // Get reads an owned thread; administrative visibility requires the explicit staff route.

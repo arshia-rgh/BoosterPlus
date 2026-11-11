@@ -38,6 +38,7 @@ func (s *Store) Progress(ctx context.Context, p *identity.Principal, id string, 
 		capability = "admin"
 	}
 	err := s.auth.AuthorizedTransaction(ctx, p, capability, false, func(tx *ent.Tx, current *identity.Principal) error {
+		result = SellingProgress{Handover: HandoverState{State: "missing"}, Blockers: []string{}}
 		parent, e := submission(ctx, tx, current, id, admin)
 		if e != nil {
 			return e

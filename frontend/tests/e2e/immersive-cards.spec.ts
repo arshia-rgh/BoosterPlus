@@ -115,11 +115,17 @@ for (const width of [320, 390, 820, 1440])
         .locator(".game-local-content,.game-faq")
         .evaluateAll((es) =>
           es.map((e) => ({
+            content: getComputedStyle(e, "::before").content,
             left: getComputedStyle(e, "::before").left,
             right: getComputedStyle(e, "::before").right,
           })),
         );
-      expect(separators[0]).toEqual(separators[1]);
+      expect(separators[0]?.content).toBe("none");
+      expect(separators[1]).toEqual({
+        content: '\"\"',
+        left: "0px",
+        right: "0px",
+      });
     });
   }
 test("keyboard card navigation preserves the game shell and reduced motion", async ({
@@ -127,8 +133,10 @@ test("keyboard card navigation preserves the game shell and reduced motion", asy
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`${origin}/games/mobile-legends/shop`);
-  const heading = page.locator(".game-stage h1");
-  await heading.evaluate((e) => {
+  const shell = page.locator(".game-shell");
+  await expect(shell.locator(".game-stage h1")).toHaveText(/Mobile Legends/);
+  await expect(shell).toHaveAttribute("data-motion", "reduced");
+  await shell.evaluate((e) => {
     e.setAttribute("data-original", "yes");
   });
   const link = page.getByRole("link", {
@@ -137,10 +145,13 @@ test("keyboard card navigation preserves the game shell and reduced motion", asy
   await link.focus();
   await expect(link).toBeFocused();
   await link.press("Enter");
-  await expect(
-    page.getByRole("heading", { name: "Product details" }),
-  ).toBeVisible();
-  await expect(heading).toHaveAttribute("data-original", "yes");
+  await expect(page).toHaveURL(`${origin}/games/mobile-legends/shop/product-0`);
+  await expect(shell).toHaveAttribute("data-original", "yes");
+  await expect(shell).toHaveClass(/\bdetail-shell\b/);
+  const details = shell.getByRole("heading", { name: "Product details" });
+  await expect(details).toBeVisible();
+  await expect(details).toBeFocused();
+  await expect(shell.locator(".game-stage")).toHaveCount(0);
 });
 test("missing artwork, long copy and 200 percent text preserve readable cards", async ({
   page,

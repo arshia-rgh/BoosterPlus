@@ -132,9 +132,10 @@ export function kindLabel(kind: string) {
         ? "Order support"
         : "Pre-sales support";
 }
-/** "Needs staff reply" is a staff queue state; nobody else has anything to do with it. */
-export function viewerStateLabel(state: string, admin: boolean) {
-  return admin || state !== "open" ? stateLabel(state) : "";
+/** Customers see their next action; boosters must not inherit the customer's turn. */
+export function viewerStateLabel(state: string, viewer: ChatViewer) {
+  if (viewer === "customer") return customerStateLabel(state);
+  return viewer === "admin" || state !== "open" ? stateLabel(state) : "";
 }
 /** Customer wording: whose move it is, never staff queue words. */
 export function customerStateLabel(state: string) {

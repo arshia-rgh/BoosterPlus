@@ -289,7 +289,7 @@ export default function Composer({
               disabled={!editable}
               options={[
                 ["public", "Reply"],
-                ["internal", "Internal note · staff only"],
+                ["internal", "Internal note"],
               ]}
               change={(next) => {
                 setVisibility(next);
@@ -322,8 +322,8 @@ export default function Composer({
                   [
                     "proof",
                     proofVisibility === "internal"
-                      ? "Staff proof images (internal)"
-                      : "Publish proof images",
+                      ? "Internal proof"
+                      : "Proof images",
                   ],
                 ]}
                 change={(next) => {

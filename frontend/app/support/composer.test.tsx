@@ -299,6 +299,6 @@ it("keeps new shop proof internal while preserving public fulfillment proof", as
     />,
   );
   expect(
-    screen.getByRole("option", { name: "Publish proof images" }),
+    screen.getByRole("option", { name: "Proof images" }),
   ).toBeInTheDocument();
 });

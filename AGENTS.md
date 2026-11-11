@@ -4,6 +4,14 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- Owner AUDIT237 (11 November 2026): independently review security, performance/query, concurrency and UI; assign every confirmed task to a separate implementer and return it to the original finder until explicit scoped PASS. Use public benchmarks within their actual coverage, keep flows simple and consistent, and soften homepage/game artwork seams. Preserve earlier and concurrent work.
+
+  Six engineering tasks, UX-1–8 and TEST-1 have scoped finder PASS receipts on their recorded sources. UX-8 also completes the original Reports enlarged-filter criterion. New horizontal calendar/selected-label findings UX-9/10 remain open. The earlier 24-case persisted union and 62-case Chromium candidate run passed; the latter predates UX-8 and the parent update, and differs from the retained 64-pass/1-fail selection. UX-8 has bounded isolated Chromium/WebKit control evidence. No exhaustive security or all-flows assurance is implied.
+
+  The candidate fast-forwarded to `d83cd0f9f362707c07ad335ac4855c0135fd4252`, including committed SIMPLE234 seller save/video requirements and RANK237. Prior uncommitted audit/prototype/cameo work remains preserved outside the audit patch. Exact combined UX-6 review, ten fresh candidate captures, three affected CON-1 rechecks and UX-8 designer review passed. UX-9/10, normal hook, commit, push and CI remain pending. No AUDIT237 production deployment is requested or authorized.
+
+  Schema stays 60 without migration, but new v2 supplier evidence is incompatible with the pre-fix reader; unchanged schema does not qualify rollback. Legacy v1 unkeyed fingerprints remain untouched. Never migrate down. See `docs/audit-2026-11-11.md`; private evidence `.cache/audit237/` and `/srv/playora-qualification/audit237/`.
+
 - Owner required seller video (11 November 2026), SIMPLE234 continuation: “The video of Elite and higher skins is also required and not optional at sell your account section, please do this also”. A ready current bound video and profile screenshot are required for submit/resubmit; draft saving stays available, required files are replaced rather than cleared during requested changes, and historical submitted/accepted records are not reset. The corrected release also includes the seller save-sequencing fix and separately authorized RANK237. The original signed `3d50684` candidate was held before activation. Deployment qualification is in progress; do not claim delivery yet. See `docs/simple234-required-video-2026-11-11.md`.
 
 - INDEXING236 delivered (11 November 2026). Signed `36d08faa8e02e5c4e11ce3d22bc4309e2e88f394` went live at unchanged **schema 60**, with no migration, at 02:23 Tehran.

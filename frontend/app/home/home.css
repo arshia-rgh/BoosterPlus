@@ -2,6 +2,7 @@
   --home-accent: #b8f776;
   color: var(--text);
   overflow: clip;
+  isolation: isolate;
 }
 .plus-home h1,
 .plus-home h2,
@@ -34,9 +35,9 @@
   text-transform: uppercase;
 }
 .ascend-hero {
+  --hero-blend-depth: clamp(80px, 11vw, 160px);
   min-height: clamp(540px, 70svh, 780px);
   position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
   padding: 5rem max(2rem, calc((100vw - 1200px) / 2));
@@ -52,6 +53,19 @@
 }
 .hero-art {
   z-index: -3;
+}
+.hero-art,
+.hero-veil {
+  /* Fade the whole scene into the ambient artwork below the content edge. */
+  height: calc(100% + var(--hero-blend-depth));
+  mask-image: linear-gradient(
+    to bottom,
+    #000 40%,
+    #000000e8 57%,
+    #0000009c 73%,
+    #00000026 89%,
+    transparent
+  );
 }
 .hero-art img {
   object-fit: cover;

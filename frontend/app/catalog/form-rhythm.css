@@ -123,8 +123,9 @@ a + .button {
   white-space: nowrap;
 }
 
-/* Native WebKit selects need an explicit touch target as padding is ignored. */
+/* Native WebKit selects need an explicit touch target as padding is ignored.
+   Let the control grow with text-only resizing while keeping the normal size. */
 :is(.catalog-label, .catalog-input, .identity-card) select {
   min-height: 48px;
-  height: 3rem;
+  height: max(3rem, 3em);
 }

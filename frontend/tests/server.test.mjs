@@ -891,9 +891,11 @@ test(
     const backend = createServer((req, res) => {
       seen.push({
         url: req.url,
+        method: req.method,
         cookie: req.headers.cookie ?? null,
         origin: req.headers["x-playora-request-origin"] ?? null,
         range: req.headers.range ?? null,
+        ifRange: req.headers["if-range"] ?? null,
       });
       if (req.url === "/api/v1/auth/session") {
         res.setHeader("Content-Type", "application/json");
@@ -940,6 +942,7 @@ test(
               Host: hostname,
               Cookie: "bp-customer-session=secret-session",
               Range: "bytes=0-1",
+              "If-Range": '"synthetic-video"',
             },
           },
           (res) => {
@@ -957,18 +960,26 @@ test(
       `/api/v1/videos/${id}`,
       `/api/v1/media/videos/${id}/stream?expires=1&signature=s&disposition=inline&sid=x`,
     ]) {
-      const response = await send(host("media"), path);
-      assert.equal(response.statusCode, 206, path);
-      assert.equal(response.headers["set-cookie"], undefined);
-      assert.equal(response.headers["x-robots-tag"], "noindex, nofollow");
-      const forwarded = seen.at(-1);
-      assert.equal(forwarded.cookie, null);
-      assert.equal(forwarded.range, "bytes=0-1");
-      assert.equal(forwarded.origin, "http://" + host("customer"));
+      for (const method of ["GET", "HEAD"]) {
+        const response = await send(host("media"), path, method);
+        assert.equal(response.statusCode, 206, `${method} ${path}`);
+        assert.equal(response.headers["set-cookie"], undefined);
+        assert.equal(response.headers["x-robots-tag"], "noindex, nofollow");
+        assert.equal(response.headers["content-range"], "bytes 0-1/10");
+        const forwarded = seen.at(-1);
+        assert.equal(forwarded.method, method);
+        assert.equal(forwarded.cookie, null);
+        assert.equal(forwarded.range, "bytes=0-1");
+        assert.equal(forwarded.ifRange, '"synthetic-video"');
+        assert.equal(forwarded.origin, "http://" + host("customer"));
+      }
     }
     const forwardedBefore = seen.length;
     for (const [path, method] of [
       [`/api/v1/videos/${id}`, "POST"],
+      [`/api/v1/media/videos/${id}/stream?sid=x`, "POST"],
+      [`/api/v1/media/videos/${id}/stream/extra`, "GET"],
+      [`/api/v1/admin/media/videos/${id}/stream?sid=x`, "GET"],
       [`/api/v1/media/videos/${id}/content?expires=1`, "GET"],
       ["/api/v1/me", "GET"],
       ["/api/v1/admin/media/videos/" + id + "/content", "GET"],
@@ -994,6 +1005,189 @@ test(
     assert.match(
       page.headers["content-security-policy"],
       new RegExp(`media-src 'self' blob: http://${host("media")};`),
+    );
+  },
+);
+
+test(
+  "cookieless video stream lifecycle (MEDIA211, PERF-3)",
+  { timeout: 30000 },
+  async (t) => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const stream = `/api/v1/media/videos/${id}/stream?expires=1&signature=synthetic&disposition=inline&sid=`;
+    const cancelledUpstream = Promise.withResolvers();
+    const mutationStarted = Promise.withResolvers();
+    const mutationFinished = Promise.withResolvers();
+    let finishMutation;
+    const timers = new Set();
+    const backend = createServer((req, res) => {
+      if (
+        req.url === stream + "slowstream" ||
+        req.url === "/api/v1/perf3-idle"
+      ) {
+        res.writeHead(200, {
+          "Content-Type": "video/mp4",
+          "Content-Length": "2",
+        });
+        res.write("0");
+        // A real idle gap exceeds the ordinary 12 s allowance, but stays well
+        // below the unchanged 60 s video timeout. No production timer override.
+        const timer = setTimeout(() => res.end("1"), 13500);
+        timers.add(timer);
+        res.on("close", () => {
+          clearTimeout(timer);
+          timers.delete(timer);
+        });
+        return;
+      }
+      if (req.url === stream + "cancelledstream") {
+        res.writeHead(206, {
+          "Content-Type": "video/mp4",
+          "Content-Range": "bytes 0-999999/1000000",
+          "Content-Length": "1000000",
+        });
+        res.on("close", () => cancelledUpstream.resolve());
+        res.write("0");
+        return;
+      }
+      if (
+        req.method === "POST" &&
+        req.url === "/api/v1/orders/perf3-mutation"
+      ) {
+        let body = "";
+        req.on("data", (chunk) => (body += chunk));
+        req.on("end", () => {
+          // This synthetic operation waits until the browser has departed.
+          // Its upstream response must remain open until the work completes.
+          mutationStarted.resolve(body);
+          finishMutation = () => {
+            const remainedOpen = !res.destroyed;
+            res.end('{"completed":true}');
+            mutationFinished.resolve(remainedOpen);
+          };
+        });
+        return;
+      }
+      res.writeHead(404).end();
+    });
+    const backendPort = await listen(backend);
+    t.after(async () => {
+      for (const timer of timers) clearTimeout(timer);
+      backend.closeAllConnections();
+      await new Promise((resolve) => backend.close(resolve));
+    });
+    const chosen = await port();
+    const host = (name) => `${name}.localhost:${String(chosen)}`;
+    const child = spawn(process.execPath, ["server.mjs"], {
+      env: {
+        ...process.env,
+        APP_ENV: "test",
+        FRONTEND_APP: "storefront",
+        HOST: "127.0.0.1",
+        PORT: String(chosen),
+        API_ORIGIN: "http://127.0.0.1:" + String(backendPort),
+        PROXY_SHARED_KEY: randomBytes(32).toString("hex"),
+        PUBLIC_ORIGIN: "http://" + host("customer"),
+        ADMIN_PUBLIC_ORIGIN: "http://" + host("admin"),
+        BOOSTER_PUBLIC_ORIGIN: "http://" + host("booster"),
+        MEDIA_PUBLIC_ORIGIN: "http://" + host("media"),
+      },
+      stdio: "ignore",
+    });
+    t.after(() => stop(child));
+    await started(child, `http://127.0.0.1:${String(chosen)}/healthz`);
+    const request = (hostname, path, method = "GET") =>
+      httpRequest({
+        host: "127.0.0.1",
+        port: chosen,
+        method,
+        path,
+        headers: { Host: host(hostname) },
+      });
+    const within = async (promise, ms, message) => {
+      let timer;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(message)), ms);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    const collect = (hostname, path) =>
+      new Promise((resolve, reject) => {
+        const req = request(hostname, path);
+        req.on("error", reject);
+        req.on("response", (res) => {
+          let body = "";
+          res.on("data", (chunk) => (body += chunk));
+          res.on("error", reject);
+          res.on("end", () => resolve({ status: res.statusCode, body }));
+        });
+        req.end();
+      });
+
+    await t.test(
+      "slow stream survives the ordinary API idle timeout",
+      async () => {
+        const startedAt = performance.now();
+        const [response] = await Promise.all([
+          collect("media", stream + "slowstream"),
+          assert.rejects(
+            collect("customer", "/api/v1/perf3-idle"),
+            { code: "ECONNRESET" },
+            "ordinary API reads must retain their shorter idle timeout",
+          ),
+        ]);
+        assert.deepEqual(response, { status: 200, body: "01" });
+        assert.ok(performance.now() - startedAt >= 13000);
+      },
+    );
+
+    await t.test("cancelled stream promptly closes its upstream", async () => {
+      const req = request("media", stream + "cancelledstream");
+      t.after(() => req.destroy());
+      const received = new Promise((resolve, reject) => {
+        req.on("error", reject);
+        req.on("response", (res) => {
+          res.on("error", () => {}); // Intentional downstream cancellation.
+          res.once("data", () => {
+            res.destroy();
+            resolve(res.statusCode);
+          });
+        });
+      });
+      req.end();
+      assert.equal(await within(received, 2000, "stream did not start"), 206);
+      await within(cancelledUpstream.promise, 2000, "upstream remained open");
+    });
+
+    await t.test(
+      "ordinary mutation completes after downstream disconnect",
+      async () => {
+        const req = request(
+          "customer",
+          "/api/v1/orders/perf3-mutation",
+          "POST",
+        );
+        t.after(() => req.destroy());
+        req.on("error", () => {}); // The client intentionally disconnects.
+        req.end("synthetic-complete-body");
+        assert.equal(
+          await within(mutationStarted.promise, 2000, "mutation did not start"),
+          "synthetic-complete-body",
+        );
+        const closed = new Promise((resolve) => req.once("close", resolve));
+        req.destroy();
+        await closed;
+        // Allow the downstream close to propagate before completing the work.
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        finishMutation();
+        assert.equal(await mutationFinished.promise, true);
+      },
     );
   },
 );

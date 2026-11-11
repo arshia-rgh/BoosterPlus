@@ -379,6 +379,7 @@ func (s *Store) SellerDiscounts(ctx context.Context, p *identity.Principal, subm
 		return out, ErrInvalid
 	}
 	err = s.auth.AuthorizedTransaction(ctx, p, "account", false, func(tx *ent.Tx, current *identity.Principal) error {
+		out = SellerDiscountState{History: []SellerDiscountView{}}
 		parent, e := tx.AccountSubmission.Get(ctx, submissionID)
 		if e != nil || parent.UserID != current.User.ID {
 			return &ent.NotFoundError{}
@@ -527,6 +528,7 @@ func (s *Store) SellerDiscountQueue(ctx context.Context, p *identity.Principal, 
 		return out, ErrInvalid
 	}
 	err = s.auth.StaffTransaction(ctx, p, false, func(tx *ent.Tx, _ *identity.Principal) error {
+		out = SellerDiscountQueue{Items: []SellerDiscountView{}}
 		if e := s.refreshPendingDiscounts(ctx, tx); e != nil {
 			return e
 		}

@@ -22,6 +22,7 @@ func (s *Purchaser) dispatchFazer(ctx context.Context, row *ent.SupplierPurchase
 		return s.beforeSendFailure(ctx, row.ID, lease, "price_review")
 	}
 	var prepared fazercards.PreparedCreate
+	var requestDigest string
 	checkedAt := s.now()
 	err = s.transaction(ctx, func(tx *ent.Tx) error {
 		current, e := tx.SupplierPurchase.Get(ctx, row.ID)
@@ -46,7 +47,7 @@ func (s *Purchaser) dispatchFazer(ctx context.Context, row *ent.SupplierPurchase
 			return e
 		}
 		defer clear(input.Values)
-		prepared, e = s.saveFazerRequest(ctx, tx, current, input, quote.TotalCost)
+		prepared, requestDigest, e = s.saveFazerRequest(ctx, tx, current, input, quote.TotalCost)
 		if e != nil {
 			return e
 		}
@@ -77,7 +78,7 @@ func (s *Purchaser) dispatchFazer(ctx context.Context, row *ent.SupplierPurchase
 			if e != nil {
 				return e
 			}
-			if current.Version != row.Version+1 || current.State != "sending" || current.Issue != "" || current.CreateClaimedAt == nil || native.ReplayCount != 0 || native.PublicID != nil || native.ProviderID != nil || native.RequestDigest != prepared.Digest() || s.now().Before(checkedAt) || s.now().Sub(checkedAt) >= time.Minute || native.CreatedAt.After(s.now()) || s.now().Sub(native.CreatedAt) >= time.Minute {
+			if current.Version != row.Version+1 || current.State != "sending" || current.Issue != "" || current.CreateClaimedAt == nil || native.ReplayCount != 0 || native.PublicID != nil || native.ProviderID != nil || native.RequestDigest != requestDigest || s.now().Before(checkedAt) || s.now().Sub(checkedAt) >= time.Minute || native.CreatedAt.After(s.now()) || s.now().Sub(native.CreatedAt) >= time.Minute {
 				return ErrConflict
 			}
 			if e = s.purchaseConnection(ctx, tx, current, true); e != nil {

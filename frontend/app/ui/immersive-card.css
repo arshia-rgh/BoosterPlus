@@ -1,15 +1,14 @@
 /* Full-image browse cards: normal-flow copy may grow; no clipped titles or prices. */
-html .immersive-card {
+html .immersive-card,
+html .service-tiles > .immersive-card {
   position: relative;
   isolation: isolate;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
-  justify-content: flex-end;
   min-width: 0;
   width: 100%;
   min-height: 25rem;
-  aspect-ratio: 1;
   padding: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -20,6 +19,15 @@ html .immersive-card {
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
+}
+/* A square is a visual minimum, never a limit on the copy's intrinsic height. */
+html .immersive-card::before {
+  content: "";
+  grid-area: 1 / 1;
+  align-self: start;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
 }
 html .immersive-card::after {
   content: "";
@@ -110,6 +118,7 @@ html
   display: none;
 }
 html .immersive-card > .immersive-copy {
+  grid-area: 1 / 1;
   position: static;
   display: flex;
   flex-direction: column;
@@ -118,25 +127,23 @@ html .immersive-card > .immersive-copy {
   gap: 0.65rem;
   padding: 12rem 1.5rem 1.5rem;
   min-width: 0;
-  flex: 1;
   background: none;
 }
 /* Missing artwork and private previews need intrinsic height, including in WebKit. */
-html .immersive-card:has(.account-image-placeholder),
-html .immersive-card:has(.account-preview-label) {
-  aspect-ratio: auto;
+html .immersive-card:has(.account-image-placeholder)::before,
+html .immersive-card:has(.account-preview-label)::before {
+  content: none;
 }
 html .immersive-card:has(.account-image-placeholder) > .immersive-media {
   position: relative;
   inset: auto;
-  flex: 0 0 auto;
   height: auto;
   aspect-ratio: auto;
   z-index: 0;
 }
 html .immersive-card:has(.account-image-placeholder) > .immersive-copy {
+  grid-area: 2 / 1;
   padding-top: 1.5rem;
-  flex: 1 0 auto;
 }
 html .immersive-card .immersive-title {
   font-size: clamp(1.25rem, 1.6vw, 1.5rem);
@@ -297,7 +304,9 @@ html .immersive-card .account-preview-label {
 @media (max-width: 650px) {
   html .immersive-card {
     min-height: 25rem;
-    aspect-ratio: auto;
+  }
+  html .immersive-card::before {
+    content: none;
   }
   html .immersive-card > .immersive-copy {
     padding: 12rem 1.25rem 1.25rem;

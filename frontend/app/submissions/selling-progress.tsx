@@ -519,14 +519,16 @@ export function SaleProgress({
           </ul>
         </div>
       )}
-      <button
-        type="button"
-        className="sale-refresh"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        Refresh sale progress
-      </button>
+      {admin && (
+        <button
+          type="button"
+          className="sale-refresh"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
+          Refresh sale progress
+        </button>
+      )}
     </section>
   );
 }

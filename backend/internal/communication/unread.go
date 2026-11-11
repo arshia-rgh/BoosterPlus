@@ -64,3 +64,40 @@ func Unread(ctx context.Context, client *ent.Client, threadID, userID string, st
 	}
 	return counts[0].Count, *counts[0].First, nil
 }
+
+// UnreadSummary contains only audience-visible incoming message metadata.
+type UnreadSummary struct {
+	Count         int
+	FirstSequence int
+}
+
+// UnreadBatch reads one bounded page of already-authorized conversation IDs.
+// Callers must enforce membership before supplying IDs; an absent group is zero.
+// It uses the same audience-specific read marker and sender rules as Unread.
+func UnreadBatch(ctx context.Context, client *ent.Client, threadIDs []string, userID string, staff bool) (map[string]UnreadSummary, error) {
+	result := make(map[string]UnreadSummary, len(threadIDs))
+	if len(threadIDs) == 0 {
+		return result, nil
+	}
+	sequence := conversationmessage.FieldPublicSequence
+	if staff {
+		sequence = conversationmessage.FieldSequence
+	}
+	var counts []struct {
+		ConversationID string `json:"conversation_id"`
+		Count          int    `json:"count"`
+		First          *int   `json:"first_sequence"`
+	}
+	err := client.ConversationMessage.Query().Where(conversationmessage.ConversationIDIn(threadIDs...), func(selector *sql.Selector) {
+		selector.Where(unreadMessage(selector.C, userID, staff))
+	}).GroupBy(conversationmessage.FieldConversationID).Aggregate(ent.Count(), ent.As(ent.Min(sequence), "first_sequence")).Scan(ctx, &counts)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range counts {
+		if row.First != nil {
+			result[row.ConversationID] = UnreadSummary{Count: row.Count, FirstSequence: *row.First}
+		}
+	}
+	return result, nil
+}

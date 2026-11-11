@@ -53,6 +53,8 @@ func (s *Store) AddAvailabilitySeries(ctx context.Context, p *identity.Principal
 		input.Windows[i] = window
 	}
 	err = s.auth.AuthorizedTransaction(ctx, p, staffCapability(admin), admin, func(tx *ent.Tx, current *identity.Principal) error {
+		// A serialization retry must discard windows from the rolled-back attempt.
+		result = AvailabilitySeriesResult{Windows: make([]WindowView, 0, len(input.Windows))}
 		if e := staffTarget(ctx, tx.Client(), current, id, admin); e != nil {
 			return e
 		}

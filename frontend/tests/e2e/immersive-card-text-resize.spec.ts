@@ -1,0 +1,228 @@
+import { expect, test, type Locator } from "@playwright/test";
+import { createServer, type ViteDevServer } from "vite";
+import { fileURLToPath } from "node:url";
+
+let server: ViteDevServer, origin: string;
+test.beforeAll(async () => {
+  server = await createServer({
+    configFile: false,
+    envDir: false,
+    root: fileURLToPath(
+      new URL("../fixtures/immersive-cards", import.meta.url),
+    ),
+    publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
+    server: {
+      host: "127.0.0.1",
+      port: 0,
+      fs: { allow: [fileURLToPath(new URL("../../../", import.meta.url))] },
+    },
+    logLevel: "error",
+  });
+  await server.listen();
+  const address = server.httpServer?.address();
+  if (!address || typeof address === "string")
+    throw new Error("No fixture address");
+  origin = `http://127.0.0.1:${String(address.port)}`;
+});
+test.afterAll(async () => {
+  await server.close();
+});
+
+/** Inspect actual text ranges as well as the copy box; visibility alone misses clipping. */
+async function expectCompleteCard(card: Locator) {
+  const issues = await card.evaluate((element) => {
+    const issues: string[] = [];
+    const cardBox = element.getBoundingClientRect();
+    const copy = element.querySelector(".immersive-copy");
+    if (!copy) return ["Missing card copy"];
+    const copyBox = copy.getBoundingClientRect();
+    if (copyBox.top < cardBox.top - 1 || copyBox.bottom > cardBox.bottom + 1)
+      issues.push("Copy box outside card");
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      const parent = text.parentElement;
+      if (
+        !parent ||
+        !text.textContent?.trim() ||
+        parent.closest('[aria-hidden="true"]')
+      )
+        continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      for (const rect of range.getClientRects()) {
+        if (!rect.width || !rect.height) continue;
+        for (
+          let ancestor: Element | null = parent;
+          ancestor;
+          ancestor = ancestor.parentElement
+        ) {
+          const style = getComputedStyle(ancestor);
+          const box = ancestor.getBoundingClientRect();
+          const left = box.left + ancestor.clientLeft;
+          const top = box.top + ancestor.clientTop;
+          if (
+            /(hidden|clip|auto|scroll)/.test(style.overflowX) &&
+            (rect.left < left - 1 ||
+              rect.right > left + ancestor.clientWidth + 1)
+          )
+            issues.push(
+              `${text.textContent}: horizontally clipped by ${ancestor.className}`,
+            );
+          if (
+            /(hidden|clip)/.test(style.overflowY) &&
+            (rect.top < top - 1 ||
+              rect.bottom > top + ancestor.clientHeight + 1)
+          )
+            issues.push(
+              `${text.textContent}: vertically clipped by ${ancestor.className}`,
+            );
+          if (ancestor === element) break;
+        }
+      }
+    }
+    const copyTextTop = Math.min(
+      ...[...copy.children].map((child) => child.getBoundingClientRect().top),
+    );
+    for (const fallback of element.querySelectorAll(
+      ".shop-artwork-unavailable, .loading-image-fallback, .account-image-placeholder > span:not(.account-placeholder-icon)",
+    )) {
+      const box = fallback.getBoundingClientRect();
+      if (box.height && box.bottom > copyTextTop - 8)
+        issues.push("Artwork fallback overlaps copy");
+    }
+    if (
+      element.scrollWidth > element.clientWidth + 2 ||
+      element.scrollHeight > element.clientHeight + 2
+    )
+      issues.push("Card content overflows");
+    return issues;
+  });
+  expect.soft(issues).toEqual([]);
+}
+
+async function cardDimensions(cards: Locator) {
+  return cards.evaluateAll((elements) =>
+    elements.map((element) => {
+      const copy = element.querySelector(".immersive-copy");
+      if (!copy) throw new Error("Missing card copy");
+      return {
+        width: element.getBoundingClientRect().width,
+        minHeight: getComputedStyle(element).minHeight,
+        padding: getComputedStyle(copy).padding,
+        rootFont: getComputedStyle(document.documentElement).fontSize,
+      };
+    }),
+  );
+}
+
+for (const width of [320, 390, 820, 1440])
+  for (const section of ["shop", "news", "accounts", "boost"])
+    for (const failedImages of [false, true])
+      test(`${section} keeps full text at 100 and 200 percent, ${String(width)}px, images ${failedImages ? "failed" : "present"}`, async ({
+        page,
+      }, info) => {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        if (failedImages)
+          await page.route(/\/(catalog-assets|artwork)\//, (route) =>
+            route.request().resourceType() === "image"
+              ? route.abort()
+              : route.continue(),
+          );
+        await page.goto(
+          `${origin}/games/mobile-legends/${section}?valid-artwork=1`,
+        );
+        const cards = page.locator(".immersive-card");
+        await expect(cards.first()).toBeVisible();
+        if (!failedImages)
+          expect(await cards.locator("img").count()).toBeGreaterThan(0);
+        for (const card of await cards.all()) {
+          await card.scrollIntoViewIfNeeded();
+          if (failedImages) {
+            await expect(
+              card.locator(
+                ".shop-artwork-unavailable, .loading-image-fallback, .account-image-placeholder",
+              ),
+            ).toHaveCount(1);
+            await expect
+              .poll(() =>
+                card
+                  .locator("img")
+                  .evaluateAll((images) =>
+                    images.every(
+                      (image) =>
+                        image instanceof HTMLImageElement && image.complete,
+                    ),
+                  ),
+              )
+              .toBe(true);
+          } else {
+            if (!(await card.locator(".account-image-placeholder").count()))
+              expect(await card.locator("img").count()).toBeGreaterThan(0);
+            await expect
+              .poll(() =>
+                card
+                  .locator("img")
+                  .evaluateAll((images) =>
+                    images.every(
+                      (image) =>
+                        image instanceof HTMLImageElement &&
+                        image.complete &&
+                        image.naturalWidth > 0,
+                    ),
+                  ),
+              )
+              .toBe(true);
+          }
+        }
+        await page.evaluate(() => document.fonts.ready);
+        for (const scale of [100, 200]) {
+          if (scale === 200) {
+            const dimensions = await cardDimensions(cards);
+            await page.evaluate(() => {
+              // Freeze computed values before applying them, so inheritance cannot multiply twice.
+              // Keep root rem, viewport, spacing and card widths unchanged: this is text-only zoom.
+              const sizes = [
+                ...document.querySelectorAll<HTMLElement>(
+                  ".immersive-card, .immersive-card *",
+                ),
+              ].map((element) => {
+                const style = getComputedStyle(element);
+                return {
+                  element,
+                  font: parseFloat(style.fontSize),
+                  line: parseFloat(style.lineHeight),
+                };
+              });
+              for (const { element, font, line } of sizes) {
+                element.style.fontSize = `${String(font * 2)}px`;
+                if (Number.isFinite(line))
+                  element.style.lineHeight = `${String(line * 2)}px`;
+              }
+            });
+            expect(await cardDimensions(cards)).toEqual(dimensions);
+          }
+          for (const card of await cards.all()) await expectCompleteCard(card);
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          ).toBe(true);
+          await page.locator(".game-local-content").screenshot({
+            path: info.outputPath(
+              `${section}-${String(width)}-${failedImages ? "failed" : "present"}-text${String(scale)}.png`,
+            ),
+            animations: "disabled",
+          });
+        }
+        const link = cards.first().locator(".immersive-link");
+        if (await link.count()) {
+          await link.focus();
+          await expect(link).toBeFocused();
+          expect(
+            await cards
+              .first()
+              .evaluate((element) => getComputedStyle(element).outlineStyle),
+          ).toBe("solid");
+        }
+      });

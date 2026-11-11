@@ -378,6 +378,7 @@ func (s *Store) Inventory(ctx context.Context, p *identity.Principal, filter Inv
 		return result, next, counts, ErrInvalid
 	}
 	err := s.auth.AuthorizedTransaction(ctx, p, "admin", false, func(tx *ent.Tx, _ *identity.Principal) error {
+		result, next, counts = []ListingView{}, "", InventoryCounts{}
 		query := tx.AccountListing.Query().Order(ent.Asc(accountlisting.FieldID)).Limit(51)
 		if filter.After != "" {
 			query.Where(accountlisting.IDGT(filter.After))
@@ -396,7 +397,6 @@ func (s *Store) Inventory(ctx context.Context, p *identity.Principal, filter Inv
 			next = rows[49].ID
 			rows = rows[:50]
 		}
-		result = []ListingView{}
 		for _, row := range rows {
 			v, viewErr := listingView(row)
 			if viewErr != nil {

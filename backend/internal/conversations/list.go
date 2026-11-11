@@ -131,12 +131,17 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, inp
 		result.Next = base64.RawURLEncoding.EncodeToString([]byte(instant.UTC().Format(time.RFC3339Nano) + "|" + row.ID))
 		rows = rows[:50]
 	}
+	ids := make([]string, 0, len(rows))
 	for _, row := range rows {
-		value, e := visible(ctx, s.client, p, row, admin)
-		if e != nil {
-			return Listing{}, e
-		}
-		result.Conversations = append(result.Conversations, value)
+		ids = append(ids, row.ID)
+	}
+	unread, err := communication.UnreadBatch(ctx, s.client, ids, p.User.ID, admin)
+	if err != nil {
+		return Listing{}, err
+	}
+	for _, row := range rows {
+		count := unread[row.ID]
+		result.Conversations = append(result.Conversations, project(row, admin, count.Count, count.FirstSequence))
 	}
 	if _, err = s.auth.Recheck(ctx, p, capability(admin)); err != nil {
 		return Listing{}, err
