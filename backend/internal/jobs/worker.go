@@ -2,9 +2,13 @@ package jobs
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"log/slog"
+	"math/big"
 	"time"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 // Handler executes idempotent effects, honoring context cancellation.
@@ -18,7 +22,7 @@ func Run(ctx context.Context, store *Store, handlers map[string]Handler, logger 
 		if ctx.Err() != nil {
 			return nil
 		}
-		job, err := store.Claim(ctx)
+		job, err := claimWithRetry(ctx, store)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil
@@ -41,6 +45,47 @@ func Run(ctx context.Context, store *Store, handlers map[string]Handler, logger 
 			logger.ErrorContext(ctx, "job processing failed", "job_id", job.ID, "kind", job.Kind)
 		}
 	}
+}
+
+func claimWithRetry(ctx context.Context, store *Store) (*Job, error) {
+	const maxAttempts = 3
+	for attempt := 0; ; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		job, err := store.Claim(ctx)
+		if err == nil || attempt+1 == maxAttempts || !claimDeadlock(err) {
+			return job, err
+		}
+		// Claim has finished its rollback before retrying with fresh transaction
+		// state. Jitter spreads contending workers.
+		delay := 100 * time.Millisecond << attempt
+		jitter, jitterErr := rand.Int(rand.Reader, big.NewInt(int64(delay)))
+		if jitterErr != nil {
+			return nil, errors.Join(err, jitterErr)
+		}
+		timer := time.NewTimer(delay + time.Duration(jitter.Int64()))
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return nil, ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+
+func claimDeadlock(err error) bool {
+	// Claim joins independent rollback/rows-close failures. Only a single
+	// wrapped cause is safe, even if multiple causes report a deadlock.
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		causes := joined.Unwrap()
+		return len(causes) == 1 && claimDeadlock(causes[0])
+	}
+	if cause := errors.Unwrap(err); cause != nil {
+		return claimDeadlock(cause)
+	}
+	var sqlErr *mysql.MySQLError
+	return errors.As(err, &sqlErr) && sqlErr != nil && sqlErr.Number == 1213
 }
 
 type leaseStore interface {
