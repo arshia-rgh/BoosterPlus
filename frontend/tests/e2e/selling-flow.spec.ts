@@ -646,7 +646,7 @@ for (const width of [320, 1280] as const) {
     ).toBeVisible();
     await expect(
       page.getByText(
-        "Choose your game. You’ll need a screenshot of your in-game profile.",
+        "Choose your game. You’ll need a profile screenshot and a video of your Elite and higher skins.",
       ),
     ).toBeVisible();
     await expect(
@@ -1019,4 +1019,122 @@ for (const width of [390, 1280] as const)
     });
     await blocker.click();
     await expect(page).toHaveURL(/section=images$/);
+  });
+
+test("required upload targets contain their glyph and label at 200% text on 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(
+    `${origin}/sell/${id}?stage=draft_photos&section=details&edit=1`,
+  );
+  const dialog = page.getByRole("dialog", {
+    name: "Sell your Mobile Legends account",
+  });
+  await expect(
+    dialog.getByRole("heading", { name: "Photos & video", exact: true }),
+  ).toBeVisible();
+  const targets = dialog.locator(".sell-required-uploads .media-slot-drop");
+  await expect(targets).toHaveCount(2);
+  // Enlarge computed text only; retain the actual 320px viewport and box widths.
+  await page.evaluate(() => {
+    const elements = [
+      ...document.body.querySelectorAll<HTMLElement>("*"),
+    ].filter((element) => !(element instanceof SVGElement));
+    const sizes = elements.map((element) => ({
+      element,
+      font: parseFloat(getComputedStyle(element).fontSize),
+      line: getComputedStyle(element).lineHeight,
+    }));
+    for (const { element, font, line } of sizes) {
+      element.style.fontSize = `${String(font * 2)}px`;
+      if (line !== "normal")
+        element.style.lineHeight = `${String(parseFloat(line) * 2)}px`;
+    }
+  });
+  for (const target of await targets.all()) {
+    await target.scrollIntoViewIfNeeded();
+    const bounds = await target.evaluate((element) => {
+      const outer = element.getBoundingClientRect();
+      const children = [...element.children].map((child) =>
+        child.getBoundingClientRect(),
+      );
+      return {
+        height: outer.height,
+        contains: children.every(
+          (child) =>
+            child.top >= outer.top + 2 &&
+            child.bottom <= outer.bottom - 2 &&
+            child.left >= outer.left &&
+            child.right <= outer.right,
+        ),
+      };
+    });
+    expect(bounds.height).toBeGreaterThan(96);
+    expect(bounds.contains).toBe(true);
+  }
+  const actions = dialog.locator(".sell-actions");
+  const back = actions.getByRole("button", { name: "Back", exact: true });
+  const primary = actions.getByRole("button", {
+    name: "Review submission",
+    exact: true,
+  });
+  await primary.scrollIntoViewIfNeeded();
+  const [backBox, primaryBox, rowBox] = await Promise.all([
+    back.boundingBox(),
+    primary.boundingBox(),
+    actions.boundingBox(),
+  ]);
+  if (!backBox || !primaryBox || !rowBox)
+    throw new Error("Missing seller actions");
+  expect(primaryBox.y).toBeGreaterThanOrEqual(backBox.y + backBox.height);
+  expect(Math.abs(primaryBox.width - rowBox.width)).toBeLessThan(1);
+  const wordsStayWhole = await primary.evaluate((element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        if (
+          new Set(
+            [...range.getClientRects()]
+              .filter((rect) => rect.width > 0)
+              .map((rect) => Math.round(rect.top)),
+          ).size !== 1
+        )
+          return false;
+      }
+    }
+    return true;
+  });
+  expect(wordsStayWhole).toBe(true);
+  expect(await noOverflow(page)).toBe(true);
+});
+
+for (const width of [390, 1440])
+  test(`seller actions keep one row at normal text on ${String(width)}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(
+      `${origin}/sell/${id}?stage=draft_photos&section=details&edit=1`,
+    );
+    const actions = page
+      .getByRole("dialog", { name: "Sell your Mobile Legends account" })
+      .locator(".sell-actions");
+    const back = actions.getByRole("button", { name: "Back", exact: true });
+    const primary = actions.getByRole("button", {
+      name: "Review submission",
+      exact: true,
+    });
+    await expect(primary).toBeVisible();
+    const [backBox, primaryBox] = await Promise.all([
+      back.boundingBox(),
+      primary.boundingBox(),
+    ]);
+    if (!backBox || !primaryBox) throw new Error("Missing seller actions");
+    expect(Math.abs(primaryBox.y - backBox.y)).toBeLessThan(1);
+    expect(await noOverflow(page)).toBe(true);
   });

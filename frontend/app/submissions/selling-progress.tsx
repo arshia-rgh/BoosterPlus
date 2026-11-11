@@ -203,8 +203,8 @@ export function saleNextStep(
       admin
         ? "The seller needs to finish the details before review."
         : p.submission_state === "draft"
-          ? "Finish your details and profile screenshot, then submit them for review."
-          : "Update your account details or photos, then send them back to PLAYORA.",
+          ? "Finish your details, profile screenshot and skins video, then submit them for review."
+          : "Update your account details, photos or video, then send them back to PLAYORA.",
       "details",
       admin
         ? "View account details"

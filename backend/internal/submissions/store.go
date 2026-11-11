@@ -194,6 +194,13 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id string
 				if !profile {
 					return &catalog.Invalid{Issues: []catalog.Issue{{Path: "media.profile", Message: "Add a profile picture before submitting."}}}
 				}
+				video, videoErr := media.HasVideo(ctx, tx.Client(), row.ID)
+				if videoErr != nil {
+					return videoErr
+				}
+				if !video {
+					return &catalog.Invalid{Issues: []catalog.Issue{{Path: "media.video", Message: "Add a video of your Elite and higher skins."}}}
+				}
 				next, note = accountsubmission.StateSubmitted, "Account submitted for private review. No purchase or payout agreement exists yet."
 			case "withdraw":
 				if row.State == accountsubmission.StateRejected || row.State == accountsubmission.StateWithdrawn || row.State == accountsubmission.StateAccepted {
@@ -242,6 +249,9 @@ func (s *Store) BindMedia(ctx context.Context, p *identity.Principal, id string,
 		}
 		if input.MediaID == "" && input.Slot == media.SlotProfile && row.State == accountsubmission.StateNeedsInformation {
 			return &catalog.Invalid{Issues: []catalog.Issue{{Path: "media.profile", Message: "Replace the profile picture instead of removing it."}}}
+		}
+		if input.MediaID == "" && input.Slot == media.SlotVideo && row.State == accountsubmission.StateNeedsInformation {
+			return &catalog.Invalid{Issues: []catalog.Issue{{Path: "media.video", Message: "Replace the skins video instead of removing it."}}}
 		}
 		thread, e := tx.Conversation.Query().Where(conversation.SubmissionIDEQ(row.ID), conversation.UserIDEQ(row.UserID), conversation.KindEQ(conversation.KindSubmission)).Only(ctx)
 		if e != nil {

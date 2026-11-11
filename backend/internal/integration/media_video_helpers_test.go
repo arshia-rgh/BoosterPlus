@@ -398,6 +398,26 @@ func bindSubmissionProfile(t *testing.T, auth *authFixture, intake *submissions.
 	}
 }
 
+// bindSubmissionVideo supplies the required current video through the normal
+// seller upload, scan and bind pipeline. Existing current ready videos are kept.
+func bindSubmissionVideo(t *testing.T, auth *authFixture, intake *submissions.Store, seller *identity.Principal, v submissions.View) {
+	t.Helper()
+	ctx := t.Context()
+	present, err := media.HasVideo(ctx, auth.client, v.Submission.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if present {
+		return
+	}
+	store := videoStore(auth, &memoryObjects{}, cleanScanner{})
+	sample := syntheticMovie(t, movieSpec{size: 2048})
+	video := readyVideo(t, auth, store, seller, false, "seller", v.Submission.ID, sample.data)
+	if _, err = intake.BindMedia(ctx, seller, v.Submission.ID, submissions.MediaInput{Slot: media.SlotVideo, MediaID: video.ID}); err != nil {
+		t.Fatal("bind seller video", err)
+	}
+}
+
 // portalClient drives the real HTTP handlers over a live server so response
 // deadline renewal and Range streaming behave as in production.
 type portalClient struct {

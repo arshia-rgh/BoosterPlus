@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MediaSlot, useMediaActivity, type MediaSlotProps } from "./slot";
@@ -590,3 +591,90 @@ it("shows conversion without a frozen size and announces it at 25 % steps (MEDIA
     ["Video 50% optimized"],
   );
 });
+
+it.each(["clear", "revert", "rejected"])(
+  "honors an authoritative parent %s after a local upload is acknowledged",
+  async (change) => {
+    const previous = {
+      id: "previous",
+      kind: "image" as const,
+      src: "data:image/png;base64,b2xk",
+    };
+    let update!: (value: MediaSlotProps["value"]) => void;
+    function Host() {
+      const [value, setValue] = useState<MediaSlotProps["value"]>(
+        change === "revert" ? previous : null,
+      );
+      update = setValue;
+      return (
+        <MediaSlot
+          title="Profile"
+          adapter={{ kind: "seller-picture", conversationId: "conversation" }}
+          authoritativeValue
+          value={value}
+          bind={(id) => {
+            setValue(id ? { id, kind: "image", state: "ready" } : null);
+          }}
+        />
+      );
+    }
+    const view = render(<Host />);
+    await choose(
+      screen.getByLabelText(
+        change === "revert" ? "Replace Profile" : "Profile: Add picture",
+      ),
+      png(),
+    );
+    await vi.waitFor(() => {
+      expect(jobs.list).toHaveLength(1);
+    });
+    expect(view.container.querySelector(".media-slot")).toHaveAttribute(
+      "data-phase",
+      "uploading",
+    );
+    expect(
+      screen.getByRole("progressbar", { name: "Profile upload progress" }),
+    ).toBeInTheDocument();
+    if (change === "revert")
+      expect(screen.getByAltText("Profile preview")).toHaveAttribute(
+        "src",
+        previous.src,
+      );
+    await act(async () => {
+      latest().emit({ phase: "ready", id: "new-media", percent: 100 });
+      await Promise.resolve();
+    });
+    expect(await screen.findByText("Ready ✓")).toBeInTheDocument();
+    act(() => {
+      update(
+        change === "clear"
+          ? null
+          : change === "revert"
+            ? previous
+            : { id: "new-media", kind: "image", state: "rejected" },
+      );
+    });
+    if (change === "clear") {
+      expect(screen.getByLabelText("Profile: Add picture")).toBeEnabled();
+      expect(screen.queryByText("Ready ✓")).toBeNull();
+      expect(view.container.querySelector(".media-slot")).toHaveAttribute(
+        "data-phase",
+        "empty",
+      );
+    } else if (change === "revert") {
+      expect(screen.getByAltText("Profile preview")).toHaveAttribute(
+        "src",
+        previous.src,
+      );
+    } else {
+      expect(view.container.querySelector(".media-slot")).toHaveAttribute(
+        "data-phase",
+        "rejected",
+      );
+      expect(
+        screen.getByLabelText("Choose another file for Profile"),
+      ).toBeEnabled();
+      expect(screen.queryByText("Ready ✓")).toBeNull();
+    }
+  },
+);

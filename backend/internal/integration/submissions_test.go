@@ -61,8 +61,9 @@ func (f *submissionFixture) submit(t *testing.T, v submissions.View) submissions
 	if err != nil {
 		t.Fatal(err)
 	}
-	// MEDIA202: submission requires a current profile picture.
+	// Submission requires a current ready profile picture and seller video.
 	bindSubmissionProfile(t, f.auth, f.intake, f.buyer, v)
+	bindSubmissionVideo(t, f.auth, f.intake, f.buyer, v)
 	v, err = f.intake.Transition(t.Context(), f.buyer, v.Submission.ID, false, "submit", submissions.Action{Version: v.Submission.Version})
 	if err != nil {
 		t.Fatal(err)
@@ -405,12 +406,13 @@ func TestSubmissionUnicodeAndInvalidDraftBounds(t *testing.T) {
 	}
 	input := submissionEdit(v)
 	input.Title = strings.Repeat("界", 121)
-	if _, err := f.intake.Edit(ctx, f.buyer, v.Submission.ID, input); !errors.Is(err, submissions.ErrInvalid) {
+	var invalid *catalog.Invalid
+	if _, err := f.intake.Edit(ctx, f.buyer, v.Submission.ID, input); !errors.As(err, &invalid) || len(invalid.Issues) != 1 || invalid.Issues[0].Path != "title" || invalid.Issues[0].Message == "" {
 		t.Fatal("oversize title accepted", err)
 	}
 	input = submissionEdit(v)
 	input.OwnershipNotes = strings.Repeat("界", 2001)
-	if _, err := f.intake.Edit(ctx, f.buyer, v.Submission.ID, input); !errors.Is(err, submissions.ErrInvalid) {
+	if _, err := f.intake.Edit(ctx, f.buyer, v.Submission.ID, input); !errors.As(err, &invalid) || len(invalid.Issues) != 1 || invalid.Issues[0].Path != "ownership_notes" || invalid.Issues[0].Message == "" {
 		t.Fatal("oversize ownership notes", err)
 	}
 	input = submissionEdit(v)
@@ -420,7 +422,7 @@ func TestSubmissionUnicodeAndInvalidDraftBounds(t *testing.T) {
 	}
 	input = submissionEdit(v)
 	input.Title = "hidden\x00value"
-	if _, err := f.intake.Edit(ctx, f.buyer, v.Submission.ID, input); !errors.Is(err, submissions.ErrInvalid) {
+	if _, err := f.intake.Edit(ctx, f.buyer, v.Submission.ID, input); !errors.As(err, &invalid) || len(invalid.Issues) != 1 || invalid.Issues[0].Path != "title" || invalid.Issues[0].Message == "" {
 		t.Fatal("NUL title accepted", err)
 	}
 	input = submissionEdit(v)
@@ -461,6 +463,7 @@ func TestSellerCosmeticsPinnedPrivateRoundTrip(t *testing.T) {
 	c.Intake.Fields[1].Options = []catalog.Option{{Key: "Epic", Label: "Epic"}}
 	saveArtworkGame(t, f.orderFixture, c, true)
 	bindSubmissionProfile(t, f.auth, f.intake, f.buyer, saved)
+	bindSubmissionVideo(t, f.auth, f.intake, f.buyer, saved)
 	if _, err = f.intake.Transition(ctx, f.buyer, row.Submission.ID, false, "submit", submissions.Action{Version: saved.Submission.Version}); err != nil {
 		t.Fatal("later categories rewrote pinned submission", err)
 	}

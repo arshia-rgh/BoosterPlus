@@ -135,20 +135,32 @@
   margin-top: 1rem;
   border-top: 1px solid #2f5646;
 }
-.sell-profile-upload .media-slot-grid-items {
+.sell-required-uploads .media-slot-grid-items {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Required upload labels must fit enlarged text without clipping their glyphs. */
+.sell-required-uploads .media-slot-grid-items > .media-slot > .media-slot-drop {
+  aspect-ratio: auto;
+  min-height: 96px;
+  padding: 0.5rem 0.25rem;
+}
 @container (min-width: 34rem) {
-  .sell-profile-upload .media-slot {
+  .sell-required-uploads
+    .media-slot-grid-items
+    > .media-slot
+    > .media-slot-drop {
+    min-height: 6.75rem;
+  }
+  .sell-required-uploads .media-slot {
     grid-template-columns: 9rem minmax(0, 1fr);
     align-content: start;
   }
-  .sell-profile-upload
+  .sell-required-uploads
     .media-slot
     > :not(.media-slot-drop, .media-slot-preview, .media-slot-input) {
     grid-column: 2;
   }
-  .sell-profile-upload
+  .sell-required-uploads
     .media-slot
     > :is(.media-slot-drop, .media-slot-preview) {
     grid-column: 1;
@@ -271,9 +283,8 @@ button.sell-step:focus-visible {
   }
 }
 
-/* Footer: actions from the body's left edge, save status vertically centred
-   beside them (R1-14). At 600 px and below: one row of Back + primary filling
-   the width (primary wider) with the status as a small line above (R1-02). */
+/* Footer actions share a row while their labels fit. At narrow widths the
+   primary fills the available row, with save status on a small line above. */
 .sell-footer {
   display: flex;
   flex-wrap: wrap;
@@ -295,7 +306,7 @@ button.sell-step:focus-visible {
   text-decoration: underline;
 }
 .sell-dialog .form-actions.sell-actions {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: stretch;
   margin: 0;
 }
@@ -318,18 +329,17 @@ button.sell-step:focus-visible {
     font-size: 0.8rem;
     line-height: 1.2;
   }
-  /* The shared narrow-screen `.form-actions` column layout must not stack
-     Back above the primary action: one row keeps the footer compact. */
+  /* Keep the normal row compact; enlarged labels may use separate rows. */
   .sell-dialog .form-actions.sell-actions {
     display: flex;
     flex-direction: row;
     gap: 0.5rem;
     width: 100%;
   }
-  /* R2-02: Back keeps its natural width on one line (≥ 6 rem); the primary
-     action fills the rest of the row. */
+  /* The primary's intrinsic label width decides when it moves below Back.
+     min-width: 0 retains overflow protection on the full-width row. */
   .chat-form-dialog.sell-dialog .sell-actions > .button {
-    flex: 1 1 0;
+    flex: 1 1 max-content;
     min-width: 0;
     padding-block: 0.5rem;
   }

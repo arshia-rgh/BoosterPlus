@@ -58,6 +58,21 @@ vi.mock("../media/slot", async (original) => {
         >
           Bind {props.title}
         </button>
+        {(["Clear", "Replace"] as const).map((action) => (
+          <button
+            key={action}
+            type="button"
+            onClick={() => {
+              void Promise.resolve(
+                props.bind(
+                  action === "Clear" ? "" : `replacement-${props.title}`,
+                ),
+              ).catch(() => undefined);
+            }}
+          >
+            {action} {props.title}
+          </button>
+        ))}
         <button
           type="button"
           onClick={() => props.onPreview?.("data:image/png;base64,bG9jYWw=")}
@@ -69,6 +84,7 @@ vi.mock("../media/slot", async (original) => {
             ["Upload", "sending", "uploading"],
             ["Check", "checking", "checking"],
             ["Reject", "blocked", "rejected"],
+            ["Invalid", "blocked", "invalid"],
             ["Settle", "idle", "ready"],
           ] as const
         ).map(([label, activity, phase]) => (
@@ -108,6 +124,14 @@ const profile: SlotMedia = {
   size: 1200,
   content_type: "image/png",
   bound_at: "2026-10-29T00:00:00Z",
+};
+const video: SlotMedia = {
+  ...profile,
+  slot: "video",
+  kind: "video",
+  id: "video-media",
+  content_type: "video/mp4",
+  duration_ms: 20000,
 };
 function release(): Release {
   const config = emptyConfiguration("Synthetic game");
@@ -193,6 +217,11 @@ it("creates the draft once, then saves details and opens Photos & video", async 
   expect(
     screen.getByRole("heading", { name: "Sell your Synthetic game account" }),
   ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "Describe your account, then add your profile screenshot and skins video for private review.",
+    ),
+  ).toBeVisible();
   expect(screen.getByText("Selling help")).toBeInTheDocument();
   expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent(
     "Account",
@@ -237,9 +266,15 @@ it("creates the draft once, then saves details and opens Photos & video", async 
   expect(
     screen.getByText("Pictures: JPEG, PNG or WebP, up to 4 MB."),
   ).toBeInTheDocument();
-  const extras = screen.getByText("Optional photos & video").closest("details");
+  const extras = screen.getByText("Optional screenshots").closest("details");
   expect(extras).not.toHaveAttribute("open");
-  fireEvent.click(screen.getByText("Optional photos & video"));
+  for (const title of ["Profile", "Video of Elite and higher skins"]) {
+    const card = screen.getByRole("article", { name: title });
+    expect(card).toBeVisible();
+    expect(within(card).getByText("Required")).toBeVisible();
+    expect(extras).not.toContainElement(card);
+  }
+  fireEvent.click(screen.getByText("Optional screenshots"));
   for (const title of [
     "Profile",
     "All seasons match & win rate",
@@ -531,7 +566,7 @@ it("updates an untouched form when current details change", () => {
 });
 
 it("requires a profile picture before Review but lets uploads keep running", async () => {
-  open({ initialStep: "media" });
+  open({ value: fixture({ media: [video] }), initialStep: "media" });
   fireEvent.click(button("Review submission"));
   const input = screen.getByLabelText("Profile file");
   await waitFor(() => expect(input).toHaveFocus());
@@ -557,8 +592,8 @@ it("requires a profile picture before Review but lets uploads keep running", asy
 });
 
 it("binds slot uploads without a version change and reports the saved view", async () => {
-  const value = fixture();
-  vi.mocked(post).mockResolvedValue({ ...value, media: [profile] });
+  const value = fixture({ media: [video] });
+  vi.mocked(post).mockResolvedValue({ ...value, media: [profile, video] });
   const { onSaved } = open({ value, initialStep: "media" });
   fireEvent.click(button("Bind Profile"));
   await waitFor(() => {
@@ -594,6 +629,7 @@ it("summarizes every blocking problem on Review and focuses the summary", async 
       .map((i) => i.textContent),
   ).toEqual([
     "Add a profile picture.",
+    "Add a video of your Elite and higher skins.",
     "Remove or replace files that weren’t accepted.",
     "Confirm you control this account.",
   ]);
@@ -613,7 +649,7 @@ it("summarizes every blocking problem on Review and focuses the summary", async 
 });
 
 it("focuses the ownership checkbox on every submit when it is the only missing item", async () => {
-  open({ value: fixture({ media: [profile] }), initialStep: "review" });
+  open({ value: fixture({ media: [profile, video] }), initialStep: "review" });
   const submit = button("Submit for review");
   const check = screen.getByRole("checkbox", {
     name: /I control this account/,
@@ -636,7 +672,7 @@ it("focuses the ownership checkbox on every submit when it is the only missing i
 });
 
 it("saves the permission, submits the acknowledged revision and reports success", async () => {
-  const value = fixture({ media: [profile] }),
+  const value = fixture({ media: [profile, video] }),
     saved = {
       ...value,
       ownership_declared: true,
@@ -649,7 +685,7 @@ it("saves the permission, submits the acknowledged revision and reports success"
       submission: { ...saved.submission, version: 6, state: "submitted" },
     });
   const { onSubmitted } = open({ value, initialStep: "review" });
-  expect(screen.getByText("Ready ✓")).toBeInTheDocument();
+  expect(screen.getAllByText("Ready ✓")).toHaveLength(2);
   fireEvent.click(
     screen.getByRole("checkbox", {
       name: "I control this account and have authority to submit it for review",
@@ -674,7 +710,7 @@ it("saves the permission, submits the acknowledged revision and reports success"
 });
 
 it("returns server field problems to their step and keeps the saved revision", async () => {
-  const value = fixture({ media: [profile], ownership_declared: true });
+  const value = fixture({ media: [profile, video], ownership_declared: true });
   const error = new APIError("Complete the highlighted account details.");
   error.status = 422;
   error.issues = [{ path: "region", message: "Select the account region." }];
@@ -710,7 +746,7 @@ it("shows requested changes and resubmits while keeping the profile picture", as
     value: fixture({
       submission: { ...fixture().submission, state: "needs_information" },
       note: "Please add your current rank.",
-      media: [profile],
+      media: [profile, video],
     }),
   });
   expect(
@@ -756,7 +792,7 @@ it("asks before discarding unsaved edits", async () => {
 });
 
 it("keeps the form open while the final submission is in flight", async () => {
-  const draft = fixture({ ownership_declared: true, media: [profile] });
+  const draft = fixture({ ownership_declared: true, media: [profile, video] });
   let finish!: (value: Submission) => void;
   const pending = new Promise<Submission>((resolve) => {
     finish = resolve;
@@ -846,7 +882,10 @@ it("notes earlier message screenshots on the photos step", async () => {
 
 it("moves between steps with the stepper and the text form", async () => {
   await act(async () => {
-    open({ value: fixture({ media: [profile] }), initialStep: "review" });
+    open({
+      value: fixture({ media: [profile, video] }),
+      initialStep: "review",
+    });
     await Promise.resolve();
   });
   expect(screen.getByText("Step 3 of 3 · Review")).toBeInTheDocument();
@@ -965,7 +1004,9 @@ it("edits saved skin groups and can remove the final optional group", async () =
 
 it("reopens a draft on its first incomplete step", () => {
   // Details incomplete (required Region unanswered): Account.
-  expect(draftStep(fixture({ answers: {}, media: [profile] }))).toBe("account");
+  expect(draftStep(fixture({ answers: {}, media: [profile, video] }))).toBe(
+    "account",
+  );
   const answered = { answers: { region: "Europe" } };
   // Details complete, Profile missing: Photos & video.
   expect(draftStep(fixture(answered))).toBe("media");
@@ -990,7 +1031,9 @@ it("reopens a draft on its first incomplete step", () => {
       }),
     ),
   ).toBe("media");
-  expect(draftStep(fixture({ ...answered, media: [profile] }))).toBe("review");
+  expect(draftStep(fixture({ ...answered, media: [profile, video] }))).toBe(
+    "review",
+  );
   // An unfinished video upload on this device: Photos & video.
   const key = resumeKey("submission", "video");
   localStorage.setItem(
@@ -1003,7 +1046,9 @@ it("reopens a draft on its first incomplete step", () => {
     }),
   );
   try {
-    expect(draftStep(fixture({ ...answered, media: [profile] }))).toBe("media");
+    expect(draftStep(fixture({ ...answered, media: [profile, video] }))).toBe(
+      "media",
+    );
   } finally {
     localStorage.removeItem(key);
   }
@@ -1012,7 +1057,7 @@ it("reopens a draft on its first incomplete step", () => {
     draftStep(
       fixture({
         ...answered,
-        media: [profile],
+        media: [profile, video],
         submission: { ...fixture().submission, state: "needs_information" },
       }),
     ),
@@ -1021,7 +1066,7 @@ it("reopens a draft on its first incomplete step", () => {
 
 it("shows the ready file chosen in this session on the review strip", () => {
   open({
-    value: fixture({ media: [profile], answers: { region: "Europe" } }),
+    value: fixture({ media: [profile, video], answers: { region: "Europe" } }),
     initialStep: "review",
   });
   // Slots stay mounted (hidden) on Review.
@@ -1030,7 +1075,7 @@ it("shows the ready file chosen in this session on the review strip", () => {
   );
   const strip = screen.getByRole("region", { name: "Photos & video" });
   const items = within(strip).getAllByRole("listitem");
-  expect(items).toHaveLength(1);
+  expect(items).toHaveLength(2);
   const thumb = items[0]?.querySelector("img");
   expect(thumb).toHaveAttribute("src", "data:image/png;base64,bG9jYWw=");
   expect(items[0]).toHaveTextContent("Ready ✓");
@@ -1038,7 +1083,7 @@ it("shows the ready file chosen in this session on the review strip", () => {
 });
 
 it("puts the actions first in the footer and the save status after them", () => {
-  open({ value: fixture({ media: [profile] }), initialStep: "media" });
+  open({ value: fixture({ media: [profile, video] }), initialStep: "media" });
   const footer = document.querySelector(".sell-footer");
   expect(footer?.firstElementChild).toHaveClass("sell-actions");
   expect(footer?.lastElementChild).toHaveClass("sell-save-status");
@@ -1048,7 +1093,7 @@ it("puts the actions first in the footer and the save status after them", () => 
 });
 
 it("focuses the current step heading when it opens, not Close", async () => {
-  open({ value: fixture({ media: [profile] }), initialStep: "media" });
+  open({ value: fixture({ media: [profile, video] }), initialStep: "media" });
   await waitFor(() => {
     expect(
       screen.getByRole("heading", { name: "Photos & video" }),
@@ -1151,4 +1196,613 @@ it("drops problems for fields that become hidden or no longer required", async (
     screen.queryByText("Check the highlighted details before continuing:"),
   ).toBeNull();
   expect(post).not.toHaveBeenCalled();
+});
+
+const videoTitle = "Video of Elite and higher skins";
+it("requires the current video and focuses its own file input from Photos and Review", async () => {
+  open({
+    value: fixture({ media: [profile, { ...video, current: false }] }),
+    initialStep: "media",
+  });
+  fireEvent.click(button("Review submission"));
+  const input = screen.getByLabelText(`${videoTitle} file`);
+  await waitFor(() => expect(input).toHaveFocus());
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByLabelText("Profile file")).not.toHaveAttribute(
+    "aria-invalid",
+  );
+  expect(
+    screen.getByText("Optional screenshots").closest("details"),
+  ).not.toHaveAttribute("open");
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("links the missing-video summary to the video input", async () => {
+  open({
+    value: fixture({ media: [profile], ownership_declared: true }),
+    initialStep: "review",
+  });
+  fireEvent.click(button("Submit for review"));
+  const link = await screen.findByRole("link", {
+    name: "Add a video of your Elite and higher skins.",
+  });
+  fireEvent.click(link);
+  const input = screen.getByLabelText(`${videoTitle} file`);
+  await waitFor(() => expect(input).toHaveFocus());
+  expect(link).toHaveAttribute("href", `#${input.id}`);
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(post).not.toHaveBeenCalled();
+});
+
+it.each(["Upload", "Check"])(
+  "keeps %s video progress truthful and prevents submission until the ready file is bound",
+  async (action) => {
+    const value = fixture({ media: [profile], ownership_declared: true });
+    open({ value, initialStep: "media" });
+    fireEvent.click(button(`${action} ${videoTitle}`));
+    fireEvent.click(button("Review submission"));
+    await screen.findByRole("heading", { name: "Review" });
+    fireEvent.click(button("Submit for review"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Wait for uploads to finish.",
+    );
+    expect(
+      screen.queryByRole("link", {
+        name: "Add a video of your Elite and higher skins.",
+      }),
+    ).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+    // Reporting idle alone is insufficient: the submission must contain the bound ready video.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `Settle ${videoTitle}`,
+        hidden: true,
+      }),
+    );
+    fireEvent.click(button("Submit for review"));
+    expect(post).not.toHaveBeenCalled();
+    vi.mocked(post).mockResolvedValueOnce({
+      ...value,
+      media: [profile, video],
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: `Bind ${videoTitle}`, hidden: true }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(
+        "video-media",
+      ),
+    );
+    vi.mocked(post).mockResolvedValueOnce({
+      ...value,
+      media: [profile, video],
+      submission: { ...value.submission, state: "submitted" },
+    });
+    fireEvent.click(button("Submit for review"));
+    await waitFor(() => {
+      expect(post).toHaveBeenLastCalledWith(
+        "/submissions/submission/submit",
+        { version: 4, note: "" },
+        expect.anything(),
+      );
+    });
+  },
+);
+
+it.each(["pending", "processing", "scan_failed"])(
+  "waits for a persisted %s video without calling it missing",
+  (state) => {
+    open({
+      value: fixture({
+        media: [profile, { ...video, state }],
+        ownership_declared: true,
+      }),
+      initialStep: "review",
+    });
+    fireEvent.click(button("Submit for review"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Wait for uploads to finish.",
+    );
+    expect(
+      screen.queryByRole("link", {
+        name: "Add a video of your Elite and higher skins.",
+      }),
+    ).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  },
+);
+
+it.each(["Upload", "Check"])(
+  "keeps a server video error linked to its input, hides it during %s progress, then clears after bind",
+  async (action) => {
+    const value = fixture({
+      media: [profile, video],
+      ownership_declared: true,
+    });
+    const error = Object.assign(new APIError("Required video unavailable"), {
+      status: 422,
+      issues: [{ path: "media.video", message: "Video is required" }],
+    });
+    vi.mocked(post).mockRejectedValueOnce(error);
+    open({ value, initialStep: "review" });
+    fireEvent.click(button("Submit for review"));
+    fireEvent.click(
+      await screen.findByRole("link", {
+        name: "Add a video of your Elite and higher skins.",
+      }),
+    );
+    const input = screen.getByLabelText(`${videoTitle} file`);
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    fireEvent.click(button(`${action} ${videoTitle}`));
+    expect(input).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(button("Review submission"));
+    expect(
+      await screen.findByRole("heading", { name: "Review" }),
+    ).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Wait for uploads to finish.",
+    );
+    expect(
+      screen.queryByRole("link", {
+        name: "Add a video of your Elite and higher skins.",
+      }),
+    ).toBeNull();
+    expect(post).toHaveBeenCalledOnce();
+    fireEvent.click(button("Edit photos & video"));
+    fireEvent.click(button(`Settle ${videoTitle}`));
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    vi.mocked(post).mockResolvedValueOnce(value);
+    fireEvent.click(button(`Bind ${videoTitle}`));
+    await waitFor(() => expect(input).not.toHaveAttribute("aria-invalid"));
+  },
+);
+
+it.each(["missing", "superseded", "processing", "rejected", "scan_failed"])(
+  "reopens Photos for a %s required video",
+  (state) => {
+    const media =
+      state === "missing"
+        ? [profile]
+        : [
+            profile,
+            {
+              ...video,
+              current: state !== "superseded",
+              state: state === "superseded" ? "ready" : state,
+            },
+          ];
+    expect(draftStep(fixture({ media }))).toBe("media");
+  },
+);
+
+it("keeps the previous ready video usable after an invalid replacement", async () => {
+  const value = fixture({ media: [profile, video], ownership_declared: true });
+  open({ value, initialStep: "media" });
+  fireEvent.click(button(`Invalid ${videoTitle}`));
+  fireEvent.click(button("Review submission"));
+  expect(await screen.findByText("Previous file kept")).toBeVisible();
+  vi.mocked(post).mockResolvedValueOnce({
+    ...value,
+    submission: { ...value.submission, state: "submitted" },
+  });
+  fireEvent.click(button("Submit for review"));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/submissions/submission/submit",
+      { version: 4, note: "" },
+      expect.anything(),
+    );
+  });
+});
+
+function mediaReply() {
+  let resolve!: (value: Submission) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<Submission>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
+it("preserves both ready slots and coherent callbacks when bind responses arrive in reverse order", async () => {
+  const value = fixture();
+  const picture = mediaReply(),
+    clip = mediaReply();
+  vi.mocked(post)
+    .mockReturnValueOnce(picture.promise)
+    .mockReturnValueOnce(clip.promise);
+  const { onSaved } = open({ value, initialStep: "media" });
+  fireEvent.click(button("Bind Profile"));
+  fireEvent.click(button(`Bind ${videoTitle}`));
+  expect(post).toHaveBeenCalledTimes(2);
+  // Profile committed first; its older full snapshot arrives last.
+  await act(async () => {
+    clip.resolve({ ...value, media: [profile, video] });
+    await clip.promise;
+  });
+  await act(async () => {
+    picture.resolve({ ...value, media: [profile] });
+    await picture.promise;
+  });
+  expect(screen.getByTestId("value Profile")).toHaveTextContent(profile.id);
+  expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(video.id);
+  expect(onSaved).toHaveBeenCalledTimes(2);
+  const saved = onSaved.mock.calls.at(-1)?.[0] as Submission | undefined;
+  expect(saved?.media).toEqual(expect.arrayContaining([profile, video]));
+  fireEvent.click(button("Review submission"));
+  expect(await screen.findByRole("heading", { name: "Review" })).toBeVisible();
+});
+
+it.each(["replacement", "removal"])(
+  "preserves a confirmed video %s against a late unrelated slot snapshot",
+  async (operation) => {
+    const value = fixture({ media: [profile, video] });
+    const picture = mediaReply(),
+      clip = mediaReply();
+    const updatedVideo = { ...video, id: "new-video" };
+    vi.mocked(post)
+      .mockReturnValueOnce(picture.promise)
+      .mockReturnValueOnce(clip.promise);
+    const { onSaved } = open({ value, initialStep: "media" });
+    fireEvent.click(button("Bind Profile"));
+    fireEvent.click(
+      button(`${operation === "removal" ? "Clear" : "Replace"} ${videoTitle}`),
+    );
+    await act(async () => {
+      clip.resolve({
+        ...value,
+        media: operation === "removal" ? [profile] : [profile, updatedVideo],
+      });
+      await clip.promise;
+    });
+    await act(async () => {
+      picture.resolve(value);
+      await picture.promise;
+    });
+    const expected = operation === "removal" ? "" : updatedVideo.id;
+    expect(screen.getByTestId(`value ${videoTitle}`).textContent).toBe(
+      expected,
+    );
+    const last = onSaved.mock.calls.at(-1)?.[0] as Submission;
+    expect(
+      last.media.find((item) => item.slot === "video" && item.current)?.id ??
+        "",
+    ).toBe(expected);
+    fireEvent.click(button("Review submission"));
+    if (operation === "removal")
+      await waitFor(() =>
+        expect(screen.getByLabelText(`${videoTitle} file`)).toHaveFocus(),
+      );
+    else
+      expect(
+        await screen.findByRole("heading", { name: "Review" }),
+      ).toBeVisible();
+  },
+);
+
+it("orders a replacement then removal of the same slot without serializing other slots", async () => {
+  const value = fixture({ media: [profile, video] });
+  const replacement = mediaReply(),
+    removal = mediaReply();
+  vi.mocked(post)
+    .mockReturnValueOnce(replacement.promise)
+    .mockReturnValueOnce(removal.promise);
+  open({ value, initialStep: "media" });
+  fireEvent.click(button(`Replace ${videoTitle}`));
+  fireEvent.click(button(`Clear ${videoTitle}`));
+  expect(post).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    replacement.resolve({
+      ...value,
+      media: [profile, { ...video, id: "new-video" }],
+    });
+    await replacement.promise;
+  });
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+  expect(post).toHaveBeenLastCalledWith(
+    "/submissions/submission/media",
+    { slot: "video", media_id: "" },
+    expect.anything(),
+  );
+  await act(async () => {
+    removal.resolve({ ...value, media: [profile] });
+    await removal.promise;
+  });
+  expect(screen.getByTestId(`value ${videoTitle}`)).toBeEmptyDOMElement();
+  expect(screen.getByTestId("value Profile")).toHaveTextContent(profile.id);
+});
+
+it("retains a confirmed video across a later full account-save snapshot", async () => {
+  const value = fixture({ media: [profile] });
+  const edit = mediaReply(),
+    clip = mediaReply();
+  vi.mocked(post)
+    .mockReturnValueOnce(edit.promise)
+    .mockReturnValueOnce(clip.promise);
+  const { onSaved } = open({ value });
+  fireEvent.change(screen.getByLabelText("Account title (required)"), {
+    target: { value: "Updated title" },
+  });
+  fireEvent.click(button("Save and add photos"));
+  fireEvent.click(
+    screen.getByRole("button", { name: `Bind ${videoTitle}`, hidden: true }),
+  );
+  await act(async () => {
+    clip.resolve({ ...value, media: [profile, video] });
+    await clip.promise;
+  });
+  await act(async () => {
+    edit.resolve({
+      ...value,
+      submission: { ...value.submission, title: "Updated title", version: 5 },
+    });
+    await edit.promise;
+  });
+  await screen.findByRole("heading", { name: "Photos & video" });
+  expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(video.id);
+  const saved = onSaved.mock.calls.at(-1)?.[0] as Submission | undefined;
+  expect(saved?.submission.version).toBe(5);
+  expect(saved?.media).toEqual(expect.arrayContaining([profile, video]));
+  fireEvent.click(button("Review submission"));
+  expect(await screen.findByRole("heading", { name: "Review" })).toBeVisible();
+});
+
+it("does not run a queued mutation after an uncertain failure and allows an explicit retry", async () => {
+  const value = fixture({ media: [profile, video] });
+  const pending = mediaReply();
+  vi.mocked(post).mockReturnValueOnce(pending.promise);
+  const { onSaved } = open({ value, initialStep: "media" });
+  fireEvent.click(button(`Replace ${videoTitle}`));
+  fireEvent.click(button(`Clear ${videoTitle}`));
+  await act(async () => {
+    pending.reject(new Error("Lost response"));
+    await pending.promise.catch(() => undefined);
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(onSaved).not.toHaveBeenCalled();
+  expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(video.id);
+  vi.mocked(post).mockResolvedValueOnce({
+    ...value,
+    media: [profile, { ...video, id: "retry-video" }],
+  });
+  fireEvent.click(button(`Replace ${videoTitle}`));
+  await waitFor(() =>
+    expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(
+      "retry-video",
+    ),
+  );
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(onSaved).toHaveBeenCalledOnce();
+});
+
+it("does not apply late media replies or dispatch queued mutations after the dialog unmounts", async () => {
+  const value = fixture({ media: [profile, video] });
+  const pending = mediaReply();
+  vi.mocked(post).mockReturnValueOnce(pending.promise);
+  const { onSaved, unmount } = open({ value, initialStep: "media" });
+  fireEvent.click(button(`Replace ${videoTitle}`));
+  fireEvent.click(button(`Clear ${videoTitle}`));
+  unmount();
+  await act(async () => {
+    pending.resolve(value);
+    await pending.promise;
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(onSaved).not.toHaveBeenCalled();
+});
+
+it("does not start a queued media mutation after its route changes", async () => {
+  const original = location.pathname + location.search + location.hash;
+  const value = fixture({ media: [profile, video] });
+  const pending = mediaReply();
+  vi.mocked(post).mockReturnValueOnce(pending.promise);
+  open({ value, initialStep: "media" });
+  fireEvent.click(button(`Replace ${videoTitle}`));
+  fireEvent.click(button(`Clear ${videoTitle}`));
+  history.replaceState(null, "", "/account");
+  try {
+    await act(async () => {
+      pending.resolve(value);
+      await pending.promise;
+    });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(
+      video.id,
+    );
+  } finally {
+    history.replaceState(null, "", original);
+  }
+});
+
+it.each([9, 10])(
+  "protects a confirmed slot from a snapshot started at %i before or tied with its acknowledgement",
+  async (requestedAt) => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(10);
+    try {
+      const value = fixture({ media: [profile] });
+      vi.mocked(post).mockResolvedValueOnce({
+        ...value,
+        media: [profile, video],
+      });
+      const view = open({ value, valueRequestedAt: 1, initialStep: "media" });
+      fireEvent.click(button(`Bind ${videoTitle}`));
+      await waitFor(() =>
+        expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(
+          video.id,
+        ),
+      );
+      clock.mockReturnValue(20);
+      view.rerender(
+        <SellAccountDialog
+          release={null}
+          value={{ ...value }}
+          valueRequestedAt={requestedAt}
+          initialStep="media"
+          onClose={view.onClose}
+          onSubmitted={view.onSubmitted}
+        />,
+      );
+      expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(
+        video.id,
+      );
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
+
+it.each(["clear", "replacement", "rejected", "processing"])(
+  "allows a later-started authoritative refresh to report video %s at the same submission revision",
+  async (change) => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(10);
+    try {
+      const value = fixture({ media: [profile], ownership_declared: true });
+      vi.mocked(post).mockResolvedValueOnce({
+        ...value,
+        media: [profile, video],
+      });
+      const view = open({ value, valueRequestedAt: 1, initialStep: "media" });
+      fireEvent.click(button(`Bind ${videoTitle}`));
+      await waitFor(() =>
+        expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(
+          video.id,
+        ),
+      );
+      clock.mockReturnValue(20);
+      const updated =
+        change === "clear"
+          ? []
+          : [
+              {
+                ...video,
+                id: change === "replacement" ? "external-video" : video.id,
+                state: ["processing", "rejected"].includes(change)
+                  ? change
+                  : "ready",
+              },
+            ];
+      view.rerender(
+        <SellAccountDialog
+          release={null}
+          value={{ ...value, media: [profile, ...updated] }}
+          valueRequestedAt={20}
+          initialStep="media"
+          onClose={view.onClose}
+          onSubmitted={view.onSubmitted}
+        />,
+      );
+      expect(screen.getByTestId(`value ${videoTitle}`).textContent).toBe(
+        updated[0]?.id ?? "",
+      );
+      fireEvent.click(button("Review submission"));
+      if (change === "clear" || change === "rejected")
+        await waitFor(() =>
+          expect(screen.getByLabelText(`${videoTitle} file`)).toHaveFocus(),
+        );
+      else {
+        expect(
+          await screen.findByRole("heading", { name: "Review" }),
+        ).toBeVisible();
+        if (change === "processing") {
+          fireEvent.click(button("Submit for review"));
+          expect(screen.getByRole("alert")).toHaveTextContent(
+            "Wait for uploads to finish.",
+          );
+        }
+      }
+      expect(post).toHaveBeenCalledTimes(1);
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
+
+it("lets a fresh read advance a pending video to ready without changing the submission revision", async () => {
+  const value = fixture({
+    media: [profile, { ...video, state: "processing" }],
+  });
+  const view = open({ value, valueRequestedAt: 1, initialStep: "media" });
+  view.rerender(
+    <SellAccountDialog
+      release={null}
+      value={{ ...value, media: [profile, video] }}
+      valueRequestedAt={2}
+      initialStep="media"
+      onClose={view.onClose}
+      onSubmitted={view.onSubmitted}
+    />,
+  );
+  fireEvent.click(button("Review submission"));
+  expect(await screen.findByRole("heading", { name: "Review" })).toBeVisible();
+  expect(screen.getAllByText("Ready ✓")).toHaveLength(2);
+});
+
+it("lets a full save started after a media acknowledgement reflect a server-side clear", async () => {
+  const clock = vi.spyOn(performance, "now").mockReturnValue(10);
+  try {
+    const value = fixture({ media: [profile] });
+    vi.mocked(post).mockResolvedValueOnce({
+      ...value,
+      media: [profile, video],
+    });
+    open({ value, valueRequestedAt: 1, initialStep: "media" });
+    fireEvent.click(button(`Bind ${videoTitle}`));
+    await waitFor(() =>
+      expect(screen.getByTestId(`value ${videoTitle}`)).toHaveTextContent(
+        video.id,
+      ),
+    );
+    clock.mockReturnValue(20);
+    fireEvent.click(button("Back"));
+    fireEvent.change(screen.getByLabelText("Account title (required)"), {
+      target: { value: "Updated title" },
+    });
+    vi.mocked(post).mockResolvedValueOnce({
+      ...value,
+      submission: { ...value.submission, title: "Updated title", version: 5 },
+    });
+    fireEvent.click(button("Save and add photos"));
+    await screen.findByRole("heading", { name: "Photos & video" });
+    expect(screen.getByTestId(`value ${videoTitle}`)).toBeEmptyDOMElement();
+    fireEvent.click(button("Review submission"));
+    await waitFor(() =>
+      expect(screen.getByLabelText(`${videoTitle} file`)).toHaveFocus(),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("ignores a late reply after the mounted dialog changes submission identity", async () => {
+  const value = fixture({ media: [profile] });
+  const pending = mediaReply();
+  vi.mocked(post).mockReturnValueOnce(pending.promise);
+  const view = open({ value, initialStep: "media" });
+  fireEvent.click(button(`Bind ${videoTitle}`));
+  const other = {
+    ...value,
+    submission: { ...value.submission, id: "other-submission" },
+    media: [profile],
+  };
+  view.rerender(
+    <SellAccountDialog
+      release={null}
+      value={other}
+      valueRequestedAt={performance.now()}
+      initialStep="media"
+      onClose={view.onClose}
+      onSubmitted={view.onSubmitted}
+      onSaved={view.onSaved}
+    />,
+  );
+  await act(async () => {
+    pending.resolve({ ...value, media: [profile, video] });
+    await pending.promise;
+  });
+  expect(view.onSaved).not.toHaveBeenCalled();
+  expect(screen.getByTestId(`value ${videoTitle}`)).toBeEmptyDOMElement();
 });

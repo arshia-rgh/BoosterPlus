@@ -41,6 +41,7 @@ vi.mock("./sell-dialog", async (original) => ({
       role="dialog"
       aria-label="Sell dialog"
       data-step={props.initialStep ?? "account"}
+      data-requested-at={props.valueRequestedAt}
     >
       <button
         type="button"
@@ -100,10 +101,12 @@ function value(state: Submission["submission"]["state"]): Submission {
 function renderAt(
   entry: string,
   state: Submission["submission"]["state"] = "draft",
+  requestedAt?: number,
 ) {
   const reload = vi.fn();
   vi.mocked(useResource).mockReturnValue({
     data: value(state),
+    requestedAt,
     error: null,
     loading: false,
     reload,
@@ -237,4 +240,12 @@ it("stacks the access-changed actions with Sign in first", async () => {
     "Check submission access",
     "Return to submissions",
   ]);
+});
+
+it("passes the workspace read start to the open seller dialog for media freshness", () => {
+  renderAt(`/sell/${id}?section=details&edit=1`, "draft", 456);
+  expect(screen.getByRole("dialog", { name: "Sell dialog" })).toHaveAttribute(
+    "data-requested-at",
+    "456",
+  );
 });

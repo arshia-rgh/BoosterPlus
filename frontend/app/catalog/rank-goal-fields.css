@@ -50,6 +50,8 @@
   color: #e0cf9d;
 }
 .rank-goal-emblem {
+  position: relative;
+  overflow: hidden;
   flex: 0 0 88px;
   display: grid;
   place-items: center;
@@ -58,9 +60,12 @@
   background: radial-gradient(ellipse, #b7d39120, transparent 70%);
 }
 .rank-goal-emblem img {
-  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1000%;
+  max-width: none;
   height: 100%;
-  object-fit: contain;
 }
 .rank-goal-emblem svg {
   width: 48px;

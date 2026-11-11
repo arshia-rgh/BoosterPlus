@@ -297,3 +297,14 @@ it("shows sellers their own slots without staff actions", async () => {
   expect(empty.querySelector(".media-slot-preview")).toBeNull();
   expect(document.querySelectorAll(".sell-media-empty")).toHaveLength(3);
 });
+
+it("keeps a historical accepted record without video factual and read-only", () => {
+  render(<SellerMediaSummary value={submission([media({})], "accepted")} />);
+  const card = screen.getByRole("article", {
+    name: "Video of Elite and higher skins",
+  });
+  expect(card).toHaveTextContent("Not provided");
+  expect(card).not.toHaveTextContent("Required");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});

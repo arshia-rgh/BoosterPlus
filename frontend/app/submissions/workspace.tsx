@@ -60,6 +60,7 @@ function SubmittedNotice() {
 }
 function Workspace({
   value,
+  requestedAt,
   admin,
   back,
   loading,
@@ -67,6 +68,7 @@ function Workspace({
   reload,
 }: {
   value: Submission;
+  requestedAt?: number | undefined;
   admin: boolean;
   back: string;
   loading: boolean;
@@ -287,6 +289,7 @@ function Workspace({
           suspended={suspended}
           release={null}
           value={value}
+          valueRequestedAt={requestedAt}
           initialStep={draftStep(value)}
           onClose={() => {
             closeEditor(false);
@@ -394,6 +397,7 @@ function Session({ admin }: { admin: boolean }) {
         <div hidden={suspended}>
           <Workspace
             value={value}
+            requestedAt={resource.requestedAt}
             admin={admin}
             back={back}
             loading={resource.loading}

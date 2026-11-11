@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
 import { configurationSchema, type Answers, type Field } from "./model";
-import RankGoalFields, { rankArtwork } from "./rank-goal-fields";
+import RankGoalFields, { rankArtwork, rankSprite } from "./rank-goal-fields";
 import { Input } from "./dynamic-form";
 import { rankUnitsField } from "./rank-units";
 const config = configurationSchema.parse(prepared.configuration);
@@ -66,17 +66,15 @@ describe("rank goal presentation", () => {
     expect(within(current).getByLabelText(/Current stars/)).toHaveValue("3");
     expect(within(target).getByRole("combobox")).toHaveValue("option_26");
     expect(within(target).getByLabelText(/Target stars/)).toHaveValue("25");
-    expect(current.querySelector("img")).toHaveAttribute(
-      "src",
-      rankArtwork("mobile-legends", "Epic V"),
-    );
+    const image = current.querySelector("img");
+    expect(image).toHaveAttribute("src", rankSprite);
+    expect(image).toHaveStyle({ transform: "translateX(-40%)" });
     fireEvent.change(within(current).getByRole("combobox"), {
       target: { value: "option_28" },
     });
-    expect(current.querySelector("img")).toHaveAttribute(
-      "src",
-      rankArtwork("mobile-legends", "Mythical Immortal"),
-    );
+    expect(current.querySelector("img")).toBe(image);
+    expect(image).toHaveAttribute("src", rankSprite);
+    expect(image).toHaveStyle({ transform: "translateX(-90%)" });
     expect(within(current).getByLabelText(/Current stars/)).toHaveValue("3");
     expect(within(current).getByText(/100–10000 stars/)).toBeInTheDocument();
   });
@@ -93,10 +91,16 @@ describe("rank goal presentation", () => {
     fireEvent.change(within(current).getByRole("combobox"), {
       target: { value: "option_20" },
     });
-    expect(current.querySelector("img")).toHaveAttribute(
-      "src",
-      rankArtwork("mobile-legends", "Legend V"),
-    );
+    expect(current.querySelector("img")).toHaveAttribute("src", rankSprite);
+    expect(current.querySelector("img")).toHaveStyle({
+      transform: "translateX(-50%)",
+    });
+    fireEvent.change(within(current).getByRole("combobox"), {
+      target: { value: "option_15" },
+    });
+    expect(current.querySelector("img")).toHaveStyle({
+      transform: "translateX(-40%)",
+    });
   });
   it("shows a neutral empty state without inventing a rank", () => {
     render(<Fixture />);
@@ -138,25 +142,40 @@ describe("rank goal presentation", () => {
     ])
       expect(rankArtwork("mobile-legends", label)).toBeUndefined();
   });
-  it("ships a correctly sized bounded PNG for every supported rank family", () => {
+  it("warms the sheet even when the form has no selected rank", () => {
+    render(<Fixture />);
+    for (const select of screen.getAllByRole("combobox")) {
+      fireEvent.change(select, { target: { value: "" } });
+    }
+    expect(
+      document.querySelector('link[rel="preload"][as="image"]'),
+    ).toHaveAttribute("href", rankSprite);
+  });
+  it("ships one compact WebP sheet and preserves the original rank artwork", () => {
+    const sprite = readFileSync("public/artwork/mlbb-ranks/ranks-176-v1.webp");
+    expect(sprite.subarray(0, 4).toString()).toBe("RIFF");
+    expect(sprite.subarray(8, 12).toString()).toBe("WEBP");
+    expect(sprite.length).toBeLessThan(100_000);
     let total = 0;
-    for (const label of [
-      "Warrior III",
-      "Elite I",
-      "Master IV",
-      "Grandmaster V",
-      "Epic V",
-      "Legend I",
-      "Mythic",
-      "Mythical Honor",
-      "Mythical Glory",
-      "Mythical Immortal",
+    for (const [label, family] of [
+      ["Warrior III", "warrior"],
+      ["Elite I", "elite"],
+      ["Master IV", "master"],
+      ["Grandmaster V", "grandmaster"],
+      ["Epic V", "epic"],
+      ["Legend I", "legend"],
+      ["Mythic", "mythic"],
+      ["Mythical Honor", "honor"],
+      ["Mythical Glory", "glory"],
+      ["Mythical Immortal", "immortal"],
     ]) {
-      const path = rankArtwork("mobile-legends", label);
-      if (!path) throw new Error("Missing rank artwork");
-      // The path is generated solely from the explicit rank-family allowlist above.
+      if (!label || !family) throw new Error("Missing rank fixture");
+      expect(rankArtwork("mobile-legends", label)).toBe(family);
+      // The path comes solely from the explicit test rank-family list above.
       // eslint-disable-next-line security/detect-non-literal-fs-filename
-      const file = readFileSync(resolve("public", path.slice(1)));
+      const file = readFileSync(
+        resolve("public/artwork/mlbb-ranks", `${family}.png`),
+      );
       expect(file.subarray(1, 4).toString()).toBe("PNG");
       expect(file.readUInt32BE(16)).toBeLessThanOrEqual(400);
       expect(file.readUInt32BE(20)).toBeLessThanOrEqual(400);

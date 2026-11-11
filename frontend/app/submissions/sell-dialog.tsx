@@ -26,6 +26,7 @@ import {
 } from "../catalog/model";
 import { selectedLabel } from "../experience/selection-summary";
 import { APIError, post } from "../identity/api";
+import { actionRoute } from "../identity/action-verification";
 import {
   MediaSlot,
   MediaSlotGrid,
@@ -79,7 +80,7 @@ function answered(value: unknown): boolean {
 /**
  * Where a reopened draft continues (UX §2.6, MEDIA202 R1-15): Account when
  * its details are incomplete or staff requested changes; Photos & video when
- * Profile is missing or an upload is unfinished; otherwise Review.
+ * a required file is missing or an upload is unfinished; otherwise Review.
  */
 export function draftStep(value: Submission): SellStep {
   if (value.submission.state !== "draft") return "account";
@@ -96,7 +97,9 @@ export function draftStep(value: Submission): SellStep {
       !answered(values[field.key]),
   );
   if (incomplete) return "account";
-  const profile = currentMedia(value.media, "profile");
+  const requiredReady = sellSlots
+    .filter((slot) => slot.required)
+    .every((slot) => currentMedia(value.media, slot.key)?.state === "ready");
   const unfinished =
     value.media.some((item) => item.current && item.state !== "ready") ||
     !!readResume(
@@ -107,10 +110,23 @@ export function draftStep(value: Submission): SellStep {
       }),
       resumeHours("seller"),
     );
-  return profile?.state !== "ready" || unfinished ? "media" : "review";
+  return !requiredReady || unfinished ? "media" : "review";
 }
 
 const REQUIRED = "This field is required.";
+type RequiredMediaKey = "profile" | "video";
+function requiredMediaMessage(key: RequiredMediaKey) {
+  return key === "profile"
+    ? "Add a profile picture."
+    : "Add a video of your Elite and higher skins.";
+}
+function requiredMediaKey(path: string): RequiredMediaKey | null {
+  return path === "media.profile"
+    ? "profile"
+    : path === "media.video"
+      ? "video"
+      : null;
+}
 const PERMISSION =
   "I control this account and have authority to submit it for review";
 const choicesRestored =
@@ -121,6 +137,38 @@ function newest(a: Submission | null, b: Submission | null) {
   if (!b) return a;
   return a.submission.version > b.submission.version ? a : b;
 }
+type MediaSnapshot = { view: Submission; requestedAt: number };
+type ConfirmedMedia = ReadonlyMap<
+  string,
+  ReadonlyMap<
+    SlotKey,
+    {
+      media: readonly SlotMedia[];
+      acknowledgedAt: number;
+    }
+  >
+>;
+/** Only a snapshot started strictly after an acknowledgement can supersede it.
+ * Bind replies cannot order other slots: they share the submission revision. */
+function withConfirmedMedia(
+  snapshot: MediaSnapshot,
+  confirmed: ConfirmedMedia,
+): Submission {
+  const slots = new Map(
+    [...(confirmed.get(snapshot.view.submission.id) ?? [])].filter(
+      ([, value]) => value.acknowledgedAt >= snapshot.requestedAt,
+    ),
+  );
+  if (!slots.size) return snapshot.view;
+  return {
+    ...snapshot.view,
+    media: [
+      ...snapshot.view.media.filter((item) => !slots.has(item.slot)),
+      ...Array.from(slots.values()).flatMap((value) => value.media),
+    ],
+  };
+}
+
 function slotItem(item: SlotMedia | undefined): MediaSlotItem | null {
   return item
     ? {
@@ -229,7 +277,7 @@ const reviewUploadLabel = new Map(
   } satisfies Record<Exclude<SlotPhase, "ready" | "empty">, string>),
 );
 
-/** Review the required screenshot and any optional files the seller chose. */
+/** Review both required files and any optional screenshots the seller chose. */
 function ReviewMedia({
   value,
   phases,
@@ -328,9 +376,11 @@ export type SellAccountDialogProps = {
   release: Release | null;
   /** Latest known submission; null before the draft exists. */
   value: Submission | null;
+  /** Same-page monotonic request start from useResource, for media freshness. */
+  valueRequestedAt?: number | undefined;
   suspended?: boolean | undefined;
   initialStep?: SellStep;
-  /** The draft was created (end of step 1). */
+  /** A draft was created; its initial details save has settled. */
   onCreated?: ((value: Submission) => void) | undefined;
   onStep?: ((step: SellStep) => void) | undefined;
   /** A save or media change was stored. */
@@ -344,6 +394,7 @@ export type SellAccountDialogProps = {
 export function SellAccountDialog({
   release,
   value: given,
+  valueRequestedAt = 0,
   initialStep = "account",
   suspended = false,
   onCreated,
@@ -353,11 +404,75 @@ export function SellAccountDialog({
   onSubmitted,
 }: SellAccountDialogProps) {
   const callbacks = useRef({ onCreated, onStep, onSaved, onSubmitted });
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   useLayoutEffect(() => {
     callbacks.current = { onCreated, onStep, onSaved, onSubmitted };
   });
-  const [saved, setSaved] = useState<Submission | null>(given);
-  const current = newest(given, saved);
+  const [saved, setSaved] = useState<MediaSnapshot | null>(() =>
+    given ? { view: given, requestedAt: valueRequestedAt } : null,
+  );
+  const [confirmed, setConfirmed] = useState<ConfirmedMedia>(() => new Map());
+  const confirmedRef = useRef(confirmed);
+  const snapshot = useMemo((): MediaSnapshot | null => {
+    if (!given) return saved;
+    if (!saved || saved.view.submission.id !== given.submission.id)
+      return { view: given, requestedAt: valueRequestedAt };
+    const latest = newest(given, saved.view) ?? given;
+    const mediaSource =
+      valueRequestedAt > saved.requestedAt
+        ? { view: given, requestedAt: valueRequestedAt }
+        : saved;
+    return {
+      view: { ...latest, media: mediaSource.view.media },
+      requestedAt: mediaSource.requestedAt,
+    };
+  }, [given, valueRequestedAt, saved]);
+  const current = useMemo(
+    () => (snapshot ? withConfirmedMedia(snapshot, confirmed) : null),
+    [snapshot, confirmed],
+  );
+  const currentRef = useRef(current);
+  const snapshotRef = useRef(snapshot);
+  useLayoutEffect(() => {
+    currentRef.current = current;
+    snapshotRef.current = snapshot;
+  }, [current, snapshot]);
+  const rememberSaved = useCallback(
+    (view: Submission, requestedAt?: number) => {
+      const previous = currentRef.current;
+      const latest =
+        previous?.submission.id === view.submission.id
+          ? (newest(previous, view) ?? view)
+          : view;
+      const base =
+        snapshotRef.current?.view.submission.id === view.submission.id
+          ? snapshotRef.current
+          : null;
+      // A bind only acknowledges its own slot; a complete save/read has a known
+      // request-start time and may supersede older confirmations.
+      const mediaSource =
+        requestedAt !== undefined && (!base || requestedAt >= base.requestedAt)
+          ? { view, requestedAt }
+          : (base ?? { view, requestedAt: 0 });
+      const next = {
+        view: { ...latest, media: mediaSource.view.media },
+        requestedAt: mediaSource.requestedAt,
+      };
+      const merged = withConfirmedMedia(next, confirmedRef.current);
+      snapshotRef.current = next;
+      currentRef.current = merged;
+      setSaved(next);
+      return merged;
+    },
+    [],
+  );
+  const mediaRequests = useRef(new Map<string, Promise<void>>());
   const offer = current?.offer ?? release;
   const form = offer?.configuration.intake;
   const restoreParents = (value: Submission | null) =>
@@ -388,7 +503,7 @@ export function SellAccountDialog({
     [issues, setIssues] = useState<FieldIssue[]>([]),
     [attempted, setAttempted] = useState(false),
     [extra, setExtra] = useState<FieldIssue[]>([]),
-    [profileAsked, setProfileAsked] = useState(false),
+    [mediaAsked, setMediaAsked] = useState(false),
     [phases, setPhases] = useState<Partial<Record<SlotKey, SlotPhase>>>({}),
     [previews, setPreviews] = useState<Partial<Record<SlotKey, string>>>({}),
     [live, setLive] = useState("");
@@ -402,7 +517,7 @@ export function SellAccountDialog({
     summary = useRef<HTMLDivElement>(null),
     focusSummary = useRef(false);
   const generated = useId();
-  const profileInput = generated + "-profile";
+  const mediaInput = (key: RequiredMediaKey) => generated + "-" + key;
   const media = useMediaActivity();
   const legacy = useLegacyScreenshots(current?.conversation_id ?? "", false);
   const id = current?.submission.id ?? "";
@@ -528,30 +643,73 @@ export function SellAccountDialog({
   const binders = useMemo(() => {
     const result = {} as Record<SlotKey, (media: string) => Promise<void>>;
     for (const slot of sellSlots)
-      result[slot.key] = async (mediaID) => {
-        const view = await post(
-          `/submissions/${encodeURIComponent(id)}/media`,
-          { slot: slot.key, media_id: mediaID },
-          submissionSchema,
-        );
-        setSaved((old) =>
-          old && old.submission.version > view.submission.version
-            ? { ...old, media: view.media }
-            : view,
-        );
-        setStatus("saved");
-        callbacks.current.onSaved?.(view);
+      result[slot.key] = (mediaID) => {
+        const key = `${id}:${slot.key}`;
+        const route = actionRoute();
+        const active = () =>
+          mounted.current && currentRef.current?.submission.id === id;
+        const run = async () => {
+          if (!active() || actionRoute() !== route)
+            throw new APIError(
+              "This sell form changed. Reopen the submission before uploading.",
+            );
+          const view = await post(
+            `/submissions/${encodeURIComponent(id)}/media`,
+            { slot: slot.key, media_id: mediaID },
+            submissionSchema,
+          );
+          if (!active() || view.submission.id !== id)
+            throw new APIError(
+              "This sell form changed. Reopen the submission before uploading.",
+            );
+          const slots = new Map(confirmedRef.current.get(id));
+          slots.set(slot.key, {
+            media: view.media.filter((item) => item.slot === slot.key),
+            acknowledgedAt: performance.now(),
+          });
+          const next = new Map(confirmedRef.current);
+          next.set(id, slots);
+          confirmedRef.current = next;
+          setConfirmed(next);
+          const merged = rememberSaved(view);
+          setExtra((old) =>
+            old.filter((issue) => issue.path !== `media.${slot.key}`),
+          );
+          setStatus("saved");
+          callbacks.current.onSaved?.(merged);
+        };
+        // Different slots bind concurrently. A later replacement/removal of
+        // this slot must wait for its earlier mutation to settle successfully.
+        const previous = mediaRequests.current.get(key);
+        const request = previous ? previous.then(run) : run();
+        mediaRequests.current.set(key, request);
+        void request
+          .finally(() => {
+            if (mediaRequests.current.get(key) === request)
+              mediaRequests.current.delete(key);
+          })
+          .catch(() => undefined);
+        return request;
       };
     return result;
-  }, [id]);
+  }, [id, rememberSaved]);
 
-  const profileReady =
-    currentMedia(current?.media ?? [], "profile")?.state === "ready";
-  const profileActivity = media.activity.get("profile") ?? "idle";
-  const profileMissing =
-    !profileReady &&
-    profileActivity !== "sending" &&
-    profileActivity !== "checking";
+  const requiredMedia = (["profile", "video"] as const).map((key) => {
+    const item = currentMedia(current?.media ?? [], key);
+    const activity = media.activity.get(key) ?? "idle";
+    const ready = item?.state === "ready";
+    const pending =
+      activity === "sending" ||
+      activity === "checking" ||
+      (!!item && !ready && item.state !== "rejected");
+    return { key, ready, pending, missing: !ready && !pending };
+  });
+  const missingMedia = requiredMedia.filter((item) => item.missing);
+  const requiredReady = requiredMedia.every((item) => item.ready);
+  const uploadsPending =
+    media.sending ||
+    media.checking ||
+    requiredMedia.some((item) => item.pending);
   const optionalMedia = useRef<HTMLDetailsElement>(null);
   const hasOptionalMedia = sellSlots.some(
     (slot) =>
@@ -571,10 +729,11 @@ export function SellAccountDialog({
   );
   const blockers: FieldIssue[] = attempted
     ? [
-        ...(profileMissing
-          ? [{ path: "media.profile", message: "Add a profile picture." }]
-          : []),
-        ...(media.sending || media.checking
+        ...missingMedia.map(({ key }) => ({
+          path: `media.${key}`,
+          message: requiredMediaMessage(key),
+        })),
+        ...(uploadsPending
           ? [{ path: "media.uploads", message: "Wait for uploads to finish." }]
           : []),
         ...(unaccepted
@@ -596,7 +755,10 @@ export function SellAccountDialog({
         ...extra.filter(
           (issue) =>
             issue.path !== "ownership_declared" &&
-            (issue.path !== "media.server" || !profileMissing),
+            !requiredMedia.some(
+              ({ key, missing, pending }) =>
+                issue.path === `media.${key}` && (missing || pending),
+            ),
         ),
       ]
     : [];
@@ -609,10 +771,14 @@ export function SellAccountDialog({
     undefined,
     false,
   );
-  const profileError =
-    (profileAsked || attempted) && profileMissing
-      ? "Add a profile picture."
-      : undefined;
+  function mediaError(key: RequiredMediaKey) {
+    if (requiredMedia.some((item) => item.key === key && item.pending))
+      return undefined;
+    return (mediaAsked || attempted) &&
+      missingMedia.some((item) => item.key === key)
+      ? requiredMediaMessage(key)
+      : extra.find((issue) => issue.path === `media.${key}`)?.message;
+  }
 
   if (!offer || !form)
     return (
@@ -685,9 +851,12 @@ export function SellAccountDialog({
     setBusy(true);
     setError(null);
     setStatus("saving");
+    const route = actionRoute();
+    const active = () => mounted.current && actionRoute() === route;
     let created = current;
     try {
       if (!created && release) {
+        const requestedAt = performance.now();
         created = await post(
           "/submissions",
           {
@@ -698,10 +867,10 @@ export function SellAccountDialog({
           },
           submissionSchema,
         );
+        if (!active()) return false;
         setUnknown(false);
-        setSaved(created);
+        created = rememberSaved(created, requestedAt);
         setBaseVersion(created.submission.version);
-        callbacks.current.onCreated?.(created);
         if (!Object.keys(values).length && !notes && !declared) {
           setDirty(false);
           setStatus("saved");
@@ -710,6 +879,7 @@ export function SellAccountDialog({
         }
       }
       if (!created) return false;
+      const editRequestedAt = performance.now();
       const edited = await post(
         `/submissions/${encodeURIComponent(created.submission.id)}/edit`,
         {
@@ -722,13 +892,15 @@ export function SellAccountDialog({
         },
         submissionSchema,
       );
-      setSaved(edited);
-      reset(edited);
+      if (!active()) return false;
+      const stored = rememberSaved(edited, editRequestedAt);
+      reset(stored);
       setStatus("saved");
       announce("Draft saved");
-      callbacks.current.onSaved?.(edited);
+      callbacks.current.onSaved?.(stored);
       return true;
     } catch (cause) {
+      if (!active()) return false;
       failed(cause);
       if (cause instanceof APIError) setIssues([...cause.issues]);
       if (!created) setUnknown((previous) => previous || uncertain(cause));
@@ -736,25 +908,30 @@ export function SellAccountDialog({
     } finally {
       lock.current = false;
       setBusy(false);
+      // Address changes cancel API bootstraps. Notify only after the whole
+      // save settles, including an edit failure, while still in this form.
+      if (!current && created && active())
+        callbacks.current.onCreated?.(created);
     }
   }
   function moveTo(target: SellStep) {
     setStep(target);
     setFurthest((old) => Math.max(old, order(target)));
   }
-  function askProfile() {
-    setProfileAsked(true);
+  function askMedia(key: RequiredMediaKey) {
+    setMediaAsked(true);
     moveTo("media");
     requestAnimationFrame(() => {
-      document.getElementById(profileInput)?.focus();
+      document.getElementById(mediaInput(key))?.focus();
     });
   }
   async function go(target: SellStep) {
     if (target === step || busy) return;
     if (step === "account" && order(target) > 0 && !(await saveAccount()))
       return;
-    if (step === "media" && target === "review" && profileMissing) {
-      askProfile();
+    const firstMissing = missingMedia[0];
+    if (step === "media" && target === "review" && firstMissing) {
+      askMedia(firstMissing.key);
       return;
     }
     moveTo(target);
@@ -770,20 +947,9 @@ export function SellAccountDialog({
     if (lock.current || !current) return;
     setAttempted(true);
     setExtra([]);
-    const blocked =
-      profileMissing ||
-      media.sending ||
-      media.checking ||
-      unaccepted ||
-      !declared;
+    const blocked = !requiredReady || uploadsPending || unaccepted || !declared;
     if (blocked) {
-      if (
-        !declared &&
-        !profileMissing &&
-        !media.sending &&
-        !media.checking &&
-        !unaccepted
-      ) {
+      if (!declared && requiredReady && !uploadsPending && !unaccepted) {
         focusOwnership();
       } else {
         focusSummary.current = true;
@@ -801,6 +967,7 @@ export function SellAccountDialog({
       let view = current;
       let version = baseVersion;
       if (dirty) {
+        const editRequestedAt = performance.now();
         view = await post(
           `/submissions/${encodeURIComponent(id)}/edit`,
           {
@@ -813,15 +980,16 @@ export function SellAccountDialog({
           submissionSchema,
         );
         version = view.submission.version;
-        setSaved(view);
+        view = rememberSaved(view, editRequestedAt);
         reset(view);
       }
+      const submitRequestedAt = performance.now();
       view = await post(
         `/submissions/${encodeURIComponent(id)}/submit`,
         { version, note: "" },
         submissionSchema,
       );
-      setSaved(view);
+      view = rememberSaved(view, submitRequestedAt);
       reset(view);
       setAttempted(false);
       setStatus("saved");
@@ -837,11 +1005,12 @@ export function SellAccountDialog({
       const others = all.filter((issue) => !local.includes(issue));
       if (local.length) {
         setExtra(
-          local.map((issue) =>
-            issue.path === "media.profile"
-              ? { path: "media.server", message: "Add a profile picture." }
-              : issue,
-          ),
+          local.map((issue) => {
+            const key = requiredMediaKey(issue.path);
+            return key
+              ? { path: issue.path, message: requiredMediaMessage(key) }
+              : issue;
+          }),
         );
         if (local.some((issue) => issue.path === "ownership_declared")) {
           setDeclared(false);
@@ -866,8 +1035,9 @@ export function SellAccountDialog({
     else void go(step === "account" ? "media" : step);
   }
   function focusBlocker(issue: FieldIssue) {
-    if (issue.path === "media.profile" || issue.path === "media.server") {
-      askProfile();
+    const requiredKey = requiredMediaKey(issue.path);
+    if (requiredKey) {
+      askMedia(requiredKey);
       return;
     }
     if (issue.path.startsWith("media")) {
@@ -974,14 +1144,23 @@ export function SellAccountDialog({
               }
         }
         value={slotItem(currentMedia(current.media, slot.key))}
+        authoritativeValue
         bind={binders[slot.key]}
         announce={announce}
         onActivity={reporters[slot.key]}
         onPreview={previewReporters[slot.key]}
-        error={slot.key === "profile" ? profileError : undefined}
-        inputId={slot.key === "profile" ? profileInput : undefined}
+        error={
+          slot.key === "profile" || slot.key === "video"
+            ? mediaError(slot.key)
+            : undefined
+        }
+        inputId={
+          slot.key === "profile" || slot.key === "video"
+            ? mediaInput(slot.key)
+            : undefined
+        }
         resolvePreview={slot.kind === "image" ? sellerPreview : undefined}
-        removable={!(slot.key === "profile" && state === "needs_information")}
+        removable={!(slot.required && state === "needs_information")}
       />
     );
   }
@@ -1120,8 +1299,8 @@ export function SellAccountDialog({
           </h3>
           {!requested && (
             <p>
-              Describe your account, then add a screenshot of your in-game
-              profile for private review.
+              Describe your account, then add your profile screenshot and skins
+              video for private review.
             </p>
           )}
           {requested && (
@@ -1244,8 +1423,8 @@ export function SellAccountDialog({
           )}
           {current && (
             <>
-              <div className="sell-profile-upload">
-                <MediaSlotGrid label="Required screenshot">
+              <div className="sell-required-uploads">
+                <MediaSlotGrid label="Required uploads">
                   {sellSlots.filter((slot) => slot.required).map(renderSlot)}
                 </MediaSlotGrid>
               </div>
@@ -1253,7 +1432,7 @@ export function SellAccountDialog({
                 ref={optionalMedia}
                 className="sell-optional-media media-disclosure"
               >
-                <summary>Optional photos &amp; video</summary>
+                <summary>Optional screenshots</summary>
                 <MediaSlotGrid label="Optional uploads">
                   {sellSlots.filter((slot) => !slot.required).map(renderSlot)}
                 </MediaSlotGrid>
@@ -1298,10 +1477,11 @@ export function SellAccountDialog({
                             ? (review.fields.find(
                                 (field) => field.name === issue.path,
                               )?.id ?? generated + "-review")
-                            : issue.path === "media.profile" ||
-                                issue.path === "media.server"
-                              ? profileInput
-                              : generated + "-media"
+                            : issue.path === "media.profile"
+                              ? mediaInput("profile")
+                              : issue.path === "media.video"
+                                ? mediaInput("video")
+                                : generated + "-media"
                         }`}
                         onClick={(event) => {
                           event.preventDefault();

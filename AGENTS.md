@@ -4,6 +4,8 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- Owner required seller video (11 November 2026), SIMPLE234 continuation: “The video of Elite and higher skins is also required and not optional at sell your account section, please do this also”. A ready current bound video and profile screenshot are required for submit/resubmit; draft saving stays available, required files are replaced rather than cleared during requested changes, and historical submitted/accepted records are not reset. The corrected release also includes the seller save-sequencing fix and separately authorized RANK237. The original signed `3d50684` candidate was held before activation. Deployment qualification is in progress; do not claim delivery yet. See `docs/simple234-required-video-2026-11-11.md`.
+
 - INDEXING236 delivered (11 November 2026). Signed `36d08faa8e02e5c4e11ce3d22bc4309e2e88f394` went live at unchanged **schema 60**, with no migration, at 02:23 Tehran.
 
   Authority: the owner replied **"Deploy 36d08fa with these recovery limits"** after exact candidate preflight and the recovery summary. That approval is consumed.

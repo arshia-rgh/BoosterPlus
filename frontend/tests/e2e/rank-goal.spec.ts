@@ -225,7 +225,7 @@ test("rank family images, neutral selection and native keyboard work", async ({
     exact: true,
   });
   const select = current.getByRole("combobox");
-  for (const [key, filename] of [
+  for (const [index, [key]] of [
     ["option_0", "warrior"],
     ["option_3", "elite"],
     ["option_6", "master"],
@@ -236,11 +236,16 @@ test("rank family images, neutral selection and native keyboard work", async ({
     ["option_26", "honor"],
     ["option_27", "glory"],
     ["option_28", "immortal"],
-  ] as const) {
+  ].entries()) {
+    if (!key) throw new Error("Missing rank fixture");
     await select.selectOption(key);
     await expect(current.locator("img")).toHaveAttribute(
       "src",
-      `/artwork/mlbb-ranks/${filename}.png`,
+      "/artwork/mlbb-ranks/ranks-176-v1.webp",
+    );
+    await expect(current.locator("img")).toHaveCSS(
+      "transform",
+      `matrix(1, 0, 0, 1, ${String(-88 * index)}, 0)`,
     );
     await expect
       .poll(() =>
@@ -263,6 +268,152 @@ test("rank family images, neutral selection and native keyboard work", async ({
   await expect(page.getByLabel(/Current stars/)).toBeFocused();
   await capture(page, "keyboard");
 });
+for (const width of [320, 1440]) {
+  test(`all rank changes use the same decoded image without requests at ${String(width)}`, async ({
+    page,
+  }) => {
+    let finishImage: () => void = () => {
+      throw new Error("Missing delayed image release");
+    };
+    const delayedImage = new Promise<void>((resolve) => {
+      finishImage = resolve;
+    });
+    let requests = 0;
+    await page.route("**/artwork/mlbb-ranks/**", async (route) => {
+      requests += 1;
+      await delayedImage;
+      await route.continue();
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await isolate(page);
+    await page.goto(`${origin}/games/mobile-legends/services/rank_boost`, {
+      waitUntil: "domcontentloaded",
+    });
+    const current = page.getByRole("region", {
+      name: "Current rank",
+      exact: true,
+    });
+    const select = current.getByRole("combobox");
+    await select.selectOption("option_15");
+    await expect(
+      current.locator("p").getByText("Epic V", { exact: true }),
+    ).toBeVisible();
+    expect(
+      await current
+        .locator("img")
+        .evaluate((img: HTMLImageElement) => img.complete),
+    ).toBe(false);
+    finishImage();
+    await current
+      .locator("img")
+      .evaluate((img: HTMLImageElement) => img.decode());
+    const originalImage = await current.locator("img").elementHandle();
+    expect(requests).toBe(1);
+    await page.context().setOffline(true);
+    for (const [index, key] of [
+      "option_0",
+      "option_3",
+      "option_6",
+      "option_10",
+      "option_15",
+      "option_20",
+      "option_25",
+      "option_26",
+      "option_27",
+      "option_28",
+    ].entries()) {
+      await select.selectOption(key);
+      const state = await current
+        .locator("img")
+        .evaluate((img: HTMLImageElement, original) => {
+          const parent = img.parentElement;
+          if (!parent) throw new Error("Missing image frame");
+          const frame = parent.getBoundingClientRect();
+          const image = img.getBoundingClientRect();
+          return {
+            same: img === original,
+            ready:
+              img.complete &&
+              img.naturalWidth === 1760 &&
+              img.naturalHeight === 176,
+            cell: (frame.left - image.left) / frame.width,
+            width: image.width / frame.width,
+            height: image.height / frame.height,
+            clipped: getComputedStyle(parent).overflow === "hidden",
+          };
+        }, originalImage);
+      expect(state.same).toBe(true);
+      expect(state.ready).toBe(true);
+      expect(state.cell).toBeCloseTo(index, 4);
+      expect(state.width).toBeCloseTo(10, 4);
+      expect(state.height).toBeCloseTo(1, 4);
+      expect(state.clipped).toBe(true);
+    }
+    expect(requests).toBe(1);
+  });
+}
+for (const width of [390, 1440]) {
+  test(`fixed package rank images keep their cells and responsive proportions at ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await isolate(page);
+    await page.goto(`${origin}/games/mobile-legends/packages/epic_to_legend`);
+    const ranks = page.locator(".fixed-ranks");
+    await expect(ranks).toBeVisible();
+    await expect(ranks.locator(".fixed-rank strong")).toHaveText([
+      "Epic V",
+      "Legend V",
+    ]);
+    const images = ranks.locator("img");
+    await expect(images).toHaveCount(2);
+    for (const [index, image] of (await images.all()).entries()) {
+      await expect(image).toHaveAttribute(
+        "src",
+        "/artwork/mlbb-ranks/ranks-176-v1.webp",
+      );
+      await image.evaluate((img: HTMLImageElement) => img.decode());
+      const geometry = await image.evaluate((img: HTMLImageElement) => {
+        const parent = img.parentElement;
+        if (!parent) throw new Error("Missing fixed rank image frame");
+        const frame = parent.getBoundingClientRect();
+        const picture = img.getBoundingClientRect();
+        return {
+          ready: img.complete && img.naturalWidth === 1760,
+          cell: (frame.left - picture.left) / frame.width,
+          square: frame.width / frame.height,
+          frameWidth: frame.width,
+          width: picture.width / frame.width,
+          height: picture.height / frame.height,
+          clipped: getComputedStyle(parent).overflow === "hidden",
+          rootFont: parseFloat(
+            getComputedStyle(document.documentElement).fontSize,
+          ),
+        };
+      });
+      expect(geometry.ready).toBe(true);
+      expect(geometry.cell).toBeCloseTo(4 + index, 4);
+      expect(geometry.square).toBeCloseTo(1, 4);
+      expect(geometry.width).toBeCloseTo(10, 4);
+      expect(geometry.height).toBeCloseTo(1, 4);
+      expect(geometry.frameWidth / geometry.rootFont).toBeCloseTo(
+        width === 390 ? 3.7 : 6,
+        2,
+      );
+      expect(geometry.clipped).toBe(true);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    const folder = process.env.RANK_SHOTS;
+    if (folder) {
+      await mkdir(folder, { recursive: true });
+      await page.locator(".fixed-visual").screenshot({
+        path: path.join(folder, `fixed-package-ranks-${String(width)}.png`),
+      });
+    }
+  });
+}
 test("failed emblem leaves labels, star bounds and estimates usable", async ({
   page,
 }) => {

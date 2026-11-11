@@ -7,6 +7,7 @@ import { emptyConfiguration, emptyField } from "../catalog/model";
 import { useResource } from "../orders/resource";
 import { NewSubmission, SubmissionList } from "./pages";
 import type { Submission } from "./model";
+import * as sellerDialog from "./sell-dialog";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -67,7 +68,8 @@ function submission(state: Submission["submission"]["state"] = "draft") {
 function resources({
   paused = false,
   draft = submission(),
-}: { paused?: boolean; draft?: Submission } = {}) {
+  requestedAt,
+}: { paused?: boolean; draft?: Submission; requestedAt?: number } = {}) {
   vi.mocked(useResource).mockImplementation((path) => ({
     data: path.startsWith("/catalog/games?")
       ? {
@@ -98,6 +100,7 @@ function resources({
         : release(paused),
     loading: false,
     error: null,
+    requestedAt,
     reload: vi.fn(),
   }));
 }
@@ -118,7 +121,7 @@ it("shows open games as tiles and opens the sell dialog for the chosen game", as
   const router = renderAt("/sell/new");
   expect(
     screen.getByText(
-      "Choose your game. You’ll need a screenshot of your in-game profile.",
+      "Choose your game. You’ll need a profile screenshot and a video of your Elite and higher skins.",
     ),
   ).toBeInTheDocument();
   expect(
@@ -321,4 +324,20 @@ it("opens seller drafts in the editor from the sales list", () => {
   expect(
     screen.getByRole("link", { name: "Private review title" }),
   ).toHaveAttribute("href", `/sell/${draftID}?section=details&edit=1`);
+});
+
+it("passes the draft read start through SellHost for media freshness", async () => {
+  resources({ requestedAt: 123 });
+  const dialog = vi
+    .spyOn(sellerDialog, "SellAccountDialog")
+    .mockImplementation(() => <p>Timestamp-aware seller dialog</p>);
+  try {
+    renderAt(`/sell/new?slug=review-game&draft=${draftID}&step=media`);
+    await screen.findByText("Timestamp-aware seller dialog");
+    expect(
+      dialog.mock.calls.some(([props]) => props.valueRequestedAt === 123),
+    ).toBe(true);
+  } finally {
+    dialog.mockRestore();
+  }
 });

@@ -9,8 +9,27 @@ import {
 } from "./model";
 import "./rank-goal-fields.css";
 
+// One decoded sheet keeps switching ranks independent of the network.
+export const rankSprite = "/artwork/mlbb-ranks/ranks-176-v1.webp";
+const rankFamilies = [
+  "warrior",
+  "elite",
+  "master",
+  "grandmaster",
+  "epic",
+  "legend",
+  "mythic",
+  "honor",
+  "glory",
+  "immortal",
+] as const;
+type RankFamily = (typeof rankFamilies)[number];
+
 /** Labels, not opaque catalog keys, identify art. Unknown games/ranks stay neutral. */
-export function rankArtwork(slug: string, label: string): string | undefined {
+export function rankArtwork(
+  slug: string,
+  label: string,
+): RankFamily | undefined {
   if (slug !== "mobile-legends") return;
   const normalized = label.trim().toLowerCase().replace(/\s+/g, " ");
   const parts = normalized.split(" ");
@@ -32,22 +51,27 @@ export function rankArtwork(slug: string, label: string): string | undefined {
       ["mythical glory", "glory"],
       ["mythical immortal", "immortal"],
     ]).get(normalized);
-  return family ? `/artwork/mlbb-ranks/${family}.png` : undefined;
+  return rankFamilies.find((rank) => rank === family);
 }
 
-export function RankEmblem({ source }: { source: string | undefined }) {
-  const [failed, setFailed] = useState(false);
+export function RankEmblem({ source }: { source: RankFamily | undefined }) {
+  const [failedSource, setFailedSource] = useState<RankFamily>();
+  // A new selection may retry a failed request without remounting healthy images.
+  if (failedSource && failedSource !== source) setFailedSource(undefined);
   return (
     <span className="rank-goal-emblem" aria-hidden="true">
-      {source && !failed ? (
+      {source && source !== failedSource ? (
         <img
-          src={source}
+          src={rankSprite}
           alt=""
-          width={88}
-          height={88}
+          width={1760}
+          height={176}
           decoding="async"
+          style={{
+            transform: `translateX(-${String(rankFamilies.indexOf(source) * 10)}%)`,
+          }}
           onError={() => {
-            setFailed(true);
+            setFailedSource(source);
           }}
         />
       ) : (
@@ -113,6 +137,9 @@ export default function RankGoalFields({
   const other = fields.filter((field) => !used.has(field.key));
   return (
     <>
+      {pairs.length > 0 && slug === "mobile-legends" && (
+        <link rel="preload" as="image" href={rankSprite} />
+      )}
       {pairs.map((pair) => (
         <div className="rank-goal-pair" key={pair.key}>
           {[pair.current, pair.target].map((side, index) => {
@@ -136,7 +163,7 @@ export default function RankGoalFields({
                   aria-label={title}
                 >
                   <div className="rank-goal-heading">
-                    <RankEmblem key={source ?? "neutral"} source={source} />
+                    <RankEmblem source={source} />
                     <div>
                       <h3>{title}</h3>
                       <p>{selected?.label ?? "Choose your rank"}</p>

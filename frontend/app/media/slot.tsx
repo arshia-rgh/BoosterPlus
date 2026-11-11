@@ -118,6 +118,9 @@ export type MediaSlotProps = {
   tag?: string | undefined;
   adapter: MediaSlotAdapter;
   value: MediaSlotItem | null;
+  /** The owner stores the server-confirmed value before bind resolves. A later
+   * clear/replacement must not revive the slot's local preview fallback. */
+  authoritativeValue?: boolean;
   /** Bind the ready upload ("" clears the slot). Rejecting keeps the old file. */
   bind: (id: string) => Promise<void> | void;
   /** One polite page/dialog live region; the slot renders its own otherwise. */
@@ -192,6 +195,7 @@ export function MediaSlot({
   inputId,
   removable = true,
   onPreview,
+  authoritativeValue = false,
 }: MediaSlotProps) {
   const generated = useId();
   const id = inputId ?? generated + "-input";
@@ -273,7 +277,8 @@ export function MediaSlot({
   if (committed) {
     if (value?.id === committed.item.id)
       current = { ...value, src: value.src ?? committed.item.src };
-    else if ((value?.id ?? null) === committed.over) current = committed.item;
+    else if (!authoritativeValue && (value?.id ?? null) === committed.over)
+      current = committed.item;
   }
 
   /* Reopened draft: offer to continue an unfinished video upload. */

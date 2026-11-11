@@ -78,7 +78,7 @@ func BindSlot(ctx context.Context, tx *ent.Tx, userID, submissionID, state, conv
 	if !draft && state != string(accountsubmission.StateNeedsInformation) {
 		return ErrConflict
 	}
-	if mediaID == "" && slot == SlotProfile && !draft {
+	if mediaID == "" && (slot == SlotProfile || slot == SlotVideo) && !draft {
 		return ErrConflict
 	}
 	if slot == SlotVideo {
@@ -219,6 +219,17 @@ func SubmissionMedia(ctx context.Context, client *ent.Client, submissionID, stat
 // HasProfile reports whether the submission has a current ready profile picture.
 func HasProfile(ctx context.Context, client *ent.Client, submissionID string) (bool, error) {
 	return client.MediaFile.Query().Where(mediafile.SubmissionIDEQ(submissionID), mediafile.CurrentSlotEQ(SlotProfile), mediafile.StateEQ(mediafile.StateReady)).Exist(ctx)
+}
+
+// HasVideo reports whether the submission has a current, bound, ready seller video.
+func HasVideo(ctx context.Context, client *ent.Client, submissionID string) (bool, error) {
+	return client.MediaVideo.Query().Where(
+		mediavideo.SubmissionIDEQ(submissionID),
+		mediavideo.PurposeEQ(mediavideo.PurposeSeller),
+		mediavideo.CurrentSlotEQ(SlotVideo),
+		mediavideo.BoundAtNotNil(),
+		mediavideo.StateEQ(mediavideo.StateReady),
+	).Exist(ctx)
 }
 
 // CheckStaffVideo is the read-only form of ReferenceStaffVideo for blocker and

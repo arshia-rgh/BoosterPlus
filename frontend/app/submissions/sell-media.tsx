@@ -54,6 +54,7 @@ export const sellSlots: readonly {
     title: "Video of Elite and higher skins",
     help: `MP4 or MOV, up to ${String(VID_MB)} MB and ${String(VID_MIN)} min.`,
     kind: "video",
+    required: true,
   },
 ];
 export function slotTitle(key: SlotKey) {

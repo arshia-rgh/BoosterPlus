@@ -77,23 +77,29 @@ func TestMediaErrorsUseSubmissionResponses(t *testing.T) {
 		err    error
 		status int
 		code   string
+		path   string
 	}{
-		{media.ErrInvalid, http.StatusUnprocessableEntity, "submission_invalid"},
-		{media.ErrConflict, http.StatusConflict, "submission_conflict"},
-		{&catalog.Invalid{Issues: []catalog.Issue{{Path: "media.profile", Message: "Add a profile picture before submitting."}}}, http.StatusUnprocessableEntity, "submission_invalid"},
+		{media.ErrInvalid, http.StatusUnprocessableEntity, "submission_invalid", ""},
+		{media.ErrConflict, http.StatusConflict, "submission_conflict", ""},
+		{&catalog.Invalid{Issues: []catalog.Issue{{Path: "media.profile", Message: "Add a profile picture before submitting."}}}, http.StatusUnprocessableEntity, "submission_invalid", "media.profile"},
+		{&catalog.Invalid{Issues: []catalog.Issue{{Path: "media.video", Message: "Add a video of your Elite and higher skins."}}}, http.StatusUnprocessableEntity, "submission_invalid", "media.video"},
 	} {
 		response := httptest.NewRecorder()
 		if err := failure(response, tc.err); err != nil {
 			t.Fatal(err)
 		}
 		var payload struct {
-			Code string `json:"code"`
+			Code   string          `json:"code"`
+			Issues []catalog.Issue `json:"issues"`
 		}
 		if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 			t.Fatal(err)
 		}
 		if response.Code != tc.status || payload.Code != tc.code {
 			t.Fatal(tc.err, response.Code, payload.Code)
+		}
+		if tc.path != "" && (len(payload.Issues) != 1 || payload.Issues[0].Path != tc.path || payload.Issues[0].Message == "") {
+			t.Fatal("media correction must identify the seller's field", payload.Issues)
 		}
 	}
 }

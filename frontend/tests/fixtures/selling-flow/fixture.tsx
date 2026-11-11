@@ -127,6 +127,32 @@ const submission: Submission = {
             },
           ],
 };
+// Editable fixtures now require both files. Historical read-only records keep
+// their original profile-only media unless full media was explicitly requested.
+if (
+  (initialState === "draft" || initialState === "needs_information") &&
+  stage !== "draft_photos" &&
+  mediaMode !== "full"
+) {
+  const videoCase = params.get("video") ?? "ready";
+  if (videoCase !== "missing" && videoCase !== "uploading")
+    submission.media.push({
+      slot: "video",
+      kind: "video",
+      id: "f0000000-0000-4000-8000-000000000004",
+      current: videoCase !== "superseded",
+      state:
+        videoCase === "checking"
+          ? "processing"
+          : videoCase === "rejected"
+            ? "rejected"
+            : "ready",
+      content_type: "video/mp4",
+      size: 2000000,
+      duration_ms: 20000,
+      bound_at: new Date().toISOString(),
+    });
+}
 /** Every seller slot plus two superseded files (one still being checked). */
 function fullSellerMedia(): Submission["media"] {
   const at = new Date().toISOString();

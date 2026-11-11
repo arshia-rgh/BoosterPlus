@@ -154,7 +154,7 @@ test("seller drafts, clarification and review stay private and create no commerc
       name: "Review submission",
       exact: true,
     });
-    // MEDIA202: the profile picture is required before review.
+    // Both required uploads must be ready before this persisted submission.
     await reviewButton.click();
     const profileInput = dialog.getByLabel("Profile: Add picture");
     await expect(profileInput).toBeFocused();
@@ -162,6 +162,21 @@ test("seller drafts, clarification and review stay private and create no commerc
     await expect(
       dialog
         .getByRole("article", { name: "Profile", exact: true })
+        .getByText("Ready ✓", { exact: true }),
+    ).toBeVisible({ timeout: 60000 });
+    await reviewButton.click();
+    const skinsVideo = dialog.getByLabel(
+      "Video of Elite and higher skins: Add video",
+    );
+    await expect(skinsVideo).toBeFocused();
+    expect(submitRequests).toHaveLength(0);
+    await skinsVideo.setInputFiles("tests/fixtures/media/sample-h264.mp4");
+    await expect(
+      dialog
+        .getByRole("article", {
+          name: "Video of Elite and higher skins",
+          exact: true,
+        })
         .getByText("Ready ✓", { exact: true }),
     ).toBeVisible({ timeout: 60000 });
     await reviewButton.click();
@@ -269,7 +284,14 @@ test("seller drafts, clarification and review stay private and create no commerc
       path: `test-results/intake-${info.project.name}.png`,
       fullPage: true,
     });
-    await seller.getByRole("link", { name: "Messages", exact: true }).click();
+    const messages = seller
+      .getByRole("navigation", { name: "Account sale sections" })
+      .getByRole("link", { name: "Messages", exact: true });
+    await expect(messages).toHaveAttribute(
+      "href",
+      `/sell/${id}?section=messages`,
+    );
+    await messages.click();
     const title = seller.locator(".chat-title");
     await expect(
       title.getByRole("heading", { name: "Account submission review" }),

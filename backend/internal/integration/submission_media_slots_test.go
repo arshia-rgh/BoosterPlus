@@ -95,9 +95,10 @@ func TestSubmissionMediaSlotsSubmitRuleReplacementAndStates(t *testing.T) {
 	if _, err = files.Get(ctx, f.admin, b, true); !ent.IsNotFound(err) {
 		t.Fatal("draft slot picture visible to staff", err)
 	}
+	bindSubmissionVideo(t, f.auth, f.intake, f.buyer, v)
 	v, err = f.intake.Transition(ctx, f.buyer, id, false, "submit", submissions.Action{Version: v.Submission.Version})
 	if err != nil || v.Submission.State != "submitted" {
-		t.Fatal("submit with a profile picture", err)
+		t.Fatal("submit with a profile picture and video", err)
 	}
 	d := readyImage(t, f.auth, files, f.buyer, v.ConversationID)
 	if _, err = f.intake.BindMedia(ctx, f.buyer, id, submissions.MediaInput{Slot: media.SlotOther, MediaID: d}); !errors.Is(err, submissions.ErrConflict) {
@@ -118,11 +119,11 @@ func TestSubmissionMediaSlotsSubmitRuleReplacementAndStates(t *testing.T) {
 		t.Fatal("superseded evidence must be retained", readErr)
 	}
 	sellerView, err := f.intake.Get(ctx, f.buyer, id, false)
-	if err != nil || len(sellerView.Media) != 1 || sellerView.Media[0].ID != replacement {
+	if err != nil || len(sellerView.Media) != 2 || sellerView.Media[0].ID != replacement {
 		t.Fatal("the seller sees only current files", err)
 	}
 	adminView, err := f.intake.Get(ctx, f.admin, id, true)
-	if err != nil || len(adminView.Media) != 2 {
+	if err != nil || len(adminView.Media) != 3 {
 		t.Fatal("staff see superseded and current files", err)
 	}
 	if old, ok := slotView(adminView.Media, b); !ok || old.Current || old.Slot != "profile" {
@@ -303,7 +304,8 @@ func TestSubmissionMediaSlotsConcurrencyAndCaps(t *testing.T) {
 		t.Fatal("the 17th bound picture was accepted", err)
 	}
 	m := syntheticMovie(t, movieSpec{size: 2*testVideoChunk + 3})
-	for i := range 3 {
+	// The required video used for submission already occupies one of three slots.
+	for i := range 2 {
 		video := readyVideo(t, f.auth, store, f.buyer, false, "seller", capped.Submission.ID, m.data)
 		if _, err = f.intake.BindMedia(ctx, f.buyer, capped.Submission.ID, submissions.MediaInput{Slot: media.SlotVideo, MediaID: video.ID}); err != nil {
 			t.Fatal("bind within the video cap", i, err)

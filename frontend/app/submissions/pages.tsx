@@ -152,7 +152,7 @@ function DraftLoader({
   children,
 }: {
   id: string;
-  children: (value: Submission) => ReactNode;
+  children: (value: Submission, requestedAt?: number) => ReactNode;
 }) {
   const resource = useResource(
     `/submissions/${encodeURIComponent(id)}`,
@@ -177,7 +177,7 @@ function DraftLoader({
     );
   if (!value)
     return resource.loading ? <p role="status">Loading intake form…</p> : null;
-  return editable ? children(value) : null;
+  return editable ? children(value, resource.requestedAt) : null;
 }
 
 /** Hosts one sell dialog for a game; it stays mounted across address updates. */
@@ -210,10 +210,15 @@ function SellHost({
   if (leaving) return null;
   const address = (id: string, next: SellStep) =>
     `/sell/new?${new URLSearchParams({ slug, draft: id, step: next }).toString()}`;
-  const dialog = (release: Release | null, value: Submission | null) => (
+  const dialog = (
+    release: Release | null,
+    value: Submission | null,
+    requestedAt?: number,
+  ) => (
     <SellAccountDialog
       release={release}
       value={value}
+      valueRequestedAt={requestedAt}
       initialStep={value ? step : "account"}
       onCreated={(view) => {
         const id = view.submission.id;
@@ -244,7 +249,9 @@ function SellHost({
     />
   );
   return draft && draft !== created ? (
-    <DraftLoader id={draft}>{(value) => dialog(null, value)}</DraftLoader>
+    <DraftLoader id={draft}>
+      {(value, requestedAt) => dialog(null, value, requestedAt)}
+    </DraftLoader>
   ) : (
     <ReleaseLoader slug={slug}>
       {(release) => dialog(release, null)}
@@ -280,7 +287,10 @@ function SellStart() {
     <section className="sell-start">
       <Link to="/sell">← Your account sales</Link>
       <h2>Sell your account</h2>
-      <p>Choose your game. You’ll need a screenshot of your in-game profile.</p>
+      <p>
+        Choose your game. You’ll need a profile screenshot and a video of your
+        Elite and higher skins.
+      </p>
       {lost && (
         <section aria-label="Submission access removed">
           <p role="alert">
