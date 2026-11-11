@@ -128,7 +128,114 @@ for (const width of [320, 390, 820, 1440])
       });
     });
   }
-test("keyboard card navigation preserves the game shell and reduced motion", async ({
+test("short-copy cards keep their minimum shape across grid breakpoints", async ({
+  page,
+}) => {
+  await page.goto(`${origin}/games/mobile-legends/shop?short-cards=1`);
+  const card = page.locator(".service-tiles > .immersive-card");
+  await expect(card).toHaveCount(1);
+  for (const width of [649, 650, 651, 1099, 1100, 1101, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const bounds = await card.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        width: box.width,
+        height: box.height,
+        minimum:
+          25 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+        fits: document.documentElement.scrollWidth <= innerWidth,
+      };
+    });
+    expect(bounds.height).toBeCloseTo(
+      width <= 650 ? bounds.minimum : Math.max(bounds.minimum, bounds.width),
+      0,
+    );
+    expect(bounds.fits).toBe(true);
+  }
+});
+test("regular account cards keep their minimum and contain copy across breakpoints", async ({
+  page,
+}) => {
+  await page.goto(`${origin}/games/mobile-legends/accounts?short-cards=1`);
+  const card = page.locator(".account-card-grid > .immersive-card");
+  await expect(card).toHaveCount(1);
+  for (const width of [579, 580, 581, 649, 650, 651, 1099, 1100, 1101, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expectAccountTextFits(card);
+    const bounds = await card.evaluate((node) => {
+      const outer = node.getBoundingClientRect();
+      const copy = node
+        .querySelector(".immersive-copy")
+        ?.getBoundingClientRect();
+      return {
+        width: outer.width,
+        height: outer.height,
+        minimum:
+          25 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+        copyFits:
+          !!copy && copy.top >= outer.top && copy.bottom <= outer.bottom + 1,
+        noOverflow:
+          document.documentElement.scrollWidth <= innerWidth &&
+          node.scrollWidth <= node.clientWidth + 2 &&
+          node.scrollHeight <= node.clientHeight + 2,
+      };
+    });
+    const minimum =
+      width <= 650 ? bounds.minimum : Math.max(bounds.minimum, bounds.width);
+    expect(bounds.height).toBeGreaterThanOrEqual(minimum - 1);
+    if (width >= 1099) expect(bounds.height).toBeCloseTo(minimum, 0);
+    expect(bounds.copyFits).toBe(true);
+    expect(bounds.noOverflow).toBe(true);
+  }
+});
+for (const missing of [false, true])
+  test(`private account preview keeps intrinsic layout ${missing ? "without" : "with"} artwork`, async ({
+    page,
+  }) => {
+    await page.goto(
+      `${origin}/games/mobile-legends/accounts?private-preview=1${missing ? "&missing-art=1" : ""}`,
+    );
+    const grid = page.locator(".private-account-card-preview");
+    const card = grid.locator(".immersive-card");
+    await expect(card).toHaveCount(1);
+    await expect(
+      card.getByText("Account card preview · private"),
+    ).toBeVisible();
+    await expect(card).toHaveCSS("aspect-ratio", "auto");
+    for (const width of [580, 651, 1101, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await expectAccountTextFits(card);
+      const bounds = await card.evaluate((node) => {
+        const outer = node.getBoundingClientRect();
+        const copy = node
+          .querySelector(".immersive-copy")
+          ?.getBoundingClientRect();
+        const rem = parseFloat(
+          getComputedStyle(document.documentElement).fontSize,
+        );
+        return {
+          width: outer.width,
+          maximum: 23 * rem,
+          minimum: getComputedStyle(node).minHeight,
+          expectedMinimum: `${String(25 * rem)}px`,
+          copyFits:
+            !!copy && copy.top >= outer.top && copy.bottom <= outer.bottom + 1,
+          noOverflow:
+            node.scrollWidth <= node.clientWidth + 2 &&
+            node.scrollHeight <= node.clientHeight + 2,
+        };
+      });
+      expect(bounds.width).toBeLessThanOrEqual(bounds.maximum + 1);
+      expect(bounds.minimum).toBe(bounds.expectedMinimum);
+      expect(bounds.copyFits).toBe(true);
+      expect(bounds.noOverflow).toBe(true);
+      if (missing)
+        await expect(
+          card.getByText("No account screenshot", { exact: true }),
+        ).toBeVisible();
+    }
+  });
+test("keyboard card navigation reaches compact details and returns to the game shop", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -142,16 +249,29 @@ test("keyboard card navigation preserves the game shell and reduced motion", asy
   const link = page.getByRole("link", {
     name: "View details for 86 Diamonds · Global",
   });
+  await expect(link).toHaveAttribute(
+    "href",
+    "/games/mobile-legends/shop/product-0",
+  );
   await link.focus();
   await expect(link).toBeFocused();
   await link.press("Enter");
   await expect(page).toHaveURL(`${origin}/games/mobile-legends/shop/product-0`);
+  await expect(page.locator(".game-shell.detail-shell")).toBeVisible();
   await expect(shell).toHaveAttribute("data-original", "yes");
   await expect(shell).toHaveClass(/\bdetail-shell\b/);
   const details = shell.getByRole("heading", { name: "Product details" });
   await expect(details).toBeVisible();
   await expect(details).toBeFocused();
   await expect(shell.locator(".game-stage")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(`${origin}/games/mobile-legends/shop`);
+  await expect(page.locator(".game-stage h1")).toHaveText(/Mobile Legends/);
+  await expect(link).toBeVisible();
+  await expect(page.locator(".game-shell")).toHaveAttribute(
+    "data-motion",
+    "reduced",
+  );
 });
 test("missing artwork, long copy and 200 percent text preserve readable cards", async ({
   page,
@@ -183,6 +303,40 @@ test("missing artwork, long copy and 200 percent text preserve readable cards", 
     animations: "disabled",
   });
 });
+
+for (const width of [1001, 1024, 1100]) {
+  test(`active and paused service cards fit their tracks at ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${origin}/games/mobile-legends?review-states=1`);
+    await expect(page.locator(".game-service-card.is-paused")).toBeVisible();
+    const cards = page.locator(".game-service-card");
+    expect(await cards.count()).toBeGreaterThan(1);
+    expect(
+      await cards.evaluateAll((nodes) => {
+        const boxes = nodes.map((node) => node.getBoundingClientRect());
+        return (
+          document.documentElement.scrollWidth <= innerWidth &&
+          boxes.every(
+            (box, i) =>
+              box.left >= 0 &&
+              box.right <= innerWidth &&
+              boxes
+                .slice(i + 1)
+                .every(
+                  (other) =>
+                    box.bottom <= other.top + 1 ||
+                    other.bottom <= box.top + 1 ||
+                    box.right <= other.left + 1 ||
+                    other.right <= box.left + 1,
+                ),
+          )
+        );
+      }),
+    ).toBe(true);
+  });
+}
 
 for (const width of [390, 1440])
   test(`complete game rail and paused service at ${String(width)}`, async ({

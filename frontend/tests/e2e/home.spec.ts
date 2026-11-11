@@ -1,7 +1,87 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { fixture } from "./identity-fixtures";
+
+// Installed before navigation; captures cumulative response sizes without changing requests.
+function installHomeTransferMeasurement() {
+  performance.setResourceTimingBufferSize(10_000);
+  let bufferFull = false;
+  performance.addEventListener("resourcetimingbufferfull", () => {
+    bufferFull = true;
+  });
+  const capture = (
+    scope: "existing_budget_checkpoint" | "full_scroll_default_homepage",
+  ) => {
+    const navigations = performance.getEntriesByType(
+      "navigation",
+    ) as PerformanceNavigationTiming[];
+    const entries = (
+      performance.getEntriesByType("resource") as PerformanceResourceTiming[]
+    ).map((entry) => ({
+      path: new URL(entry.name).pathname,
+      initiator_type: entry.initiatorType,
+      cross_origin_http:
+        /^https?:/.test(entry.name) &&
+        new URL(entry.name).origin !== location.origin,
+      encoded_body_bytes: entry.encodedBodySize,
+      decoded_body_bytes: entry.decodedBodySize,
+      browser_transfer_bytes: entry.transferSize,
+    }));
+    const navigation = {
+      encoded_body_bytes: navigations[0]?.encodedBodySize ?? 0,
+      decoded_body_bytes: navigations[0]?.decodedBodySize ?? 0,
+      browser_transfer_bytes: navigations[0]?.transferSize ?? 0,
+    };
+    const resources = {
+      count: entries.length,
+      encoded_body_bytes: entries.reduce(
+        (sum, item) => sum + item.encoded_body_bytes,
+        0,
+      ),
+      decoded_body_bytes: entries.reduce(
+        (sum, item) => sum + item.decoded_body_bytes,
+        0,
+      ),
+      browser_transfer_bytes: entries.reduce(
+        (sum, item) => sum + item.browser_transfer_bytes,
+        0,
+      ),
+      zero_transfer_count: entries.filter(
+        (item) => item.browser_transfer_bytes === 0,
+      ).length,
+    };
+    return {
+      measurement_scope: scope,
+      measured_at_ms: performance.now(),
+      navigation,
+      resources,
+      document_and_resources: {
+        encoded_body_bytes:
+          navigation.encoded_body_bytes + resources.encoded_body_bytes,
+        decoded_body_bytes:
+          navigation.decoded_body_bytes + resources.decoded_body_bytes,
+        browser_transfer_bytes:
+          navigation.browser_transfer_bytes + resources.browser_transfer_bytes,
+      },
+      completeness: {
+        navigation_count: navigations.length,
+        resource_timing_buffer_full: bufferFull,
+        cross_origin_resource_count: entries.filter(
+          (entry) => entry.cross_origin_http,
+        ).length,
+        service_worker_controlled: Boolean(navigator.serviceWorker.controller),
+      },
+      entries,
+    };
+  };
+  Object.defineProperty(window, "homeTransferMeasurement", { value: capture });
+  return capture;
+}
+
+type HomeTransferWindow = Window & {
+  homeTransferMeasurement: ReturnType<typeof installHomeTransferMeasurement>;
+};
 
 // Keep every viewport assertion and capture in its own original bounded test.
 for (const [width, height] of [
@@ -212,21 +292,71 @@ test("no-JS and failed artwork preserve readable content and native game anchors
   });
   try {
     const page = await context.newPage();
-    await page.route("**/artwork/**", (route) => route.abort());
+    const origin = "http://127.0.0.1:4173";
+    await page.goto(origin);
+    const hero = page.locator(
+      '.introduction-boost .service-scene img[data-image-loading="true"]',
+    );
+    // With scripting disabled, Playwright's stability retry timer can stall
+    // during the entry animation. Wait for the actual animation to finish.
+    const waitForEntry = () =>
+      expect
+        .poll(() =>
+          page
+            .locator(".introduction-boost")
+            .evaluate((node) =>
+              node
+                .getAnimations()
+                .every(
+                  (animation) =>
+                    animation.playState === "finished" ||
+                    animation.playState === "idle",
+                ),
+            ),
+        )
+        .toBe(true);
+    await waitForEntry();
+    await hero.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        hero.evaluate((node) => (node as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
+    await expect(hero).toHaveCSS("opacity", "1");
+    const failures = new Set<string>();
+    await page.route(
+      /\/(?:artwork\/|assets\/(?:ascension-|(?:accounts|boost|news|payment|shop)-v1-))/,
+      async (route) => {
+        if (route.request().resourceType() !== "image") return route.continue();
+        failures.add(new URL(route.request().url()).pathname);
+        return route.abort();
+      },
+    );
     await page.goto("http://127.0.0.1:4173/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.locator(".home-faq summary").first().click();
     await expect(page.locator(".home-faq details[open]")).toHaveCount(1);
+    await waitForEntry();
+    await page.locator(".introduction-boost").scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => [...failures].some((url) => url.includes("ascension-")))
+      .toBe(true);
+    await expect
+      .poll(() => [...failures].some((url) => url.includes("boost-v1-")))
+      .toBe(true);
     await page.getByRole("link", { name: "Choose your game" }).first().click();
     await expect(page).toHaveURL(/#game-selection$/);
     await expect(page.locator("#game-selection-title")).toBeInViewport();
-    await page
-      .locator(
-        `a[href="/games/${fixture(info.project.name, "discovery_mlbb")}"]`,
-      )
-      .click();
+    const game = page
+      .locator('#game-selection a.discovery-game-card[href^="/games/"]')
+      .first();
+    const href = await game.getAttribute("href");
+    if (!href) throw new Error("Published game card missing its native link");
+    const name = await game.getByRole("heading").innerText();
+    await game.click();
+    await expect(page).toHaveURL(origin + href);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Mobile Legends" }),
+      page.getByRole("heading", { level: 1, name, exact: true }),
     ).toBeVisible();
   } finally {
     await context.close();
@@ -236,6 +366,53 @@ test("no-JS and failed artwork preserve readable content and native game anchors
 test("homepage respects transfer and layout-shift budgets under production CSP", async ({
   page,
 }, info) => {
+  await mkdir(".cache", { recursive: true });
+  const pendingRequests = new Set<Request>();
+  const failedRequests: { path: string; error: string }[] = [];
+  const httpErrors: { path: string; status: number }[] = [];
+  let networkVersion = 0;
+  let lastNetworkActivity = Date.now();
+  const networkActivity = () => {
+    networkVersion += 1;
+    lastNetworkActivity = Date.now();
+  };
+  page.on("request", (request) => {
+    if (!/^https?:/.test(request.url())) return;
+    pendingRequests.add(request);
+    networkActivity();
+  });
+  page.on("requestfinished", (request) => {
+    if (pendingRequests.delete(request)) networkActivity();
+  });
+  page.on("requestfailed", (request) => {
+    if (!pendingRequests.delete(request)) return;
+    failedRequests.push({
+      path: new URL(request.url()).pathname,
+      error:
+        request.failure()?.errorText.match(/^net::[A-Z_]+$/)?.[0] ??
+        "request_failed",
+    });
+    networkActivity();
+  });
+  page.on("response", (response) => {
+    if (response.status() < 400 || !/^https?:/.test(response.url())) return;
+    httpErrors.push({
+      path: new URL(response.url()).pathname,
+      status: response.status(),
+    });
+    networkActivity();
+  });
+  const networkSnapshot = () => ({
+    pending_request_count: pendingRequests.size,
+    pending_requests: [...pendingRequests].map(
+      (request) => new URL(request.url()).pathname,
+    ),
+    failed_requests: failedRequests.map((request) => ({ ...request })),
+    http_error_responses: httpErrors.map((response) => ({ ...response })),
+    frame_count: page.frames().length,
+    service_worker_count: page.context().serviceWorkers().length,
+  });
+  await page.addInitScript(installHomeTransferMeasurement);
   await page.addInitScript(() => {
     const supported = PerformanceObserver.supportedEntryTypes;
     const result = {
@@ -297,7 +474,7 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
         requestAnimationFrame(tick);
       });
     });
-  const report = await page.evaluate(() => {
+  const report = await page.evaluate((network) => {
     const metrics = (
       window as unknown as Window & {
         homeLabMetrics: {
@@ -310,8 +487,26 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
     const resources = performance.getEntriesByType(
       "resource",
     ) as PerformanceResourceTiming[];
+    const largest = resources
+      .map((item) => ({
+        path: new URL(item.name).pathname,
+        bytes: item.encodedBodySize,
+        decoded: item.decodedBodySize,
+      }))
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 15);
+    const observation = (
+      window as unknown as HomeTransferWindow
+    ).homeTransferMeasurement("existing_budget_checkpoint");
     return {
       ...metrics,
+      transfer_observations: [
+        {
+          ...observation,
+          completeness: { ...observation.completeness, ...network },
+        },
+      ],
+      largest,
       viewport: [innerWidth, innerHeight],
       bytes: resources.reduce((sum, item) => sum + item.encodedBodySize, 0),
       remoteResources: resources.filter(
@@ -325,14 +520,7 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
           bytes: item.encodedBodySize,
         })),
     };
-  });
-  if (info.project.use.browserName === "chromium")
-    expect(report.cls).not.toBeNull();
-  if (report.cls !== null) expect(report.cls).toBeLessThanOrEqual(0.1);
-  expect(report.bytes).toBeLessThan(1024 * 1024);
-  expect(report.remoteResources).toBe(0);
-  expect(report.violations).toEqual([]);
-  expect(report.image).toHaveLength(1);
+  }, networkSnapshot());
   const characterBytes = await page.evaluate(() =>
     performance
       .getEntriesByType("resource")
@@ -343,12 +531,196 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
         0,
       ),
   );
-  expect(characterBytes).toBe(0);
+
+  const checkpointEvidence = {
+    profile: `Local production SSR, unthrottled ${info.project.use.browserName ?? "chromium"}; unsupported performance metrics are null, not field Web Vitals`,
+    ...report,
+    characterBytes,
+    frameIntervals,
+    transfer_metric_definitions: {
+      encoded_body_bytes:
+        "Observed encoded response bodies, including cache payloads; excludes headers and transport overhead.",
+      browser_transfer_bytes:
+        "Browser-reported transferSize estimate with standardized header/cache rules; not exact wire bytes.",
+      scope_limits:
+        "Default homepage only; no carousel clicks, media playback, navigation or long-duration refresh soak.",
+    },
+  };
+  // Freeze and save the original checkpoint before the extra walk can fail or alter metrics.
+  await writeFile(
+    `.cache/home-lab-${info.project.name}.json`,
+    JSON.stringify(checkpointEvidence, null, 2),
+  );
+  const walk = await page.evaluate(async () => {
+    const started = performance.now();
+    const timeoutMs = 8_000;
+    const maxSteps = 128;
+    let steps = 0;
+    let renderingTimedOut = false;
+    const render = () =>
+      new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => {
+          resolve(false);
+        }, 250);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            clearTimeout(timer);
+            resolve(true);
+          }),
+        );
+      });
+    const position = () => {
+      const height = Math.max(
+        document.documentElement.scrollHeight,
+        document.body.scrollHeight,
+      );
+      const footer = document.querySelector("footer")?.getBoundingClientRect();
+      return {
+        final_scroll_y: scrollY,
+        viewport: [innerWidth, innerHeight],
+        document_height: height,
+        footer_reached: Boolean(
+          footer &&
+          footer.bottom >= 0 &&
+          footer.bottom <= innerHeight + 1 &&
+          scrollY + innerHeight >= height - 1,
+        ),
+      };
+    };
+    scrollTo({ top: 0, behavior: "instant" });
+    renderingTimedOut = !(await render());
+    while (
+      !renderingTimedOut &&
+      steps < maxSteps &&
+      performance.now() - started < timeoutMs
+    ) {
+      const current = position();
+      if (current.footer_reached) break;
+      scrollTo({
+        top: Math.min(
+          scrollY + Math.max(1, innerHeight * 0.75),
+          current.document_height - innerHeight,
+        ),
+        behavior: "instant",
+      });
+      steps += 1;
+      renderingTimedOut = !(await render());
+    }
+    const final = position();
+    return {
+      ...final,
+      steps,
+      max_steps: maxSteps,
+      timeout_ms: timeoutMs,
+      elapsed_ms: performance.now() - started,
+      timed_out:
+        !final.footer_reached && performance.now() - started >= timeoutMs,
+      step_limit_reached: !final.footer_reached && steps >= maxSteps,
+      rendering_timed_out: renderingTimedOut,
+    };
+  });
+  const fontsReady = await page.evaluate(
+    async () =>
+      new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => {
+          resolve(false);
+        }, 3_000);
+        void document.fonts.ready.then(() => {
+          clearTimeout(timer);
+          resolve(true);
+        });
+      }),
+  );
+  const quietWindowMs = 500;
+  const quietTimeoutMs = 5_000;
+  const quietStarted = Date.now();
+  while (
+    Date.now() - quietStarted < quietTimeoutMs &&
+    (pendingRequests.size > 0 ||
+      Date.now() - lastNetworkActivity < quietWindowMs)
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  const versionAtCapture = networkVersion;
+  const networkAtCapture = networkSnapshot();
+  const finalObservation = await page.evaluate((network) => {
+    const observation = (
+      window as unknown as HomeTransferWindow
+    ).homeTransferMeasurement("full_scroll_default_homepage");
+    const footer = document.querySelector("footer")?.getBoundingClientRect();
+    const height = Math.max(
+      document.documentElement.scrollHeight,
+      document.body.scrollHeight,
+    );
+    return {
+      ...observation,
+      completeness: { ...observation.completeness, ...network },
+      final_position: {
+        final_scroll_y: scrollY,
+        viewport: [innerWidth, innerHeight],
+        document_height: height,
+        footer_reached: Boolean(
+          footer &&
+          footer.bottom >= 0 &&
+          footer.bottom <= innerHeight + 1 &&
+          scrollY + innerHeight >= height - 1,
+        ),
+      },
+    };
+  }, networkAtCapture);
+  const quietAtCapture =
+    networkVersion === versionAtCapture &&
+    pendingRequests.size === 0 &&
+    Date.now() - lastNetworkActivity >= quietWindowMs;
+  const checkpointObservation = report.transfer_observations[0];
+  const complete =
+    checkpointObservation !== undefined &&
+    finalObservation.completeness.navigation_count === 1 &&
+    finalObservation.navigation.encoded_body_bytes > 0 &&
+    finalObservation.resources.count >= checkpointObservation.resources.count &&
+    finalObservation.resources.encoded_body_bytes >= report.bytes &&
+    !finalObservation.completeness.resource_timing_buffer_full &&
+    finalObservation.completeness.cross_origin_resource_count === 0 &&
+    finalObservation.completeness.pending_request_count === 0 &&
+    finalObservation.completeness.failed_requests.length === 0 &&
+    finalObservation.completeness.http_error_responses.length === 0 &&
+    finalObservation.completeness.frame_count === 1 &&
+    finalObservation.completeness.service_worker_count === 0 &&
+    page.frames().length === 1 &&
+    page.context().serviceWorkers().length === 0 &&
+    !finalObservation.completeness.service_worker_controlled &&
+    walk.footer_reached &&
+    finalObservation.final_position.footer_reached &&
+    !walk.timed_out &&
+    !walk.step_limit_reached &&
+    !walk.rendering_timed_out &&
+    fontsReady &&
+    quietAtCapture;
+  const fullScroll = {
+    ...finalObservation,
+    completeness: { ...finalObservation.completeness, complete },
+    walk: {
+      ...walk,
+      final_position: finalObservation.final_position,
+      fonts_ready: fontsReady,
+      fonts_timeout_ms: 3_000,
+      fonts_timed_out: !fontsReady,
+      quiet_window_ms: quietWindowMs,
+      quiet_timeout_ms: quietTimeoutMs,
+      quiet_wait_ms: Date.now() - quietStarted,
+      quiet_at_capture: quietAtCapture,
+      quiet_timed_out:
+        !quietAtCapture && Date.now() - quietStarted >= quietTimeoutMs,
+      capture_changed_during_snapshot: networkVersion !== versionAtCapture,
+      network_version_before_capture: versionAtCapture,
+      network_version_after_capture: networkVersion,
+      network_after_capture: networkSnapshot(),
+    },
+  };
   const evidence = JSON.stringify(
     {
-      profile: `Local production SSR, unthrottled ${info.project.use.browserName ?? "chromium"}; unsupported performance metrics are null, not field Web Vitals`,
-      ...report,
-      frameIntervals,
+      ...checkpointEvidence,
+      transfer_observations: [...report.transfer_observations, fullScroll],
     },
     null,
     2,
@@ -358,6 +730,18 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
     body: evidence,
     contentType: "application/json",
   });
+  if (info.project.use.browserName === "chromium")
+    expect(report.cls).not.toBeNull();
+  if (report.cls !== null) expect(report.cls).toBeLessThanOrEqual(0.1);
+  expect(report.bytes).toBeLessThan(1024 * 1024);
+  expect(report.remoteResources).toBe(0);
+  expect(report.violations).toEqual([]);
+  expect(report.image).toHaveLength(1);
+  expect(characterBytes).toBe(0);
+  expect(
+    fullScroll.completeness.complete,
+    "Full-scroll transfer capture is incomplete; inspect saved evidence",
+  ).toBe(true);
 });
 
 test("public evidence states and manual review carousel remain clear and keyboard operable", async ({

@@ -6,10 +6,10 @@ import type { IntroductionKind } from "./introductions";
 // no request for them.
 const renditions = import.meta.glob<string>("./scenes/*.webp", {
   eager: true,
-  query: "?url",
+  query: "?url&no-inline",
   import: "default",
 });
-function scene(kind: IntroductionKind, width: 480 | 800 | 1200) {
+function scene(kind: IntroductionKind, width: 128 | 480 | 800 | 1200) {
   const url: string | undefined =
     renditions[`./scenes/${kind}-v1-${String(width)}.webp`];
   // The public original is the same image (see build-image-copies.test).
@@ -31,8 +31,12 @@ export function ServiceArtwork({
       key={kind}
       frame
       className={className}
-      src={scene(kind, 800)}
-      srcSet={`${scene(kind, 480)} 480w, ${scene(kind, 800)} 800w, ${scene(kind, 1200)} 1200w`}
+      src={scene(kind, peek ? 128 : 800)}
+      srcSet={
+        peek
+          ? undefined
+          : `${scene(kind, 480)} 480w, ${scene(kind, 800)} 800w, ${scene(kind, 1200)} 1200w`
+      }
       sizes={
         peek
           ? "64px"

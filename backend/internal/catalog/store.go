@@ -114,7 +114,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, aft
 	}
 	query := s.client.Game.Query().Order(ent.Asc(game.FieldSlug)).Limit(51)
 	if !admin {
-		query.Where(game.PublishedEQ(true), game.ArchivedEQ(false))
+		query.Where(game.PublishedEQ(true), game.ArchivedEQ(false)).Select(game.FieldID, game.FieldSlug, game.FieldCurrentRelease, game.FieldPaused, game.FieldPublished, game.FieldArchived, game.FieldVersion)
 	}
 	if after != "" {
 		query.Where(game.SlugGT(after))
@@ -133,7 +133,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, aft
 		for _, g := range rows {
 			ids = append(ids, g.CurrentRelease)
 		}
-		published, readErr := s.client.CatalogRelease.Query().Where(catalogrelease.IDIn(ids...)).All(ctx)
+		published, readErr := s.client.CatalogRelease.Query().Where(catalogrelease.IDIn(ids...)).Select(catalogrelease.FieldID, catalogrelease.FieldGameID, catalogrelease.FieldConfiguration).All(ctx)
 		if readErr != nil {
 			return result, readErr
 		}
@@ -346,7 +346,7 @@ func (s *Store) Published(ctx context.Context, slug string) (Release, error) {
 	return view, err
 }
 func (s *Store) publishedRelease(ctx context.Context, slug string) (Release, error) {
-	g, err := s.client.Game.Query().Where(game.SlugEQ(slug), game.PublishedEQ(true), game.ArchivedEQ(false)).Only(ctx)
+	g, err := s.client.Game.Query().Select(game.FieldID, game.FieldSlug, game.FieldCurrentRelease, game.FieldPaused).Where(game.SlugEQ(slug), game.PublishedEQ(true), game.ArchivedEQ(false)).Only(ctx)
 	if err != nil {
 		return Release{}, err
 	}

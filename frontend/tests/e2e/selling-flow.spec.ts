@@ -464,7 +464,12 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
     await expect(
       dialog.locator(".media-slot-tag", { hasText: "Required" }),
-    ).toBeVisible();
+    ).toHaveCount(2);
+    for (const name of ["Profile", "Video of Elite and higher skins"]) {
+      const slot = dialog.getByRole("article", { name, exact: true });
+      await expect(slot.locator(".media-slot-tag")).toHaveText("Required");
+      await expect(slot.locator(".media-slot-tag")).toBeVisible();
+    }
     await dialog
       .getByRole("button", { name: "Review submission", exact: true })
       .click();
@@ -497,11 +502,15 @@ for (const width of [320, 1280]) {
       .boundingBox();
     if (!head || !foot || !back || !next || !title || !close)
       throw new Error("Missing dialog frame");
+    const frame = JSON.stringify({ head, foot, back, next });
+    expect(back.width, frame).toBeGreaterThanOrEqual(44);
+    expect(back.height, frame).toBeGreaterThanOrEqual(44);
+    expect(next.height, frame).toBeGreaterThanOrEqual(44);
     if (width === 320) {
-      expect(head.height + foot.height).toBeLessThanOrEqual(200);
+      expect(head.height + foot.height, frame).toBeLessThanOrEqual(200);
       expect(next.width).toBeGreaterThan(back.width);
     }
-    expect(Math.abs(back.y - next.y)).toBeLessThan(2);
+    expect(Math.abs(back.y - next.y), frame).toBeLessThan(2);
     expect(close.y).toBeLessThan(title.y + title.height);
     expect(head.x + head.width - (close.x + close.width)).toBeLessThan(32);
     // R1-14 / R1-02: "Draft saved" is centred beside the buttons when wide and
@@ -1036,6 +1045,11 @@ test("required upload targets contain their glyph and label at 200% text on 320p
   ).toBeVisible();
   const targets = dialog.locator(".sell-required-uploads .media-slot-drop");
   await expect(targets).toHaveCount(2);
+  for (const target of await targets.all()) {
+    const normal = await target.boundingBox();
+    if (!normal) throw new Error("Missing required upload target");
+    expect(Math.abs(normal.width - 96)).toBeLessThan(1);
+  }
   // Enlarge computed text only; retain the actual 320px viewport and box widths.
   await page.evaluate(() => {
     const elements = [
@@ -1061,6 +1075,18 @@ test("required upload targets contain their glyph and label at 200% text on 320p
       );
       return {
         height: outer.height,
+        target: {
+          top: outer.top,
+          right: outer.right,
+          bottom: outer.bottom,
+          left: outer.left,
+        },
+        children: children.map((child) => ({
+          top: child.top,
+          right: child.right,
+          bottom: child.bottom,
+          left: child.left,
+        })),
         contains: children.every(
           (child) =>
             child.top >= outer.top + 2 &&
@@ -1071,7 +1097,24 @@ test("required upload targets contain their glyph and label at 200% text on 320p
       };
     });
     expect(bounds.height).toBeGreaterThan(96);
-    expect(bounds.contains).toBe(true);
+    expect(bounds.contains, JSON.stringify(bounds)).toBe(true);
+    const wordsStayWhole = await target.locator("span").evaluate((element) => {
+      const node = element.firstChild;
+      if (!node || node.nodeType !== Node.TEXT_NODE) return false;
+      return [...(node.textContent ?? "").matchAll(/\S+/g)].every((word) => {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        return (
+          new Set(
+            [...range.getClientRects()]
+              .filter((rect) => rect.width > 0)
+              .map((rect) => Math.round(rect.top)),
+          ).size === 1
+        );
+      });
+    });
+    expect(wordsStayWhole).toBe(true);
   }
   const actions = dialog.locator(".sell-actions");
   const back = actions.getByRole("button", { name: "Back", exact: true });
@@ -1113,7 +1156,7 @@ test("required upload targets contain their glyph and label at 200% text on 320p
   expect(await noOverflow(page)).toBe(true);
 });
 
-for (const width of [390, 1440])
+for (const width of [320, 390, 1440])
   test(`seller actions keep one row at normal text on ${String(width)}px`, async ({
     page,
   }) => {

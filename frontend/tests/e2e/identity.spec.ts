@@ -120,7 +120,10 @@ for (const role of ["booster", "administrator", "owner"] as const) {
     await expect(page).toHaveURL(new RegExp(`/${portal}$`));
     if (role === "booster") {
       await expect(
-        page.getByRole("heading", { name: "Your next session", level: 1 }),
+        page.getByRole("heading", { name: "Your work overview", level: 1 }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Your next session", level: 2 }),
       ).toBeVisible();
       await expect(
         page.getByRole("region", { name: "Next confirmed session" }),
@@ -142,7 +145,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         path: `.cache/operations-${info.project.name}-${role}.png`,
         fullPage: true,
       });
-      await page.goto("/admin/customers");
+      await page.goto("/admin/team/staff");
       await page
         .getByLabel("Search email, display name or full user ID")
         .fill(email);
@@ -153,6 +156,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
       ).toBeVisible();
       if (role === "owner") {
         const target = fixture(info.project.name, "target");
+        await page.goto("/admin/customers");
         await page
           .getByLabel("Search email, display name or full user ID")
           .fill(target);
@@ -165,6 +169,10 @@ for (const role of ["booster", "administrator", "owner"] as const) {
           card.getByRole("combobox", { name: "Role", exact: true }),
         ).toHaveCount(0);
         await expect(card).toContainText("customer account");
+        await page.goto(
+          "/admin/team/boosters?search=" + encodeURIComponent(target),
+        );
+        await page.getByText("Add staff access", { exact: true }).click();
         await page
           .getByLabel("Staff email address", { exact: true })
           .fill(target);
@@ -214,6 +222,9 @@ for (const role of ["booster", "administrator", "owner"] as const) {
             .locator(".staff-person > summary")
             .getByText(/booster account · booster · Active/),
         ).toBeVisible();
+        await page.goto(
+          "/admin/customers?search=" + encodeURIComponent(target),
+        );
         await expect(
           page
             .locator(".staff-person > summary")

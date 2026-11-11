@@ -1,7 +1,14 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
-import { useOrderWork, useWorkReadiness } from "./order-work";
+import { useOrderActivity, useOrderWork, useWorkReadiness } from "./order-work";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -110,4 +117,70 @@ it("drops the pay blocker within one poll of the booster accepting", async () =>
   accepted = true;
   await pass(30000);
   expect(screen.getByRole("status")).toHaveTextContent("0");
+});
+
+it("reads long histories through the requested revision and resumes from that point", async () => {
+  const reads: number[] = [];
+  vi.mocked(get).mockImplementation((path) => {
+    const after = Number(
+      new URL(path, "http://localhost").searchParams.get("after"),
+    );
+    reads.push(after);
+    return Promise.resolve({
+      events: Array.from({ length: 50 }, (_, i) => ({
+        version: after + i + 1,
+      })),
+    });
+  });
+  const hook = renderHook(
+    ({ revision }) => useOrderActivity("/orders/a", revision),
+    { initialProps: { revision: 2011 } },
+  );
+  await waitFor(() => {
+    expect(hook.result.current.loading).toBe(false);
+  });
+  expect(hook.result.current.events).toHaveLength(2011);
+  expect(reads).toHaveLength(41);
+  hook.rerender({ revision: 2013 });
+  await waitFor(() => {
+    expect(hook.result.current.loading).toBe(false);
+  });
+  expect(reads.at(-1)).toBe(2011);
+  expect(hook.result.current.events.at(-1)?.version).toBe(2013);
+  vi.mocked(get).mockRejectedValueOnce(new Error("unavailable"));
+  hook.rerender({ revision: 3 });
+  await waitFor(() => {
+    expect(hook.result.current.loading).toBe(false);
+  });
+  expect(hook.result.current.events).toHaveLength(0);
+});
+
+it("stops paging and keeps the next order free of previous results", async () => {
+  let finish: (value: unknown) => void = () => {};
+  vi.mocked(get)
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValue({ events: [{ version: 1 }] });
+  const hook = renderHook(({ base }) => useOrderActivity(base, 100), {
+    initialProps: { base: "/orders/old" },
+  });
+  hook.rerender({ base: "/orders/new" });
+  await waitFor(() => {
+    expect(hook.result.current.loading).toBe(false);
+  });
+  await act(async () => {
+    finish({
+      events: Array.from({ length: 50 }, (_, i) => ({ version: i + 1 })),
+    });
+    await Promise.resolve();
+  });
+  expect(vi.mocked(get).mock.calls.map(([path]) => path)).toEqual([
+    "/orders/old/events?after=0&revision=100",
+    "/orders/new/events?after=0&revision=100",
+  ]);
+  expect(hook.result.current.events).toHaveLength(1);
 });

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import AdminShell from "../admin/shell";
@@ -10,6 +10,7 @@ vi.mock("../identity/api", async (original) => ({
   get: vi.fn(),
 }));
 afterEach(() => {
+  cleanup();
   vi.clearAllMocks();
   invalidateRequestCount();
 });

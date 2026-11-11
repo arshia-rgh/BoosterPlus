@@ -65,6 +65,7 @@ type Client struct {
 	tokenMu                                          sync.Mutex
 	token                                            string
 	tokenUntil                                       time.Time
+	tokenRefresh                                     *bearerRefresh
 	currencies                                       currencyCache
 }
 

@@ -6,6 +6,9 @@
   gap: 1.25rem;
   align-items: stretch;
 }
+.account-card-grid:not(.private-account-card-preview) {
+  container-type: inline-size;
+}
 .account-card {
   min-width: 0;
   display: flex;

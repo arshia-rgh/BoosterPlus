@@ -7,7 +7,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlisting"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/favorite"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
@@ -132,17 +134,44 @@ func (s *Store) Favorites(ctx context.Context, p *identity.Principal, after stri
 		result.Next = rows[49].ID
 		rows = rows[:50]
 	}
+	accounts, games, err := favoriteAccounts(ctx, s.client, rows)
+	if err != nil {
+		return result, err
+	}
+	type resolved struct {
+		release catalog.Release
+		err     error
+	}
+	releases := map[string]resolved{}
+	resolve := func(slug string) (catalog.Release, error) {
+		if found, ok := releases[slug]; ok {
+			return found.release, found.err
+		}
+		release, readErr := catalog.New(s.client, s.auth).Published(ctx, slug)
+		releases[slug] = resolved{release, readErr}
+		return release, readErr
+	}
 	for _, row := range rows {
 		if row.Kind == favorite.KindAccount {
-			available, readErr := accountFavoriteAvailable(ctx, s.client, row)
-			if readErr != nil {
-				return result, readErr
+			available := false
+			if listing := accounts[row.PackageKey]; listing != nil {
+				g := games[listing.GameID]
+				if g == nil {
+					return result, &ent.NotFoundError{}
+				}
+				if g.Published && !g.Archived && !g.Paused && g.CurrentRelease != "" {
+					release, readErr := resolve(g.Slug)
+					if readErr != nil {
+						return result, readErr
+					}
+					available = release.GameID == g.ID && catalog.Available(release.Configuration, release.Paused, "accounts")
+				}
 			}
 			result.Favorites = append(result.Favorites, favoriteView(row, available))
 			continue
 		}
 		available := false
-		release, readErr := catalog.New(s.client, s.auth).Published(ctx, row.Slug)
+		release, readErr := resolve(row.Slug)
 		if readErr != nil && !ent.IsNotFound(readErr) {
 			return result, readErr
 		}
@@ -153,6 +182,37 @@ func (s *Store) Favorites(ctx context.Context, p *identity.Principal, after stri
 		result.Favorites = append(result.Favorites, favoriteView(row, available))
 	}
 	return result, nil
+}
+
+// A favorite page owns these lookups; no availability survives into a later request.
+func favoriteAccounts(ctx context.Context, client *ent.Client, rows []*ent.Favorite) (map[string]*ent.AccountListing, map[string]*ent.Game, error) {
+	accounts, games := map[string]*ent.AccountListing{}, map[string]*ent.Game{}
+	ids := []string{}
+	for _, row := range rows {
+		if row.Kind == favorite.KindAccount {
+			ids = append(ids, row.PackageKey)
+		}
+	}
+	if len(ids) == 0 {
+		return accounts, games, nil
+	}
+	listings, err := client.AccountListing.Query().Select(accountlisting.FieldID, accountlisting.FieldGameID).Where(accountlisting.IDIn(ids...), accountlisting.StateEQ("published")).All(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	gameIDs := []string{}
+	for _, listing := range listings {
+		accounts[listing.ID] = listing
+		gameIDs = append(gameIDs, listing.GameID)
+	}
+	if len(gameIDs) == 0 {
+		return accounts, games, nil
+	}
+	entries, err := client.Game.Query().Select(game.FieldID, game.FieldSlug, game.FieldPublished, game.FieldArchived, game.FieldPaused, game.FieldCurrentRelease).Where(game.IDIn(gameIDs...)).All(ctx)
+	for _, entry := range entries {
+		games[entry.ID] = entry
+	}
+	return accounts, games, err
 }
 
 // RemoveFavorite is idempotent and cannot remove another customer's saved item.

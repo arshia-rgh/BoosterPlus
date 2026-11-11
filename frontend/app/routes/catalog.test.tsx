@@ -43,9 +43,19 @@ it("routes catalog requests through authoritative loaders", async () => {
   await serviceLoader({ params: { slug: "test", service: "boost" } });
   await packageLoader({ params: { slug: "test", pack: "fixed" } });
   expect(loadCatalog).toHaveBeenCalledWith(request);
-  expect(loadGame).toHaveBeenCalledWith("test");
-  expect(loadOffering).toHaveBeenCalledWith("test", "boost", "service");
-  expect(loadOffering).toHaveBeenCalledWith("test", "fixed", "package");
+  expect(loadGame).toHaveBeenCalledWith("test", undefined);
+  expect(loadOffering).toHaveBeenCalledWith(
+    "test",
+    "boost",
+    "service",
+    undefined,
+  );
+  expect(loadOffering).toHaveBeenCalledWith(
+    "test",
+    "fixed",
+    "package",
+    undefined,
+  );
   for (const meta of [
     gamesMeta,
     gameMeta,

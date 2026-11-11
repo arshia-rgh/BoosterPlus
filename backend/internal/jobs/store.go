@@ -22,6 +22,8 @@ var ErrLeaseLost = errors.New("job lease no longer belongs to this worker")
 // ErrConflict prevents reusing an idempotency key for a different job.
 var ErrConflict = errors.New("job idempotency key has a different request")
 
+var jobKindPattern = regexp.MustCompile(`^[a-z][a-z0-9_.]{0,63}$`)
+
 // Job carries references to work; handlers must not log its payload.
 type Job struct {
 	ID       string
@@ -59,7 +61,7 @@ type executor interface {
 }
 
 func enqueue(ctx context.Context, tx executor, kind, key string, payload json.RawMessage) (_ string, resultErr error) {
-	if tx == nil || !regexp.MustCompile(`^[a-z][a-z0-9_.]{0,63}$`).MatchString(kind) || len(key) == 0 || len(key) > 160 || len(payload) > 16<<10 {
+	if tx == nil || !jobKindPattern.MatchString(kind) || len(key) == 0 || len(key) > 160 || len(payload) > 16<<10 {
 		return "", errors.New("invalid job request")
 	}
 	var value any

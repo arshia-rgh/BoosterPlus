@@ -144,6 +144,13 @@
   min-height: 96px;
   padding: 0.5rem 0.25rem;
 }
+@container (max-width: 33.99rem) {
+  /* Enlarged labels can be wider in system fallback fonts. Keep each word
+     inside its target while retaining the normal 96 px upload column. */
+  .sell-required-uploads .media-slot-grid-items > .media-slot {
+    grid-template-columns: minmax(96px, min-content) minmax(0, 1fr);
+  }
+}
 @container (min-width: 34rem) {
   .sell-required-uploads
     .media-slot-grid-items
@@ -345,7 +352,7 @@ button.sell-step:focus-visible {
   }
   .chat-form-dialog.sell-dialog .sell-actions > .button.secondary {
     flex: 0 0 auto;
-    min-width: 6rem;
+    min-width: 44px;
     white-space: nowrap;
   }
 }

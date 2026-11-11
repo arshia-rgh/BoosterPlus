@@ -20,6 +20,19 @@ html .service-tiles > .immersive-card {
     border-color 0.2s,
     box-shadow 0.2s;
 }
+/* Keep the grids' square minimum, but let long copy grow the card in flow.
+   Both use three columns, then two at 1100px. Below 650px cards keep 25rem;
+   account placeholders and previews retain their separate intrinsic layout. */
+html .service-tiles > .immersive-card,
+html
+  .account-card-grid:not(.private-account-card-preview)
+  > .immersive-card:not(
+    :has(.account-image-placeholder, .account-preview-label)
+  ) {
+  aspect-ratio: auto;
+  min-height: 25rem;
+  min-height: max(25rem, calc((100cqw - 2.5rem) / 3));
+}
 /* A square is a visual minimum, never a limit on the copy's intrinsic height. */
 html .immersive-card::before {
   content: "";
@@ -301,8 +314,24 @@ html .immersive-card .account-preview-label {
     transform: scale(1.025);
   }
 }
+@media (max-width: 1100px) {
+  html .service-tiles > .immersive-card,
+  html
+    .account-card-grid:not(.private-account-card-preview)
+    > .immersive-card:not(
+      :has(.account-image-placeholder, .account-preview-label)
+    ) {
+    min-height: max(25rem, calc((100cqw - 1.25rem) / 2));
+  }
+}
 @media (max-width: 650px) {
-  html .immersive-card {
+  html .immersive-card,
+  html .service-tiles > .immersive-card,
+  html
+    .account-card-grid:not(.private-account-card-preview)
+    > .immersive-card:not(
+      :has(.account-image-placeholder, .account-preview-label)
+    ) {
     min-height: 25rem;
   }
   html .immersive-card::before {

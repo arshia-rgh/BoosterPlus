@@ -14,20 +14,25 @@ export const activityReadEvent = "playora:activity-read";
  * Unread notices for the navigation pill, counted from the newest page. Failures
  * are silent: the pill is a convenience and never blocks navigation.
  */
-export function useUnreadActivity(enabled: boolean) {
-  const [label, setLabel] = useState("");
+export function useUnreadActivity(viewer: string | false) {
+  const [state, setState] = useState({ viewer, label: "" });
+  if (state.viewer !== viewer) setState({ viewer, label: "" });
   useEffect(() => {
-    if (!enabled) return;
-    let active = true;
+    if (!viewer) return;
+    let latest = 0;
     const load = () => {
+      const request = ++latest;
       void get("/me/notifications?after=", noticesSchema)
         .then((page) => {
-          if (!active) return;
+          if (request !== latest) return;
           const unread = page.notifications.filter(
             (notice) => !notice.read,
           ).length;
           const more = !!page.next && unread === page.notifications.length;
-          setLabel(unread ? `${String(unread)}${more ? "+" : ""}` : "");
+          setState({
+            viewer,
+            label: unread ? `${String(unread)}${more ? "+" : ""}` : "",
+          });
         })
         .catch(() => undefined);
     };
@@ -37,10 +42,10 @@ export function useUnreadActivity(enabled: boolean) {
     }, refreshEvery);
     window.addEventListener(activityReadEvent, load);
     return () => {
-      active = false;
+      latest++;
       window.clearInterval(timer);
       window.removeEventListener(activityReadEvent, load);
     };
-  }, [enabled]);
-  return label;
+  }, [viewer]);
+  return state.viewer === viewer ? state.label : "";
 }

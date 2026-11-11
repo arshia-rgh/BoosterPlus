@@ -37,7 +37,9 @@ export default function AccountNavigation({
     session.user.portal === session.portal &&
     !session.mfa_required &&
     session.capabilities.includes(booster ? "booster" : "account");
-  const activity = useUnreadActivity(verified && booster);
+  const activity = useUnreadActivity(
+    verified && booster && (session.user?.id ?? false),
+  );
   const items = booster
     ? [
         ["/booster", "Overview"],

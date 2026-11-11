@@ -353,7 +353,7 @@ func lastChange(ctx context.Context, c *ent.Client, row *ent.Order, audience str
 	if err != nil {
 		return nil, err
 	}
-	changes, err := orderstate.History(ctx, c, row.ID)
+	changes, err := orderstate.History(ctx, c, row.ID, event)
 	if err != nil {
 		return nil, err
 	}

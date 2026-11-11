@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { RouterContextProvider } from "react-router";
+import { loader as shellLoader } from "../routes/game-shell";
 import { emptyConfiguration } from "./model";
 import { emptyDefinition } from "../shop/model";
 import { loadAccountProduct, loadShopProduct } from "./product-loader.server";
@@ -107,6 +109,37 @@ it("loads anonymous published details into the document using the configured API
     });
   }
 });
+
+it.each([loadAccountProduct, loadShopProduct])(
+  "shares the parent release with a product loader only within one request",
+  async (load) => {
+    let releases = 0;
+    fetcher.mockImplementation((input) => {
+      const url = input as URL;
+      if (url.pathname === "/api/v1/catalog/games/game") {
+        releases++;
+        return Promise.resolve(
+          Response.json({ ...release, version: releases }),
+        );
+      }
+      return Promise.resolve(
+        Response.json(load === loadAccountProduct ? account : shop),
+      );
+    });
+    for (const version of [1, 2]) {
+      const context = new RouterContextProvider();
+      const input = { ...args(), context };
+      const [parent, product] = await Promise.all([
+        shellLoader(input),
+        load(input),
+      ]);
+      expect(parent.version).toBe(version);
+      expect(product.version).toBe(parent.version);
+      expect(releases).toBe(version);
+      expect(fetcher).toHaveBeenCalledTimes(version * 2);
+    }
+  },
+);
 
 it("permanently redirects merged shop IDs to the public survivor while retaining purchase state", async () => {
   fetcher

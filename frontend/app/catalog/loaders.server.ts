@@ -1,3 +1,5 @@
+import { createContext, type RouterContextProvider } from "react-router";
+import type { Release } from "./model";
 import { publicAPIHeaders } from "../portal/routing.server";
 import { retryTime } from "../ui/retry-time";
 import { z } from "../validation";
@@ -37,17 +39,41 @@ export function loadCatalog(request: Request) {
     listingSchema,
   );
 }
-export function loadGame(slug: string | undefined) {
+const games = createContext<Map<string, Promise<Release>> | null>(null);
+export function loadGame(
+  slug: string | undefined,
+  context?: Readonly<RouterContextProvider>,
+) {
   if (!slug || !/^[a-z][a-z0-9-]{0,79}$/.test(slug)) return failure(404);
-  return read("games/" + encodeURIComponent(slug), releaseSchema);
+  const path = "games/" + encodeURIComponent(slug);
+  if (!context) return read(path, releaseSchema);
+  let cache = context.get(games);
+  if (!cache) {
+    cache = new Map();
+    context.set(games, cache);
+  }
+  let release = cache.get(slug);
+  if (!release) {
+    release = read(path, releaseSchema);
+    cache.set(slug, release);
+  }
+  return release.catch((error: unknown) => {
+    // Each loader's HTTP error body is consumed separately by the router.
+    if (error instanceof Response) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router consumes thrown HTTP Responses.
+      throw error.clone();
+    }
+    throw error;
+  });
 }
 
 export async function loadOffering(
   slug: string | undefined,
   key: string | undefined,
   kind: "service" | "package",
+  context?: Readonly<RouterContextProvider>,
 ) {
-  const release = await loadGame(slug);
+  const release = await loadGame(slug, context);
   const entries =
     kind === "service"
       ? release.configuration.services

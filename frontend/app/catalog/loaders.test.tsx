@@ -1,3 +1,6 @@
+import { RouterContextProvider } from "react-router";
+import { loader as shellLoader } from "../routes/game-shell";
+import { loader as gameLoader } from "../routes/game";
 import { afterEach, expect, it, vi } from "vitest";
 import { loadCatalog, loadGame, loadOffering } from "./loaders.server";
 import { emptyConfiguration } from "./model";
@@ -70,4 +73,31 @@ it("preserves a bounded server retry deadline for the page recovery UI", async (
     expect(typeof body.retry_at).toBe("number");
     expect(JSON.stringify(body)).not.toContain("private");
   }
+});
+
+it("shares the release between matched loaders only for the same request", async () => {
+  const params = { slug: "game" };
+  const fetcher = vi.fn(() =>
+    Promise.resolve(
+      Response.json({
+        id: "r",
+        game_id: "g",
+        slug: "game",
+        version: 1,
+        paused: false,
+        created_at: "2026-09-10T00:00:00Z",
+        configuration: emptyConfiguration("Game"),
+      }),
+    ),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  const context = new RouterContextProvider();
+  const [shell, page] = await Promise.all([
+    shellLoader({ params, context }),
+    gameLoader({ params, context }),
+  ]);
+  expect(page.id).toBe(shell.id);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await gameLoader({ params, context: new RouterContextProvider() });
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });

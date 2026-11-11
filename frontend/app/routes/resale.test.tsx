@@ -1,3 +1,4 @@
+import { RouterContextProvider } from "react-router";
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -73,19 +74,22 @@ vi.mock("../catalog/product-loader.server", () => ({
 }));
 vi.mock("../catalog/loaders.server", () => ({ loadGame: vi.fn() }));
 it("binds account browsing routes to the authoritative game loader", async () => {
-  await gameAccountsLoader({ params: { slug: "example" } });
+  const context = new RouterContextProvider();
+  await gameAccountsLoader({ params: { slug: "example" }, context });
   const request = new Request(
     "https://playora.example/games/example/accounts/listing",
   );
   await gameAccountLoader({
     request,
     params: { slug: "example", id: "listing" },
+    context,
   });
   expect(loadAccountProduct).toHaveBeenCalledWith({
     request,
     params: { slug: "example", id: "listing" },
+    context,
   });
-  expect(loadGame).toHaveBeenCalledWith("example");
+  expect(loadGame).toHaveBeenCalledWith("example", context);
   for (const meta of [gameAccountsMeta, gameAccountMeta])
     expect(meta().find((entry) => "title" in entry)?.title).toContain(
       "PLAYORA",

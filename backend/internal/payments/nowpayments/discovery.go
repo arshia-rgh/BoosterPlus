@@ -15,12 +15,55 @@ type PaymentPage struct {
 	Pages int
 }
 
+type bearerRefresh struct {
+	done  chan struct{}
+	token string
+	err   error
+}
+
 func (c *Client) bearer(ctx context.Context) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	c.tokenMu.Lock()
+
+	if c.token != "" && time.Now().Before(c.tokenUntil) {
+		token := c.token
+		c.tokenMu.Unlock()
+		return token, nil
+	}
+	refresh := c.tokenRefresh
+	if refresh == nil {
+		refresh = &bearerRefresh{done: make(chan struct{})}
+		c.tokenRefresh = refresh
+		// Several callers can share this bounded authentication request. Each
+		// caller independently stops waiting when its own context expires.
+		go c.refreshBearer(context.WithoutCancel(ctx), refresh)
+	}
+	c.tokenMu.Unlock()
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case <-refresh.done:
+		return refresh.token, refresh.err
+	}
+}
+
+func (c *Client) refreshBearer(ctx context.Context, refresh *bearerRefresh) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	token, err := c.authenticate(ctx)
 	c.tokenMu.Lock()
 	defer c.tokenMu.Unlock()
-	if c.token != "" && time.Now().Before(c.tokenUntil) {
-		return c.token, nil
+	if err == nil {
+		c.token, c.tokenUntil = token, time.Now().Add(4*time.Minute)
 	}
+	refresh.token, refresh.err = token, err
+	c.tokenRefresh = nil
+	close(refresh.done)
+}
+
+func (c *Client) authenticate(ctx context.Context) (string, error) {
 	if c.email == "" || c.password == "" {
 		return "", ErrUnavailable
 	}
@@ -40,7 +83,6 @@ func (c *Client) bearer(ctx context.Context) (string, error) {
 	if !ok || len(token) < 16 || len(token) > 4096 || strings.ContainsAny(token, " \t\r\n\x00") {
 		return "", ErrEvidence
 	}
-	c.token, c.tokenUntil = token, time.Now().Add(4*time.Minute)
 	return token, nil
 }
 
@@ -58,7 +100,9 @@ func (c *Client) ListPayments(ctx context.Context, page int) (PaymentPage, error
 	value, err := c.requestToken(ctx, http.MethodGet, "/payment/?limit=50&page="+strconv.Itoa(page)+"&sortBy=created_at&orderBy=desc", nil, token)
 	if err != nil {
 		c.tokenMu.Lock()
-		c.token = ""
+		if c.token == token && ctx.Err() == nil {
+			c.token = ""
+		}
 		c.tokenMu.Unlock()
 		return PaymentPage{}, err
 	}

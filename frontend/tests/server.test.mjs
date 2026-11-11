@@ -42,6 +42,28 @@ async function stop(child) {
   await closed;
 }
 
+function wireGet(url, headers) {
+  return new Promise((resolve, reject) => {
+    const request = httpGet(url, { headers }, (response) => {
+      let size = 0;
+      response.on("data", (chunk) => {
+        size += chunk.length;
+      });
+      response.on("error", reject);
+      response.on("end", () =>
+        resolve({
+          status: response.statusCode,
+          headers: response.headers,
+          size,
+        }),
+      );
+    });
+    request.on("error", reject);
+    request.setTimeout(5000, () =>
+      request.destroy(new Error("Asset request timed out")),
+    );
+  });
+}
 test(
   "shop streams its hero before slow products and emits the exact published card",
   { timeout: 20000 },
@@ -70,6 +92,10 @@ test(
     let finishProducts;
     const productsReady = new Promise((resolve) => {
       finishProducts = resolve;
+    });
+    let markProductsRequested;
+    const productsRequested = new Promise((resolve) => {
+      markProductsRequested = resolve;
     });
     let productReads = 0;
     const product = {
@@ -111,6 +137,7 @@ test(
         return res.end(JSON.stringify(release));
       if (req.url === "/api/v1/games/example/shop?region=Global") {
         productReads++;
+        markProductsRequested();
         await productsReady;
         return res.end(JSON.stringify({ items: [product], next: "" }));
       }
@@ -166,6 +193,7 @@ test(
     assert.match(html, /game-stage/);
     assert.match(html, /fetchPriority="high"|fetchpriority="high"/);
     assert.doesNotMatch(html, /Synthetic streamed product/);
+    await productsRequested;
     assert.equal(productReads, 1);
     finishProducts();
     while (true) {
@@ -338,31 +366,8 @@ test(
     assert.ok(imageTag);
     // Node fetch adds Cache-Control: no-cache to conditional requests. Use
     // the wire request a normal browser revalidation sends instead.
-    const reused = await new Promise((resolve, reject) => {
-      const request = httpGet(
-        url + "/artwork/ascension-1536.jpg",
-        {
-          headers: { "If-None-Match": imageTag },
-        },
-        (response) => {
-          let size = 0;
-          response.on("data", (chunk) => {
-            size += chunk.length;
-          });
-          response.on("error", reject);
-          response.on("end", () =>
-            resolve({
-              status: response.statusCode,
-              headers: response.headers,
-              size,
-            }),
-          );
-        },
-      );
-      request.on("error", reject);
-      request.setTimeout(5000, () =>
-        request.destroy(new Error("Image revalidation timed out")),
-      );
+    const reused = await wireGet(url + "/artwork/ascension-1536.jpg", {
+      "If-None-Match": imageTag,
     });
     assert.equal(reused.status, 304);
     assert.equal(reused.size, 0);
@@ -390,6 +395,47 @@ test(
     }
     const css = built.filter((file) => /^root-.+\.css$/.test(file));
     assert.equal(css.length, 1);
+    const assetURL = url + "/assets/" + css[0];
+    for (const [accept, expected] of [
+      ["gzip, deflate, br, zstd", "br"],
+      ["*", "br"],
+      ["br;q=0.5, gzip;q=0.9", "gzip"],
+      ["br;q=0,gzip;q=0", "identity"],
+    ]) {
+      const response = await fetch(assetURL, {
+        headers: { "Accept-Encoding": accept },
+      });
+      assert.equal(response.status, 200);
+      assert.equal(
+        response.headers.get("content-encoding") ?? "identity",
+        expected,
+      );
+      assert.match(response.headers.get("vary") ?? "", /Accept-Encoding/i);
+      assert.match(response.headers.get("content-type") ?? "", /text\/css/);
+      const validator = response.headers.get("etag");
+      assert.ok(validator);
+      const head = await fetch(assetURL, {
+        method: "HEAD",
+        headers: { "Accept-Encoding": accept },
+      });
+      assert.equal(head.headers.get("etag"), validator);
+      const reused = await wireGet(assetURL, {
+        "Accept-Encoding": accept,
+        "If-None-Match": validator,
+      });
+      assert.equal(reused.status, 304);
+      await response.arrayBuffer();
+    }
+    const refused = await fetch(assetURL, {
+      headers: { "Accept-Encoding": "*;q=0" },
+    });
+    assert.equal(refused.status, 406);
+    const range = await fetch(assetURL, {
+      headers: { Range: "bytes=0-3", "Accept-Encoding": "br, gzip" },
+    });
+    assert.equal(range.status, 206);
+    assert.equal(range.headers.get("content-encoding"), null);
+    assert.equal((await range.arrayBuffer()).byteLength, 4);
     const shared = await readFile(
       new URL("../build/storefront/client/assets/" + css[0], import.meta.url),
       "utf8",

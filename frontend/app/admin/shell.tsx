@@ -193,7 +193,7 @@ export default function AdminShell({
     !session.mfa_required &&
     session.capabilities.includes("admin");
   const requests = useSellerRequestCount(authorized);
-  const activity = useUnreadActivity(authorized);
+  const activity = useUnreadActivity(authorized && (session.user?.id ?? false));
   return (
     <div className={authorized ? "admin-workspace" : "admin-entry"}>
       {authorized && (

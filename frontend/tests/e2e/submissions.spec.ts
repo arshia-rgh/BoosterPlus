@@ -233,7 +233,7 @@ test("seller drafts, clarification and review stay private and create no commerc
     ).toBeVisible();
     await accessible(page);
     await seller
-      .getByRole("button", { name: "Refresh submission", exact: true })
+      .getByRole("button", { name: "Refresh account sale", exact: true })
       .click();
     await seller
       .getByRole("button", { name: "Edit and resubmit", exact: true })
@@ -270,7 +270,7 @@ test("seller drafts, clarification and review stay private and create no commerc
       page.getByRole("button", { name: "Approve review pending terms" }),
     ).toHaveCount(0);
     await seller
-      .getByRole("button", { name: "Refresh submission", exact: true })
+      .getByRole("button", { name: "Refresh account sale", exact: true })
       .click();
     await expect(seller.locator(".record-status .status")).toHaveText(
       "Review approved · agreement pending",

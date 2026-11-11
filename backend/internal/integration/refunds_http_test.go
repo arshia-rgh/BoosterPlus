@@ -16,7 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/httpapi"
 )
 
-func TestRefundHTTPPrivateHistoryCSRFAndStrictRecipient(t *testing.T) {
+func TestRefundHTTPPrivateHistoryCSRFAndStrictConversion(t *testing.T) {
 	base := paymentDB(t)
 	token, buyer := base.base.auth.login(t, "refund-http-buyer@example.test")
 	base.base.buyer = buyer
@@ -52,16 +52,19 @@ func TestRefundHTTPPrivateHistoryCSRFAndStrictRecipient(t *testing.T) {
 		handler.ServeHTTP(w, r)
 		return w
 	}
-	path := "/api/v1/refunds/" + v.ID + "/recipient"
-	body := `{"version":1,"address":"synthetic-confirmed-destination","memo":"","accept":true}`
+	if got := call(http.MethodPost, "/api/v1/refunds/"+v.ID+"/recipient", "{}", "http://localhost", session.CSRF); got.Code != http.StatusNotFound {
+		t.Fatal("retired recipient route still exists", got.Code)
+	}
+	path := "/api/v1/transfers/" + v.ID + "/wallet-conversion"
+	body := `{"version":1,"quote_version":1,"amount_minor":"100","accept":true}`
 	for _, pair := range [][2]string{{"https://evil.test", session.CSRF}, {"http://localhost", ""}} {
 		if got := call(http.MethodPost, path, body, pair[0], pair[1]); got.Code != http.StatusForbidden {
-			t.Fatal("recipient CSRF accepted", got.Code)
+			t.Fatal("wallet conversion CSRF accepted", got.Code)
 		}
 	}
 	for _, invalid := range []string{body + body, `{"version":1,"address":"synthetic-destination","accept":true,"amount":"100"}`, strings.Repeat("x", 262145)} {
 		if got := call(http.MethodPost, path, invalid, "http://localhost", session.CSRF); got.Code != http.StatusUnprocessableEntity {
-			t.Fatal("invalid recipient input accepted", got.Code)
+			t.Fatal("invalid conversion input accepted", got.Code)
 		}
 	}
 	for _, path := range []string{"/api/v1/admin/finance/reconciliation?direction=incoming&payment_id=801", "/api/v1/admin/refunds/" + v.ID + "/history", "/api/v1/admin/cases", "/api/v1/admin/finance/outgoing", "/api/v1/admin/orders/" + f.orderID + "/refunds"} {

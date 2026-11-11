@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 // changed image must change both, or the cached copy and the public URL would
 // disagree.
 const copies = [
-  ["app/home/scenes", "public/artwork/service-scenes", 15],
+  ["app/home/scenes", "public/artwork/service-scenes", 20],
   ["app/catalog/scenes", "public/artwork/mlbb-services", 8],
   ["app/ui/artwork", "public/artwork", 2],
   ["app/brand/logo", "public/brand", 1],

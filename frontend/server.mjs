@@ -1,7 +1,10 @@
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import https from "node:https";
 import express from "express";
+import Negotiator from "negotiator";
 import { createRequestHandler } from "@react-router/express";
 import {
   portalOrigins,
@@ -364,25 +367,57 @@ const staticOptions = {
   index: false,
   dotfiles: "deny",
 };
+// Build-time compression applies only to immutable public scripts and styles.
+// Keep private SSR/API responses and binary media on their normal handlers.
+function staticAssets(directory) {
+  const serveIdentity = express.static(directory, staticOptions);
+  const root = resolve(directory);
+  let files;
+  try {
+    files = new Set(readdirSync(root));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    files = new Set();
+  }
+  return (req, res, next) => {
+    const match = /^\/([A-Za-z0-9_$.-]+\.(js|css))$/.exec(req.path);
+    if (!["GET", "HEAD"].includes(req.method) || !match || !files.has(match[1]))
+      return serveIdentity(req, res, next);
+    const [, name, type] = match;
+    const available = [];
+    res.vary("Accept-Encoding");
+    if (!req.headers.range) {
+      if (files.has(name + ".br")) available.push("br");
+      if (files.has(name + ".gz")) available.push("gzip");
+    }
+    available.push("identity");
+    const encoding = new Negotiator(req).encoding(available, {
+      preferred: available,
+    });
+    if (!encoding) return res.sendStatus(406);
+    if (encoding === "identity") return serveIdentity(req, res, next);
+    res.type(type).set({
+      "Content-Encoding": encoding,
+      ETag: `W/"${name}-${encoding}"`,
+      "Cache-Control": "public, max-age=31536000, immutable",
+    });
+    return res.sendFile(name + (encoding === "br" ? ".br" : ".gz"), {
+      root,
+      dotfiles: "deny",
+      acceptRanges: false,
+    });
+  };
+}
 const handlers = {};
 if (application !== "storefront" && application !== "booster") {
-  app.use(
-    "/admin/assets",
-    express.static("build/admin/client/assets", staticOptions),
-  );
+  app.use("/admin/assets", staticAssets("build/admin/client/assets"));
   handlers.admin = createRequestHandler({
     build: await import("./build/admin/server/index.js"),
   });
 }
 if (application !== "admin") {
-  app.use(
-    "/assets",
-    express.static("build/storefront/client/assets", staticOptions),
-  );
-  app.use(
-    "/booster/assets",
-    express.static("build/booster/client/assets", staticOptions),
-  );
+  app.use("/assets", staticAssets("build/storefront/client/assets"));
+  app.use("/booster/assets", staticAssets("build/booster/client/assets"));
   handlers.customer = createRequestHandler({
     build: await import("./build/storefront/server/index.js"),
   });

@@ -54,7 +54,13 @@ it("keeps the requested service order and a responsive scene for every selection
     // Content-hashed build copy of the same rendition (see service-artwork).
     const src = image?.getAttribute("src") ?? "";
     expect(src).toContain(`/${kinds.at(i) ?? "boost"}-v1-800`);
-    expect(src).toMatch(/\.webp$/);
+    expect(new URL(src, "http://localhost").pathname).toMatch(/\.webp$/);
+    for (const peek of container.querySelectorAll<HTMLImageElement>(
+      ".peek-scene img",
+    )) {
+      expect(peek.getAttribute("src")).toMatch(/-v1-128\.webp/);
+      expect(peek).not.toHaveAttribute("srcset");
+    }
     // The imported (content-hashed) copy, not the public fallback.
     expect(src).not.toMatch(/^\/artwork\//);
     expect(image?.getAttribute("srcset") ?? "").not.toMatch(/\/artwork\//);

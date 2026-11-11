@@ -43,20 +43,33 @@ func Run(ctx context.Context, store *Store, handlers map[string]Handler, logger 
 	}
 }
 
-func execute(ctx context.Context, store *Store, job *Job, handler Handler) error {
+type leaseStore interface {
+	Renew(context.Context, *Job) error
+	Complete(context.Context, *Job) error
+	Fail(context.Context, *Job) error
+}
+
+func execute(ctx context.Context, store leaseStore, job *Job, handler Handler) error {
 	work, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
+	handlerDone := make(chan struct{})
 	heartbeatDone := make(chan error, 1)
 	go func() {
 		ticker := time.NewTicker(10 * time.Second)
 		defer ticker.Stop()
 		for {
 			select {
+			case <-handlerDone:
+				heartbeatDone <- nil
+				return
 			case <-work.Done():
 				heartbeatDone <- nil
 				return
 			case <-ticker.C:
-				if err := store.Renew(work, job); err != nil {
+				renewCtx, stopRenew := context.WithTimeout(work, 10*time.Second)
+				err := store.Renew(renewCtx, job)
+				stopRenew()
+				if err != nil {
 					cancel()
 					heartbeatDone <- err
 					return
@@ -65,7 +78,8 @@ func execute(ctx context.Context, store *Store, job *Job, handler Handler) error
 		}
 	}()
 	handlerErr := invoke(work, *job, handler)
-	cancel()
+	// Let an in-flight renewal finish before acknowledging with the same lease.
+	close(handlerDone)
 	leaseErr := <-heartbeatDone
 	if ctx.Err() != nil {
 		return ctx.Err()

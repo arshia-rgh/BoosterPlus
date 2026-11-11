@@ -24,6 +24,7 @@ type fake struct {
 	puts            int
 	uncertain, deny bool
 	onPut           func()
+	afterList       func()
 	allowFenced     bool
 }
 
@@ -34,6 +35,10 @@ func (f *fake) ListObjectsV2(_ context.Context, _ *s3.ListObjectsV2Input, _ ...f
 	p := &s3.ListObjectsV2Output{}
 	for k, v := range f.objects {
 		p.Contents = append(p.Contents, types.Object{Key: aws.String(k), Size: aws.Int64(int64(len(v.data)))})
+	}
+	if f.afterList != nil {
+		f.afterList()
+		f.afterList = nil
 	}
 	return p, nil
 }
@@ -267,5 +272,22 @@ func TestFencedCopyChecksFenceBeforeEveryWrite(t *testing.T) {
 	t.Setenv("MEDIA_TRANSFER_LOCK_FD", "")
 	if verifyFence() == nil {
 		t.Fatal("missing inherited deployment lock accepted")
+	}
+}
+
+func TestMatchingObjectCreatedAfterListGetsReceipt(t *testing.T) {
+	s, d, p, source, destination := fixture()
+	key := p.Objects[0].Key
+	destination.afterList = func() { destination.objects[key] = source.objects[key] }
+	receipts := 0
+	err := transfer(t.Context(), s, d, p, true, func(n int) error {
+		receipts++
+		if n != 1 {
+			t.Fatalf("receipt index %d", n)
+		}
+		return nil
+	})
+	if err != nil || receipts != 1 || destination.puts != 0 {
+		t.Fatalf("transfer: %v, receipts: %d, writes: %d", err, receipts, destination.puts)
 	}
 }

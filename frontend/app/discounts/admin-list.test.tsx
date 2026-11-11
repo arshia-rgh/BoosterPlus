@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, get } from "../identity/api";
@@ -11,6 +17,7 @@ vi.mock("../identity/api", async (original) => ({
   get: vi.fn(),
 }));
 afterEach(() => {
+  cleanup();
   vi.clearAllMocks();
   vi.restoreAllMocks();
   invalidateRequestCount();

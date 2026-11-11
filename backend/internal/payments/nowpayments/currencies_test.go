@@ -1,6 +1,7 @@
 package nowpayments
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -99,5 +100,31 @@ func TestHostedInvoiceOmitsCurrencyAndDoesNoPreflight(t *testing.T) {
 	})
 	if _, err := c.CreateInvoice(t.Context(), input); err != nil || calls != 1 {
 		t.Fatal("invoice failed", err, calls)
+	}
+}
+
+func TestAbandonedDirectoryLookupDoesNotCacheAnOutage(t *testing.T) {
+	c := testClient(t)
+	started := make(chan struct{})
+	var calls atomic.Int32
+	c.http.Transport = handlerTransport(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) == 1 {
+			close(started)
+			<-r.Context().Done()
+			return
+		}
+		respond(t, w, map[string]any{"currencies": []any{map[string]any{"code": "btc", "network": "btc"}}})
+	})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	result := make(chan error, 1)
+	go func() { _, err := c.PaymentNetwork(ctx, "btc"); result <- err }()
+	<-started
+	cancel()
+	if err := <-result; !errors.Is(err, context.Canceled) {
+		t.Fatal("abandoned lookup", err)
+	}
+	if network, err := c.PaymentNetwork(t.Context(), "btc"); err != nil || network != "btc" || calls.Load() != 2 {
+		t.Fatal("fresh lookup", network, err, calls.Load())
 	}
 }

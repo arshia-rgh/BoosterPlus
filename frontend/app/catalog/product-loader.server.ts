@@ -1,4 +1,4 @@
-import { redirect } from "react-router";
+import { redirect, type RouterContextProvider } from "react-router";
 import { configuredPublicOrigin } from "../brand/origin.server";
 import { publicAPIHeaders } from "../portal/routing.server";
 import { publicListingSchema } from "../resale/model";
@@ -8,6 +8,7 @@ import { loadGame } from "./loaders.server";
 import { serviceAvailable } from "./public-discovery";
 
 type ProductArgs = {
+  context?: Readonly<RouterContextProvider>;
   request: Request;
   params: Record<string, string | undefined>;
 };
@@ -40,13 +41,17 @@ async function readProduct<T>(
   }
 }
 
-export async function loadAccountProduct({ request, params }: ProductArgs) {
+export async function loadAccountProduct({
+  request,
+  params,
+  context,
+}: ProductArgs) {
   const id = params.id ?? "";
   if (!publicID.test(id)) return unavailable(404);
   // Both anonymous reads share the same eight-second window, below the
   // gateway's fifteen-second header deadline (including the render budget).
   const [release, initialAccount] = await Promise.all([
-    loadGame(params.slug),
+    loadGame(params.slug, context),
     readProduct(request, `/accounts/${id}`, publicListingSchema),
   ]);
   if (release.slug !== params.slug) return unavailable(503);
@@ -62,11 +67,15 @@ export async function loadAccountProduct({ request, params }: ProductArgs) {
   };
 }
 
-export async function loadShopProduct({ request, params }: ProductArgs) {
+export async function loadShopProduct({
+  request,
+  params,
+  context,
+}: ProductArgs) {
   const id = params.id ?? "";
   if (!publicID.test(id)) return unavailable(404);
   const [release, initialProduct] = await Promise.all([
-    loadGame(params.slug),
+    loadGame(params.slug, context),
     readProduct(
       request,
       `/games/${params.slug ?? ""}/shop/${id}`,

@@ -1,5 +1,7 @@
-img[data-image-loading="true"] {
-  opacity: 0;
+@media (scripting: enabled) {
+  img[data-image-loading="true"] {
+    opacity: 0;
+  }
 }
 .loading-image-frame {
   position: relative;

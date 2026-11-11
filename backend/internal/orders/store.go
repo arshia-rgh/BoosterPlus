@@ -456,7 +456,7 @@ func (s *Store) Events(ctx context.Context, p *identity.Principal, id string, ad
 	}
 	changes := map[string]orderstate.Change{}
 	if orderstate.Applies(purchase.Kind) && len(rows) > 0 {
-		if changes, err = orderstate.History(ctx, s.client, id); err != nil {
+		if changes, err = orderstate.History(ctx, s.client, id, rows...); err != nil {
 			return nil, err
 		}
 	}

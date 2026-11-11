@@ -181,12 +181,18 @@ func listPay(ctx context.Context, c *ent.Client, ids []string) (result map[strin
 	result = make(map[string]listPayView, len(ids))
 	// Explicit aliases must exist before SELECT columns are constructed:
 	// Ent assigns default aliases when Join runs, after those strings exist.
+	o := sql.Table(order.Table).As("page_order")
 	a := sql.Table("booster_pay_assignments").As("assignment")
 	g := sql.Table("booster_pay_agreements").As("agreement")
 	r := sql.Table("booster_pay_releases").As("released")
-	query, args := sql.Select(a.C("current_order_id"), a.C("id"), a.C("booster_id"), g.C("id"), g.C("state"), g.C("net_minor"), r.C("assignment_id")).From(a).
+	l := sql.Table("booster_legacy_assignments").As("legacy")
+	// Each join key is unique. Starting with the bounded page includes orders
+	// without current pay assignments without a second query for mixed pages.
+	query, args := sql.Select(o.C(order.FieldID), a.C("id"), a.C("booster_id"), g.C("id"), g.C("state"), g.C("net_minor"), r.C("assignment_id"), l.C("order_id")).From(o).
+		LeftJoin(a).On(o.C(order.FieldID), a.C("current_order_id")).
 		LeftJoin(g).On(a.C("current_agreement_id"), g.C("id")).
-		LeftJoin(r).On(a.C("id"), r.C("assignment_id")).Where(sql.In(a.C("current_order_id"), stringsAny(ids)...)).Query()
+		LeftJoin(r).On(a.C("id"), r.C("assignment_id")).
+		LeftJoin(l).On(o.C(order.FieldID), l.C("order_id")).Where(sql.In(o.C(order.FieldID), stringsAny(ids)...)).Query()
 	rows, err := c.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -194,44 +200,25 @@ func listPay(ctx context.Context, c *ent.Client, ids []string) (result map[strin
 	defer func() { err = errors.Join(err, rows.Close()) }()
 	for rows.Next() {
 		var orderID string
-		var value listPayView
-		var agreement, state, released stdsql.NullString
+		var assignment, booster, agreement, state, released, legacy stdsql.NullString
 		var amount stdsql.NullInt64
-		if err = rows.Scan(&orderID, &value.id, &value.booster, &agreement, &state, &amount, &released); err != nil {
+		if err = rows.Scan(&orderID, &assignment, &booster, &agreement, &state, &amount, &released, &legacy); err != nil {
 			return nil, err
 		}
-		if !agreement.Valid || !state.Valid || !amount.Valid || result[orderID].id != "" {
+		if _, exists := result[orderID]; exists {
 			return nil, ErrConflict
 		}
-		value.state, value.amount, value.released = state.String, strconv.FormatInt(amount.Int64, 10), released.Valid
+		value := listPayView{legacy: !assignment.Valid && legacy.Valid}
+		if assignment.Valid {
+			if assignment.String == "" || !booster.Valid || !agreement.Valid || !state.Valid || !amount.Valid {
+				return nil, ErrConflict
+			}
+			value.id, value.booster = assignment.String, booster.String
+			value.state, value.amount, value.released = state.String, strconv.FormatInt(amount.Int64, 10), released.Valid
+		}
 		result[orderID] = value
 	}
-	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
-		return nil, err
-	}
-	missing := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if result[id].id == "" {
-			missing = append(missing, id)
-		}
-	}
-	if len(missing) == 0 {
-		return result, nil
-	}
-	legacyQuery, legacyArgs := sql.Select("order_id").From(sql.Table("booster_legacy_assignments")).Where(sql.In("order_id", stringsAny(missing)...)).Query()
-	legacyRows, err := c.QueryContext(ctx, legacyQuery, legacyArgs...)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, legacyRows.Close()) }()
-	for legacyRows.Next() {
-		var id string
-		if err = legacyRows.Scan(&id); err != nil {
-			return nil, err
-		}
-		result[id] = listPayView{legacy: true}
-	}
-	return result, legacyRows.Err()
+	return result, rows.Err()
 }
 
 func stringsAny(values []string) []any {

@@ -1,12 +1,16 @@
 package nowpayments
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestDiscoveryAuthenticatesCachesAndValidatesPages(t *testing.T) {
@@ -118,5 +122,86 @@ func TestReadOnlyMerchantCannotCreateInvoices(t *testing.T) {
 	}
 	if c.baseURL != "https://api.nowpayments.io/v1" {
 		t.Fatal("local public origin altered provider destination")
+	}
+}
+
+// Execute the synthetic handler in process so cancellation ordering does not
+// depend on socket timeouts or scheduling at a local HTTP server.
+type handlerTransport http.HandlerFunc
+
+func (f handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	w := httptest.NewRecorder()
+	f(w, r)
+	return w.Result(), nil
+}
+
+func TestLateRejectedBearerCannotInvalidateItsReplacement(t *testing.T) {
+	c := testClient(t)
+	c.email, c.password = "merchant@example.test", "synthetic-test-password"
+	started, release := make(chan struct{}), make(chan struct{})
+	defer func() {
+		select {
+		case <-release:
+		default:
+			close(release)
+		}
+	}()
+	var logins atomic.Int32
+	c.http.Transport = handlerTransport(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/auth" {
+			respond(t, w, map[string]string{"token": fmt.Sprintf("synthetic-provider-token-%d", logins.Add(1))})
+			return
+		}
+		if r.Header.Get("Authorization") == "Bearer synthetic-provider-token-1" {
+			if r.URL.Query().Get("page") == "0" {
+				close(started)
+				<-release
+			}
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		respond(t, w, map[string]any{"data": []any{}, "pagesCount": 0})
+	})
+	result := make(chan error, 1)
+	go func() { _, err := c.ListPayments(t.Context(), 0); result <- err }()
+	<-started
+	if _, err := c.ListPayments(t.Context(), 1); !errors.Is(err, ErrUnavailable) {
+		t.Fatal(err)
+	}
+	if _, err := c.ListPayments(t.Context(), 2); err != nil {
+		t.Fatal(err)
+	}
+	close(release)
+	if err := <-result; !errors.Is(err, ErrUnavailable) {
+		t.Fatal(err)
+	}
+	if _, err := c.ListPayments(t.Context(), 3); err != nil || logins.Load() != 2 {
+		t.Fatal("discarded replacement bearer", err, logins.Load())
+	}
+}
+
+func TestConcurrentBearerWaitHasItsOwnDeadline(t *testing.T) {
+	c := testClient(t)
+	c.email, c.password = "merchant@example.test", "synthetic-test-password"
+	started, release := make(chan struct{}), make(chan struct{})
+	c.http.Transport = handlerTransport(func(w http.ResponseWriter, _ *http.Request) {
+		close(started)
+		<-release
+		respond(t, w, map[string]string{"token": "synthetic-test-bearer-token"})
+	})
+	defer close(release)
+	leader, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	result := make(chan error, 1)
+	go func() { _, err := c.bearer(leader); result <- err }()
+	<-started
+	waiter, stop := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer stop()
+	if _, err := c.bearer(waiter); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatal(err)
+	}
+	cancel()
+	if err := <-result; !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
 	}
 }

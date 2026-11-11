@@ -27,6 +27,9 @@ func (c *Client) PaymentNetwork(ctx context.Context, code string) (string, error
 	if !coinPattern.MatchString(code) {
 		return "", ErrInvalid
 	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	cache := &c.currencies
 	cache.mu.Lock()
 	if entry := cache.entry; entry != nil {
@@ -57,7 +60,12 @@ func (c *Client) PaymentNetwork(ctx context.Context, code string) (string, error
 	cancel()
 	cache.mu.Lock()
 	entry.routes, entry.err, entry.until = routes, err, time.Now().Add(time.Hour)
-	if err != nil {
+	if err != nil && ctx.Err() != nil {
+		// A caller abandoning its read says nothing about provider availability.
+		// Wake waiters so a caller with a live context can refresh the directory.
+		cache.entry = nil
+		err = ctx.Err()
+	} else if err != nil {
 		entry.until = time.Now().Add(time.Minute)
 	}
 	close(entry.done)

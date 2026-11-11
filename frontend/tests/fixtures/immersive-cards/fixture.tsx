@@ -156,11 +156,53 @@ window.fetch = async (input, init) => {
       regions: ["Global", "Indonesia"],
       categories: ["Diamonds", "Passes"],
     });
-  if (u.pathname.endsWith("/shop")) return reply({ items: products, next: "" });
+  if (u.pathname.endsWith("/shop"))
+    return reply({
+      items: new URLSearchParams(location.search).has("short-cards")
+        ? products.slice(0, 1)
+        : products,
+      next: "",
+    });
   if (u.pathname.endsWith("/favorites")) return reply({ items: [], next: "" });
   return reply({ code: "not_found" }, 404);
 };
 function Accounts() {
+  const query = new URLSearchParams(location.search);
+  if (query.has("private-preview"))
+    return (
+      <section>
+        <h2>Private account preview</h2>
+        <div className="account-card-grid private-account-card-preview">
+          <AccountCard
+            listing={listing}
+            preview
+            previewImage={
+              query.has("missing-art")
+                ? undefined
+                : "/catalog-assets/game-mlbb-640.jpg"
+            }
+          />
+        </div>
+      </section>
+    );
+  if (query.has("short-cards")) {
+    const short = structuredClone(listing);
+    short.product.title = "Account";
+    short.product.selling_point = "";
+    short.product.rank = "I";
+    short.product.region = "EU";
+    short.product.hero_count = 1;
+    short.product.skin_count = 1;
+    delete short.product.commission;
+    return (
+      <section>
+        <h2>Available accounts</h2>
+        <div className="account-card-grid">
+          <AccountCard listing={short} />
+        </div>
+      </section>
+    );
+  }
   const other = structuredClone(listing);
   other.id = "missing";
   other.images = [];

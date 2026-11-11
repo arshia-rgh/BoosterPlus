@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { actionVerifiedEvent, APIError, get } from "../identity/api";
 import { denied } from "../support/chat-state";
 import {
@@ -177,54 +177,89 @@ export interface OrderActivity {
 }
 
 const eventPageSize = 50;
-const maxEventPages = 40;
+interface ActivitySnapshot {
+  base: string;
+  revision: number;
+  attempt: number;
+  events: OrderEvent[];
+}
 
 /** All of an order's events. The route pages oldest first, 50 at a time. */
 export function useOrderActivity(
   base: string,
   revision: number,
 ): OrderActivity {
-  const [events, setEvents] = useState<OrderEvent[]>([]);
-  const [settled, setSettled] = useState("");
-  const [error, setError] = useState<unknown>(null);
+  const snapshot = useRef<ActivitySnapshot | null>(null);
+  const [view, setView] = useState<{
+    base: string;
+    key: string;
+    revision: number;
+    events: OrderEvent[];
+    error: unknown;
+  }>({ base: "", key: "", revision: 0, events: [], error: null });
   const [attempt, setAttempt] = useState(0);
   const reload = useCallback(() => {
     setAttempt((value) => value + 1);
   }, []);
   const key = `${base}:${String(revision)}:${String(attempt)}`;
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const previous = snapshot.current;
+    // Rebuild on manual refresh, revision rollback, or order/audience change.
+    const prefix =
+      previous?.base === base &&
+      previous.attempt === attempt &&
+      previous.revision <= revision
+        ? previous.events
+        : [];
+    if (previous?.base !== base || previous.revision > revision)
+      snapshot.current = null;
     async function read() {
-      const all: OrderEvent[] = [];
-      let after = 0;
-      for (let page = 0; page < maxEventPages; page++) {
+      const all = [...prefix];
+      let after = all.at(-1)?.version ?? 0;
+      do {
         const result = await get(
           `${base}/events?after=${String(after)}&revision=${String(revision)}`,
           eventsSchema,
+          undefined,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
         );
-        all.push(...result.events);
-        const last = result.events.at(-1);
-        if (result.events.length < eventPageSize || !last) break;
-        after = last.version;
-      }
-      return all;
+        if (controller.signal.aborted) return;
+        for (const event of result.events) {
+          if (!Number.isSafeInteger(event.version) || event.version <= after)
+            throw new Error("Order activity returned an invalid cursor.");
+          if (event.version > revision) break;
+          all.push(event);
+          after = event.version;
+        }
+        if (
+          result.events.length < eventPageSize ||
+          (result.events.at(-1)?.version ?? 0) >= revision
+        )
+          break;
+      } while (after < revision);
+      snapshot.current = { base, revision, attempt, events: all };
+      setView({ base, key, revision, events: all, error: null });
     }
-    void read()
-      .then((all) => {
-        if (!active) return;
-        setEvents(all);
-        setError(null);
-        setSettled(key);
-      })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        if (denied(cause)) setEvents([]);
-        setError(cause);
-        setSettled(key);
+    void read().catch((cause: unknown) => {
+      if (controller.signal.aborted) return;
+      if (denied(cause)) snapshot.current = null;
+      setView({
+        base,
+        key,
+        revision,
+        events: snapshot.current?.events ?? [],
+        error: cause,
       });
+    });
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, [base, revision, key]);
-  return { events, loading: settled !== key, error, reload };
+  }, [base, revision, attempt, key]);
+  return {
+    events: view.base === base && view.revision <= revision ? view.events : [],
+    loading: view.key !== key,
+    error: view.base === base ? view.error : null,
+    reload,
+  };
 }

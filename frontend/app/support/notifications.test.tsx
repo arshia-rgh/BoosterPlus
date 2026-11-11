@@ -7,7 +7,10 @@ import {
 } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { useUnreadActivity } from "../account/activity-count";
+import {
+  activityReadEvent,
+  useUnreadActivity,
+} from "../account/activity-count";
 import { command, get } from "../identity/api";
 import Notifications from "./notifications";
 
@@ -159,8 +162,8 @@ it("leaves customer notices as they were", async () => {
   expect(command).not.toHaveBeenCalled();
 });
 
-function Pill() {
-  return <output>{useUnreadActivity(true) || "none"}</output>;
+function Pill({ viewer = "first" }: { viewer?: string | false }) {
+  return <output>{useUnreadActivity(viewer) || "none"}</output>;
 }
 
 it("counts unread notices and drops one when it's marked read", async () => {
@@ -194,4 +197,30 @@ it("counts unread notices and drops one when it's marked read", async () => {
     await Promise.resolve();
   });
   expect(await screen.findByText("1")).toBeVisible();
+});
+
+it("ignores an older poll after a read and hides counts when the viewer changes", async () => {
+  let finish: (value: unknown) => void = () => {};
+  const pending = new Promise<unknown>((resolve) => {
+    finish = resolve;
+  });
+  vi.mocked(get)
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce({ notifications: [notice], next: "" });
+  const view = render(<Pill />);
+  await act(async () => {
+    window.dispatchEvent(new Event(activityReadEvent));
+    await Promise.resolve();
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("1");
+  await act(async () => {
+    finish({ notifications: [notice, notice], next: "" });
+    await Promise.resolve();
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("1");
+  view.rerender(<Pill viewer={false} />);
+  expect(screen.getByRole("status")).toHaveTextContent("none");
+  vi.mocked(get).mockReturnValue(new Promise(() => {}));
+  view.rerender(<Pill viewer="second" />);
+  expect(screen.getByRole("status")).toHaveTextContent("none");
 });

@@ -93,9 +93,19 @@ func Replay(entries []Entry) map[string]Change {
 // maxReplay bounds the read; events beyond it read as a sentence with no change.
 const maxReplay = 5000
 
-// History replays one boosting order and returns nothing for other kinds.
-func History(ctx context.Context, c *ent.Client, id string) (map[string]Change, error) {
-	rows, err := c.OrderEvent.Query().Where(orderevent.OrderIDEQ(id)).Order(ent.Asc(orderevent.FieldVersion)).Limit(maxReplay).Select(orderevent.FieldID, orderevent.FieldAction).All(ctx)
+// History replays the prefix needed to explain status changes in the requested events.
+func History(ctx context.Context, c *ent.Client, id string, requested ...*ent.OrderEvent) (map[string]Change, error) {
+	through := 0
+	for _, event := range requested {
+		switch event.Action {
+		case "start", "resume", "approve_completion", "hold", "reassigned", "payment_reversed", "case_opened":
+			through = max(through, event.Version)
+		}
+	}
+	if through == 0 {
+		return nil, nil
+	}
+	rows, err := c.OrderEvent.Query().Where(orderevent.OrderIDEQ(id), orderevent.VersionLTE(through)).Order(ent.Asc(orderevent.FieldVersion)).Limit(maxReplay).Select(orderevent.FieldID, orderevent.FieldAction).All(ctx)
 	if err != nil {
 		return nil, err
 	}
