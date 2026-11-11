@@ -1,6 +1,20 @@
 # Implementation progress
 
-## AUDIT237 — independent audit and focused fixes (11 November 2026)
+## AUDIT237 implementation reviews complete (11 November 2026)
+
+All six engineering tasks, UX-1–10 and TEST-1 have final scoped original-finder PASS; UX-9/10 also have final independent designer PASS. No implementation task remains. UX-10’s final six-file patch is applied: 36 Chromium/WebKit scenarios/72 option states, six implementer interactions, six independent native type-ahead/resize/draft checks and 27 existing component cases passed. Both suspected round-1 false positives were withdrawn after exact glyph inspection. A padding-discount experiment missed a genuinely clipped Chromium value and was rejected; the final native intrinsic-width approach uses an explicitly accepted conservative near-boundary criterion, not pixel-perfect clipping detection.
+
+Stage 2 contains ten UI files plus three documentation files and is not yet frozen. Its normal frontend hook, commit, push and exact CI are pending. Stage-1 CI `42947039690` remains in progress at the last check. The first stage’s verified hook/push and the previous failed/provisional evidence remain recorded below; the corrected UX-10 verdict supersedes its earlier open status. No AUDIT237 production deployment occurred. See [the audit record](audit-2026-11-11.md) and private `design/ux10-finder-review-round2.md` / `design/ux10-designer-review.md` receipts.
+
+## AUDIT237 first source stage pushed (11 November 2026)
+
+Commit `79bd2df153170120052e02b18aa2051354fbe17e` passed the normal tracked full-focused hook, was pushed, and was verified equal to `origin/main`. It delivers the six engineering fixes, UX-1–8 and TEST-1 on `d83cd0f9`, preserving committed SIMPLE234/RANK237 work. Exact CI `42947039690` is in progress. This supersedes the hook/commit/push pending status in the preparation entry below; no AUDIT237 production deployment occurred.
+
+The hook passed 2,073 component tests in 313 files, all 26 frontend server cases, 121 deployment unit cases plus configuration checks, required Go static/security/race/migration/build checks, and frontend audit/build/contracts/repository checks. The complete repository gate remains paused and was not run. The old PERF-3 11-pass/2-fail run remains historical evidence; the isolated clean candidate’s 26/26 server pass is a separate result. Live govulncheck reported zero reachable/imported-package findings and one required-module advisory, [GO-2026-5932](https://pkg.go.dev/vuln/GO-2026-5932), in unused `x/crypto/openpgp`; it was not fixed and no advisory-free dependency claim is made.
+
+The CON-1 parent addendum passes all three affected persisted cases against 1,817 source hashes; the fixture/proxy are stopped. UX-6 exact-parent review and UX-8 designer review also pass. UX-9 now has finder/designer PASS and is applied for stage 2. UX-10 initially received round-1 FAIL for suspected duplicate context; exact glyph review later withdrew both examples, and the final scoped finder/designer verdicts pass as recorded above. Stage 2 will carry UX-9/10 and updated outcomes through its own checks. See [the audit record](audit-2026-11-11.md), `.cache/audit237/stage1-hook.log` and `govuln-verbose-stage1.log`.
+
+## AUDIT237 preparation — before first source delivery (11 November 2026)
 
 The owner requested independent security, performance/query, concurrency and UI reviews, a separate implementer for each confirmed task, and return to the original finder until scoped PASS. Six engineering fixes, UX-1–8 and TEST-1 have scoped finder PASS receipts on their recorded sources. Reports’ short introduction preserves its definitions; UX-8 fixes shared select vertical clipping, and eight independent original Reports cases now pass. Two further horizontal readability findings remain open: calendar repeated-hour choices (UX-9) and selected labels in Reports, Data Export and Boost win-rate (UX-10). The designer chose native-control reflow and shared conditional selected-value context; separate implementers must return both to the original finder.
 

@@ -42,3 +42,28 @@
   flex-basis: 100%;
   overflow-wrap: anywhere;
 }
+
+.calendar-controls {
+  container: calendar-controls / inline-size;
+  padding-inline: clamp(0px, calc((100% - 40em) / 2), 0.75em);
+}
+/* Nested decorative insets must not consume the space needed by native dates.
+   The em threshold also responds to enlarged text inside a wide workspace. */
+@container calendar-controls (max-width: 40em) {
+  .calendar-setup:has(.time-input) {
+    padding: 0;
+  }
+  .calendar-controls .catalog-section:has(.time-input) {
+    border: 0;
+    margin: 0;
+    padding: 0.5rem;
+  }
+  .calendar-controls .catalog-section:has(.time-input) > fieldset {
+    border: 0;
+    padding: 0;
+    margin-inline: 0;
+  }
+  .time-input input:is([type="date"], [type="time"]) {
+    padding-inline: 0.25rem;
+  }
+}

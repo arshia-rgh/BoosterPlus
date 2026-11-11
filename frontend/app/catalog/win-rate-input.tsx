@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { parseWinRate } from "./win-rate";
+import { SelectedValueContext } from "../ui/selected-value-context";
 
 const kinds = [
   ["any", "No preference"],
@@ -153,6 +154,7 @@ export default function WinRateInput({
           </option>
         ))}
       </select>
+      <SelectedValueContext selectId={id} value={mode} />
       {preferenceError && (
         <p id={id + "-preference-error"} className="field-error">
           {preferenceError}

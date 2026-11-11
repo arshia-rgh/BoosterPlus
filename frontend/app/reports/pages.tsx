@@ -156,6 +156,7 @@ export default function Reports() {
             <Select
               name="kind"
               label="Report"
+              selectedValueContext
               value={kind}
               change={(value) => {
                 const parsed = (

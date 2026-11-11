@@ -1,5 +1,6 @@
 import { Select, Text } from "../catalog/controls";
 import type { LocalTime } from "./calendar-model";
+import "./time-input.css";
 export default function TimeInput({
   name,
   label,
@@ -14,7 +15,7 @@ export default function TimeInput({
   split?: boolean;
 }) {
   return (
-    <div className="catalog-grid">
+    <div className="catalog-grid time-input">
       {split ? (
         <>
           <Text
@@ -59,9 +60,9 @@ export default function TimeInput({
           label={`${label}: repeated clock hour`}
           value={value.occurrence}
           options={[
-            ["", "Require an unambiguous time"],
-            ["first", "First occurrence"],
-            ["second", "Second occurrence"],
+            ["", "Not repeated"],
+            ["first", "First"],
+            ["second", "Second"],
           ]}
           change={(occurrence) => {
             change({

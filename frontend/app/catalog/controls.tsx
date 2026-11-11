@@ -14,6 +14,7 @@ import {
 } from "../ui/form-validation";
 import { APIError, errorMessage } from "../identity/api";
 import { VerificationLink } from "../account/return-path";
+import { SelectedValueContext } from "../ui/selected-value-context";
 import type { Issue, Option, Condition, Field } from "./model";
 
 export function Text({
@@ -217,6 +218,7 @@ export function Select({
   change,
   options,
   disabled = false,
+  selectedValueContext = false,
 }: {
   name?: string | undefined;
   label: string;
@@ -224,6 +226,7 @@ export function Select({
   change: (value: string) => void;
   options: readonly (readonly [string, string])[];
   disabled?: boolean;
+  selectedValueContext?: boolean;
 }) {
   const id = useId();
   const validation = useContext(FieldValidation);
@@ -259,6 +262,9 @@ export function Select({
           </option>
         ))}
       </select>
+      {selectedValueContext && (
+        <SelectedValueContext selectId={id} value={value} />
+      )}
       {error && (
         <p className="field-error" id={id + "-error"}>
           {error}

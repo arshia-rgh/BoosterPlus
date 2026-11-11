@@ -385,6 +385,7 @@ function Calendar({
       )}
       {data && (
         <fieldset
+          className="calendar-controls"
           disabled={resource.loading || busy || !!resource.error}
           aria-label="Calendar controls"
         >

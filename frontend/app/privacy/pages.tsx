@@ -1,5 +1,6 @@
 import { Confirmation } from "../ui/form-validation";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { SelectedValueContext } from "../ui/selected-value-context";
 import { Link } from "../portal-router";
 import { z } from "../validation";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
@@ -71,6 +72,7 @@ const boosterSections = [
   "booster_pay_events",
 ] as const;
 export function DataExport({ booster = false }: { booster?: boolean }) {
+  const categoryId = useId();
   const [section, setSection] = useState<string>("profile"),
     [next, setNext] = useState(""),
     [message, setMessage] = useState("");
@@ -111,6 +113,7 @@ export function DataExport({ booster = false }: { booster?: boolean }) {
       <label>
         Data category
         <select
+          id={categoryId}
           value={section}
           onChange={(event) => {
             setSection(event.target.value);
@@ -124,6 +127,7 @@ export function DataExport({ booster = false }: { booster?: boolean }) {
             </option>
           ))}
         </select>
+        <SelectedValueContext selectId={categoryId} value={section} />
       </label>
       <p role="status">{message}</p>
     </Form>
