@@ -4,6 +4,20 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- RANKCSP237 delivered (12 November 2026). Signed `ca30a47fecd57bf55a8171815d8b631b7e85b09d` is live at unchanged **schema 60**, with no migration, since 03:04 Tehran. It sits on top of the combined release `e1d62817c9ca43876160d5c7305b08bef3b2a01c`, which had gone live at 15:19 Tehran on 11 November after the owner replied "Yes, deploy this combined release". That release shipped SIMPLE234 with the required seller video, RANK237, AUDIT237 and the worker deadlock retry, so the earlier "do not claim delivery yet" and "no AUDIT237 production deployment" notes below are superseded.
+
+  ca30a47 changes four rank files only. Fixed-package rank emblems now position their sprite cells through external CSS instead of server-rendered inline styles, which the production `style-src 'self'` policy blocked. The CSP header and assets are unchanged.
+
+  Authority: the owner said "There is a build but without deploy and release please deploy it", then answered **"Yes, deploy ca30a47"** to the exact post-preflight question naming the recovery risk. That approval is consumed.
+
+  Checks that passed: exact CI 43094180401, image build and scans 43102736933, signatures, staging, digest pulls, scanner controls, preflight, activation and a separate final verification (`deployed_verified`). The application services are healthy. A live check in the built-in browser found correct Epic II and Mythic cells under the strict style policy at 375 px and desktop width.
+
+  The first image pull stopped at the 20% disk floor. Only 5.6 GB of unused Docker build cache was removed; the storefront pull then resumed. The failure is kept as evidence. The sealed post-activation runner was not executed; its gates remain open.
+
+  Backups: no pre-release backup was taken, under the standing pause. The scheduled backup is failing (`backup_storage_unavailable`); the last good one was at 20:53 Tehran on 10 November, and its restore is untested. Rollback is unqualified. Never migrate down.
+
+  Manifest `/srv/playora/releases/ca30a47/deployment.env`; signed e1d6281 is retained. See `docs/rank-csp-delivery-2026-11-12.md`.
+
 - Engineering audit continuation (11 November 2026): source 6a5acc4 passed its normal hook, two-case Go 1.27.4 runtime refresh and exact CI and was verified pushed. The separately implemented worker-claim correction now has independent original-finder concurrency, database and performance source-review passes. Its four final-source persisted worker subcases and the full-document successor’s delivery/release gates remain pending; nothing has been deployed.
 
   Qualified source `7ecb167a92c946defaf76caf0ff432a8b865a153` is based on `b58391b9554f3f7a5b95fdcc84c60282126cbfd8`, with 70 audit paths before documentation. Original recovery proofs remain. The final delta corrects only two seller test selectors; application/backend/asset/server bytes and schema 60 remain unchanged from 391.

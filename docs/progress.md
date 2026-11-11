@@ -1,5 +1,9 @@
 # Implementation progress
 
+## RANKCSP237 delivered (12 November 2026)
+
+Signed `ca30a47` (four-file rank sprite CSP fix on top of the live combined release `e1d6281`) is deployed and verified at schema 60. The owner approved it as "Yes, deploy ca30a47". The first storefront pull stopped at the disk floor; only unused Docker build cache was cleared before the pull resumed. The live fixed-package page now shows the Epic II and Mythic emblems correctly. The sealed post-activation runner, backup repair and restore remain open. See [rank CSP delivery](rank-csp-delivery-2026-11-12.md).
+
 ## AUDIT237 source delivery (11 November 2026)
 
 All sixteen scoped engineering/UI tasks (six engineering fixes and UX-1–10), plus TEST-1, have final original-finder PASS. Each task used a separate implementer and returned to its finder; UX-9/10 also have final independent designer PASS. No product implementation remains. The changes protect new supplier fingerprints, batch unread/fulfillment reads, correct retry responses and video-stream lifecycle, soften artwork seams, and improve card/control readability, chat wording, seller refresh and Reports copy. [The audit record](audit-2026-11-11.md) contains the ownership table, exact evidence and coverage limits.
