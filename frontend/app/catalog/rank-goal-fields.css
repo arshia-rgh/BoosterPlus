@@ -67,6 +67,37 @@
   max-width: none;
   height: 100%;
 }
+/* External rules also apply before hydration under the production CSP. */
+.rank-goal-emblem img[data-rank="warrior"] {
+  transform: translateX(-0%);
+}
+.rank-goal-emblem img[data-rank="elite"] {
+  transform: translateX(-10%);
+}
+.rank-goal-emblem img[data-rank="master"] {
+  transform: translateX(-20%);
+}
+.rank-goal-emblem img[data-rank="grandmaster"] {
+  transform: translateX(-30%);
+}
+.rank-goal-emblem img[data-rank="epic"] {
+  transform: translateX(-40%);
+}
+.rank-goal-emblem img[data-rank="legend"] {
+  transform: translateX(-50%);
+}
+.rank-goal-emblem img[data-rank="mythic"] {
+  transform: translateX(-60%);
+}
+.rank-goal-emblem img[data-rank="honor"] {
+  transform: translateX(-70%);
+}
+.rank-goal-emblem img[data-rank="glory"] {
+  transform: translateX(-80%);
+}
+.rank-goal-emblem img[data-rank="immortal"] {
+  transform: translateX(-90%);
+}
 .rank-goal-emblem svg {
   width: 48px;
   height: 48px;

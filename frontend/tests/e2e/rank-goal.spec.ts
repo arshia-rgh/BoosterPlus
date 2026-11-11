@@ -2,7 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import path from "node:path";
 
 let server: ViteDevServer;
@@ -350,6 +352,124 @@ for (const width of [320, 1440]) {
       expect(state.clipped).toBe(true);
     }
     expect(requests).toBe(1);
+  });
+}
+for (const width of [390, 1440]) {
+  test(`server-rendered rank cells work before hydration under production CSP at ${String(width)}`, async ({
+    browser,
+  }) => {
+    // Render the real component, not a client-mounted approximation: CSP blocks
+    // style attributes parsed from HTML even when later CSSOM updates would work.
+    const { RankEmblem, rankArtwork } = (await server.ssrLoadModule(
+      fileURLToPath(
+        new URL("../../app/catalog/rank-goal-fields.tsx", import.meta.url),
+      ),
+    )) as typeof import("../../app/catalog/rank-goal-fields");
+    const labels = [
+      "Warrior III",
+      "Elite I",
+      "Master IV",
+      "Grandmaster V",
+      "Epic V",
+      "Legend I",
+      "Mythic",
+      "Mythical Honor",
+      "Mythical Glory",
+      "Mythical Immortal",
+    ];
+    const markup = renderToStaticMarkup(
+      createElement(
+        "main",
+        { className: "fixed-visual" },
+        labels.map((label) =>
+          createElement(
+            "section",
+            { key: label, className: "fixed-rank" },
+            createElement(RankEmblem, {
+              source: rankArtwork("mobile-legends", label),
+            }),
+            createElement("strong", null, label),
+          ),
+        ),
+      ),
+    );
+    const css = (
+      await Promise.all([
+        readFile(
+          new URL("../../app/catalog/rank-goal-fields.css", import.meta.url),
+          "utf8",
+        ),
+        readFile(
+          new URL("../../app/catalog/package-detail.css", import.meta.url),
+          "utf8",
+        ),
+      ])
+    ).join("\n");
+    const policy =
+      "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'none'; base-uri 'none'";
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width, height: 900 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.route(`${origin}/rank-ssr.css`, (route) =>
+        route.fulfill({
+          contentType: "text/css",
+          body: css,
+        }),
+      );
+      await page.route(`${origin}/rank-ssr`, (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          headers: { "Content-Security-Policy": policy },
+          body: `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Server rank fixture</title><link rel="stylesheet" href="/rank-ssr.css"></head><body>${markup}</body></html>`,
+        }),
+      );
+      const response = await page.goto(`${origin}/rank-ssr`);
+      expect(response?.headers()["content-security-policy"]).toBe(policy);
+      await expect(page.locator("[style], style, script")).toHaveCount(0);
+      const ranks = page.locator(".fixed-rank");
+      await expect(ranks.locator("strong")).toHaveText(labels);
+      await expect(ranks.locator("img")).toHaveCount(10);
+      for (const [index, image] of (
+        await ranks.locator("img").all()
+      ).entries()) {
+        const geometry = await image.evaluate((img: HTMLImageElement) => {
+          const parent = img.parentElement;
+          if (!parent) throw new Error("Missing server-rendered rank frame");
+          const frame = parent.getBoundingClientRect();
+          const picture = img.getBoundingClientRect();
+          return {
+            ready:
+              img.complete &&
+              img.naturalWidth === 1760 &&
+              img.naturalHeight === 176,
+            cell: (frame.left - picture.left) / frame.width,
+            width: picture.width / frame.width,
+            height: picture.height / frame.height,
+            square: frame.width / frame.height,
+            clipped: getComputedStyle(parent).overflow === "hidden",
+          };
+        });
+        expect(geometry.ready).toBe(true);
+        expect(geometry.cell).toBeCloseTo(index, 4);
+        expect(geometry.width).toBeCloseTo(10, 4);
+        expect(geometry.height).toBeCloseTo(1, 4);
+        expect(geometry.square).toBeCloseTo(1, 4);
+        expect(geometry.clipped).toBe(true);
+      }
+      const folder = process.env.RANK_SHOTS;
+      if (folder) {
+        await mkdir(folder, { recursive: true });
+        await page.screenshot({
+          path: path.join(folder, `ssr-rank-csp-${String(width)}.png`),
+          fullPage: true,
+        });
+      }
+    } finally {
+      await context.close();
+    }
   });
 }
 for (const width of [390, 1440]) {

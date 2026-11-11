@@ -68,13 +68,15 @@ describe("rank goal presentation", () => {
     expect(within(target).getByLabelText(/Target stars/)).toHaveValue("25");
     const image = current.querySelector("img");
     expect(image).toHaveAttribute("src", rankSprite);
-    expect(image).toHaveStyle({ transform: "translateX(-40%)" });
+    expect(image).toHaveAttribute("data-rank", "epic");
+    expect(image).not.toHaveAttribute("style");
     fireEvent.change(within(current).getByRole("combobox"), {
       target: { value: "option_28" },
     });
     expect(current.querySelector("img")).toBe(image);
     expect(image).toHaveAttribute("src", rankSprite);
-    expect(image).toHaveStyle({ transform: "translateX(-90%)" });
+    expect(image).toHaveAttribute("data-rank", "immortal");
+    expect(image).not.toHaveAttribute("style");
     expect(within(current).getByLabelText(/Current stars/)).toHaveValue("3");
     expect(within(current).getByText(/100–10000 stars/)).toBeInTheDocument();
   });
@@ -92,15 +94,11 @@ describe("rank goal presentation", () => {
       target: { value: "option_20" },
     });
     expect(current.querySelector("img")).toHaveAttribute("src", rankSprite);
-    expect(current.querySelector("img")).toHaveStyle({
-      transform: "translateX(-50%)",
-    });
+    expect(current.querySelector("img")).toHaveAttribute("data-rank", "legend");
     fireEvent.change(within(current).getByRole("combobox"), {
       target: { value: "option_15" },
     });
-    expect(current.querySelector("img")).toHaveStyle({
-      transform: "translateX(-40%)",
-    });
+    expect(current.querySelector("img")).toHaveAttribute("data-rank", "epic");
   });
   it("shows a neutral empty state without inventing a rank", () => {
     render(<Fixture />);

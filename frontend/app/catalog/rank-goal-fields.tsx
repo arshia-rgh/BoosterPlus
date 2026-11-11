@@ -67,9 +67,7 @@ export function RankEmblem({ source }: { source: RankFamily | undefined }) {
           width={1760}
           height={176}
           decoding="async"
-          style={{
-            transform: `translateX(-${String(rankFamilies.indexOf(source) * 10)}%)`,
-          }}
+          data-rank={source}
           onError={() => {
             setFailedSource(source);
           }}
