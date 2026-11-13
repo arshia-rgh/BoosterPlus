@@ -1,0 +1,422 @@
+/* Purchase detail pages: custom boost configurator and package detail
+   (04 §5.2–5.3). Task pages are Ledger: h1 at --fs-h1, not display size;
+   prose capped for reading; on phones the summary is a bottom action bar. */
+@layer features {
+  .detail-shell .game-local-content h1 {
+    margin: var(--space-2) 0 var(--space-4);
+    font-size: var(--fs-h1);
+    font-weight: 560;
+    font-stretch: 106%;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .detail-shell .game-local-content h1 + p,
+  .detail-shell .game-local-content h1 ~ p:not([class]) {
+    max-inline-size: 65ch;
+    color: var(--text-muted);
+  }
+  /* stylelint-enable selector-max-specificity */
+  .configurator-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .configurator-head h1 {
+    margin-block-end: var(--space-2);
+  }
+  .configurator-intro {
+    margin-block: 0 var(--space-2);
+  }
+  .detail-shell .disclosure:has(+ .boost-request-steps),
+  .detail-shell .configurator-intro + .disclosure {
+    max-inline-size: 65ch;
+    margin-block-end: var(--space-4);
+  }
+  /* Package detail (04 §5.3): no uppercase kickers, no decorative stripes,
+     champagne only on the price (D1), jade only on the action. */
+  .package-kind,
+  .fixed-receipt-title {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    font-stretch: 100%;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .fixed-visual,
+  .fixed-receipt {
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+  /* Package detail emblems at the rank-stage plate size (04 §5.3). */
+  .fixed-rank .rank-goal-emblem {
+    flex-basis: 96px;
+    inline-size: 96px;
+    block-size: 96px;
+  }
+  .fixed-arrow {
+    display: grid;
+    place-items: center;
+    color: var(--text-subtle);
+  }
+  .fixed-receipt .package-price {
+    color: var(--money);
+    font-variant-numeric: tabular-nums;
+  }
+  .fixed-jump.btn {
+    justify-content: center;
+  }
+
+  /* Draft restored (04 §5.2 states): a quiet notice with "Start over". */
+  .configuration-resumed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-block-end: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text-muted);
+  }
+  .configuration-resumed > p {
+    margin: 0;
+    max-inline-size: 65ch;
+  }
+  /* Single choices in the configurator (win rate, delivery, mode) read as
+     radio cards (04 §5.2 Details; DESIGN §6.3): surface-1, 1 px line, and
+     a 2 px jade border when chosen. Premium wording stays the catalog's. */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .guided-configuration
+    .catalog-choice-options
+    > label:has(> input[type="radio"]) {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    transition: border-color var(--dur-fast) var(--ease-standard);
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .guided-configuration
+    .catalog-choice-options
+    > label:has(> input[type="radio"]:checked) {
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+    background: var(--surface-1);
+    outline: 0;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* Package variants as radio cards (04 §5.3; DESIGN §6.3). */
+  .variant-cards {
+    min-inline-size: 0;
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    border: 0;
+  }
+  .variant-cards > legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    font-weight: 600;
+  }
+  .variant-card-list {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .variant-card {
+    position: relative;
+    display: grid;
+    gap: var(--space-1);
+    min-block-size: 44px;
+    padding: var(--space-3) var(--space-10) var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-standard);
+  }
+  .variant-card-input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    margin: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: var(--z-raised);
+  }
+  .variant-card:has(.variant-card-input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .variant-card:not([data-checked]):hover {
+      border-color: var(--line-hover);
+    }
+  }
+  .variant-card[data-checked] {
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  .variant-card-name {
+    font-weight: 560;
+  }
+  .variant-card-price {
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .variant-card-check {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    color: var(--action);
+  }
+
+  /* Estimate (DESIGN §6.8): the amount in champagne, tabular. "Money
+     settles" (§10.3) stacks hidden start and final values with the moving
+     figure in one cell, so the count never changes the layout. */
+  .money-settle {
+    display: inline-grid;
+    margin: 0;
+    color: var(--money);
+    font-size: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    vertical-align: baseline;
+  }
+  .money-settle::before,
+  .money-settle::after,
+  .money-settle > .money-settle-figure {
+    grid-area: 1 / 1;
+  }
+  .money-settle::before {
+    content: attr(data-final);
+    visibility: hidden;
+  }
+  .money-settle[data-start]::after {
+    content: attr(data-start);
+    visibility: hidden;
+  }
+  /* Estimate loading (04 §5.2 states): a static two-line skeleton, no
+     shimmer (§6.6). */
+  .estimate-skeleton {
+    display: grid;
+    gap: var(--space-2);
+    inline-size: min(100%, 12rem);
+  }
+  .estimate-skeleton > span {
+    display: block;
+    block-size: 1rem;
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
+  }
+  .estimate-skeleton > span:last-child {
+    inline-size: 60%;
+  }
+  .selection-summary .estimate-skeleton > span {
+    background: var(--surface-3);
+  }
+
+  /* Phones and tablets: the live summary follows the form and sticks to
+     the bottom of the screen, estimate first (04 §5.2 "390"). */
+  @media not (min-width: 1024px) {
+    /* One column below 1024: the 8/4 split returns at lg. */
+    .experience .configuration-layout:has(.selection-summary-live) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .experience .configuration-layout:has(.selection-summary-live) > fieldset {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .experience
+      .guided-configuration
+      .selection-summary.selection-summary-live {
+      grid-column: 1;
+      grid-row: 2;
+      inset-block: auto 0;
+      margin-block-start: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      background: var(--surface-2);
+      box-shadow: none;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* One row, about 72 px (§7.5): the estimate and the step's primary.
+       The provisional note, status and selections live in the details
+       sheet ("Price & selections"). */
+    :root:has(.selection-summary-live) {
+      --actionbar-h: 88px;
+    }
+    /* Large text wraps Continue below the estimate instead of squeezing it
+       (WCAG 1.4.10); the rem minimum grows with the text. */
+    .selection-summary-live {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-3);
+      max-block-size: 50svh;
+    }
+    .selection-summary-live .configuration-price-status {
+      display: block;
+      min-block-size: 0;
+    }
+    /* The estimate button replaces the price block and the details button;
+       the price block stays for screen readers (its live region). */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .selection-summary-live > .configuration-price,
+    .selection-summary-live .selection-summary-actions > .button.secondary {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* stylelint-enable selector-max-specificity */
+    .selection-bar-estimate {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--space-2);
+      flex: 1 1 7.5rem;
+      min-inline-size: 0;
+      min-block-size: 44px;
+      padding: var(--space-1) var(--space-2);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .selection-bar-estimate:hover {
+      background: var(--surface-3);
+    }
+    .selection-bar-estimate > .icon {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      rotate: 180deg;
+      color: var(--text-muted);
+    }
+    /* Champagne only on an actual amount (D1). */
+    .selection-bar-figure[data-money] {
+      color: var(--money);
+    }
+    .selection-bar-label {
+      color: var(--text-muted);
+      font-size: var(--fs-small);
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .selection-bar-figure {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .selection-summary-live
+      :is(.selection-guidance, .configuration-price-note, .selection-progress),
+    .selection-summary-live > p,
+    .selection-summary-live > dl {
+      display: none;
+    }
+    .selection-summary-live .selection-summary-actions {
+      display: flex;
+      flex: 0 0 auto;
+      margin-inline-start: auto;
+      flex-direction: row-reverse;
+      gap: var(--space-2);
+      margin: 0;
+    }
+    .selection-summary-live > h2 {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .configuration-layout:has(.selection-summary-live)
+      .catalog-input
+      :is(input, select, textarea, button) {
+      scroll-margin-block: calc(var(--header-h) + var(--gamebar-h) + 16px) 40svh;
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+  .price-label-short {
+    display: none;
+  }
+  @media not (min-width: 1024px) {
+    /* Screen readers keep the full wording; the short label is visual. */
+    .selection-summary-live .price-label-long {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .experience
+      .guided-configuration
+      .selection-summary.selection-summary-live
+      .selection-summary-actions
+      > :is(.btn, .button) {
+      min-inline-size: 0;
+      min-block-size: var(--control-h-lg);
+      padding-inline: var(--space-4);
+      font-size: var(--fs-body);
+    }
+    /* stylelint-enable selector-max-specificity */
+    .selection-summary-live .price-label-short {
+      display: inline;
+      color: var(--text-muted);
+      font-size: var(--fs-small);
+      font-weight: 500;
+    }
+    .selection-summary-live .configuration-price-status > p {
+      margin: 0;
+    }
+  }
+  /* From 1024 the estimate button is replaced by the price block, and the
+     step's Continue leads the sticky summary (04 §5.2); below 1024 it sits
+     in the action bar. */
+  @media (min-width: 1024px) {
+    .selection-bar-estimate {
+      display: none;
+    }
+    .selection-summary-live .selection-summary-actions {
+      display: grid;
+      gap: var(--space-2);
+    }
+    .selection-summary-live .selection-bar-continue {
+      inline-size: 100%;
+      min-block-size: var(--control-h-lg);
+    }
+  }
+}
+
+/* The phone bar keeps one height (§7.5): on the narrowest screens the label
+   is just "Estimate"; the sheet it opens says staff confirm the price. */
+@layer features {
+  @media not (min-width: 480px) {
+    .selection-bar-label-more {
+      display: none;
+    }
+  }
+}

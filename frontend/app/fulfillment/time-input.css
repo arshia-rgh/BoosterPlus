@@ -1,7 +1,9 @@
 /* Keep at most two columns, and reflow when text or the available space needs it. */
-.catalog-grid.time-input {
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, max(16em, calc((100% - 1.25rem) / 2))), 1fr)
-  );
+@layer legacy {
+  .catalog-grid.time-input {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, max(16em, calc((100% - 1.25rem) / 2))), 1fr)
+    );
+  }
 }

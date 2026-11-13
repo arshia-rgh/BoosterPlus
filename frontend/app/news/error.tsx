@@ -6,7 +6,7 @@ import {
   useRouteError,
   useSearchParams,
 } from "../portal-router";
-import { Action } from "../catalog/controls";
+import "./news-public.css";
 export function NewsError() {
   const error = useRouteError(),
     revalidator = useRevalidator(),
@@ -30,21 +30,25 @@ export function NewsError() {
           ? "It may no longer be published. Your game and news filters are preserved."
           : "Your reading context is preserved. Retry when the connection is available."}
       </p>
-      <div className="catalog-actions">
-        <Link
-          to={`/games/${encodeURIComponent(slug)}/news${query.size ? `?${query.toString()}` : ""}`}
-          preventScrollReset
-        >
-          Back to news & guides
-        </Link>
-        <Action
+      <div className="news-more">
+        <button
+          className="btn"
+          data-variant="primary"
+          type="button"
           disabled={revalidator.state !== "idle"}
           onClick={() => {
             void revalidator.revalidate();
           }}
         >
           {revalidator.state === "idle" ? "Retry news" : "Checking news…"}
-        </Action>
+        </button>
+        <Link
+          className="news-link"
+          to={`/games/${encodeURIComponent(slug)}/news${query.size ? `?${query.toString()}` : ""}`}
+          preventScrollReset
+        >
+          Back to news & guides
+        </Link>
       </div>
     </section>
   );

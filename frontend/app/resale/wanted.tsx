@@ -41,7 +41,7 @@ export function AccountRequest({ slug }: { slug: string }) {
       className="account-request"
       aria-labelledby="account-request-title"
     >
-      <h3 id="account-request-title">Looking for a specific account?</h3>
+      <h2 id="account-request-title">Looking for a specific account?</h2>
       <p>Message our team with what you want to buy.</p>
       <Link className="button secondary" to={requestPath(slug)}>
         Request an account
@@ -100,7 +100,7 @@ export function WantedAccounts({
       tabIndex={-1}
     >
       <p className="eyebrow">Sell to PLAYORA</p>
-      <h3 id="wanted-accounts-title">Wanted accounts</h3>
+      <h2 id="wanted-accounts-title">Wanted accounts</h2>
       <p className="wanted-intro">
         Own a matching account? Start a sale and we&apos;ll review it.
       </p>
@@ -108,7 +108,7 @@ export function WantedAccounts({
         {items.map((item) => (
           <li key={item.id}>
             <article aria-labelledby={`wanted-${item.id}`}>
-              <h4 id={`wanted-${item.id}`}>{item.title}</h4>
+              <h3 id={`wanted-${item.id}`}>{item.title}</h3>
               {item.description && <p>{item.description}</p>}
             </article>
           </li>

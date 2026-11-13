@@ -455,3 +455,43 @@ it.each([Number.NaN, Infinity, -Infinity])(
     expect(fetcher).not.toHaveBeenCalled();
   },
 );
+it.each([
+  ["an authorized page", ["account", "admin"], true],
+  ["a page the person cannot open", ["account"], false],
+])(
+  "shows the page's primary action beside the h1 only on %s",
+  async (_, capabilities, shown) => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ ...session, user, capabilities })),
+        ),
+    );
+    render(
+      <MemoryRouter initialEntries={["/discounts"]}>
+        <Identity
+          title="Discounts"
+          capability="admin"
+          action={<a href="/discounts/new">New discount</a>}
+        >
+          <p>Discount list</p>
+        </Identity>
+      </MemoryRouter>,
+    );
+    if (shown) {
+      await screen.findByText("Discount list");
+      const action = screen.getByRole("link", { name: "New discount" });
+      // DESIGN §7.1: the page header holds the h1 and the primary action.
+      expect(action.closest(".page-heading")).toContainElement(
+        screen.getByRole("heading", { level: 1, name: "Discounts" }),
+      );
+    } else {
+      await screen.findByText("You do not have access to this portal.");
+      expect(
+        screen.queryByRole("link", { name: "New discount" }),
+      ).not.toBeInTheDocument();
+    }
+  },
+);

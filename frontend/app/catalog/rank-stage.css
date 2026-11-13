@@ -1,0 +1,137 @@
+/* Rank stage (DESIGN §11.2, 04 §5.2; §15.1 item 2). CSS 3D only, no loop,
+   no pointer tilt. The path length follows data-steps (0–10, one per rank
+   level crossed) through
+   static rules: the production CSP forbids inline styles. */
+@layer features {
+  .rank-stage[data-steps="0"] {
+    --steps: 3;
+  }
+  .rank-stage[data-steps="1"] {
+    --steps: 1;
+  }
+  .rank-stage[data-steps="2"] {
+    --steps: 2;
+  }
+  .rank-stage[data-steps="3"] {
+    --steps: 3;
+  }
+  .rank-stage[data-steps="4"] {
+    --steps: 4;
+  }
+  .rank-stage[data-steps="5"] {
+    --steps: 5;
+  }
+  .rank-stage[data-steps="6"] {
+    --steps: 6;
+  }
+  .rank-stage[data-steps="7"] {
+    --steps: 7;
+  }
+  .rank-stage[data-steps="8"] {
+    --steps: 8;
+  }
+  .rank-stage[data-steps="9"] {
+    --steps: 9;
+  }
+  .rank-stage[data-steps="10"] {
+    --steps: 10;
+  }
+  /* No frame of its own: it sits in the "Your goal" panel, so the page
+     never stacks more than two framed levels (§5.3). */
+  .rank-stage {
+    --plate: 96px;
+    --stage-gap: var(--space-4);
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    gap: var(--stage-gap);
+    block-size: 180px;
+    margin-block: var(--space-2);
+    /* Long names ("Mythical Immortal") keep clear of the panel edge. */
+    padding-inline: var(--space-4);
+    perspective: 900px;
+    transform-style: preserve-3d;
+  }
+  .rank-stage-plate {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    flex: 0 0 var(--plate);
+    inline-size: var(--plate);
+    transform: translateZ(0);
+    transition:
+      transform var(--dur-world) var(--ease-enter),
+      opacity var(--dur-world) var(--ease-enter);
+  }
+  /* The target rides the path end: the track spans the stage between both
+     plates, so a climb of n of 10 steps leaves (10 - n) tenths unused. */
+  .rank-stage-plate[data-side="target"] {
+    transform: translateX(
+        calc(
+          (var(--steps, 3) - 10) / 10 *
+            (100cqi - 2 * var(--plate) - 2 * var(--stage-gap))
+        )
+      )
+      translateZ(60px);
+  }
+  /* Before a target is chosen only the emblem dims; the name keeps its
+     contrast (axe checks it even though the stage is aria-hidden). */
+  .rank-stage-plate[data-empty] .rank-goal-emblem {
+    opacity: 0.45;
+  }
+  .rank-stage-plate .rank-goal-emblem {
+    inline-size: 72px;
+    block-size: 72px;
+    flex-basis: 72px;
+    background: none;
+  }
+  .rank-stage-name {
+    max-inline-size: 100%;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .rank-stage-path {
+    display: flex;
+    flex: 1 1 0;
+    gap: 4px;
+    block-size: 4px;
+  }
+  .rank-stage-path i {
+    flex: 1 1 0;
+    border-radius: var(--radius-pill);
+    background: var(--action);
+    opacity: 0;
+    transition: opacity var(--dur-world) var(--ease-enter);
+  }
+  .rank-stage-path i[data-on] {
+    opacity: 1;
+  }
+  .rank-stage-path i[data-ghost] {
+    background: var(--line);
+    opacity: 1;
+  }
+  /* A narrow stage (the boosting-list preview at 320): smaller plates and
+     gap, so the lifted target and a long name ("Mythical Immortal") stay
+     inside the panel. A container query, so only the stage that is
+     actually narrow changes (§4.3). */
+  @container (width < 15rem) {
+    .rank-stage-plate {
+      --plate: 80px;
+      --stage-gap: var(--space-3);
+    }
+  }
+  @media (min-width: 768px) {
+    .rank-stage {
+      --plate: 120px;
+      --stage-gap: var(--space-6);
+      block-size: 220px;
+    }
+    .rank-stage-plate .rank-goal-emblem {
+      inline-size: 96px;
+      block-size: 96px;
+      flex-basis: 96px;
+    }
+  }
+}

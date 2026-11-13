@@ -1,47 +1,63 @@
-.policy-editor-actions {
-  margin-bottom: 1rem;
-}
-.policy-editor-groups {
-  display: grid;
-  gap: 0.85rem;
-}
-.policy-editor-group,
-.policy-remedy {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
-  padding: 1rem;
-}
-.policy-editor-group > summary,
-.policy-remedy > summary {
-  cursor: pointer;
-  min-height: 2.75rem;
-  font-weight: 650;
-}
-.policy-editor-group > summary small,
-.policy-remedy > summary small {
-  display: block;
-  margin-top: 0.3rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-.policy-editor-group[open] > summary,
-.policy-remedy[open] > summary {
-  margin-bottom: 1rem;
-}
-.policy-remedy + .policy-remedy {
-  margin-top: 0.75rem;
-}
-.policy-editor-group :is(input, textarea, select) {
-  max-width: 100%;
-}
-@media (max-width: 600px) {
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list -- legacy, removed with its family (M13) */
+@layer legacy {
   .policy-editor-actions {
-    display: grid;
+    margin-bottom: 1rem;
   }
-  .policy-editor-actions > button {
-    width: 100%;
-    white-space: normal;
+  .policy-editor-groups {
+    display: grid;
+    gap: 0.85rem;
+  }
+  .policy-editor-group,
+  .policy-remedy {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+  }
+  .policy-remedy + .policy-remedy {
+    margin-top: 0.75rem;
+  }
+  .policy-editor-group :is(input, textarea, select) {
+    max-width: 100%;
+  }
+  @media (max-width: 600px) {
+    .policy-editor-actions {
+      display: grid;
+    }
+    .policy-editor-actions > button {
+      width: 100%;
+      white-space: normal;
+    }
+  }
+}
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list */
+
+/* Disclosures (DESIGN §6.5): the primitive draws the trigger and caret. */
+@layer features {
+  .policy-editor-group > .disclosure-trigger,
+  .policy-remedy > .disclosure-trigger {
+    padding-block: 0;
+    font-weight: 600;
+  }
+  .policy-editor-group > .disclosure-trigger > .disclosure-summary,
+  .policy-remedy > .disclosure-trigger > .disclosure-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+  .policy-editor-group > .disclosure-trigger small,
+  .policy-remedy > .disclosure-trigger small {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  .policy-editor-group[data-open] > .disclosure-trigger,
+  .policy-remedy[data-open] > .disclosure-trigger {
+    margin-block-end: var(--space-4);
+  }
+  .policy-editor-group > .disclosure-panel,
+  .policy-remedy > .disclosure-panel {
+    padding-block-end: 0;
+    color: var(--text);
   }
 }

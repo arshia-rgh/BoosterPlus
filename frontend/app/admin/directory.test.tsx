@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import {
   APIError,
   command,
@@ -23,10 +23,46 @@ vi.mock("../identity/api", async (original) => ({
   get: vi.fn(),
   command: vi.fn(),
 }));
+const show = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "showModal",
+);
+const hide = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "close",
+);
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+});
+afterAll(() => {
+  if (show)
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", show);
+  if (hide) Object.defineProperty(HTMLDialogElement.prototype, "close", hide);
+});
 afterEach(() => {
   vi.clearAllMocks();
   delete document.body.dataset.portal;
 });
+/** Staff have no record page: the row's one link opens the access record. */
+async function openAccess() {
+  fireEvent.click(
+    await screen.findByRole("link", { name: "Target Administrator" }),
+  );
+  return screen.findByRole("dialog", {
+    name: "Access: Target Administrator",
+  });
+}
 function Back() {
   const navigate = useNavigate();
   return (
@@ -127,20 +163,11 @@ it.each([
     vi.mocked(get).mockResolvedValueOnce({ users: [directoryUser], next: "" });
     vi.mocked(command).mockResolvedValue(undefined);
     mount(true, false, refresh);
-    const name = await screen.findByText("Target Administrator", {
-      selector: "strong",
-    });
-    const summary = name.closest("summary");
-    if (!summary) throw new Error("Missing identity summary");
-    fireEvent.click(summary);
-    if (action === "Change role") {
-      const details = summary.closest("details");
-      if (!details) throw new Error("Missing identity card");
-      fireEvent.change(
-        within(details).getByRole("combobox", { name: "Role" }),
-        { target: { value: "owner" } },
-      );
-    }
+    const dialog = await openAccess();
+    if (action === "Change role")
+      fireEvent.change(within(dialog).getByRole("combobox", { name: "Role" }), {
+        target: { value: "owner" },
+      });
     vi.mocked(get).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -173,13 +200,15 @@ it.each([
       });
       await Promise.resolve();
     });
+    // The refreshed identity keeps focus in its still-open record view.
     await waitFor(() => {
       expect(
-        screen
-          .getByText("Target Administrator", { selector: "strong" })
-          .closest("summary"),
+        screen.getByRole("heading", { name: "target@example.test" }),
       ).toHaveFocus();
     });
+    expect(
+      screen.getByRole("dialog", { name: "Access: Target Administrator" }),
+    ).toBeVisible();
     expect(
       screen.getByText(`Target Administrator: ${message}`),
     ).toHaveAttribute("role", "status");
@@ -203,11 +232,7 @@ it.each(["absent", "unavailable"])(
     vi.mocked(get).mockResolvedValueOnce({ users: [directoryUser], next: "" });
     vi.mocked(command).mockResolvedValue(undefined);
     mount();
-    const summary = (
-      await screen.findByText("Target Administrator", { selector: "strong" })
-    ).closest("summary");
-    if (!summary) throw new Error("Missing identity summary");
-    fireEvent.click(summary);
+    await openAccess();
     if (outcome === "absent")
       vi.mocked(get).mockResolvedValueOnce({ users: [], next: "" });
     else vi.mocked(get).mockRejectedValueOnce(new APIError("unavailable"));
@@ -220,8 +245,14 @@ it.each(["absent", "unavailable"])(
     expect(
       screen.getByText("Target Administrator: All active sessions revoked."),
     ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector("dialog[open]")).toBeNull();
+    });
     expect(
-      screen.queryByText("Target Administrator", { selector: "strong" }),
+      screen.getByRole("heading", { name: "Staff directory" }),
+    ).toHaveFocus();
+    expect(
+      screen.queryByRole("link", { name: "Target Administrator" }),
     ).not.toBeInTheDocument();
   },
 );
@@ -231,18 +262,17 @@ it("keeps failed actions in their form without announcing completion or refreshi
   vi.mocked(get).mockResolvedValue({ users: [directoryUser], next: "" });
   vi.mocked(command).mockRejectedValueOnce(new APIError("forbidden"));
   mount(true, false, refresh);
-  const summary = (
-    await screen.findByText("Target Administrator", { selector: "strong" })
-  ).closest("summary");
-  if (!summary) throw new Error("Missing identity summary");
-  fireEvent.click(summary);
+  const dialog = await openAccess();
   submitUserAction("Revoke all active sessions");
   await screen.findByText("forbidden");
   expect(
     screen.queryByText("Target Administrator: All active sessions revoked."),
   ).not.toBeInTheDocument();
   expect(refresh).not.toHaveBeenCalled();
-  expect(summary.closest("details")).toHaveAttribute("open");
+  expect(dialog).toBeVisible();
+  expect(
+    within(dialog).getByRole("button", { name: "Revoke all active sessions" }),
+  ).toBeVisible();
 });
 
 it.each(["empty", "unavailable"])(
@@ -294,11 +324,24 @@ it("keeps directory role filters across pagination and history and keeps verific
   vi.mocked(get).mockResolvedValue({ users: [], next: "next-page" });
   mount();
   await screen.findByText(/No matching identities/);
-  expect(screen.getByLabelText("Role")).toHaveValue("administrator");
-  fireEvent.change(screen.getByLabelText("Role"), {
+  // Role is one of the grouped filters (§6.9 ListFilters); applied values
+  // show as removable chips.
+  expect(
+    screen.getByRole("button", {
+      name: "Remove role filter: Administrator",
+    }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  const filters = screen.getByRole("dialog", { name: "Filter staff" });
+  expect(within(filters).getByRole("combobox", { name: "Role" })).toHaveValue(
+    "administrator",
+  );
+  fireEvent.change(within(filters).getByRole("combobox", { name: "Role" }), {
     target: { value: "owner" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Load users" }));
+  fireEvent.click(
+    within(filters).getByRole("button", { name: "Apply filters" }),
+  );
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       expect.stringContaining("role=owner"),
@@ -306,7 +349,7 @@ it("keeps directory role filters across pagination and history and keeps verific
       expect.any(String),
     );
   });
-  fireEvent.click(screen.getByRole("link", { name: "Next users" }));
+  fireEvent.click(screen.getByRole("link", { name: /^Next/ }));
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       expect.stringMatching(/role=owner.*after=next-page/),
@@ -317,7 +360,11 @@ it("keeps directory role filters across pagination and history and keeps verific
   fireEvent.click(screen.getByRole("button", { name: "History back" }));
   fireEvent.click(screen.getByRole("button", { name: "History back" }));
   await waitFor(() => {
-    expect(screen.getByLabelText("Role")).toHaveValue("administrator");
+    expect(
+      screen.getByRole("button", {
+        name: "Remove role filter: Administrator",
+      }),
+    ).toBeInTheDocument();
   });
   expect(
     screen.queryByRole("button", { name: /Verify email again/ }),
@@ -391,7 +438,7 @@ it("separates the booster directory from customer records while preserving admin
     screen.queryByRole("button", { name: "Create staff access" }),
   ).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Workspace")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Load users" }));
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       expect.stringContaining("portal_filter=booster"),
@@ -409,13 +456,22 @@ it("clears directory filters without crossing the selected staff audience", asyn
     screen.getByLabelText("Search email, display name or full user ID"),
     { target: { value: "someone" } },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  await waitFor(() => {
+    expect(get).toHaveBeenLastCalledWith(
+      expect.stringContaining("search=someone"),
+      expect.anything(),
+      "admin",
+    );
+  });
+  // ListFilters' Clear all (§6.9) removes every applied filter.
+  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
   expect(
     screen.getByLabelText("Search email, display name or full user ID"),
   ).toHaveValue("");
-  expect(screen.getByRole("combobox", { name: "Account state" })).toHaveValue(
-    "",
-  );
+  expect(
+    screen.queryByRole("button", { name: /^Remove / }),
+  ).not.toBeInTheDocument();
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       "/admin/users?search=&state=&role=&portal_filter=admin&after=",

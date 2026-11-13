@@ -1,6 +1,7 @@
 import { z } from "../../validation";
 import { useResource } from "../../orders/resource";
 import { SecretReveal } from "../../resale/secret";
+import { Disclosure } from "../../ui/primitives/disclosure";
 const schema = z.object({
   links: z.array(
     z.object({
@@ -17,14 +18,16 @@ export function LegacyChatAccess({ base }: { base: string }) {
   const resource = useResource(base + "/forms/legacy", schema);
   if (resource.error || !resource.data?.links.length) return null;
   return (
-    <details className="chat-legacy-access">
-      <summary>Previously shared access</summary>
+    <Disclosure
+      className="chat-legacy-access"
+      summary="Previously shared access"
+    >
       {resource.data.links.map((link) => (
         <section key={link.path}>
           <h3>{link.label}</h3>
           <SecretReveal path={link.path} />
         </section>
       ))}
-    </details>
+    </Disclosure>
   );
 }

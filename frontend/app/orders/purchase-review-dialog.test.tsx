@@ -11,6 +11,7 @@ import { expect, it, vi } from "vitest";
 import {
   PurchaseReviewDialog,
   ReviewFacts,
+  ReviewSummary,
   namedByItem,
 } from "./purchase-review-dialog";
 
@@ -118,4 +119,50 @@ it("packs short facts together and does not repeat what the item line says", () 
   expect(namedByItem("56 Diamonds · Global", "global")).toBe(true);
   expect(namedByItem("56 Diamonds", "Global")).toBe(false);
   expect(namedByItem("56 Diamonds", undefined)).toBe(true);
+});
+
+it("puts the server's price lines under the item and the consent last in the body", () => {
+  render(
+    <PurchaseReviewDialog
+      item="Fixture item"
+      close={vi.fn()}
+      buying={<p>Contents</p>}
+      summary={
+        <ReviewSummary
+          currency="USD"
+          lines={[
+            { key: "subtotal", label: "Subtotal", amount_minor: "2990" },
+            { key: "discount", label: "Discount (−20%)", amount_minor: "-598" },
+          ]}
+          total="2392"
+        />
+      }
+      consent={<input type="checkbox" aria-label="Consent" />}
+      steps={["First", "Second", "Third"]}
+    >
+      <button type="button">Continue to payment</button>
+    </PurchaseReviewDialog>,
+  );
+  const buying = screen.getByRole("region", { name: "What you’re buying" });
+  expect(buying).toHaveTextContent("SubtotalUSD 29.90");
+  expect(buying).toHaveTextContent("Discount (−20%)−USD 5.98");
+  expect(buying).toHaveTextContent("TotalUSD 23.92");
+  const terms = screen.getByRole("region", { name: "Terms" });
+  expect(terms).toContainElement(screen.getByRole("checkbox"));
+  // The consent is in the scrolling body; the footer keeps the one action.
+  expect(
+    screen.getByRole("checkbox").closest(".form-dialog-body"),
+  ).not.toBeNull();
+  expect(
+    screen
+      .getByRole("button", { name: "Continue to payment" })
+      .closest(".form-dialog-foot"),
+  ).not.toBeNull();
+});
+
+it("leaves the summary out when there is nothing but the total", () => {
+  const { container } = render(
+    <ReviewSummary currency="USD" lines={[]} total="2392" />,
+  );
+  expect(container).toBeEmptyDOMElement();
 });

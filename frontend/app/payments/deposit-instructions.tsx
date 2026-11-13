@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LocalTime } from "../ui/local-time";
 import type { z } from "../validation";
 import type { depositSchema, routeSchema } from "./model";
 
@@ -74,7 +75,7 @@ export default function DepositInstructions({
           <p className="deposit-deadline">
             Send before{" "}
             <time dateTime={deposit.expires_at}>
-              {new Date(deposit.expires_at).toLocaleString()}
+              <LocalTime value={deposit.expires_at} />
             </time>
             . Do not send after this deadline. If you have already sent funds,
             do not send again.
@@ -139,7 +140,7 @@ export default function DepositInstructions({
           <p className="quiet">
             Provider information checked{" "}
             <time dateTime={deposit.checked_at}>
-              {new Date(deposit.checked_at).toLocaleTimeString()}
+              <LocalTime value={deposit.checked_at} style="time" />
             </time>
             .
           </p>

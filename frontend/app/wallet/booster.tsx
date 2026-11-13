@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef } from "react";
+import { LocalTime } from "../ui/local-time";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { AuthorizedIdentity } from "../identity/frame";
 import { Link, useSearchParams } from "../portal-router";
@@ -20,7 +21,7 @@ export default function BoosterWallet() {
   const identity = useContext(AuthorizedIdentity);
   const [params, setParams] = useSearchParams();
   const heading = useRef<HTMLHeadingElement>(null);
-  const withdrawalSummary = useRef<HTMLElement>(null);
+  const withdrawalSummary = useRef<HTMLButtonElement>(null);
   const selected = params.get("withdrawal") ?? "";
   const resource = useResource(
     "/booster/wallet" + (uuid.test(selected) ? "?withdrawal=" + selected : ""),
@@ -43,14 +44,23 @@ export default function BoosterWallet() {
           <h2 ref={heading} tabIndex={-1}>
             Your earnings wallet
           </h2>
-          <Action disabled={resource.loading} onClick={reload}>
+          <Action
+            variant="secondary"
+            disabled={resource.loading}
+            onClick={reload}
+          >
             Refresh wallet
           </Action>
         </div>
         <div className="wallet-balance-grid">
           <div>
             <p className="wallet-caption">Available earnings</p>
-            <strong className="wallet-figure">
+            <strong
+              className="wallet-figure"
+              data-state={
+                data ? undefined : resource.loading ? "loading" : "unavailable"
+              }
+            >
               {data
                 ? usd(data.available_minor)
                 : resource.loading
@@ -134,7 +144,7 @@ export default function BoosterWallet() {
         title="Withdrawal requests"
         {...(data ? { count: data.withdrawals.length } : {})}
         description="Held funds, transfer status and proof"
-        summaryRef={withdrawalSummary}
+        triggerRef={withdrawalSummary}
       >
         {!data ? (
           <p role="status">
@@ -147,7 +157,11 @@ export default function BoosterWallet() {
             <WalletRecordLink
               key={row.id}
               title={`${usd(row.amount_minor)} withdrawal`}
-              description={`${new Date(row.created_at).toLocaleString()} · BNB Smart Chain`}
+              description={
+                <>
+                  <LocalTime value={row.created_at} /> · BNB Smart Chain
+                </>
+              }
               status={
                 withdrawalStatus[row.state] ?? row.state.replaceAll("_", " ")
               }

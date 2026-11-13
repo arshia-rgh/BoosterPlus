@@ -1,184 +1,181 @@
-.secondary-list {
-  list-style: none;
-  padding: 0;
-  margin: 1.4rem 0;
-  display: grid;
-  gap: 0.7rem;
-}
-.secondary-list > li {
-  min-width: 0;
-  padding: 1.1rem 1.2rem;
-  border: 1px solid #395640;
-  background: #13291e;
-  border-radius: 0.8rem;
-  overflow-wrap: anywhere;
-}
-.favorite-list > li,
-.activity-list > li,
-.review-list > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.65rem 1rem;
-}
-.secondary-list time {
-  font-size: 0.8rem;
-  color: #bed0c2;
-}
-.activity-list > li[data-unread="true"] {
-  border-left: 3px solid #b4e8cb;
-  background: #1b3526;
-}
-.activity-state {
-  font-size: 0.875rem;
-  color: #bed0c2;
-}
-.activity-list > li[data-unread="false"] {
-  background: transparent;
-}
-.activity-list > li > button {
-  grid-column: 2;
-}
-.secondary-list .secondary-action,
-.favorite-actions .secondary-action {
-  color: #c8dbce;
-  background: transparent;
-  border: 1px solid #496852;
-}
-.availability-list > .availability-card {
-  display: block;
-}
-.availability-card h3 {
-  font-size: 1.1rem;
-  line-height: 1.4;
-  margin: 0 0 0.75rem;
-}
-.availability-card p {
-  max-width: 65ch;
-}
-.booster-queue {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 1rem;
-  margin: 1.5rem 0;
-}
-.booster-queue .booster-work-card {
-  padding: 1.3rem;
-  background: #13291e;
-  border: 1px solid #395640;
-  border-radius: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-.booster-work-card > a {
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-.booster-work-card > p {
-  margin: 0;
-  line-height: 1.6;
-}
-.booster-work-card .status {
-  align-self: start;
-}
-.booster-work-card time {
-  margin-top: auto;
-  color: #b5cabb;
-  font-size: 0.8rem;
-}
-.work-next-step {
-  padding: 0.9rem 1rem;
-  border-left: 3px solid #b4e8cb;
-  background: #1c3527;
-  line-height: 1.6;
-}
-.availability-windows {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 0.7rem;
-}
-.availability-windows > li {
-  padding: 1rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  background: #152d20;
-  border: 1px solid #395640;
-  border-radius: 0.65rem;
-}
-.availability-windows > li > span {
-  max-width: 70ch;
-  overflow-wrap: anywhere;
-}
-.availability-windows > li[data-active="false"] {
-  background: transparent;
-  color: #b6c9bc;
-}
-.calendar-timezone {
-  padding: 0.8rem 1rem;
-  background: #1b3526;
-  border-radius: 0.65rem;
-}
-@media (max-width: 600px) {
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values -- legacy, removed with its family (M13) */
+@layer legacy {
+  .secondary-list {
+    list-style: none;
+    padding: 0;
+    margin: 1.4rem 0;
+    display: grid;
+    gap: 0.7rem;
+  }
+  .secondary-list > li {
+    min-width: 0;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+    overflow-wrap: anywhere;
+  }
   .favorite-list > li,
   .activity-list > li,
   .review-list > li {
-    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.65rem 1rem;
+  }
+  .secondary-list time {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .activity-list > li[data-unread="true"] {
+    border-left: 3px solid var(--action);
+    background: var(--surface-3);
+  }
+  .activity-state {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .activity-list > li[data-unread="false"] {
+    background: transparent;
   }
   .activity-list > li > button {
-    grid-column: 1;
-    justify-self: start;
+    grid-column: 2;
   }
-  .favorite-list .secondary-action {
-    justify-self: start;
+  .secondary-list .secondary-action,
+  .favorite-actions .secondary-action {
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line-control);
   }
-}
+  .availability-list > .availability-card {
+    display: block;
+  }
+  .availability-card h3 {
+    font-size: 1.1rem;
+    line-height: 1.4;
+    margin: 0 0 0.75rem;
+  }
+  .availability-card p {
+    max-width: 65ch;
+  }
+  .booster-queue {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .booster-queue .booster-work-card {
+    padding: 1.3rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .booster-work-card > a {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .booster-work-card > p {
+    margin: 0;
+    line-height: 1.6;
+  }
+  .booster-work-card .status {
+    align-self: start;
+  }
+  .booster-work-card time {
+    margin-top: auto;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+  .availability-windows {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.7rem;
+  }
+  .availability-windows > li {
+    padding: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .availability-windows > li > span {
+    max-width: 70ch;
+    overflow-wrap: anywhere;
+  }
+  .availability-windows > li[data-active="false"] {
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .calendar-timezone {
+    padding: 0.8rem 1rem;
+    background: var(--surface-3);
+    border-radius: var(--radius-md);
+  }
+  @media (max-width: 600px) {
+    .favorite-list > li,
+    .activity-list > li,
+    .review-list > li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .activity-list > li > button {
+      grid-column: 1;
+      justify-self: start;
+    }
+    .favorite-list .secondary-action {
+      justify-self: start;
+    }
+  }
 
-/* Record-local secondary editors use the same quiet panel geometry as orders. */
-.secondary-workspace fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.secondary-workspace legend {
-  padding: 0;
-  margin-block: 0.8rem;
-  color: var(--muted);
-  font-weight: 650;
-}
-.secondary-workspace .record-status p {
-  margin-block: 0.5rem;
-}
-.secondary-workspace .catalog-actions {
-  margin-block: 1rem;
-}
-.secondary-workspace .record-section {
-  min-width: 0;
-}
+  /* Record-local secondary editors use the same quiet panel geometry as orders. */
+  .secondary-workspace fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .secondary-workspace legend {
+    padding: 0;
+    margin-block: 0.8rem;
+    color: var(--muted);
+    font-weight: 650;
+  }
+  .secondary-workspace .record-status p {
+    margin-block: 0.5rem;
+  }
+  .secondary-workspace .catalog-actions {
+    margin-block: 1rem;
+  }
+  .secondary-workspace .record-section {
+    min-width: 0;
+  }
 
-/* Coupon actions also occur beside conditional load/conflict notices. */
-.coupon-workspace .button {
-  margin-block: 0.35rem;
-  margin-inline-end: 0.65rem;
-}
+  /* Coupon actions also occur beside conditional load/conflict notices. */
+  .coupon-workspace .button {
+    margin-block: 0.35rem;
+    margin-inline-end: 0.65rem;
+  }
 
-/* Scoped order controls keep their semantic legend without a native bevel. */
-fieldset.order-task-controls {
-  min-width: 0;
-  margin: 1rem 0 0;
-  padding: 0;
-  border: 0;
-}
-fieldset.order-task-controls > legend {
-  padding: 0;
-  margin-bottom: 0.8rem;
-  color: var(--muted);
-  font-weight: 650;
+  /* Scoped order controls keep their semantic legend without a native bevel. */
+  fieldset.order-task-controls {
+    min-width: 0;
+    margin: 1rem 0 0;
+    padding: 0;
+    border: 0;
+  }
+  fieldset.order-task-controls > legend {
+    padding: 0;
+    margin-bottom: 0.8rem;
+    color: var(--muted);
+    font-weight: 650;
+  }
 }

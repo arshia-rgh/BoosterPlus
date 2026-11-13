@@ -1,11 +1,11 @@
 import Identity from "../identity/identity";
 import { AdminCalendar } from "../fulfillment/calendar";
 export function meta() {
-  return [{ title: "Staff calendars — PLAYORA" }];
+  return [{ title: "Calendar — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Staff calendars" capability="admin">
+    <Identity title="Calendar" capability="admin">
       <AdminCalendar />
     </Identity>
   );

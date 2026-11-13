@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import PolicyText from "./policy-text";
 import PolicyDocument from "./policy-document";
@@ -46,6 +46,9 @@ it("makes every published clause reachable and renders tables and bullets withou
       name: "Account damage caused by our service",
     }),
   ).toBeVisible();
+  const jump = screen.getByRole("button", { name: /^Contents/ });
+  expect(jump).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(jump);
   const contents = screen.getByRole("navigation", {
     name: "Jump to a policy section",
   });

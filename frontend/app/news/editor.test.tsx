@@ -313,9 +313,9 @@ it("keeps article details mounted and opens cover errors without losing body edi
   mount();
   const details = screen
     .getByText("Article details", { selector: "strong" })
-    .closest("details");
+    .closest(".disclosure");
   if (!details) throw new Error("Missing article details disclosure");
-  expect(details.open).toBe(false);
+  expect(details).not.toHaveAttribute("data-open");
   fireEvent.change(screen.getByLabelText("Title"), {
     target: { value: "Unsaved body-first article" },
   });
@@ -329,7 +329,7 @@ it("keeps article details mounted and opens cover errors without losing body edi
   fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
   const rights = screen.getByLabelText("Cover image attribution / rights");
   await waitFor(() => expect(rights).toHaveFocus());
-  expect(rights.closest("details")).toHaveAttribute("open");
+  expect(rights.closest(".disclosure")).toHaveAttribute("data-open");
   expect(screen.getByLabelText("Title")).toHaveValue(
     "Unsaved body-first article",
   );

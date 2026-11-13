@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Action, Check, Select, Text } from "../catalog/controls";
 import MetricPolicyEditor from "../catalog/metric-policy-editor";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { homeSchema, legalSchema, type Content } from "./model";
 
 const kinds = ["boost", "accounts", "shop", "payment", "news"] as const;
@@ -14,13 +15,17 @@ function IntroductionGroup({
   children: ReactNode;
 }) {
   return collapsed ? (
-    <details className="home-item-disclosure home-service-disclosure">
-      <summary>
-        {label}
-        <small>Section title and introduction</small>
-      </summary>
+    <Disclosure
+      className="home-item-disclosure home-service-disclosure"
+      summary={
+        <>
+          {label}
+          <small>Section title and introduction</small>
+        </>
+      }
+    >
       {children}
-    </details>
+    </Disclosure>
   ) : (
     <fieldset>
       <legend>{label}</legend>

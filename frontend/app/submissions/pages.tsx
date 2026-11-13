@@ -1,4 +1,6 @@
+import { RegionError } from "../ui/feedback";
 import "../resale/marketplace.css";
+import { LocalTime } from "../ui/local-time";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
 import { Action, ErrorNotice, Select } from "../catalog/controls";
@@ -26,11 +28,17 @@ import {
   type SellStep,
 } from "./sell-dialog";
 import "./sell.css";
+import AdminSubmissionList from "./admin-list";
 
 export function SubmissionList({ admin = false }: { admin?: boolean }) {
+  // Staff get the admin queue template (04 §14.1 A), not admin branches.
+  if (admin) return <AdminSubmissionList />;
+  return <SellerSubmissionList />;
+}
+function SellerSubmissionList() {
   const [params, setParams] = useSearchParams();
   const after = params.get("after") ?? "";
-  const state = params.get("state") ?? (admin ? "submitted" : "");
+  const state = params.get("state") ?? "";
   const setAfter = (after: string) => {
     setParams({ ...Object.fromEntries(params), after });
   };
@@ -38,23 +46,18 @@ export function SubmissionList({ admin = false }: { admin?: boolean }) {
     setParams({ ...Object.fromEntries(params), state, after: "" });
   };
   const resource = useResource(
-    `${admin ? "/admin" : ""}/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,
+    `/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,
     listingSchema,
   );
   return (
-    <section>
-      <h2>{admin ? "Account sales queue" : "Your account sales"}</h2>
-      {!admin && (
-        <>
-          <p>
-            Send your account details, agree your payout, then let PLAYORA
-            prepare the listing.
-          </p>
-          <Link className="button compact" to="/sell/new">
-            Sell an account
-          </Link>
-        </>
-      )}
+    <section aria-label="Your account sales">
+      <p>
+        Send your account details, agree your payout, then let PLAYORA prepare
+        the listing.
+      </p>
+      <Link className="button compact" to="/sell/new">
+        Sell an account
+      </Link>
       <Select
         label="Submission status"
         value={state}
@@ -66,8 +69,18 @@ export function SubmissionList({ admin = false }: { admin?: boolean }) {
           setState(value);
         }}
       />
-      <Action onClick={resource.reload}>Refresh submissions</Action>
-      <ErrorNotice error={resource.error} />
+      {resource.error ? (
+        <RegionError
+          error={resource.error}
+          message="We couldn't load your account sales."
+          retry={resource.reload}
+          busy={resource.loading}
+        />
+      ) : (
+        <Action variant="secondary" onClick={resource.reload}>
+          Refresh submissions
+        </Action>
+      )}
       {resource.loading && <p role="status">Loading private submissions…</p>}
       {!resource.error && resource.data && (
         <>
@@ -75,7 +88,7 @@ export function SubmissionList({ admin = false }: { admin?: boolean }) {
             {resource.data.items.map((row) => (
               <li key={row.id}>
                 <Link
-                  to={`${admin ? "/admin/submissions" : "/sell"}/${row.id}?section=${["draft", "needs_information"].includes(row.state) ? (admin ? "details" : "details&edit=1") : "overview"}`}
+                  to={`/sell/${row.id}?section=${["draft", "needs_information"].includes(row.state) ? "details&edit=1" : "overview"}`}
                   state={{ submissionListSearch: params.toString() }}
                 >
                   {row.title}
@@ -85,7 +98,7 @@ export function SubmissionList({ admin = false }: { admin?: boolean }) {
                   {stateLabel(row.state)}
                 </strong>
                 <time dateTime={row.updated_at}>
-                  Updated {new Date(row.updated_at).toLocaleDateString()}
+                  Updated <LocalTime value={row.updated_at} style="date" />
                 </time>
               </li>
             ))}
@@ -285,7 +298,7 @@ function SellStart() {
     resource.data?.games.filter((g) => g.intake_enabled && !g.paused) ?? [];
   return (
     <section className="sell-start">
-      <Link to="/sell">← Your account sales</Link>
+      <Link to="/sell">← Selling</Link>
       <h2>Sell your account</h2>
       <p>
         Choose your game. You’ll need a profile screenshot and a video of your

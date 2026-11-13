@@ -76,7 +76,9 @@ it("makes rank, region, selected facts and inclusive total scannable without inv
 
 it("retains every authored term and feature in the read-only accepted record", () => {
   render(<ProductTerms listing={listing} />);
-  expect(screen.getByText("No account thumbnail")).toBeVisible();
+  // One gallery (04 §7.2): no separate thumbnail block on the detail.
+  expect(screen.queryByText("No account thumbnail")).not.toBeInTheDocument();
+  expect(screen.getByText("No screenshots provided")).toBeVisible();
   expect(screen.getByText("Exact third attribute")).toBeVisible();
   expect(screen.getByText("24–72 hours after verified payment")).toBeVisible();
   expect(
@@ -141,10 +143,14 @@ it("shows the reviewed totals and selling point on the card, keeping skin names 
   render(<ProductTerms listing={account} />);
   expect(screen.queryByText("120", { selector: "dd" })).not.toBeInTheDocument();
   expect(screen.getByText("Aldous")).not.toBeVisible();
-  const group = screen.getByText("Collector", { selector: "summary" });
+  const group = screen.getByRole("button", {
+    name: /^Collector/,
+    hidden: true,
+  });
   expect(group).not.toBeVisible();
-  fireEvent.click(screen.getByRole("heading", { name: "Skin collection" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Skin collection/ }));
   expect(group).toBeVisible();
+  expect(group).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByText("Aldous")).not.toBeVisible();
   fireEvent.click(group);
   expect(screen.getByText("Aldous")).toBeVisible();
@@ -227,12 +233,14 @@ describe("the Skins fact never treats the named groups as the total", () => {
     expect(screen.getByText("Skins").nextElementSibling).toHaveTextContent(
       fact,
     );
-    const region = screen.queryByRole("region", { name: "Skin collection" });
+    const region = document.querySelector<HTMLElement>(
+      "section.account-skin-collection",
+    );
     if (heading === null) expect(region).not.toBeInTheDocument();
     else {
       const summary = within(region as HTMLElement)
-        .getByRole("heading", { name: "Skin collection" })
-        .closest("summary");
+        .getByRole("heading", { name: /^Skin collection/ })
+        .querySelector(".disclosure-summary");
       expect(summary?.textContent).toBe(heading);
     }
     if (collection?.groups.length === 0 && heading)
@@ -270,8 +278,8 @@ describe("the Skins fact never treats the named groups as the total", () => {
     expect(screen.queryByText("240")).not.toBeInTheDocument();
     expect(
       screen
-        .getByRole("heading", { name: "Skin collection" })
-        .closest("summary")?.textContent,
+        .getByRole("heading", { name: /^Skin collection/ })
+        .querySelector(".disclosure-summary")?.textContent,
     ).toBe("Skin collection");
   });
 
@@ -286,8 +294,8 @@ describe("the Skins fact never treats the named groups as the total", () => {
     );
     expect(
       screen
-        .getByRole("heading", { name: "Skin collection" })
-        .closest("summary")?.textContent,
+        .getByRole("heading", { name: /^Skin collection/ })
+        .querySelector(".disclosure-summary")?.textContent,
     ).toBe("Skin collection · 2 of 412 listed");
   });
 });
@@ -324,9 +332,12 @@ it("marks cards with a video using readable text and passes staff media to the d
   ).toHaveAttribute("src", account.images[0]);
   view.unmount();
   render(<ProductTerms listing={account} />);
+  // The card-only thumbnail stays on the card: the detail shows one gallery.
   expect(
-    screen.getByRole("img", { name: "Collector account — account thumbnail" }),
-  ).toHaveAttribute("src", account.images[0]);
+    screen.queryByRole("img", {
+      name: "Collector account — account thumbnail",
+    }),
+  ).not.toBeInTheDocument();
   expect(
     screen.getByRole("img", { name: "Collector account — reviewed view 1" }),
   ).toHaveAttribute("src", account.images[1]);

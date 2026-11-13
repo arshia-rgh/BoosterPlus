@@ -39,10 +39,10 @@ import {
 } from "../account/return-path";
 import AccountNavigation from "../account/navigation";
 import AccountOverview from "../account/overview";
-import { WalletOverviewCard } from "../wallet/balance";
+import { LocalTime } from "../ui/local-time";
 import { useResource } from "../orders/resource";
 import { RetryButton, useRetryPending } from "../ui/retry-button";
-import { Feedback, PanelState } from "../ui/feedback";
+import { Feedback, PanelState, RegionError } from "../ui/feedback";
 import "../ui/feedback.css";
 import { PageHeader } from "../ui/page-header";
 import { createContext, createElement, useContext } from "react";
@@ -64,6 +64,7 @@ import {
   useSearchParams,
 } from "../portal-router";
 import { z } from "../validation";
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   get,
   post,
@@ -926,8 +927,10 @@ function Security({
         </Form>
       )}
       {session.mfa_required && user.mfa_enabled && (
-        <details className="auth-recovery-help">
-          <summary>Can’t use your authenticator?</summary>
+        <Disclosure
+          className="auth-recovery-help"
+          summary="Can’t use your authenticator?"
+        >
           <p>
             Use one of your unused recovery codes in the field above. Each code
             works once, after your email or Google verification.
@@ -947,7 +950,7 @@ function Security({
             Email verification alone cannot remove the authenticator
             requirement.
           </p>
-        </details>
+        </Disclosure>
       )}
       {user.mfa_enabled && !session.mfa_required && (
         <>
@@ -1007,12 +1010,6 @@ function RecoveryCodes({
     </Form>
   );
 }
-function sessionTime(value: string) {
-  return new Date(value).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
 function SessionList({
   session,
   refresh,
@@ -1034,20 +1031,23 @@ function SessionList({
           PLAYORA accounts have their own sessions.
         </p>
       )}
-      <RetryButton
-        deadline={
-          resource.error instanceof APIError
-            ? resource.error.retryAt
-            : undefined
-        }
-        busy={resource.loading}
-        onRetry={resource.reload}
-        secondary
-      >
-        {resource.loading ? "Loading sessions…" : "Refresh sessions"}
-      </RetryButton>
-      {resource.error != null && (
-        <p role="alert">{errorMessage(resource.error)}</p>
+      {/* One PanelState when the list fails (§6.6); Refresh only beside a
+          loaded list. */}
+      {resource.error != null && !resource.loading ? (
+        <RegionError
+          error={resource.error}
+          message="We couldn’t load your sessions."
+          retry={resource.reload}
+        />
+      ) : (
+        <RetryButton
+          deadline={undefined}
+          busy={resource.loading}
+          onRetry={resource.reload}
+          secondary
+        >
+          {resource.loading ? "Loading sessions…" : "Refresh sessions"}
+        </RetryButton>
       )}
       {wrongPortal && (
         <p role="alert">
@@ -1080,9 +1080,9 @@ function SessionList({
               }}
             >
               <p>
-                Last active {sessionTime(item.last_seen_at)} · Started{" "}
-                {sessionTime(item.created_at)} · Expires{" "}
-                {sessionTime(item.expires_at)}
+                Last active <LocalTime value={item.last_seen_at} /> · Started{" "}
+                <LocalTime value={item.created_at} /> · Expires{" "}
+                <LocalTime value={item.expires_at} />
               </p>
             </Form>
           ))}
@@ -1134,13 +1134,6 @@ function Account({
         <NavLink to={`${base}/preferences`}>Preferences</NavLink>
         {portal === "customer" && <Link to="/privacy">Privacy</Link>}
       </nav>
-      {portal === "customer" && section === "profile" && (
-        <WalletOverviewCard
-          compactProfile
-          user={user.id}
-          key={`wallet:${portal}:${user.id}`}
-        />
-      )}
       {portal !== "customer" && (
         <p className="quiet">
           Your {portal === "admin" ? "admin" : "booster"} profile, sign-in
@@ -1171,8 +1164,7 @@ function Account({
                 them private.
               </p>
               <RecoveryCodes session={session} onCodes={onCodes} />
-              <details>
-                <summary>Lost your authenticator and recovery codes?</summary>
+              <Disclosure summary="Lost your authenticator and recovery codes?">
                 <p>
                   {portal === "customer"
                     ? "Contact PLAYORA support for an independent ownership review."
@@ -1180,7 +1172,7 @@ function Account({
                   Email verification alone does not remove the second factor.
                   Never send a setup key, password or recovery code.
                 </p>
-              </details>
+              </Disclosure>
             </>
           )}
         </section>
@@ -1204,10 +1196,9 @@ function Account({
               <div>
                 <dt>Account reference</dt>
                 <dd>
-                  <details>
-                    <summary>Show reference</summary>
+                  <Disclosure summary="Show reference">
                     <p className="quiet">{user.id}</p>
-                  </details>
+                  </Disclosure>
                 </dd>
               </div>
             </dl>
@@ -1297,10 +1288,9 @@ function Account({
             showRecoveryTools={false}
           />
           {portal === "customer" ? (
-            <details>
-              <summary>Active sessions and sign-out options</summary>
+            <Disclosure summary="Active sessions and sign-out options">
               <SessionList session={session} refresh={refresh} />
-            </details>
+            </Disclosure>
           ) : (
             <p>
               <Link to={`${base}/sessions`}>
@@ -1309,8 +1299,7 @@ function Account({
               · <Link to={`${base}/recovery`}>Manage recovery codes</Link>
             </p>
           )}
-          <details>
-            <summary>Email and linked Google account</summary>
+          <Disclosure summary="Email and linked Google account">
             <EmailForm purpose="email_change" refresh={refresh} />
             {session.google_enabled && !session.google_linked && (
               <Google session={session} purpose="link" refresh={refresh} />
@@ -1329,7 +1318,7 @@ function Account({
                 <Confirmation>Disconnect Google and sign out</Confirmation>
               </Form>
             )}
-          </details>
+          </Disclosure>
         </>
       )}
     </div>
@@ -1346,6 +1335,16 @@ type IdentityProps = {
     | "recovery";
   capability?: "self" | "account" | "admin" | "booster" | "owner";
   children?: ReactNode;
+  /**
+   * The page's primary action, beside the h1 (DESIGN §7.1 admin page
+   * header, 04 §14.1). Shown only once the page itself is shown.
+   */
+  action?: ReactNode;
+  /**
+   * The document title when it needs more context than the h1, e.g.
+   * "Withdrawals · Finance" for the h1 "Withdrawals". Defaults to the title.
+   */
+  documentTitle?: string;
 };
 export default function Identity(props: IdentityProps) {
   const portal = portalFromPath(useLocation().pathname);
@@ -1355,6 +1354,8 @@ function PortalIdentity({
   title,
   capability = "account",
   children,
+  action,
+  documentTitle,
   view = "profile",
   portal,
 }: IdentityProps & { portal: Portal }) {
@@ -1363,10 +1364,10 @@ function PortalIdentity({
   if (entry)
     title =
       portal === "admin"
-        ? "Admin sign-in"
+        ? "Sign in to PLAYORA Admin"
         : portal === "booster"
-          ? "Booster sign-in"
-          : "Sign in";
+          ? "Sign in to PLAYORA Pro"
+          : "Sign in to PLAYORA";
   const Frame = useContext(IdentityFrame);
   const [search] = useSearchParams();
   const googleError = new Map([
@@ -1516,6 +1517,7 @@ function PortalIdentity({
         id="main"
         className={`page identity-page${entry ? " portal-sign-in" : ""}`}
         data-portal={portal}
+        data-register={entry ? "world" : "ledger"}
       >
         <SignInReturn
           ready={
@@ -1534,20 +1536,22 @@ function PortalIdentity({
             }}
           />
         )}
-        <title>{`${title} | PLAYORA`}</title>
+        <title>{`${entry ? title : (documentTitle ?? title)} | PLAYORA`}</title>
         <SignInLayout enabled={entry} portal={portal}>
           <PageHeader
             title={title}
-            eyebrow={
-              portal === "admin"
-                ? "Admin workspace"
-                : portal === "booster"
-                  ? "Booster workspace"
-                  : view === "overview" && session?.user
-                    ? ""
-                    : "My account"
-            }
-          />
+            // 04 §1.2–1.3: the page header is the h1 (and a primary action);
+            // the shell header already names the workspace.
+            eyebrow=""
+          >
+            {!entry &&
+              !failure &&
+              !!children &&
+              !!session?.user &&
+              !session.mfa_required &&
+              session.capabilities.includes(capability) &&
+              action}
+          </PageHeader>
           {entry && (portal !== "customer" || session?.mfa_required) && (
             <ol className="portal-sign-in-steps" aria-label="Sign-in steps">
               <li aria-current={!session?.user ? "step" : undefined}>
@@ -1614,8 +1618,7 @@ function PortalIdentity({
                     </div>
                   </AuthEntryProgress>
                   {portal !== "customer" && (
-                    <details>
-                      <summary>Need access to this workspace?</summary>
+                    <Disclosure summary="Need access to this workspace?">
                       <p>
                         Ask the owner to add your email through Team →{" "}
                         {portal === "booster" ? "Boosters" : "Staff access"},
@@ -1624,7 +1627,7 @@ function PortalIdentity({
                         An account in another workspace does not give access
                         here.
                       </p>
-                    </details>
+                    </Disclosure>
                   )}
                   <EmailRecoveryDialog>
                     <EmailForm purpose="recovery" refresh={refresh} />
@@ -1694,7 +1697,7 @@ function PortalIdentity({
                           className="workspace-shortcut"
                           to="/booster/orders"
                         >
-                          <span className="eyebrow">01 · ASSIGNED WORK</span>
+                          <span className="eyebrow">01 · Assigned work</span>
                           <h3>Pick up where you left off ↗</h3>
                           <p>
                             Review the agreed scope, update progress and
@@ -1705,7 +1708,7 @@ function PortalIdentity({
                           className="workspace-shortcut"
                           to="/booster/calendar"
                         >
-                          <span className="eyebrow">02 · YOUR SCHEDULE</span>
+                          <span className="eyebrow">02 · Your schedule</span>
                           <h3>Make room for good work ↗</h3>
                           <p>
                             Manage availability and proposed sessions with an

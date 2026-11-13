@@ -1,3 +1,4 @@
+import { useEditorLock } from "../admin/editor-lock";
 import { ArticleGroup } from "./editor-group";
 import { Loading } from "../ui/loading";
 import ArtworkUpload from "../artwork/upload";
@@ -137,6 +138,8 @@ function Editor({
   suspended: boolean;
   accessLost: () => void;
 }) {
+  // Below 768 the article is for reading (DESIGN §7.4).
+  const locked = useEditorLock();
   const initial = articleDefaults(row.definition, row.id);
   const [value, setValue] = useState(initial),
     [saved, setSaved] = useState(row),
@@ -354,7 +357,11 @@ function Editor({
               <>
                 <ErrorNotice error={error} />
                 {error != null && (
-                  <Action disabled={busy || loading} onClick={changed}>
+                  <Action
+                    variant="secondary"
+                    disabled={busy || loading}
+                    onClick={changed}
+                  >
                     Refresh current article
                   </Action>
                 )}
@@ -386,7 +393,7 @@ function Editor({
                   </section>
                 )}
                 {section === "editor" && (
-                  <fieldset disabled={busy || loading || stale}>
+                  <fieldset disabled={busy || loading || stale || locked}>
                     <legend>Working article</legend>
                     <div className="catalog-actions">
                       <Action
@@ -590,7 +597,11 @@ function Editor({
                 {section === "publication" && (
                   <section className="news-publication">
                     <h3>Publication</h3>
-                    <Action disabled={busy || loading} onClick={changed}>
+                    <Action
+                      variant="secondary"
+                      disabled={busy || loading}
+                      onClick={changed}
+                    >
                       Refresh publication state
                     </Action>
                     <Link to="/admin/jobs?kind=news.publish">
@@ -620,7 +631,7 @@ function Editor({
                     </Link>
                     <fieldset
                       className="catalog-item"
-                      disabled={busy || loading || dirty || stale}
+                      disabled={busy || loading || dirty || stale || locked}
                     >
                       <legend>Saved revision {saved.version}</legend>
                       <Check

@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   ActionFields,
   requireText,
@@ -139,8 +140,7 @@ export default function Reports() {
     <ActionFields error={error} busy={busy}>
       <section>
         <p>Preview and download up to 100 records per page.</p>
-        <details>
-          <summary>How report totals work</summary>
+        <Disclosure summary="How report totals work">
           <p>
             Financial reports show wallet amounts in USD and historical crypto
             quantities by asset and network, and distinguish confirmed evidence
@@ -149,7 +149,7 @@ export default function Reports() {
             inferred.
           </p>
           <p>Audit reports are restricted to the owner.</p>
-        </details>
+        </Disclosure>
         <form className="report-form" onSubmit={submit} noValidate>
           <fieldset disabled={busy}>
             <legend>Report filters</legend>
@@ -234,7 +234,8 @@ export default function Reports() {
                 });
               }}
             />
-            <button type="submit" className="button">
+            {/* The page has no header action: previewing is its primary. */}
+            <button type="submit" className="btn" data-variant="primary">
               Preview report
             </button>
           </fieldset>

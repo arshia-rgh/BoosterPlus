@@ -1,3 +1,6 @@
+import { FlaggedLabel } from "../ui/form-validation";
+import { Icon } from "../ui/icon";
+import "./choice-cards.css";
 import { useRef, useState } from "react";
 import type { Answers, Field, Option } from "./model";
 
@@ -12,6 +15,7 @@ export default function ChoiceInput({
   describedBy,
   invalid,
   disabled,
+  cards = false,
 }: {
   field: Field;
   options: Option[];
@@ -22,6 +26,8 @@ export default function ChoiceInput({
   describedBy: string | undefined;
   invalid: boolean;
   disabled: boolean | undefined;
+  /** Radio cards (DESIGN §6.3): the same native inputs, drawn as cards. */
+  cards?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -47,7 +53,9 @@ export default function ChoiceInput({
       disabled={disabled}
       aria-describedby={description}
     >
-      <legend>{label}</legend>
+      <legend>
+        <FlaggedLabel text={label} />
+      </legend>
       {multiple && (
         <p
           id={countId}
@@ -124,9 +132,20 @@ export default function ChoiceInput({
           )}
         </>
       )}
-      <div id={id + "-options"} className="catalog-choice-options">
+      <div
+        id={id + "-options"}
+        className={
+          cards
+            ? "catalog-choice-options choice-cards"
+            : "catalog-choice-options"
+        }
+      >
         {matches.map((option) => (
-          <label key={option.key}>
+          <label
+            key={option.key}
+            className={cards ? "choice-card" : undefined}
+            data-checked={(cards && value === option.key) || undefined}
+          >
             <input
               type={multiple ? "checkbox" : "radio"}
               name={id}
@@ -147,7 +166,8 @@ export default function ChoiceInput({
                   );
               }}
             />
-            {option.label}
+            {cards ? <span>{option.label}</span> : option.label}
+            {cards && value === option.key && <Icon name="check" size="sm" />}
           </label>
         ))}
       </div>

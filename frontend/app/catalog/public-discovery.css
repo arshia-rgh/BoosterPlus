@@ -1,127 +1,153 @@
-.discovery-game-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.2rem;
-}
-.discovery-game-card {
-  min-width: 0;
-  min-height: 290px;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: end;
-  padding: 1.4rem;
-  overflow: hidden;
-  border: 1px solid #b8dca330;
-  border-radius: 1.1rem;
-  color: #f0f5ed;
-  background: #16362a;
-  text-decoration: none;
-}
-.discovery-game-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(transparent 15%, #06160e7a 40%, #06160eec 82%);
-}
-.discovery-game-card img {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--art-desktop-x, 50%) var(--art-desktop-y, 30%);
-}
-.discovery-game-card :is(h2, h3) {
-  font-size: 1.5rem;
-  letter-spacing: -0.03em;
-  margin: 0 0 0.65rem;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-.discovery-game-card.is-paused img {
-  filter: saturate(0.3);
-  opacity: 0.65;
-}
-.discovery-game-card.is-paused p {
-  margin: 0.8rem 0 0;
-  color: #d5dfd1;
-  font-size: 0.8rem;
-}
-.discovery-game-card:not(.is-paused):hover {
-  border-color: #b8f7769c;
-}
-.game-capabilities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.game-capabilities span {
-  font-size: 0.68rem;
-  border: 1px solid #cee9bf40;
-  background: #0c251ddd;
-  padding: 0.3rem 0.5rem;
-  border-radius: 6px;
-}
-.game-card-arrow {
-  margin-left: auto;
-  align-self: end;
-  padding-left: 0.6rem;
-  color: #b8f776;
-  font-size: 1.4rem;
-}
-.game-card-initial {
-  position: absolute;
-  top: 1rem;
-  left: 2rem;
-  font-size: 8rem;
-  color: #b8f77620;
-  font-weight: 800;
-  z-index: -2;
-}
-.discovery-empty {
-  padding: 1.5rem;
-  border: 1px solid #bbdca329;
-  border-radius: 1rem;
-  background: #0d251dd9;
-}
-.discovery-empty h3 {
-  margin-top: 0;
-}
-.discovery-empty p {
-  color: #bdcfc1;
-  line-height: 1.65;
-}
-@media (max-width: 850px) {
-  .discovery-game-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* GameCard and the games directory (DESIGN §6.7; 04 §3). Live games are
+   large linked cards; games still to come are small muted cards, not links. */
+@layer features {
+  .games-directory {
+    padding-block: var(--space-8) var(--space-12);
   }
-}
-@media (max-width: 540px) {
+  .games-directory h1 {
+    margin: 0 0 var(--space-8);
+  }
+  .games-directory-empty p {
+    color: var(--text-muted);
+  }
   .discovery-game-grid {
-    grid-template-columns: 1fr;
+    display: grid;
+    gap: var(--space-5);
   }
   .discovery-game-card {
-    min-height: 310px;
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
   }
-  .discovery-game-card img {
-    object-position: var(--art-mobile-x, 50%) var(--art-mobile-y, 30%);
+  .discovery-game-card .aperture {
+    --aperture-ratio: 16 / 10;
   }
-}
-.game-search {
-  display: grid;
-  gap: 0.65rem;
-  max-width: 30rem;
-  margin: 2rem 0 1rem;
-}
-.game-search input {
-  width: 100%;
-  min-height: 48px;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  color: var(--text);
+  .game-card-identity {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .game-card-identity :is(h2, h3) {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: 0;
+  }
+  /* One tab stop: the title link covers the card (§6.7). */
+  .game-card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-aperture-card);
+  }
+  .game-card-link:focus-visible {
+    outline: none;
+  }
+  .game-card-link:focus-visible::after {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .game-capabilities {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .game-capabilities span + span::before {
+    content: "·";
+    padding-inline: var(--space-2);
+    color: var(--text-subtle);
+  }
+  /* Home: open services as links above the card's title overlay. */
+  .game-service-links {
+    position: relative;
+    /* stylelint-disable-next-line playora/token-values -- predates the M13 lint; no stacking token is 1 */
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .game-service-links span {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .game-card-initial {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-aperture-card);
+    background: var(--surface-2);
+    color: var(--text-subtle);
+    font-size: var(--fs-h1);
+    font-weight: 560;
+  }
+  @media (hover: hover) {
+    .discovery-game-card:not([data-paused]):hover {
+      translate: 0 -2px;
+    }
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .discovery-game-card:not([data-paused]):hover .aperture img {
+      scale: 1.03;
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+  .discovery-game-card {
+    transition: translate var(--dur-fast) var(--ease-standard);
+  }
+
+  /* Coming later: smaller, art at 40% greyscale, not links. */
+  .discovery-later {
+    margin-block-start: var(--space-12);
+  }
+  .discovery-later-label {
+    margin: 0 0 var(--space-4);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .discovery-later-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .discovery-later-grid .discovery-game-card {
+    gap: var(--space-2);
+  }
+  .discovery-later-grid .aperture img {
+    filter: grayscale(0.4);
+    opacity: 0.8;
+  }
+  .discovery-later-grid .game-card-identity :is(h2, h3) {
+    font-size: var(--fs-body);
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .discovery-game-grid > .discovery-game-card .game-card-identity :is(h2, h3) {
+    font-size: var(--fs-h2);
+    font-weight: 560;
+    font-stretch: 106%;
+  }
+  /* stylelint-enable selector-max-specificity */
+  @media (min-width: 768px) {
+    .discovery-game-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+    /* One live game: the card spans the row, art 7 · text 5. */
+    .discovery-game-grid:has(> :only-child) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .discovery-game-grid > .discovery-game-card:only-child {
+      grid-template-columns: 7fr 5fr;
+      align-items: center;
+      gap: var(--space-8);
+    }
+    .discovery-later-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
 }

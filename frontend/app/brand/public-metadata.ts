@@ -1,4 +1,4 @@
-import type { MetaArgs } from "react-router";
+import type { MetaArgs } from "../portal-router";
 import { publicOrigin } from "./share";
 
 export type PublicMetaArgs = Partial<MetaArgs>;
@@ -12,15 +12,12 @@ export function canonicalPath(pathname: string, search = "") {
     const service = input.get("service");
     if (service === "accounts" || service === "shop" || service === "news")
       path += "/" + service;
+    // D8: the old query form redirects to the boosting path (301).
     else if (
       service === "boost" ||
       ["custom", "packages"].includes(input.get("path") ?? "")
-    ) {
-      query.set("service", "boost");
-      const boostType = input.get("path");
-      if (boostType === "custom" || boostType === "packages")
-        query.set("path", boostType);
-    }
+    )
+      path += "/boosting";
   }
   // A later page has different entries. Its cursor and filter context must not
   // canonicalize to the first page or a different filtered result set.

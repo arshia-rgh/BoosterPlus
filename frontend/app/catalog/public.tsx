@@ -1,17 +1,35 @@
 import { isPlaceholderGame } from "./placeholder";
-import { fixedClimb, PackageOverview } from "./package-overview";
+import {
+  fixedClimb,
+  PackageActionBar,
+  packageAvailability,
+  PackageBuyDetails,
+  PackageHowItWorks,
+  PackageVisual,
+} from "./package-overview";
+import {
+  previewClimb,
+  RankEmblem,
+  rankArtwork,
+  RankStage,
+} from "./rank-goal-fields";
+import { Icon } from "../ui/icon";
+import { Aperture } from "../ui/primitives/aperture";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { DetailBreadcrumb } from "./detail-breadcrumb";
 import { PackageContents } from "./package-scope";
 import ShopArtwork from "../shop/artwork";
-import { ArtworkImage } from "../artwork/image";
 import { ServiceScene } from "./service-scene";
 import { countOf, useLiveFigures, type LiveFigures } from "./live-figures";
 import { useCatalogFigures } from "./use-catalog-figures";
 import { PackageTilePrice } from "./package-tile-price";
 import "../ui/immersive-card.css";
+import "../ui/primitives/aperture.css";
 import { GameShop } from "../shop/public";
-import { CursorPagination, filterQuery } from "../ui/list-navigation";
+import { CursorPagination } from "../ui/list-navigation";
 import GameCards from "./game-cards";
+import { serviceHref } from "../experience/navigation";
+import { boostingPath, customBoostKey, customBoostPath } from "./boost-urls";
 import {
   capabilitiesFor,
   selectedService,
@@ -21,7 +39,7 @@ import {
 } from "./public-discovery";
 import { AccountMarket } from "../resale/market";
 import { Subscribe } from "../availability/pages";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
   useLoaderData,
@@ -35,7 +53,8 @@ import DynamicForm from "./dynamic-form";
 import { BoostRequestSteps } from "../orders/purchase-steps";
 import RequestJourney from "../orders/request-recovery";
 import "./discovery.css";
-import { Select } from "./controls";
+import "./boosting-list.css";
+import "./configurator.css";
 import {
   price,
   type Listing,
@@ -45,8 +64,8 @@ import {
   type Variant,
 } from "./model";
 import {
+  DiscountedPrice,
   OfferTag,
-  discountOptionLabel,
   offLabel,
   type PriceView,
 } from "../ui/price";
@@ -71,110 +90,26 @@ export function offeringPath(params: URLSearchParams) {
 function pathQuery(path: string) {
   return path === "all" ? "" : `?path=${path}`;
 }
-function PathPicker() {
-  const [params] = useSearchParams();
-  const current = offeringPath(params);
-  return (
-    <nav className="offering-paths" aria-label="Boosting type">
-      {(
-        [
-          ["all", "All boosts"],
-          ["packages", "Fixed packages"],
-          ["custom", "Custom boosting"],
-        ] as const
-      ).map(([value, label]) => {
-        const next = filterQuery(params, {
-          service: "boost",
-          path: value === "all" ? null : value,
-        });
-        return (
-          <Link
-            key={value}
-            preventScrollReset
-            to={`?${next.toString()}`}
-            aria-current={current === value ? "page" : undefined}
-          >
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
 
 export function GameCatalog() {
   const listing = useLoaderData<Listing>();
   const [params] = useSearchParams();
   const path = offeringPath(params);
-  const [search, setSearch] = useState("");
-  const searchInput = useRef<HTMLInputElement>(null);
-  const clearSearch = () => {
-    setSearch("");
-    searchInput.current?.focus();
-  };
-  const games = listing.games.filter((game) =>
-    game.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-  );
+  // No search box until the API searches every game (04 §3): filtering one
+  // cursor page while claiming a count was misleading.
   return (
-    <main id="main" className="page catalog-page">
-      <div className="catalog-introduction">
-        <div>
-          <p className="eyebrow">THE LINEUP</p>
-          <h1>Find your game.</h1>
-        </div>
-        <p>
-          Choose a game to see its available services, current offers and latest
-          information.
-        </p>
-      </div>
-      <label className="game-search">
-        Search this game list
-        <input
-          type="search"
-          ref={searchInput}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-          maxLength={100}
+    <main id="main" className="games-directory wrap" data-register="world">
+      <h1>Games</h1>
+      {listing.games.length ? (
+        <GameCards
+          games={listing.games}
+          intent={pathQuery(path)}
+          headingLevel={2}
         />
-      </label>
-      {search && (
-        <div className="list-filter-chips">
-          <button
-            className="list-filter-chip"
-            type="button"
-            aria-label={`Remove search filter: ${search}`}
-            onClick={clearSearch}
-          >
-            <span>Search: {search}</span>
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-      )}
-      <p role="status" className="quiet">
-        {games.length} games in this view
-        {listing.next ? " · More games on the next page" : ""}
-      </p>
-      {games.length ? (
-        <GameCards games={games} intent={pathQuery(path)} headingLevel={2} />
       ) : (
-        <section className="game-card">
-          <h2>
-            {listing.games.length
-              ? "No games match your search"
-              : "The lineup is being prepared"}
-          </h2>
-          <p>
-            {listing.games.length
-              ? "Try a different game name or clear your search."
-              : "Published games and their available services will appear here."}
-          </p>
-          {search && (
-            <button className="button" type="button" onClick={clearSearch}>
-              Clear search
-            </button>
-          )}
+        <section className="games-directory-empty">
+          <h2>The lineup is being prepared</h2>
+          <p>Published games and their available services will appear here.</p>
         </section>
       )}
       <CursorPagination
@@ -212,15 +147,15 @@ export function GamePage() {
             Read news & guides
           </Link>
         ) : (
-          <>
-            <h2>Boosting for {release.configuration.name}</h2>
-            <p>
-              Choose a package for a set price, or request a quote for your own
-              goal.
-            </p>
-            <PathPicker />
-            <Offerings release={release} path={offeringPath(params)} />
-          </>
+          // The loader answers ?service=boost with a 301 (D8); this only
+          // renders if a client navigation skipped it.
+          <Link
+            className="btn"
+            data-variant="primary"
+            to={boostingPath(release.slug)}
+          >
+            Open boosting
+          </Link>
         )}
       </section>
     );
@@ -275,7 +210,6 @@ function ServiceChooser({
       className="game-panel game-services"
       aria-labelledby="choose-game-service"
     >
-      <p className="eyebrow">YOUR NEXT MOVE</p>
       <div className="game-services-head">
         <h2 id="choose-game-service">Choose a service</h2>
         <div className="game-services-support">
@@ -341,13 +275,7 @@ function ServiceChooser({
               preventScrollReset
               className="game-service-card"
               key={item.service}
-              to={
-                item.service === "accounts" ||
-                item.service === "shop" ||
-                item.service === "news"
-                  ? `/games/${release.slug}/${item.service}`
-                  : `/games/${release.slug}?service=${item.service}`
-              }
+              to={serviceHref(release.slug, item.service)}
             >
               {body}
             </Link>
@@ -359,9 +287,6 @@ function ServiceChooser({
         })}
       </div>
       {!offered.length && <p>No services are published for this game yet.</p>}
-      <Link preventScrollReset to={`/games/${release.slug}/reviews`}>
-        Read customer reviews
-      </Link>
     </section>
   );
 }
@@ -383,6 +308,152 @@ function ServiceSale({
     </p>
   );
 }
+/**
+ * The configurator intro (04 §5.2 review): the first sentence stays in view;
+ * the catalog's pricing detail moves into a disclosure so the rank stage is
+ * reachable on the first phone screen. Pricing rules are not consent terms.
+ */
+function ServiceIntro({ text }: { text: string }) {
+  const trimmed = text.trim();
+  const match = /^.*?[.!?](?=\s|$)/s.exec(trimmed);
+  const first = (match ? match[0] : trimmed).trim();
+  const rest = trimmed.slice(first.length).trim();
+  if (!first) return null;
+  return (
+    <>
+      <p className="configurator-intro">{first}</p>
+      {rest && (
+        <Disclosure summary="How pricing works" headingLevel={2}>
+          <p>{rest}</p>
+        </Disclosure>
+      )}
+    </>
+  );
+}
+
+/**
+ * A package card's aperture (DESIGN §5.5, §6.7 PackageCard): the real rank
+ * pair from → to is the visual, so packages that share key art stay
+ * distinct; a package without a known climb shows its own artwork.
+ */
+function PackageCardMedia({
+  release,
+  pack,
+}: {
+  release: Release;
+  pack: Package;
+}) {
+  const config = release.configuration;
+  const service = config.services.find((item) => item.key === pack.service);
+  const variant = pack.variants[0];
+  const climb = variant && fixedClimb(release, service, variant);
+  const [from, to] = climb ?? [];
+  return (
+    <div
+      className="immersive-media aperture package-card-media"
+      data-size="card"
+      data-visual={from && to ? "ranks" : "art"}
+    >
+      {from && to ? (
+        <span className="package-climb" aria-hidden="true">
+          <span className="package-climb-end">
+            <RankEmblem source={rankArtwork(release.slug, from.rank)} />
+            <span>{from.rank}</span>
+          </span>
+          <Icon name="arrow-right" size="lg" />
+          <span className="package-climb-end">
+            <RankEmblem source={rankArtwork(release.slug, to.rank)} />
+            <span>{to.rank}</span>
+          </span>
+        </span>
+      ) : (
+        <ShopArtwork
+          className="package-card-artwork"
+          source={pack.asset || config.asset}
+          alt={pack.asset ? (pack.asset_alt ?? "") : config.asset_alt}
+          placement="card"
+          lazy
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Boosting list `/games/:slug/boosting` (D8; 04 §5.1). The custom boost is
+ * the most flexible product, so it leads; fixed packages follow.
+ */
+export function BoostingPage() {
+  const release = useLoaderData<Release>();
+  const policy = capabilitiesFor(release).find(
+    (item) => item.service === "boost",
+  );
+  const services = release.configuration.services;
+  // A still rank stage: the catalog's lowest and highest ranks (04 §5.1).
+  const climb = services[0]
+    ? previewClimb(services[0], release.configuration)
+    : undefined;
+  if (policy?.state !== "active")
+    return (
+      <section className="game-panel game-service-unavailable">
+        <h2>Boosting is currently unavailable</h2>
+        <p>
+          {policy?.reason ||
+            "This service is not accepting new requests. Your existing orders remain available in My account."}
+        </p>
+      </section>
+    );
+  return (
+    <section className="game-panel boosting-list">
+      {services.length > 0 && (
+        <section
+          className="boost-custom-panel"
+          aria-labelledby="boost-custom-title"
+        >
+          <h2 id="boost-custom-title">Custom boost</h2>
+          {climb && (
+            <RankStage
+              slug={release.slug}
+              from={climb.from}
+              to={climb.to}
+              preview
+            />
+          )}
+          <p>
+            Pick your current and target rank. See an estimate as you choose.
+          </p>
+          {services.map((service) => (
+            <ServiceSale
+              key={service.key}
+              release={release}
+              service={service}
+            />
+          ))}
+          <ul className="boost-custom-actions">
+            {services.map((service) => (
+              <li key={service.key}>
+                {/* One primary per region (§6.1): the first service leads. */}
+                <Link
+                  className="btn"
+                  data-variant={
+                    service === services[0] ? "primary" : "secondary"
+                  }
+                  data-size="lg"
+                  to={customBoostPath(release.slug, service.key, services)}
+                >
+                  {services.length === 1
+                    ? "Build a custom boost"
+                    : `Build a ${service.name}`}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Offerings release={release} path="packages" />
+    </section>
+  );
+}
 export function Offerings({
   release,
   path = "all",
@@ -394,26 +465,23 @@ export function Offerings({
   return (
     <>
       {path !== "custom" && (
-        <section>
-          <h2>Fixed packages</h2>
+        <section aria-labelledby="boost-packages-title">
+          <h2 id="boost-packages-title">Packages</h2>
           {config.packages.length === 0 && (
-            <p>No fixed packages are published yet.</p>
+            <p>
+              No packages right now.
+              {config.services.length > 0 && " Build a custom boost instead."}
+            </p>
           )}
           <div className="catalog-cards service-tiles package-tiles">
             {config.packages.map((pack) => (
               <article className="package-card immersive-card" key={pack.key}>
-                <div className="immersive-media">
-                  <ShopArtwork
-                    className="package-card-artwork"
-                    source={pack.asset || config.asset}
-                    alt={pack.asset ? (pack.asset_alt ?? "") : config.asset_alt}
-                    placement="card"
-                    lazy
-                  />
-                </div>
+                <PackageCardMedia release={release} pack={pack} />
                 <div className="immersive-copy">
-                  <p className="immersive-kicker">Fixed package</p>
                   <h3 className="immersive-title">{pack.name}</h3>
+                  {pack.description && (
+                    <p className="package-card-included">{pack.description}</p>
+                  )}
                   <PackageTilePrice pack={pack} prices={release.prices} />
                   <Link
                     preventScrollReset
@@ -447,7 +515,11 @@ export function Offerings({
                 <Link
                   preventScrollReset
                   className="button"
-                  to={`/games/${release.slug}/services/${service.key}`}
+                  to={customBoostPath(
+                    release.slug,
+                    service.key,
+                    config.services,
+                  )}
                 >
                   Choose {service.name}
                 </Link>
@@ -462,9 +534,8 @@ export function Offerings({
 export function ServicePage() {
   const release = useLoaderData<Release>(),
     params = useParams();
-  const service = release.configuration.services.find(
-    (s) => s.key === params.service,
-  );
+  const key = customBoostKey(params.service, release.configuration.services);
+  const service = release.configuration.services.find((s) => s.key === key);
   if (!service) throw new Error("Catalog offering is unavailable");
   return (
     <ServiceDetails
@@ -504,18 +575,30 @@ function ServiceDetails({
   return (
     <section className="game-panel">
       <DetailBreadcrumb slug={release.slug} game={release.configuration.name}>
-        <Link preventScrollReset to={`/games/${release.slug}?path=custom`}>
-          Custom boosting
+        <Link preventScrollReset to={boostingPath(release.slug)}>
+          Boosting
         </Link>
       </DetailBreadcrumb>
-      <h1>{service.name}</h1>
-      <FavoriteButton
-        kind="service"
-        slug={release.slug}
-        service={service.key}
+      <div className="configurator-head">
+        <h1>{service.name}</h1>
+        <FavoriteButton
+          kind="service"
+          slug={release.slug}
+          service={service.key}
+        />
+      </div>
+      <ServiceIntro text={service.description} />
+      <BoostRequestSteps
+        current={stage === "estimate" ? "Goal" : "Details"}
+        back={{
+          // Back to the goal keeps every answer; the draft is the form's.
+          Goal: {
+            onClick: () => {
+              setStage("estimate");
+            },
+          },
+        }}
       />
-      <p>{service.description}</p>
-      <BoostRequestSteps current={stage === "estimate" ? "Goal" : "Details"} />
       {query.get("step") === "review" && !reviewed && (
         <p role="status">
           Check your restored choices. Private details and consent need to be
@@ -600,111 +683,187 @@ function PackageDetails({
     />
   );
   const needsDetails = !!variant?.required_fields.length;
+  // Variant radio cards (04 §5.3; DESIGN §6.3): name and price block,
+  // a 2 px jade border and a check icon when chosen.
+  const variantName = useId();
   const variantSelect = (
-    <Select
-      label="Package variant"
-      value={key}
-      change={setKey}
-      options={[
-        ["", "Choose a package variant"],
-        ...pack.variants.map((v) => {
+    <fieldset className="variant-cards">
+      <legend>Package variant</legend>
+      <div className="variant-card-list">
+        {pack.variants.map((v) => {
           const shown = variantPrice(release, pack.key, v);
-          return [
-            v.key,
-            shown
-              ? discountOptionLabel(v.name, shown)
-              : `${v.name} · ${price(v)}`,
-          ] as const;
-        }),
-      ]}
-    />
+          const checked = v.key === key;
+          return (
+            <label
+              key={v.key}
+              className="variant-card"
+              data-checked={checked || undefined}
+            >
+              <input
+                className="variant-card-input"
+                type="radio"
+                name={variantName}
+                value={v.key}
+                checked={checked}
+                onChange={() => {
+                  setKey(v.key);
+                }}
+              />
+              <span className="variant-card-name">{v.name}</span>{" "}
+              <span className="variant-card-price">
+                {shown ? (
+                  <DiscountedPrice price={shown} size="inline" />
+                ) : (
+                  price(v)
+                )}
+              </span>
+              {checked && (
+                <Icon className="variant-card-check" name="check-circle" />
+              )}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
-  return (
+  const heading = (
     <>
-      <p className="eyebrow">FIXED BOOST PACKAGE</p>
+      <p className="package-kind">Fixed package</p>
       <h1>{pack.name}</h1>
-      {(!variant || pack.variants.length > 1) && variantSelect}
-      {!variant && (
-        <>
-          <p role="status">
-            This package variant is unavailable. Choose a current variant and
-            review its price before continuing.
-          </p>
-          <FavoriteButton kind="package" slug={release.slug} pack={pack.key} />
-          <p>{pack.description}</p>
-          {pack.asset && (
-            <ArtworkImage
-              className="package-detail-artwork"
-              source={pack.asset}
-              alt={pack.asset_alt ?? ""}
-              loading="lazy"
-            />
-          )}
-        </>
-      )}
+    </>
+  );
+  // One tree for both states, so the variant cards keep their place (and
+  // focus) when a choice makes the variant current (04 §5.3): media 7 cols
+  // (aperture, then the disclosures) beside a sticky buy panel 5 cols; one
+  // column below 1024, aperture first.
+  return (
+    <section
+      className={variant ? "package-summary package-detail" : "package-detail"}
+    >
       {variant && (
-        <section className="package-summary">
-          <PackageOverview
+        <div className="package-media">
+          <PackageVisual
+            release={release}
+            pack={pack}
+            variant={variant}
+            climb={climb}
+          />
+        </div>
+      )}
+      <div className="fixed-receipt package-buy">
+        {heading}
+        {(!variant || pack.variants.length > 1) && variantSelect}
+        {variant ? (
+          <PackageBuyDetails
             release={release}
             pack={pack}
             service={service}
             variant={variant}
             shown={shown}
             active={active}
-            climb={climb}
             checkout={needsDetails ? undefined : deliveryForm}
-          />
-          <div className="fixed-lower">
-            {needsDetails && deliveryForm && (
-              <section aria-labelledby="package-delivery-details">
-                <h2 id="package-delivery-details" tabIndex={-1}>
-                  Your delivery details
-                </h2>
-                {deliveryForm}
-              </section>
-            )}
-            <section className="fixed-scope">
-              <h2>Package scope</h2>
-              {service && variant.preset_answers !== undefined && (
-                <PackageContents
-                  config={release.configuration}
-                  service={service}
-                  variant={variant}
-                  customHref={`/games/${release.slug}/services/${service.key}`}
-                />
-              )}
-              {climb && (pack.asset || pack.description) && (
-                <details className="fixed-about">
-                  <summary>About this package</summary>
-                  {pack.description && <p>{pack.description}</p>}
-                  {pack.asset && (
-                    <ArtworkImage
-                      className="package-detail-artwork"
-                      source={pack.asset}
-                      alt={pack.asset_alt ?? ""}
-                      loading="lazy"
-                    />
-                  )}
-                </details>
-              )}
-              <FavoriteButton
-                kind="package"
-                slug={release.slug}
-                pack={pack.key}
-              />
-              {variant.capacity !== undefined && (
-                <Subscribe
-                  key={variant.key}
+            after={
+              <>
+                <FavoriteButton
+                  kind="package"
                   slug={release.slug}
                   pack={pack.key}
-                  variant={variant.key}
                 />
-              )}
+                {variant.capacity !== undefined && (
+                  <Subscribe
+                    key={variant.key}
+                    slug={release.slug}
+                    pack={pack.key}
+                    variant={variant.key}
+                  />
+                )}
+              </>
+            }
+          />
+        ) : (
+          <>
+            <p role="status">
+              This package variant is unavailable. Choose a current variant and
+              review its price before continuing.
+            </p>
+            <FavoriteButton
+              kind="package"
+              slug={release.slug}
+              pack={pack.key}
+            />
+            <p>{pack.description}</p>
+            {pack.asset && (
+              <Aperture
+                className="package-detail-artwork"
+                src={pack.asset}
+                alt={pack.asset_alt ?? ""}
+                size="card"
+                width={1536}
+                height={864}
+              />
+            )}
+          </>
+        )}
+      </div>
+      {variant && (
+        <div className="package-info">
+          <Disclosure
+            className="package-included"
+            summary="What’s included"
+            defaultOpen
+          >
+            {service && variant.preset_answers !== undefined && (
+              <PackageContents
+                config={release.configuration}
+                service={service}
+                variant={variant}
+                customHref={customBoostPath(
+                  release.slug,
+                  service.key,
+                  release.configuration.services,
+                )}
+              />
+            )}
+            {climb && pack.description && <p>{pack.description}</p>}
+            {climb && pack.asset && (
+              <Aperture
+                className="package-detail-artwork"
+                src={pack.asset}
+                alt={pack.asset_alt ?? ""}
+                size="card"
+                width={1536}
+                height={864}
+              />
+            )}
+          </Disclosure>
+          <Disclosure className="package-how-it-works" summary="How it works">
+            <PackageHowItWorks variant={variant} details={needsDetails} />
+          </Disclosure>
+          {needsDetails && deliveryForm && (
+            <section
+              className="package-delivery-section"
+              aria-labelledby="package-delivery-details"
+            >
+              <h2 id="package-delivery-details" tabIndex={-1}>
+                Your delivery details
+              </h2>
+              {deliveryForm}
             </section>
-          </div>
-        </section>
+          )}
+        </div>
       )}
-    </>
+      {variant && packageAvailability(variant, service, active).orderable && (
+        <PackageActionBar
+          variant={variant}
+          shown={shown}
+          target={
+            needsDetails && deliveryForm
+              ? "package-delivery-details"
+              : "package-buy-action"
+          }
+        />
+      )}
+    </section>
   );
 }
 export function PackagePage() {
@@ -717,8 +876,8 @@ export function PackagePage() {
   return (
     <section className="game-panel fixed-package">
       <DetailBreadcrumb slug={release.slug} game={release.configuration.name}>
-        <Link preventScrollReset to={`/games/${release.slug}?path=packages`}>
-          Boost packages
+        <Link preventScrollReset to={boostingPath(release.slug)}>
+          Boosting
         </Link>
       </DetailBreadcrumb>
       <RequestJourney>

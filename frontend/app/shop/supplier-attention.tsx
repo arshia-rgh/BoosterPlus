@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import { APIError, post } from "../identity/api";
@@ -97,13 +99,16 @@ type Props = {
   refresh: () => void;
 };
 function requestLabel(value: z.infer<typeof attentionSchema>) {
-  const at = value.create_claimed_at
-    ? ` · ${new Date(value.create_claimed_at).toLocaleString()}`
-    : "";
+  const at = value.create_claimed_at ? (
+    <>
+      {" · "}
+      <LocalTime value={value.create_claimed_at} />
+    </>
+  ) : null;
   if (!value.create_claimed) return "Not used";
   if (value.classification === "not_submitted")
-    return `Claimed, stopped before sending${at}`;
-  return `Used once${at} · can’t be sent again`;
+    return <>Claimed, stopped before sending{at}</>;
+  return <>Used once{at} · can’t be sent again</>;
 }
 
 /** Staff-only supplier exception view. There is no purchase retry: each paid
@@ -306,8 +311,10 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
             </section>
           )}
           {(state.procurement || attention) && (
-            <details className="order-detail-disclosure">
-              <summary>Supplier evidence and references</summary>
+            <Disclosure
+              className="order-detail-disclosure"
+              summary="Supplier evidence and references"
+            >
               {state.procurement && (
                 <ProcurementSummary
                   value={state.procurement}
@@ -360,13 +367,13 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                     <dt>Last update</dt>
                     <dd>
                       <time dateTime={attention.updated_at}>
-                        {new Date(attention.updated_at).toLocaleString()}
+                        <LocalTime value={attention.updated_at} />
                       </time>
                     </dd>
                   </div>
                 </dl>
               )}
-            </details>
+            </Disclosure>
           )}
           {state.resolution && (
             <SupplierResolution
@@ -414,8 +421,10 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
               </Button>
             )}
           </div>
-          <details className="supplier-diagnostics">
-            <summary>Supplier diagnostics and history</summary>
+          <Disclosure
+            className="supplier-diagnostics"
+            summary="Supplier diagnostics and history"
+          >
             <p>
               Source:{" "}
               {state.connection
@@ -441,7 +450,7 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                       <dt>Started</dt>
                       <dd>
                         <time dateTime={entry.created_at}>
-                          {new Date(entry.created_at).toLocaleString()}
+                          <LocalTime value={entry.created_at} />
                         </time>
                       </dd>
                     </div>
@@ -449,7 +458,7 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                       <dt>Last checked</dt>
                       <dd>
                         <time dateTime={entry.updated_at}>
-                          {new Date(entry.updated_at).toLocaleString()}
+                          <LocalTime value={entry.updated_at} />
                         </time>
                       </dd>
                     </div>
@@ -533,7 +542,7 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                 Load earlier requests
               </Button>
             )}
-          </details>
+          </Disclosure>
         </>
       )}
     </section>

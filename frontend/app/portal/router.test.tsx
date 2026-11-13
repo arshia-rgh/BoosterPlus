@@ -200,7 +200,9 @@ it.each(["admin", "booster"] as const)(
     );
     await screen.findByLabelText("Work email address");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      portal === "admin" ? "Admin sign-in" : "Booster sign-in",
+      portal === "admin"
+        ? "Sign in to PLAYORA Admin"
+        : "Sign in to PLAYORA Pro",
     );
     expect(fetcher).toHaveBeenCalledWith(
       `/api/v1/auth/portals/${portal}/session`,
@@ -229,13 +231,9 @@ it("retains booster identity, active navigation and footer links at the root add
   expect(
     screen.getByRole("link", { name: "PLAYORA booster workspace" }),
   ).toHaveAttribute("href", "/");
-  expect(
-    screen.getByRole("link", { name: "Workspace overview" }),
-  ).toHaveAttribute("aria-current", "page");
-  expect(screen.getByRole("link", { name: "Assigned work" })).toHaveAttribute(
-    "href",
-    "/orders",
-  );
+  // Navigation lives in the workspace rail, not the header (§7.1).
+  expect(screen.queryByRole("link", { name: "Workspace overview" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Assigned work" })).toBeNull();
   expect(
     screen.getByRole("link", { name: "Terms & policies" }),
   ).toHaveAttribute("href", origins.customer + "/terms");

@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useRef, type ComponentProps } from "react";
+import { Fragment, useState, type ComponentProps } from "react";
+import { Disclosure } from "../ui/primitives/disclosure";
 import RankGoalFields from "./rank-goal-fields";
 import { selectedLabel } from "../experience/selection-summary";
 import { optionsFor, type Issue } from "./model";
@@ -15,7 +16,6 @@ export function BoostConfigurationFields({
   issues: readonly Issue[];
 }) {
   const { fields, service, config, values, renderField } = props;
-  const disclosure = useRef<HTMLDetailsElement>(null);
   // Only the reviewed optional lane/hero pair is grouped. Required and unrelated fields stay in view.
   const pair = preferences
     ? service.rules.find(
@@ -45,9 +45,13 @@ export function BoostConfigurationFields({
     .filter((issue) => optional.some((field) => field.key === issue.path))
     .map((issue) => issue.path + issue.message)
     .join("|");
-  useEffect(() => {
-    if (problem && disclosure.current) disclosure.current.open = true;
-  }, [problem]);
+  // A new problem in the grouped fields opens the group so it is visible.
+  const [open, setOpen] = useState(Boolean(problem));
+  const [shownProblem, setShownProblem] = useState(problem);
+  if (problem !== shownProblem) {
+    setShownProblem(problem);
+    if (problem) setOpen(true);
+  }
   const selected = optional.filter((field) => {
     const value = values[field.key];
     return (
@@ -74,33 +78,36 @@ export function BoostConfigurationFields({
           {fields.map((field) =>
             optional.includes(field) ? (
               field === optional[0] ? (
-                <details
+                <Disclosure
                   key="lane-heroes"
                   className="boost-preference-group"
-                  ref={disclosure}
+                  open={open}
+                  onToggle={setOpen}
+                  summary={
+                    <>
+                      <strong>Lane &amp; heroes</strong>
+                      <span>
+                        {problem ? "Needs attention · " : ""}
+                        {selected.length
+                          ? selected
+                              .map((item) =>
+                                selectedLabel(
+                                  values[item.key],
+                                  optionsFor(item, config),
+                                ),
+                              )
+                              .join(" · ")
+                          : "No preference"}
+                      </span>
+                    </>
+                  }
                 >
-                  <summary>
-                    <strong>Lane &amp; heroes</strong>
-                    <span>
-                      {problem ? "Needs attention · " : ""}
-                      {selected.length
-                        ? selected
-                            .map((item) =>
-                              selectedLabel(
-                                values[item.key],
-                                optionsFor(item, config),
-                              ),
-                            )
-                            .join(" · ")
-                        : "No preference"}
-                    </span>
-                  </summary>
                   <div>
                     {optional.map((item) => (
                       <Fragment key={item.key}>{renderField(item)}</Fragment>
                     ))}
                   </div>
-                </details>
+                </Disclosure>
               ) : null
             ) : (
               <Fragment key={field.key}>{renderField(field)}</Fragment>
@@ -111,15 +118,17 @@ export function BoostConfigurationFields({
         <RankGoalFields {...props} />
       )}
       {counting.length > 0 && (
-        <details className="boost-counting-help">
-          <summary>How to count stars</summary>
+        <Disclosure
+          className="boost-counting-help"
+          summary="How to count stars"
+        >
           {counting.map((field) => (
             <p key={field.key}>
               <strong>{field.label}: </strong>
               {field.help}
             </p>
           ))}
-        </details>
+        </Disclosure>
       )}
     </>
   );

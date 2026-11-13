@@ -1,3 +1,4 @@
+import { LocalTime } from "../ui/local-time";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { z } from "../validation";
@@ -9,6 +10,7 @@ import { TransferRecord, type TransferReviewState } from "../payments/refunds";
 import { minorDisplay } from "../catalog/dynamic-form";
 import { walletAmount } from "../payments/amount";
 import { denied } from "../support/chat-state";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "../orders/progressive-details.css";
 const queueSchema = z.object({
   enabled: z.boolean(),
@@ -96,12 +98,7 @@ function PayoutCard({
         )}
         {item.due_at && (
           <p>
-            Due{" "}
-            <time dateTime={item.due_at}>
-              {new Date(item.due_at).toLocaleString(undefined, {
-                timeZoneName: "short",
-              })}
-            </time>
+            Due <LocalTime value={item.due_at} style="date-time" />
           </p>
         )}
         <p>
@@ -215,7 +212,11 @@ export default function SellerPayoutQueue() {
       </p>
       {resource.loading && <p role="status">Checking payout obligations…</p>}
 
-      <Action disabled={pending || resource.loading} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={pending || resource.loading}
+        onClick={resource.reload}
+      >
         Refresh payout queue
       </Action>
       <ErrorNotice error={resource.error ?? session.error} />
@@ -232,7 +233,10 @@ export default function SellerPayoutQueue() {
           owner={session.data?.user?.role === "owner"}
           reload={resource.reload}
           refreshing={resource.loading || !!resource.error || !!session.error}
-          financeSearch={params.toString()}
+          financeSearch={new URLSearchParams({
+            ...Object.fromEntries(params),
+            view: "payouts",
+          }).toString()}
           onReviewState={reportReview}
         />
       ))}
@@ -257,8 +261,10 @@ export default function SellerPayoutQueue() {
           First seller obligations
         </Action>
       )}
-      <details className="order-detail-disclosure">
-        <summary>Payout conditions</summary>
+      <Disclosure
+        className="order-detail-disclosure"
+        summary="Payout conditions"
+      >
         <p>
           Each amount belongs to an accepted seller offer. Buy-first offers
           require account access requested securely in chat. Consignment also
@@ -268,7 +274,7 @@ export default function SellerPayoutQueue() {
           settlement decision. Staff then release the reviewed proceeds when all
           delivery conditions are met.
         </p>{" "}
-      </details>
+      </Disclosure>
     </section>
   );
 }

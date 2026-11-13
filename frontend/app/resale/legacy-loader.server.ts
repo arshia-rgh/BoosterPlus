@@ -1,5 +1,5 @@
 import { publicAPIHeaders } from "../portal/routing.server";
-import { redirect } from "react-router";
+import { redirect } from "../portal-router";
 import { publicListingSchema } from "./model";
 
 /** Resolve only a public listing; never forward cookies or arbitrary return URLs. */

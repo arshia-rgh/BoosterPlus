@@ -7,6 +7,11 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache: concurrent optimizers for other fixture roots
+    // would otherwise reload this page mid-test.
+    cacheDir: fileURLToPath(
+      new URL("../../node_modules/.vite-placeholder-games", import.meta.url),
+    ),
     root: fileURLToPath(
       new URL("../fixtures/placeholder-games", import.meta.url),
     ),
@@ -34,19 +39,28 @@ for (const width of [390, 1280])
       route.fulfill({ status: 401, json: { code: "unauthorized" } }),
     );
     await page.goto(origin);
+    // 04 §3: h1 "Games", live games first, then "Coming later" as small
+    // muted cards that are not links. DESIGN §6.7: one link per GameCard and
+    // the one service order Boosting · Shop · Accounts · News.
     await expect(
-      page.getByRole("heading", { name: "Find your game." }),
+      page.getByRole("heading", { name: "Games", level: 1 }),
     ).toBeVisible();
-    await expect(
-      page.locator("article.discovery-game-card.is-paused"),
-    ).toHaveCount(5);
-    await expect(page.locator("a.discovery-game-card")).toHaveCount(1);
+    const paused = page.locator(
+      'article.discovery-game-card[data-paused="true"]',
+    );
+    await expect(paused).toHaveCount(5);
+    await expect(paused.locator("a")).toHaveCount(0);
+    await expect(page.locator(".discovery-game-card a")).toHaveCount(1);
     const firstCard = page.locator(".discovery-game-card").first();
-    await expect(firstCard).toHaveAttribute("href", "/games/mobile-legends");
+    await expect(firstCard).not.toHaveAttribute("data-paused", "true");
+    await expect(firstCard.getByRole("link")).toHaveAttribute(
+      "href",
+      "/games/mobile-legends",
+    );
     await expect(firstCard.locator(".game-capabilities span")).toHaveText([
       "Boosting",
-      "Accounts",
       "Shop",
+      "Accounts",
       "News",
     ]);
     expect(
@@ -54,9 +68,12 @@ for (const width of [390, 1280])
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    const later = page.locator(".discovery-later");
     await expect(
-      page.getByText("Services currently unavailable", { exact: true }),
-    ).toHaveCount(5);
+      later.getByRole("heading", { name: "Coming later", exact: true }),
+    ).toBeVisible();
+    await expect(later.locator(".discovery-game-card")).toHaveCount(5);
+    await expect(paused.locator(".game-capabilities")).toHaveCount(0);
     await page.screenshot({
       path: info.outputPath(`lineup-${String(width)}.png`),
       fullPage: true,
@@ -89,7 +106,7 @@ for (const width of [390, 1280])
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    for (const section of ["?service=boost", "/accounts", "/shop", "/news"]) {
+    for (const section of ["/boosting", "/accounts", "/shop", "/news"]) {
       await page.goto(origin + "/games/dota-2" + section);
       await expect(
         page.getByRole("heading", { name: /is currently unavailable/ }),

@@ -21,6 +21,7 @@ import AvailabilityEditor from "./availability-editor";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { useActionValidation } from "../ui/action-validation";
 import { profileIssues } from "./validation";
+import { Disclosure } from "../ui/primitives/disclosure";
 function ProfileEditor({
   profile,
   base,
@@ -177,29 +178,25 @@ function CalendarSetup({
   children: ReactNode;
 }) {
   return (
-    <details
+    <Disclosure
       className="calendar-setup"
       open={open || busy || attention}
-      onToggle={(event) => {
-        if (!event.currentTarget.open && (busy || attention)) {
-          event.currentTarget.open = true;
-          return;
-        }
-        setOpen(event.currentTarget.open);
+      onToggle={(next) => {
+        // A saving or flagged section stays open until it settles.
+        if (!next && (busy || attention)) return;
+        setOpen(next);
       }}
+      summary={
+        <>
+          <strong>{title}</strong>
+          <span>{summary}</span>
+          {busy && <span role="status">Saving…</span>}
+          {attention && <span>Review the highlighted issue below.</span>}
+        </>
+      }
     >
-      <summary
-        onClick={(event) => {
-          if (busy || attention) event.preventDefault();
-        }}
-      >
-        <strong>{title}</strong>
-        <span>{summary}</span>
-        {busy && <span role="status">Saving…</span>}
-        {attention && <span>Review the highlighted issue below.</span>}
-      </summary>
       {children}
-    </details>
+    </Disclosure>
   );
 }
 type CalendarEditState = { dirty: boolean; busy: boolean; uncertain: boolean };
@@ -351,6 +348,7 @@ function Calendar({
           : "Staff calendar"}
       </h2>
       <Action
+        variant="secondary"
         disabled={
           resource.loading ||
           (!!onEditState &&

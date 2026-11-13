@@ -16,12 +16,26 @@ function Harness({ initial = "" }: { initial?: string }) {
     </>
   );
 }
-it("offers each preference without inventing an order guarantee and keeps exact canonical values", () => {
+const choose = (name: string) => {
+  fireEvent.click(screen.getByRole("radio", { name }));
+};
+it("offers each preference as a radio card without inventing an order guarantee and keeps exact canonical values", () => {
   render(<Harness />);
-  const select = screen.getByLabelText("Win-rate preference");
-  fireEvent.change(select, { target: { value: "any" } });
+  // 04 §5.2: radio cards, one per preference, inside the named group.
+  expect(
+    screen
+      .getAllByRole("radio")
+      .map((radio) => radio.closest("label")?.textContent),
+  ).toEqual([
+    "No preference",
+    "Between two percentages",
+    "Below a percentage",
+    "Above a percentage",
+    "Exactly 100%",
+  ]);
+  choose("No preference");
   expect(screen.getByLabelText("Request")).toHaveTextContent("any");
-  fireEvent.change(select, { target: { value: "range" } });
+  choose("Between two percentages");
   fireEvent.change(screen.getByLabelText("Lower win rate (%)"), {
     target: { value: "50.0" },
   });
@@ -29,17 +43,17 @@ it("offers each preference without inventing an order guarantee and keeps exact 
     target: { value: "70.5" },
   });
   expect(screen.getByLabelText("Request")).toHaveTextContent("range:50:70.5");
-  fireEvent.change(select, { target: { value: "below" } });
+  choose("Below a percentage");
   fireEvent.change(screen.getByLabelText("Below win rate (%)"), {
     target: { value: "60" },
   });
   expect(screen.getByLabelText("Request")).toHaveTextContent("below:60");
-  fireEvent.change(select, { target: { value: "above" } });
+  choose("Above a percentage");
   fireEvent.change(screen.getByLabelText("Above win rate (%)"), {
     target: { value: "75" },
   });
   expect(screen.getByLabelText("Request")).toHaveTextContent("above:75");
-  fireEvent.change(select, { target: { value: "exact" } });
+  choose("Exactly 100%");
   expect(screen.getByLabelText("Request")).toHaveTextContent("exact:100");
   expect(screen.queryByLabelText("Above win rate (%)")).toBeNull();
   expect(screen.queryByText(/up to one decimal place/)).toBeNull();
@@ -59,15 +73,13 @@ it.each([
     fireEvent.blur(input);
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(/Enter/);
-    expect(screen.getByLabelText("Win-rate preference")).not.toHaveAttribute(
-      "aria-invalid",
-    );
+    expect(screen.getByRole("radiogroup")).not.toHaveAttribute("aria-invalid");
     expect(screen.getByLabelText("Request")).toHaveTextContent(initial);
   },
 );
 it("explains a legacy percentage without silently treating it as a newly agreed constraint", () => {
   render(<Harness initial="75" />);
-  expect(screen.getByLabelText("Win-rate preference")).toHaveValue("");
+  expect(screen.queryByRole("radio", { checked: true })).toBeNull();
   expect(screen.getByText(/Previous request: 75%/)).toBeVisible();
 });
 it("keeps the specific range correction when a group validation error is supplied", () => {
@@ -88,9 +100,7 @@ it("keeps the specific range correction when a group validation error is supplie
   expect(screen.getByLabelText("Lower win rate (%)")).not.toHaveAttribute(
     "aria-invalid",
   );
-  expect(screen.getByLabelText("Win-rate preference")).not.toHaveAttribute(
-    "aria-invalid",
-  );
+  expect(screen.getByRole("radiogroup")).not.toHaveAttribute("aria-invalid");
   expect(
     screen.queryByText("Choose a valid preference."),
   ).not.toBeInTheDocument();

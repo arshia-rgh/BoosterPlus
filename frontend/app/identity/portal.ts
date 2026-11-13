@@ -110,13 +110,13 @@ export function portalReturn(
 
     if (
       portal === "customer" &&
-      /^\/games\/[^/]+\/(services|packages)\/[^/]+$/.test(path)
+      /^\/games\/[^/]+\/(boosting|services|packages)\/[^/]+$/.test(path)
     ) {
       const coupon = url.searchParams.get("coupon");
       if (coupon && /^[a-zA-Z0-9_-]{1,40}$/.test(coupon))
         params.set("coupon", coupon);
       if (
-        path.includes("/services/") &&
+        /\/(boosting|services)\//.test(path) &&
         url.searchParams.get("step") === "review"
       )
         params.set("step", "review");

@@ -1,424 +1,562 @@
 /* Signed-in customer overview: the work comes first, the wallet sits beside it. */
-.customer-overview {
-  container: overview / inline-size;
-}
-.overview-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  max-width: 50rem;
-  align-items: start;
-}
-.overview-main {
-  container: overview-main / inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  min-width: 0;
-}
-.overview-main:focus,
-.overview-wallet:focus {
-  outline: none;
-}
-.workspace-experience .customer-overview .overview-notice {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--warn, #f5c77e);
-  border-radius: 0.75rem;
-  color: var(--text);
-  overflow-wrap: break-word;
-}
-/* A container query, so raised text sizes also fall back to one column. */
-@container overview (min-width: 57rem) {
-  .overview-layout {
-    grid-template-columns: minmax(0, 1fr) 20rem;
-    column-gap: 1.5rem;
-    max-width: none;
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+@layer legacy {
+  :is(.customer-overview, .booster-home) {
+    container: overview / inline-size;
   }
-}
-
-/* Cards. Child selectors keep these out of the wallet dialogs inside the card. */
-.workspace-experience
-  .customer-overview
-  :is(.overview-main, .overview-layout)
-  > .account-panel {
-  margin: 0;
-  padding: 1.25rem;
-  overflow-wrap: break-word;
-}
-.workspace-experience
-  .customer-overview
-  :is(.overview-panel-heading, .overview-empty, .overview-failure)
-  > h2 {
-  min-width: 0;
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
-}
-.customer-overview .overview-panel-heading {
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
-  min-height: 2.75rem;
-  margin-bottom: 0.25rem;
-}
-.customer-overview .overview-panel-heading > a {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-height: 2.75rem;
-  margin-inline: -0.65rem;
-  font-size: 0.875rem;
-}
-.customer-overview .overview-more {
-  margin: 0.5rem 0 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-@media (max-width: 37.5rem) {
+  .overview-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    max-width: 50rem;
+    align-items: start;
+  }
+  .overview-main {
+    container: overview-main / inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    min-width: 0;
+  }
+  .overview-main:focus,
+  .overview-wallet:focus {
+    outline: none;
+  }
   .workspace-experience
-    .customer-overview
+    :is(.customer-overview, .booster-home)
+    .overview-notice {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    overflow-wrap: break-word;
+  }
+  /* A container query, so raised text sizes also fall back to one column. */
+  @container overview (min-width: 57rem) {
+    .overview-layout {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      column-gap: 1.5rem;
+      max-width: none;
+    }
+  }
+
+  /* Cards. Child selectors keep these out of the wallet dialogs inside the card. */
+  .workspace-experience
+    :is(.customer-overview, .booster-home)
     :is(.overview-main, .overview-layout)
     > .account-panel {
-    padding: 1rem;
+    margin: 0;
+    padding: 1.25rem;
+    overflow-wrap: break-word;
   }
-}
+  .workspace-experience
+    :is(.customer-overview, .booster-home)
+    :is(.overview-panel-heading, .overview-empty, .overview-failure)
+    > h2 {
+    min-width: 0;
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+  :is(.customer-overview, .booster-home) .overview-panel-heading {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    min-height: 2.75rem;
+    margin-bottom: 0.25rem;
+  }
+  :is(.customer-overview, .booster-home) .overview-panel-heading > a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-inline: -0.65rem;
+    font-size: 0.875rem;
+  }
+  :is(.customer-overview, .booster-home) .overview-more {
+    margin: 0.5rem 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  @media (max-width: 37.5rem) {
+    .workspace-experience
+      :is(.customer-overview, .booster-home)
+      :is(.overview-main, .overview-layout)
+      > .account-panel {
+      padding: 1rem;
+    }
+  }
 
-/* Rows */
-.overview-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.overview-list li + li {
-  border-top: 1px solid #304b3d;
-}
-.customer-overview .overview-list a.overview-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 1rem;
-  align-items: center;
-  min-height: 3.5rem;
-  margin-inline: -0.75rem;
-  padding: 0.75rem;
-  border-radius: 0.65rem;
-  color: var(--text);
-  text-decoration: none;
-}
-.customer-overview .overview-list a.overview-row:hover {
-  background: #203d2e;
-  color: var(--text);
-}
-.customer-overview .overview-list a.overview-row:focus-visible {
-  outline-offset: -2px;
-}
-.overview-row-text {
-  min-width: 0;
-}
-.overview-row strong,
-.overview-row small {
-  display: block;
-  overflow-wrap: break-word;
-}
-.overview-row strong {
-  font-size: 1rem;
-  font-weight: 650;
-  line-height: 1.4;
-}
-.overview-row small {
-  margin-top: 0.125rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-.overview-row small .overview-status {
-  color: var(--text);
-}
-.overview-chevron {
-  color: var(--muted);
-  font-size: 1.25rem;
-  line-height: 1;
-}
-.attention-panel .overview-chevron {
-  color: var(--champagne-detail, #e7c78a);
-}
-.overview-progress {
-  display: grid;
-  gap: 0.25rem;
-  grid-column: 1;
-  margin-top: 0.5rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-}
-.overview-row.has-progress .overview-chevron {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-.overview-progress progress {
-  display: block;
-  width: 100%;
-  height: 4px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 2px;
-  background: #2a4335;
-  appearance: none;
-}
-.overview-progress progress::-webkit-progress-bar {
-  border-radius: 2px;
-  background: #2a4335;
-}
-.overview-progress progress::-webkit-progress-value {
-  border-radius: 2px;
-  background: var(--accent);
-}
-.overview-progress progress::-moz-progress-bar {
-  border-radius: 2px;
-  background: var(--accent);
-}
-@container overview-main (min-width: 30rem) {
-  .customer-overview .overview-list a.overview-row.has-progress {
-    grid-template-columns: minmax(0, 1fr) 7.5rem auto;
+  /* Rows */
+  .overview-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .overview-list li + li {
+    border-top: 1px solid var(--line);
+  }
+  :is(.customer-overview, .booster-home) .overview-list a.overview-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    align-items: center;
+    min-height: 3.5rem;
+    margin-inline: -0.75rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-md);
+    color: var(--text);
+    text-decoration: none;
+  }
+  :is(.customer-overview, .booster-home) .overview-list a.overview-row:hover {
+    background: var(--line);
+    color: var(--text);
+  }
+  :is(.customer-overview, .booster-home)
+    .overview-list
+    a.overview-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .overview-row-text {
+    min-width: 0;
+  }
+  .overview-row strong,
+  .overview-row small {
+    display: block;
+    overflow-wrap: break-word;
+  }
+  .overview-row strong {
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  .overview-row small {
+    margin-top: 0.125rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .overview-row small .overview-status {
+    color: var(--text);
+  }
+  .overview-chevron {
+    color: var(--muted);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .attention-panel .overview-chevron {
+    color: var(--action);
   }
   .overview-progress {
-    grid-column: 2;
-    margin-top: 0;
+    display: grid;
+    gap: 0.25rem;
+    grid-column: 1;
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
   }
   .overview-row.has-progress .overview-chevron {
-    grid-column: 3;
-    grid-row: 1;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .overview-progress progress {
+    display: block;
+    width: 100%;
+    height: 4px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: var(--line);
+    appearance: none;
+  }
+  .overview-progress progress::-webkit-progress-bar {
+    border-radius: var(--radius-xs);
+    background: var(--line);
+  }
+  .overview-progress progress::-webkit-progress-value {
+    border-radius: var(--radius-xs);
+    background: var(--accent);
+  }
+  .overview-progress progress::-moz-progress-bar {
+    border-radius: var(--radius-xs);
+    background: var(--accent);
+  }
+  @container overview-main (min-width: 30rem) {
+    :is(.customer-overview, .booster-home)
+      .overview-list
+      a.overview-row.has-progress {
+      grid-template-columns: minmax(0, 1fr) 7.5rem auto;
+    }
+    .overview-progress {
+      grid-column: 2;
+      margin-top: 0;
+    }
+    .overview-row.has-progress .overview-chevron {
+      grid-column: 3;
+      grid-row: 1;
+    }
+  }
+
+  /* Empty, loading and failure */
+  /* The same heading band as the cards with a link, so both columns line up. */
+  .workspace-experience
+    :is(.customer-overview, .booster-home)
+    :is(.overview-empty, .overview-failure)
+    > h2 {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  :is(.customer-overview, .booster-home) .overview-empty p {
+    max-width: 34rem;
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+  }
+  body.storefront-app
+    :is(.customer-overview, .booster-home)
+    .overview-empty
+    .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 1rem 0 0;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  :is(.customer-overview, .booster-home) .overview-loading p {
+    margin: 0;
+    color: var(--muted);
+  }
+  .overview-placeholder > div {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 0.875rem;
+  }
+  .overview-placeholder > div + div {
+    border-top: 1px solid var(--line);
+  }
+  .overview-placeholder span {
+    display: block;
+    width: 60%;
+    height: 1rem;
+    border-radius: var(--radius-xs);
+    background: var(--surface-3);
+  }
+  .overview-placeholder span + span {
+    width: 35%;
+    height: 0.75rem;
+  }
+  :is(.customer-overview, .booster-home) .overview-failure [role="alert"] {
+    margin: 0.5rem 0 0;
+  }
+
+  /* Wallet */
+  .overview-wallet-caption,
+  :is(.customer-overview, .booster-home) .overview-wallet-caption {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .overview-wallet-figure {
+    display: block;
+    margin-block: 0.125rem;
+    color: var(--money);
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+  .overview-wallet-figure.is-zero {
+    color: var(--text);
+  }
+  :is(.customer-overview, .booster-home) .overview-wallet-state {
+    display: flex;
+    align-items: center;
+    min-height: 2.625rem;
+    margin: 0;
+    color: var(--text);
+  }
+  :is(.customer-overview, .booster-home) .overview-wallet-state.is-loading {
+    color: var(--muted);
+  }
+  .overview-wallet-credit {
+    max-width: 22rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .overview-wallet-credit > dl {
+    margin: 0;
+  }
+  .overview-wallet-credit > dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+  .overview-wallet-credit dt,
+  .overview-wallet-credit dd {
+    margin: 0;
+    color: var(--text);
+  }
+  .overview-wallet-credit > dl dd {
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-credit-details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 0.875rem;
+  }
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-credit-details
+    p {
+    margin: 0.5rem 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-credit-categories {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+  }
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-credit-categories
+    > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-credit-categories
+    :is(dt, dd) {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .overview-wallet-paused {
+    margin-top: 0.5rem !important;
+  }
+  :is(.customer-overview, .booster-home) .overview-wallet .wallet-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    gap: 0.5rem;
+    max-width: 22rem;
+    margin: 1rem 0 0;
+  }
+
+  /* One outline button everywhere on this page; only the empty state has a filled one. */
+  body.storefront-app
+    :is(
+      .overview-wallet .wallet-actions .button.compact,
+      .overview-failure .button.compact,
+      .overview-wallet .overview-wallet-retry.button.compact
+    ) {
+    min-height: 44px;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--accent);
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  body.storefront-app
+    :is(
+      .overview-wallet .wallet-actions .button.compact,
+      .overview-failure .button.compact,
+      .overview-wallet .overview-wallet-retry.button.compact
+    ):hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--line);
+    color: var(--text);
+    transform: none;
+  }
+  body.storefront-app .overview-wallet .wallet-actions .button.compact {
+    margin: 0;
+  }
+  body.storefront-app .overview-failure .button.compact,
+  body.storefront-app .overview-wallet .overview-wallet-retry.button.compact {
+    margin: 0.75rem 0 0;
+  }
+  body.storefront-app .overview-wallet .overview-wallet-retry.button.compact {
+    width: 100%;
+    max-width: 22rem;
+  }
+  /* A retry in flight: the same button stays focused, and clicks do nothing. */
+  body.storefront-app
+    :is(
+      .overview-failure .button.compact,
+      .overview-wallet .overview-wallet-retry.button.compact
+    )[aria-disabled="true"] {
+    color: var(--muted);
+    cursor: progress;
+  }
+}
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+
+@layer features {
+  /* The credit note's trigger is a small text link-sized control. */
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-credit-details {
+    border-block-end: 0;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-credit-details
+    > .disclosure-trigger {
+    inline-size: fit-content;
+    min-block-size: 2.75rem;
+    padding-block: 0;
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-credit-details
+    .disclosure-panel {
+    padding-block-end: 0;
+  }
+  /* stylelint-enable selector-max-specificity */
+}
+
+/* 04 §12.1: one Ledger column in the order the customer needs it — Needs
+   you, In progress, Wallet, Selling, Help. Rows stay one link each. */
+@layer features {
+  :is(.customer-overview, .booster-home) .overview-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-section);
+    max-inline-size: 52rem;
+  }
+  :is(.customer-overview, .booster-home) .overview-main {
+    gap: var(--space-section);
+  }
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.customer-overview, .booster-home) .overview-list a.overview-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  :is(.customer-overview, .booster-home) .overview-row-text {
+    flex: 1 1 16rem;
+  }
+  :is(.customer-overview, .booster-home) .overview-row .list-pill {
+    flex: none;
+  }
+  :is(.customer-overview, .booster-home) .overview-progress {
+    flex: 0 0 7.5rem;
+    margin-block-start: 0;
+  }
+  :is(.customer-overview, .booster-home) .overview-row-action {
+    flex: none;
+    min-block-size: var(--control-h-sm);
+    padding-inline: var(--space-3);
+    font-size: var(--fs-small);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+    :is(.customer-overview, .booster-home)
+      a.overview-row:hover
+      .overview-row-action {
+      background: var(--surface-3);
+    }
+    /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  }
+  :is(.customer-overview, .booster-home) .overview-empty p {
+    margin-block: var(--space-2) var(--space-4);
+  }
+  .overview-start {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .overview-start + .overview-start {
+    margin-block-start: var(--space-4);
+  }
+  .overview-start ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :is(.customer-overview, .booster-home) .overview-help {
+    margin: 0;
+    color: var(--text-muted);
+  }
+}
+@layer features {
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.customer-overview, .booster-home)
+    .overview-wallet-credit
+    dd:not(.is-zero) {
+    color: var(--money);
+    font-variant-numeric: tabular-nums;
+  }
+  /* stylelint-enable selector-max-specificity */
+  :is(.customer-overview, .booster-home) .overview-wallet-credit-terms {
+    max-inline-size: 22rem;
+    margin-block-start: var(--space-2);
   }
 }
 
-/* Empty, loading and failure */
-/* The same heading band as the cards with a link, so both columns line up. */
-.workspace-experience
-  .customer-overview
-  :is(.overview-empty, .overview-failure)
-  > h2 {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-}
-.customer-overview .overview-empty p {
-  max-width: 34rem;
-  margin: 0.25rem 0 0;
-  color: var(--muted);
-}
-body.storefront-app .customer-overview .overview-empty .button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin: 1rem 0 0;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.customer-overview .overview-loading p {
-  margin: 0;
-  color: var(--muted);
-}
-.overview-placeholder > div {
-  display: grid;
-  gap: 0.5rem;
-  padding-block: 0.875rem;
-}
-.overview-placeholder > div + div {
-  border-top: 1px solid #304b3d;
-}
-.overview-placeholder span {
-  display: block;
-  width: 60%;
-  height: 1rem;
-  border-radius: 0.25rem;
-  background: #1c3327;
-}
-.overview-placeholder span + span {
-  width: 35%;
-  height: 0.75rem;
-}
-.customer-overview .overview-failure [role="alert"] {
-  margin: 0.5rem 0 0;
-}
-
-/* Wallet */
-.overview-wallet-caption,
-.customer-overview .overview-wallet-caption {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-.overview-wallet-figure {
-  display: block;
-  margin-block: 0.125rem;
-  color: var(--champagne-detail, #e7c78a);
-  font-size: 1.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-}
-.overview-wallet-figure.is-zero {
-  color: var(--text);
-}
-.customer-overview .overview-wallet-state {
-  display: flex;
-  align-items: center;
-  min-height: 2.625rem;
-  margin: 0;
-  color: var(--text);
-}
-.customer-overview .overview-wallet-state.is-loading {
-  color: var(--muted);
-}
-.overview-wallet-credit {
-  max-width: 22rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #304b3d;
-}
-.overview-wallet-credit > dl {
-  margin: 0;
-}
-.overview-wallet-credit > dl > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 650;
-}
-.overview-wallet-credit dt,
-.overview-wallet-credit dd {
-  margin: 0;
-  color: var(--text);
-}
-.overview-wallet-credit > dl dd {
-  font-variant-numeric: tabular-nums;
-}
-.customer-overview .overview-wallet .wallet-credit-details {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: 0.875rem;
-}
-.customer-overview .overview-wallet .wallet-credit-details > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  width: fit-content;
-  min-height: 2.75rem;
-  padding-block: 0;
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 400;
-  list-style: none;
-}
-.customer-overview
-  .overview-wallet
-  .wallet-credit-details
-  > summary::-webkit-details-marker {
-  display: none;
-}
-.customer-overview .overview-wallet .wallet-credit-details > summary::before {
-  content: "\25B8" / "";
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1;
-}
-.customer-overview
-  .overview-wallet
-  .wallet-credit-details[open]
-  > summary::before {
-  content: "\25BE" / "";
-}
-.customer-overview .overview-wallet .wallet-credit-details p {
-  margin: 0.5rem 0 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-.customer-overview .overview-wallet .wallet-credit-categories {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-}
-.customer-overview .overview-wallet .wallet-credit-categories > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-.customer-overview .overview-wallet .wallet-credit-categories :is(dt, dd) {
-  margin: 0;
-  font-size: inherit;
-  line-height: inherit;
-}
-.overview-wallet-paused {
-  margin-top: 0.5rem !important;
-}
-.customer-overview .overview-wallet .wallet-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-  gap: 0.5rem;
-  max-width: 22rem;
-  margin: 1rem 0 0;
-}
-
-/* One outline button everywhere on this page; only the empty state has a filled one. */
-body.storefront-app
-  :is(
-    .overview-wallet .wallet-actions .button.compact,
-    .overview-failure .button.compact,
-    .overview-wallet .overview-wallet-retry.button.compact
-  ) {
-  min-height: 44px;
-  padding: 0.625rem 1rem;
-  border: 1px solid #718562;
-  border-radius: 0.7rem;
-  background: transparent;
-  color: var(--accent);
-  font-size: 0.875rem;
-  font-weight: 650;
-  line-height: 1.3;
-}
-body.storefront-app
-  :is(
-    .overview-wallet .wallet-actions .button.compact,
-    .overview-failure .button.compact,
-    .overview-wallet .overview-wallet-retry.button.compact
-  ):hover:not(:disabled, [aria-disabled="true"]) {
-  background: #263d30;
-  color: #d2f3bf;
-  transform: none;
-}
-body.storefront-app .overview-wallet .wallet-actions .button.compact {
-  margin: 0;
-}
-body.storefront-app .overview-failure .button.compact,
-body.storefront-app .overview-wallet .overview-wallet-retry.button.compact {
-  margin: 0.75rem 0 0;
-}
-body.storefront-app .overview-wallet .overview-wallet-retry.button.compact {
-  width: 100%;
-  max-width: 22rem;
-}
-/* A retry in flight: the same button stays focused, and clicks do nothing. */
-body.storefront-app
-  :is(
-    .overview-failure .button.compact,
-    .overview-wallet .overview-wallet-retry.button.compact
-  )[aria-disabled="true"] {
-  color: var(--muted);
-  cursor: progress;
+/* Wallet card (04 §12.1): its rows use the card's full width, actions keep
+   their natural size, and captions sit on the 4 px grid. */
+@layer features {
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .overview-wallet-credit,
+  :is(.customer-overview, .booster-home) .overview-wallet-credit-terms {
+    max-inline-size: none;
+  }
+  :is(.customer-overview, .booster-home) .overview-wallet .wallet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    max-inline-size: none;
+    margin: var(--space-4) 0 0;
+  }
+  :is(.customer-overview, .booster-home) .overview-wallet-figure {
+    margin-block: var(--space-1);
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.customer-overview, .booster-home)
+    .overview-wallet
+    .wallet-actions
+    ~ .overview-wallet-caption {
+    margin-block-start: var(--space-2);
+  }
+  /* stylelint-enable selector-max-specificity */
 }

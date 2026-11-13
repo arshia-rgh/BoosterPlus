@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { expect, it, vi } from "vitest";
@@ -61,7 +61,8 @@ it("keeps record identity, URL context and caller-owned drafts through local nav
   const heading = screen.getByRole("heading", { name: "Order PL-1042" });
   fireEvent.click(screen.getByRole("link", { name: "Messages" }));
   expect(screen.getByLabelText("Current address")).toHaveTextContent(
-    "/orders/PL-1042?from=active&section=messages",
+    // Customer order sections are paths (03 §3.1).
+    "/orders/PL-1042/messages?from=active",
   );
   expect(screen.getByRole("heading", { name: "Order PL-1042" })).toBe(heading);
   fireEvent.change(screen.getByLabelText("Private support draft"), {
@@ -257,4 +258,44 @@ it("keeps the active section visible when an earlier link resizes, without movin
       Object.defineProperty(document, "fonts", fontDescriptor);
     else Reflect.deleteProperty(document, "fonts");
   }
+});
+
+it("keeps the shell and a typed draft when moving between Overview and a section route (R9-01)", async () => {
+  const { createMemoryRouter, RouterProvider } = await import("react-router");
+  const router = createMemoryRouter(
+    [{ path: "/orders/:id/:section?", element: <Example /> }],
+    { initialEntries: ["/orders/PL-1042"] },
+  );
+  render(<RouterProvider router={router} />);
+  const heading = screen.getByRole("heading", { name: "Order PL-1042" });
+  fireEvent.click(screen.getByRole("link", { name: "Messages" }));
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/orders/PL-1042/messages");
+  });
+  fireEvent.change(screen.getByLabelText("Private support draft"), {
+    target: { value: "Keep this" },
+  });
+  fireEvent.click(screen.getByRole("link", { name: "Overview" }));
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/orders/PL-1042");
+  });
+  fireEvent.click(screen.getByRole("link", { name: "Messages" }));
+  await waitFor(() => {
+    expect(screen.getByLabelText("Private support draft")).toHaveValue(
+      "Keep this",
+    );
+  });
+  expect(screen.getByRole("heading", { name: "Order PL-1042" })).toBe(heading);
+});
+
+it("replaces a section the record does not have with the one shown", async () => {
+  const { createMemoryRouter, RouterProvider } = await import("react-router");
+  const router = createMemoryRouter(
+    [{ path: "/orders/:id/:section?", element: <Example /> }],
+    { initialEntries: ["/orders/PL-1042/unknown"] },
+  );
+  render(<RouterProvider router={router} />);
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/orders/PL-1042");
+  });
 });

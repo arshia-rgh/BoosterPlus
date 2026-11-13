@@ -31,16 +31,14 @@ test("legacy boosting intent survives the game directory, reload and back; form 
     await page.goBack();
     await expect(page).toHaveURL(`/games/${slug}?path=${path}`);
   }
-  await page.goto(`/games/${slug}/services/boost`);
-  await expect(
-    page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Games", exact: true }),
-  ).toHaveCount(0);
+  await page.goto(`/games/${slug}/boosting/custom`);
+  // D2 (12 November 2026): the storefront header carries Games and the
+  // service links; on phones they move into the menu sheet.
+  await expect(page.getByRole("banner")).toBeVisible();
   const summary = page.getByRole("complementary", {
     name: "Selection summary",
   });
-  await page.getByRole("button", { name: "Continue to details" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(summary).toContainText(
     "Check your selections to update the estimate",
   );
@@ -76,15 +74,20 @@ test("legacy boosting intent survives the game directory, reload and back; form 
     fullPage: true,
   });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole("button", { name: "Continue to details" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByRole("heading", { name: "Your boost details" }),
   ).toBeFocused();
   await expect(result).toContainText("manual price review");
   await page.setViewportSize({ width: 320, height: 480 });
-  const nav = page.getByRole("navigation", { name: "Main navigation" });
-  for (const name of ["Support", "My account"])
-    await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  const banner = page.getByRole("banner");
+  await expect(
+    banner.getByRole("button", { name: "Menu", exact: true }),
+  ).toBeVisible();
+  // Below 768 sign-in lives in the menu sheet (DESIGN §12).
+  await expect(
+    banner.getByRole("link", { name: "Sign in", exact: true }),
+  ).toBeHidden();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);

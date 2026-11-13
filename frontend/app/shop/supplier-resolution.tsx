@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   useCallback,
   useContext,
@@ -319,10 +320,12 @@ export function SupplierResolution({
         </p>
       )}
       {value.note && (
-        <details className="order-detail-disclosure">
-          <summary>Internal decision note</summary>
+        <Disclosure
+          className="order-detail-disclosure"
+          summary="Internal decision note"
+        >
           <p className="supplier-resolution-note">{value.note}</p>
-        </details>
+        </Disclosure>
       )}
       {value.customer_message && (
         <p className="supplier-resolution-note">

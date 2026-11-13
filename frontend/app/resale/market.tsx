@@ -2,10 +2,10 @@ import { Loading } from "../ui/loading";
 import { consentIssue } from "../orders/consent-issue";
 import { paymentPage, PurchaseSteps } from "../orders/purchase-steps";
 import { ActionFields } from "../ui/action-fields";
-import { money } from "../ui/money";
 import { PurchaseReviewDialog } from "../orders/purchase-review-dialog";
-import { BuyerBreakdown, discountedBuyerAmounts } from "./commission-fields";
-import { Anchor } from "../portal-router";
+import { BuyerBreakdown } from "./commission-fields";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { termsPage } from "../orders/consent-terms";
 import MarketFilters from "./market-filters";
 import AccountAlerts from "../availability/accounts";
 import { FavoriteButton } from "../orders/favorites";
@@ -19,7 +19,7 @@ import {
   useSearchParams,
   type Location,
 } from "../portal-router";
-import { Action, Check, ErrorNotice } from "../catalog/controls";
+import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, get, post, sessionSchema } from "../identity/api";
 import RequestJourney, {
   requestReference,
@@ -38,7 +38,7 @@ import {
 import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
 import {
   AccountCard,
-  AccountAgreements,
+  AccountAgreementText,
   AccountDeliveryFacts,
   AccountDescription,
   AccountFacts,
@@ -53,6 +53,10 @@ import {
   WantedAccounts,
   WantedTeaser,
 } from "./wanted";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { Icon } from "../ui/icon";
+import { MobileActionBar } from "../ui/mobile-action-bar";
+import { money } from "../ui/price";
 import "./marketplace.css";
 export function AccountMarket({ gameSlug }: { gameSlug?: string | undefined }) {
   return gameSlug ? <GameMarket gameSlug={gameSlug} /> : <MarketResults />;
@@ -134,7 +138,8 @@ function MarketResults({
       }
     >
       <div className="market-browse-heading">
-        <Heading>Find your next account</Heading>
+        {/* Inside a game the shell's h1 names the list (04 §7.1). */}
+        {!gameSlug && <Heading>Find your next account</Heading>}
         <p className="market-sell-links">
           <Link
             to={
@@ -167,6 +172,9 @@ function MarketResults({
       )}
       {resource.data && !resource.error && (
         <>
+          {/* Card titles are h3 under a section h2 (§2.3), like the
+              shop's "Products"; the game shell's h1 names the page. */}
+          {gameSlug && <h2 className="sr-only">Listings</h2>}
           <p
             ref={resultSummary}
             tabIndex={-1}
@@ -225,10 +233,12 @@ function MarketResults({
           First accounts
         </Action>
       )}
-      <details className="market-alerts">
-        <summary>Get notified about accounts</summary>
+      <Disclosure
+        className="market-alerts"
+        summary="Get notified about accounts"
+      >
         <AccountAlerts {...(gameSlug ? { slug: gameSlug } : {})} />
-      </details>
+      </Disclosure>
       {footer}
     </Container>
   );
@@ -272,9 +282,6 @@ function Purchase({
     navigate = useNavigate();
   const total = listing.price?.amount_minor ?? listing.product.amount_minor;
   const discount = listing.price?.discount?.token ?? "";
-  const buyerFee = listing.price?.discount
-    ? discountedBuyerAmounts(listing)?.fee
-    : listing.product.commission?.fee_minor;
   const reviewSearch = new URLSearchParams({ step: "review" });
   const reference = requestReference(params);
   if (reference) reviewSearch.set("request", reference);
@@ -411,18 +418,22 @@ function Purchase({
     <>
       <section
         ref={inspectionPanel}
+        id="account-purchase"
         className="account-purchase"
         aria-label="Purchase this account"
       >
-        <AccountPrice listing={listing} summary />
-        {listing.product.commission && (
-          <details className="account-price-details">
-            <summary>Includes 5% buyer commission</summary>
+        {listing.product.commission ? (
+          // One total (04 §7.2): the breakdown's Total is the key figure,
+          // after Base · PLAYORA fee 5% (§6.8).
+          <div className="account-total account-price-details">
+            <span className="account-price-label">Purchase summary</span>
             <BuyerBreakdown
               price={listing.product.commission}
               listing={listing}
             />
-          </details>
+          </div>
+        ) : (
+          <AccountPrice listing={listing} summary />
         )}
         <p className="account-delivery-note">
           <strong>
@@ -432,59 +443,111 @@ function Purchase({
           <span>After verified payment</span>
         </p>
         <Action
+          size="lg"
           onClick={() => {
             step("review");
           }}
         >
-          Review purchase <span aria-hidden="true">→</span>
+          Continue
         </Action>
         <p className="account-purchase-note">
           Nothing is reserved or charged yet.
         </p>
       </section>
+      {!review && (
+        // Phones and tablets: price and the step's primary (§7.5, 04 §7.2).
+        <MobileActionBar
+          price={money(listing.product.currency, total)}
+          label="Continue"
+          target="account-purchase"
+          watch={["#account-purchase > .button"]}
+          onClick={() => {
+            step("review");
+          }}
+        />
+      )}
       {review && (
         <PurchaseReviewDialog
-          stepper={<PurchaseSteps current="review" />}
+          stepper={
+            <PurchaseSteps
+              current="review"
+              back={
+                // Back to the listing behind this review (§6.5); not while
+                // the reservation is being placed.
+                busy
+                  ? undefined
+                  : {
+                      choose: {
+                        onClick: () => {
+                          step("");
+                        },
+                      },
+                      details: {
+                        onClick: () => {
+                          step("");
+                        },
+                      },
+                    }
+              }
+            />
+          }
           item={`${listing.game} · ${listing.product.title}`}
           buyingTitle="Delivery & inspection"
           close={() => {
             step("");
           }}
+          back={
+            busy
+              ? undefined
+              : () => {
+                  step("");
+                }
+          }
           busy={busy}
           buying={
             <>
               <AccountDeliveryFacts listing={listing} />
               {listing.product.commission && (
-                <details>
-                  <summary>
-                    Price breakdown ·{" "}
-                    {buyerFee !== undefined
-                      ? `includes ${money("USD", buyerFee)} buyer commission (5%)`
-                      : "buyer commission included"}
-                  </summary>
-                  <BuyerBreakdown
-                    price={listing.product.commission}
-                    listing={listing}
-                  />
-                </details>
+                // Base · fee (5%) · Total is part of what is accepted, so it
+                // stays visible (§6.8, §6.9).
+                <BuyerBreakdown
+                  price={listing.product.commission}
+                  listing={listing}
+                />
               )}
-              <details className="account-review-description">
-                <summary>Account details</summary>
+              <Disclosure
+                className="account-review-description"
+                summary="Account details"
+              >
                 <AccountFacts listing={listing} />
                 <AccountDescription listing={listing} />
-              </details>
+              </Disclosure>
             </>
           }
           nextStep="After reserving, pay from your PLAYORA wallet before the deadline shown on your order."
-          terms={
-            <>
-              <AccountAgreements listing={listing} />
-              <p>
-                <Anchor href="/terms" target="_blank" rel="noopener noreferrer">
-                  Site terms (opens in a new tab)
-                </Anchor>
-              </p>
-            </>
+          consent={
+            !session.loading &&
+            !session.error &&
+            session.data?.user &&
+            !session.data.mfa_required ? (
+              <ActionFields error={consentMissing} busy={busy || refreshing}>
+                <ConsentCheckbox
+                  name="accept_terms"
+                  label="I accept the price, buyer terms and site terms."
+                  terms={<AccountAgreementText listing={listing} />}
+                  termsTitle="Sale agreement and buyer terms"
+                  version={session.data.terms_version}
+                  termsUrl={termsPage(session.data.terms_version)}
+                  binding={reviewKey}
+                  checked={accept}
+                  disabled={busy || refreshing}
+                  onChange={(checked) => {
+                    setAcceptedReview(checked ? reviewKey : "");
+                    if (checked && conflict) setError(null);
+                  }}
+                />
+              </ActionFields>
+            ) : undefined
           }
           total={<AccountPrice listing={listing} />}
         >
@@ -507,17 +570,6 @@ function Purchase({
               <legend className="ui-visually-hidden">
                 Reserve this exact account
               </legend>
-              <ActionFields error={consentMissing} busy={busy || refreshing}>
-                <Check
-                  name="accept_terms"
-                  label="I accept the price, buyer terms and site terms."
-                  value={accept}
-                  change={(checked) => {
-                    setAcceptedReview(checked ? reviewKey : "");
-                    if (checked && conflict) setError(null);
-                  }}
-                />
-              </ActionFields>
               {conflict ? (
                 <>
                   <p role="alert">
@@ -533,7 +585,7 @@ function Purchase({
                 <ErrorNotice error={error} />
               )}
               <Action onClick={() => void reserve()}>
-                {busy ? "Reserving…" : "Reserve and continue to payment"}
+                {busy ? "Placing order…" : "Continue to payment"}
               </Action>
             </fieldset>
           )}
@@ -599,7 +651,7 @@ export function AccountProduct({
   const refresh = (
     <button
       type="button"
-      className="button compact account-secondary-action"
+      className="button compact secondary account-secondary-action"
       disabled={resource.loading}
       onClick={resource.reload}
     >
@@ -667,12 +719,17 @@ export function AccountProduct({
                   Ask about this account
                 </Link>
               </div>
-              <details className="market-alerts">
-                <summary>Availability notifications</summary>
+              <Disclosure
+                className="market-alerts"
+                summary="Availability notifications"
+              >
                 <AccountAlerts slug={listing.slug} listingID={listing.id} />
-              </details>
-              <Link to={`/games/${listing.slug}/reviews?service=account_sale`}>
-                Account purchase reviews →
+              </Disclosure>
+              <Link
+                className="standalone-link"
+                to={`/games/${listing.slug}/reviews?service=account_sale`}
+              >
+                Account purchase reviews <Icon name="arrow-right" size="sm" />
               </Link>
             </>
           }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Anchor } from "../portal-router";
 import { Loading } from "../ui/loading";
+import { Dialog } from "../ui/primitives/dialog";
 
 /** A dismissible view of preparation, never a second payment request. */
 export function PreparationDialog({
@@ -18,39 +19,34 @@ export function PreparationDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const finished = useRef(false);
+  const [finished, setFinished] = useState(false);
   const label = useId();
   const [delayed, setDelayed] = useState(false);
+  const showing = active && !finished;
   useEffect(() => {
-    const element = dialog.current;
-    if (!element || !active || finished.current) return;
-    element.showModal();
-    heading.current?.focus();
+    if (!showing) return;
     const timer = window.setTimeout(() => {
       setDelayed(true);
     }, 15000);
     return () => {
       window.clearTimeout(timer);
-      if (element.open) element.close();
     };
-  }, [active]);
+  }, [showing]);
   function dismiss() {
-    finished.current = true;
-    dialog.current?.close();
+    setFinished(true);
     onDismiss?.();
   }
   return (
-    <dialog
+    <Dialog
       ref={dialog}
+      open={showing}
       className="payment-preparation-dialog"
       aria-labelledby={label}
-      onCancel={(event) => {
-        event.preventDefault();
-        dismiss();
-      }}
+      initialFocus={heading}
+      onCancel={dismiss}
       onClose={() => {
         if (dialog.current?.open) return;
-        finished.current = true;
+        setFinished(true);
         if (returnFocus.current?.isConnected) returnFocus.current.focus();
       }}
     >
@@ -80,6 +76,6 @@ export function PreparationDialog({
       >
         {wallet ? "View wallet while we wait" : "View order while we wait"}
       </button>
-    </dialog>
+    </Dialog>
   );
 }

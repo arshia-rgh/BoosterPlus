@@ -32,7 +32,7 @@ it("uses the discounted base and fee, with overall savings shown once", () => {
     <BuyerBreakdown price={commission} listing={listing} />,
   );
   expect(container).toHaveTextContent(
-    "Account priceOriginal account price USD 200.00 USD 180.00Buyer commission (5%)USD 9.00Savings included (10%)USD 21.00Total to payOriginal total USD 210.00 USD 189.00",
+    "BaseOriginal base USD 200.00 USD 180.00PLAYORA fee (5%)USD 9.00Savings included (10%)USD 21.00TotalOriginal total USD 210.00 USD 189.00",
   );
 });
 it.each([false, true])(
@@ -49,14 +49,14 @@ it.each([false, true])(
       <BuyerBreakdown price={commission} listing={legacy} />,
     );
     expect(container).toHaveTextContent(
-      "Account price before discountUSD 200.00Buyer commission before discount (5%)USD 10.00Discount (10%)−USD 21.00Total to payOriginal total USD 210.00 USD 189.00",
+      "Base before discountUSD 200.00PLAYORA fee before discount (5%)USD 10.00Discount (10%)−USD 21.00TotalOriginal total USD 210.00 USD 189.00",
     );
   },
 );
 it("keeps the plain breakdown without a discount", () => {
   const { container } = render(<BuyerBreakdown price={commission} />);
   expect(container).toHaveTextContent(
-    "Account priceUSD 200.00Buyer commission (5%)USD 10.00Total to payUSD 210.00",
+    "BaseUSD 200.00PLAYORA fee (5%)USD 10.00TotalUSD 210.00",
   );
   expect(container.querySelector("s")).toBeNull();
 });

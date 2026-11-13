@@ -8,6 +8,11 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envFile: false,
+    // A separate dependency cache: a concurrent optimizer for another fixture
+    // root would otherwise reload this page mid-test.
+    cacheDir: fileURLToPath(
+      new URL("../../node_modules/.vite-ui-foundations", import.meta.url),
+    ),
     root: fileURLToPath(new URL("../fixtures/ui-foundations", import.meta.url)),
     publicDir: false,
     server: { host: "127.0.0.1", port: 0 },
@@ -244,12 +249,14 @@ test("actual catalog pagination preserves intent, returns to the first page and 
   ).toBeVisible();
   await page.goto(`${origin}/games?path=custom&after=unavailable`);
   await expect(
-    page.getByRole("heading", { name: "Temporarily unavailable." }),
+    page.getByRole("heading", {
+      name: "This part of PLAYORA is unavailable for a moment",
+    }),
   ).toBeVisible();
   await expect(page.getByText("Private fixture detail")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Reload page" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeEnabled();
   await expect(page).toHaveURL(`${origin}/games?path=custom&after=unavailable`);
-  await page.getByRole("link", { name: "Explore games" }).click();
+  await page.getByRole("link", { name: "All games" }).click();
   await expect(
     page.getByRole("heading", { name: "First fixture game" }),
   ).toBeVisible();

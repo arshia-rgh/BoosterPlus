@@ -5,7 +5,7 @@ import { integratedCapture } from "./integrated-capture";
 
 /** Refresh lives in Details now; the panel is closed again so it covers nothing. */
 export async function refreshConversation(page: Page) {
-  const summary = page.locator(".chat-details > summary");
+  const summary = page.locator(".chat-details > .disclosure-trigger");
   await summary.click();
   await page
     .getByRole("button", { name: "Refresh conversation", exact: true })

@@ -51,7 +51,10 @@ test(
           const result = await fetch(origin + "/admin/orders", {
             signal: AbortSignal.timeout(500),
           });
-          if (result.ok && (await result.text()).includes("Admin workspace")) {
+          if (
+            result.ok &&
+            (await result.text()).includes('data-portal="admin"')
+          ) {
             ready = true;
             break;
           }
@@ -81,8 +84,8 @@ test(
       const home = await fetch(origin);
       assert.equal(home.status, 200);
       const homeHTML = await home.text();
-      assert.match(homeHTML, /discovery-home/);
-      assert.match(homeHTML, /id="game-selection"/);
+      assert.match(homeHTML, /class="home-page"/);
+      assert.match(homeHTML, /id="home-title"/);
       assert.doesNotMatch(homeHTML, /rank-journey/);
       const asset = await fetch(origin + "/admin/@vite/client");
       assert.equal(asset.status, 200);

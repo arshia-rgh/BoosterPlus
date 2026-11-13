@@ -17,18 +17,21 @@ test("game identity leads into focused service and package pages with recovery o
     .locator(".game-service-card")
     .filter({ hasText: "Boosting" })
     .click();
-  await expect(page).toHaveURL(`/games/${slug}?service=boost`);
+  await expect(page).toHaveURL(`/games/${slug}/boosting`);
   const custom = page.getByRole("link", {
-    name: "Configure custom boost",
+    name: "Build a custom boost",
     exact: true,
   });
-  await expect(custom).toHaveAttribute("href", `/games/${slug}/services/boost`);
+  await expect(custom).toHaveAttribute(
+    "href",
+    `/games/${slug}/boosting/custom`,
+  );
   await measuredInteraction(
     page,
     `game-service-${info.project.name}`,
     async () => {
       await custom.click();
-      await expect(page).toHaveURL(`/games/${slug}/services/boost`);
+      await expect(page).toHaveURL(`/games/${slug}/boosting/custom`);
       await expect(heading).toBeFocused();
     },
   );
@@ -38,24 +41,25 @@ test("game identity leads into focused service and package pages with recovery o
     page.getByRole("navigation", { name: "Breadcrumb" }),
   ).toContainText(name ?? "");
   await page.goBack();
-  await expect(page).toHaveURL(`/games/${slug}?service=boost`);
+  await expect(page).toHaveURL(`/games/${slug}/boosting`);
   await expect(heading).toHaveText(name ?? "");
   await page.locator(`a[href="/games/${slug}/packages/pack"]`).click();
   await expect(page).toHaveURL(`/games/${slug}/packages/pack`);
   await expect(page.locator(".game-stage")).toHaveCount(0);
   await expect(page.locator(".game-local-content h1")).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(`/games/${slug}?service=boost`);
+  await expect(page).toHaveURL(`/games/${slug}/boosting`);
   await heading.evaluate((element) => {
     element.setAttribute("data-persistence-check", "returned");
   });
-  await page.getByRole("link", { name: "← Back to choose a service" }).click();
+  await page.goto(`/games/${slug}`);
   await expect(page).toHaveURL(`/games/${slug}`);
   await page.locator(`a[href="/games/${slug}/reviews"]`).click();
   await expect(page).toHaveURL(`/games/${slug}/reviews`);
   await expect(heading).toHaveAttribute("data-persistence-check", "returned");
   await page.reload();
   await expect(heading).toHaveText(name ?? "");
+  // D8: an unknown old address still reports the missing option.
   await page.goto(`/games/${slug}/services/missing`);
   await expect(
     page.getByRole("heading", { name: "This option is unavailable" }),

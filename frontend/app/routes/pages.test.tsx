@@ -23,19 +23,14 @@ describe("prelaunch catalog", () => {
       </MemoryRouter>,
     );
     expect(
-      screen.getByRole("link", { name: /Try the game directory/i }),
+      screen.getByRole("link", { name: /See all games/i }),
     ).toHaveAttribute("href", "/games");
-    expect(
-      screen.getByRole("heading", { name: /Before you jump in/i }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Questions" })).toBeVisible();
     expect(
       screen.queryByRole("button", {
         name: /^(?:buy|pay|checkout|go to payment|complete payment)\b/i,
       }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Explore Crypto payment" }),
-    ).toHaveAttribute("type", "button");
     expect(homeMeta()[0]).toEqual({
       title: "PLAYORA Games | Game Top-Ups, Boosting & Accounts",
     });

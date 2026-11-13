@@ -99,14 +99,18 @@ test("staff builds, previews, publishes and archives another game through the ge
     ["dota-2", "Dota 2", "dota-1536.jpg"],
     ["wild-rift", "Wild Rift", "wildrift-1536.jpg"],
   ] as const;
+  // ListFilters (§6.9): the state is a grouped filter, the name a search.
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const catalogFilters = page.getByRole("dialog", { name: "Filter catalogs" });
+  await catalogFilters
+    .getByLabel("Catalog state", { exact: true })
+    .selectOption("draft");
+  await catalogFilters
+    .getByRole("button", { name: "Apply filters", exact: true })
+    .click();
   for (const [gameSlug, name, asset] of installationGames) {
     await page.getByLabel("Search catalog name or slug").fill(gameSlug);
-    await page
-      .getByLabel("Catalog state", { exact: true })
-      .selectOption("draft");
-    await page
-      .getByRole("button", { name: "Filter catalogs", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     const card = page
       .locator(".game-card")
       .filter({ has: page.getByText(gameSlug, { exact: true }) });
@@ -185,11 +189,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByRole("button", { name: "← All catalog drafts", exact: true })
       .click();
   }
-  await page.getByLabel("Search catalog name or slug").fill("");
-  await page.getByLabel("Catalog state", { exact: true }).selectOption("");
-  await page
-    .getByRole("button", { name: "Filter catalogs", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Clear all", exact: true }).click();
   const starter = page.locator(".game-card").filter({
     has: page.getByText("mobile-legends", { exact: true }),
   });
@@ -225,12 +225,12 @@ test("staff builds, previews, publishes and archives another game through the ge
   }
   async function disclosure(label: string) {
     const summary = page
-      .locator(".catalog-disclosure > summary")
+      .locator(".catalog-disclosure > .disclosure-trigger")
       .filter({ hasText: label })
       .first();
     if (
       !(await summary.evaluate((element) =>
-        element.parentElement?.hasAttribute("open"),
+        element.parentElement?.hasAttribute("data-open"),
       ))
     )
       await summary.click();
@@ -310,7 +310,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     .getByRole("button", { name: "Add reference catalog", exact: true })
     .click();
   const references = page.locator('[data-catalog-reference="0"]');
-  await references.locator("summary").first().click();
+  await references.locator(".disclosure-trigger").first().click();
   await references.getByLabel("Catalog key", { exact: true }).fill("heroes");
   await references
     .getByLabel("Catalog label", { exact: true })
@@ -321,7 +321,7 @@ test("staff builds, previews, publishes and archives another game through the ge
   await section("Boosting forms");
   await page.getByRole("button", { name: "Add service", exact: true }).click();
   const service = page.locator('[data-catalog-service="0"]');
-  await service.locator("summary").first().click();
+  await service.locator(".disclosure-trigger").first().click();
   await service.getByLabel("Service key", { exact: true }).fill("boost");
   await service.getByLabel("Service name", { exact: true }).fill("Duo boost");
   async function addField(key: string, label: string, type: string) {
@@ -329,7 +329,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByRole("button", { name: "Add field", exact: true })
       .click();
     const field = service.locator("[data-catalog-field]").last();
-    await field.locator("summary").first().click();
+    await field.locator(".disclosure-trigger").first().click();
     await field.getByLabel("Field key", { exact: true }).fill(key);
     await field.getByLabel("Field label", { exact: true }).fill(label);
     if (type !== "select")
@@ -360,7 +360,7 @@ test("staff builds, previews, publishes and archives another game through the ge
   await section("Packages");
   await page.getByRole("button", { name: "Add package", exact: true }).click();
   const pack = page.locator('[data-catalog-package="0"]');
-  await pack.locator("summary").first().click();
+  await pack.locator(".disclosure-trigger").first().click();
   await pack.getByLabel("Package key", { exact: true }).fill("starter");
   await pack.getByLabel("Package name", { exact: true }).fill("Starter pack");
   await pack.getByRole("button", { name: "Add variant", exact: true }).click();
@@ -564,8 +564,8 @@ test("staff builds, previews, publishes and archives another game through the ge
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByText("Changes saved.", { exact: true })).toBeVisible();
   await section("Price estimation");
-  const pricing = page.locator("#catalog-pricing details").first();
-  await pricing.locator("summary").first().click();
+  const pricing = page.locator("#catalog-pricing .disclosure").first();
+  await pricing.locator(".disclosure-trigger").first().click();
   await pricing.getByLabel("Price evaluator").selectOption("pricing-v1");
   await pricing.getByLabel("Estimate currency").selectOption("USD");
   await pricing.getByLabel("Base price (USD)", { exact: true }).fill("1.0025");
@@ -574,7 +574,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     .getByRole("button", { name: "Add price operation", exact: true })
     .click();
   const priceRule = pricing.locator('[data-price-rule="0"]');
-  await priceRule.locator("summary").click();
+  await priceRule.locator(".disclosure-trigger").click();
   await priceRule
     .getByLabel("Price operation", { exact: true })
     .selectOption("per_unit");
@@ -584,7 +584,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     .getByRole("button", { name: "Add price example", exact: true })
     .click();
   const priceCase = pricing.locator('[data-price-case="0"]');
-  await priceCase.locator("summary").click();
+  await priceCase.locator(".disclosure-trigger").click();
   await priceCase.getByLabel("Play mode (required)").selectOption("solo");
   await priceCase.getByLabel("Matches (required)").fill("2");
   await priceCase.getByLabel("Expected total (USD)").fill("3.00");
@@ -626,7 +626,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     ["Packages", pack],
   ] as const) {
     await section(label);
-    await group.locator("summary").first().click();
+    await group.locator(".disclosure-trigger").first().click();
   }
   await section("Review & publish");
   await page.screenshot({
@@ -737,7 +737,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.getByLabel("Lower win rate (%)", { exact: true }).fill("80");
     await customer.getByLabel("Upper win rate (%)", { exact: true }).fill("60");
     await customer
-      .getByRole("button", { name: "Continue to details", exact: true })
+      .getByRole("button", { name: "Continue", exact: true })
       .click();
     await expect(
       customer.getByLabel("Upper win rate (%)", { exact: true }),
@@ -756,17 +756,17 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.getByLabel("Single hero").selectOption("true");
     await expect(customer.getByLabel("Hero (required)")).toBeVisible();
     await customer
-      .getByRole("button", { name: "Continue to details", exact: true })
+      .getByRole("button", { name: "Continue", exact: true })
       .click();
     await expect(
       customer.getByText("This field is required.", { exact: true }),
     ).toBeVisible();
     await customer.getByLabel("Hero (required)").selectOption("alpha");
     await customer
-      .getByRole("button", { name: "Continue to details", exact: true })
+      .getByRole("button", { name: "Continue", exact: true })
       .click();
     await expect(
-      customer.getByRole("button", { name: "Review boost request" }),
+      customer.getByRole("button", { name: "Review order" }),
     ).toBeVisible();
     await customer.getByRole("button", { name: "Edit choices" }).click();
     await customer.getByLabel("Single hero").selectOption("false");
@@ -776,7 +776,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     ).toEqual([]);
     await expect(
       customer.getByRole("heading", {
-        name: "Estimated price: USD 3.01",
+        name: "Estimate USD 3.01",
         exact: true,
       }),
     ).toBeVisible();
@@ -788,7 +788,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.getByLabel("Coupon code (optional)").fill(couponCode);
     await expect(
       customer.getByRole("heading", {
-        name: "Estimated price: USD 1.50",
+        name: "Estimate USD 1.50",
         exact: true,
       }),
     ).toBeVisible();
@@ -827,7 +827,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByLabel("Delivery server (required)")
       .selectOption("beta");
     await customer
-      .getByRole("button", { name: "Review package", exact: true })
+      .getByRole("button", { name: "Review order", exact: true })
       .click();
     await expect(
       customer.getByText(/not eligible for the chosen package variant/),
@@ -836,7 +836,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByLabel("Delivery server (required)")
       .selectOption("alpha");
     await customer
-      .getByRole("button", { name: "Review package", exact: true })
+      .getByRole("button", { name: "Review order", exact: true })
       .click();
     await expect(
       customer.getByRole("status").filter({
@@ -847,7 +847,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.getByText("Add a coupon", { exact: true }).click();
     await customer.getByLabel("Coupon code (optional)").fill("UNKNOWN-COUPON");
     await customer
-      .getByRole("button", { name: "Review package", exact: true })
+      .getByRole("button", { name: "Review order", exact: true })
       .click();
     await expect(
       customer.getByRole("textbox", {
@@ -864,11 +864,11 @@ test("staff builds, previews, publishes and archives another game through the ge
     ).toBeVisible();
     await customer.getByLabel("Coupon code (optional)").fill(couponCode);
     await customer
-      .getByRole("button", { name: "Review package", exact: true })
+      .getByRole("button", { name: "Review order", exact: true })
       .click();
     await expect(
       customer.getByRole("heading", {
-        name: "Estimated price: USD 6.17",
+        name: "Estimate USD 6.17",
         exact: true,
       }),
     ).toBeVisible();
@@ -885,7 +885,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       ),
     ).toBe(true);
     await section("Packages");
-    await pack.locator("summary").first().click();
+    await pack.locator(".disclosure-trigger").first().click();
     await page.getByLabel("Package price (USD)", { exact: true }).fill("15.00");
     await section("Review & publish");
     await page.getByLabel(/I verified the actual/).check();
@@ -911,7 +911,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByLabel("Delivery server (required)")
       .selectOption("alpha");
     await customer
-      .getByRole("button", { name: "Review package", exact: true })
+      .getByRole("button", { name: "Review order", exact: true })
       .click();
     await expect(
       customer.getByText(/This catalog changed or is unavailable/),
@@ -951,7 +951,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.reload();
     await expect(
       customer.getByRole("button", {
-        name: "Review package",
+        name: "Review order",
         exact: true,
       }),
     ).toBeDisabled();

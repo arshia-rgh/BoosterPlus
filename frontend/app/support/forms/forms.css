@@ -1,393 +1,397 @@
-.chat-form-dialog {
-  color: var(--text, #edf7f2);
-  background: #10281f;
-  border: 1px solid #517467;
-  border-radius: 1.25rem;
-  width: min(40rem, calc(100vw - 1.5rem));
-  max-height: calc(100dvh - 2rem);
-  padding: clamp(1rem, 3vw, 1.75rem);
-  overflow: auto;
-  box-shadow: 0 2rem 5rem #0008;
-}
-.chat-form-dialog::backdrop {
-  background: #00100bd9;
-  backdrop-filter: blur(6px);
-}
-.chat-form-dialog > header,
-.form-field-heading,
-.chat-form-card > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-.chat-form-dialog h2 {
-  font-size: 1.35rem;
-  margin: 0;
-}
-.chat-form-dialog fieldset {
-  border: 0;
-  padding: 0;
-  min-width: 0;
-}
-.chat-form-dialog .catalog-label {
-  margin-block: 1rem;
-}
-.chat-form-dialog p {
-  line-height: 1.55;
-}
-.chat-form-dialog input,
-.chat-form-dialog textarea,
-.chat-form-dialog select {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-.chat-form-dialog .catalog-check input {
-  width: auto;
-}
-/* Holds its loaded height, so "Loading form…" never moves the thread. */
-.chat-form-card {
-  border: 1px solid #5b957777;
-  background: #143d2f;
-  border-radius: 0.7rem;
-  padding: 0.7rem 0.8rem;
-  min-width: 0;
-  min-height: 7rem;
-}
-/* In a bubble the bubble is the frame; a second one only costs width. */
-.message-bubble > .chat-form-card {
-  border: 0;
-  background: none;
-  padding: 0.2rem 0 0.1rem;
-  min-height: 5.75rem;
-}
-.chat-form-card strong {
-  overflow-wrap: anywhere;
-}
-.chat-workspace .message-bubble .chat-form-card p,
-.chat-form-card p {
-  font-size: 0.8125rem;
-  margin: 0.25rem 0 0.6rem;
-}
-.form-state,
-.form-secure-badge {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #b6e3cc;
-}
-.form-secure-badge {
-  margin-inline-start: 0.5rem;
-  border: 1px solid #64967b;
-  border-radius: 0.4rem;
-  padding: 0.1rem 0.35rem;
-  display: inline-block;
-}
-.form-audience {
-  color: #b6e3cc;
-  font-size: 0.9rem;
-}
-.chat-form-answers > div {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #446957;
-}
-.chat-form-answers dt {
-  font-weight: 600;
-}
-.chat-form-answers dd {
-  margin: 0.4rem 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.form-field-editor {
-  border-top: 1px solid #446957;
-  padding: 0.75rem 0 0;
-}
-.form-field-editor > .form-actions {
-  margin-block: 0.25rem 0.5rem;
-}
-.form-field-editor > .form-actions .catalog-check {
-  margin: 0;
-}
-.form-add-field {
-  margin-bottom: 0.25rem;
-}
-.form-cancel {
-  border-top: 1px solid #446957;
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-}
-.form-preview-field {
-  display: grid;
-  gap: 0.3rem;
-  padding: 0.8rem 0;
-  border-bottom: 1px solid #446957;
-}
-.form-preview-field span {
-  font-size: 0.85rem;
-  color: #b6cbbf;
-}
-.form-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-block: 0.75rem;
-}
-.chat-form-dialog {
-  font-family: var(--font-body, Inter, system-ui, sans-serif);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-.chat-form-dialog :is(input, select, textarea) {
-  background: #0a2018;
-  border: 1px solid #64947d;
-  border-radius: 0.6rem;
-  color: #ecf8f0;
-  font: inherit;
-  padding: 0.75rem;
-}
-.chat-form-dialog .button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 44px;
-  padding: 0.7rem 1rem;
-  background: #90eabb;
-  color: #0b2519;
-  border: 1px solid #90eabb;
-  border-radius: 0.6rem;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-}
-.chat-form-dialog .chat-text-button {
-  color: #b5e9cc;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
-  min-height: 44px;
-  padding: 0.5rem 0.65rem;
-  font: inherit;
-  cursor: pointer;
-}
-.chat-form-dialog :is(button, input, textarea, select):focus-visible {
-  outline: 3px solid #bcf5d1;
-  outline-offset: 3px;
-}
-.chat-form-dialog button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.chat-form-dialog :is(button, .button):hover:not(:disabled) {
-  filter: brightness(1.1);
-}
-.chat-form-dialog .catalog-check {
-  line-height: 1.4;
-  margin: 0.5rem 0;
-}
-.chat-form-dialog .field-error {
-  color: #ffb6b6;
-  font-size: 0.875rem;
-}
+/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+@layer legacy {
+  .chat-form-dialog {
+    color: var(--text, var(--text));
+    background: var(--surface-2);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    width: min(40rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 2rem);
+    padding: clamp(1rem, 3vw, 1.75rem);
+    overflow: auto;
+    box-shadow: 0 2rem 5rem #0008;
+  }
+  .chat-form-dialog > header,
+  .form-field-heading,
+  .chat-form-card > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .chat-form-dialog h2 {
+    font-size: 1.35rem;
+    margin: 0;
+  }
+  .chat-form-dialog fieldset {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .chat-form-dialog .catalog-label {
+    margin-block: 1rem;
+  }
+  .chat-form-dialog p {
+    line-height: 1.55;
+  }
+  .chat-form-dialog input,
+  .chat-form-dialog textarea,
+  .chat-form-dialog select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .chat-form-dialog .catalog-check input {
+    width: auto;
+  }
+  /* Holds its loaded height, so "Loading form…" never moves the thread. */
+  .chat-form-card {
+    border: 1px solid color-mix(in srgb, var(--line-control) 47%, transparent);
+    background: var(--line);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 0.8rem;
+    min-width: 0;
+    min-height: 7rem;
+  }
+  /* In a bubble the bubble is the frame; a second one only costs width. */
+  .message-bubble > .chat-form-card {
+    border: 0;
+    background: none;
+    padding: 0.2rem 0 0.1rem;
+    min-height: 5.75rem;
+  }
+  .chat-form-card strong {
+    overflow-wrap: anywhere;
+  }
+  .chat-workspace .message-bubble .chat-form-card p,
+  .chat-form-card p {
+    font-size: 0.8125rem;
+    margin: 0.25rem 0 0.6rem;
+  }
+  .form-state,
+  .form-secure-badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .form-secure-badge {
+    margin-inline-start: 0.5rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    padding: 0.1rem 0.35rem;
+    display: inline-block;
+  }
+  .form-audience {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+  .chat-form-answers > div {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line-control);
+  }
+  .chat-form-answers dt {
+    font-weight: 600;
+  }
+  .chat-form-answers dd {
+    margin: 0.4rem 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .form-field-editor {
+    border-top: 1px solid var(--line-control);
+    padding: 0.75rem 0 0;
+  }
+  .form-field-editor > .form-actions {
+    margin-block: 0.25rem 0.5rem;
+  }
+  .form-field-editor > .form-actions .catalog-check {
+    margin: 0;
+  }
+  .form-add-field {
+    margin-bottom: 0.25rem;
+  }
+  .form-cancel {
+    border-top: 1px solid var(--line-control);
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+  }
+  .form-preview-field {
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--line-control);
+  }
+  .form-preview-field span {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-block: 0.75rem;
+  }
+  .chat-form-dialog {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .chat-form-dialog :is(input, select, textarea) {
+    background: var(--surface-2);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font: inherit;
+    padding: 0.75rem;
+  }
+  .chat-form-dialog .button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.7rem 1rem;
+    background: var(--action-hover);
+    color: var(--surface-2);
+    border: 1px solid var(--action-hover);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .chat-form-dialog .chat-text-button {
+    color: var(--action-hover);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    min-height: 44px;
+    padding: 0.5rem 0.65rem;
+    font: inherit;
+    cursor: pointer;
+  }
+  .chat-form-dialog :is(button, input, textarea, select):focus-visible {
+    outline: 3px solid var(--action-hover);
+    outline-offset: 3px;
+  }
+  .chat-form-dialog button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .chat-form-dialog :is(button, .button):hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+  .chat-form-dialog .catalog-check {
+    line-height: 1.4;
+    margin: 0.5rem 0;
+  }
+  .chat-form-dialog .field-error {
+    color: var(--danger);
+    font-size: 0.875rem;
+  }
 
-.chat-form-toolbar {
-  padding: 0.1rem 1rem;
-  border-top: 1px solid var(--line);
-}
-.chat-legacy-access {
-  margin-block: 1rem;
-}
+  .chat-form-toolbar {
+    padding: 0.1rem 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .chat-legacy-access {
+    margin-block: 1rem;
+  }
 
-/* Approved champagne details; load with this page family. */
-html .form-secure-badge {
-  color: var(--champagne-detail);
-  border-color: var(--champagne-detail);
-}
+  /* Approved champagne details; load with this page family. */
+  html .form-secure-badge {
+    color: var(--text-muted);
+    border-color: var(--text-muted);
+  }
 
-/* Sticky dialog layout (MEDIA202): header and footer stay visible while the
+  /* Sticky dialog layout (MEDIA202): header and footer stay visible while the
    body scrolls when the viewport has room. Opt-in through FormDialog
    `header`/`footer`. Narrow or short viewports scroll the whole dialog. */
-.chat-form-dialog.form-dialog-sticky {
-  padding: 0;
-  overflow: hidden;
-}
-.chat-form-dialog.form-dialog-sticky[open] {
-  display: flex;
-  flex-direction: column;
-}
-.form-dialog-sticky > .form-dialog-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  flex: none;
-  padding: clamp(0.85rem, 2.5vw, 1.25rem) clamp(1rem, 3vw, 1.5rem) 0.75rem;
-  border-bottom: 1px solid #2f5646;
-}
-.form-dialog-title {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-/* A long title wraps; Close keeps its place on the first line. */
-.chat-form-dialog > header {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-:is(.form-dialog-title, .chat-form-dialog > header) > h2 {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-:is(.form-dialog-title, .chat-form-dialog > header) > button {
-  flex: none;
-}
-.form-dialog-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 1rem clamp(1rem, 3vw, 1.5rem);
-}
-/* Site-wide footer rules are for page footers. Without this, `hidden` is ignored. */
-.form-dialog-sticky > .form-dialog-foot {
-  display: block;
-  margin: 0;
-}
-.form-dialog-sticky > .form-dialog-foot[hidden] {
-  display: none;
-}
-.form-dialog-foot {
-  flex: none;
-  padding: 0.75rem clamp(1rem, 3vw, 1.5rem);
-  border-top: 1px solid #2f5646;
-  background: #10281f;
-}
-/* A tall header or consent footer must not squeeze the form into a sliver,
-   especially with enlarged text. Keep one scroll surface on small screens. */
-@media (max-width: 600px), (max-height: 760px) {
+  .chat-form-dialog.form-dialog-sticky {
+    padding: 0;
+    overflow: hidden;
+  }
   .chat-form-dialog.form-dialog-sticky[open] {
-    display: block;
+    display: flex;
+    flex-direction: column;
+  }
+  .form-dialog-sticky > .form-dialog-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    flex: none;
+    padding: clamp(0.85rem, 2.5vw, 1.25rem) clamp(1rem, 3vw, 1.5rem) 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .form-dialog-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  /* A long title wraps; Close keeps its place on the first line. */
+  .chat-form-dialog > header {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  :is(.form-dialog-title, .chat-form-dialog > header) > h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  :is(.form-dialog-title, .chat-form-dialog > header) > button {
+    flex: none;
+  }
+  .form-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
+    padding: 1rem clamp(1rem, 3vw, 1.5rem);
   }
-  .chat-form-dialog.form-dialog-sticky > .form-dialog-body,
-  .chat-form-dialog.form-dialog-sticky > .form-dialog-foot {
-    min-height: auto;
-    max-height: none;
-    overflow: visible;
+  /* Site-wide footer rules are for page footers. Without this, `hidden` is ignored. */
+  .form-dialog-sticky > .form-dialog-foot {
+    display: block;
+    margin: 0;
   }
-}
-.form-dialog-confirm h3:focus,
-.form-dialog-title h2:focus {
-  outline: none;
-}
+  .form-dialog-sticky > .form-dialog-foot[hidden] {
+    display: none;
+  }
+  .form-dialog-foot {
+    flex: none;
+    padding: 0.75rem clamp(1rem, 3vw, 1.5rem);
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  /* A tall header or consent footer must not squeeze the form into a sliver,
+   especially with enlarged text. Keep one scroll surface on small screens. */
+  @media (max-width: 600px), (max-height: 760px) {
+    .chat-form-dialog.form-dialog-sticky[open] {
+      display: block;
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    .chat-form-dialog.form-dialog-sticky > .form-dialog-body,
+    .chat-form-dialog.form-dialog-sticky > .form-dialog-foot {
+      min-height: auto;
+      max-height: none;
+      overflow: visible;
+    }
+  }
+  .form-dialog-confirm h3:focus,
+  .form-dialog-title h2:focus {
+    outline: none;
+  }
 
-/* Two steps for sending a form; the current one carries the weight. */
-.form-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.875rem;
-  color: #b6cbbf;
+  /* Two steps for sending a form; the current one carries the weight. */
+  .form-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .form-steps [aria-current] {
+    color: var(--text, var(--text));
+    font-weight: 700;
+    box-shadow: 0 2px 0 var(--action);
+  }
+  .form-choices {
+    display: grid;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+  }
+  .form-choices legend {
+    padding: 0;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  .form-choice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.6rem;
+    row-gap: 0.1rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+  .form-choice:has(input:checked) {
+    border-color: var(--action-hover);
+    background: var(--line);
+  }
+  .form-choice:has(input:focus-visible) {
+    outline: 3px solid var(--action-hover);
+    outline-offset: 2px;
+  }
+  .chat-form-dialog .form-choice input {
+    width: auto;
+    grid-row: 1 / span 2;
+    margin-top: 0.2rem;
+    accent-color: var(--action-hover);
+  }
+  .form-choice small {
+    grid-column: 2;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .form-choice.blocked {
+    cursor: not-allowed;
+    border-style: dashed;
+  }
+  .form-choice.blocked strong {
+    color: var(--text-muted);
+  }
+  .form-choice.blocked small {
+    color: var(--warning);
+  }
+  .form-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.75rem 1rem;
+    margin: 1rem 0;
+  }
+  .form-facts dt {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .form-facts dd {
+    margin: 0;
+    font-weight: 500;
+  }
+  .form-more {
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--line-control);
+    padding-top: 0.5rem;
+  }
+  .form-dialog-foot .form-actions {
+    margin-block: 0;
+  }
+  .form-dialog-foot p:not(.sell-save-status) {
+    margin: 0 0 0.5rem;
+  }
+  .form-quiet-retry {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .form-sent {
+    margin-inline-start: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text);
+  }
 }
-.form-steps [aria-current] {
-  color: var(--text, #edf7f2);
-  font-weight: 700;
-  box-shadow: 0 2px 0 var(--champagne-detail, #d8c28a);
-}
-.form-choices {
-  display: grid;
-  gap: 0.4rem;
-  margin-bottom: 1rem;
-}
-.form-choices legend {
-  padding: 0;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-}
-.form-choice {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.6rem;
-  row-gap: 0.1rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid #446957;
-  border-radius: 0.6rem;
-  cursor: pointer;
-}
-.form-choice:has(input:checked) {
-  border-color: #90eabb;
-  background: #143d2f;
-}
-.form-choice:has(input:focus-visible) {
-  outline: 3px solid #bcf5d1;
-  outline-offset: 2px;
-}
-.chat-form-dialog .form-choice input {
-  width: auto;
-  grid-row: 1 / span 2;
-  margin-top: 0.2rem;
-  accent-color: #90eabb;
-}
-.form-choice small {
-  grid-column: 2;
-  font-size: 0.875rem;
-  color: #b6cbbf;
-}
-.form-choice.blocked {
-  cursor: not-allowed;
-  border-style: dashed;
-}
-.form-choice.blocked strong {
-  color: #b6cbbf;
-}
-.form-choice.blocked small {
-  color: #f0d997;
-}
-.form-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.75rem 1rem;
-  margin: 1rem 0;
-}
-.form-facts dt {
-  font-size: 0.875rem;
-  color: #b6cbbf;
-}
-.form-facts dd {
-  margin: 0;
-  font-weight: 500;
-}
-.form-more {
-  margin-top: 0.5rem;
-  border-top: 1px solid #446957;
-  padding-top: 0.5rem;
-}
-.form-more > summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  color: #b5e9cc;
-}
-.form-dialog-foot .form-actions {
-  margin-block: 0;
-}
-.form-dialog-foot p:not(.sell-save-status) {
-  margin: 0 0 0.5rem;
-}
-.form-quiet-retry {
-  font-size: 0.875rem;
-  color: #b6cbbf;
-}
-.form-sent {
-  margin-inline-start: 0.5rem;
-  font-size: 0.875rem;
-  color: #c3f2d9;
+/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+
+@layer features {
+  /* "More options" (Disclosure, DESIGN §6.5): its own top rule replaces the
+     primitive's bottom rule. */
+  .form-more.disclosure {
+    border-block-end: 0;
+  }
+  .form-more > .disclosure-trigger {
+    color: var(--action);
+  }
 }

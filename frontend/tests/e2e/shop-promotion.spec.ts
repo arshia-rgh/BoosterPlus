@@ -43,7 +43,7 @@ test("shop availability and reviewed product offers preserve named catalog retur
     q: productID,
   });
   await page.goto(`/admin/shop?${source.toString()}`);
-  await page.locator(".shop-product-filters > summary").click();
+  await page.locator(".shop-product-filters > .disclosure-trigger").click();
   await page
     .getByLabel("Purchase availability", { exact: true })
     .selectOption("unavailable");
@@ -53,7 +53,7 @@ test("shop availability and reviewed product offers preserve named catalog retur
     .getByLabel("Purchase availability", { exact: true })
     .selectOption("available");
   await page
-    .getByRole("link", { name: "Edit Synthetic fixture item", exact: true })
+    .getByRole("link", { name: "Synthetic fixture item", exact: true })
     .click();
   await page
     .getByRole("link", { name: "Featured offers", exact: true })

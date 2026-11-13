@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import "../../tests/dialog";
-import { sessionSchema } from "../identity/api";
+import { APIError, sessionSchema } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "../orders/resource";
 import { walletSchema } from "./model";
@@ -97,7 +97,7 @@ it("opens a linked top-up and preserves its stored order return and history curs
   ).toHaveAttribute("href", `/orders/${order}?section=payment`);
   fireEvent.click(screen.getByRole("button", { name: "Close Your top-up" }));
   expect(
-    screen.getByText("Recent top-ups", { exact: true }).closest("summary"),
+    screen.getByText("Recent top-ups", { exact: true }).closest("button"),
   ).toHaveFocus();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
@@ -113,7 +113,10 @@ it("opens a linked top-up and preserves its stored order return and history curs
 it("starts with top-up history closed and returns focus to the exact receipt link", () => {
   mount();
   expect(
-    screen.queryByRole("link", { name: "View top-up: USD 20.00 top-up" }),
+    screen.getByRole("link", {
+      name: "View top-up: USD 20.00 top-up",
+      hidden: true,
+    }),
   ).not.toBeVisible();
   fireEvent.click(screen.getByText("Recent top-ups", { exact: true }));
   const link = screen.getByRole("link", {
@@ -127,4 +130,59 @@ it("starts with top-up history closed and returns focus to the exact receipt lin
     new Event("cancel", { cancelable: true }),
   );
   expect(link).toHaveFocus();
+});
+it("shows one region error when the wallet cannot load and holds Withdraw with its reason (§6.6)", () => {
+  const session = sessionSchema.parse({
+    user: {
+      id: "customer",
+      portal: "customer",
+      email: "customer@example.invalid",
+      display_name: "Customer",
+      staff_alias: "",
+      role: "customer",
+      suspended: false,
+      mfa_enabled: false,
+      notify_updates: true,
+    },
+    portal: "customer",
+    csrf_token: "a".repeat(64),
+    google_enabled: false,
+    google_linked: false,
+    mfa_required: false,
+    capabilities: [],
+    terms_version: "test",
+    terms_url: "/terms",
+  });
+  const reload = vi.fn();
+  vi.mocked(useResource).mockImplementation(() => ({
+    data: null,
+    error: Object.assign(new APIError("This item is unavailable."), {
+      status: 404,
+    }),
+    loading: false,
+    reload,
+  }));
+  render(
+    <MemoryRouter initialEntries={["/account/wallet"]}>
+      <AuthorizedIdentity.Provider value={{ session, refresh: async () => {} }}>
+        <WalletPage />
+      </AuthorizedIdentity.Provider>
+    </MemoryRouter>,
+  );
+  // One PanelState in plain words; no generic banner and no second refresh.
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "We couldn’t load your wallet.",
+  );
+  expect(screen.queryByText("This item is unavailable.")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Refresh/ })).toBeNull();
+  expect(screen.queryByText("Recent top-ups")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(reload).toHaveBeenCalledTimes(1);
+  // Top up may stay; Withdraw waits for the balance and says why.
+  expect(screen.getByRole("button", { name: "Top up" })).toBeEnabled();
+  const withdraw = screen.getByRole("button", { name: "Withdraw" });
+  expect(withdraw).toBeDisabled();
+  expect(withdraw).toHaveAccessibleDescription(
+    "You can withdraw once your balance has loaded.",
+  );
 });

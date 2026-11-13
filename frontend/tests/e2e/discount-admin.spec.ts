@@ -52,7 +52,11 @@ async function accessible(page: Page) {
   const results = await new AxeBuilder({ page }).include("main").analyze();
   expect(results.violations).toEqual([]);
 }
-/** Every visible control inside main meets the 44px target. */
+/**
+ * Every visible control inside main meets the 44px target. Dense admin
+ * table controls may be 36 px tall when an absolutely positioned pseudo
+ * element extends their hit area to 44 px (DESIGN §4.5 `--control-h-sm`).
+ */
 async function targets(page: Page) {
   const small = await page.evaluate(() =>
     [
@@ -61,13 +65,46 @@ async function targets(page: Page) {
       ),
     ]
       .filter((node) => node.offsetParent !== null)
-      .map((node) => ({
-        text: node.textContent.trim(),
-        height: node.getBoundingClientRect().height,
-      }))
+      .map((node) => {
+        const height = node.getBoundingClientRect().height;
+        const hit = (["::before", "::after"] as const).map((pseudo) => {
+          const style = getComputedStyle(node, pseudo);
+          if (style.content === "none" || style.position !== "absolute")
+            return 0;
+          const top = parseFloat(style.top),
+            bottom = parseFloat(style.bottom);
+          return Number.isNaN(top) || Number.isNaN(bottom)
+            ? 0
+            : height - top - bottom;
+        });
+        return {
+          text: node.textContent.trim(),
+          height: Math.max(height, ...hit),
+        };
+      })
       .filter((node) => node.height < 43.5),
   );
   expect(small).toEqual([]);
+}
+
+/**
+ * Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C): the page
+ * says so, keeps the saved values readable and offers no way to change them.
+ */
+async function readOnlyEditor(page: Page) {
+  await expect(
+    page.getByRole("note").filter({
+      hasText: "Use a larger screen for editing.",
+    }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Name")).toBeDisabled();
+  await expect(page.getByLabel("Discount", { exact: true })).toBeDisabled();
+  for (const name of ["Start discount", "Save changes"]) {
+    const action = page.getByRole("button", { name });
+    if ((await action.count()) > 0) await expect(action).toBeDisabled();
+  }
+  expect(await noOverflow(page)).toBe(true);
+  await accessible(page);
 }
 
 for (const width of [1440, 820, 390, 320]) {
@@ -95,6 +132,11 @@ for (const width of [1440, 820, 390, 320]) {
     await shot(page, "list", width);
 
     await page.getByRole("link", { name: "New discount" }).first().click();
+    if (width < 768) {
+      await readOnlyEditor(page);
+      await shot(page, "editor-read-only", width);
+      return;
+    }
     await page.getByLabel("Name").fill("Shop week");
     await page.getByLabel("Discount", { exact: true }).fill("60");
     await page.getByRole("button", { name: "Start discount" }).click();
@@ -147,7 +189,14 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(page.getByRole("button", { name: "Pause" })).toBeDisabled();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
-    await page.getByText("Activity", { exact: true }).click();
+    // Activity is a Disclosure (DESIGN §6.5); the admin rail also has an
+    // "Activity" link, so name the button.
+    const activity = page.getByRole("button", {
+      name: "Activity",
+      exact: true,
+    });
+    await activity.click();
+    await expect(activity).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByText("Discount: 15% → 20%")).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
     await accessible(page);
@@ -248,19 +297,43 @@ for (const width of [1440, 820, 390, 320]) {
   });
 }
 
+async function noEffect(page: Page, width: number) {
+  await page.goto(
+    `${origin}/admin/discounts/00000000-0000-4000-8000-000000000001?case=no-effect`,
+  );
+  await expect(
+    page.getByText("This discount does not lower any price right now."),
+  ).toBeVisible();
+  await expect(page.getByText("No reduction").first()).toBeVisible();
+  await shot(page, "no-effect", width);
+}
+
 for (const width of [1440, 820, 390, 320]) {
   test(`manager empty, retry and held replacement states at ${String(width)}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/admin/discounts?case=list-error`);
+    // DataTable error state (DESIGN §6.6 PanelState): a named heading and an
+    // alert that says the filters are kept, with Try again.
+    await expect(
+      page.getByRole("heading", { name: "Discount rules could not be loaded" }),
+    ).toBeVisible();
     await expect(page.getByRole("alert")).toContainText(
-      "Discounts didn't load.",
+      "Your filters are kept.",
     );
     await shot(page, "list-error", width);
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("table")).toBeVisible();
-    await page.getByLabel("Status").selectOption("paused");
+    // ListFilters (§6.9): status is a grouped filter.
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const discountFilters = page.getByRole("dialog", {
+      name: "Filter discounts",
+    });
+    await discountFilters.getByLabel("Status").selectOption("paused");
+    await discountFilters
+      .getByRole("button", { name: "Apply filters", exact: true })
+      .click();
     await expect(page.getByText("No paused discounts")).toBeVisible();
     await shot(page, "list-empty", width);
     await page.goto(
@@ -316,6 +389,11 @@ for (const width of [1440, 820, 390, 320]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/admin/discounts/new?case=preview-error`);
+    if (width < 768) {
+      await readOnlyEditor(page);
+      await noEffect(page, width);
+      return;
+    }
     await page.getByLabel("Name").fill("Everything week");
     await page.getByLabel("Discount", { exact: true }).fill("15");
     await page.getByRole("radio", { name: "Everything" }).check();
@@ -340,14 +418,7 @@ for (const width of [1440, 820, 390, 320]) {
     await accessible(page);
     expect(await noOverflow(page)).toBe(true);
     await shot(page, "everything", width);
-    await page.goto(
-      `${origin}/admin/discounts/00000000-0000-4000-8000-000000000001?case=no-effect`,
-    );
-    await expect(
-      page.getByText("This discount does not lower any price right now."),
-    ).toBeVisible();
-    await expect(page.getByText("No reduction").first()).toBeVisible();
-    await shot(page, "no-effect", width);
+    await noEffect(page, width);
   });
 }
 

@@ -64,6 +64,6 @@ it("leaves local section focus intact and focuses an unavailable destination", (
   expect(section).toHaveFocus();
   fireEvent.click(screen.getByRole("link", { name: "Unavailable record" }));
   expect(
-    screen.getByRole("heading", { name: "This page isn’t available." }),
+    screen.getByRole("heading", { name: "We can’t find that page" }),
   ).toHaveFocus();
 });

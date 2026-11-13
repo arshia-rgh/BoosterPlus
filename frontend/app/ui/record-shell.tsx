@@ -1,7 +1,8 @@
 import "../catalog/form-rhythm.css";
-import type { Location } from "react-router";
+import type { Location } from "../portal-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "../portal-router";
+import { Link, useLocation, useNavigate } from "../portal-router";
+import { readSection, sectionLocation } from "./record-section";
 
 export interface RecordSection {
   id: string;
@@ -39,11 +40,22 @@ export function RecordShell({
 }) {
   const location: Location<unknown> = useLocation();
   const { pathname, search, state } = location;
-  const selected = new URLSearchParams(search).get("section");
+  const selected = readSection(pathname, search);
   const active =
     sections.find((section) => section.id === selected)?.id ??
     sections[0]?.id ??
     "overview";
+  const navigate = useNavigate();
+  // A section this record does not have (an account order has Delivery, not
+  // Progress) is replaced by the one shown, so the address stays honest.
+  useEffect(() => {
+    if (selected && selected !== active)
+      void navigate(sectionLocation(pathname, search, active), {
+        replace: true,
+        state,
+        preventScrollReset: true,
+      });
+  }, [selected, active, pathname, search, state, navigate]);
   const Heading = headingLevel === 1 ? "h1" : "h2";
   const [visited, setVisited] = useState([active]);
   if (!visited.includes(active)) setVisited([...visited, active]);
@@ -120,12 +132,10 @@ export function RecordShell({
           aria-label={`${title} sections`}
         >
           {sections.map((section) => {
-            const query = new URLSearchParams(search);
-            query.set("section", section.id);
             return (
               <Link
                 key={section.id}
-                to={{ pathname, search: `?${query.toString()}` }}
+                to={sectionLocation(pathname, search, section.id)}
                 state={state}
                 preventScrollReset
                 aria-current={active === section.id ? "page" : undefined}

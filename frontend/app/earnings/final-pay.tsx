@@ -1,3 +1,4 @@
+import { LocalTime } from "../ui/local-time";
 import { useCallback, useContext, useId, useRef, useState } from "react";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import MoneyInput from "../catalog/money-input";
@@ -354,13 +355,6 @@ export function FinalPayPanel({
 export function FinalPayOutcome({ item }: { item: Earnings }) {
   const amount = item.agreement.net_minor;
   const reason = item.agreement.reason;
-  const when = (value: string) =>
-    new Date(value).toLocaleString(undefined, {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
   return (
     <section className="final-pay-card" aria-labelledby="final-pay-card">
       <p className="status-chip">Final pay</p>
@@ -379,7 +373,8 @@ export function FinalPayOutcome({ item }: { item: Earnings }) {
             "No pay for this order."
           ) : (
             <>
-              Paid to your wallet on {when(item.released.released_at)}.{" "}
+              Paid to your wallet on{" "}
+              <LocalTime value={item.released.released_at} style="date-time" />.{" "}
               <Link to="/booster/wallet">Open wallet</Link>
             </>
           )

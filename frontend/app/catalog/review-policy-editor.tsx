@@ -7,6 +7,7 @@ import {
   type Configuration,
   type ReviewPolicy,
 } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 export default function ReviewPolicyEditor({
   config,
   change,
@@ -49,8 +50,11 @@ export default function ReviewPolicyEditor({
             help="Plain text, up to 8,000 characters. Customers accept the published version when writing or editing feedback."
           />
           {policy.fields.map((field, index) => (
-            <details key={index} className="catalog-item">
-              <summary>Feedback attribute: {field.label}</summary>
+            <Disclosure
+              key={index}
+              className="catalog-item"
+              summary={<>Feedback attribute: {field.label}</>}
+            >
               <FieldEditor
                 intake
                 field={field}
@@ -81,7 +85,7 @@ export default function ReviewPolicyEditor({
                   });
                 }}
               />
-            </details>
+            </Disclosure>
           ))}
           <Action
             disabled={policy.fields.length >= 40}
@@ -101,8 +105,11 @@ export default function ReviewPolicyEditor({
             Add feedback attribute
           </Action>
           {policy.rules.map((rule, index) => (
-            <details key={index} className="catalog-item">
-              <summary>Feedback rule: {rule.key}</summary>
+            <Disclosure
+              key={index}
+              className="catalog-item"
+              summary={<>Feedback rule: {rule.key}</>}
+            >
               <RuleEditor
                 config={config}
                 rule={rule}
@@ -132,7 +139,7 @@ export default function ReviewPolicyEditor({
                   });
                 }}
               />
-            </details>
+            </Disclosure>
           ))}
           <Action
             disabled={policy.rules.length >= 40}

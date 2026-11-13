@@ -1,3 +1,6 @@
+import { ListFilters } from "../ui/list-filters";
+import { financeViewPath } from "../payments/finance-views";
+import { LocalTime } from "../ui/local-time";
 import { useContext, useRef, useState } from "react";
 import { z } from "../validation";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
@@ -180,7 +183,11 @@ export function OwnerWalletSettings() {
               ? "Loading wallet settings…"
               : "Wallet settings unavailable."}
           </p>
-          <Action disabled={settings.loading} onClick={settings.reload}>
+          <Action
+            variant="secondary"
+            disabled={settings.loading}
+            onClick={settings.reload}
+          >
             Refresh settings
           </Action>
         </>
@@ -369,7 +376,9 @@ function WithdrawalReview({
         <h3>
           {item.person?.display_name || item.person?.email || "Wallet holder"}
         </h3>
-        <p>Requested {new Date(item.created_at).toLocaleString()}</p>
+        <p>
+          Requested <LocalTime value={item.created_at} />
+        </p>
       </div>
       <div>
         <strong>{usd(item.amount_minor)}</strong>
@@ -414,7 +423,7 @@ function WithdrawalReview({
               Wallet {item.user_id}
             </Link>
           )}{" "}
-          · Requested {new Date(item.created_at).toLocaleString()}
+          · Requested <LocalTime value={item.created_at} />
         </p>
         <p>
           Request {item.id} · {item.state}
@@ -452,7 +461,7 @@ function WithdrawalReview({
           <p>
             Transfer sent{" "}
             <time dateTime={item.sent_at}>
-              {new Date(item.sent_at).toLocaleString()}
+              <LocalTime value={item.sent_at} />
             </time>
           </p>
         )}
@@ -595,7 +604,6 @@ function WithdrawalQueueView() {
   const cursor = params.get("after") ?? "";
   const portal = params.get("portal") === "booster" ? "booster" : "customer";
   const state = params.get("state") ?? "";
-  const [user, setUser] = useState(params.get("user_id") ?? "");
   function filter(values: Record<string, string>) {
     const next = new URLSearchParams({
       ...Object.fromEntries(params),
@@ -632,7 +640,7 @@ function WithdrawalQueueView() {
       {params.get("withdrawal") && (
         <p>
           Showing the selected withdrawal.{" "}
-          <Link to={`/admin/finance?view=withdrawals&portal=${portal}`}>
+          <Link to={`${financeViewPath("withdrawals")}?portal=${portal}`}>
             View all {portal} withdrawals
           </Link>
         </p>
@@ -692,35 +700,43 @@ function WithdrawalQueueView() {
           </div>
         </dl>
       )}
-      <form
-        className="orders-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          filter({ user_id: user });
+      {/* ListFilters (§6.9): the person ID is the search, the status a
+          grouped filter; Refresh is one secondary action. */}
+      <ListFilters
+        title="Filter withdrawals"
+        values={Object.fromEntries(
+          (["user_id", "state"] as const).flatMap((key) => {
+            const value = params.get(key);
+            return value ? [[key, value]] : [];
+          }),
+        )}
+        search={{ key: "user_id", label: "Person ID" }}
+        fields={[
+          {
+            key: "state",
+            label: "Withdrawal status",
+            options: [
+              ["", "All statuses"],
+              ["pending", "Awaiting staff"],
+              ["processing", "Claimed / processing"],
+              ["completed", "Sent"],
+              ["failed", "Failed / hold released"],
+            ],
+          },
+        ]}
+        apply={(next) => {
+          filter({ user_id: next.user_id ?? "", state: next.state ?? "" });
         }}
-      >
-        <Select
-          label="Withdrawal status"
-          value={state}
-          change={(value) => {
-            filter({ state: value });
-          }}
-          options={[
-            ["", "All statuses"],
-            ["pending", "Awaiting staff"],
-            ["processing", "Claimed / processing"],
-            ["completed", "Sent"],
-            ["failed", "Failed / hold released"],
-          ]}
-        />
-        <Text label="Person ID" value={user} change={setUser} />
-        <button className="button" type="submit">
-          Filter person
-        </button>
-      </form>
-      <Action disabled={queue.loading} onClick={queue.reload}>
-        Refresh withdrawal queue
-      </Action>
+      />
+      <div className="admin-list-actions">
+        <Action
+          variant="secondary"
+          disabled={queue.loading}
+          onClick={queue.reload}
+        >
+          Refresh withdrawal queue
+        </Action>
+      </div>
       <ErrorNotice error={queue.error} />
       {queue.loading && <p role="status">Checking withdrawal requests…</p>}
       {queue.data?.withdrawals.length === 0 && <p>No withdrawal requests.</p>}
@@ -782,7 +798,11 @@ export function TopupExceptions() {
         Check these requests against incoming provider evidence. An uncertain
         invoice may already exist.
       </p>
-      <Action disabled={queue.loading} onClick={queue.reload}>
+      <Action
+        variant="secondary"
+        disabled={queue.loading}
+        onClick={queue.reload}
+      >
         Refresh top-up exceptions
       </Action>
       <ErrorNotice error={queue.error} />
@@ -798,7 +818,9 @@ export function TopupExceptions() {
           <p>
             Customer {item.user_id} · Top-up {item.id}
           </p>
-          <small>{new Date(item.created_at).toLocaleString()}</small>
+          <small>
+            <LocalTime value={item.created_at} />
+          </small>
         </article>
       ))}
     </section>

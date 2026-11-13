@@ -1,9 +1,11 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { Dialog } from "../ui/primitives/dialog";
 import "./email-recovery-dialog.css";
 
 export function EmailRecoveryDialog({ children }: { children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const titleId = useId();
   return (
     <>
@@ -13,17 +15,21 @@ export function EmailRecoveryDialog({ children }: { children: ReactNode }) {
         className="email-recovery-trigger"
         aria-haspopup="dialog"
         onClick={() => {
-          dialog.current?.showModal();
-          dialog.current?.querySelector<HTMLInputElement>("input")?.focus();
+          setOpen(true);
         }}
       >
         Lost access to your email?
       </button>
-      <dialog
+      <Dialog
         ref={dialog}
+        open={open}
         className="email-recovery-dialog"
         aria-labelledby={titleId}
-        onClose={() => trigger.current?.focus()}
+        initialFocus="first-field"
+        onClose={() => {
+          setOpen(false);
+          trigger.current?.focus();
+        }}
       >
         <header className="email-recovery-heading">
           <h2 id={titleId}>Recover your account</h2>
@@ -37,7 +43,7 @@ export function EmailRecoveryDialog({ children }: { children: ReactNode }) {
           </button>
         </header>
         {children}
-      </dialog>
+      </Dialog>
     </>
   );
 }

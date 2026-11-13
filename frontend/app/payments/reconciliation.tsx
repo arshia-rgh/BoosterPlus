@@ -1,3 +1,4 @@
+import { LocalTime } from "../ui/local-time";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { z } from "../validation";
@@ -153,6 +154,7 @@ export default function Reconciliation({
           }}
           help="Use the provider payment or payout ID, not an invoice ID."
         />
+        {/* The view's one primary (§6.1, §13.3). */}
         <Action onClick={inspect}>Inspect provider reference</Action>
       </fieldset>
       {selected && (
@@ -213,7 +215,11 @@ function Inspection({
         {selected.id}
       </h3>
       <ErrorNotice error={resource.error} />
-      <Action disabled={resource.loading || busy} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={resource.loading || busy}
+        onClick={resource.reload}
+      >
         Refresh provider check
       </Action>
       {resource.loading && <p role="status">Checking retained evidence…</p>}
@@ -235,13 +241,17 @@ function Inspection({
               </p>
               <p>
                 Latest check:{" "}
-                {value.checked_at
-                  ? new Date(value.checked_at).toLocaleString()
-                  : "No completed check"}
+                {value.checked_at ? (
+                  <LocalTime value={value.checked_at} />
+                ) : (
+                  "No completed check"
+                )}
                 . Last recorded observation:{" "}
-                {value.observed_at
-                  ? new Date(value.observed_at).toLocaleString()
-                  : "No observation"}
+                {value.observed_at ? (
+                  <LocalTime value={value.observed_at} />
+                ) : (
+                  "No observation"
+                )}
                 .
               </p>
               <div className="catalog-actions">

@@ -1,6 +1,5 @@
-import { useId, useState } from "react";
-import { useSearchParams } from "react-router";
-import { Action } from "../catalog/controls";
+import { useSearchParams } from "../portal-router";
+import { ListFilters, type FilterValues } from "../ui/list-filters";
 export function directorySearch(raw: string): string {
   const input = new URLSearchParams(raw),
     out = new URLSearchParams();
@@ -41,6 +40,15 @@ export function useDirectoryFilters() {
     },
   };
 }
+const accountID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const stateLabel = (state: string) =>
+  state.charAt(0).toUpperCase() + state.slice(1);
+
+/**
+ * Media and Alerts filters (04 §14.1 A, DESIGN §6.9 ListFilters): the
+ * account ID is the search, status a grouped filter, applied values chips.
+ */
 export function DirectoryFilters({
   query,
   apply,
@@ -52,65 +60,38 @@ export function DirectoryFilters({
   states: readonly string[];
   customerLabel?: string;
 }) {
-  const id = useId();
-  const initial = new URLSearchParams(query),
-    [customer, setCustomer] = useState(initial.get("customer") ?? ""),
-    [state, setState] = useState(initial.get("state") ?? "");
+  const current = new URLSearchParams(query);
+  const values: FilterValues = Object.fromEntries(
+    (["customer", "state"] as const).flatMap((key) => {
+      const value = current.get(key);
+      return value ? [[key, value]] : [];
+    }),
+  );
   return (
-    <form
-      className="catalog-grid"
-      onSubmit={(e) => {
-        e.preventDefault();
-        apply(customer.trim(), state);
+    <ListFilters
+      title="Filter this list"
+      values={values}
+      search={{ key: "customer", label: customerLabel, maxLength: 36 }}
+      fields={[
+        {
+          key: "state",
+          label: "Status",
+          options: [
+            ["", "All statuses"],
+            ...states.map((state) => [state, stateLabel(state)] as const),
+          ],
+        },
+      ]}
+      validate={(next) => ({
+        customer:
+          next.customer && !accountID.test(next.customer)
+            ? "Enter a complete account ID, or leave it blank for all accounts."
+            : "",
+      })}
+      apply={(next) => {
+        apply(next.customer ?? "", next.state ?? "");
       }}
-    >
-      <div className="catalog-label">
-        <label htmlFor={id}>{customerLabel}</label>
-        <input
-          id={id}
-          value={customer}
-          onChange={(e) => {
-            setCustomer(e.target.value);
-          }}
-          maxLength={36}
-          pattern="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-          aria-describedby={`${id}-help`}
-        />
-        <p className="quiet" id={`${id}-help`}>
-          Complete account ID, or leave blank for all accounts.
-        </p>
-      </div>
-      <label className="catalog-label">
-        Status
-        <select
-          value={state}
-          onChange={(e) => {
-            setState(e.target.value);
-          }}
-        >
-          <option value="">All statuses</option>
-          {states.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="form-actions directory-filter-actions">
-        <button type="submit" className="button">
-          Apply filters
-        </button>
-        <Action
-          onClick={() => {
-            setCustomer("");
-            setState("");
-            apply("", "");
-          }}
-        >
-          Clear filters
-        </Action>
-      </div>
-    </form>
+    />
   );
 }
 export function mediaReturn(state: unknown): string | null {

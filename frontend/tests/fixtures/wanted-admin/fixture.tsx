@@ -1,3 +1,6 @@
+// Mirror root.tsx: the token layer loads first and declares the cascade
+// layer order that every other stylesheet relies on (DESIGN.md §13).
+import "../../../app/ui/tokens.css";
 // Synthetic admin review. All API calls stay in this in-memory fixture.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
@@ -7,7 +10,11 @@ import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
 import { WantedAccountsAdmin } from "../../../app/resale/wanted-admin";
 import { fixtureSession } from "../seller-offer/data";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
+// The root layout's SiteFooter brings the shared icon and chrome rules.
+import "../../../app/ui/site-chrome.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
 import "../../../app/admin/admin.css";

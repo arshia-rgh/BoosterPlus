@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import DynamicForm from "./dynamic-form";
 import {
   clearConfigurationDraft,
   draftSnapshot,
@@ -161,3 +163,32 @@ it.each(["win_rate", "decimal"] as const)(
     ).toEqual({});
   },
 );
+
+it("restores the last choices quietly and starts over on request (04 §5.2)", () => {
+  const simple: Service = {
+    ...service,
+    fields: [
+      {
+        ...emptyField("one"),
+        label: "One",
+        type: "boolean",
+      },
+    ],
+  };
+  const simpleConfig = { ...config, services: [simple] };
+  saveConfigurationDraft("v1", simple, simpleConfig, "", "", { one: true });
+  render(
+    <DynamicForm
+      service={simple}
+      config={simpleConfig}
+      releaseID="v1"
+      slug="example"
+    />,
+  );
+  expect(screen.getByText(/We restored your last choices/)).toBeVisible();
+  expect(screen.getByLabelText("One")).toHaveValue("true");
+  fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+  expect(screen.queryByText(/We restored your last choices/)).toBeNull();
+  expect(screen.getByLabelText("One")).toHaveValue("");
+  expect(draftSnapshot()).toBeNull();
+});

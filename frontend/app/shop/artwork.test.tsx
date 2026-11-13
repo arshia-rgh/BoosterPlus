@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import ShopArtwork from "./artwork";
+import ShopArtwork, { itemAmount, sharedGameArt } from "./artwork";
 it("preserves a labeled fallback after media failure and recovers for a different local asset", () => {
   const { rerender } = render(
     <ShopArtwork source="/catalog-assets/item.webp" alt="Item artwork" />,
@@ -87,4 +87,46 @@ it.each([
     "src",
     "/region-flags/" + flag + ".svg",
   );
+});
+
+it("shows a shared-art card item's amount instead of the game picture (§6.7)", () => {
+  expect(sharedGameArt("/catalog-assets/game-mlbb-640.jpg")).toBe(true);
+  expect(sharedGameArt("/catalog-assets/item.webp")).toBe(false);
+  expect(itemAmount("55 Diamonds · Global")).toEqual({
+    amount: "55",
+    unit: "Diamonds",
+  });
+  expect(itemAmount("Weekly Diamond Pass")).toBeUndefined();
+  const { container, rerender } = render(
+    <ShopArtwork
+      placement="card"
+      source="/catalog-assets/game-mlbb-640.jpg"
+      alt=""
+      amountTile="55 Diamonds · Global"
+    />,
+  );
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector(".shop-amount-tile")).toHaveTextContent(
+    "55Diamonds",
+  );
+  // Without an amount the card shows the PLAYORA O fallback, no words.
+  rerender(
+    <ShopArtwork
+      placement="card"
+      source="/catalog-assets/game-mlbb-640.jpg"
+      alt=""
+      amountTile="Weekly Diamond Pass"
+    />,
+  );
+  expect(container.querySelector(".card-art-fallback")).toBeEmptyDOMElement();
+  // Items with their own art keep it.
+  rerender(
+    <ShopArtwork
+      placement="card"
+      source="/catalog-assets/item.webp"
+      alt="Item artwork"
+      amountTile="55 Diamonds · Global"
+    />,
+  );
+  expect(screen.getByRole("img", { name: "Item artwork" })).toBeInTheDocument();
 });

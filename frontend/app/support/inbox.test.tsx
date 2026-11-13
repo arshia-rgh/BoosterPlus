@@ -236,7 +236,7 @@ it("distinguishes failure from a filtered empty page and retries current criteri
       <Inbox />
     </MemoryRouter>,
   );
-  await screen.findByText("Conversations could not be loaded.");
+  await screen.findByText("We couldn't load your conversations.");
   expect(screen.queryByText(/No conversations match/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByText("No conversations match these filters");
@@ -244,7 +244,7 @@ it("distinguishes failure from a filtered empty page and retries current criteri
   expect(vi.mocked(get).mock.calls[1]?.[0]).toContain("search=Missing");
 });
 
-it("keeps staff assignment drafts while collapsed and submits them with customer context from the adjacent action", async () => {
+it("keeps staff filter drafts until applied and carries the customer context into results and pages", async () => {
   vi.mocked(get).mockResolvedValue({
     conversations: [thread],
     next: "next-page",
@@ -259,43 +259,129 @@ it("keeps staff assignment drafts while collapsed and submits them with customer
       <Location />
     </MemoryRouter>,
   );
-  await screen.findByText("Owned conversation");
-  const assignment = screen.getByLabelText("Staff assignment");
-  expect(assignment).not.toBeVisible();
-  fireEvent.click(screen.getByText("Filters"));
-  fireEvent.change(assignment, { target: { value: "me" } });
-  fireEvent.change(screen.getByLabelText("Conversation type"), {
+  await screen.findByRole("link", { name: "Owned conversation" });
+  expect(
+    screen.getByRole("button", {
+      name: "Remove customer id filter: customer-reference",
+    }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  const dialog = screen.getByRole("dialog", { name: "Filter conversations" });
+  fireEvent.change(within(dialog).getByLabelText("Staff assignment"), {
+    target: { value: "me" },
+  });
+  fireEvent.change(within(dialog).getByLabelText("Conversation type"), {
     target: { value: "presales" },
   });
-  fireEvent.click(screen.getByText("Filters"));
-  expect(assignment).toHaveValue("me");
-  expect(screen.getByText("Filter edits are not applied yet.")).toBeVisible();
   expect(get).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByText("Filters"));
-  const disclosure = assignment.closest("details");
-  if (!disclosure) throw new Error("Staff filters missing");
+  expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
+    "assigned=",
+  );
   fireEvent.click(
-    within(disclosure).getByRole("button", { name: "Search conversations" }),
+    within(dialog).getByRole("button", { name: "Apply filters" }),
   );
   await waitFor(() => {
     expect(screen.getByLabelText("Current query")).toHaveTextContent(
       "assigned=me",
     );
   });
-  expect(screen.getByLabelText("Current query")).toHaveTextContent(
-    "customer=customer-reference",
-  );
-  expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
-    "after=",
-  );
+  const query = screen.getByLabelText("Current query");
+  expect(query).toHaveTextContent("customer=customer-reference");
+  expect(query).toHaveTextContent("kind=presales");
+  expect(query).not.toHaveTextContent("after=");
   expect(screen.getByLabelText("Applied filters")).toHaveTextContent(
-    "Assigned to me",
+    "Staff assignment: Assigned to me",
+  );
+  await waitFor(() => {
+    expect(get).toHaveBeenLastCalledWith(
+      expect.stringMatching(
+        /assigned=me&customer=customer-reference.*kind=presales/,
+      ),
+      expect.anything(),
+      "customer",
+    );
+  });
+  const next = new URL(
+    screen.getByRole("link", { name: /Next/ }).getAttribute("href") ?? "",
+    "https://example.invalid",
+  ).searchParams;
+  expect(next.get("assigned")).toBe("me");
+  expect(next.get("customer")).toBe("customer-reference");
+  expect(next.get("kind")).toBe("presales");
+  expect(next.get("after")).toBe("next-page");
+});
+
+it("lists staff conversations as one link per row with staff wording, unread and linked-record actions", async () => {
+  vi.mocked(get).mockResolvedValue({
+    conversations: [
+      { ...thread, state: "open", unread: 3 },
+      {
+        ...thread,
+        id: "waiting",
+        subject: "Customer owes reply",
+        state: "waiting",
+        unread: 0,
+        order_id: "",
+        submission_id: "submission-reference",
+        assigned_to: "staff-member-id",
+      },
+    ],
+    next: "",
+  });
+  render(
+    <MemoryRouter initialEntries={["/admin/support?state=open"]}>
+      <Inbox admin />
+    </MemoryRouter>,
+  );
+  const link = await screen.findByRole("link", { name: "Owned conversation" });
+  expect(link).toHaveAttribute("href", "/admin/support/thread");
+  const row = link.closest("tr") as HTMLElement;
+  expect(row).toHaveAttribute("data-unread", "");
+  expect(within(row).getAllByRole("link")).toHaveLength(1);
+  expect(within(row).getByText("Needs staff reply")).toHaveAttribute(
+    "data-tone",
+    "action",
+  );
+  expect(within(row).getByText("3 unread")).toBeInTheDocument();
+  expect(within(row).getByText("Unassigned")).toBeInTheDocument();
+  const other = screen
+    .getByRole("link", { name: "Customer owes reply" })
+    .closest("tr") as HTMLElement;
+  expect(other).not.toHaveAttribute("data-unread");
+  expect(within(other).getByText("Waiting for customer")).toHaveAttribute(
+    "data-tone",
+    "working",
+  );
+  // The word stays in the sans face; only the ID is mono (§2.1).
+  expect(within(other).getByText("submissi")).toHaveClass("data-table-mono");
+  expect(within(other).getByText("submissi").parentElement).toHaveTextContent(
+    "Submission submissi",
+  );
+  fireEvent.click(
+    within(other).getByRole("button", {
+      name: "Actions for conversation Customer owes reply",
+    }),
   );
   expect(
-    screen.getByRole("link", { name: "Next conversations" }),
-  ).toHaveAttribute(
-    "href",
-    expect.stringContaining("assigned=me&customer=customer-reference"),
+    within(other).getByRole("link", { name: "Open linked submission" }),
+  ).toHaveAttribute("href", "/admin/submissions/submission-reference");
+  expect(
+    screen.getByRole("link", { name: "Needs staff reply" }),
+  ).toHaveAttribute("aria-current", "page");
+  expect(screen.queryByText(/Waiting for you|With support/)).toBeNull();
+});
+
+it("shows the staff error state with a retry and keeps filters", async () => {
+  vi.mocked(get)
+    .mockRejectedValueOnce(new Error("Network unavailable"))
+    .mockResolvedValue({ conversations: [], next: "" });
+  render(
+    <MemoryRouter initialEntries={["/admin/support?kind=presales"]}>
+      <Inbox admin />
+    </MemoryRouter>,
   );
-  expect(screen.getByLabelText("Staff assignment")).not.toBeVisible();
+  await screen.findByText("Conversations could not be loaded");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("No conversations match these filters");
+  expect(vi.mocked(get).mock.calls[1]?.[0]).toContain("kind=presales");
 });

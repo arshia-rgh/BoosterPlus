@@ -9,6 +9,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-payment-hosted-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/payment-hosted", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -189,20 +197,24 @@ for (const width of [390, 1440]) {
       else
         await expect(
           page.getByRole("heading", {
-            name:
-              mode === "ready" || mode === "paused"
-                ? "Pay for your order"
-                : "Payment",
+            name: "Payment",
             exact: true,
           }),
         ).toBeVisible();
       if (mode === "ready") {
+        // 04 §9.2: Amount due, then Wallet and After payment rows in the
+        // "Pay from your wallet" group (no separate heading).
         await expect(
-          page.getByRole("heading", { name: "From your wallet" }),
+          page.getByRole("group", { name: "Pay from your wallet" }),
         ).toBeVisible();
-        await expect(page.locator(".order-pay-split")).toContainText(
-          "CashUSD 50.00",
+        await expect(
+          page.getByRole("region", { name: "Payment", exact: true }),
+        ).toContainText("Amount dueUSD 50.00");
+        const split = page.locator(".order-pay-split");
+        await expect(split).toContainText(
+          "WalletUSD 120.00 cash · USD 0.00 credit",
         );
+        await expect(split).toContainText("After paymentUSD 70.00 cash");
         // Pay stays pressable; without the tick it names the box and sends nothing.
         await page
           .getByRole("button", { name: "Pay USD 50.00", exact: true })

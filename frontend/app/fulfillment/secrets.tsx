@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { post } from "../identity/api";
@@ -95,7 +96,10 @@ export function CustomerSecret({ work }: { work: Work }) {
         <p>
           Status: {status.data.state}
           {status.data.state === "active" && status.data.expires_at && (
-            <> · expires {new Date(status.data.expires_at).toLocaleString()}</>
+            <>
+              {" "}
+              · expires <LocalTime value={status.data.expires_at} />
+            </>
           )}
         </p>
       )}

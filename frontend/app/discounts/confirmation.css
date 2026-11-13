@@ -1,37 +1,40 @@
-.discount-confirm-dialog {
-  width: min(32rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  margin: auto;
-  padding: 1.5rem;
-  border: 1px solid var(--line, #39523f);
-  border-radius: 1rem;
-  background: var(--surface, #111f19);
-  color: var(--text, #f0f6ee);
-  box-shadow: 0 1.5rem 5rem #0008;
-}
-.discount-confirm-dialog::backdrop {
-  background: #06100bd9;
-}
-.discount-confirm-dialog > * + * {
-  margin-top: 1rem;
-}
-.discount-confirm-dialog h2 {
-  margin: 0;
-  font-size: 1.3rem;
-}
-.discount-confirm-dialog p {
-  line-height: 1.6;
-}
-.discount-confirm-dialog h2:focus {
-  outline: none;
-}
-.discount-confirm-dialog .form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-@media (max-width: 480px) {
-  .discount-confirm-dialog .form-actions > * {
-    flex: 1 1 100%;
+/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, playora/token-values -- legacy, removed with its family (M13) */
+@layer legacy {
+  .discount-confirm-dialog {
+    width: min(32rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.5rem;
+    border: 1px solid var(--line, var(--line));
+    border-radius: var(--radius-md);
+    background: var(--surface, var(--surface-2));
+    color: var(--text, var(--text));
+    box-shadow: 0 1.5rem 5rem #0008;
+  }
+  .discount-confirm-dialog::backdrop {
+    background: color-mix(in srgb, var(--canvas) 85%, transparent);
+  }
+  .discount-confirm-dialog > * + * {
+    margin-top: 1rem;
+  }
+  .discount-confirm-dialog h2 {
+    margin: 0;
+    font-size: 1.3rem;
+  }
+  .discount-confirm-dialog p {
+    line-height: 1.6;
+  }
+  .discount-confirm-dialog h2:focus {
+    outline: none;
+  }
+  .discount-confirm-dialog .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  @media (max-width: 480px) {
+    .discount-confirm-dialog .form-actions > * {
+      flex: 1 1 100%;
+    }
   }
 }

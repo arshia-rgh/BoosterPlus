@@ -19,6 +19,7 @@ import {
 } from "../media/video-model";
 import { messagesSchema } from "../support/model";
 import type { Submission } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "../media/slot.css";
 import "./sell.css";
 
@@ -321,8 +322,10 @@ export function ReplacedFiles({
 }) {
   if (!items.length) return null;
   return (
-    <details className="sell-replaced media-disclosure">
-      <summary>Replaced files ({items.length})</summary>
+    <Disclosure
+      className="sell-replaced media-disclosure"
+      summary={<>Replaced files ({items.length})</>}
+    >
       <ul className="sell-replaced-list">
         {items.map((item) => {
           const title = slotTitle(item.slot);
@@ -368,7 +371,7 @@ export function ReplacedFiles({
           );
         })}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 

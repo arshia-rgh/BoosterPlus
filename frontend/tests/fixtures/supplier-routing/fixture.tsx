@@ -1,4 +1,11 @@
 // Synthetic only: all application requests are handled in this page.
+// Same stylesheet order as the app roots: tokens.css declares the cascade
+// layer order, so it loads before any component stylesheet.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+// Every app root loads the site chrome, which holds the global icon sizes.
+import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import AdminShell from "../../../app/admin/shell";

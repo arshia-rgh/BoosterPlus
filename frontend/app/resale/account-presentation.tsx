@@ -1,16 +1,18 @@
 import { CurrencyAmount, DiscountedPrice } from "../ui/price";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { BuyerBreakdown } from "./commission-fields";
 import AccountGallery, {
   AccountImage,
   AccountImagePlaceholder,
-  galleryPictures,
 } from "./gallery";
 import type { PublicListing } from "./model";
 import { MediaGlyph } from "../media/glyph";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "./account-presentation.css";
 import "../ui/immersive-card.css";
+import "../ui/primitives/aperture.css";
+import "./account-direction.css";
 import {
   accountCount,
   listedSkinsNote,
@@ -97,7 +99,10 @@ export function AccountCard({
   const image = preview ? previewImage : listing.images[0];
   return (
     <article className="account-card immersive-card" aria-labelledby={titleID}>
-      <div className="account-card-media immersive-media">
+      <div
+        className="account-card-media immersive-media aperture"
+        data-size="card"
+      >
         {listing.video && (
           <span className="account-video-chip">
             <MediaGlyph kind="play" />
@@ -164,7 +169,7 @@ export function AccountDescription({
   heading?: "h2" | "h3";
   accepted?: boolean;
 }) {
-  const CollectionTitle = Heading === "h2" ? "h3" : "h4";
+  const CollectionLevel = Heading === "h2" ? 3 : 4;
   const attributes = listing.product.attributes.filter(
     (a) => !supersededCount(listing.product, a.label, accepted),
   );
@@ -189,35 +194,43 @@ export function AccountDescription({
       )}
       <p className="payment-policy">{listing.product.description}</p>
       {showCollection && (
-        <section
-          className="account-skin-collection"
-          aria-label="Skin collection"
-        >
-          <details key={listing.release_id}>
-            <summary>
-              <CollectionTitle>Skin collection</CollectionTitle>
-              {listedNote && <span> · {listedNote}</span>}
-            </summary>
+        // Not a named landmark: the Disclosure's own region carries the
+        // "Skin collection" name, and two would collide (axe landmark-unique).
+        <section className="account-skin-collection">
+          <Disclosure
+            key={listing.release_id}
+            headingLevel={CollectionLevel}
+            summary={
+              <>
+                Skin collection
+                {listedNote && <span> · {listedNote}</span>}
+              </>
+            }
+          >
             {collection.groups.length === 0 ? (
               <p>This account has no skins.</p>
             ) : (
               collection.groups.map((g) => (
-                <details key={g.category}>
-                  <summary>
-                    {g.category}{" "}
-                    <span>
-                      · {g.count} {g.count === "1" ? "skin" : "skins"}
-                    </span>
-                  </summary>
+                <Disclosure
+                  key={g.category}
+                  summary={
+                    <>
+                      {g.category}{" "}
+                      <span>
+                        · {g.count} {g.count === "1" ? "skin" : "skins"}
+                      </span>
+                    </>
+                  }
+                >
                   <ul>
                     {g.names.map((name) => (
                       <li key={name}>{name}</li>
                     ))}
                   </ul>
-                </details>
+                </Disclosure>
               ))
             )}
-          </details>
+          </Disclosure>
         </section>
       )}
       {!!attributes.length && (
@@ -261,19 +274,39 @@ export function AccountAgreements({ listing }: { listing: PublicListing }) {
         The inspection period does not end your protected refund or support
         rights.
       </p>
-      <details>
-        <summary>Sale agreement</summary>
-        <p className="payment-policy">{p.sale_terms}</p>
-      </details>
-      <details>
-        <summary>Ownership transfer</summary>
-        <p className="payment-policy">{p.transfer_requirements}</p>
-      </details>
-      <details>
-        <summary>Disputes & acknowledgement</summary>
-        <p className="payment-policy">{p.dispute_terms}</p>
-        <p className="payment-policy">{p.acknowledgement_terms}</p>
-      </details>
+      <Disclosure summary="Sale agreement">
+        <p className="payment-policy">{p.sale_terms.trim()}</p>
+      </Disclosure>
+      <Disclosure summary="Ownership transfer">
+        <p className="payment-policy">{p.transfer_requirements.trim()}</p>
+      </Disclosure>
+      <Disclosure summary="Disputes & acknowledgement">
+        <p className="payment-policy">{p.dispute_terms.trim()}</p>
+        <p className="payment-policy">{p.acknowledgement_terms.trim()}</p>
+      </Disclosure>
+    </>
+  );
+}
+
+/**
+ * The same complete agreements as plain text, for the ConsentCheckbox box when
+ * a buyer accepts them (DESIGN §6.9): never inside a disclosure.
+ */
+export function AccountAgreementText({ listing }: { listing: PublicListing }) {
+  const p = listing.product;
+  return (
+    <>
+      <p>
+        The inspection period does not end your protected refund or support
+        rights.
+      </p>
+      <h3>Sale agreement</h3>
+      <p className="payment-policy">{p.sale_terms.trim()}</p>
+      <h3>Ownership transfer</h3>
+      <p className="payment-policy">{p.transfer_requirements.trim()}</p>
+      <h3>Disputes &amp; acknowledgement</h3>
+      <p className="payment-policy">{p.dispute_terms.trim()}</p>
+      <p className="payment-policy">{p.acknowledgement_terms.trim()}</p>
     </>
   );
 }
@@ -304,10 +337,15 @@ export function AccountTitle({ listing }: { listing: PublicListing }) {
   );
 }
 
-/** One detail layout for the public listing, staff preview and accepted record. */
+/**
+ * One detail layout for the public listing, staff preview and accepted record
+ * (04 §7.2, DESIGN §7.4 product detail): one gallery in the media column
+ * (cover in an aperture, thumbnail row, viewer) and a sticky panel with the
+ * h1, the labelled facts and the purchase. The card-only thumbnail stays on
+ * the card; the detail never shows the media twice.
+ */
 export function ProductTerms({
   listing,
-  thumbnail = listing.images[0],
   gallery,
   purchase,
   help,
@@ -315,6 +353,7 @@ export function ProductTerms({
   accepted = false,
 }: {
   listing: PublicListing;
+  /** The card's thumbnail; shown on the card only (kept for callers). */
   thumbnail?: string;
   gallery?: ReactNode;
   purchase?: ReactNode;
@@ -323,69 +362,36 @@ export function ProductTerms({
   /** A buyer's accepted record keeps the facts shown when they agreed. */
   accepted?: boolean;
 }) {
-  const galleryID = useId();
-  const galleryRef = useRef<HTMLDivElement>(null);
-  const count = galleryPictures(listing.images, listing.thumbnail).length;
-  const mediaLabel = count
-    ? `${String(count)} account screenshot${count > 1 ? "s" : ""}${listing.video ? " and video" : ""}`
-    : "account video";
   const Title = purchase ? "h1" : "h3";
   const SectionTitle = purchase ? "h2" : "h3";
   return (
     <section
       className={`account-detail-record account-offer${review ? " is-review" : ""}`}
     >
-      <header hidden={review} className="account-detail-title">
-        <p className="account-section-label">Account marketplace</p>
-        <Title>{listing.product.title}</Title>
-      </header>
       <div className="account-offer-grid">
-        <div hidden={review} className="account-profile">
-          <div className="account-profile-thumbnail">
-            {thumbnail ? (
-              <AccountImage
-                key={thumbnail}
-                src={thumbnail}
-                title={`${listing.product.title} — account thumbnail`}
-              />
-            ) : (
-              <AccountImagePlaceholder
-                game={listing.game}
-                message={
-                  listing.product.thumbnail_id || listing.product.cover_media_id
-                    ? "Preview image not loaded"
-                    : "No account thumbnail"
-                }
-              />
-            )}
-          </div>
-          <AccountFacts listing={listing} accepted={accepted} />
-          {(count > 0 || listing.video) && (
-            <a
-              className="account-gallery-jump"
-              href={`#${galleryID}`}
-              onClick={(event) => {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey
-                )
-                  return;
-                event.preventDefault();
-                galleryRef.current?.scrollIntoView({ block: "start" });
-                const gallery = galleryRef.current;
-                const target =
-                  gallery?.querySelector<HTMLButtonElement>("button");
-                (target ?? gallery)?.focus({ preventScroll: true });
-              }}
-            >
-              View {mediaLabel}
-              <span aria-hidden="true">↓</span>
-            </a>
+        <div
+          hidden={review}
+          className="account-offer-gallery"
+          role="region"
+          aria-label="Account gallery"
+        >
+          {gallery ?? (
+            <AccountGallery
+              images={listing.images}
+              title={listing.product.title}
+              thumbnail={listing.thumbnail}
+              video={listing.video}
+            />
           )}
         </div>
         <div className="account-detail-summary">
+          <header hidden={review} className="account-detail-title">
+            <p className="account-section-label">{listing.game} account</p>
+            <Title>{listing.product.title}</Title>
+          </header>
+          <div hidden={review} className="account-profile">
+            <AccountFacts listing={listing} accepted={accepted} />
+          </div>
           {purchase ?? (
             <div className="account-purchase">
               <AccountPrice listing={listing} />
@@ -397,22 +403,10 @@ export function ProductTerms({
               )}
             </div>
           )}
-        </div>
-        <div
-          hidden={review}
-          id={galleryID}
-          ref={galleryRef}
-          tabIndex={-1}
-          className="account-offer-gallery"
-        >
-          <SectionTitle>Account gallery</SectionTitle>
-          {gallery ?? (
-            <AccountGallery
-              images={listing.images}
-              title={listing.product.title}
-              thumbnail={listing.thumbnail}
-              video={listing.video}
-            />
+          {help && (
+            <div hidden={review} className="account-detail-help">
+              {help}
+            </div>
           )}
         </div>
         <div hidden={review} className="account-offer-info">
@@ -424,11 +418,6 @@ export function ProductTerms({
           <AccountConditions listing={listing} heading={SectionTitle} />
         </div>
       </div>
-      {help && (
-        <div hidden={review} className="account-detail-help">
-          {help}
-        </div>
-      )}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { Icon } from "./icon";
 import "./primitives.css";
 import {
   createContext,
@@ -28,14 +29,42 @@ export const FieldValidation = createContext<{
   focus?: (field: RegisteredField) => void;
 } | null>(null);
 
-/** Reveal collapsed groups before moving keyboard focus; keep the control in view. */
-export function focusValidationTarget(target: HTMLElement | null) {
-  if (!target) return;
+/**
+ * Open every collapsed group around `target`: Disclosures (DESIGN §6.5) and any
+ * remaining native details element. A Disclosure is opened through its own trigger
+ * (outermost first) so its state and aria-expanded follow; its panel is also
+ * unhidden right away so focus can move in this same task instead of after
+ * React commits.
+ */
+export function revealCollapsedAncestors(target: HTMLElement) {
+  // Focusing a closed group's own trigger opens it, as focusing a summary element did.
+  if (
+    target.classList.contains("disclosure-trigger") &&
+    target.getAttribute("aria-expanded") === "false"
+  )
+    target.click();
+  const closed: HTMLElement[] = [];
   let ancestor: HTMLElement | null = target.parentElement;
   while (ancestor) {
     if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+    else if (ancestor.classList.contains("disclosure-panel") && ancestor.hidden)
+      closed.push(ancestor);
     ancestor = ancestor.parentElement;
   }
+  for (const panel of closed.reverse()) {
+    const root = panel.parentElement;
+    const trigger = root?.querySelector<HTMLButtonElement>(
+      ":scope > .disclosure-trigger, :scope > .disclosure-heading > .disclosure-trigger, :scope > .disclosure-head > .disclosure-trigger, :scope > .disclosure-head > .disclosure-heading > .disclosure-trigger",
+    );
+    if (trigger?.getAttribute("aria-expanded") === "false") trigger.click();
+    panel.hidden = false;
+  }
+}
+
+/** Reveal collapsed groups before moving keyboard focus; keep the control in view. */
+export function focusValidationTarget(target: HTMLElement | null) {
+  if (!target) return;
+  revealCollapsedAncestors(target);
   const control = target.matches("input, select, textarea, button, [tabindex]")
     ? target
     : (target.querySelector<HTMLElement>(
@@ -94,7 +123,8 @@ export function useFormValidation(
       // Router section changes may commit after the first animation frame.
       if (
         (!current ||
-          current.closest("[hidden]") ||
+          // A collapsed Disclosure is opened by focusValidationTarget itself.
+          current.closest("[hidden]:not(.disclosure-panel)") ||
           current.matches(":disabled")) &&
         attempts++ < 12
       ) {
@@ -180,14 +210,20 @@ export function fieldError(
 }
 
 /** A real label, persistent help and error association for a single text control. */
-/** Shows a trailing required/optional flag quietly without changing the accessible name. */
+/**
+ * Shows a trailing required/optional flag without changing the accessible
+ * name. One convention per form (DESIGN §6.3): only "(optional)" is shown;
+ * "(required)" stays in the name for assistive technology but is not drawn.
+ */
 export function FlaggedLabel({ text }: { text: string }) {
   const flag = / \((required|optional)\)$/.exec(text);
   if (!flag) return <>{text}</>;
   return (
     <>
-      {text.slice(0, flag.index)}
-      <span className="field-flag">{flag[0]}</span>
+      {text.slice(0, flag.index)}{" "}
+      <span className="field-flag" data-flag={flag[1]}>
+        ({flag[1]})
+      </span>
     </>
   );
 }
@@ -258,7 +294,8 @@ export function TextField({
       )}
       {error && (
         <p className="field-error" id={`${id}-error`}>
-          {error}
+          <Icon name="warning-circle" />
+          <span>{error}</span>
         </p>
       )}
     </div>

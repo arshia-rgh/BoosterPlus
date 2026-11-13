@@ -1,18 +1,27 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type ReactNode } from "react";
 import {
   orderDestination,
   orderKind,
   nextAction,
   type OrderSummary,
 } from "../orders/presentation";
-import { Link } from "../portal-router";
+import { Link, UNSAFE_DataRouterStateContext } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { overviewSchema } from "./overview-model";
 export { overviewSchema } from "./overview-model";
 import { ErrorNotice } from "../catalog/controls";
 import { timeLabel } from "../fulfillment/calendar-model";
 import { useWalletBalance } from "../wallet/balance";
+import { usd } from "../wallet/model";
 import OverviewWallet from "../wallet/overview-wallet";
+import { orderStatusName } from "../orders/model";
+import { ListPill, ListTime, type ListTone } from "../ui/list-rows";
+import {
+  listingSchema as salesSchema,
+  stateLabel as saleState,
+} from "../submissions/model";
+import { serviceHref, type NavGame } from "../experience/navigation";
+import type { ServiceKind } from "../catalog/public-discovery";
 import "./account.css";
 import "./overview.css";
 
@@ -43,12 +52,17 @@ function Row({
   primary,
   secondary,
   progress,
+  action,
+  pill,
 }: {
   to: string;
   label?: string;
   primary: ReactNode;
   secondary: ReactNode;
   progress?: number | undefined;
+  /** The row's action word, drawn as a button inside the one row link. */
+  action?: string;
+  pill?: ReactNode;
 }) {
   return (
     <li>
@@ -61,16 +75,74 @@ function Row({
           <strong>{primary}</strong>
           <small>{secondary}</small>
         </span>
+        {pill}
         {progress !== undefined && (
           <span className="overview-progress">
             <span>{progress}% reported</span>
             <progress aria-hidden="true" max={100} value={progress} />
           </span>
         )}
-        <Chevron />
+        {action ? (
+          <span
+            className="btn overview-row-action"
+            data-variant="secondary"
+            data-size="sm"
+            aria-hidden="true"
+          >
+            {action}
+          </span>
+        ) : (
+          <Chevron />
+        )}
       </Link>
     </li>
   );
+}
+/** Whose move, for the In progress status pill (DESIGN §3.6). */
+function orderTone(item: OrderSummary): ListTone {
+  if (item.kind === "shop" && item.shop_resolution === "failed")
+    return "problem";
+  if (
+    ["needs_information", "quoted", "awaiting_payment", "on_hold"].includes(
+      item.state,
+    )
+  )
+    return "action";
+  if (item.state === "completed") return "done";
+  if (["cancelled", "rejected", "expired"].includes(item.state))
+    return "closed";
+  return "working";
+}
+/**
+ * A "Needs you" row is led by the action (04 §12.1): "Pay for order
+ * 4f2a9c1e · USD 22.92" with the button word "Pay".
+ */
+function needsYou(item: OrderSummary) {
+  const ref = `order ${item.id.slice(0, 8)}`;
+  const total =
+    item.accepted_price && item.accepted_price.currency === "USD"
+      ? usd(item.accepted_price.amount_minor)
+      : "";
+  if (item.kind === "shop" && item.shop_resolution)
+    return { text: orderNext(item), action: "Open order" };
+  switch (item.state) {
+    case "awaiting_payment":
+      return {
+        text: `Pay for ${ref}${total ? ` · ${total}` : ""}`,
+        action: "Pay",
+      };
+    case "quoted":
+      return { text: "Review your quote", action: "Review quote" };
+    case "needs_information":
+      return {
+        text: "Add the requested information",
+        action: "Add information",
+      };
+    case "on_hold":
+      return { text: "Review the latest update", action: "Review" };
+    default:
+      return { text: orderNext(item), action: "Open order" };
+  }
 }
 function PanelHeading({ title, link }: { title: string; link?: ReactNode }) {
   return (
@@ -102,6 +174,10 @@ export default function AccountOverview({
 }) {
   const work = useResource("/me/overview", overviewSchema);
   const wallet = useWalletBalance();
+  const sales = useResource("/submissions?after=&state=", salesSchema);
+  // The root loader's navigation, when a data router renders this page.
+  const root = useContext(UNSAFE_DataRouterStateContext)?.loaderData.root as
+    { navigation?: NavGame[] | null } | undefined;
   const { reload: reloadWork } = work;
   const { reload: reloadWallet } = wallet;
   useEffect(() => {
@@ -132,7 +208,8 @@ export default function AccountOverview({
     data &&
     !data.attention.length &&
     !data.active.length &&
-    !data.upcoming.length;
+    !data.upcoming.length &&
+    !data.messages.length;
   const reported = new Map(
     data?.progress.map((item) => [item.order_id, item.reported_percent]),
   );
@@ -142,6 +219,8 @@ export default function AccountOverview({
       item.game_name,
     ]),
   );
+  const live = (root?.navigation ?? []).filter((game) => game.live);
+  const sold = sales.data?.items.slice(0, 5) ?? [];
   return (
     <div className="customer-overview">
       <div className="overview-layout">
@@ -176,52 +255,98 @@ export default function AccountOverview({
             <LoadingCard />
           ) : (
             <>
-              {!!data.attention.length && (
+              {(!!data.attention.length || !!data.messages.length) && (
                 <section className="account-panel attention-panel">
-                  <PanelHeading title="Needs your attention" />
+                  <PanelHeading title="Needs you" />
                   <ul className="overview-list">
-                    {data.attention.map((item) => (
-                      <Row
-                        key={item.id}
-                        to={orderDestination(item)}
-                        label={`View order ${item.id} · ${item.game_name} · ${orderNext(item)}`}
-                        primary={orderNext(item)}
-                        secondary={
-                          <>
-                            <span>{item.game_name}</span> ·{" "}
-                            <span>{orderKind(item.kind)}</span>
-                          </>
-                        }
-                      />
-                    ))}
-                  </ul>
-                  {data.more_attention && (
-                    <p className="overview-more">
-                      Showing five recent requests.{" "}
-                      <Link to="/orders">View all orders</Link>
-                    </p>
-                  )}
-                </section>
-              )}
-              {!!data.messages.length && (
-                <section className="account-panel">
-                  <PanelHeading
-                    title="Unread messages"
-                    link={<Link to="/support">Open inbox</Link>}
-                  />
-                  <ul className="overview-list">
+                    {data.attention.map((item) => {
+                      const next = needsYou(item);
+                      return (
+                        <Row
+                          key={item.id}
+                          to={orderDestination(item)}
+                          label={`View order ${item.id} · ${item.game_name} · ${next.text}`}
+                          primary={next.text}
+                          secondary={
+                            <>
+                              <span>{item.game_name}</span> ·{" "}
+                              <span>{orderKind(item.kind)}</span>
+                            </>
+                          }
+                          action={next.action}
+                        />
+                      );
+                    })}
                     {data.messages.map((thread) => (
                       <Row
                         key={thread.id}
                         to={`/support/${thread.id}`}
-                        primary={thread.subject}
-                        secondary={`${String(thread.unread)} unread`}
+                        label={`Reply to PLAYORA · ${thread.subject} · ${String(thread.unread)} unread`}
+                        primary="Reply to PLAYORA"
+                        secondary={
+                          <>
+                            <span>{thread.subject}</span> ·{" "}
+                            <span>{`${String(thread.unread)} unread`}</span>
+                          </>
+                        }
+                        action="Open messages"
                       />
                     ))}
                   </ul>
-                  {data.more_messages && (
+                  {(data.more_attention || data.more_messages) && (
                     <p className="overview-more">
-                      More unread conversations are available in your inbox.
+                      {data.more_attention && (
+                        <Link to="/orders">View all orders</Link>
+                      )}
+                      {data.more_attention && data.more_messages && " · "}
+                      {data.more_messages && (
+                        <Link to="/support">Open all messages</Link>
+                      )}
+                    </p>
+                  )}
+                </section>
+              )}
+              {!!data.active.length && (
+                <section className="account-panel">
+                  <PanelHeading
+                    title="In progress"
+                    link={<Link to="/orders">All orders</Link>}
+                  />
+                  <ul className="overview-list">
+                    {data.active.slice(0, 5).map((item) => {
+                      const progress = reported.get(item.id);
+                      return (
+                        <Row
+                          key={item.id}
+                          to={orderDestination(item)}
+                          label={`View order ${item.id} · ${item.game_name} · ${orderNext(item)}${progress === undefined ? "" : ` · ${String(progress)}% reported`}`}
+                          primary={item.game_name}
+                          secondary={
+                            <>
+                              <span>{orderKind(item.kind)}</span> ·{" "}
+                              <span className="overview-status">
+                                {orderNext(item)}
+                              </span>{" "}
+                              ·{" "}
+                              <ListTime
+                                iso={item.updated_at}
+                                prefix="Updated "
+                              />
+                            </>
+                          }
+                          pill={
+                            <ListPill tone={orderTone(item)}>
+                              {orderStatusName(item)}
+                            </ListPill>
+                          }
+                          progress={progress}
+                        />
+                      );
+                    })}
+                  </ul>
+                  {data.more_active && (
+                    <p className="overview-more">
+                      More active orders are available in your order list.
                     </p>
                   )}
                 </section>
@@ -264,58 +389,86 @@ export default function AccountOverview({
                   )}
                 </section>
               )}
-              {!!data.active.length && (
-                <section className="account-panel">
-                  <PanelHeading
-                    title="Active orders"
-                    link={<Link to="/orders">All orders</Link>}
-                  />
-                  <ul className="overview-list">
-                    {data.active.map((item) => {
-                      const progress = reported.get(item.id);
-                      return (
-                        <Row
-                          key={item.id}
-                          to={orderDestination(item)}
-                          label={`View order ${item.id} · ${item.game_name} · ${orderNext(item)}${progress === undefined ? "" : ` · ${String(progress)}% reported`}`}
-                          primary={item.game_name}
-                          secondary={
-                            <>
-                              <span>{orderKind(item.kind)}</span> ·{" "}
-                              <span className="overview-status">
-                                {orderNext(item)}
-                              </span>
-                            </>
-                          }
-                          progress={progress}
-                        />
-                      );
-                    })}
-                  </ul>
-                  {data.more_active && (
-                    <p className="overview-more">
-                      More active orders are available in your order list.
-                    </p>
-                  )}
-                </section>
-              )}
               {empty && (
                 <section className="account-panel overview-empty">
-                  <h2>No active orders</h2>
-                  <p>
-                    Choose a game to see what’s available. Orders and sessions
-                    you start will show up here.
-                  </p>
-                  <Link className="button" to="/games">
-                    Browse games
-                  </Link>
+                  <h2>Start with a game</h2>
+                  <p>Orders and sessions you start will show up here.</p>
+                  {live.length ? (
+                    live.map((game) => (
+                      <nav
+                        key={game.slug}
+                        className="overview-start"
+                        aria-label={`${game.name} services`}
+                      >
+                        <strong>{game.name}</strong>
+                        <ul>
+                          {game.services.map((service: ServiceKind) => (
+                            <li key={service}>
+                              <Link
+                                className="btn"
+                                data-variant="secondary"
+                                to={serviceHref(game.slug, service)}
+                              >
+                                {serviceName(service)}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </nav>
+                    ))
+                  ) : (
+                    <Link className="btn" data-variant="primary" to="/games">
+                      Browse games
+                    </Link>
+                  )}
                 </section>
               )}
             </>
           )}
         </div>
         <OverviewWallet user={user} wallet={wallet} retry={!workFailed} />
+        {sold.length > 0 && (
+          <section className="account-panel">
+            <PanelHeading
+              title="Selling"
+              link={<Link to="/sell">All sales</Link>}
+            />
+            <ul className="overview-list">
+              {sold.map((sale) => (
+                <Row
+                  key={sale.id}
+                  to={`/sell/${sale.id}`}
+                  primary={sale.title}
+                  secondary={
+                    <>
+                      <span>{sale.game}</span> ·{" "}
+                      <span>{saleState(sale.state)}</span>
+                    </>
+                  }
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="overview-help">
+          Questions about an order or a sale?{" "}
+          <Link className="standalone-link" to="/support">
+            Message PLAYORA
+          </Link>
+        </p>
       </div>
     </div>
   );
+}
+function serviceName(service: ServiceKind) {
+  switch (service) {
+    case "boost":
+      return "Boosting";
+    case "shop":
+      return "Shop";
+    case "accounts":
+      return "Accounts";
+    case "news":
+      return "News";
+  }
 }

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Action, ErrorNotice } from "../catalog/controls";
+import { Action } from "../catalog/controls";
+import { RegionError } from "../ui/feedback";
+import { Dialog, DialogClose } from "../ui/primitives/dialog";
 import { useResource } from "../orders/resource";
 import { PreparationDialog } from "../payments/preparation-dialog";
 import { WalletRequest } from "./request";
@@ -20,8 +22,7 @@ export default function RequestDialog({
   endpoint?: string;
 }) {
   const wallet = useResource(endpoint, walletSchema);
-  const dialog = useRef<HTMLDialogElement>(null),
-    title = useRef<HTMLHeadingElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const alive = useRef(false),
     optedOut = useRef(false);
   const [preparing, setPreparing] = useState(false);
@@ -33,15 +34,6 @@ export default function RequestDialog({
       alive.current = false;
     };
   }, []);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element || preparing) return;
-    element.showModal();
-    title.current?.focus();
-    return () => {
-      if (element.open) element.close();
-    };
-  }, [preparing]);
   function dismiss() {
     optedOut.current = true;
     if (withdrawing) receipt("", false);
@@ -53,14 +45,12 @@ export default function RequestDialog({
   }
   return (
     <>
-      <dialog
-        ref={dialog}
+      <Dialog
+        open={!preparing}
         className="wallet-request-dialog"
         aria-labelledby={label}
-        onCancel={(e) => {
-          e.preventDefault();
-          dismiss();
-        }}
+        initialFocus={title}
+        onCancel={dismiss}
       >
         <div className="wallet-dialog-header">
           <h2 id={label} tabIndex={-1} ref={title}>
@@ -68,9 +58,14 @@ export default function RequestDialog({
               ? "Top up your wallet"
               : "Withdraw from your wallet"}
           </h2>
-          <button type="button" className="wallet-close" onClick={dismiss}>
-            {withdrawing ? "View wallet activity" : "Close"}
-          </button>
+          {withdrawing ? (
+            <button type="button" className="wallet-close" onClick={dismiss}>
+              View wallet activity
+            </button>
+          ) : (
+            // The one close IconButton in every dialog header (§6.4).
+            <DialogClose label="Close" onClick={dismiss} />
+          )}
         </div>
         {withdrawing && (
           <p role="status">
@@ -78,18 +73,17 @@ export default function RequestDialog({
             before starting another request.
           </p>
         )}
-        <ErrorNotice error={wallet.error} />
         {!wallet.data ? (
-          <>
-            <p role="status">
-              {wallet.loading
-                ? "Checking wallet terms…"
-                : "Wallet terms are unavailable."}
-            </p>
-            <Action onClick={wallet.reload} disabled={wallet.loading}>
-              Retry wallet terms
-            </Action>
-          </>
+          wallet.loading ? (
+            <p role="status">Checking wallet terms…</p>
+          ) : (
+            // One PanelState error for the failed terms (§6.6).
+            <RegionError
+              error={wallet.error}
+              message="We couldn’t load the wallet terms."
+              retry={wallet.reload}
+            />
+          )
         ) : kind === "topup" &&
           (!wallet.data.funding_available || !wallet.data.funding_policy) ? (
           <>
@@ -113,7 +107,7 @@ export default function RequestDialog({
             endpoint={endpoint}
           />
         )}
-      </dialog>
+      </Dialog>
       {preparing && (
         <PreparationDialog
           active

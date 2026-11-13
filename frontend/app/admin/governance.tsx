@@ -1,4 +1,5 @@
 import { Confirmation } from "../ui/form-validation";
+import { LocalTime } from "../ui/local-time";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -80,7 +81,11 @@ function OwnerReview() {
           Filter audit
         </button>
       </form>
-      <Action disabled={audits.loading} onClick={audits.reload}>
+      <Action
+        variant="secondary"
+        disabled={audits.loading}
+        onClick={audits.reload}
+      >
         Refresh audit
       </Action>
       <ErrorNotice error={audits.error} />
@@ -95,7 +100,7 @@ function OwnerReview() {
               <li key={entry.id}>
                 <strong>{entry.action}</strong> ·{" "}
                 <time dateTime={entry.created_at}>
-                  {new Date(entry.created_at).toLocaleString()}
+                  <LocalTime value={entry.created_at} />
                 </time>
                 <p>
                   Actor: {entry.actor_id || entry.actor_reference || "System"} ·

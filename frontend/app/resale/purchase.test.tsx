@@ -18,6 +18,11 @@ import { get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { AccountProduct } from "./market";
 import type { PublicListing } from "./model";
+/** The in-page step primary; the phone action bar repeats it (§7.5). */
+const panelContinue = () =>
+  within(
+    screen.getByRole("region", { name: "Purchase this account" }),
+  ).getByRole("button", { name: "Continue" });
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -74,6 +79,7 @@ function mount(search = "") {
       <Routes>
         <Route path="/accounts/:id" element={<AccountProduct />} />
         <Route path="/orders/:id" element={<h1>Saved order</h1>} />
+        <Route path="/orders/:id/:section" element={<h1>Saved order</h1>} />
       </Routes>
     </MemoryRouter>
   );
@@ -85,9 +91,9 @@ function mount(search = "") {
 it("separates inspection from explicit purchase acceptance without creating an order", async () => {
   mount();
   expect(
-    screen.queryByRole("button", { name: "Reserve and continue to payment" }),
+    screen.queryByRole("button", { name: "Continue to payment" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+  fireEvent.click(panelContinue());
   expect(
     screen.getByRole("heading", { name: "Review your order" }),
   ).toBeVisible();
@@ -95,7 +101,7 @@ it("separates inspection from explicit purchase acceptance without creating an o
     screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
   const reserve = screen.getByRole("button", {
-    name: "Reserve and continue to payment",
+    name: "Continue to payment",
   });
   expect(reserve).toBeEnabled();
   fireEvent.click(reserve);
@@ -113,7 +119,7 @@ it("separates inspection from explicit purchase acceptance without creating an o
   expect(
     screen.getByRole("heading", { level: 1, name: listing.product.title }),
   ).toBeVisible();
-  expect(screen.getByRole("button", { name: "Review purchase" })).toHaveFocus();
+  expect(panelContinue()).toHaveFocus();
   expect(post).not.toHaveBeenCalled();
 });
 it.each([false, true])(
@@ -134,23 +140,20 @@ it.each([false, true])(
       reload: vi.fn(),
     }));
     mount(direct ? "?step=review" : "");
-    if (!direct)
-      fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+    if (!direct) fireEvent.click(panelContinue());
     const review = screen.getByRole("dialog", {
       name: "Review your order",
     });
-    const fee = within(review).getByText(/includes USD 2.50 buyer commission/i);
-    expect(fee).toBeVisible();
+    // The breakdown is part of what is accepted, so it is shown, not hidden.
     const breakdown = within(review).getByLabelText("Account price breakdown");
-    expect(breakdown).not.toBeVisible();
-    fireEvent.click(fee);
     expect(breakdown).toBeVisible();
-    expect(breakdown).toHaveTextContent("Account priceUSD 49.99");
-    expect(breakdown).toHaveTextContent("Buyer commission (5%)USD 2.50");
-    expect(breakdown).toHaveTextContent("Total to payUSD 52.49");
+    expect(breakdown.closest(".disclosure")).toBeNull();
+    expect(breakdown).toHaveTextContent("BaseUSD 49.99");
+    expect(breakdown).toHaveTextContent("PLAYORA fee (5%)USD 2.50");
+    expect(breakdown).toHaveTextContent("TotalUSD 52.49");
     expect(
       within(review).getByRole("button", {
-        name: "Reserve and continue to payment",
+        name: "Continue to payment",
       }),
     ).toBeEnabled();
     expect(post).not.toHaveBeenCalled();
@@ -189,12 +192,9 @@ it("states the fee on the discounted price in the receipt and its breakdown", ()
   }));
   mount("?step=review");
   const review = screen.getByRole("dialog");
-  const fee = within(review).getByText(/includes USD 9.00 buyer commission/i);
-  expect(fee).toBeVisible();
-  fireEvent.click(fee);
-  expect(
-    within(review).getByLabelText("Account price breakdown"),
-  ).toHaveTextContent("Buyer commission (5%)USD 9.00");
+  const breakdown = within(review).getByLabelText("Account price breakdown");
+  expect(breakdown).toBeVisible();
+  expect(breakdown).toHaveTextContent("PLAYORA fee (5%)USD 9.00");
   expect(review.querySelector(".purchase-review-total")).toHaveTextContent(
     "189.00",
   );
@@ -226,13 +226,13 @@ it("recovers a saved purchase after a lost response instead of creating a second
     return Promise.reject(new Error("Lost response"));
   });
   mount();
-  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+  fireEvent.click(panelContinue());
   fireEvent.click(
-    screen.getByLabelText("I accept the price, buyer terms and site terms."),
+    screen.getByLabelText(
+      "I accept the price, buyer terms and site terms. (version terms-v1)",
+    ),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Reserve and continue to payment" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   const savedHeading = await screen.findByRole("heading", {
     name: "Your request was saved",
   });
@@ -278,22 +278,20 @@ it("commits the request reference to the address before submitting", async () =>
         },
       },
       { path: "/orders/:id", element: <h1>Saved order</h1> },
+      { path: "/orders/:id/:section", element: <h1>Saved order</h1> },
     ],
     { initialEntries: ["/accounts/" + listing.id] },
   );
   vi.mocked(post).mockResolvedValue({ order: { id: "new-order" } });
   render(<RouterProvider router={router} />);
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Review purchase" }),
-  );
+  await screen.findByRole("region", { name: "Purchase this account" });
+  fireEvent.click(panelContinue());
   fireEvent.click(
     await screen.findByLabelText(
-      "I accept the price, buyer terms and site terms.",
+      "I accept the price, buyer terms and site terms. (version terms-v1)",
     ),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Reserve and continue to payment" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   await waitFor(() => {
     expect(heldNavigation).toBe(true);
   });
@@ -311,7 +309,8 @@ it("commits the request reference to the address before submitting", async () =>
     vi.mocked(post).mock.calls[0]?.[1] as { request_key: string }
   ).request_key;
   expect(reference).toMatch(/^[0-9a-f-]{36}$/);
-  expect(router.state.location.search).toBe("?section=payment");
+  // The Payment section is a path (03 §3.1).
+  expect(router.state.location.pathname).toMatch(/\/payment$/);
   expect(router.state.location.state).toEqual({ focusPayment: true });
 });
 
@@ -332,7 +331,7 @@ it.each(["loading", "failed"])(
       screen.queryByRole("link", { name: "Sign in to reserve this account" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Reserve and continue to payment" }),
+      screen.queryByRole("button", { name: "Continue to payment" }),
     ).not.toBeInTheDocument();
     if (state === "loading")
       expect(screen.getByRole("status")).toHaveTextContent("Checking sign-in");
@@ -358,7 +357,7 @@ it("shows the purchase action beside its total without requiring a read through 
   expect(screen.getByText("Exact sale terms")).not.toBeVisible();
   expect(
     within(purchase).getByRole("button", {
-      name: "Review purchase",
+      name: "Continue",
     }),
   ).toBeVisible();
   expect(post).not.toHaveBeenCalled();
@@ -374,7 +373,7 @@ it("does not allow an unavailable account to be reserved through a direct review
   mount("?step=review");
   expect(screen.getByRole("status")).toHaveTextContent("This account is sold");
   expect(
-    screen.queryByRole("button", { name: /Reserve and continue/ }),
+    screen.queryByRole("button", { name: /Continue to payment/ }),
   ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
@@ -394,7 +393,7 @@ it("preserves sign-in return to the same exact account review", () => {
     `/login?returnTo=${encodeURIComponent(`/accounts/${listing.id}?step=review`)}`,
   );
   expect(
-    screen.queryByRole("button", { name: /Reserve and continue/ }),
+    screen.queryByRole("button", { name: /Continue to payment/ }),
   ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
@@ -430,7 +429,7 @@ it.each(["", "replacement"])(
     const update = mount("?step=review");
     const box = screen.getByRole("checkbox");
     const reserve = screen.getByRole("button", {
-      name: "Reserve and continue to payment",
+      name: "Continue to payment",
     });
     fireEvent.click(box);
     expect(reserve).toBeEnabled();
@@ -448,7 +447,7 @@ it.each(["", "replacement"])(
   },
 );
 
-it("says what happens next and keeps every account term closed in the review", () => {
+it("says what happens next and shows every accepted account term in the consent box", () => {
   mount("?step=review");
   const dialog = screen.getByRole("dialog", {
     name: "Review your order",
@@ -465,11 +464,39 @@ it("says what happens next and keeps every account term closed in the review", (
   expect(
     within(dialog).getByText(listing.product.description),
   ).not.toBeVisible();
-  for (const text of ["Exact sale terms", "Secure transfer", "Dispute terms"])
-    expect(
-      within(dialog).getByText(text).closest("details"),
-    ).not.toHaveAttribute("open");
+  // Accepted terms are never in a disclosure (DESIGN §6.9).
+  const box = within(dialog).getByRole("region", {
+    name: "Sale agreement and buyer terms",
+  });
+  for (const text of ["Exact sale terms", "Secure transfer", "Dispute terms"]) {
+    expect(within(box).getByText(text)).toBeVisible();
+    expect(within(box).getByText(text).closest(".disclosure")).toBeNull();
+  }
+  const site = within(dialog).getByRole("link", {
+    name: "Open full terms in a new tab",
+  });
+  expect(site).toHaveAttribute("target", "_blank");
+  expect(site).toHaveAttribute("href", "/terms?version=terms-v1");
+});
+it("repeats the step on a phone action bar and steps back from the review (§7.5, 04 §9.1)", () => {
+  mount();
+  // The bar shows the buyer total in money and the step's primary (lg).
+  const bar = document.querySelector(".mobile-action-bar") as HTMLElement;
+  expect(bar).not.toBeNull();
+  const barContinue = within(bar).getByRole("button", { name: "Continue" });
+  expect(barContinue).toHaveAttribute("data-size", "lg");
+  expect(bar.querySelector(".mobile-action-bar-price")?.textContent).toMatch(
+    /^USD \d/,
+  );
+  fireEvent.click(barContinue);
+  const dialog = screen.getByRole("dialog");
+  expect(document.querySelector(".mobile-action-bar")).toBeNull();
+  // Completed steps link back, keeping nothing to lose; the footer has Back.
   expect(
-    within(dialog).getByRole("link", { name: /Site terms/ }),
-  ).toHaveAttribute("target", "_blank");
+    within(dialog).getAllByRole("button", { name: "Details (go back)" }),
+  ).not.toHaveLength(0);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Back" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(panelContinue()).toHaveFocus();
+  expect(post).not.toHaveBeenCalled();
 });

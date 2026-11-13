@@ -75,6 +75,7 @@ export async function publicSitemap(
         if (!active.size) continue;
         const base = "/games/" + game.slug;
         pages.add(base);
+        if (active.has("boost")) pages.add(base + "/boosting");
         for (const service of ["accounts", "shop", "news"] as const) {
           if (active.has(service)) pages.add(base + "/" + service);
         }

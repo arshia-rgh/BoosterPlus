@@ -1,3 +1,10 @@
+// Same stylesheet order as the app roots: tokens.css declares the cascade
+// layer order, so it loads before any component stylesheet.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+// Every app root loads the site chrome, which holds the global icon sizes.
+import "../../../app/ui/site-chrome.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
@@ -11,6 +18,7 @@ import { ShopProducts } from "../../../app/shop/list";
 import ShopQueue from "../../../app/shop/queue";
 import { ActionVerificationDialog } from "../../../app/identity/action-verification-dialog";
 import { GameShell } from "../../../app/catalog/game-shell";
+import { SiteHeader } from "../../../app/ui/site-chrome";
 import { emptyConfiguration, type Release } from "../../../app/catalog/model";
 import { PageHeader } from "../../../app/ui/page-header";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
@@ -76,7 +84,8 @@ const badgeRegion = params.get("badge");
 if (badgeRegion) {
   for (const variant of product.definition.variants)
     variant.region = badgeRegion;
-  product.definition.asset = "/catalog-assets/game-mlbb-640.jpg";
+  // Item art: shared game key art becomes the amount tile or O (§6.7).
+  product.definition.asset = "/catalog-assets/mlbb-legend-climb.webp";
   product.definition.asset_alt = "Mobile Legends artwork";
 }
 const manual = supplierProduct("id");
@@ -514,8 +523,8 @@ function AdminPage({
     : view === "products"
       ? "Shop products"
       : view === "queue"
-        ? "Shop delivery queue"
-        : "Supplier catalog";
+        ? "Shop deliveries"
+        : "Suppliers";
   return (
     <AuthorizedIdentity
       value={{ session: adminSession, refresh: async () => {} }}
@@ -548,10 +557,16 @@ createRoot(root).render(
     <RouterProvider
       router={createBrowserRouter([
         {
+          // The storefront header sits above the game bar as in the app
+          // root; without it the sticky game bar (top: --header-h) would
+          // cover the breadcrumb.
           element: (
-            <GameShell release={release}>
-              <Outlet />
-            </GameShell>
+            <>
+              <SiteHeader />
+              <GameShell release={release}>
+                <Outlet />
+              </GameShell>
+            </>
           ),
           children: [
             {

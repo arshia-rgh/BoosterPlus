@@ -11,21 +11,25 @@ vi.mock("../identity/identity", () => ({
     title,
     capability,
     children,
+    action,
   }: {
     title: string;
     capability: string;
     children: ReactNode;
+    action?: ReactNode;
   }) => (
     <>
       <h1>
         {title} {capability}
       </h1>
+      {action}
       {children}
     </>
   ),
 }));
 vi.mock("../discounts/admin-list", () => ({
   DiscountsList: () => <p>Discount list child</p>,
+  NewDiscountLink: () => <a href="/admin/discounts/new">New discount</a>,
 }));
 vi.mock("../discounts/record", () => ({
   NewDiscount: () => <p>New discount child</p>,
@@ -51,3 +55,11 @@ it.each([
     expect(meta()).toEqual([{ title: `${title} — PLAYORA` }]);
   },
 );
+
+it("puts New discount beside the Discounts heading (04 §14.1 A)", () => {
+  render(<List />);
+  expect(screen.getByRole("link", { name: "New discount" })).toHaveAttribute(
+    "href",
+    "/admin/discounts/new",
+  );
+});

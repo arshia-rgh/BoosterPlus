@@ -195,7 +195,7 @@ it("clears acceptance when the order changes, and says so", () => {
     </MemoryRouter>,
   );
   const consent = screen.getByRole("checkbox", {
-    name: "I accept this quote and its terms",
+    name: "I accept this quote and its terms (version terms)",
   });
   fireEvent.click(consent);
   expect(consent).toBeChecked();
@@ -205,15 +205,19 @@ it("clears acceptance when the order changes, and says so", () => {
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("checkbox", { name: "I accept this quote and its terms" }),
+    screen.getByRole("checkbox", {
+      name: "I accept this quote and its terms (version terms)",
+    }),
   ).not.toBeChecked();
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "your acceptance was cleared",
+  expect(document.querySelector(".consent-changed")).toHaveTextContent(
+    "Price changed. Please review and accept again.",
   );
   fireEvent.click(
-    screen.getByRole("checkbox", { name: "I accept this quote and its terms" }),
+    screen.getByRole("checkbox", {
+      name: "I accept this quote and its terms (version terms)",
+    }),
   );
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(document.querySelector(".consent-changed")).toBeNull();
   expect(post).not.toHaveBeenCalled();
 });
 

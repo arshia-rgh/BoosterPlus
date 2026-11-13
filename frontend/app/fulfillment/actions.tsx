@@ -1,3 +1,4 @@
+import { financeViewPath } from "../payments/finance-views";
 import {
   ActionFields,
   requireText,
@@ -23,6 +24,7 @@ import { ClarityLink } from "../orders/clarity-link";
 import { StatusChange } from "../orders/latest-update";
 import { resumeNeeds, startBlock } from "../orders/order-clarity";
 import type { WorkReadinessState } from "../orders/order-work";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "./progress-sessions.css";
 const fieldLabels = new Map([
   ["assigned_id", "Booster"],
@@ -292,7 +294,7 @@ export function Assignment({
           </>
         )}
         <p className="quiet">
-          <Link to={`/admin/finance?view=booster-earnings&order_id=${id}`}>
+          <Link to={`${financeViewPath("booster-earnings")}?order_id=${id}`}>
             See booster pay for this order
           </Link>
           {work?.earnings_id && (
@@ -710,8 +712,7 @@ export function ExecutionActions({
               </section>
             )}
             {admin && (
-              <details>
-                <summary>Update delivery estimate</summary>
+              <Disclosure summary="Update delivery estimate">
                 <p>
                   Enter your local date and time. These are estimates; the
                   accepted agreement stays in the order history.
@@ -731,7 +732,7 @@ export function ExecutionActions({
                   change={setFinish}
                 />
                 {action("estimate", "Save delivery estimate")}
-              </details>
+              </Disclosure>
             )}
           </fieldset>
         )}

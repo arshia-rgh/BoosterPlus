@@ -23,8 +23,8 @@ async function openHomeService(page: Page, kind: string) {
   const group = page
     .locator(".home-service-disclosure")
     .filter({ has: page.getByLabel(`${kind} section title`, { exact: true }) });
-  if ((await group.getAttribute("open")) === null)
-    await group.locator(":scope > summary").click();
+  if ((await group.getAttribute("data-open")) === null)
+    await group.locator(":scope > .disclosure-trigger").click();
 }
 async function publish(page: Page, label: string, device: string) {
   await secondaryCapture(

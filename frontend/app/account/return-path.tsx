@@ -108,7 +108,7 @@ export function VerificationReturn() {
   const target = safeReturnPath(params.get("returnTo"), portal);
   return target && target !== portalSecurity(portal) ? (
     <p className="account-return">
-      <Link to={target}>Return to your task ↗</Link> Review the current details
+      <Link to={target}>Return to your task</Link> Review the current details
       before continuing.
     </p>
   ) : null;

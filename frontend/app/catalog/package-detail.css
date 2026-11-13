@@ -1,177 +1,270 @@
-.fixed-package h1 {
-  margin: 0.65rem 0 1.25rem;
-  font-size: clamp(2.25rem, 4.6vw, 4.35rem);
-  line-height: 1.04;
-}
-.fixed-package .eyebrow {
-  color: #e0c995;
-  margin: 0;
-}
-.fixed-package .package-summary {
-  margin-top: 1rem;
-}
-.fixed-package .fixed-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: clamp(1rem, 2vw, 1.5rem);
-}
-.fixed-visual,
-.fixed-receipt {
-  min-width: 0;
-  padding: clamp(1.1rem, 2.1vw, 2rem);
-  border: 1px solid #395446;
-  border-radius: 0.8rem;
-  background: #192c23;
-  overflow-wrap: anywhere;
-}
-.fixed-visual {
-  display: grid;
-  align-content: center;
-  gap: 1rem;
-  background:
-    repeating-linear-gradient(116deg, transparent 0 35px, #cde7b909 35px 36px),
-    #192b22;
-}
-.fixed-visual > strong {
-  font-size: 1.6rem;
-}
-.fixed-visual > p {
-  margin: 0;
-}
-.fixed-ranks {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  justify-items: center;
-  gap: 0.25rem;
-}
-.fixed-rank {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  min-width: 0;
-  gap: 0.25rem;
-}
-.fixed-rank strong {
-  font-size: clamp(1.15rem, 2.4vw, 1.95rem);
-  line-height: 1.15;
-}
-.fixed-rank .rank-goal-emblem {
-  width: clamp(3.5rem, 7vw, 6rem);
-  height: auto;
-  aspect-ratio: 1;
-}
-.fixed-rank small,
-.fixed-receipt small {
-  color: #c0cfc5;
-  line-height: 1.45;
-}
-.fixed-arrow {
-  font-size: 2rem;
-  color: #dfc896;
-}
-.fixed-receipt {
-  display: grid;
-  align-content: center;
-  gap: 0.7rem;
-}
-.fixed-receipt > p,
-.fixed-receipt .package-price {
-  margin: 0;
-}
-.fixed-delivery {
-  display: grid;
-  gap: 0.2rem;
-  border-top: 1px solid #3b5143;
-  padding-top: 0.75rem;
-}
-.fixed-jump.button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  margin: 0.1rem 0 0;
-}
-.fixed-about {
-  border-bottom: 1px solid #395446;
-  padding: 1rem 0;
-}
-.fixed-about summary {
-  font-weight: 600;
-}
-.fixed-about .package-detail-artwork {
-  max-height: 17rem;
-}
-.fixed-package #package-delivery-details {
-  scroll-margin-top: 1rem;
-}
-.fixed-package .package-summary > .catalog-label {
-  max-width: 36rem;
-  margin-block: 1rem;
-}
-.fixed-package .package-summary .package-contents {
-  margin-block: 1.25rem;
-}
-@media (max-width: 720px) {
-  .fixed-package .fixed-intro {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.8rem;
-  }
+/* Package detail (04 §5.3; DESIGN §7.4 "Product detail"). Register World
+   for the aperture, Ledger for the buy panel. */
+@layer legacy {
   .fixed-visual,
   .fixed-receipt {
-    padding: 1rem;
+    min-width: 0;
+    padding: clamp(1.1rem, 2.1vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-3);
+    overflow-wrap: anywhere;
   }
   .fixed-visual {
-    gap: 0.5rem;
+    display: grid;
+    align-content: center;
+    gap: 1rem;
   }
-  .fixed-rank .rank-goal-emblem {
-    width: 3.7rem;
+  .fixed-visual > strong {
+    font-size: var(--fs-h2);
   }
-  .fixed-package h1 {
-    margin-bottom: 0.85rem;
+  .fixed-visual > p {
+    margin: 0;
+  }
+  .fixed-ranks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    gap: 0.25rem;
+  }
+  .fixed-rank {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    min-width: 0;
+    gap: 0.25rem;
+  }
+  .fixed-rank strong {
+    font-size: var(--fs-h2);
+    line-height: 1.15;
+  }
+  .fixed-rank small,
+  .fixed-receipt small {
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+  .fixed-arrow {
+    font-size: var(--fs-h2);
+    color: var(--text-muted);
+  }
+  .fixed-receipt > p,
+  .fixed-receipt .package-price {
+    margin: 0;
+  }
+  .fixed-delivery {
+    display: grid;
+    gap: 0.2rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.75rem;
+  }
+  .fixed-jump.button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin: 0.1rem 0 0;
+  }
+  .fixed-package .package-summary .package-contents {
+    margin-block: 0;
   }
 }
-.fixed-lower {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(1rem, 2vw, 1.5rem);
-  margin-top: clamp(1.25rem, 2.5vw, 2rem);
-}
-.fixed-lower > section {
-  min-width: 0;
-  border-top: 1px solid #395446;
-  padding-top: 1rem;
-}
-.fixed-lower > section:only-child {
-  grid-column: 1 / -1;
-}
-.fixed-lower > section > h2 {
-  margin: 0 0 1rem;
-}
-.fixed-package .fixed-lower .configuration-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-.fixed-package .fixed-lower .selection-summary {
-  grid-column: 1;
-  grid-row: auto;
-  position: static;
-  max-height: none;
-  overflow: visible;
-}
-.fixed-package .fixed-lower .dynamic-form {
-  margin: 0;
-}
-.fixed-package .fixed-scope .package-contents {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-.fixed-scope .fixed-about {
-  margin-bottom: 0.85rem;
-}
-@media (max-width: 900px) {
-  .fixed-lower {
+
+@layer features {
+  /* One column below 1024: aperture, buy panel, then the disclosures and
+     delivery details. From 1024: media 7 cols beside a sticky buy panel
+     5 cols (§4.3 grid). */
+  .package-detail {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "media" "buy" "info";
+    gap: var(--space-6);
+    margin-block-start: var(--space-4);
+  }
+  .package-media {
+    grid-area: media;
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .package-buy {
+    grid-area: buy;
+  }
+  .package-info {
+    grid-area: info;
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  /* A retired variant: only the panel with the choice. */
+  .package-detail:not(.package-summary) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "buy";
+    grid-template-rows: auto;
+  }
+  @media (min-width: 1024px) {
+    .package-detail.package-summary {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      grid-template-areas: "media buy" "info buy";
+      grid-template-rows: auto 1fr;
+      column-gap: var(--space-8);
+    }
+    .package-buy {
+      position: sticky;
+      inset-block-start: calc(
+        var(--header-h) + var(--gamebar-h) + var(--space-4)
+      );
+      align-self: start;
+    }
+  }
+
+  /* The aperture (§5.5): the rank pair on a quiet surface, no pattern. */
+  .fixed-visual {
+    border-radius: var(--radius-aperture-card);
+    background: var(--surface-1);
+  }
+  /* 96 px emblems, shrinking only when the cell is narrower (320 px). */
+  .fixed-rank .rank-goal-emblem {
+    flex-basis: 96px;
+    inline-size: min(96px, 100%);
+    block-size: auto;
+    aspect-ratio: 1;
+  }
+
+  /* Buy panel: h1 · variants · price · time · action · favourite. */
+  .package-buy {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    background: var(--surface-1);
+  }
+  .package-buy > * {
+    margin: 0;
+  }
+  .package-buy > .package-kind {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .package-buy > h1 {
+    margin: calc(var(--space-3) * -1) 0 0;
+    font-size: var(--fs-h1);
+    line-height: 1.15;
+  }
+  .package-buy > .variant-cards {
+    margin: 0;
+  }
+  .package-buy > .fixed-receipt-title {
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+  .package-buy .package-price {
+    color: var(--money);
+    font-variant-numeric: tabular-nums;
+  }
+  .package-buy-action:empty {
+    display: none;
+  }
+  .package-buy-action .fixed-jump {
+    inline-size: 100%;
+    min-block-size: var(--control-h-lg);
+  }
+
+  /* Disclosures: "What's included" (open) and "How it works". */
+  .package-info > .disclosure {
+    border-block-end: 1px solid var(--line);
+    padding-block-end: var(--space-2);
+  }
+  .package-info > .disclosure > .disclosure-trigger {
+    font-weight: 600;
+  }
+  .package-info > .disclosure > .disclosure-panel {
+    color: var(--text);
+  }
+  .package-included .package-contents {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  /* The disclosure names it; the region keeps its accessible name. */
+  .package-included .package-contents > h3 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .package-included .package-detail-artwork {
+    max-block-size: 17rem;
+  }
+  .package-how {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: var(--space-6);
+    max-inline-size: 65ch;
+  }
+  .package-delivery-section {
+    display: grid;
+    gap: var(--space-4);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--line);
+  }
+  .package-delivery-section > h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    scroll-margin-block-start: calc(
+      var(--header-h) + var(--gamebar-h) + var(--space-4)
+    );
+  }
+  .package-delivery-section .configuration-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .package-delivery-section .selection-summary {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+    max-block-size: none;
+    overflow: visible;
+  }
+  .package-delivery-section .dynamic-form {
+    margin: 0;
+  }
+
+  /* The mobile action bar is the shared ui/mobile-action-bar (§7.5). */
+}
+
+/* Package media (DESIGN §5.5): the card aperture holds the rank pair or the
+   package's own art; no second 20 px box around it. Words stay below. */
+@layer features {
+  .fixed-visual {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .fixed-aperture {
+    --aperture-ratio: 16 / 10;
+  }
+  /* Tracks that can shrink, so the rank pair never widens the page. */
+  .fixed-visual {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fixed-aperture {
+    min-inline-size: 0;
+  }
+  .fixed-aperture:has(> .fixed-ranks) {
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+  }
+  .fixed-aperture .fixed-ranks {
+    inline-size: 100%;
+  }
+  .package-detail-artwork.aperture {
+    --aperture-ratio: 16 / 9;
+    inline-size: 100%;
+    max-block-size: none;
   }
 }

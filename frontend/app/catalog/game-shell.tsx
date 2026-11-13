@@ -1,10 +1,9 @@
+import { isCustomBoostPath } from "./boost-urls";
 import CustomBoostAction from "./custom-boost-action";
 import "./service-tiles.css";
-import { ArtworkImage } from "../artwork/image";
 import {
   createContext,
   useContext,
-  useCallback,
   useState,
   useRef,
   useEffect,
@@ -21,9 +20,17 @@ import {
   useMatches,
 } from "../portal-router";
 import { GameDiscovery } from "./game-discovery";
-import { selectedService } from "./public-discovery";
+import {
+  capabilitiesFor,
+  selectedService,
+  type ServiceKind,
+} from "./public-discovery";
+import { builtInGame, cardArtwork } from "./artwork";
+import { GameArtSources } from "./artwork-sources";
+import { serviceHref } from "../experience/navigation";
+import { Aperture } from "../ui/primitives/aperture";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { FavoriteButton } from "../orders/favorites";
-import { useMotionPreference } from "../ui/motion";
 import { defaultHeroLayout, type Release } from "./model";
 import "./game-shell.css";
 import "./artwork-framing.css";
@@ -37,23 +44,15 @@ export function GameShell({
   release: Release;
   children: ReactNode;
 }) {
-  const [failedSource, setFailedSource] = useState("");
   const source = release.configuration.asset;
   const hero = release.configuration.hero_layout ?? defaultHeroLayout;
-  const hasArt = !!source && source !== failedSource;
-  const artworkRef = useCallback(
-    (image: HTMLImageElement | null) => {
-      // A failed SSR image can finish before React attaches its error handler.
-      if (image?.complete && image.naturalWidth === 0) setFailedSource(source);
-    },
-    [source],
-  );
-  const motion = useMotionPreference();
+  // The aperture shows the PLAYORA O when the art fails (§5.5).
+  const hasArt = !!source;
   const [query] = useSearchParams();
   const { pathname } = useLocation();
   const requested = query.get("path");
   const detail =
-    /^\/games\/[^/]+\/(accounts|packages|services|shop|news)\/[^/]+\/?$/.test(
+    /^\/games\/[^/]+\/(accounts|packages|services|boosting|shop|news)\/[^/]+\/?$/.test(
       pathname,
     );
   const localContent = useRef<HTMLDivElement>(null);
@@ -103,62 +102,26 @@ export function GameShell({
       observer.disconnect();
     };
   }, [focusPath, retryGeneration]);
-  const previousPath = useRef(focusPath);
-  useEffect(() => {
-    if (previousPath.current === focusPath) return;
-    previousPath.current = focusPath;
-    const content = localContent.current;
-    if (!content) return;
-    const focus = () => {
-      const heading = content.querySelector<HTMLElement>(
-        "h1:not([data-detail-loading]), h2",
-      );
-      if (!heading) return false;
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({
-        block: "nearest",
-        behavior: motion === "system-full" ? "smooth" : "instant",
-      });
-      return true;
-    };
-    if (focus()) return;
-    // Client-loaded items can resolve after navigation. Respect intervening keyboard or pointer focus.
-    const observer = new MutationObserver(() => {
-      if (focus()) observer.disconnect();
-    });
-    const cancel = () => {
-      observer.disconnect();
-    };
-    document.addEventListener("focusin", cancel, { once: true });
-    observer.observe(content, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-detail-loading"],
-    });
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("focusin", cancel);
-    };
-  }, [focusPath, motion]);
-  const path = pathname.includes("/services/")
+  // Moving between game pages focuses the new page's h1 through the shared
+  // RouteFocus in the root layout (DESIGN §7.4); no second focus manager.
+  const path = isCustomBoostPath(pathname)
     ? "custom"
     : pathname.includes("/packages/")
       ? "packages"
       : requested === "custom" || requested === "packages"
         ? requested
         : "all";
+  // The hub alone carries the game header; every sub-page gets the game bar
+  // (DESIGN §7.3, 03 §2.3), so the hero never repeats.
+  const selected = selectedService(pathname, query);
+  const hub = /^\/games\/[^/]+\/?$/.test(pathname) && !selected;
   const faq = release.configuration.faqs.length > 0 && (
     <section className="game-faq" aria-labelledby="game-faq-title">
       <h2 id="game-faq-title">Questions about {release.configuration.name}</h2>
       {release.configuration.faqs.map((faq, i) => (
-        <details key={i}>
-          <summary>{faq.question}</summary>
-          <div className="game-faq-answer">
-            <p>{faq.answer}</p>
-          </div>
-        </details>
+        <Disclosure key={i} summary={faq.question} headingLevel={3}>
+          <p>{faq.answer}</p>
+        </Disclosure>
       ))}
     </section>
   );
@@ -177,84 +140,202 @@ export function GameShell({
       </RetryFocus>
     </div>
   );
+  const paused = release.paused && (
+    <p className="game-paused" role="status">
+      Ordering is paused for this game.
+    </p>
+  );
   if (detail) {
+    // The game bar sits between the header and main (DESIGN §7.1).
     return (
-      <main id="main" className="page catalog-page game-shell detail-shell">
-        {release.paused && (
-          <p className="status">Ordering is paused for this game.</p>
-        )}
-        {localPanel}
-        {(path === "packages" || path === "custom") && faq}
-      </main>
+      <>
+        <GameBar release={release} />
+        <main
+          id="main"
+          className="game-shell detail-shell"
+          data-register="world"
+        >
+          <div className="wrap">
+            {paused}
+            {localPanel}
+            {(path === "packages" || path === "custom") && faq}
+          </div>
+        </main>
+      </>
     );
   }
   return (
-    <main
-      id="main"
-      className="page catalog-page game-shell"
-      data-copy-side={hero.copy_side}
-      data-art-desktop-x={hero.desktop_x}
-      data-art-desktop-y={hero.desktop_y}
-      data-art-mobile-x={hero.mobile_x}
-      data-art-mobile-y={hero.mobile_y}
-      data-motion={motion === "system-full" ? "full" : "reduced"}
-    >
-      {hasArt && (
-        <div className="game-backdrop" aria-hidden="true">
-          <ArtworkImage source={source} placement="background" alt="" />
-          <div />
-        </div>
-      )}
-      <header className={`game-stage ${hasArt ? "" : "game-stage-compact"}`}>
-        {hasArt && (
-          <ArtworkImage
-            ref={artworkRef}
-            className="game-stage-art"
-            source={source}
-            placement="hero"
-            fetchPriority="high"
-            alt={release.configuration.asset_alt}
-            width="1440"
-            height="720"
-            onError={() => {
-              setFailedSource(source);
-            }}
-          />
-        )}
-        <div className="game-stage-copy">
-          <Link
-            className="context-back"
-            to={`/games${path === "all" ? "" : `?path=${path}`}`}
-          >
-            ← All games
-          </Link>
-
-          <p className="eyebrow">YOUR GAME. YOUR NEXT CHAPTER.</p>
-          <h1>{release.configuration.name}</h1>
-          <p>{release.configuration.description}</p>
-          {release.paused && (
-            <p className="status">Ordering is paused for this game.</p>
-          )}
-          <FavoriteButton
-            key={release.slug}
-            kind="game"
-            slug={release.slug}
-            gameLabel
-          />
-        </div>
-      </header>
-      <GameDiscovery
-        release={release}
-        refreshRelease={() => {
-          void revalidator.revalidate();
-        }}
-        selected={selectedService(pathname, query)}
-        action={<CustomBoostAction key={focusPath} release={release} />}
+    <>
+      {!hub && <GameBar release={release} />}
+      <main
+        id="main"
+        className="game-shell"
+        data-register="world"
+        data-hub={hub || undefined}
       >
-        {localPanel}
-        {faq}
-      </GameDiscovery>
-    </main>
+        {hub && (
+          <header className="wrap game-hub-header">
+            {hasArt && (
+              <Aperture
+                className="game-hub-art"
+                size="hero"
+                src={source}
+                sources={
+                  builtInGame(source) ? (
+                    <GameArtSources source={source} variant="hero" />
+                  ) : undefined
+                }
+                alt=""
+                width={1536}
+                height={864}
+                priority
+                framing={hero}
+                transitionName={`game-${release.slug}`}
+              ></Aperture>
+            )}
+            <div className="game-hub-text">
+              <h1 className="display">{release.configuration.name}</h1>
+              {firstSentence(release.configuration.description) && (
+                <p className="game-hub-lead">
+                  {firstSentence(release.configuration.description)}
+                </p>
+              )}
+              {paused}
+              <FavoriteButton
+                key={release.slug}
+                kind="game"
+                slug={release.slug}
+                gameLabel
+              />
+            </div>
+          </header>
+        )}
+        <div className="wrap">
+          {!hub && (
+            <h1 className="game-section-title">
+              {sectionTitle(release.configuration.name, pathname, selected)}
+            </h1>
+          )}
+          <GameDiscovery
+            release={release}
+            refreshRelease={() => {
+              void revalidator.revalidate();
+            }}
+            selected={selected}
+            action={<CustomBoostAction key={focusPath} release={release} />}
+            after={faq}
+          >
+            {!hub && paused}
+            {localPanel}
+          </GameDiscovery>
+        </div>
+      </main>
+    </>
+  );
+}
+
+/** The hub shows the description's first sentence whole, never cut off. */
+function firstSentence(text: string) {
+  const match = /^.*?[.!?](?=\s|$)/s.exec(text.trim());
+  return (match ? match[0] : text).trim();
+}
+
+/** The h1 of a game list sub-page (one h1 per page, DESIGN §2.3). */
+function sectionTitle(
+  game: string,
+  pathname: string,
+  selected: ServiceKind | null,
+) {
+  const section = pathname.split("/")[3] ?? "";
+  if (section === "reviews") return `${game} reviews`;
+  if (selected === "boost") return `${game} boosting`;
+  if (selected) return `${game} ${selected}`;
+  return game;
+}
+
+const barServices: { kind: ServiceKind; label: string }[] = [
+  { kind: "boost", label: "Boosting" },
+  { kind: "shop", label: "Shop" },
+  { kind: "accounts", label: "Accounts" },
+  { kind: "news", label: "News" },
+];
+
+/**
+ * Game bar (DESIGN §7.3): sticky under the header on game sub-pages. Off
+ * services are absent; paused ones show disabled with their reason.
+ */
+export function GameBar({ release }: { release: Release }) {
+  const { pathname, search } = useLocation();
+  const capabilities = capabilitiesFor(release);
+  const slug = release.slug;
+  const current = (kind: ServiceKind | "reviews") =>
+    kind === "boost"
+      ? /\/(services|packages|boosting)(\/|$)/.test(pathname) ||
+        new URLSearchParams(search).get("service") === "boost"
+      : pathname.startsWith(`/games/${slug}/${kind}`);
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    bar.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname, search]);
+  return (
+    <nav
+      ref={bar}
+      className="game-bar"
+      aria-label={`${release.configuration.name} sections`}
+    >
+      <div className="wrap game-bar-inner">
+        <Link className="game-bar-game" to={`/games/${slug}`}>
+          {release.configuration.asset ? (
+            <Aperture
+              size="thumb"
+              className="game-bar-thumb"
+              src={cardArtwork(release.configuration.asset)}
+              width={32}
+              height={32}
+              framing={release.configuration.hero_layout ?? defaultHeroLayout}
+            />
+          ) : null}
+          <span>{release.configuration.name}</span>
+        </Link>
+        <ul className="game-bar-links">
+          {barServices.map(({ kind, label }) => {
+            const policy = capabilities.find((item) => item.service === kind);
+            if (!policy || policy.state === "off") return null;
+            return (
+              <li key={kind}>
+                {policy.state === "active" ? (
+                  <Link
+                    className="game-bar-link"
+                    to={serviceHref(slug, kind)}
+                    aria-current={current(kind) ? "page" : undefined}
+                  >
+                    {label}
+                  </Link>
+                ) : (
+                  <span className="game-bar-link" aria-disabled="true">
+                    {label} · paused
+                    <span className="visually-hidden">
+                      : {policy.reason || `${label} isn't available right now`}
+                    </span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+          <li>
+            <Link
+              className="game-bar-link"
+              to={`/games/${slug}/reviews`}
+              aria-current={current("reviews") ? "page" : undefined}
+            >
+              Reviews
+            </Link>
+          </li>
+        </ul>
+      </div>
+    </nav>
   );
 }
 
@@ -309,21 +390,24 @@ export function GameUnavailable() {
   const error = useRouteError();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
-    <main id="main" className="page catalog-page">
+    <main
+      id="main"
+      className="game-shell game-unavailable wrap"
+      data-register="world"
+    >
       <meta name="robots" content="noindex,nofollow" />
       <title>
         {missing
           ? "Game unavailable | PLAYORA"
           : "Game temporarily unavailable | PLAYORA"}
       </title>
-      <p className="eyebrow">PLAYORA games</p>
       <h1>{missing ? "Game unavailable" : "We couldn't load this game"}</h1>
       <p>
         {missing
           ? "This game may have been removed or is not published yet."
           : "Please try again shortly. Your existing orders remain available in My account."}
       </p>
-      <Link className="button" to="/games">
+      <Link className="btn" data-variant="primary" to="/games">
         Choose another game
       </Link>
     </main>

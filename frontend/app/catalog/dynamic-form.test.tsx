@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
-import DynamicForm from "./dynamic-form";
+import DynamicForm, { repeatsHelp } from "./dynamic-form";
 import {
   emptyConfiguration,
   emptyField,
@@ -277,7 +277,7 @@ it("prevents validation for paused or exhausted offerings", () => {
       variant={{ ...emptyVariant("v"), capacity: 0 }}
     />,
   );
-  expect(screen.getByRole("button", { name: "Review package" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Review order" })).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
 });
 
@@ -306,7 +306,7 @@ it("renders a server estimate and clears it when selections change", async () =>
   );
   fireEvent.click(screen.getByRole("button", { name: "Check selections" }));
   expect(
-    await screen.findByRole("heading", { name: "Estimated price: USD 3.01" }),
+    await screen.findByRole("heading", { name: "Estimate USD 3.01" }),
   ).toBeVisible();
   expect(
     screen.getByRole("complementary", { name: "Selection summary" }),
@@ -320,7 +320,7 @@ it("renders a server estimate and clears it when selections change", async () =>
     target: { value: "true" },
   });
   expect(
-    screen.queryByRole("heading", { name: /Estimated price/ }),
+    screen.queryByRole("heading", { name: /^Estimate USD/ }),
   ).not.toBeInTheDocument();
   expect(
     screen.getByRole("complementary", { name: "Selection summary" }),
@@ -343,7 +343,7 @@ it("does not retain validation success when pricing detects a stale release", as
   expect(await screen.findByText("Catalog changed. Reload.")).toBeVisible();
   expect(screen.queryByText(/Selections checked/)).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("heading", { name: /Estimated price/ }),
+    screen.queryByRole("heading", { name: /^Estimate USD/ }),
   ).not.toBeInTheDocument();
 });
 
@@ -383,7 +383,7 @@ it("checks a coupon against selections without accepting a client price", async 
   });
   fireEvent.click(screen.getByRole("button", { name: "Check selections" }));
   expect(
-    await screen.findByRole("heading", { name: "Estimated price: USD 0.50" }),
+    await screen.findByRole("heading", { name: "Estimate USD 0.50" }),
   ).toBeVisible();
   expect(post).toHaveBeenLastCalledWith(
     "/catalog/games/test/discount",
@@ -402,7 +402,7 @@ it("checks a coupon against selections without accepting a client price", async 
     target: { value: "DIFFERENT" },
   });
   expect(
-    screen.queryByRole("heading", { name: /Estimated price/ }),
+    screen.queryByRole("heading", { name: /^Estimate USD/ }),
   ).not.toBeInTheDocument();
 });
 
@@ -522,11 +522,12 @@ it("requires a fresh explicit win-rate preference before a new submission of a l
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Check selections" }));
+  // Focus lands on the first radio card of the preference group.
   await waitFor(() => {
-    expect(screen.getByLabelText("Win-rate preference")).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "No preference" })).toHaveFocus();
   });
   expect(post).not.toHaveBeenCalled();
-  expect(screen.getByLabelText("Win-rate preference")).toHaveAttribute(
+  expect(screen.getByRole("radiogroup")).toHaveAttribute(
     "aria-invalid",
     "true",
   );
@@ -570,9 +571,7 @@ it.each([
     expect(field).toHaveAccessibleDescription(
       expect.stringContaining(instruction),
     );
-    expect(screen.getByLabelText("Win-rate preference")).not.toHaveAttribute(
-      "aria-invalid",
-    );
+    expect(screen.getByRole("radiogroup")).not.toHaveAttribute("aria-invalid");
     expect(post).not.toHaveBeenCalled();
     // Summary links use the group registration, but resolve its currently invalid bound.
     fireEvent.click(
@@ -590,3 +589,15 @@ it.each([
     }
   },
 );
+
+it("shows help shared by two neighbouring fields once (04 §5.2)", () => {
+  const field = (key: string, help: string) =>
+    ({ key, help }) as unknown as Parameters<typeof repeatsHelp>[1];
+  const earliest = field("earliest", "Requested elapsed calendar hours."),
+    latest = field("latest", "Requested elapsed calendar hours."),
+    notes = field("notes", "Anything else.");
+  const fields = [earliest, latest, notes];
+  expect(repeatsHelp(fields, earliest)).toBe(false);
+  expect(repeatsHelp(fields, latest)).toBe(true);
+  expect(repeatsHelp(fields, notes)).toBe(false);
+});

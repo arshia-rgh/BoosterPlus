@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,11 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache: concurrent optimizers for other fixture roots
+    // would otherwise reload this page mid-test.
+    cacheDir: fileURLToPath(
+      new URL("../../node_modules/.vite-featured-offers", import.meta.url),
+    ),
     root: fileURLToPath(new URL("../fixtures/live-estimate", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -114,17 +119,27 @@ async function isolate(page: Page) {
   });
 }
 
+// DESIGN §15.1 item 1 (approved): featured offers are standard cards with a
+// neutral "Featured" badge, champagne only on the price, and "N remaining" /
+// "Ends in …" as muted metadata. 05 M5: no shine, no glow.
+async function pseudoEffects(card: Locator) {
+  return card.evaluate((element) =>
+    ["::before", "::after"].map((pseudo) => {
+      const style = getComputedStyle(element, pseudo);
+      return { content: style.content, animation: style.animationName };
+    }),
+  );
+}
+
 for (const width of [320, 390, 1280]) {
-  test(`featured offers shine with relative time and remaining counts at ${String(width)}px`, async ({
+  test(`featured offers show relative time and remaining counts at ${String(width)}px`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.clock.install({ time: NOW });
     await isolate(page);
     await page.goto(`${origin}/games/mobile-legends`);
-    const section = page.getByRole("region", {
-      name: "Featured for your game",
-    });
+    const section = page.getByRole("region", { name: "Featured offers" });
     const first = section.locator(".featured-offer").first();
     await expect(first).toContainText("Ends in 1 hour");
     await expect(first.getByText("3 remaining")).toHaveClass(
@@ -138,11 +153,33 @@ for (const width of [320, 390, 1280]) {
     await expect(section).toContainText("12 remaining");
     await expect(section).toContainText("Featured for 3 more days");
     await expect(section).not.toContainText(/Featured until|at last check/);
-    // The sheen runs on priced cards only, using compositor-friendly properties.
-    const sheen = await first.evaluate(
-      (card) => getComputedStyle(card, "::before").animationName,
-    );
-    expect(sheen).toBe("featured-sheen");
+    await expect(first.locator(".badge")).toHaveText("Featured");
+    const colors = await first.evaluate((card) => {
+      const color = (selector: string) => {
+        const node = card.querySelector(selector);
+        return node ? getComputedStyle(node).color : null;
+      };
+      return {
+        price: color(".featured-price"),
+        remaining: color(".featured-chip-urgent"),
+        badge: color(".badge"),
+        body: getComputedStyle(card).color,
+      };
+    });
+    const money = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--money)";
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    expect(colors.price).toBe(money);
+    expect(colors.remaining).not.toBe(money);
+    expect(colors.badge).not.toBe(money);
+    // No sheen or glow pseudo-elements on featured cards.
+    for (const effect of await pseudoEffects(first))
+      expect(effect).toEqual({ content: "none", animation: "none" });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
@@ -165,7 +202,7 @@ for (const width of [320, 390, 1280]) {
   });
 }
 
-test("reduced motion keeps a static glow without the sheen or lift", async ({
+test("reduced motion keeps featured cards still, without sheen, glow or lift", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -174,12 +211,8 @@ test("reduced motion keeps a static glow without the sheen or lift", async ({
   await page.goto(`${origin}/games/mobile-legends`);
   const first = page.locator(".featured-offer").first();
   await expect(first).toContainText("3 remaining");
-  const style = await first.evaluate((card) => ({
-    sheen: getComputedStyle(card, "::before").display,
-    glow: getComputedStyle(card, "::after").animationName,
-    glowOpacity: getComputedStyle(card, "::after").opacity,
-  }));
-  expect(style).toEqual({ sheen: "none", glow: "none", glowOpacity: "0.6" });
+  for (const effect of await pseudoEffects(first))
+    expect(effect).toEqual({ content: "none", animation: "none" });
   await first.hover();
   expect(await first.evaluate((card) => getComputedStyle(card).transform)).toBe(
     "none",

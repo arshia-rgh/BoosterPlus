@@ -3,26 +3,53 @@ import { useLocation } from "../portal-router";
 import { APIError, sessionSchema } from "../identity/api";
 import { portalFromPath, sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
+import { otherWorkspaces } from "./nav-items";
 const ActivityWork = lazy(() => import("./activity-panel"));
 type ActivityIdentity = {
   portal: "customer" | "admin" | "booster";
-  user: { id: string } | null;
+  user: { id: string; display_name?: string | undefined } | null;
   mfa_required: boolean;
   capabilities: string[];
 };
-function VerifiedActivity({
+/**
+ * Header actions for a verified workspace identity: wallet chip, bell and
+ * avatar menu (DESIGN §7.1). Customers and boosters each use their own.
+ */
+export function WorkspaceHeaderActions({
   session: value,
+  booster = false,
+  workspace = false,
 }: {
   session: ActivityIdentity | null;
+  booster?: boolean;
+  workspace?: boolean;
 }) {
-  return value?.portal === "customer" &&
+  return value?.portal === (booster ? "booster" : "customer") &&
     value.user &&
     !value.mfa_required &&
-    value.capabilities.includes("account") ? (
+    value.capabilities.includes(booster ? "booster" : "account") ? (
     <Suspense fallback={null}>
-      <ActivityWork key={value.user.id} />
+      <ActivityWork
+        key={value.user.id}
+        booster={booster}
+        workspace={workspace}
+        identity={{
+          id: value.user.id,
+          name: value.user.display_name ?? "",
+          extra: otherWorkspaces(value, booster),
+        }}
+      />
     </Suspense>
   ) : null;
+}
+function VerifiedActivity({
+  session: value,
+  workspace,
+}: {
+  session: ActivityIdentity | null;
+  workspace: boolean;
+}) {
+  return <WorkspaceHeaderActions session={value} workspace={workspace} />;
 }
 function ActivitySession() {
   const session = useResource("/auth/session", sessionSchema),
@@ -48,13 +75,21 @@ function ActivitySession() {
       window.removeEventListener("online", check);
     };
   }, [reload, session.loading, session.error]);
-  return <VerifiedActivity session={session.error ? null : session.data} />;
+  return (
+    <VerifiedActivity
+      session={session.error ? null : session.data}
+      workspace={false}
+    />
+  );
 }
 
 export default function CustomerActivity({
   session,
+  workspace = false,
 }: {
   session?: ActivityIdentity | null;
+  /** Inside the customer workspace, whose rail carries the primary items. */
+  workspace?: boolean;
 }) {
   const { pathname, key } = useLocation();
   const [blocked, setBlocked] = useState<string | null>(null);
@@ -81,6 +116,6 @@ export default function CustomerActivity({
   return session === undefined ? (
     <ActivitySession key={key} />
   ) : (
-    <VerifiedActivity session={session} />
+    <VerifiedActivity session={session} workspace={workspace} />
   );
 }

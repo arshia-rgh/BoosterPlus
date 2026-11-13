@@ -1,3 +1,7 @@
+// Production roots load the token layer first: it declares the cascade layer order.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 import { Suspense, use } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -8,6 +12,7 @@ import {
 } from "react-router";
 import { GameShell, GameContentError } from "../../../app/catalog/game-shell";
 import { emptyConfiguration, type Release } from "../../../app/catalog/model";
+import { RouteFocus } from "../../../app/ui/route-focus";
 import "../../../app/styles.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
@@ -80,12 +85,16 @@ function ObservedError() {
 const router = createBrowserRouter([
   {
     path: "/games/:slug",
+    // The root layout mounts RouteFocus (DESIGN §7.4); mirror it here.
     element: (
-      <GameShell release={release}>
-        <Suspense fallback={<p>Loading section…</p>}>
-          <Outlet />
-        </Suspense>
-      </GameShell>
+      <>
+        <RouteFocus />
+        <GameShell release={release}>
+          <Suspense fallback={<p>Loading section…</p>}>
+            <Outlet />
+          </Suspense>
+        </GameShell>
+      </>
     ),
     children: [
       { index: true, element: <h2>Choose a service</h2> },

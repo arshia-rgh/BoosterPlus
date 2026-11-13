@@ -1,3 +1,4 @@
+import { financeViewPath } from "../payments/finance-views";
 import "../ui/secondary.css";
 import { WorkSummary } from "./work-summary";
 import Bookings from "./bookings";
@@ -44,7 +45,7 @@ export default function FulfillmentPanel({
           <h2>Work</h2>
           <p>
             <Link
-              to={`/admin/finance?view=booster-earnings&order_id=${detail.order.id}`}
+              to={`${financeViewPath("booster-earnings")}?order_id=${detail.order.id}`}
             >
               All booster shares and order pay totals
             </Link>

@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { useRef, useState } from "react";
 import { z } from "../validation";
 import { useResource } from "../orders/resource";
@@ -53,15 +55,14 @@ export function CustomerFinancialOutcome({
         </>
       )}
       {quote.last_refund_at && (
-        <details className="order-detail-disclosure">
-          <summary>Refund record</summary>
+        <Disclosure className="order-detail-disclosure" summary="Refund record">
           <p>
             Latest credit{" "}
             <time dateTime={quote.last_refund_at}>
-              {new Date(quote.last_refund_at).toLocaleString()}
+              <LocalTime value={quote.last_refund_at} />
             </time>
           </p>
-        </details>
+        </Disclosure>
       )}
       <p>
         <Link to={`/orders/${order}?section=help`}>
@@ -207,7 +208,11 @@ export function LaterShopRefund({
           )}
         </p>
       )}
-      <Action disabled={resource.loading || busy} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={resource.loading || busy}
+        onClick={resource.reload}
+      >
         Refresh refund review
       </Action>
       {!open && !saved && resource.data?.eligible && (

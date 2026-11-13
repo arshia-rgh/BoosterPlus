@@ -26,6 +26,6 @@ vi.mock("../admin/administration", () => ({
 it("mounts administration behind the admin identity boundary", () => {
   render(<Admin />);
   expect(
-    screen.getByRole("heading", { name: "Administration admin" }),
+    screen.getByRole("heading", { name: "Overview admin" }),
   ).toBeInTheDocument();
 });

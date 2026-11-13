@@ -2,6 +2,7 @@ import { useState } from "react";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Button } from "../ui/primitives";
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   categoryLabel,
   dateTime,
@@ -134,8 +135,10 @@ export function Activity({ rule }: { rule: Discount }) {
   const revisions = [0, ...before].flatMap((key) => pages.get(key) ?? []);
   const oldest = revisions.at(-1);
   return (
-    <details className="discount-panel discount-disclosure discount-activity">
-      <summary>Activity</summary>
+    <Disclosure
+      className="discount-panel discount-disclosure discount-activity"
+      summary="Activity"
+    >
       <div className="discount-disclosure-body discount-stack">
         {resource.error ? (
           <p role="alert" className="discount-inline-error">
@@ -184,6 +187,6 @@ export function Activity({ rule }: { rule: Discount }) {
             </Button>
           )}
       </div>
-    </details>
+    </Disclosure>
   );
 }

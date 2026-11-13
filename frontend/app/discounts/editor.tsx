@@ -45,6 +45,7 @@ import {
 import { PreviewPanel, type PreviewState } from "./preview";
 import { TargetPicker } from "./target-picker";
 import "./discounts.css";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 /** Loads every catalog game page once for the optional game restriction. */
 export function useGames() {
@@ -720,21 +721,21 @@ export function DiscountEditor({
                 </div>
               </div>
               {(form.scope === "all" || form.category) && (
-                <details
+                <Disclosure
                   className="discount-disclosure"
                   open={exclusionsOpen}
-                  onToggle={(event) => {
-                    setExclusionsOpen(event.currentTarget.open);
-                  }}
+                  onToggle={setExclusionsOpen}
+                  summary={
+                    <>
+                      Exclude items (optional){" "}
+                      <span className="discount-hint">
+                        {form.exclusions.length
+                          ? `${String(form.exclusions.length)} chosen`
+                          : ""}
+                      </span>
+                    </>
+                  }
                 >
-                  <summary>
-                    Exclude items (optional){" "}
-                    <span className="discount-hint">
-                      {form.exclusions.length
-                        ? `${String(form.exclusions.length)} chosen`
-                        : ""}
-                    </span>
-                  </summary>
                   <div className="discount-disclosure-body">
                     <p className="discount-hint">
                       Excluded items may still receive another discount.
@@ -757,29 +758,29 @@ export function DiscountEditor({
                       learn={learn}
                     />
                   </div>
-                </details>
+                </Disclosure>
               )}
             </>
           )}
         </fieldset>
-        <details
+        <Disclosure
           className="discount-panel discount-disclosure discount-schedule-panel"
           open={scheduleOpen}
-          onToggle={(event) => {
-            setScheduleOpen(event.currentTarget.open);
-          }}
+          onToggle={setScheduleOpen}
+          summary={
+            <>
+              Change schedule{" "}
+              <span className="discount-hint">
+                {scheduled
+                  ? "Starts later"
+                  : form.startedAt
+                    ? "Already started"
+                    : "Starts now"}{" "}
+                · {form.endMode === "date" ? "Ends on a date" : "No end date"}
+              </span>
+            </>
+          }
         >
-          <summary>
-            Change schedule{" "}
-            <span className="discount-hint">
-              {scheduled
-                ? "Starts later"
-                : form.startedAt
-                  ? "Already started"
-                  : "Starts now"}{" "}
-              · {form.endMode === "date" ? "Ends on a date" : "No end date"}
-            </span>
-          </summary>
           <fieldset
             className="discount-schedule discount-disclosure-body"
             disabled={readOnly || !!busy}
@@ -864,7 +865,7 @@ export function DiscountEditor({
               </p>
             )}
           </fieldset>
-        </details>
+        </Disclosure>
         <PreviewPanel
           state={
             readOnly

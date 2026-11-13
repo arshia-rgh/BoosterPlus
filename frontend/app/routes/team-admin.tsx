@@ -4,7 +4,7 @@ import { useLocation } from "../portal-router";
 export default function Page() {
   const booster = useLocation().pathname.endsWith("/boosters");
   return (
-    <Identity title={booster ? "Boosters" : "Staff access"} capability="admin">
+    <Identity title={booster ? "Boosters" : "Staff"} capability="admin">
       <Directory audience={booster ? "booster" : "admin"} />
     </Identity>
   );

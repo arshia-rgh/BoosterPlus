@@ -13,7 +13,7 @@ vi.mock("../identity/identity", () => ({
 }));
 for (const [path, title, capability] of [
   ["/account", "Your account", "account"],
-  ["/account/settings", "Your profile", "account"],
+  ["/account/settings", "Settings", "account"],
   ["/account/security", "Account security", "account"],
   ["/account/preferences", "Your preferences", "account"],
   ["/booster", "Booster portal", "booster"],

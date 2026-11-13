@@ -9,6 +9,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-checkout-preparation-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/payment-hosted", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -218,25 +226,28 @@ for (const width of [320, 390, 1440]) {
       exact: true,
     });
     const split = page.locator(".order-pay-split");
-    await expect(split).toContainText("Spending creditUSD 20.00");
-    await expect(split).toContainText("CashUSD 30.00");
+    await expect(split).toContainText(
+      "WalletUSD 80.00 cash · USD 20.00 credit",
+    );
+    await expect(split).toContainText("Credit used firstUSD 20.00");
+    await expect(split).toContainText(
+      "After paymentUSD 50.00 cash · USD 0.00 credit",
+    );
     // Pay stays pressable; without the tick it names the box and sends nothing.
     await pay.click();
     await expect(
       page.getByText("Tick this to agree before paying."),
     ).toBeVisible();
     expect(state.posts).toBe(0);
-    await expect(page.locator(".order-pay-quiet")).toHaveText(
-      "You have USD 80.00 cash and USD 20.00 credit.",
-    );
-    // The full policy stays one click away, in the closed Payment terms.
-    await page.getByText("Payment terms", { exact: true }).click();
+    // The policy being accepted sits in the consent box, never closed away.
+    const terms = page.getByRole("region", {
+      name: policy.data.label,
+      exact: true,
+    });
+    await expect(terms).toBeVisible();
     await expect(
-      page.getByText(policy.data.label, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(policy.data.text, { exact: true }),
-    ).toBeVisible();
+      terms.getByText(policy.data.text, { exact: true }),
+    ).toBeAttached();
     await checkLayout(page);
     await page.screenshot({
       path: info.outputPath("wallet-review.png"),

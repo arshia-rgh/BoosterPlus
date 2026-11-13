@@ -1,3 +1,5 @@
+import { financeViewPath } from "../payments/finance-views";
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   useContext,
   useEffect,
@@ -376,7 +378,7 @@ export default function PersonWallet() {
   const value = resource.data;
   return (
     <div className="wallet-admin">
-      <Link to="/admin/finance?view=wallet-activity">
+      <Link to={financeViewPath("wallet-activity")}>
         ← Finance wallet activity
       </Link>
       <ErrorNotice error={resource.error} />
@@ -421,12 +423,11 @@ export default function PersonWallet() {
                 awaiting release · Not yet withdrawable
               </p>
             )}
-            <details className="wallet-identity">
-              <summary>Wallet identity</summary>
+            <Disclosure className="wallet-identity" summary="Wallet identity">
               <p>
                 Identity <code>{value.person.id}</code>
               </p>
-            </details>
+            </Disclosure>
             {value.balance.frozen && (
               <p role="status">
                 Spending and withdrawals paused for Finance review.
@@ -434,13 +435,13 @@ export default function PersonWallet() {
             )}
             <div className="catalog-actions">
               <Link
-                to={`/admin/finance?view=withdrawals&portal=${value.person.portal}&user_id=${id}`}
+                to={`${financeViewPath("withdrawals")}?portal=${value.person.portal}&user_id=${id}`}
               >
                 Withdrawal history
               </Link>
               {value.person.portal === "customer" ? (
                 <>
-                  <Link to={`/admin/finance?view=deposits&user_id=${id}`}>
+                  <Link to={`${financeViewPath("deposits")}?user_id=${id}`}>
                     Deposits
                   </Link>
                   <Link to={`/admin/orders?customer=${id}`}>Orders</Link>
@@ -449,7 +450,7 @@ export default function PersonWallet() {
               ) : (
                 <>
                   <Link
-                    to={`/admin/finance?view=booster-earnings&user_id=${id}`}
+                    to={`${financeViewPath("booster-earnings")}?user_id=${id}`}
                   >
                     Earnings agreements
                   </Link>

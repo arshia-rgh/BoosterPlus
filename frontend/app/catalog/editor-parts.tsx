@@ -33,6 +33,7 @@ import {
   type Package,
   type Reference,
 } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 export function ReferencesEditor({
   value,
@@ -56,10 +57,16 @@ export function ReferencesEditor({
         coverage before publishing.
       </p>
       {value.map((reference, i) => (
-        <details data-catalog-reference={i} key={i} className="catalog-section">
-          <summary>
-            {reference.label} · {reference.key}
-          </summary>
+        <Disclosure
+          data-catalog-reference={i}
+          key={i}
+          className="catalog-section"
+          summary={
+            <>
+              {reference.label} · {reference.key}
+            </>
+          }
+        >
           <div className="catalog-grid">
             <Text
               name={`references.${String(i)}.key`}
@@ -112,7 +119,7 @@ export function ReferencesEditor({
               change(value.filter((_, index) => index !== i));
             }}
           />
-        </details>
+        </Disclosure>
       ))}
       <Action
         disabled={value.length >= 20}
@@ -697,10 +704,16 @@ export function ServicesEditor({
         these ordinary fields.
       </p>
       {config.services.map((service, i) => (
-        <details data-catalog-service={i} key={i} className="catalog-section">
-          <summary>
-            {service.name} · {service.key}
-          </summary>
+        <Disclosure
+          data-catalog-service={i}
+          key={i}
+          className="catalog-section"
+          summary={
+            <>
+              {service.name} · {service.key}
+            </>
+          }
+        >
           <div className="catalog-grid">
             <Text
               name={`services.${String(i)}.key`}
@@ -754,10 +767,16 @@ export function ServicesEditor({
             }}
           />
           {service.fields.map((field, j) => (
-            <details data-catalog-field={j} key={j} className="catalog-section">
-              <summary>
-                {field.label} · {field.key}
-              </summary>
+            <Disclosure
+              data-catalog-field={j}
+              key={j}
+              className="catalog-section"
+              summary={
+                <>
+                  {field.label} · {field.key}
+                </>
+              }
+            >
               <FieldEditor
                 path={`services.${String(i)}.fields.${String(j)}`}
                 field={field}
@@ -783,7 +802,7 @@ export function ServicesEditor({
                   });
                 }}
               />
-            </details>
+            </Disclosure>
           ))}
           <Action
             disabled={service.fields.length >= 40}
@@ -820,8 +839,7 @@ export function ServicesEditor({
             }}
           />
           {service.rules.map((rule, j) => (
-            <details key={j} className="catalog-section">
-              <summary>{rule.key}</summary>
+            <Disclosure key={j} className="catalog-section" summary={rule.key}>
               <RuleEditor
                 path={`services.${String(i)}.rules.${String(j)}`}
                 rule={rule}
@@ -847,7 +865,7 @@ export function ServicesEditor({
                   });
                 }}
               />
-            </details>
+            </Disclosure>
           ))}
           <Action
             disabled={service.rules.length >= 40}
@@ -880,7 +898,7 @@ export function ServicesEditor({
               change(config.services.filter((_, index) => index !== i));
             }}
           />
-        </details>
+        </Disclosure>
       ))}
       <Action
         disabled={config.services.length >= 12}
@@ -929,10 +947,16 @@ export function PackagesEditor({
         checked when they order.
       </p>
       {config.packages.map((pack, i) => (
-        <details data-catalog-package={i} key={i} className="catalog-section">
-          <summary>
-            {pack.name} · {pack.key}
-          </summary>
+        <Disclosure
+          data-catalog-package={i}
+          key={i}
+          className="catalog-section"
+          summary={
+            <>
+              {pack.name} · {pack.key}
+            </>
+          }
+        >
           <div className="catalog-grid">
             <Text
               name={`packages.${String(i)}.key`}
@@ -1145,7 +1169,7 @@ export function PackagesEditor({
               change(config.packages.filter((_, index) => index !== i));
             }}
           />
-        </details>
+        </Disclosure>
       ))}
       <Action
         disabled={config.packages.length >= 40}

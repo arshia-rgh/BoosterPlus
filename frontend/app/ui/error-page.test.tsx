@@ -30,52 +30,97 @@ it.each([401, 403, 404, 429, 503, 500])(
     expect(
       screen.queryByText(/private database|private trace/),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" }) !== null).toBe(
+      ![401, 403, 404].includes(status),
+    );
+    // One next action: exactly one primary control (02 §6.2).
+    expect(
+      document.querySelectorAll('.btn[data-variant="primary"]'),
+    ).toHaveLength(1);
+  },
+);
+it.each([401, 403])(
+  "sends HTTP %s back to the customer account to check access",
+  (status) => {
+    show(status);
     expect(screen.getByRole("link", { name: /My account/ })).toHaveAttribute(
       "href",
       "/account",
     );
-    expect(screen.queryByRole("button", { name: "Reload page" }) !== null).toBe(
-      ![401, 403, 404].includes(status),
-    );
   },
 );
+it("offers home and all games for a missing storefront page (04 §11)", () => {
+  show(404);
+  expect(
+    screen.getByRole("heading", { level: 1, name: "We can’t find that page" }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Go to home" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  expect(screen.getByRole("link", { name: "All games" })).toHaveAttribute(
+    "href",
+    "/games",
+  );
+  expect(document.querySelector(".system-error-aperture")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+});
+it("names the unavailable part of PLAYORA for HTTP 503 with Try again", () => {
+  show(503);
+  expect(
+    screen.getByRole("heading", {
+      level: 1,
+      name: "This part of PLAYORA is unavailable for a moment",
+    }),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  expect(screen.getByRole("link", { name: "Contact PLAYORA" })).toHaveAttribute(
+    "href",
+    "/contact",
+  );
+});
 it.each([
   ["/admin/missing", true, "/admin"],
   ["/booster/missing", false, "/booster"],
 ] as const)(
   "preserves the %s workspace in fallback actions",
   (path, admin, destination) => {
-    show(403, null, path, admin);
+    const view = show(403, null, path, admin);
+    expect(screen.getByRole("link")).toHaveAttribute("href", destination);
+    view.unmount();
+    show(404, null, path, admin);
     expect(screen.getByRole("link")).toHaveAttribute("href", destination);
     expect(
-      screen.queryByRole("link", { name: "Explore games" }),
+      screen.queryByRole("link", { name: "All games" }),
     ).not.toBeInTheDocument();
   },
 );
 it("updates offline recovery without inventing success or automatically repeating the action", () => {
   const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   show(503);
-  expect(
-    screen.getByRole("heading", { name: "Check your connection." }),
-  ).toBeVisible();
+  expect(screen.getByRole("heading", { name: "You’re offline" })).toBeVisible();
   online.mockReturnValue(true);
   fireEvent(window, new Event("online"));
   expect(
-    screen.getByRole("heading", { name: "Temporarily unavailable." }),
+    screen.getByRole("heading", {
+      name: "This part of PLAYORA is unavailable for a moment",
+    }),
   ).toBeVisible();
 });
 it("honors an actual retry deadline and re-enables only after it passes", () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-09-25T12:00:00Z"));
   show(429, { retry_at: Date.now() + 2000 });
-  expect(screen.getByRole("button", { name: "Reload page" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
   expect(screen.getByRole("status")).toHaveTextContent(
     "2026-09-25 12:00:02 UTC",
   );
   act(() => {
     vi.advanceTimersByTime(2000);
   });
-  expect(screen.getByRole("button", { name: "Reload page" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
 });
 it("parses bounded real Retry-After values without accepting malformed cooldowns", () => {
   const now = Date.parse("2026-09-25T12:00:00Z");

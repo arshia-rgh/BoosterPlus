@@ -77,10 +77,13 @@ it("separates environments, private imports and manual products without a purcha
   expect(screen.getByText("New Sandbox purchases paused")).toBeVisible();
   expect(screen.getByText("2 imported products · 2 offers")).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Import private catalog" }),
+    screen.getByRole("button", {
+      name: "Import private catalog",
+      hidden: true,
+    }),
   ).not.toBeVisible();
   fireEvent.click(
-    screen.getByText(/Refresh supplier catalog/, { selector: "summary" }),
+    screen.getByRole("button", { name: /Refresh supplier catalog/ }),
   );
   expect(
     screen.getByRole("button", { name: "Import private catalog" }),
@@ -92,7 +95,7 @@ it("separates environments, private imports and manual products without a purcha
 it("filters the entire import by draft status and resets pinned pagination", () => {
   data.next = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   mount();
-  fireEvent.click(screen.getByText(/More filters/, { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: /More filters/ }));
   fireEvent.change(screen.getByLabelText("PLAYORA drafts"), {
     target: { value: "not_added" },
   });
@@ -196,9 +199,7 @@ it("keeps unsaved edits after conflict and guards return to the library", async 
   fireEvent.click(screen.getByRole("button", { name: "Back to products" }));
   fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   expect(reload).toHaveBeenCalledTimes(1);
-  fireEvent.click(
-    screen.getByText(/Connection settings/, { selector: "summary" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: /Connection settings/ }));
   fireEvent.click(
     screen.getByRole("button", { name: "Reload saved settings" }),
   );
@@ -207,9 +208,7 @@ it("keeps unsaved edits after conflict and guards return to the library", async 
 });
 it("clears corrected default-markup feedback and reloads saved settings after discard", async () => {
   mount();
-  fireEvent.click(
-    screen.getByText(/Connection settings/, { selector: "summary" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: /Connection settings/ }));
   fireEvent.click(
     screen.getByRole("button", { name: "Default markup: 15.00%" }),
   );
@@ -254,7 +253,7 @@ it("reuses the import request identity after a lost response", async () => {
   mount();
   vi.mocked(post).mockRejectedValue(new APIError("Connection lost"));
   fireEvent.click(
-    screen.getByText(/Refresh supplier catalog/, { selector: "summary" }),
+    screen.getByRole("button", { name: /Refresh supplier catalog/ }),
   );
   fireEvent.click(
     screen.getByRole("button", { name: "Import private catalog" }),
@@ -388,7 +387,7 @@ it("preserves an automation draft across connection changes and transient refres
     </AuthorizedIdentity.Provider>
   );
   const rendered = render(view());
-  fireEvent.click(screen.getByText(/Shop automation/, { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: /Shop automation/ }));
   fireEvent.click(screen.getByRole("button", { name: "Manage automation" }));
   fireEvent.change(screen.getByLabelText("Default markup (%)"), {
     target: { value: "22.50" },

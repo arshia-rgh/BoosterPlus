@@ -1,60 +1,152 @@
+import { Link } from "../portal-router";
+import { Icon } from "../ui/icon";
 import "./purchase-steps.css";
 
 export function paymentPage(id: string) {
   return {
-    to: `/orders/${id}?section=payment`,
+    to: `/orders/${id}/payment`,
     state: { focusPayment: true },
   };
 }
 
-function StepList({
+/**
+ * Going back to a completed step: a link when the step has its own URL, or a
+ * button when it is a view on the same page. Either way the flow keeps its
+ * draft; the caller only offers this where it does.
+ */
+export type StepBack =
+  { to: string; onClick?: never } | { onClick: () => void; to?: never };
+
+function BackToStep({ label, back }: { label: string; back: StepBack }) {
+  // The visible step name starts the accessible name (WCAG 2.5.3).
+  const name = `${label} (go back)`;
+  return back.to !== undefined ? (
+    <Link
+      className="purchase-steps-back"
+      to={back.to}
+      preventScrollReset
+      aria-label={name}
+    >
+      {label}
+    </Link>
+  ) : (
+    <button
+      type="button"
+      className="purchase-steps-back"
+      onClick={back.onClick}
+      aria-label={name}
+    >
+      {label}
+    </button>
+  );
+}
+
+/** The one stepper for every purchase (DESIGN §6.5). */
+export function StepList({
   labels,
   current,
   name,
+  back = {},
 }: {
   labels: readonly string[];
   current: string;
   name: string;
+  /** Completed steps that link back, by label (§6.5). */
+  back?: Readonly<Record<string, StepBack | undefined>> | undefined;
 }) {
   const index = labels.indexOf(current);
+  const targets = new Map(
+    Object.entries(back).filter(
+      (entry): entry is [string, StepBack] => entry[1] !== undefined,
+    ),
+  );
+  const previous = index > 0 ? labels[index - 1] : undefined;
+  const previousBack =
+    previous === undefined ? undefined : targets.get(previous);
   return (
-    <ol className="purchase-steps" aria-label={name}>
-      {labels.map((label, i) => (
-        <li
-          key={label}
-          aria-current={i === index ? "step" : undefined}
-          data-done={i < index ? "true" : undefined}
-        >
-          <span className="purchase-steps-number" aria-hidden="true">
-            {i + 1}
-          </span>{" "}
-          {label}
-        </li>
-      ))}
-    </ol>
+    <div className="purchase-stepper">
+      {/* Phones: one line, a back link to the step before and a progress
+          bar. From 768 the list replaces all three. */}
+      <p className="purchase-steps-compact">
+        Step {index + 1} of {labels.length} · {current}
+      </p>
+      {previous !== undefined && previousBack && (
+        <p className="purchase-steps-compact-back">
+          <Icon name="arrow-left" size="sm" />{" "}
+          <BackToStep label={previous} back={previousBack} />
+        </p>
+      )}
+      <progress
+        className="purchase-steps-progress"
+        aria-hidden="true"
+        max={labels.length}
+        value={index + 1}
+      />
+      <ol className="purchase-steps" aria-label={name}>
+        {labels.map((label, i) => {
+          const target = i < index ? targets.get(label) : undefined;
+          return (
+            <li
+              key={label}
+              aria-current={i === index ? "step" : undefined}
+              data-done={i < index ? "true" : undefined}
+            >
+              <span className="purchase-steps-number" aria-hidden="true">
+                {i + 1}
+              </span>{" "}
+              {target ? <BackToStep label={label} back={target} /> : label}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
-export function PurchaseSteps({ current }: { current: "review" | "pay" }) {
+const purchaseSteps = ["Choose", "Details", "Review", "Pay"] as const;
+
+/** Choose → Details → Review → Pay, for shop, packages and accounts (§6.5). */
+export function PurchaseSteps({
+  current,
+  back,
+}: {
+  current: "choose" | "details" | "review" | "pay";
+  /** Completed steps the flow can return to with its draft kept. */
+  back?: Partial<Record<"choose" | "details" | "review", StepBack>> | undefined;
+}) {
   return (
     <StepList
       name="Checkout steps"
-      labels={["Review", "Pay"]}
-      current={current === "review" ? "Review" : "Pay"}
+      back={
+        back && {
+          Choose: back.choose,
+          Details: back.details,
+          Review: back.review,
+        }
+      }
+      labels={purchaseSteps}
+      current={
+        purchaseSteps.find((label) => label.toLowerCase() === current) ??
+        "Review"
+      }
     />
   );
 }
 
 export function BoostRequestSteps({
   current,
+  back,
 }: {
   current: "Goal" | "Details" | "Review";
+  /** Completed steps the configurator can return to, keeping its draft. */
+  back?: Partial<Record<"Goal" | "Details", StepBack>> | undefined;
 }) {
   return (
     <StepList
       name="Configure your boost"
       labels={["Goal", "Details", "Review"]}
       current={current}
+      back={back}
     />
   );
 }

@@ -27,6 +27,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-wallet222-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/wallet222", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -507,6 +515,14 @@ async function fixture(
 }
 async function capture(page: Page, name: string) {
   await expect(page.getByRole("alert")).toHaveCount(0);
+  // Dialogs and disclosures fade in (DESIGN §10); axe must read settled
+  // colours, not a half-faded frame. Only short running entry motions.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => {
+      const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
+      return a.playState !== "running" || !(end <= 1000);
+    }),
+  );
   const violations = (
     await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
@@ -576,7 +592,10 @@ for (const width of [390, 1440]) {
     ).toBeInViewport();
     const clearance = await page
       .getByRole("dialog", { name: "Spending credit receipt" })
-      .evaluate((node) => {
+      .evaluate(async (node) => {
+        // Dialogs enter with a short rise (DESIGN §10); measure the settled
+        // sheet, which is full height below 480 px.
+        await Promise.all(node.getAnimations().map((a) => a.finished));
         const rect = node.getBoundingClientRect();
         return rect.top >= 0 && rect.bottom <= innerHeight + 1;
       });
@@ -586,7 +605,7 @@ for (const width of [390, 1440]) {
       .getByRole("button", { name: "Close Spending credit receipt" })
       .click();
     await expect(
-      page.getByRole("link", {
+      page.getByRole("button", {
         name: /Wallet, cash USD 80.00, spending credit USD 5.00/,
       }),
     ).toBeVisible();
@@ -666,14 +685,10 @@ for (const width of [390, 1440]) {
     const state = await fixture(page, "admin");
     for (const [url, heading, name] of [
       ["/admin", "Operations overview", "admin-overview"],
-      ["/admin/finance?view=deposits", "Wallet deposits", "deposits"],
+      ["/admin/finance/deposits", "Wallet deposits", "deposits"],
+      ["/admin/finance/wallet-activity", "Wallet activity", "finance-history"],
       [
-        "/admin/finance?view=wallet-activity",
-        "Wallet activity",
-        "finance-history",
-      ],
-      [
-        "/admin/finance?view=withdrawals&portal=booster",
+        "/admin/finance/withdrawals?portal=booster",
         "Manual withdrawals",
         "booster-withdrawals",
       ],
@@ -924,11 +939,11 @@ test("refund actions share a left edge when wrapped on phones", async ({
   );
   expect(lefts[0]).toBe(lefts[1]);
 });
-test("print omits the activity launcher", async ({ page }) => {
+test("print omits the workspace rail", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fixture(page, "customer");
   await page.goto(origin + "/orders/synthetic-order?scene=shop-before");
-  const launcher = page.locator(".customer-activity");
+  const launcher = page.locator(".workspace-rail");
   await expect(launcher).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await expect(launcher).toBeHidden();
@@ -946,12 +961,12 @@ test("panel sidebar rule reaches the footer and delivery aligns with its heading
     .boundingBox();
   expect((await delivery.boundingBox())?.x).toBe(heading?.x);
   const layout = await page.locator(".account-layout").boundingBox();
-  const sidebar = await page.locator(".account-sidebar").boundingBox();
+  const sidebar = await page.locator(".workspace-rail").boundingBox();
   expect(sidebar?.height).toBe(layout?.height);
   // On tall screens a short page must still carry the rule down to the footer.
   await page.setViewportSize({ width: 1440, height: 2000 });
   const experience = await page.locator(".experience").boundingBox();
-  const tall = await page.locator(".account-sidebar").boundingBox();
+  const tall = await page.locator(".workspace-rail").boundingBox();
   if (!experience || !tall) throw new Error("Missing panel layout");
   expect(tall.y + tall.height).toBe(experience.y + experience.height);
 });
@@ -1116,7 +1131,7 @@ for (const width of [390, 1440])
     await page.setViewportSize({ width, height: 960 });
     const state = await fixture(page, "admin");
     await page.goto(
-      origin + "/admin/finance?view=booster-earnings&order_id=synthetic-order",
+      origin + "/admin/finance/booster-earnings?order_id=synthetic-order",
     );
     await expect(page.getByText("USD 45.00", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Earnings status")).toHaveCount(0);

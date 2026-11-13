@@ -1,4 +1,5 @@
 import { ForecastRange } from "./forecast";
+import { LocalTime } from "../ui/local-time";
 import type { Work } from "./model";
 
 /** Reported progress and delivery timing. Status lives in the order banner. */
@@ -27,10 +28,9 @@ export function WorkSummary({ work }: { work: Work }) {
       )}
       {!work.forecast && work.estimated_start && work.estimated_finish && (
         <p>
-          Current delivery estimate:{" "}
-          {new Date(work.estimated_start).toLocaleString()} –{" "}
-          {new Date(work.estimated_finish).toLocaleString()}. This does not
-          change the accepted agreement.
+          Current delivery estimate: <LocalTime value={work.estimated_start} />{" "}
+          – <LocalTime value={work.estimated_finish} />. This does not change
+          the accepted agreement.
         </p>
       )}
     </div>

@@ -1,20 +1,24 @@
-import { DiscountedPrice, PriceLines } from "../ui/price";
+import {
+  DiscountedPrice,
+  minorDisplay,
+  PriceLines,
+  SettlingAmount,
+} from "../ui/price";
 import type { Estimate } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { formatDate } from "../ui/format";
 
-export function minorDisplay(value: string): string {
-  const amount = BigInt(value),
-    negative = amount < 0n,
-    absolute = negative ? -amount : amount;
-  return `${negative ? "−" : ""}${String(absolute / 100n)}.${String(absolute % 100n).padStart(2, "0")}`;
-}
+// "Money settles" lives with the price unit so a discounted estimate can
+// settle too (DESIGN §10.3); these names stay importable from here.
+export { minorDisplay, SettlingAmount } from "../ui/price";
 
 export default function PriceEstimate({
   estimate,
   fixed = false,
   state,
-  message,
   retry,
   compact = false,
+  context = "",
 }: {
   estimate?: Estimate | null | undefined;
   fixed?: boolean;
@@ -22,6 +26,8 @@ export default function PriceEstimate({
   message?: string | undefined;
   retry?: (() => void) | undefined;
   compact?: boolean;
+  /** Read before the price in the live region ("From X to Y."). */
+  context?: string;
 }) {
   return (
     <section className="configuration-price" aria-label="Price estimate">
@@ -30,13 +36,15 @@ export default function PriceEstimate({
         aria-live="polite"
         aria-atomic="true"
       >
+        {context && <span className="sr-only">{context} </span>}
         {estimate?.outcome === "estimated" && estimate.sale ? (
           <div className="configuration-price-amount">
             <h3>
-              <span>Estimated price:</span>
+              <span>Estimate</span>
             </h3>
             <DiscountedPrice
               size="summary"
+              settle
               updating={state === "checking"}
               price={{
                 currency: estimate.currency,
@@ -48,34 +56,53 @@ export default function PriceEstimate({
           </div>
         ) : estimate?.outcome === "estimated" ? (
           <h3 className="configuration-price-amount">
-            <span>Estimated price:</span> {estimate.currency}{" "}
-            {minorDisplay(estimate.amount_minor)}
+            {/* Phones' bottom bar shows the short label; the note it stands
+                for is in the details sheet (configurator.css). */}
+            <span className="price-label-long">Estimate</span>
+            <span className="price-label-short" aria-hidden="true">
+              Estimate · staff confirm
+            </span>{" "}
+            <SettlingAmount
+              currency={estimate.currency}
+              minor={estimate.amount_minor}
+            />
           </h3>
         ) : estimate?.outcome === "manual_review" ? (
           <p>Your selections need a manual price review.</p>
         ) : (
           <p>
-            {state === "unavailable"
-              ? "This offering is currently unavailable."
-              : state === "checking"
-                ? "Updating your estimate…"
-                : state === "invalid"
-                  ? "Check your selections to update the estimate."
-                  : state === "error"
-                    ? (compact
-                        ? "Estimate unavailable. Your selections are still here."
-                        : message) ||
-                      "We couldn’t update the estimate. Your selections are still here."
-                    : state === "expired"
-                      ? "This estimate has expired. Refresh it for the current price."
-                      : "Choose your goal and required preferences to see an estimate."}
+            {state === "unavailable" ? (
+              "This offering is currently unavailable."
+            ) : state === "checking" ? (
+              // 04 §5.2 states: a two-line skeleton holds the figure's place.
+              <>
+                <span className="sr-only">Updating your estimate…</span>
+                <span className="estimate-skeleton" aria-hidden="true">
+                  <span />
+                  <span />
+                </span>
+              </>
+            ) : state === "invalid" ? (
+              "Check your selections to update the estimate."
+            ) : state === "error" ? (
+              "We couldn’t calculate an estimate. You can still continue; staff will quote."
+            ) : state === "expired" ? (
+              "This estimate has expired. Refresh it for the current price."
+            ) : (
+              <>
+                <span className="price-label-long">
+                  Choose your goal and required preferences to see an estimate.
+                </span>
+                <span className="price-label-short">No estimate yet</span>
+              </>
+            )}
           </p>
         )}
       </div>
       <p className="configuration-price-note">
         {fixed
           ? "Package discount is provisional until checkout."
-          : "Provisional price. Our team confirms the final quote before you pay."}
+          : "Staff confirm the final price."}
         {!fixed &&
           estimate?.sale &&
           " Request your quote while this discount runs and we keep it on any quote we send within 30 days."}
@@ -86,12 +113,14 @@ export default function PriceEstimate({
           className="button secondary compact"
           onClick={retry}
         >
-          Refresh estimate
+          Try again
         </button>
       )}
       {!compact && estimate?.outcome === "estimated" && (
-        <details className="configuration-price-details">
-          <summary>Price breakdown</summary>
+        <Disclosure
+          className="configuration-price-details"
+          summary="Price breakdown"
+        >
           {estimate.sale && estimate.original_minor ? (
             <PriceLines
               currency={estimate.currency}
@@ -120,7 +149,12 @@ export default function PriceEstimate({
           )}
           <p>
             This estimate expires{" "}
-            {new Date(estimate.expires_at).toLocaleTimeString()}.
+            {formatDate(estimate.expires_at, {
+              style: "time",
+              // Shown only after the browser fetched the estimate.
+              timeZone: Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
+            })}
+            .
           </p>
           {estimate.discount && (
             <p>
@@ -129,7 +163,7 @@ export default function PriceEstimate({
               payable.
             </p>
           )}
-        </details>
+        </Disclosure>
       )}
     </section>
   );

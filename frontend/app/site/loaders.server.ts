@@ -60,6 +60,8 @@ export async function loadTerms(versionLabel = "") {
       sections,
       preview: false,
       version: content.label,
+      // The published release's own timestamp, shown as "Updated" (04 §11).
+      date: content.updated_at,
     };
   }
   return bootstrapTerms();
@@ -77,6 +79,7 @@ function bootstrapTerms() {
     sections: [] as PolicySection[],
     preview: !text,
     version,
+    date: "",
   };
 }
 

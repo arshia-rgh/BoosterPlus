@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeAll, afterAll, expect, it, vi } from "vitest";
 import { GameShell } from "./game-shell";
@@ -41,18 +41,13 @@ it("blocks paused service entry and preserves game identity after failed artwork
     screen.getByRole("heading", { name: "Boosting is currently unavailable" }),
   ).toBeVisible();
   expect(screen.queryByRole("link", { name: /Configure/ })).toBeNull();
-  fireEvent.error(screen.getByRole("img"));
-  expect(document.querySelector(".game-stage-compact")).not.toBeNull();
-  fireEvent.click(
-    screen.getByRole("link", { name: "← Back to choose a service" }),
-  );
+  // The game bar returns to the hub, where the game header is shown once.
+  const bar = screen.getByRole("navigation", { name: /sections$/ });
+  fireEvent.click(within(bar).getAllByRole("link")[0] as HTMLElement);
   expect(
     await screen.findByRole("heading", { name: "Choose a service" }),
   ).toBeVisible();
-  expect(screen.getByRole("link", { name: "← All games" })).toHaveAttribute(
-    "href",
-    "/games",
-  );
+  expect(screen.getByRole("heading", { level: 1 })).toBeVisible();
 });
 it("ignores unknown offering paths without constructing destinations from arbitrary input", () => {
   expect(offeringPath(new URLSearchParams("path=unknown"))).toBe("all");

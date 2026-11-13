@@ -193,7 +193,9 @@ function OrderSession() {
   return (
     <section>
       <Link to={back}>Return to order list</Link>
-      <Action onClick={reload}>Refresh order</Action>
+      <Action variant="secondary" onClick={reload}>
+        Refresh order
+      </Action>
       <ErrorNotice error={resource.error ?? session.error} />
       <p role="status">
         {resource.error || session.error

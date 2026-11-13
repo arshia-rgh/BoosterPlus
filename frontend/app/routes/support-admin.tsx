@@ -1,11 +1,11 @@
 import Identity from "../identity/identity";
 import Inbox from "../support/inbox";
 export function meta() {
-  return [{ title: "Support inbox — PLAYORA" }];
+  return [{ title: "Messages — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Support inbox" capability="admin">
+    <Identity title="Messages" capability="admin">
       <Inbox admin />
     </Identity>
   );

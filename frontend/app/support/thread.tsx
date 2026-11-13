@@ -1,3 +1,4 @@
+import { formatDate, useTimeZone } from "../ui/format";
 import { mediaReturn } from "../admin/directory-filters";
 import {
   useCallback,
@@ -31,6 +32,7 @@ import { ChatFormCard } from "./forms/card";
 import { LegacyChatAccess } from "./forms/legacy";
 import { CreateChatForm } from "./forms/create";
 import StaffControls from "./staff-controls";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "./chat.css";
 
 function ConversationRail({
@@ -83,7 +85,9 @@ function ConversationRail({
           );
         })}
       </nav>
-      <Action onClick={resource.reload}>Refresh recent conversations</Action>
+      <Action variant="secondary" onClick={resource.reload}>
+        Refresh recent conversations
+      </Action>
     </aside>
   );
 }
@@ -171,6 +175,9 @@ function ThreadSession({
   embedded: boolean;
   visible: boolean;
 }) {
+  const timeZone = useTimeZone();
+  const stamp = (date: Date) =>
+    formatDate(date, { style: "date-time", timeZone });
   const base =
     (admin ? "/admin" : "") + "/conversations/" + encodeURIComponent(id);
   const identity = useContext(AuthorizedIdentity);
@@ -202,26 +209,27 @@ function ThreadSession({
     });
   }, [id, user, visible]);
   const chat = useChat(base, savedPosition?.sequence, captureReading, visible);
-  const details = useRef<HTMLDetailsElement>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    if (!detailsOpen) return;
     const close = (event: globalThis.KeyboardEvent) => {
-      const element = details.current;
+      const element = detailsTrigger.current?.closest(".disclosure");
       if (
         event.key === "Escape" &&
-        element?.open &&
         event.target instanceof Node &&
-        element.contains(event.target)
+        element?.contains(event.target)
       ) {
         event.preventDefault();
-        element.open = false;
-        element.querySelector("summary")?.focus();
+        setDetailsOpen(false);
+        detailsTrigger.current?.focus();
       }
     };
     document.addEventListener("keydown", close);
     return () => {
       document.removeEventListener("keydown", close);
     };
-  }, []);
+  }, [detailsOpen]);
   const anchor = useRef<{
     sequence: string;
     offset: number;
@@ -595,8 +603,13 @@ function ThreadSession({
               </span>
               {!!status && <span className="chat-state">{status}</span>}
             </div>
-            <details ref={details} className="chat-details">
-              <summary>{admin ? "Details & actions" : "Details"}</summary>
+            <Disclosure
+              className="chat-details"
+              summary={admin ? "Details & actions" : "Details"}
+              open={detailsOpen}
+              onToggle={setDetailsOpen}
+              triggerRef={detailsTrigger}
+            >
               <div className="chat-details-panel">
                 <strong>{chat.thread.subject}</strong>
                 <ContextLinks
@@ -615,7 +628,7 @@ function ThreadSession({
                   />
                 )}
               </div>
-            </details>
+            </Disclosure>
           </header>
           <div className="chat-history-frame">
             {troubled && showTrouble && (
@@ -672,15 +685,14 @@ function ThreadSession({
                 {chat.messages.map((message, index) => {
                   const previous = chat.messages[index - 1];
                   const date = new Date(message.created_at);
-                  const day = date.toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  });
+                  // Day and time in the viewer's zone (§2.4).
+                  const day = formatDate(date, { style: "date", timeZone });
                   const nextDay =
                     !previous ||
-                    new Date(previous.created_at).toDateString() !==
-                      date.toDateString();
+                    formatDate(previous.created_at, {
+                      style: "date",
+                      timeZone,
+                    }) !== day;
                   const unreadStart = message.sequence === chat.firstUnread;
                   // Proof always keeps its header: its label says who can see it.
                   const grouped =
@@ -693,10 +705,7 @@ function ThreadSession({
                       300000;
                   const internal = message.visibility === "internal";
                   const sender = senderLabel(message);
-                  const time = date.toLocaleTimeString(undefined, {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
+                  const time = formatDate(date, { style: "time", timeZone });
                   return (
                     <li
                       key={message.id}
@@ -716,7 +725,7 @@ function ThreadSession({
                       )}
                       <article
                         className="message-bubble"
-                        title={grouped ? date.toLocaleString() : undefined}
+                        title={grouped ? stamp(date) : undefined}
                       >
                         {grouped ? (
                           <>
@@ -754,8 +763,8 @@ function ThreadSession({
                             )}
                             <time
                               dateTime={message.created_at}
-                              title={date.toLocaleString()}
-                              aria-label={date.toLocaleString()}
+                              title={stamp(date)}
+                              aria-label={stamp(date)}
                             >
                               {time}
                             </time>

@@ -1,0 +1,101 @@
+/* Error page (02 §6.2, 04 §11): logo aperture, title, one next action. */
+@layer features {
+  .system-error-page {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: calc(40rem + 2 * var(--wrap-margin));
+    margin-inline: auto;
+    padding: var(--space-section) var(--wrap-margin);
+  }
+  .system-error-workspace {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .system-error-aperture {
+    --aperture-ratio: 1;
+    inline-size: var(--space-24);
+  }
+  /* A logo tile, not game art: a plain --line edge, no jade rim (§3.5). */
+  .system-error-aperture::after {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  /* Here the O is the subject, not a failure mark: shown larger and clear. */
+  .system-error-aperture[data-failed]::before {
+    inline-size: 56%;
+    opacity: 0.9;
+  }
+  .system-error-mark {
+    margin: var(--space-2) 0 0;
+    color: var(--text-subtle);
+    font: 500 var(--fs-small) / 1.4 var(--font-mono);
+  }
+  .system-error-page h1 {
+    margin: 0;
+    font-size: var(--fs-h1);
+    line-height: 1.15;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .system-error-page h1:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .system-error-page h1:focus:not(:focus-visible) {
+    outline: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .system-error-page [role="status"] {
+    margin: 0;
+    max-inline-size: 60ch;
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .system-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-6);
+    margin-block-start: var(--space-4);
+  }
+  .system-error-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    color: var(--action);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .system-error-link:hover {
+      color: var(--action-hover);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+  .system-error-help {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .system-error-help a {
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media not (min-width: 480px) {
+    .system-error-actions {
+      align-items: stretch;
+      flex-direction: column;
+      inline-size: 100%;
+    }
+    .system-error-actions > .btn {
+      inline-size: 100%;
+    }
+  }
+}

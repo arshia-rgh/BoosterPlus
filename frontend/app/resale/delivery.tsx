@@ -1,4 +1,5 @@
 import { Link, useLocation, type Location } from "../portal-router";
+import { LocalTime } from "../ui/local-time";
 import { useEffect, useRef, useState } from "react";
 import { Action, Check, ErrorNotice, Issues, Text } from "../catalog/controls";
 import { useEvidenceClock } from "../catalog/public-metrics";
@@ -11,6 +12,7 @@ import { denied } from "../support/chat-state";
 import { ProductTerms } from "./market";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "../orders/progressive-details.css";
 
 function deliverySummary(
@@ -288,6 +290,7 @@ export default function AccountDelivery({
         )}
         {admin && (
           <Action
+            variant="secondary"
             disabled={resource.loading}
             onClick={() => {
               setError(null);
@@ -318,10 +321,9 @@ export default function AccountDelivery({
               </p>
             )}
             {admin && (
-              <details>
-                <summary>Accepted account and sale terms</summary>
+              <Disclosure summary="Accepted account and sale terms">
                 <ProductTerms listing={row.listing} accepted />
-              </details>
+              </Disclosure>
             )}
             {!paid && admin && (
               <p>
@@ -331,8 +333,7 @@ export default function AccountDelivery({
             )}
             {admin && <p className="payment-policy">{row.instructions}</p>}
             {admin && (
-              <details>
-                <summary>Buyer view preview</summary>
+              <Disclosure summary="Buyer view preview">
                 <section aria-label="Private buyer delivery preview">
                   <h3>Customer view · this order</h3>
                   <p>
@@ -350,7 +351,7 @@ export default function AccountDelivery({
                   </p>
                   <p>{row.instructions}</p>
                 </section>
-              </details>
+              </Disclosure>
             )}
             {row.dispute_until && (
               <>
@@ -358,7 +359,7 @@ export default function AccountDelivery({
                   {row.listing.product.commission
                     ? "Initial inspection ends"
                     : "Dispute deadline"}
-                  : {new Date(row.dispute_until).toLocaleString()}
+                  : <LocalTime value={row.dispute_until} />
                 </p>
                 {row.listing.product.commission && (
                   <p>
@@ -494,10 +495,12 @@ export default function AccountDelivery({
                 </div>
               )}
             {!admin && (
-              <details className="order-detail-disclosure">
-                <summary>Accepted account and sale terms</summary>
+              <Disclosure
+                className="order-detail-disclosure"
+                summary="Accepted account and sale terms"
+              >
                 <ProductTerms listing={row.listing} accepted />
-              </details>
+              </Disclosure>
             )}
             {!admin && (
               <>
@@ -510,14 +513,14 @@ export default function AccountDelivery({
                   fallbackFocus={sectionHeading}
                 >
                   <p className="payment-policy">{row.instructions}</p>
-                  <details className="order-detail-disclosure">
-                    <summary>
-                      Accepted ownership and transfer requirements
-                    </summary>
+                  <Disclosure
+                    className="order-detail-disclosure"
+                    summary="Accepted ownership and transfer requirements"
+                  >
                     <p className="payment-policy">
                       {row.listing.product.transfer_requirements}
                     </p>
-                  </details>
+                  </Disclosure>
                   <Link
                     className="button secondary"
                     to="?section=messages&channel=support"
@@ -566,7 +569,7 @@ export default function AccountDelivery({
                         : "dispute"}{" "}
                       deadline:{" "}
                       <time dateTime={row.dispute_until}>
-                        {new Date(row.dispute_until).toLocaleString()}
+                        <LocalTime value={row.dispute_until} />
                       </time>
                       .
                     </p>
@@ -574,10 +577,12 @@ export default function AccountDelivery({
                   <p className="payment-policy">
                     {row.listing.product.acknowledgement_terms}
                   </p>
-                  <details className="order-detail-disclosure">
-                    <summary>Read the full accepted agreement</summary>
+                  <Disclosure
+                    className="order-detail-disclosure"
+                    summary="Read the full accepted agreement"
+                  >
                     <ProductTerms listing={row.listing} accepted />
-                  </details>
+                  </Disclosure>
                   <ErrorNotice error={error} hideIssues />
                   <Issues issues={fields.issues} />
                   <fieldset disabled={busy || resource.loading || !visible}>

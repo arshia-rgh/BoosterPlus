@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { configurationSchema, type Configuration } from "./model";
 import { z } from "../validation";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 const maximumBytes = 256 * 1024;
 
@@ -73,8 +74,10 @@ export default function ConfigurationImport({
   const source = useRef<HTMLTextAreaElement>(null);
   const result = useRef<HTMLDivElement>(null);
   return (
-    <details className="catalog-section">
-      <summary>Import or export a prepared configuration</summary>
+    <Disclosure
+      className="catalog-section"
+      summary="Import or export a prepared configuration"
+    >
       <p>
         Import replaces this draft's configuration. It does not publish changes
         or modify existing orders. Save any current edits first.
@@ -250,6 +253,6 @@ export default function ConfigurationImport({
           {message && <p role="status">{message}</p>}
         </div>
       </div>
-    </details>
+    </Disclosure>
   );
 }

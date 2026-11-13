@@ -67,10 +67,10 @@ function mount(done = vi.fn(), expand = true) {
   );
   render(<RouterProvider router={router} />);
   if (expand) {
-    for (const group of document.querySelectorAll<HTMLDetailsElement>(
+    for (const group of document.querySelectorAll<HTMLElement>(
       ".policy-editor-group",
     )) {
-      const toggle = group.querySelector("summary");
+      const toggle = group.querySelector(":scope > .disclosure-trigger");
       if (toggle) fireEvent.click(toggle);
     }
   }
@@ -252,17 +252,17 @@ it("explains invalid fields before posting, focuses the first error and preserve
 
 it("starts compact, retains nested remedy drafts and reveals the invalid remedy before save", async () => {
   mount(vi.fn(), false);
-  const groups = document.querySelectorAll<HTMLDetailsElement>(
-    ".policy-editor-group",
-  );
+  const groups = document.querySelectorAll<HTMLElement>(".policy-editor-group");
   expect(groups).toHaveLength(3);
-  expect([...groups].every((group) => !group.open)).toBe(true);
+  expect([...groups].every((group) => !group.hasAttribute("data-open"))).toBe(
+    true,
+  );
   const first = remedyLabels[0];
   const field = screen.getByLabelText(first[1]);
-  const row = field.closest("details");
-  const group = row?.parentElement?.closest("details");
-  const groupToggle = group?.querySelector("summary");
-  const rowToggle = row?.querySelector("summary");
+  const row = field.closest<HTMLElement>(".disclosure");
+  const group = row?.parentElement?.closest<HTMLElement>(".disclosure");
+  const groupToggle = group?.querySelector(":scope > .disclosure-trigger");
+  const rowToggle = row?.querySelector(":scope > .disclosure-trigger");
   if (!row || !group || !groupToggle || !rowToggle)
     throw new Error("Remedy disclosures missing");
   fireEvent.click(groupToggle);
@@ -276,7 +276,10 @@ it("starts compact, retains nested remedy drafts and reveals the invalid remedy 
   await waitFor(() => {
     expect(field).toHaveFocus();
   });
-  expect(group.open && row.open).toBe(true);
+  expect(groupToggle).toHaveAttribute("aria-expanded", "true");
+  expect(rowToggle).toHaveAttribute("aria-expanded", "true");
+  expect(group).toHaveAttribute("data-open");
+  expect(row).toHaveAttribute("data-open");
   expect(post).not.toHaveBeenCalled();
   fireEvent.change(field, {
     target: { value: "Complete reviewed remedy terms remain here." },
@@ -294,7 +297,9 @@ it("keeps exact saved-preview consent when only disclosure visibility changes", 
       "I reviewed these exact saved payment and remedy terms for customers",
     ),
   );
-  const toggle = document.querySelector(".policy-editor-group > summary");
+  const toggle = document.querySelector(
+    ".policy-editor-group > .disclosure-trigger",
+  );
   if (!toggle) throw new Error("Wording summary missing");
   fireEvent.click(toggle);
   fireEvent.click(toggle);

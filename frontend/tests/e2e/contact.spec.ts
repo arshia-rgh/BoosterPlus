@@ -8,7 +8,7 @@ test("public contact stays available before sign-in and preserves the private-su
 }, info) => {
   await page.goto("/contact");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Contact us." }),
+    page.getByRole("heading", { level: 1, name: "Contact PLAYORA" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "support@playoragames.com" }),
@@ -24,7 +24,7 @@ test("public contact stays available before sign-in and preserves the private-su
       ),
     ).toBe(true);
     await expect(
-      page.getByRole("link", { name: "Chat with support" }),
+      page.getByRole("link", { name: "Go to your messages" }),
     ).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.screenshot({
@@ -32,14 +32,23 @@ test("public contact stays available before sign-in and preserves the private-su
       fullPage: true,
     });
   }
-  await page
-    .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name: "Support", exact: true })
-    .click();
+  // Help keeps one header position: in the header at 768+, in the menu sheet below.
+  const help = page
+    .getByRole("banner")
+    .getByRole("link", { name: "Help", exact: true })
+    .first();
+  if (await help.isVisible()) await help.click();
+  else {
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("link", { name: "Help", exact: true })
+      .click();
+  }
   await expect(page).toHaveURL(/\/contact$/);
   await page.getByRole("link", { name: "Contact us & support" }).click();
   await expect(page).toHaveURL(/\/contact$/);
-  await page.getByRole("link", { name: "Chat with support" }).click();
+  await page.getByRole("link", { name: "Go to your messages" }).click();
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fsupport$/);
   await expect(page.getByLabel("Email address", { exact: true })).toBeVisible();
   await page.goBack();

@@ -2,7 +2,7 @@ import {
   publicPageMetadata,
   type PublicMetaArgs,
 } from "../brand/public-metadata";
-import type { RouterContextProvider } from "react-router";
+import type { RouterContextProvider } from "../portal-router";
 import { loadOffering } from "../catalog/loaders.server";
 import { PackagePage } from "../catalog/public";
 export function meta(args: PublicMetaArgs = {}) {

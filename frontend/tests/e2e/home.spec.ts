@@ -268,12 +268,16 @@ test("device motion and FAQ keyboard controls remain usable without preference U
     "reduced",
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  const question = page.locator(".home-faq summary").first();
+  const question = page.locator(".home-questions .disclosure-trigger").first();
   await question.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".home-faq details[open]")).toHaveCount(1);
+  await expect(
+    page.locator(".home-questions .disclosure[data-open]"),
+  ).toHaveCount(1);
   await page.keyboard.press("Enter");
-  await expect(page.locator(".home-faq details[open]")).toHaveCount(0);
+  await expect(
+    page.locator(".home-questions .disclosure[data-open]"),
+  ).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({
     path: `.cache/di04-home-static-${info.project.name}.png`,
@@ -334,8 +338,10 @@ test("no-JS and failed artwork preserve readable content and native game anchors
     );
     await page.goto("http://127.0.0.1:4173/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.locator(".home-faq summary").first().click();
-    await expect(page.locator(".home-faq details[open]")).toHaveCount(1);
+    await page.locator(".home-questions .disclosure-trigger").first().click();
+    await expect(
+      page.locator(".home-questions .disclosure[data-open]"),
+    ).toHaveCount(1);
     await waitForEntry();
     await page.locator(".introduction-boost").scrollIntoViewIfNeeded();
     await expect

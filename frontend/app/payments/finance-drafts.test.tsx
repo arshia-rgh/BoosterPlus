@@ -95,10 +95,10 @@ vi.mock("../resale/payout-queue", async () => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
-function setup(entries = ["/admin/finance?view=policy&payoutAfter=current"]) {
+function setup(entries = ["/admin/finance/policy?payoutAfter=current"]) {
   const router = createMemoryRouter(
     [
-      { path: "/admin/finance", element: <Finance /> },
+      { path: "/admin/finance/:view?", element: <Finance /> },
       { path: "/admin/orders", element: <h1>Orders destination</h1> },
     ],
     { initialEntries: entries },
@@ -112,11 +112,11 @@ it("uses one visible Finance guard for policy and payout drafts after switching 
   const policy = await screen.findByLabelText("Policy title");
   fireEvent.click(screen.getByText("Payment wording", { exact: true }));
   fireEvent.change(policy, { target: { value: "Unsent policy title" } });
-  fireEvent.click(screen.getByRole("button", { name: "Seller earnings" }));
+  fireEvent.click(screen.getByRole("link", { name: "Seller earnings" }));
   const payout = screen.getByLabelText("Payout review draft");
   expect(payout).toBeVisible();
   fireEvent.change(payout, { target: { value: "Unsent settlement details" } });
-  fireEvent.click(screen.getByRole("button", { name: "Order payments" }));
+  fireEvent.click(screen.getByRole("link", { name: "Order payments" }));
   expect(router.state.location.search).toContain("payoutAfter=current");
   expect(payout).not.toBeVisible();
   expect(policy).not.toBeVisible();
@@ -131,16 +131,16 @@ it("uses one visible Finance guard for policy and payout drafts after switching 
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Stay on Finance" }));
   expect(payout).toHaveValue("Unsent settlement details");
-  fireEvent.click(screen.getByRole("button", { name: "Payment policy" }));
+  fireEvent.click(screen.getByRole("link", { name: "Payment policy" }));
   expect(policy).toHaveValue("Unsent policy title");
   fireEvent.change(policy, { target: { value: settings.draft.label } });
-  fireEvent.click(screen.getByRole("button", { name: "Order payments" }));
+  fireEvent.click(screen.getByRole("link", { name: "Order payments" }));
   await act(async () => {
     await router.navigate("/admin/orders");
   });
   expect(await screen.findByRole("alert")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Stay on Finance" }));
-  fireEvent.click(screen.getByRole("button", { name: "Seller earnings" }));
+  fireEvent.click(screen.getByRole("link", { name: "Seller earnings" }));
   fireEvent.change(payout, { target: { value: "" } });
   await act(async () => {
     await router.navigate("/admin/orders");
@@ -154,8 +154,8 @@ it("uses one visible Finance guard for policy and payout drafts after switching 
 });
 it("guards payout cursor Back and removal while pending, then allows navigation after the draft is cleared", async () => {
   const router = setup([
-    "/admin/finance?view=payouts&payoutAfter=older",
-    "/admin/finance?view=payouts&payoutAfter=current",
+    "/admin/finance/payouts?payoutAfter=older",
+    "/admin/finance/payouts?payoutAfter=current",
   ]);
   await screen.findByLabelText("Policy title");
   fireEvent.change(screen.getByLabelText("Payout review draft"), {
@@ -177,7 +177,7 @@ it("guards payout cursor Back and removal while pending, then allows navigation 
     screen.getByRole("button", { name: "Finish synthetic payout request" }),
   );
   await act(async () => {
-    await router.navigate("/admin/finance?view=payments");
+    await router.navigate("/admin/finance/payments");
   });
   expect(await screen.findByRole("alert")).toBeVisible();
   expect(

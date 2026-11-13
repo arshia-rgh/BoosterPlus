@@ -1,3 +1,7 @@
+// Production roots load the token layer first: it declares the cascade layer order.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 // Isolated synthetic storefront; no live API, purchases or customer data.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
@@ -10,6 +14,7 @@ import { publicListingSchema } from "../../../app/resale/model";
 import { GameShop } from "../../../app/shop/public";
 import { NewsIndex, NewsArticle } from "../../../app/news/public";
 import { emptyDefinition } from "../../../app/news/model";
+import { RouteFocus } from "../../../app/ui/route-focus";
 import { supplierProduct, customerSession } from "../supplier-shop/data";
 import catalog from "../mlbb-catalog/configuration167.json";
 import account from "../readability/account.json";
@@ -79,8 +84,10 @@ const products = [
   p.id = `product-${String(i)}`;
   p.definition.title = title;
   p.game_slug = release.slug;
+  // `valid-artwork` gives each item its own art. Shared game key art would
+  // render the amount tile instead of a picture (DESIGN §6.7 ShopItemCard).
   p.definition.asset = new URLSearchParams(location.search).has("valid-artwork")
-    ? "/catalog-assets/game-mlbb-640.jpg"
+    ? "/catalog-assets/mlbb-mythic-climb.webp"
     : "/artwork/mlbb-services/shop-v1-960.jpg";
   if (p.definition.supplier && i < 2)
     p.definition.supplier.quantity = {
@@ -223,18 +230,21 @@ function Accounts() {
     </section>
   );
 }
+// Detail pages carry their own h1 (DESIGN §2.3, §7.4).
 function Details() {
   return (
     <section>
-      <h2>Product details</h2>
+      <h1>Product details</h1>
       <p>Chosen product details remain in the same game.</p>
     </section>
   );
 }
 const router = createBrowserRouter([
   {
+    // The root layout mounts RouteFocus (DESIGN §7.4); mirror it here.
     element: (
       <div className="experience browse-experience">
+        <RouteFocus />
         <Outlet />
       </div>
     ),
@@ -250,7 +260,8 @@ const router = createBrowserRouter([
         children: [
           { index: true, loader: () => release, element: <GamePage /> },
           {
-            path: "boost",
+            // D8: boosting lives at /games/:slug/boosting.
+            path: "boosting",
             element: (
               <section>
                 <Offerings release={release} path="packages" />

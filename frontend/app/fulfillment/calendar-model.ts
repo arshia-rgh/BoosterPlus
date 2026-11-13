@@ -77,7 +77,7 @@ export function localInput(instant: string, zone: string) {
 }
 export function timeLabel(instant: string, zone: string) {
   return (
-    new Intl.DateTimeFormat(undefined, {
+    new Intl.DateTimeFormat("en-US", {
       timeZone: zone,
       dateStyle: "medium",
       timeStyle: "short",

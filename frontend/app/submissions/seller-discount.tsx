@@ -1,3 +1,4 @@
+import { formatDate, useTimeZone } from "../ui/format";
 import "../ui/price.css";
 import "./seller-discount.css";
 import { useEffect, useId, useRef, useState } from "react";
@@ -72,22 +73,11 @@ type Preview = z.infer<typeof previewSchema>;
 
 const usd = (minor: string | undefined) =>
   minor ? `USD ${minorAmount(minor)}` : "—";
-const day = (value: string | undefined) =>
-  value
-    ? new Date(value).toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-      })
-    : "";
-const moment = (value: string | undefined) =>
-  value
-    ? new Date(value).toLocaleString(undefined, {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+/** Dates in the viewer's zone from useTimeZone (§2.4); UTC until hydrated. */
+const day = (value: string | undefined, timeZone: string) =>
+  value ? formatDate(value, { style: "date", timeZone }) : "";
+const moment = (value: string | undefined, timeZone: string) =>
+  value ? formatDate(value, { style: "date-time", timeZone }) : "";
 /** "162.000000 USDT on BNB Smart Chain (BEP20)" — the server names the asset. */
 const coin = (amount: string, asset: string) => `${amount} ${asset}`;
 /** One money string that never wraps between the currency and the amount. */
@@ -258,6 +248,7 @@ function RequestCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const lock = useRef(false);
+  const timeZone = useTimeZone();
   const f = request.figures;
   async function change(action: "withdraw" | "remove") {
     if (lock.current) return;
@@ -285,7 +276,7 @@ function RequestCard({
     }
   }
   const ends = request.ends_at
-    ? `until ${day(request.ends_at)}`
+    ? `until ${day(request.ends_at, timeZone)}`
     : "until it sells";
   if (request.view === "live")
     return (
@@ -300,7 +291,7 @@ function RequestCard({
           <StatusBadge tone="positive">Live</StatusBadge>
         </p>
         <p>
-          Approved {day(request.decided_at)}, {ends}.
+          Approved {day(request.decided_at, timeZone)}, {ends}.
         </p>
         {listingReserved && (
           <p role="status" id={`reserved-${request.id}`}>
@@ -389,8 +380,10 @@ function RequestCard({
         <p>
           {offLabel(request.percent)} {ends}. Proposed buyer price:{" "}
           {usd(f.if_approved.buyer_total_minor)}; your payout would be{" "}
-          {usd(f.if_approved.net_minor)}. Sent {day(request.created_at)}.
-          {request.expires_at && ` Review by ${moment(request.expires_at)}.`}
+          {usd(f.if_approved.net_minor)}. Sent{" "}
+          {day(request.created_at, timeZone)}.
+          {request.expires_at &&
+            ` Review by ${moment(request.expires_at, timeZone)}.`}
         </p>
       )}
       {!onHold && (
@@ -414,6 +407,7 @@ function RequestCard({
 
 /** Finished history never substitutes old figures for the current top facts. */
 function EndedCard({ request }: { request: Request }) {
+  const timeZone = useTimeZone();
   const copy: Record<string, [string, "danger" | "neutral", string]> = {
     rejected: [
       "Not approved",
@@ -428,12 +422,12 @@ function EndedCard({ request }: { request: Request }) {
     ended: [
       "Ended",
       "neutral",
-      `Your ${offLabel(request.percent)} discount ended on ${day(request.ends_at)}.`,
+      `Your ${offLabel(request.percent)} discount ended on ${day(request.ends_at, timeZone)}.`,
     ],
     removed: [
       "Ended",
       "neutral",
-      `You removed your ${offLabel(request.percent)} discount on ${day(request.removed_at)}.`,
+      `You removed your ${offLabel(request.percent)} discount on ${day(request.removed_at, timeZone)}.`,
     ],
     expired: [
       "Expired",

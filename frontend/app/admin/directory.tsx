@@ -5,16 +5,24 @@ import {
   useState,
   type ContextType,
 } from "react";
-import { Link, useSearchParams } from "../portal-router";
+import { useSearchParams } from "../portal-router";
 import { z } from "../validation";
 import { AuthorizedIdentity } from "../identity/frame";
 import { focusValidationTarget } from "../ui/form-validation";
-import { userSchema } from "../identity/api";
-import { Action, ErrorNotice, Text, Select } from "../catalog/controls";
+import { errorMessage, userSchema, type User } from "../identity/api";
+import { ListFilters, type FilterValues } from "../ui/list-filters";
 import { useResource } from "../orders/resource";
-import { UserControls } from "./user-controls";
+import { StatusBadge } from "../ui/primitives";
+import {
+  DataTable,
+  TablePagination,
+  type Column,
+  type RowAction,
+} from "../ui/data-table";
+import { UserAccess } from "./user-controls";
+import { RecordDialog, useRecordParam } from "./record-dialog";
 import StaffInvitation from "./staff-invitation";
-import "./directory.css";
+import { Disclosure } from "../ui/primitives/disclosure";
 const pageSchema = z.object({ users: z.array(userSchema), next: z.string() });
 function DirectoryView({
   identity,
@@ -26,22 +34,15 @@ function DirectoryView({
   showAudience: boolean;
 }) {
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState(params.get("search") ?? "");
-  const [state, setState] = useState(params.get("state") ?? "");
-  const [role, setRole] = useState(params.get("role") ?? "");
-  const filters = JSON.stringify([
-    params.get("search"),
-    params.get("state"),
-    params.get("role"),
-    params.get("portal_filter"),
-  ]);
-  const [previous, setPrevious] = useState(filters);
-  if (previous !== filters) {
-    setPrevious(filters);
-    setSearch(params.get("search") ?? "");
-    setState(params.get("state") ?? "");
-    setRole(params.get("role") ?? "");
-  }
+  // Applied filters live in the URL (§6.9 ListFilters).
+  const values: FilterValues = Object.fromEntries(
+    (["search", "state", "role"] as const).flatMap((key) => {
+      const value = params.get(key);
+      return value && (key !== "role" || audience === "admin")
+        ? [[key, value]]
+        : [];
+    }),
+  );
   const query = new URLSearchParams({
     search: params.get("search") ?? "",
     state: params.get("state") ?? "",
@@ -51,24 +52,104 @@ function DirectoryView({
   });
   const resource = useResource(`/admin/users?${query.toString()}`, pageSchema);
   const heading = useRef<HTMLHeadingElement>(null);
-  const summaries = useRef(new Map<string, HTMLElement>());
+  const accessHeading = useRef<HTMLHeadingElement>(null);
+  const record = useRecordParam("access");
+  const closeRecord = record.close;
   const pendingFocus = useRef<string | null>(null);
   const [completed, setCompleted] = useState<{
     id: string;
     message: string;
     revision: number;
   } | null>(null);
+  const users = resource.error ? null : (resource.data?.users ?? null);
+  const selected = users?.find((user) => user.id === record.id);
+  // After an access change the refreshed identity keeps focus in its record
+  // view; when it is gone (or the read failed) the record closes and focus
+  // returns to the directory heading.
   useEffect(() => {
     if (resource.loading || pendingFocus.current === null) return;
-    const summary = resource.error
-      ? null
-      : summaries.current.get(pendingFocus.current);
-    focusValidationTarget(summary ?? heading.current);
+    const present =
+      !resource.error &&
+      resource.data?.users.some((user) => user.id === pendingFocus.current);
     pendingFocus.current = null;
-  }, [resource.loading, resource.data, resource.error]);
+    if (present) focusValidationTarget(accessHeading.current);
+    else {
+      closeRecord();
+      focusValidationTarget(heading.current);
+    }
+  }, [resource.loading, resource.data, resource.error, closeRecord]);
+  const owner = identity.session.capabilities.includes("owner");
+  const name = (user: User) => user.display_name || user.email;
+  const columns: Column<User>[] = [
+    { key: "name", header: "Name", cell: name },
+    { key: "email", header: "Email", cell: (user) => user.email },
+    {
+      key: "role",
+      header: "Role",
+      cell: (user) => user.role,
+      defaultHidden: audience !== "admin",
+    },
+    {
+      key: "state",
+      header: "Account",
+      cell: (user) =>
+        user.deleted ? (
+          <StatusBadge>Profile erased</StatusBadge>
+        ) : user.suspended ? (
+          <StatusBadge tone="warning">Suspended</StatusBadge>
+        ) : (
+          <StatusBadge tone="positive">Active</StatusBadge>
+        ),
+      sortValue: (user) =>
+        user.deleted ? "erased" : user.suspended ? "suspended" : "active",
+    },
+    {
+      key: "verified",
+      header: "Email",
+      cell: (user) => (user.email_verified ? "Verified" : "Unverified"),
+      defaultHidden: true,
+    },
+    {
+      key: "mfa",
+      header: "Authenticator",
+      cell: (user) => (user.mfa_enabled ? "On" : "Off"),
+      defaultHidden: audience === "customer",
+    },
+    {
+      key: "id",
+      header: "User ID",
+      cell: (user) => <span className="data-table-mono">{user.id}</span>,
+      defaultHidden: true,
+    },
+  ];
+  // Customers and boosters have a person record (wallet, orders, work);
+  // staff do not, so their row opens the access record view.
+  const personRecord = (user: User) =>
+    user.portal === "admin" ? null : `/admin/finance/wallets/${user.id}`;
+  const rowActions = (user: User): RowAction[] => [
+    ...(personRecord(user)
+      ? [{ label: "Manage access", to: record.href(user.id) }]
+      : []),
+    ...(user.portal === "customer"
+      ? [
+          { label: "Order history", to: `/admin/orders?customer=${user.id}` },
+          {
+            label: "Support history",
+            to: `/admin/support?customer=${user.id}`,
+          },
+        ]
+      : user.portal === "booster"
+        ? [
+            {
+              label: "Earnings agreements",
+              to: `/admin/finance/booster-earnings?user_id=${user.id}`,
+            },
+            { label: "Assigned work", to: `/admin/orders?assigned=${user.id}` },
+          ]
+        : []),
+  ];
   return (
     <section className="staff-directory">
-      <Link to="/admin">← Operations overview</Link>
       <h2
         ref={heading}
         tabIndex={-1}
@@ -89,126 +170,123 @@ function DirectoryView({
       </p>
       {audience !== "customer" &&
         identity.session.capabilities.includes("owner") && (
-          <details className="staff-invitation-disclosure">
-            <summary>Add staff access</summary>
+          <Disclosure
+            className="staff-invitation-disclosure"
+            summary="Add staff access"
+          >
             <StaffInvitation refresh={resource.reload} />
-          </details>
+          </Disclosure>
         )}
-      <form
-        className={`orders-filters staff-directory-filters${audience === "admin" ? " has-role" : ""}`}
-        onSubmit={(event) => {
-          event.preventDefault();
-          setParams({ search, state, role, portal_filter: audience });
+      <ListFilters
+        title={`Filter ${audience === "customer" ? "customers" : audience === "booster" ? "boosters" : "staff"}`}
+        values={values}
+        search={{
+          key: "search",
+          label: "Search email, display name or full user ID",
         }}
+        fields={[
+          {
+            key: "state",
+            label: "Account state",
+            options: [
+              ["", "All accounts"],
+              ["active", "Active"],
+              ["suspended", "Suspended"],
+              ["deleted", "Erased profiles"],
+            ],
+          },
+          ...(audience === "admin"
+            ? [
+                {
+                  key: "role",
+                  label: "Role",
+                  options: [
+                    ["", "All roles"],
+                    ["administrator", "Administrator"],
+                    ["owner", "Owner"],
+                  ] as const,
+                },
+              ]
+            : []),
+        ]}
+        apply={(next) => {
+          setParams({ ...next, portal_filter: audience });
+        }}
+      />
+      {completed && <p role="status">{completed.message}</p>}
+      {resource.loading && <p role="status">Loading identities…</p>}
+      <DataTable<User>
+        id={`admin-directory-${audience}`}
+        label={
+          audience === "customer"
+            ? "Customers"
+            : audience === "booster"
+              ? "Boosters"
+              : "Staff"
+        }
+        columns={columns}
+        rows={users}
+        loading={resource.loading}
+        error={resource.error ? errorMessage(resource.error) : null}
+        onRetry={resource.reload}
+        rowKey={(user) => user.id}
+        rowName={name}
+        rowLink={(user) => ({
+          to: personRecord(user) ?? record.href(user.id),
+          label: name(user),
+        })}
+        rowActions={rowActions}
+        toolbar={
+          <button
+            type="button"
+            className="btn"
+            data-variant="secondary"
+            disabled={resource.loading}
+            onClick={resource.reload}
+          >
+            Refresh directory
+          </button>
+        }
+        empty={{
+          title: "No matching identities",
+          description: "Adjust the search, role or account state.",
+        }}
+      />
+      {users && (
+        <TablePagination
+          count={users.length}
+          next={resource.data?.next ?? ""}
+          noun={["identity", "identities"]}
+          label="Directory pages"
+        />
+      )}
+      <RecordDialog
+        open={!!record.id && !!users}
+        found={!!selected}
+        title={selected ? `Access: ${name(selected)}` : "Access"}
+        missing="This person is not on the current page. Change the search or page to find them."
+        onClose={record.close}
+        fallbackFocus={heading}
       >
-        <Text
-          label="Search email, display name or full user ID"
-          value={search}
-          change={setSearch}
-        />
-        <Select
-          label="Account state"
-          value={state}
-          change={setState}
-          options={[
-            ["", "All accounts"],
-            ["active", "Active"],
-            ["suspended", "Suspended"],
-            ["deleted", "Erased profiles"],
-          ]}
-        />
-        {audience === "admin" && (
-          <Select
-            label="Role"
-            value={role}
-            change={setRole}
-            options={[
-              ["", "All roles"],
-              ["administrator", "Administrator"],
-              ["owner", "Owner"],
-            ]}
+        {selected && (
+          <UserAccess
+            key={`${selected.id}:${selected.role}:${String(selected.suspended)}:${completed?.id === selected.id ? String(completed.revision) : "0"}`}
+            user={selected}
+            owner={owner}
+            headingRef={accessHeading}
+            refresh={async (message) => {
+              pendingFocus.current = selected.id;
+              setCompleted((previous) => ({
+                id: selected.id,
+                message: `${name(selected)}: ${message}`,
+                revision: (previous?.revision ?? 0) + 1,
+              }));
+              resource.reload();
+              await identity.refresh();
+            }}
           />
         )}
-        <button className="button" type="submit">
-          Load users
-        </button>
-      </form>
-      <div className="staff-directory-utilities">
-        <Action
-          variant="secondary"
-          disabled={resource.loading}
-          onClick={resource.reload}
-        >
-          Refresh directory
-        </Action>
-        {(search || state || role || params.get("after")) && (
-          <Action
-            variant="secondary"
-            onClick={() => {
-              setSearch("");
-              setState("");
-              setRole("");
-              setParams({ portal_filter: audience });
-            }}
-          >
-            Clear filters
-          </Action>
-        )}
-      </div>
-      {completed && <p role="status">{completed.message}</p>}
-      <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading identities…</p>}
-      {resource.data && !resource.error && (
-        <>
-          <p role="status">
-            {resource.data.users.length
-              ? `${String(resource.data.users.length)} identities in this page`
-              : "No matching identities. Adjust the search, role or account state."}
-          </p>
-          <div className="staff-directory-results">
-            {resource.data.users.map((user) => (
-              <UserControls
-                key={`${user.id}:${user.role}:${String(user.suspended)}:${completed?.id === user.id ? String(completed.revision) : "0"}`}
-                user={user}
-                owner={identity.session.capabilities.includes("owner")}
-                summaryRef={(element) => {
-                  if (element) summaries.current.set(user.id, element);
-                  else summaries.current.delete(user.id);
-                }}
-                refresh={async (message) => {
-                  pendingFocus.current = user.id;
-                  setCompleted((previous) => ({
-                    id: user.id,
-                    message: `${user.display_name || user.email}: ${message}`,
-                    revision: (previous?.revision ?? 0) + 1,
-                  }));
-                  resource.reload();
-                  await identity.refresh();
-                }}
-              />
-            ))}
-          </div>
-          <div className="catalog-actions">
-            {params.get("after") && (
-              <Link
-                to={`?${new URLSearchParams({ ...Object.fromEntries(query), after: "" }).toString()}`}
-              >
-                First users
-              </Link>
-            )}
-            {resource.data.next && (
-              <Link
-                to={`?${new URLSearchParams({ ...Object.fromEntries(query), after: resource.data.next }).toString()}`}
-              >
-                Next users
-              </Link>
-            )}
-          </div>
-        </>
-      )}
-      {identity.session.capabilities.includes("owner") && (
-        <Link to="/admin?view=audit">Audit & recovery review</Link>
-      )}
+      </RecordDialog>
     </section>
   );
 }

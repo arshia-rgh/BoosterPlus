@@ -140,13 +140,17 @@ for (const [method, label] of [
     await page.goto(
       `${purchaseOrigin}/games/example/shop/synthetic-product?method=${method}&timing=instant`,
     );
-    await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+    // The delivery category now sits in the buy panel as "Delivery: …"
+    // (04 §6.2 product detail; 05 M7 shop product).
+    await expect(
+      page.getByText(`Delivery: ${label}`, { exact: true }),
+    ).toBeVisible();
     if (method === "id") {
       await page.getByLabel("Player ID").fill("synthetic-player");
       await page.getByLabel("Server", { exact: true }).selectOption("eu");
     }
     await page.getByLabel("Quantity", { exact: true }).fill("1.5");
-    await page.getByRole("button", { name: "Review current price" }).click();
+    await page.getByRole("button", { name: "Review order" }).click();
     await expect(
       page.getByRole("heading", { name: "Review your order" }),
     ).toBeFocused();

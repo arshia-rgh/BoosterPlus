@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
@@ -147,4 +148,79 @@ it("hides but retains moderation drafts during failed refresh and requires expli
   expect(screen.getByLabelText("Internal moderation explanation")).toHaveValue(
     "",
   );
+});
+it("lists the moderation queue as a table with status views, staff tones and record actions", () => {
+  const pending = {
+    id: "review-one",
+    order_id: "order-reference",
+    version: 3,
+    game: "Fixture game",
+    slug: "fixture",
+    state: "pending",
+    rating: 2,
+    created_at: "2026-09-28T00:00:00Z",
+    updated_at: "2026-09-28T00:00:00Z",
+  };
+  vi.mocked(useResource).mockImplementation(() => ({
+    data: {
+      items: [pending, { ...pending, id: "review-two", state: "hidden" }],
+      next: "next-cursor",
+    },
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  }));
+  const router = createMemoryRouter(
+    [{ path: "/admin/reviews", element: <ReviewList admin /> }],
+    { initialEntries: ["/admin/reviews"] },
+  );
+  render(<RouterProvider router={router} />);
+  // No state parameter is the pending queue.
+  expect(vi.mocked(useResource).mock.lastCall?.[0]).toBe(
+    "/admin/reviews?after=&state=pending",
+  );
+  expect(
+    screen.getByRole("link", { name: "Pending moderation" }),
+  ).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "All reviews" })).toHaveAttribute(
+    "href",
+    "/admin/reviews?state=",
+  );
+  const link = screen.getByRole("link", {
+    name: "Fixture game · 2/5 · Pending moderation",
+  });
+  expect(link).toHaveAttribute("href", "/admin/reviews/review-one");
+  const row = link.closest("tr") as HTMLElement;
+  expect(within(row).getAllByRole("link")).toHaveLength(1);
+  expect(within(row).getByText("Pending moderation")).toHaveAttribute(
+    "data-tone",
+    "action",
+  );
+  const hidden = screen
+    .getByRole("link", { name: /Hidden after moderation/ })
+    .closest("tr") as HTMLElement;
+  expect(within(hidden).getByText("Hidden after moderation")).toHaveAttribute(
+    "data-tone",
+    "closed",
+  );
+  fireEvent.click(
+    within(row).getByRole("button", {
+      name: "Actions for review of Fixture game, 2 of 5",
+    }),
+  );
+  expect(
+    within(row).getByRole("link", { name: "Revision history" }),
+  ).toHaveAttribute("href", "/admin/reviews/review-one?section=history");
+  expect(within(row).getByRole("link", { name: "Open order" })).toHaveAttribute(
+    "href",
+    "/admin/orders/order-reference",
+  );
+  expect(screen.getByRole("link", { name: /Next/ })).toHaveAttribute(
+    "href",
+    expect.stringContaining("after=next-cursor"),
+  );
+  // Moderation stays on the record, behind its policy check.
+  expect(
+    screen.queryByRole("button", { name: /Publish|Hide|Reject/ }),
+  ).toBeNull();
 });

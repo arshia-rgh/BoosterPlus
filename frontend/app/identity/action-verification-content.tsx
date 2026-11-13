@@ -10,6 +10,8 @@ import {
 } from "./api";
 import { activePortal } from "./portal";
 import { actionRoute, type VerificationRequest } from "./action-verification";
+import { Icon } from "../ui/icon";
+import { Dialog, DialogClose } from "../ui/primitives/dialog";
 import "./action-verification.css";
 
 type Prompt = VerificationRequest & { resolve: () => void; reject: () => void };
@@ -26,7 +28,6 @@ export default function VerificationDialog({
   prompt: Prompt;
   finish: (verified: boolean) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const alive = useRef(true);
@@ -46,25 +47,28 @@ export default function VerificationDialog({
   const [code, setCode] = useState("");
   useEffect(() => {
     alive.current = true;
-    const previous = returnFocus ?? document.activeElement;
-    dialog.current?.showModal();
     const timer = window.setInterval(() => {
       setNow(Date.now());
     }, 1000);
     return () => {
       alive.current = false;
       window.clearInterval(timer);
-      window.setTimeout(() => {
-        if (
-          restoreFocus.current &&
-          actionRoute() === originalRoute &&
-          previous instanceof HTMLElement &&
-          previous.isConnected
-        )
-          previous.focus();
-      }, 0);
     };
-  }, [returnFocus, originalRoute]);
+  }, []);
+  // The dialog captures its opener before opening; focus goes back there
+  // only while the protected action's route is still the current one.
+  function restore(opener: Element | null) {
+    const previous = returnFocus ?? opener;
+    window.setTimeout(() => {
+      if (
+        restoreFocus.current &&
+        actionRoute() === originalRoute &&
+        previous instanceof HTMLElement &&
+        previous.isConnected
+      )
+        previous.focus();
+    }, 0);
+  }
   useEffect(() => {
     if (method === "authenticator" || challenge) input.current?.focus();
   }, [method, challenge]);
@@ -128,10 +132,15 @@ export default function VerificationDialog({
     setNow(Date.now());
     input.current?.focus();
   }
+  const methods = [
+    ["authenticator", "Authenticator"],
+    ["email", "Email code"],
+  ] as const;
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
       className="action-verification"
+      returnFocus={restore}
+      data-kind="verify"
       aria-labelledby="action-verification-title"
       aria-describedby="action-verification-description"
       onKeyDown={(event) => {
@@ -151,189 +160,222 @@ export default function VerificationDialog({
           first?.focus();
         }
       }}
-      onCancel={(event) => {
-        event.preventDefault();
+      onCancel={() => {
         finish(false);
       }}
     >
-      <div className="action-verification-heading">
-        <span className="action-verification-badge" aria-hidden="true">
-          ✓
-        </span>
-        <span>
-          Secure confirmation ·{" "}
-          {prompt.portal === "booster" ? "Pro" : prompt.portal}
-        </span>
-      </div>
-      <h2 id="action-verification-title">{prompt.action}</h2>
-      <p id="action-verification-description">Confirm it’s you to continue.</p>
-      {prompt.authenticator && (
-        <div
-          className="action-verification-methods"
-          aria-label="Verification method"
-        >
-          <button
-            type="button"
-            aria-pressed={method === "authenticator"}
-            disabled={busy}
-            onClick={() => {
-              setMethod("authenticator");
-              setCode("");
-              setProblem("");
-            }}
-          >
-            Authenticator
-          </button>
-          <button
-            type="button"
-            aria-pressed={method === "email"}
-            disabled={busy}
-            onClick={() => {
-              setMethod("email");
-              setCode("");
-              setProblem("");
-            }}
-          >
-            Email code
-          </button>
-        </div>
-      )}
-      {method === "email" && (
-        <p className="action-verification-address">
-          Use the email for this account: <strong>{prompt.email}</strong>
-        </p>
-      )}
-      {method === "email" && !challenge ? (
-        <button
-          className="button"
-          type="button"
-          disabled={busy || remaining > 0}
+      <header className="action-verification-header">
+        <h2 id="action-verification-title">Confirm it’s you</h2>
+        <DialogClose
+          className="action-verification-close"
+          label="Close"
           onClick={() => {
-            void perform(sendEmail, "send");
+            finish(false);
           }}
-        >
-          {busy
-            ? "Requesting code…"
-            : remaining > 0
-              ? `Request code in ${String(remaining)}s`
-              : "Send email code"}
-        </button>
-      ) : (
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (verifyRemaining > 0 || (expired && method === "email")) return;
-            if (!/^[0-9]{6}$/.test(code)) {
-              setProblem("Enter the six-digit code to continue.");
-              input.current?.focus();
-              return;
-            }
-            void perform(async () => {
-              if (method === "authenticator")
-                await post(
-                  "/auth/mfa/verify",
-                  { code },
-                  codesSchema,
-                  prompt.portal,
-                );
-              else
-                await post(
-                  "/auth/email/verify",
-                  { challenge_id: challenge, code },
-                  z.object({ purpose: z.string() }),
-                  prompt.portal,
-                );
-              await assertIdentity();
-              restoreFocus.current = false;
-              finish(true);
-            });
-          }}
-        >
-          <label htmlFor="action-verification-code">
-            {method === "authenticator"
-              ? "Six-digit authenticator code"
-              : "Email verification code"}
-          </label>
-          <input
-            ref={input}
-            id="action-verification-code"
-            name="code"
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value);
-            }}
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            disabled={busy}
-            required
-            aria-invalid={Boolean(problem)}
-            aria-describedby={problem ? "action-verification-error" : undefined}
-          />
-          {method === "email" && (
-            <>
-              <p role="status">
-                {expired
-                  ? "Code expired. Request a new one below."
-                  : "Code requested. Check your spam folder if it hasn’t arrived."}
-              </p>
-              {!expired && (
-                <p role="timer" aria-live="off">
-                  Code expires in {String(Math.floor(expiresRemaining / 60))}:
-                  {String(expiresRemaining % 60).padStart(2, "0")}.
-                </p>
-              )}
-            </>
-          )}
+        />
+      </header>
+      <div className="action-verification-body">
+        {/* The body names the protected action (DESIGN §6.9). */}
+        <p id="action-verification-description">
+          To {sentenceCase(prompt.action)}, enter a verification code.
+        </p>
+        {prompt.authenticator && (
+          <fieldset className="action-verification-methods" disabled={busy}>
+            <legend className="sr-only">Verification method</legend>
+            {methods.map(([value, label]) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="action-verification-method"
+                  value={value}
+                  checked={method === value}
+                  onChange={() => {
+                    setMethod(value);
+                    setCode("");
+                    setProblem("");
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {method === "email" && (
+          <p className="action-verification-address">
+            {challenge ? "Sent to" : "We’ll send a code to"}{" "}
+            <strong>{prompt.email}</strong>
+          </p>
+        )}
+        {method === "email" && !challenge ? (
           <button
-            className="button"
-            type="submit"
-            disabled={
-              busy || verifyRemaining > 0 || (method === "email" && expired)
-            }
+            className="btn"
+            data-variant="primary"
+            data-size="lg"
+            type="button"
+            disabled={busy || remaining > 0}
+            aria-busy={busy || undefined}
+            onClick={() => {
+              void perform(sendEmail, "send");
+            }}
           >
             {busy
-              ? "Verifying…"
-              : verifyRemaining > 0
-                ? `Try again in ${String(verifyRemaining)}s`
-                : "Verify and continue"}
+              ? "Requesting code…"
+              : remaining > 0
+                ? `Request code in ${String(remaining)}s`
+                : "Send email code"}
           </button>
-        </form>
-      )}
-      {method === "email" && challenge && (
+        ) : (
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (verifyRemaining > 0 || (expired && method === "email"))
+                return;
+              if (!/^[0-9]{6}$/.test(code)) {
+                setProblem("Enter the six-digit code to continue.");
+                input.current?.focus();
+                return;
+              }
+              void perform(async () => {
+                if (method === "authenticator")
+                  await post(
+                    "/auth/mfa/verify",
+                    { code },
+                    codesSchema,
+                    prompt.portal,
+                  );
+                else
+                  await post(
+                    "/auth/email/verify",
+                    { challenge_id: challenge, code },
+                    z.object({ purpose: z.string() }),
+                    prompt.portal,
+                  );
+                await assertIdentity();
+                restoreFocus.current = false;
+                finish(true);
+              });
+            }}
+          >
+            <label htmlFor="action-verification-code">
+              {method === "authenticator"
+                ? "Six-digit authenticator code"
+                : "Email verification code"}
+            </label>
+            <input
+              ref={input}
+              id="action-verification-code"
+              className="action-verification-code"
+              name="code"
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value);
+              }}
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              spellCheck={false}
+              disabled={busy}
+              required
+              aria-invalid={Boolean(problem)}
+              aria-describedby={
+                problem ? "action-verification-error" : undefined
+              }
+            />
+            {problem && (
+              <p
+                id="action-verification-error"
+                className="action-verification-error"
+                role="alert"
+              >
+                <Icon name="warning-circle" size="sm" />
+                {problem}
+              </p>
+            )}
+            {method === "email" && (
+              <>
+                <p className="action-verification-help" role="status">
+                  {expired
+                    ? "Code expired. Request a new one below."
+                    : "Code requested. Check your spam folder if it hasn’t arrived."}
+                </p>
+                {!expired && (
+                  <p
+                    className="action-verification-help"
+                    role="timer"
+                    aria-live="off"
+                  >
+                    Code expires in {String(Math.floor(expiresRemaining / 60))}:
+                    {String(expiresRemaining % 60).padStart(2, "0")}.
+                  </p>
+                )}
+              </>
+            )}
+            <button
+              className="btn"
+              data-variant="primary"
+              data-size="lg"
+              type="submit"
+              aria-busy={busy || undefined}
+              disabled={
+                busy || verifyRemaining > 0 || (method === "email" && expired)
+              }
+            >
+              {busy
+                ? "Verifying…"
+                : verifyRemaining > 0
+                  ? `Try again in ${String(verifyRemaining)}s`
+                  : "Verify and continue"}
+            </button>
+          </form>
+        )}
+        {method === "email" && challenge && (
+          <button
+            className="btn action-verification-resend"
+            data-variant="quiet"
+            type="button"
+            disabled={busy || remaining > 0}
+            onClick={() => {
+              void perform(sendEmail, "send");
+            }}
+          >
+            {remaining > 0
+              ? `Resend code in ${String(remaining)}s`
+              : "Resend code"}
+          </button>
+        )}
+        {problem && !(method === "authenticator" || challenge) && (
+          <p
+            id="action-verification-error"
+            className="action-verification-error"
+            role="alert"
+          >
+            <Icon name="warning-circle" size="sm" />
+            {problem}
+          </p>
+        )}
+      </div>
+      <footer className="action-verification-footer">
+        <p className="action-verification-note">
+          Your draft stays on this page. Never share a code with support.
+        </p>
         <button
-          className="action-verification-resend"
+          className="btn"
+          data-variant="secondary"
           type="button"
-          disabled={busy || remaining > 0}
           onClick={() => {
-            void perform(sendEmail, "send");
+            finish(false);
           }}
         >
-          {remaining > 0
-            ? `Resend code in ${String(remaining)}s`
-            : "Resend code"}
+          Cancel and keep editing
         </button>
-      )}
-      {problem && (
-        <p id="action-verification-error" role="alert">
-          {problem}
-        </p>
-      )}
-      <button
-        className="action-verification-cancel"
-        type="button"
-        onClick={() => {
-          finish(false);
-        }}
-      >
-        Cancel and keep editing
-      </button>
-      <p className="action-verification-note">
-        Your draft stays on this page. Never share a verification code with
-        support.
-      </p>
-    </dialog>
+      </footer>
+    </Dialog>
   );
+}
+
+/** "Request this wallet withdrawal" → "request this wallet withdrawal". */
+function sentenceCase(action: string) {
+  return action.charAt(0).toLowerCase() + action.slice(1);
 }

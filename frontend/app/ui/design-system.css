@@ -1,208 +1,62 @@
-/* DI01 shared foundations; feature-specific layouts retain their own contracts. */
-:root {
-  --bg: #071611;
-  --surface: #10241b;
-  --raised: #183126;
-  --line: #365345;
-  --text: #f1f7f2;
-  --muted: #b2c7ba;
-  --accent: #89efb0;
-  --ink: #092015;
-  --warn: #f5c77e;
-  --danger: #ffb7b1;
-  --radius: 1rem;
-  background: var(--bg);
-  color: var(--text);
-}
-body {
-  isolation: isolate;
-}
-/* The readable foreground stays still; only this decorative image drifts. */
-.site-ambient {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-  background: var(--bg);
-}
-.site-ambient[data-surface="art"]::before,
-.site-ambient[data-surface="art"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.site-ambient[data-surface="art"]::before {
-  background: url("./artwork/ascension-1536.jpg") center / cover;
-}
-.site-ambient[data-surface="art"]::after {
-  background: linear-gradient(#071611d4, #071611ef);
-}
-.site-ambient[data-surface="art"][data-motion="full"]::before {
-  animation: ambient-drift 32s ease-in-out infinite alternate;
-}
-@keyframes ambient-drift {
-  to {
-    transform: scale(1.035) translateY(-0.5%);
+/* stylelint-disable playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+@layer legacy {
+  .record-shell {
+    min-width: 0;
   }
-}
-.storefront-app:has(.game-backdrop) .site-ambient {
-  display: none;
-}
-.minimal-header {
-  background: #071611e8;
-  border-color: #ffffff16;
-}
-.minimal-header .workspace-label {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-.minimal-header nav {
-  margin-left: auto;
-}
-.minimal-header nav a:hover {
-  color: var(--accent);
-}
-.site-footer {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  align-items: start;
-  gap: 2rem;
-  padding: 3rem max(1rem, 5vw);
-  border-top: 1px solid var(--line);
-  background: #071611ee;
-  color: var(--muted);
-}
-.site-footer > * {
-  min-width: 0;
-}
-.site-footer .brand-logo {
-  width: 10rem;
-}
-.site-footer p {
-  font-size: 0.875rem;
-  margin: 0.7rem 0;
-}
-.site-footer nav {
-  display: grid;
-  gap: 0.5rem;
-  align-items: start;
-  font-size: 0.875rem;
-}
-.site-footer a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  text-underline-offset: 0.3em;
-}
-.site-footer a:hover {
-  text-decoration: underline;
-  color: var(--text);
-}
-.footer-label {
-  color: var(--text);
-  font-weight: 650;
-  margin-bottom: 0.5rem;
-}
-.site-footer .footer-workspaces {
-  grid-column: 1 / -1;
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-}
-.record-shell {
-  min-width: 0;
-}
-.record-heading {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 1.5rem;
-}
-.record-heading h1 {
-  font-size: clamp(1.75rem, 3vw, 2.6rem);
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-  margin: 0.5rem 0 1rem;
-  overflow-wrap: anywhere;
-}
-.context-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 0.875rem;
-  color: var(--muted);
-  text-decoration: none;
-}
-.record-status {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.record-sections {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  border-bottom: 1px solid var(--line);
-  padding: 0.75rem 0;
-  margin-bottom: 1.5rem;
-}
-.record-sections a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  padding: 0.6rem 0.85rem;
-  border-radius: 0.6rem;
-}
-/* Keep selected text readable above generic customer-theme link/hover colors. */
-.record-shell .record-sections a[aria-current="page"]:not(.button) {
-  background: var(--accent);
-  color: var(--ink);
-}
-.record-content {
-  min-width: 0;
-  scroll-margin-top: 1rem;
-}
-.record-content:focus {
-  outline: none;
-}
-.record-content:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 5px;
-}
-@media (max-width: 760px) {
-  .site-footer {
-    grid-template-columns: 1fr 1fr;
+  .record-heading {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 1.5rem;
   }
-  .footer-introduction {
-    grid-column: 1 / -1;
+  .record-heading h1 {
+    font-size: clamp(1.75rem, 3vw, 2.6rem);
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+    margin: 0.5rem 0 1rem;
+    overflow-wrap: anywhere;
   }
-}
-@media (max-width: 580px) {
-  .minimal-header nav {
+  .context-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.875rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .record-status {
     display: flex;
-    width: auto;
-    justify-content: flex-end;
-    flex: 1 1 100%;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
-  .site-footer {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
+  .record-sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    border-bottom: 1px solid var(--line);
+    padding: 0.75rem 0;
+    margin-bottom: 1.5rem;
   }
-  .site-ambient[data-surface="art"]::before {
-    background-image: url("./artwork/ascension-768.jpg");
-    background-position: 62% top;
+  .record-sections a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--radius-md);
   }
-}
-@media (max-width: 850px) {
-  .site-ambient {
-    bottom: auto;
-    height: 100lvh;
+  /* Keep selected text readable above generic customer-theme link/hover colors. */
+  .record-shell .record-sections a[aria-current="page"]:not(.button) {
+    background: var(--accent);
+    color: var(--on-action);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .site-ambient[data-surface="art"][data-motion="full"]::before {
-    animation: none;
+  .record-content {
+    min-width: 0;
+    scroll-margin-top: 1rem;
+  }
+  .record-content:focus {
+    outline: none;
+  }
+  .record-content:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 5px;
   }
 }

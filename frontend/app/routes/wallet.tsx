@@ -1,11 +1,11 @@
 import Identity from "../identity/identity";
 import WalletPage from "../wallet/page";
 export function meta() {
-  return [{ title: "Your wallet — PLAYORA" }];
+  return [{ title: "Wallet — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Your wallet" capability="account">
+    <Identity title="Wallet" capability="account">
       <WalletPage />
     </Identity>
   );

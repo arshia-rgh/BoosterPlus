@@ -1,4 +1,4 @@
-import type { To } from "react-router";
+import type { To } from "../portal-router";
 import { portalFromPath, type Portal } from "../identity/portal";
 
 /** Public routing context supplied by the validated frontend host, never a role grant. */

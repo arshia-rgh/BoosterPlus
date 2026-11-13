@@ -1,4 +1,8 @@
+// Mirror root.tsx: the token layer loads first and declares the cascade
+// layer order that every other stylesheet relies on (DESIGN.md §13).
+import "../../../app/ui/tokens.css";
 // Synthetic ACCOUNTS175 admin review. All API calls stay in this in-memory fixture.
+import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import AdminShell from "../../../app/admin/shell";
@@ -7,6 +11,7 @@ import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
 import {
   AccountInventory,
+  AddPlayoraAccountLink,
   InventoryDetail,
 } from "../../../app/resale/inventory";
 import { emptyConfiguration, emptyField } from "../../../app/catalog/model";
@@ -14,7 +19,11 @@ import type { Listing, Product } from "../../../app/resale/model";
 import type { Submission } from "../../../app/submissions/model";
 import type { SellingProgress } from "../../../app/submissions/selling-progress";
 import { fixtureDefaults, fixtureSession } from "../seller-offer/data";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
+// The root layout's SiteFooter brings the shared icon and chrome rules.
+import "../../../app/ui/site-chrome.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
 import "../../../app/ui/workspace.css";
@@ -491,12 +500,14 @@ window.fetch = async (input, init) => {
     });
   return send({ code: "not_found" }, 404);
 };
-function Frame({ title }: { title: string }) {
+function Frame({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <AuthorizedIdentity value={{ session, refresh: async () => {} }}>
       <AdminShell session={session} title={title}>
         <main id="main" className="page identity-page" data-portal="admin">
-          <PageHeader title={title} eyebrow="Admin workspace" />
+          <PageHeader title={title} eyebrow="Admin workspace">
+            {action}
+          </PageHeader>
           <Outlet />
         </main>
       </AdminShell>
@@ -509,7 +520,9 @@ createRoot(root).render(
   <RouterProvider
     router={createBrowserRouter([
       {
-        element: <Frame title="Account inventory" />,
+        element: (
+          <Frame title="Account inventory" action={<AddPlayoraAccountLink />} />
+        ),
         children: [{ path: "/admin/accounts", element: <AccountInventory /> }],
       },
       {

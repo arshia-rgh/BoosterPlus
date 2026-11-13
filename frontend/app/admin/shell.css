@@ -1,0 +1,973 @@
+/* Admin shell (DESIGN §7.1, 04 §1.3, 03 §2.5): header with the Admin mark,
+   module search and avatar; grouped sidebar, collapsible to 64 px at lg,
+   collapsed at md, a menu panel below 768; breadcrumbs; compact density. */
+@layer features {
+  .admin-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-block-size: 100dvh;
+    background: var(--canvas);
+  }
+
+  /* Header */
+  .admin-header {
+    grid-column: 1 / -1;
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--header-h);
+    padding-inline: var(--space-4);
+    background: var(--canvas);
+    border-block-end: 1px solid var(--line);
+  }
+  .admin-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    text-decoration: none;
+  }
+  .admin-mark .brand-logo {
+    block-size: 20px;
+    inline-size: auto;
+  }
+  .admin-mark span {
+    padding-inline-start: var(--space-2);
+    border-inline-start: 1px solid var(--line);
+  }
+  .admin-menu-toggle {
+    flex: none;
+  }
+  /* Search and avatar sit at the end of the one header row. */
+  .admin-header-tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  /* Module search (Ctrl/⌘ K) */
+  .admin-module-finder {
+    position: relative;
+    flex: 0 1 30rem;
+    min-inline-size: 0;
+  }
+  .admin-finder-toggle {
+    display: none;
+    place-items: center;
+    inline-size: var(--control-h-md);
+    block-size: var(--control-h-md);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .admin-finder-toggle[aria-expanded="true"] {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .admin-finder-toggle:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+  }
+  .admin-finder-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    background: var(--canvas);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+  }
+  .admin-finder-field:focus-within {
+    border-color: var(--focus);
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  .admin-finder-field input {
+    flex: 1;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: var(--fs-body);
+  }
+  /* Below 768 the header is one 56 px row: Menu · mark · search button ·
+     avatar. The search button opens the field in a row under the header. */
+  @media not (min-width: 768px) {
+    .admin-header {
+      gap: var(--space-2);
+    }
+    .admin-module-finder {
+      position: static;
+      flex: none;
+    }
+    .admin-finder-toggle {
+      display: grid;
+    }
+    .admin-finder-row {
+      display: none;
+    }
+    .admin-module-finder[data-open] .admin-finder-row {
+      display: block;
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 100%;
+      padding: var(--space-2) var(--space-4);
+      background: var(--canvas);
+      border-block-end: 1px solid var(--line);
+    }
+    .admin-finder-hint {
+      display: none;
+    }
+    .admin-module-finder[data-open] .admin-finder-results {
+      inset-inline: var(--space-4);
+    }
+  }
+  /* Phones under 480: Menu shows its icon and the mark shows only the
+     logo; the words stay in their accessible names ("Menu", "PLAYORA
+     admin, overview"), and the mark may shrink rather than overlap. */
+  @media not (min-width: 480px) {
+    .admin-mark {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow: hidden;
+    }
+    .admin-mark span {
+      display: none;
+    }
+    .admin-menu-toggle {
+      inline-size: var(--control-h-md);
+      padding-inline: 0;
+    }
+    .admin-menu-label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  .admin-finder-hint {
+    flex: none;
+    padding: 0 var(--space-1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    color: var(--text-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+  }
+  .admin-finder-results {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(100% + var(--space-1));
+    z-index: var(--z-popover);
+    padding: var(--space-1);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-float);
+  }
+  .admin-finder-results ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .admin-finder-results a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .admin-finder-results a:is(:hover, :focus-visible) {
+    background: var(--surface-3);
+  }
+  .admin-finder-empty {
+    margin: 0;
+    padding: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  /* Avatar menu */
+  .admin-avatar-menu {
+    position: relative;
+    flex: none;
+  }
+  .admin-avatar-button {
+    display: grid;
+    place-items: center;
+    inline-size: var(--control-h-md);
+    block-size: var(--control-h-md);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    cursor: pointer;
+  }
+  .admin-avatar-button .admin-avatar {
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .admin-avatar-button[aria-expanded="true"] {
+    background: var(--surface-2);
+  }
+  .admin-avatar-panel {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: calc(100% + var(--space-1));
+    z-index: var(--z-popover);
+    inline-size: 16rem;
+    padding: var(--space-2);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-float);
+  }
+  .admin-avatar-panel[hidden] {
+    display: none;
+  }
+  .admin-avatar-identity {
+    display: grid;
+    gap: var(--space-0-5);
+    margin: 0;
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border-block-end: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .admin-avatar-identity small {
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+  }
+  .admin-avatar-panel ul {
+    margin: var(--space-2) 0;
+    padding: 0;
+    list-style: none;
+  }
+  .admin-avatar-panel a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .admin-avatar-panel a:is(:hover, :focus-visible) {
+    background: var(--surface-3);
+  }
+  .admin-avatar-panel .identity-session-action {
+    margin: 0;
+  }
+  .admin-avatar-panel .admin-session-action {
+    padding: var(--space-2) var(--space-3) 0;
+    border-block-start: 1px solid var(--line);
+  }
+
+  /* Sidebar */
+  .admin-sidebar {
+    display: none;
+    background: var(--surface-1);
+    border-inline-end: 1px solid var(--line);
+  }
+  /* Below 768 the menu is a sheet under the one-row header (§6.4); the
+     page behind it is inert and does not scroll. */
+  .admin-shell[data-menu-open] .admin-sidebar {
+    display: block;
+    position: fixed;
+    inset: var(--header-h) 0 0;
+    z-index: var(--z-popover);
+    block-size: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-3);
+  }
+  @media not (min-width: 768px) {
+    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+    html:has(.admin-shell[data-menu-open]) {
+      overflow: hidden;
+    }
+    /* stylelint-enable playora/selector-element-outside-base */
+  }
+  .admin-rail-nav {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .admin-rail-group ul {
+    display: grid;
+    gap: var(--space-0-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .admin-rail-heading {
+    margin: 0 0 var(--space-1);
+    padding-inline: var(--space-3);
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+  }
+  .admin-rail-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard);
+  }
+  .admin-rail-link .icon {
+    flex: none;
+  }
+  .admin-rail-link:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .admin-rail-link[aria-current="page"] {
+    background: var(--surface-3);
+    color: var(--text);
+    box-shadow: inset 2px 0 var(--action);
+  }
+  .admin-rail-link[aria-current="page"] .icon {
+    color: var(--action);
+  }
+  .admin-rail-count {
+    margin-inline-start: auto;
+    min-inline-size: 22px;
+    padding: 0 var(--space-1);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-pill);
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-size: var(--fs-micro);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: center;
+  }
+  /* The collapse toggle stays pinned to the bottom of the rail, so it is
+     always in view however long the module list is. */
+  .admin-collapse-bar {
+    display: none;
+  }
+  .admin-collapse {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    inline-size: 100%;
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    cursor: pointer;
+  }
+  .admin-collapse:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  /* Content column */
+  .admin-shell > .admin-body {
+    min-inline-size: 0;
+    background: var(--canvas);
+  }
+  .admin-breadcrumbs {
+    padding: var(--space-4) var(--wrap-margin) 0;
+    font-size: var(--fs-small);
+  }
+  .admin-shell > .admin-body .page {
+    padding-inline: var(--wrap-margin);
+  }
+  .admin-breadcrumbs ol {
+    display: none;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-muted);
+  }
+  .admin-breadcrumbs li + li::before {
+    content: "›" / "";
+    margin-inline-end: var(--space-2);
+    color: var(--text-subtle);
+  }
+  .admin-breadcrumbs li[aria-current="page"] {
+    color: var(--text);
+  }
+  .admin-breadcrumbs a {
+    color: var(--action);
+  }
+  .admin-breadcrumb-parent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--control-h-md);
+    color: var(--action);
+  }
+  .admin-body > .admin-breadcrumbs ~ .page {
+    padding-block-start: var(--space-4);
+  }
+  .admin-small-screen {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  @media (min-width: 768px) {
+    .admin-shell {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+    .admin-menu-toggle,
+    .admin-small-screen,
+    .admin-breadcrumb-parent {
+      display: none;
+    }
+    .admin-breadcrumbs ol {
+      display: flex;
+    }
+    .admin-sidebar,
+    .admin-shell[data-menu-open] .admin-sidebar {
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      inset: var(--header-h) auto auto;
+      z-index: var(--z-sticky);
+      block-size: calc(100dvh - var(--header-h));
+      overflow-y: auto;
+      padding: var(--space-3) var(--space-2);
+    }
+  }
+  @media (min-width: 1024px) {
+    .admin-shell {
+      grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    }
+    .admin-shell[data-collapsed] {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+    .admin-collapse-bar {
+      display: block;
+      position: sticky;
+      inset-block-end: 0;
+      margin-block-start: auto;
+      padding-block: var(--space-2);
+      background: var(--surface-1);
+      border-block-start: 1px solid var(--line);
+    }
+    .admin-sidebar {
+      padding-inline: var(--space-3);
+      padding-block-end: 0;
+    }
+    .admin-shell[data-collapsed] .admin-sidebar {
+      padding-inline: var(--space-2);
+    }
+  }
+
+  /* Icon-only sidebar: always at md, and at lg+ when collapsed. Labels stay
+     as the links' accessible names; a tooltip shows them on hover/focus. */
+  @media (min-width: 768px) and (not (min-width: 1024px)) {
+    .admin-sidebar .admin-rail-text,
+    .admin-sidebar .admin-rail-heading {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .admin-sidebar .admin-rail-link {
+      justify-content: center;
+      padding-inline: 0;
+    }
+    .admin-sidebar .admin-rail-count {
+      position: absolute;
+      inset-block-start: 2px;
+      inset-inline-end: 2px;
+      min-inline-size: 18px;
+      padding: 0 2px;
+    }
+    .admin-sidebar .admin-rail-nav {
+      gap: var(--space-2);
+    }
+    .admin-sidebar .admin-rail-group + .admin-rail-group {
+      padding-block-start: var(--space-2);
+      border-block-start: 1px solid var(--line);
+    }
+  }
+  @media (min-width: 1024px) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-shell[data-collapsed]
+      .admin-sidebar
+      :is(.admin-rail-text, .admin-rail-heading) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-shell[data-collapsed]
+      .admin-sidebar
+      :is(.admin-rail-link, .admin-collapse) {
+      justify-content: center;
+      padding-inline: 0;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-shell[data-collapsed] .admin-sidebar .admin-rail-count {
+      position: absolute;
+      inset-block-start: 2px;
+      inset-inline-end: 2px;
+      min-inline-size: 18px;
+      padding: 0 2px;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-shell[data-collapsed] .admin-sidebar .admin-rail-nav {
+      gap: var(--space-2);
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-shell[data-collapsed]
+      .admin-sidebar
+      .admin-rail-group
+      + .admin-rail-group {
+      padding-block-start: var(--space-2);
+      border-block-start: 1px solid var(--line);
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+  /* Tooltips need anchor positioning to escape the scrolling sidebar;
+     without it the accessible name still carries the label. */
+  @supports (anchor-name: --admin-tip) {
+    @media (min-width: 768px) and (not (min-width: 1024px)) {
+      .admin-sidebar .admin-rail-link:is(:hover, :focus-visible) {
+        anchor-name: --admin-tip;
+      }
+      /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+      .admin-sidebar .admin-rail-link:is(:hover, :focus-visible)::after {
+        content: attr(data-label) / "";
+        position: fixed;
+        position-anchor: --admin-tip;
+        inset-inline-start: calc(anchor(right) + var(--space-2));
+        inset-block-start: anchor(center);
+        translate: 0 -50%;
+        z-index: var(--z-popover);
+        padding: var(--space-1) var(--space-2);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-xs);
+        background: var(--surface-3);
+        color: var(--text);
+        font-size: var(--fs-micro);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      /* stylelint-enable selector-max-specificity */
+    }
+    @media (min-width: 1024px) {
+      /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+      .admin-shell[data-collapsed]
+        .admin-sidebar
+        .admin-rail-link:is(:hover, :focus-visible) {
+        anchor-name: --admin-tip;
+      }
+      /* stylelint-enable selector-max-specificity */
+      /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+      .admin-shell[data-collapsed]
+        .admin-sidebar
+        .admin-rail-link:is(:hover, :focus-visible)::after {
+        content: attr(data-label) / "";
+        position: fixed;
+        position-anchor: --admin-tip;
+        inset-inline-start: calc(anchor(right) + var(--space-2));
+        inset-block-start: anchor(center);
+        translate: 0 -50%;
+        z-index: var(--z-popover);
+        padding: var(--space-1) var(--space-2);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-xs);
+        background: var(--surface-3);
+        color: var(--text);
+        font-size: var(--fs-micro);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      /* stylelint-enable selector-max-specificity */
+    }
+  }
+
+  @media print {
+    .admin-header,
+    .admin-sidebar,
+    .admin-breadcrumbs {
+      display: none;
+    }
+  }
+}
+
+/* Record views opened from admin lists (04 §14.1 A): a facts grid of
+   label/value pairs, then the record's actions. */
+@layer features {
+  .admin-record-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-3) var(--space-5);
+    margin: 0 0 var(--space-4);
+  }
+  .admin-record-facts dt {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .admin-record-facts dd {
+    margin: var(--space-1) 0 0;
+    overflow-wrap: anywhere;
+  }
+  .admin-directory-status:empty {
+    display: none;
+  }
+}
+
+/* Editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C). Each editor
+   wraps its form region in a fieldset (EditorLock) that is disabled on small
+   screens; it adds no box of its own. While locked, closed disclosures inside
+   it open so no saved content hides behind a control that cannot be
+   pressed. */
+@layer features {
+  .admin-editor-lock {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* Locked fields read as read-only (§5.2, §6.3): a dashed control line on
+     --surface-1 at full strength, not faded disabled controls. */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is([data-editor-locked] fieldset, fieldset.admin-editor-lock):disabled
+    :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    border: 1px dashed var(--line-control);
+    background: var(--surface-1);
+    color: var(--text);
+    opacity: 1;
+    cursor: default;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is([data-editor-locked] fieldset, fieldset.admin-editor-lock):disabled
+    .disclosure-panel[hidden] {
+    display: block;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is([data-editor-locked] fieldset, fieldset.admin-editor-lock):disabled
+    .disclosure-trigger
+    > .icon {
+    display: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+}
+
+/* Admin view switchers are tabs (§6.5): a 2 px action underline on the
+   current view, the others muted; one line that scrolls sideways on narrow
+   screens instead of wrapping into pills. */
+@layer features {
+  .admin-app .admin-view-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-5);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    border: 0;
+    border-block-end: 1px solid var(--line);
+  }
+  .admin-app .admin-view-nav :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: none;
+    min-block-size: var(--control-h-md);
+    padding: 0;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-app .admin-view-nav :is(a, button):hover {
+      background: none;
+      color: var(--text);
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .admin-app
+    .admin-view-nav
+    :is(a, button):is([aria-current="page"], [aria-current="true"]) {
+    border-block-end-color: var(--action);
+    background: none;
+    color: var(--text);
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* Edge fade hints where more views scroll in (§7.3, like the game bar);
+     set by useViewNav from the scroll position. */
+  .admin-app .admin-view-nav[data-more-start] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--mask-solid) var(--space-6)
+    );
+  }
+  .admin-app .admin-view-nav[data-more-end] {
+    mask-image: linear-gradient(
+      to left,
+      transparent,
+      var(--mask-solid) var(--space-6)
+    );
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .admin-app .admin-view-nav[data-more-start][data-more-end] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--mask-solid) var(--space-6),
+      var(--mask-solid) calc(100% - var(--space-6)),
+      transparent
+    );
+  }
+  /* stylelint-enable selector-max-specificity */
+}
+
+/* Older admin pages still render the legacy `.button`. In the admin it takes
+   the Button primitive's anatomy (DESIGN §6.1): 44 px, body type, the
+   primitive's variants, so a legacy button never sits beside a `.btn` at a
+   different height, size or colour. New work uses `.btn[data-variant]`. */
+@layer features {
+  .admin-app .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    padding: 0 var(--space-5);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font: 500 var(--fs-body) / 1.2 var(--font-sans);
+    text-align: center;
+    text-decoration: none;
+  }
+  .admin-app .button.compact {
+    padding-inline: var(--space-4);
+  }
+  .admin-app
+    .button:is(:not(.secondary, [data-variant]), [data-variant="primary"]) {
+    border-color: transparent;
+    background: var(--action);
+    color: var(--on-action);
+  }
+  .admin-app .button:is(.secondary, [data-variant="secondary"]) {
+    border-color: var(--line-control);
+    background: transparent;
+    color: var(--text);
+  }
+  .admin-app .button[data-variant="quiet"] {
+    border-color: transparent;
+    background: transparent;
+    color: var(--action);
+  }
+  .admin-app .button[data-variant="destructive"] {
+    border-color: var(--danger);
+    background: transparent;
+    color: var(--danger);
+  }
+  @media (hover: hover) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-app
+      .button:is(
+        :not(.secondary, [data-variant]),
+        [data-variant="primary"]
+      ):hover:not(:disabled) {
+      background: var(--action-hover);
+      color: var(--on-action);
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-app
+      .button:is(
+        .secondary,
+        [data-variant="secondary"],
+        [data-variant="quiet"]
+      ):hover:not(:disabled) {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-app .button[data-variant="destructive"]:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+  .admin-app .button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+/* SegmentedControl (DESIGN §6.3): 2–4 joined options that switch a view in
+   place; the selected one is --surface-3 with --text. */
+@layer features {
+  .admin-app .segmented-control {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    max-inline-size: 100%;
+    margin-block: var(--space-4);
+    padding: 2px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+  .admin-app .segmented-control > button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    min-block-size: var(--control-h-sm);
+    margin: 0;
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-small);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .admin-app .segmented-control > button::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-h-sm) - var(--control-h-md)) / 2) 0;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .admin-app .segmented-control > button[aria-pressed="true"] {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  /* stylelint-enable selector-max-specificity */
+  @media (hover: hover) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .admin-app .segmented-control > button:hover {
+      color: var(--text);
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+}
+
+/* A list's own actions (Refresh, Try again) outside the DataTable toolbar:
+   intrinsic width, never stretched by a grid parent (§6.1). */
+@layer features {
+  /* A legend heads its group: body text, not the muted label colour. */
+  .admin-app fieldset > legend {
+    color: var(--text);
+  }
+  .admin-app .admin-list-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-2);
+    margin-block: var(--space-3);
+  }
+  /* Ledger rhythm (§4.2): inside a grid card the gap is the only spacing. */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .admin-app .catalog-section.wallet-admin > *,
+  .admin-app .catalog-section.wallet-admin > .admin-list-actions {
+    margin-block: 0;
+  }
+  /* stylelint-enable selector-max-specificity */
+}
+
+/* Field family (DESIGN §6.3): admin inputs and selects are one 44 px
+   control, so controls in one row share --control-h-md. */
+@layer features {
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .admin-app
+    .admin-body
+    :is(
+      select,
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="file"],
+        [type="range"],
+        [type="color"],
+        [type="hidden"]
+      )
+    ) {
+    block-size: var(--control-h-md);
+    min-block-size: var(--control-h-md);
+    padding-block: 0;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .admin-app .account-inventory-filters .ownership-filter {
+    margin-block-end: 0;
+  }
+}

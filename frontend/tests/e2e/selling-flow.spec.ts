@@ -686,11 +686,9 @@ for (const width of [320, 1280] as const) {
     if (width === 1280) await capture(page, info, "r2-08-initial-focus", width);
 
     // R1-09: "Selling help" is a disclosure with its marker.
-    const help = dialog.locator("details.sell-help > summary");
+    const help = dialog.locator(".disclosure.sell-help > .disclosure-trigger");
     await expect(help).toHaveText("Selling help");
-    expect(
-      await help.evaluate((e) => getComputedStyle(e, "::before").content),
-    ).toBe('"▸"');
+    await expect(help.locator(":scope > .icon")).toBeVisible();
     // R1-14: field groups keep the standard gap (Notes is inside the grid) and
     // the footer starts at the body's left edge.
     const titleHelp = await dialog
@@ -963,9 +961,9 @@ for (const width of [390, 1280] as const)
     );
     const seller = page.getByRole("region", { name: "Seller media" });
     await expect(seller.locator(".sell-media-card")).toHaveCount(4);
-    await expect(seller.locator("details.sell-replaced > summary")).toHaveText(
-      "Replaced files (2)",
-    );
+    await expect(
+      seller.locator(".disclosure.sell-replaced > .disclosure-trigger"),
+    ).toHaveText("Replaced files (2)");
     await expect(
       page.getByRole("link", { name: "Account details", exact: true }),
     ).toHaveAttribute("aria-current", /.+/);
@@ -992,7 +990,7 @@ for (const width of [390, 1280] as const)
       ).toBeVisible();
     else
       await expect(
-        page.locator("details.listing-originals > summary"),
+        page.locator(".disclosure.listing-originals > .disclosure-trigger"),
       ).toHaveText("Seller originals (4)");
     expect(await noOverflow(page)).toBe(true);
     await accessible(page);

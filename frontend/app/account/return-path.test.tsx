@@ -43,7 +43,7 @@ it("returns Google re-verification to security with a safe manual task link", as
   );
   await screen.findByText("/account/security");
   expect(
-    screen.getByRole("link", { name: "Return to your task ↗" }),
+    screen.getByRole("link", { name: "Return to your task" }),
   ).toHaveAttribute("href", "/orders");
 });
 it("waits for MFA/recovery acknowledgment before returning from Google and consumes the path", async () => {
@@ -91,7 +91,7 @@ it("keeps staff return paths and reauthentication in their selected portal", asy
   );
   await screen.findByText("/admin/account/security");
   expect(
-    screen.getByRole("link", { name: "Return to your task ↗" }),
+    screen.getByRole("link", { name: "Return to your task" }),
   ).toHaveAttribute("href", "/admin/orders/owned?section=payment");
   expect(sessionStorage.getItem("playora.google-return.admin")).toBeNull();
   expect(

@@ -1,4 +1,5 @@
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
+import { LocalTime as LocalTimeText } from "../ui/local-time";
 import { useActionValidation } from "../ui/action-validation";
 import { windowIssues, noteIssues, validZone } from "./validation";
 import { Link, useLocation, type Location } from "../portal-router";
@@ -21,6 +22,7 @@ import {
   type LocalTime,
 } from "./calendar-model";
 import TimeInput from "./time-input";
+import { Disclosure } from "../ui/primitives/disclosure";
 function Proposal({
   work,
   previous,
@@ -519,17 +521,16 @@ export default function Bookings({
                 {value.previous_id && (
                   <p>Replacement for an earlier session.</p>
                 )}
-                <details>
-                  <summary>Session history</summary>
+                <Disclosure summary="Session history">
                   <ol>
                     {value.history.map((event) => (
                       <li key={event.version}>
                         {event.state.replaceAll("_", " ")} · {event.note} ·{" "}
-                        {new Date(event.created_at).toLocaleString()}
+                        <LocalTimeText value={event.created_at} />
                       </li>
                     ))}
                   </ol>
-                </details>
+                </Disclosure>
                 {[...actions.values()].some(Boolean) && (
                   <button
                     type="button"

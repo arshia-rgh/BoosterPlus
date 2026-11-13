@@ -22,34 +22,34 @@ test("account overview, settings and mobile menu preserve focus, privacy and pre
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    const activity = page.getByRole("button", { name: "Orders & support" });
-    await activity.click();
-    const current = page.getByRole(width <= 700 ? "dialog" : "region", {
-      name: "Your current orders",
+    // Workspace header (DESIGN §7.1): wallet chip, bell, avatar menu.
+    await expect(
+      page.getByRole("link", { name: /^Notifications/ }),
+    ).toBeVisible();
+    const avatar = page.getByRole("button", {
+      name: "Account menu",
       exact: true,
     });
-    await expect(current).toBeVisible();
-    await expect(current).toContainText("No active orders.");
+    await avatar.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
     await expect(
-      current.getByRole("link", { name: "Chat with support" }),
-    ).toBeVisible();
+      menu.getByRole("menuitem", { name: "Saved items", exact: true }),
+    ).toHaveAttribute("href", "/favorites");
+    await expect(
+      menu.getByRole("menuitem", { name: "Administration" }),
+    ).toHaveCount(0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.keyboard.press("Escape");
-    await expect(current).toBeHidden();
-    await expect(activity).toBeFocused();
-    const more = page.getByRole("button", { name: "More", exact: true });
-    if (width <= 850) {
-      await more.click();
-      const menu = page.getByRole("dialog", { name: "Account menu" });
-      await expect(menu).toBeVisible();
-      await expect(
-        menu.getByRole("link", { name: "Administration ↗" }),
-      ).toHaveCount(0);
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      await page.keyboard.press("Escape");
-      await expect(menu).not.toBeVisible();
-      await expect(more).toBeFocused();
-    }
+    await expect(menu).toBeHidden();
+    await expect(avatar).toBeFocused();
+    // Five primary destinations in one row of the bottom bar, top tabs or
+    // rail, labels always shown.
+    await expect(
+      page
+        .getByRole("navigation", { name: "Account navigation", exact: true })
+        .getByRole("link"),
+    ).toHaveText(["Overview", "Orders", "Messages", "Wallet", "Selling"]);
   }
   await page.setViewportSize(
     info.project.use.viewport ?? { width: 1440, height: 900 },
@@ -87,11 +87,11 @@ test("account overview, settings and mobile menu preserve focus, privacy and pre
   });
   await page.goto("/account/security?returnTo=%2Forders");
   await expect(
-    page.getByRole("link", { name: "Return to your task ↗" }),
+    page.getByRole("link", { name: "Return to your task" }),
   ).toHaveAttribute("href", "/orders");
   await page.goto("/account/security?returnTo=https%3A%2F%2Fevil.test");
   await expect(
-    page.getByRole("link", { name: "Return to your task ↗" }),
+    page.getByRole("link", { name: "Return to your task" }),
   ).toHaveCount(0);
   await signOut(page);
   await expect(
@@ -102,7 +102,7 @@ test("account overview, settings and mobile menu preserve focus, privacy and pre
   ).toHaveCount(0);
   await expect(page.getByText(name, { exact: true })).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Orders & support" }),
+    page.getByRole("button", { name: "Account menu", exact: true }),
   ).toHaveCount(0);
   expect((await page.request.get("/api/v1/me/overview")).status()).toBe(401);
 });

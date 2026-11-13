@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { ShopAutomation } from "./automation";
 import { FormDialog, useFormGuard } from "../support/forms/dialog";
 import "../support/forms/forms.css";
@@ -251,7 +253,7 @@ function ConnectionLibrary({
               <p className="quiet">
                 Catalog read{" "}
                 <time dateTime={data.import.updated_at}>
-                  {new Date(data.import.updated_at).toLocaleString()}
+                  <LocalTime value={data.import.updated_at} />
                 </time>
               </p>
             )}
@@ -285,20 +287,20 @@ function ConnectionLibrary({
         : data && (
             <div key={id}>
               <div className="supplier-management">
-                <details
+                <Disclosure
                   className="supplier-disclosure"
                   open={settingsOpen}
-                  onToggle={(event) => {
-                    setSettingsOpen(event.currentTarget.open);
-                  }}
+                  onToggle={setSettingsOpen}
+                  summary={
+                    <>
+                      Connection settings{" "}
+                      <span>
+                        {centsText(String(data.connection.markup_bps))}% default
+                        markup
+                      </span>
+                    </>
+                  }
                 >
-                  <summary>
-                    Connection settings{" "}
-                    <span>
-                      {centsText(String(data.connection.markup_bps))}% default
-                      markup
-                    </span>
-                  </summary>
                   <PurchasingControl
                     connection={data.connection}
                     changed={latestSaved}
@@ -318,7 +320,7 @@ function ConnectionLibrary({
                       Reload saved settings
                     </Action>
                   </div>
-                </details>
+                </Disclosure>
                 <ImportControl
                   connection={data.connection}
                   accessLost={accessLost}
@@ -370,44 +372,44 @@ function ConnectionLibrary({
                     Search
                   </button>
                 </form>
-                <details
+                <Disclosure
                   className="supplier-disclosure supplier-advanced-filters"
                   open={filtersOpen}
-                  onToggle={(event) => {
-                    setFiltersOpen(event.currentTarget.open);
-                  }}
-                >
-                  <summary>
-                    More filters{" "}
-                    <span>
-                      {[
-                        new URLSearchParams(query).get("listing") === "added"
-                          ? "Already added"
-                          : new URLSearchParams(query).get("listing") ===
-                              "not_added"
-                            ? "Not added to drafts"
+                  onToggle={setFiltersOpen}
+                  summary={
+                    <>
+                      More filters{" "}
+                      <span>
+                        {[
+                          new URLSearchParams(query).get("listing") === "added"
+                            ? "Already added"
+                            : new URLSearchParams(query).get("listing") ===
+                                "not_added"
+                              ? "Not added to drafts"
+                              : "",
+                          new URLSearchParams(query).get("game")
+                            ? (data.games.find(
+                                (game) =>
+                                  game.id ===
+                                  new URLSearchParams(query).get("game"),
+                              )?.name ?? new URLSearchParams(query).get("game"))
                             : "",
-                        new URLSearchParams(query).get("game")
-                          ? (data.games.find(
-                              (game) =>
-                                game.id ===
-                                new URLSearchParams(query).get("game"),
-                            )?.name ?? new URLSearchParams(query).get("game"))
-                          : "",
-                        new URLSearchParams(query).get("category")
-                          ? (data.categories.find(
-                              (category) =>
-                                category.id ===
-                                new URLSearchParams(query).get("category"),
-                            )?.name ??
-                            new URLSearchParams(query).get("category"))
-                          : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") ||
-                        "All offers · All games · All categories"}
-                    </span>
-                  </summary>
+                          new URLSearchParams(query).get("category")
+                            ? (data.categories.find(
+                                (category) =>
+                                  category.id ===
+                                  new URLSearchParams(query).get("category"),
+                              )?.name ??
+                              new URLSearchParams(query).get("category"))
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") ||
+                          "All offers · All games · All categories"}
+                      </span>
+                    </>
+                  }
+                >
                   <div className="supplier-filter-grid">
                     <Select
                       label="PLAYORA drafts"
@@ -461,7 +463,7 @@ function ConnectionLibrary({
                     “Already added” includes private and published listings.
                     Only matching offers appear when a draft filter is selected.
                   </p>
-                </details>
+                </Disclosure>
               </fieldset>
               {data.items.length === 0 && (
                 <div className="supplier-empty">
@@ -733,7 +735,7 @@ function ImportControl({
   const [run, setRun] = useState<Import | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
-  const disclosure = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   const key = useRef<string | null>(null),
     lock = useRef(false),
     alive = useRef(true);
@@ -743,13 +745,23 @@ function ImportControl({
     !!connection.active_import ||
     (!!run && ["queued", "loading"].includes(run.state));
   useRecordDraft(false, busy);
-  useEffect(() => {
-    if (
-      (pending || busy || error || run?.state === "failed") &&
-      disclosure.current
-    )
-      disclosure.current.open = true;
-  }, [pending, busy, error, run?.state]);
+  // Open the import disclosure whenever its activity changes to a state that
+  // needs attention (adjusting state during render rather than in an effect).
+  const [seen, setSeen] = useState<{
+    pending: boolean;
+    busy: boolean;
+    error: unknown;
+    state: string | undefined;
+  }>({ pending: false, busy: false, error: null, state: undefined });
+  if (
+    seen.pending !== pending ||
+    seen.busy !== busy ||
+    seen.error !== error ||
+    seen.state !== run?.state
+  ) {
+    setSeen({ pending, busy, error, state: run?.state });
+    if (pending || busy || error || run?.state === "failed") setOpen(true);
+  }
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -822,24 +834,27 @@ function ImportControl({
     }
   }
   return (
-    <details
+    <Disclosure
       className="supplier-disclosure supplier-import-disclosure"
-      ref={disclosure}
+      open={open}
+      onToggle={setOpen}
+      summary={
+        <>
+          Refresh supplier catalog{" "}
+          <span>
+            {pending
+              ? "Import in progress"
+              : error || run?.state === "failed"
+                ? "Needs attention"
+                : run?.state === "complete"
+                  ? "Import complete"
+                  : !connection.configured
+                    ? "Not configured"
+                    : "Private import"}
+          </span>
+        </>
+      }
     >
-      <summary>
-        Refresh supplier catalog{" "}
-        <span>
-          {pending
-            ? "Import in progress"
-            : error || run?.state === "failed"
-              ? "Needs attention"
-              : run?.state === "complete"
-                ? "Import complete"
-                : !connection.configured
-                  ? "Not configured"
-                  : "Private import"}
-        </span>
-      </summary>
       <section className="supplier-import" aria-label="Import supplier catalog">
         <div>
           <h3>{pending ? "Import in progress" : "Refresh supplier catalog"}</h3>
@@ -891,6 +906,6 @@ function ImportControl({
           )}
         </div>
       </section>
-    </details>
+    </Disclosure>
   );
 }

@@ -10,6 +10,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // A private dependency cache: specs running in parallel never re-optimise
+    // each other's fixture.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-discount-customer-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(
       new URL("../fixtures/discount-customer", import.meta.url),
     ),
@@ -178,6 +186,9 @@ async function isolate(page: Page, seller = "") {
               definition: {
                 ...product.definition,
                 title: "Mixed region pass options",
+                // Item-specific art: cards show uploaded or item art, while
+                // shared game key art becomes the amount tile (DESIGN §6.7).
+                asset: "/catalog-assets/mlbb-mythic-climb.webp",
                 variants: [
                   {
                     ...product.definition.variants[0],
@@ -412,8 +423,11 @@ async function review(page: Page, name: string) {
       ),
     ).toBe(true);
     expect(
-      await page.locator(".immersive-card").evaluateAll((cards) =>
-        cards.flatMap((card, index) => {
+      await page.locator(".immersive-card").evaluateAll((cards) => {
+        // Grid gutters per breakpoint (DESIGN §4.3): 12 at xs and 16 at sm;
+        // from md (20, 24 from lg) keep the earlier 19 px floor.
+        const gutter = innerWidth < 480 ? 12 : innerWidth < 768 ? 16 : 19;
+        return cards.flatMap((card, index) => {
           const box = card.getBoundingClientRect();
           const parent = card.parentElement?.getBoundingClientRect();
           const issues: string[] = [];
@@ -441,13 +455,15 @@ async function review(page: Page, name: string) {
             const other = next.getBoundingClientRect();
             if (
               Math.abs(box.top - other.top) < 1 &&
-              other.left - box.right < 19
+              other.left - box.right < gutter - 0.5
             )
-              issues.push(`Card ${String(index)} lacks its gutter`);
+              issues.push(
+                `Card ${String(index)} lacks its ${String(gutter)} px gutter`,
+              );
           }
           return issues;
-        }),
-      ),
+        });
+      }),
     ).toEqual([]);
     expect(
       await page
@@ -495,6 +511,12 @@ test("boost cards, service badge and estimate show server discounts", async ({
   await expect(estimate).toContainText(
     "we keep it on any quote we send within 30 days",
   );
+  // The breakdown is a Disclosure (DESIGN §6.5): its closed panel is not
+  // rendered, so open it before checking that the price lines never wrap.
+  const breakdown = page.getByRole("button", { name: "Price breakdown" });
+  await breakdown.click();
+  await expect(breakdown).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".ui-price-lines .ui-money").first()).toBeVisible();
   await review(page, "boost");
   expect(unexpected).toEqual([]);
 });
@@ -504,9 +526,14 @@ test("package detail binds the reviewed discount and spells it out in options", 
 }) => {
   await isolate(page);
   await page.goto(origin + "/games/mobile-legends/packages/mythic");
-  await expect(page.getByLabel("Package variant")).toContainText(
-    "Solo queue · 5 matches · USD 40.50 (10% off, was USD 45.00)",
-  );
+  // Variant radio cards (04 §5.3): the chosen card shows the discounted
+  // price block.
+  const variant = page
+    .getByRole("group", { name: "Package variant" })
+    .locator(".variant-card[data-checked]");
+  await expect(variant).toContainText("Solo queue · 5 matches");
+  await expect(variant).toContainText("USD 40.50");
+  await expect(variant).toContainText("USD 45.00");
   await expect(page.getByText("You save USD 4.50")).toBeVisible();
   await expect(page.getByText(/Discount ends/)).toBeVisible();
   await review(page, "package");
@@ -533,7 +560,7 @@ test("expired package discount requires a refreshed review and fresh consent", a
   });
   await page.goto(origin + "/games/mobile-legends/packages/mythic");
   const check = page.getByRole("button", {
-    name: "Review package",
+    name: "Review order",
   });
   const consent = page.getByLabel("I accept the order terms and this price.");
   const submit = page.getByRole("button", { name: "Continue to payment" });
@@ -925,6 +952,13 @@ test("shop cards keep real artwork and no-From mixed option ranges", async ({
     )
     .toBe(true);
   await expect(page.getByText("From", { exact: true })).toHaveCount(0);
+  // The pass only has the shared game art, so its card shows the O fallback
+  // (no amount in its title) instead of repeating the key art (§6.7).
+  const shared = page
+    .getByRole("article")
+    .filter({ hasText: "Weekly Diamond Pass" });
+  await expect(shared.locator(".immersive-media img")).toHaveCount(0);
+  await expect(shared.locator(".card-art-fallback")).toBeAttached();
   await review(page, "immersive-shop");
   expect(unexpected).toEqual([]);
 });

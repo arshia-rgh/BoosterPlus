@@ -7,6 +7,8 @@ import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Feedback } from "../ui/feedback";
 import { StatusBadge } from "../ui/primitives";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { SegmentedControl } from "../ui/primitives/segmented-control";
 import {
   priceReviewSchema,
   priceSyncSchema,
@@ -377,7 +379,9 @@ export function PriceChecks({
                   error={resource.error}
                   message="Supplier checks couldn't be loaded."
                 />
-                <Action onClick={resource.reload}>Retry supplier checks</Action>
+                <Action variant="secondary" onClick={resource.reload}>
+                  Retry supplier checks
+                </Action>
               </>
             )}
             {shown.some((review) =>
@@ -393,6 +397,7 @@ export function PriceChecks({
             ) && <p>Supplier delivery requirements need review.</p>}
             {count > 0 && (
               <Action
+                variant="secondary"
                 onClick={() => {
                   setSection("attention");
                 }}
@@ -401,33 +406,26 @@ export function PriceChecks({
               </Action>
             )}
           </section>
-          <nav
+          {/* SegmentedControl (§6.3): two views of this page, switched in
+              place; not navigation. */}
+          <SegmentedControl
             className="shop-product-sections"
-            aria-label="Shop product sections"
-          >
-            <button
-              type="button"
-              className="button secondary"
-              aria-current={section === "products" ? "page" : undefined}
-              aria-controls={tabsId + "-products"}
-              onClick={() => {
-                setSection("products");
-              }}
-            >
-              Products
-            </button>
-            <button
-              type="button"
-              className="button secondary"
-              aria-current={section === "attention" ? "page" : undefined}
-              aria-controls={tabsId + "-attention"}
-              onClick={() => {
-                setSection("attention");
-              }}
-            >
-              Needs attention ({count})
-            </button>
-          </nav>
+            label="Shop product sections"
+            value={section}
+            onChange={setSection}
+            options={[
+              {
+                value: "products",
+                label: "Products",
+                controls: tabsId + "-products",
+              },
+              {
+                value: "attention",
+                label: `Needs attention (${String(count)})`,
+                controls: tabsId + "-attention",
+              },
+            ]}
+          />
           <div id={tabsId + "-products"} hidden={section !== "products"}>
             {children}
           </div>
@@ -654,10 +652,10 @@ export function PriceChecks({
         )}
         {hint && <p className="quiet price-hint">{refreshHint}</p>}
         {!!data?.automatic.length && (
-          <details className="price-recent">
-            <summary>
-              Automatic updates ({String(data.automatic_count)})
-            </summary>
+          <Disclosure
+            className="price-recent"
+            summary={<>Automatic updates ({String(data.automatic_count)})</>}
+          >
             <ul>
               {data.automatic.map((review) => (
                 <li key={review.product_id}>
@@ -683,13 +681,17 @@ export function PriceChecks({
                 {String(data.automatic_count)} offers.
               </p>
             )}
-          </details>
+          </Disclosure>
         )}
         {recent.length > 0 && (
-          <details className="price-recent">
-            <summary>
-              Recent automatic updates · last 7 days ({String(recent.length)})
-            </summary>
+          <Disclosure
+            className="price-recent"
+            summary={
+              <>
+                Recent automatic updates · last 7 days ({String(recent.length)})
+              </>
+            }
+          >
             <ul>
               {recent.map((review) => (
                 <li key={review.product_id}>
@@ -737,7 +739,7 @@ export function PriceChecks({
               ))}
             </ul>
             {recent.length >= 20 && <p className="quiet">Latest 20 shown.</p>}
-          </details>
+          </Disclosure>
         )}
       </section>
     </>

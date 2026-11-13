@@ -21,5 +21,5 @@ it("protects the wallet page with customer account access", () => {
   expect(screen.getByRole("region", { name: "account" })).toHaveTextContent(
     "Your available wallet balance",
   );
-  expect(meta()).toEqual([{ title: "Your wallet — PLAYORA" }]);
+  expect(meta()).toEqual([{ title: "Wallet — PLAYORA" }]);
 });

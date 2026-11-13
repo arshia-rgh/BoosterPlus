@@ -6,6 +6,11 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache: concurrent optimizers for other fixture roots
+    // would otherwise reload this page mid-test.
+    cacheDir: fileURLToPath(
+      new URL("../../node_modules/.vite-game-retry", import.meta.url),
+    ),
     root: fileURLToPath(new URL("../fixtures/game-retry", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -47,11 +52,20 @@ for (const mode of [
   }, info) => {
     const url = `${origin}/games/example/reviews?mode=${mode}#details`;
     await page.goto(url);
+    // 04 §4–§5: sub-pages keep the game context in the sticky game bar and
+    // name the section in their own h1 instead of repeating the game hero.
     const identity = page.getByRole("heading", { level: 1 });
-    await expect(identity).toHaveText("Example game");
-    await identity.evaluate((el) => {
-      el.setAttribute("data-original", "true");
+    await expect(identity).toHaveText("Example game reviews");
+    const gameBar = page.getByRole("navigation", {
+      name: "Example game sections",
     });
+    await expect(
+      gameBar.getByRole("link", { name: "Example game", exact: true }),
+    ).toBeVisible();
+    for (const context of [identity, gameBar])
+      await context.evaluate((el) => {
+        el.setAttribute("data-original", "true");
+      });
     const retry = page.getByRole("button", { name: "Retry this section" });
     await retry.focus();
     await expect(retry).toBeFocused();
@@ -84,11 +98,13 @@ for (const mode of [
         mode === "render-error"
           ? "This section could not load"
           : "Game reviews",
+      exact: true,
     });
     await expect(recovered).toBeFocused();
     await expect(recovered).toHaveAttribute("tabindex", "-1");
     await expect(recovered).toBeInViewport();
     await expect(identity).toHaveAttribute("data-original", "true");
+    await expect(gameBar).toHaveAttribute("data-original", "true");
     await expect(page).toHaveURL(url);
     expect(await page.evaluate(() => history.state as unknown)).toEqual({
       key: "fixture",
@@ -112,9 +128,15 @@ test("navigation cancels pending retry focus", async ({ page }, info) => {
     page.getByRole("button", { name: "Loading section…" }),
   ).toBeDisabled();
   await page.getByRole("link", { name: "Back to game services" }).click();
+  // Route changes focus the destination page's h1 (DESIGN §7.4).
   const section = page.getByRole("heading", { name: "Choose a service" });
-  await expect(section).toBeFocused();
-  const other = page.getByRole("link", { name: "← All games" });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Example game" }),
+  ).toBeFocused();
+  await expect(section).toBeVisible();
+  // The hub no longer carries "← All games" (05 M5); any other control on the
+  // destination page proves the late retry does not steal focus.
+  const other = page.getByRole("button", { name: "Save game to favorites" });
   await other.focus();
   await page.evaluate(() => {
     window.finishGameRetry();

@@ -205,14 +205,14 @@ it("queues one refresh without repeating publication or purchasing requests", as
 it("keeps the automation disclosure open and restores its management control after cancel or save", async () => {
   rule = { ...initial(), summary: { published: 0, updated: 0, exceptions: 0 } };
   mount(true);
-  const summary = screen.getByText(/Shop automation/, { selector: "summary" });
+  const summary = screen.getByRole("button", { name: /Shop automation/ });
   fireEvent.click(summary);
   fireEvent.click(screen.getByRole("button", { name: "Manage automation" }));
   fireEvent.change(screen.getByLabelText("Default markup (%)"), {
     target: { value: "18.50" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(summary.closest("details")).toHaveAttribute("open");
+  expect(summary).toHaveAttribute("aria-expanded", "true");
   expect(
     screen.getByRole("button", { name: "Manage automation" }),
   ).toHaveFocus();
@@ -224,7 +224,7 @@ it("keeps the automation disclosure open and restores its management control aft
   await waitFor(() => {
     expect(screen.getByText(/Automation settings saved/)).toBeVisible();
   });
-  expect(summary.closest("details")).toHaveAttribute("open");
+  expect(summary).toHaveAttribute("aria-expanded", "true");
   expect(
     screen.getByRole("button", { name: "Manage automation" }),
   ).toHaveFocus();

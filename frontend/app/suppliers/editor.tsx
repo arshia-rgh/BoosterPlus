@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { SupplierStatus } from "./status";
 import { ProductNotices } from "../shop/product-notices";
 import { useEffect, useRef, useState } from "react";
@@ -344,8 +345,7 @@ export function OfferEditor({
               completion. Unfinished mappings can be saved privately.
             </p>
           </fieldset>
-          <details>
-            <summary>Supplier requirements and review notes</summary>
+          <Disclosure summary="Supplier requirements and review notes">
             {!offer.available && (
               <p>Currently unavailable from the supplier.</p>
             )}
@@ -413,7 +413,7 @@ export function OfferEditor({
             {offer.instruction && (
               <p className="supplier-source-text">{offer.instruction}</p>
             )}
-          </details>
+          </Disclosure>
           <div className="supplier-actions">
             <button type="submit" className="button" disabled={busy}>
               {busy ? "Saving…" : "Save private offer"}

@@ -45,7 +45,7 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
     .getByRole("link", { name: "Overview", exact: true })
     .click();
   const agreement = page.locator(
-    '[data-order-section="Accepted agreement"] > summary',
+    '[data-order-section="Accepted agreement"] > .disclosure-trigger',
   );
   await expect(agreement).toBeVisible();
   await expect(
@@ -87,7 +87,7 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   await expect(identity).toHaveAttribute("data-retained", "original");
   await tabs.getByRole("link", { name: "Payment", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Pay for your order", exact: true }),
+    page.getByRole("heading", { name: "Payment", exact: true }),
   ).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(
@@ -140,7 +140,9 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   await page.locator(".order-list").getByRole("link").click();
   await tabs.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(
-    page.locator('[data-order-section="Accepted agreement"] > summary'),
+    page.locator(
+      '[data-order-section="Accepted agreement"] > .disclosure-trigger',
+    ),
   ).toBeVisible();
   await tabs.getByRole("link", { name: "Messages", exact: true }).click();
   await page
@@ -184,7 +186,9 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
     .getByRole("button", { name: "Check order access again", exact: true })
     .click();
   await expect(
-    page.locator('[data-order-section="Accepted agreement"] > summary'),
+    page.locator(
+      '[data-order-section="Accepted agreement"] > .disclosure-trigger',
+    ),
   ).toBeVisible();
   await tabs.getByRole("link", { name: "Messages", exact: true }).click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue("");

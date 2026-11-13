@@ -1,141 +1,237 @@
-.rank-goal-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1fr);
-  gap: 0.6rem;
-  align-items: stretch;
-  margin-top: 1rem;
-}
-.rank-goal-pair .rank-goal-card {
-  margin: 0;
-  min-width: 0;
-  border: 1px solid #47634c;
-  border-radius: 1.1rem;
-  background: linear-gradient(145deg, #1b3226, #11241b 80%);
-  padding: 1.15rem;
-}
-.rank-goal-card[data-side="target"] {
-  border-color: #7b7354;
-  background: linear-gradient(145deg, #303326, #14271d 80%);
-}
-.rank-goal-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.85rem;
-  min-height: 88px;
-  margin-bottom: 0.85rem;
-}
-.rank-goal-heading > div {
-  min-width: 0;
-  flex: 1 1 9rem;
-}
-.rank-goal-heading h3 {
-  margin: 0 0 0.35rem;
-  color: #bddf9c;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.rank-goal-heading p {
-  margin: 0;
-  color: #f0ead9;
-  font-size: 1.2rem;
-  font-weight: 650;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.rank-goal-card[data-side="target"] h3 {
-  color: #e0cf9d;
-}
-.rank-goal-emblem {
-  position: relative;
-  overflow: hidden;
-  flex: 0 0 88px;
-  display: grid;
-  place-items: center;
-  width: 88px;
-  height: 88px;
-  background: radial-gradient(ellipse, #b7d39120, transparent 70%);
-}
-.rank-goal-emblem img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1000%;
-  max-width: none;
-  height: 100%;
-}
-/* External rules also apply before hydration under the production CSP. */
-.rank-goal-emblem img[data-rank="warrior"] {
-  transform: translateX(-0%);
-}
-.rank-goal-emblem img[data-rank="elite"] {
-  transform: translateX(-10%);
-}
-.rank-goal-emblem img[data-rank="master"] {
-  transform: translateX(-20%);
-}
-.rank-goal-emblem img[data-rank="grandmaster"] {
-  transform: translateX(-30%);
-}
-.rank-goal-emblem img[data-rank="epic"] {
-  transform: translateX(-40%);
-}
-.rank-goal-emblem img[data-rank="legend"] {
-  transform: translateX(-50%);
-}
-.rank-goal-emblem img[data-rank="mythic"] {
-  transform: translateX(-60%);
-}
-.rank-goal-emblem img[data-rank="honor"] {
-  transform: translateX(-70%);
-}
-.rank-goal-emblem img[data-rank="glory"] {
-  transform: translateX(-80%);
-}
-.rank-goal-emblem img[data-rank="immortal"] {
-  transform: translateX(-90%);
-}
-.rank-goal-emblem svg {
-  width: 48px;
-  height: 48px;
-  color: #819b85;
-}
-body:is(.storefront-app, .admin-app) .configuration-fields.rank-goal-controls {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.4rem;
-}
-.rank-goal-connector {
-  align-self: center;
-  text-align: center;
-  color: #c6d8ae;
-  font-size: 1.6rem;
-}
-.configuration-fields.rank-goal-controls .catalog-input {
-  padding: 0.4rem 0;
-}
-.configuration-group:has(.rank-goal-pair) {
-  container-type: inline-size;
-}
-@container (max-width: 600px) {
+/* Rank inputs (04 §5.2 "Rank inputs"; DESIGN §6.3 radio card and number
+   stepper). Direction C tokens: plain surfaces, no gradients, no uppercase
+   labels and no champagne on ranks (champagne is for money only, D1). */
+@layer features {
+  /* Current rank, then target rank: one column, as in the 04 §5.2 layout. */
   .rank-goal-pair {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.45rem;
+    display: grid;
+    gap: var(--space-6);
+    margin-block-start: var(--space-3);
   }
-  .rank-goal-connector {
-    transform: rotate(90deg);
-    line-height: 1;
-  }
-}
-@media (max-width: 380px) {
   .rank-goal-pair .rank-goal-card {
-    padding: 0.9rem;
+    margin: 0;
+    min-inline-size: 0;
+  }
+  .configuration-fields.rank-goal-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .rank-picker {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .rank-picker > legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    color: var(--text);
+    font-weight: 600;
+  }
+  /* 390: two columns of ten cards; from 768: five by two. */
+  .rank-picker-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .rank-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-2);
+    min-block-size: 64px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-standard);
+  }
+  /* The native radio stays focusable and keeps arrow-key movement; the card
+     is its visible face. */
+  .rank-card-input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    margin: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+    /* Above the positioned emblem, so the whole card takes the pointer. */
+    z-index: var(--z-raised);
+  }
+  .rank-card:has(.rank-card-input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .rank-card:not([data-disabled], [data-checked]):hover {
+      border-color: var(--line-hover);
+    }
+  }
+  /* Selected: a 2 px jade border and a check icon (§6.3). The inner ring
+     adds the second pixel without moving the content. */
+  .rank-card[data-checked] {
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .rank-picker[data-invalid] .rank-card:not([data-checked]) {
+    border-color: var(--danger);
+  }
+  /* stylelint-enable selector-max-specificity */
+  .rank-card[data-disabled] {
+    cursor: not-allowed;
+  }
+  .rank-card[data-disabled] :is(.rank-goal-emblem, .rank-card-name) {
+    opacity: 0.45;
+  }
+  .rank-card-input:disabled {
+    cursor: not-allowed;
+  }
+  .rank-card .rank-goal-emblem {
+    flex-basis: 48px;
+    inline-size: 48px;
+    block-size: 48px;
+  }
+  .rank-card-name {
+    min-inline-size: 0;
+    font-weight: 560;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .rank-card-check {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    color: var(--action);
+  }
+  .rank-card-reason {
+    grid-column: 1 / -1;
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    line-height: 1.3;
+  }
+  @media (min-width: 768px) {
+    .rank-picker-cards {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .rank-card {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      row-gap: var(--space-1);
+      padding: var(--space-3) var(--space-2);
+      text-align: center;
+    }
+  }
+  /* Division and stars: [−] value [+] with direct entry (§6.3). */
+  .rank-division {
+    display: grid;
+    row-gap: var(--space-2);
+    margin-block-start: var(--space-4);
+  }
+  .rank-division > label {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .number-stepper {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-1);
+    inline-size: min(100%, 16rem);
+  }
+  .number-stepper > input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .number-stepper-button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-h3);
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-standard);
+  }
+  .number-stepper-button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .number-stepper-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    .number-stepper-button:hover:not(:disabled) {
+      border-color: var(--line-hover);
+    }
   }
   .rank-goal-emblem {
-    flex-basis: 72px;
-    width: 72px;
-    height: 72px;
+    position: relative;
+    overflow: hidden;
+    flex: 0 0 56px;
+    display: grid;
+    place-items: center;
+    inline-size: 56px;
+    block-size: 56px;
+  }
+  .rank-goal-emblem img {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 1000%;
+    max-inline-size: none;
+    block-size: 100%;
+  }
+  /* External rules also apply before hydration under the production CSP. */
+  .rank-goal-emblem img[data-rank="warrior"] {
+    transform: translateX(-0%);
+  }
+  .rank-goal-emblem img[data-rank="elite"] {
+    transform: translateX(-10%);
+  }
+  .rank-goal-emblem img[data-rank="master"] {
+    transform: translateX(-20%);
+  }
+  .rank-goal-emblem img[data-rank="grandmaster"] {
+    transform: translateX(-30%);
+  }
+  .rank-goal-emblem img[data-rank="epic"] {
+    transform: translateX(-40%);
+  }
+  .rank-goal-emblem img[data-rank="legend"] {
+    transform: translateX(-50%);
+  }
+  .rank-goal-emblem img[data-rank="mythic"] {
+    transform: translateX(-60%);
+  }
+  .rank-goal-emblem img[data-rank="honor"] {
+    transform: translateX(-70%);
+  }
+  .rank-goal-emblem img[data-rank="glory"] {
+    transform: translateX(-80%);
+  }
+  .rank-goal-emblem img[data-rank="immortal"] {
+    transform: translateX(-90%);
+  }
+  .rank-goal-emblem svg {
+    inline-size: 32px;
+    block-size: 32px;
+    color: var(--text-subtle);
   }
 }

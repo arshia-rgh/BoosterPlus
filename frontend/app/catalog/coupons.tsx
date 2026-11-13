@@ -1,3 +1,4 @@
+import { useEditorLock } from "../admin/editor-lock";
 import {
   FieldValidation,
   useFormValidation,
@@ -6,7 +7,7 @@ import {
 import { couponIssues } from "./coupon-validation";
 import "../ui/secondary.css";
 import { useEffect, useRef, useState } from "react";
-import { useBlocker } from "react-router";
+import { useBlocker } from "../portal-router";
 import { z } from "../validation";
 import { APIError, get, post } from "../identity/api";
 import {
@@ -18,6 +19,7 @@ import {
   Select,
   Text,
 } from "./controls";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 const strings = z
   .array(z.string())
@@ -113,6 +115,8 @@ function CSV({
 }
 
 export default function Coupons() {
+  // Below 768 coupons are for reading (DESIGN §7.4).
+  const locked = useEditorLock();
   const [items, setItems] = useState<Coupon[]>([]),
     [loading, setLoading] = useState(true),
     [loadVersion, setLoadVersion] = useState(0),
@@ -287,6 +291,7 @@ export default function Coupons() {
         <Issues issues={issues} />
         {notice && <p role="status">{notice}</p>}
         <Action
+          variant="secondary"
           disabled={loading || busy}
           onClick={() => {
             setError(null);
@@ -362,7 +367,9 @@ export default function Coupons() {
         )}
         <fieldset disabled={busy || dirty}>
           <legend>Manage coupons</legend>
+          {/* The page has no header action: "New coupon" is its primary. */}
           <Action
+            disabled={locked}
             onClick={() => {
               setSelected(emptyCoupon());
               setIssues([]);
@@ -381,6 +388,7 @@ export default function Coupons() {
             {items.map((item) => (
               <li key={item.id}>
                 <Action
+                  variant="secondary"
                   onClick={() => {
                     setSelected(item);
                     setIssues([]);
@@ -396,12 +404,16 @@ export default function Coupons() {
               </li>
             ))}
           </ul>
-          {next && <Action onClick={() => void more()}>More coupons</Action>}
+          {next && (
+            <Action variant="secondary" onClick={() => void more()}>
+              More coupons
+            </Action>
+          )}
         </fieldset>
         {selected && c && (
           <section key={`${selected.id}:${String(selected.version)}`}>
             <h3>{selected.id ? `Edit ${c.code}` : "Create coupon"}</h3>
-            <fieldset disabled={busy}>
+            <fieldset disabled={busy || locked}>
               <legend>Coupon definition</legend>
               {selected.id ? (
                 <p>Permanent code: {c.code}</p>
@@ -623,12 +635,14 @@ export default function Coupons() {
                   their own snapshots.
                 </p>
                 {history.map((item) => (
-                  <details key={item.version}>
-                    <summary>Revision {item.version}</summary>
+                  <Disclosure
+                    key={item.version}
+                    summary={<>Revision {item.version}</>}
+                  >
                     <pre className="coupon-history">
                       {JSON.stringify(item.definition, null, 2)}
                     </pre>
-                  </details>
+                  </Disclosure>
                 ))}
                 {history.length === 20 && (
                   <Action

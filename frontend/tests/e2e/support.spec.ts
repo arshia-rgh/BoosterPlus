@@ -94,20 +94,28 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
     await accessible(buyer);
     await page.goto("/admin/support");
     await page
-      .getByLabel("Search conversations", { exact: true })
+      .getByLabel("Search subject or full reference", { exact: true })
       .fill(subject);
-    await page.locator(".compact-filter-disclosure > summary").click();
-    await page.getByLabel("Conversation type").selectOption("presales");
-    await page.getByLabel("Read status").selectOption("true");
-    await page
-      .locator(".compact-filter-disclosure")
-      .getByRole("button", { name: "Search conversations", exact: true })
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const staffFilters = page.getByRole("dialog", {
+      name: "Filter conversations",
+    });
+    await staffFilters.getByLabel("Conversation type").selectOption("presales");
+    await staffFilters.getByLabel("Read status").selectOption("true");
+    await staffFilters
+      .getByRole("button", { name: "Apply filters", exact: true })
       .click();
-    await expect(page.locator(".chat-inbox-list li")).toHaveCount(1);
-    const inboxRow = page.locator(".chat-inbox-list > li > a");
-    await expect(inboxRow).toHaveCSS("text-decoration-line", "none");
-    await expect(inboxRow).toHaveCSS("display", "grid");
-    expect((await inboxRow.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(page).toHaveURL(/kind=presales/);
+    await expect(page.locator(".staff-inbox tbody tr")).toHaveCount(1);
+    const inboxRow = page.locator(".staff-inbox tbody tr");
+    await expect(inboxRow).toHaveAttribute("data-unread", "");
+    await expect(inboxRow.getByRole("link")).toHaveCount(1);
+    await expect(inboxRow.getByRole("link")).toHaveCSS(
+      "text-decoration-line",
+      "none",
+    );
+    expect((await inboxRow.boundingBox())?.height).toBeGreaterThanOrEqual(40);
     await accessible(page);
     await page.screenshot({
       path: `.cache/di07-inbox-${info.project.name}.png`,

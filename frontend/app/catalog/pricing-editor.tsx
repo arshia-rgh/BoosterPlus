@@ -29,6 +29,7 @@ import {
   type Service,
   type Issue,
 } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 export function PricingEditor({
   path = "",
@@ -169,10 +170,16 @@ export function PricingEditor({
                   r.key === fields.find((f) => f.key === rule.from)?.reference,
               )?.options ?? [];
             return (
-              <details className="catalog-section" data-price-rule={i} key={i}>
-                <summary>
-                  {rule.label} · {rule.kind}
-                </summary>
+              <Disclosure
+                className="catalog-section"
+                data-price-rule={i}
+                key={i}
+                summary={
+                  <>
+                    {rule.label} · {rule.kind}
+                  </>
+                }
+              >
                 <p className="quiet">
                   {rule.kind === "fixed"
                     ? `Add ${plan.currency} ${minorToMajor(rule.value)}`
@@ -386,7 +393,7 @@ export function PricingEditor({
                     update({ rules: plan.rules.filter((_, j) => i !== j) });
                   }}
                 />
-              </details>
+              </Disclosure>
             );
           })}
           <Action
@@ -438,8 +445,12 @@ export function PricingEditor({
               caseParents.get(example.key) ??
               restoredAutomaticParents(service, values);
             return (
-              <details key={i} className="catalog-section" data-price-case={i}>
-                <summary>{example.key}</summary>
+              <Disclosure
+                key={i}
+                className="catalog-section"
+                data-price-case={i}
+                summary={example.key}
+              >
                 <Text
                   name={`${path}.pricing.cases.${String(i)}.key`}
                   label="Example key"
@@ -533,7 +544,7 @@ export function PricingEditor({
                 >
                   Remove example
                 </Action>
-              </details>
+              </Disclosure>
             );
           })}
           <Action

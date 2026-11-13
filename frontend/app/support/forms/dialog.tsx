@@ -13,6 +13,7 @@ import {
   useRecordDraft,
   useRecordNavigationBlocked,
 } from "../../ui/record-drafts";
+import { Dialog, DialogClose } from "../../ui/primitives/dialog";
 const Guard = createContext<
   | ((state: { dirty: boolean; busy: boolean; uncertain: boolean }) => void)
   | null
@@ -34,6 +35,11 @@ export function useFormGuard(dirty: boolean, busy: boolean, uncertain = false) {
     guard?.({ dirty, busy, uncertain });
     return () => guard?.({ dirty: false, busy: false, uncertain: false });
   }, [guard, dirty, busy, uncertain]);
+}
+
+/** Focus returns to the opener whenever it is still in the page. */
+function restoreOpener(opener: Element | null) {
+  if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
 }
 
 /** Close-confirmation copy for one guard reason. */
@@ -96,10 +102,7 @@ export function FormDialog({
   suspended?: boolean | undefined;
 }) {
   const navigationBlocked = useRecordNavigationBlocked();
-  const resumeFocus = useRef<HTMLElement | null>(null);
-  const originFocus = useRef<Element | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null),
-    titleElement = useRef<HTMLHeadingElement>(null),
+  const titleElement = useRef<HTMLHeadingElement>(null),
     label = useId();
   const [guard, setGuard] = useState({
       dirty: false,
@@ -118,26 +121,6 @@ export function FormDialog({
   const update = useCallback((value: typeof guard) => {
     setGuard(value);
   }, []);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element || navigationBlocked || suspended) return;
-    originFocus.current ??= document.activeElement;
-    const previous = originFocus.current;
-    element.showModal();
-    const resume = resumeFocus.current;
-    if (resume?.isConnected && element.contains(resume)) resume.focus();
-    else if (focusTitle) titleElement.current?.focus({ preventScroll: true });
-    return () => {
-      const focused = document.activeElement;
-      resumeFocus.current =
-        focused instanceof HTMLElement && element.contains(focused)
-          ? focused
-          : null;
-      if (element.open) element.close();
-      if (previous instanceof HTMLElement && previous.isConnected)
-        previous.focus();
-    };
-  }, [navigationBlocked, suspended, focusTitle]);
   const requestClose = () => {
     if (confirm) return;
     if (guard.busy && !busyPrompts) return;
@@ -197,21 +180,20 @@ export function FormDialog({
       </div>
     </section>
   ) : null;
+  // The one close IconButton in every dialog header (§6.4).
   const closeButton = (
-    <button
-      type="button"
-      className="chat-text-button"
+    <DialogClose
+      label="Close form"
       onClick={requestClose}
       disabled={guard.busy && !busyPrompts}
-      aria-label="Close form"
-    >
-      Close ×
-    </button>
+    />
   );
   return createPortal(
     <Guard value={update}>
-      <dialog
-        ref={dialog}
+      <Dialog
+        suspended={navigationBlocked || suspended}
+        initialFocus={focusTitle ? titleElement : undefined}
+        returnFocus={restoreOpener}
         className={[
           "chat-form-dialog",
           sticky ? "form-dialog-sticky" : "",
@@ -220,11 +202,14 @@ export function FormDialog({
           .filter(Boolean)
           .join(" ")}
         aria-labelledby={label}
-        onCancel={(event) => {
-          event.preventDefault();
-          requestClose();
-        }}
+        onCancel={requestClose}
       >
+        {/* Polite announcements while this modal makes the page inert. */}
+        <p
+          className="ui-visually-hidden"
+          aria-live="polite"
+          data-announcer=""
+        />
         {sticky ? (
           <>
             <header className="form-dialog-head">
@@ -278,7 +263,7 @@ export function FormDialog({
             </div>
           </>
         )}
-      </dialog>
+      </Dialog>
     </Guard>,
     document.body,
   );

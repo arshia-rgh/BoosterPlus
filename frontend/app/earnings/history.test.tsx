@@ -74,8 +74,8 @@ it("keeps the agreed pay and the new offer readable during a reduction and loads
   // While an offer waits, both the agreed and the new terms are open to read.
   const terms = within(
     screen
-      .getByText("Work and pay terms", { selector: "summary" })
-      .closest("details") as HTMLElement,
+      .getByRole("button", { name: "Work and pay terms" })
+      .closest(".disclosure") as HTMLElement,
   );
   expect(terms.getByText(accepted.terms)).toBeVisible();
   expect(
@@ -88,7 +88,7 @@ it("keeps the agreed pay and the new offer readable during a reduction and loads
   expect(
     screen.queryByText("unrecognized_future_review"),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByText("History", { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: "History" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Load older agreements" }),
   );
@@ -124,7 +124,7 @@ it("uses authoritative whole-order totals rather than adding the current page an
   render(
     <MemoryRouter
       initialEntries={[
-        "/admin/finance?view=booster-earnings&order_id=order&state=proposed&user_id=person",
+        "/admin/finance/booster-earnings?order_id=order&state=proposed&user_id=person",
       ]}
     >
       <EarningsList admin />
@@ -170,11 +170,37 @@ it("says approved work waits for payout and keeps unchanged terms closed until a
     screen.getByText("Work approved. Waiting for staff to pay you."),
   ).toBeVisible();
   expect(screen.getByText("Not yet")).toBeVisible();
-  const summary = screen.getByText("Work and pay terms", {
-    selector: "summary",
-  });
-  expect(summary.closest("details")).not.toHaveAttribute("open");
+  const summary = screen.getByRole("button", { name: "Work and pay terms" });
+  expect(summary).toHaveAttribute("aria-expanded", "false");
+  expect(summary.closest(".disclosure")).not.toHaveAttribute("data-open");
   expect(screen.getByText(accepted.terms)).not.toBeVisible();
   fireEvent.click(summary);
   expect(screen.getByText(accepted.terms)).toBeVisible();
+});
+it("puts the pay terms being accepted in the consent box above a versioned tick", () => {
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.includes("/agreements?")
+      ? { agreements: [accepted], next: 0 }
+      : value,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  render(
+    <MemoryRouter initialEntries={["/booster/earnings/assignment"]}>
+      <Routes>
+        <Route path="/booster/earnings/:id" element={<EarningsDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Accept USD 10.00" }));
+  const box = screen.getByRole("region", { name: "Terms for this pay" });
+  expect(box).toHaveTextContent(proposed.terms);
+  expect(box.closest(".disclosure")).toBeNull();
+  const tick = screen.getByRole("checkbox", {
+    name: "I accept USD 10.00 for this work. (version 3, Nov 3, 2026)",
+  });
+  expect(tick).not.toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Accept this pay" }));
+  expect(tick).toHaveAttribute("aria-invalid", "true");
 });

@@ -2,8 +2,9 @@ import { useState } from "react";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Link, useLocation, useSearchParams } from "../portal-router";
-import { CursorPagination, filterQuery } from "../ui/list-navigation";
-import { Button, Skeleton, StatusBadge, TableRegion } from "../ui/primitives";
+import { filterQuery } from "../ui/list-navigation";
+import { StatusBadge } from "../ui/primitives";
+import { DataTable, TablePagination, type Column } from "../ui/data-table";
 import {
   dateTime,
   discountListSchema,
@@ -14,6 +15,7 @@ import {
 } from "./admin-model";
 import { useSellerRequestCount } from "./request-count";
 import { SellerRequestQueue } from "./seller-requests";
+import { ListFilters } from "../ui/list-filters";
 import "./discounts.css";
 
 const statuses = [
@@ -29,7 +31,12 @@ function empty(tab: Exclude<Tab, "requests">) {
   return `No ${tab === "draft" ? "draft" : tab} discounts`;
 }
 
-function NewDiscountLink({ secondary = false }: { secondary?: boolean }) {
+/** The page's primary action (page header) and the empty state's offer. */
+export function NewDiscountLink({
+  secondary = false,
+}: {
+  secondary?: boolean;
+}) {
   const location = useLocation();
   return (
     <Link
@@ -61,102 +68,113 @@ function Rules({
     `/admin/discounts?${query.toString()}`,
     discountListSchema,
   );
-  if (resource.error)
-    return (
-      <div className="discount-callout" data-tone="danger" role="alert">
-        <strong>Discounts didn&apos;t load.</strong>
-        Your filters are kept.{" "}
-        <Button variant="text" onClick={resource.reload}>
-          Try again
-        </Button>
-        <span className="ui-visually-hidden">
-          {" "}
-          {errorMessage(resource.error)}
+  type Rule = NonNullable<typeof resource.data>["items"][number];
+  const columns: Column<Rule>[] = [
+    { key: "name", header: "Discount", cell: (rule) => rule.definition.name },
+    {
+      key: "scope",
+      header: "Applies to",
+      cell: (rule) => {
+        const [applies, detail] = scopeSummary(rule.definition);
+        return (
+          <>
+            {applies}
+            {detail && <small className="data-table-quiet"> {detail}</small>}
+          </>
+        );
+      },
+    },
+    {
+      key: "percent",
+      header: "Reduction",
+      numeric: true,
+      cell: (rule) => (
+        <span className="discount-percent">
+          Up to {rule.definition.percent}%
         </span>
-      </div>
-    );
-  if (!resource.data) return <Skeleton label="Loading discounts…" lines={4} />;
-  if (!resource.data.items.length)
-    return (
-      <div className="discount-empty">
-        <h2>{empty(tab)}</h2>
-        <p>
-          Create one to lower prices for one item, a category or everything.
-        </p>
-        <NewDiscountLink secondary />
-      </div>
-    );
+      ),
+      sortValue: (rule) => rule.definition.percent,
+    },
+    {
+      key: "schedule",
+      header: "Schedule",
+      cell: (rule) => {
+        const [range, note] = runsSummary(rule.definition, rule, now);
+        return (
+          <>
+            {range}
+            {note && <small className="data-table-quiet"> {note}</small>}
+          </>
+        );
+      },
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (rule) => {
+        const status = ruleStatus(rule);
+        return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+      },
+    },
+    {
+      key: "edited",
+      header: "Edited",
+      cell: (rule) => (
+        <>
+          {rule.updated_by_name || "a staff member"} ·{" "}
+          <time dateTime={rule.updated_at} title={dateTime(rule.updated_at)}>
+            {shortDate(rule.updated_at)}
+          </time>
+        </>
+      ),
+      sortValue: (rule) => rule.updated_at,
+    },
+  ];
+  const state = { discountSearch: location.search.slice(1) };
   return (
-    <>
-      <TableRegion label="Discount rules" className="discount-table-region">
-        <table className="discount-table discount-rules">
-          <thead>
-            <tr>
-              <th scope="col">Discount</th>
-              <th scope="col">Applies to</th>
-              <th scope="col">Reduction</th>
-              <th scope="col">Schedule</th>
-              <th scope="col">Status</th>
-              <th scope="col">
-                <span className="ui-visually-hidden">Open</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {resource.data.items.map((rule) => {
-              const d = rule.definition;
-              const [applies, detail] = scopeSummary(d);
-              const [range, note] = runsSummary(d, rule, now);
-              const status = ruleStatus(rule);
-              return (
-                <tr key={rule.id}>
-                  <td data-label="Discount">
-                    <strong>{d.name}</strong>
-                    <small>
-                      Edited by {rule.updated_by_name || "a staff member"} ·{" "}
-                      <time
-                        dateTime={rule.updated_at}
-                        title={dateTime(rule.updated_at)}
-                      >
-                        {shortDate(rule.updated_at)}
-                      </time>
-                    </small>
-                  </td>
-                  <td data-label="Applies to">
-                    {applies}
-                    {detail && <small>{detail}</small>}
-                  </td>
-                  <td data-label="Reduction" className="discount-percent">
-                    Up to {d.percent}%
-                  </td>
-                  <td data-label="Schedule">
-                    {range}
-                    {note && <small>{note}</small>}
-                  </td>
-                  <td data-label="Status">
-                    <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-                  </td>
-                  <td className="discount-open">
-                    <Link
-                      to={`/admin/discounts/${encodeURIComponent(rule.id)}`}
-                      state={{ discountSearch: location.search.slice(1) }}
-                      aria-label={`Open ${d.name}`}
-                    >
-                      Open
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </TableRegion>
-      <CursorPagination
-        next={resource.data.next}
-        label="Discount pages"
-        nextLabel="More discounts"
+    <div className="discount-rules">
+      <DataTable<Rule>
+        id="admin-discounts"
+        label="Discount rules"
+        columns={columns}
+        rows={resource.data?.items ?? null}
+        loading={resource.loading}
+        error={
+          resource.error
+            ? `Your filters are kept. ${errorMessage(resource.error)}`
+            : null
+        }
+        onRetry={resource.reload}
+        rowKey={(rule) => rule.id}
+        rowName={(rule) => rule.definition.name}
+        rowLink={(rule) => ({
+          to: `/admin/discounts/${encodeURIComponent(rule.id)}`,
+          state,
+          label: rule.definition.name,
+        })}
+        rowActions={(rule) => [
+          {
+            label: "Duplicate",
+            to: `/admin/discounts/new?duplicate=${encodeURIComponent(rule.id)}`,
+            state,
+          },
+        ]}
+        empty={{
+          title: empty(tab),
+          description:
+            "Create one to lower prices for one item, a category or everything.",
+          action: <NewDiscountLink secondary />,
+        }}
       />
-    </>
+      {resource.data && (
+        <TablePagination
+          count={resource.data.items.length}
+          next={resource.data.next}
+          noun={["discount", "discounts"]}
+          label="Discount pages"
+        />
+      )}
+    </div>
   );
 }
 
@@ -190,9 +208,8 @@ export function DiscountsList() {
     <div className="discount-list">
       <div className="discount-list-intro">
         <p>Automatic offers and seller requests.</p>
-        <NewDiscountLink />
       </div>
-      <nav className="discount-tabs" aria-label="Discount views">
+      <nav className="admin-view-nav discount-tabs" aria-label="Discount views">
         {(
           [
             ["active", "Discounts"],
@@ -223,50 +240,34 @@ export function DiscountsList() {
         ))}
       </nav>
       {tab !== "requests" && (
-        <div className="discount-filters">
-          <div className="ui-field">
-            <label htmlFor="discount-status">Status</label>
-            <select
-              id="discount-status"
-              value={tab}
-              onChange={(event) => {
-                setParams(
-                  filterQuery(params, {
-                    tab:
-                      event.target.value === "active"
-                        ? null
-                        : event.target.value,
-                  }),
-                );
-              }}
-            >
-              {statuses.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="ui-field">
-            <label htmlFor="discount-category">Category</label>
-            <select
-              id="discount-category"
-              value={category}
-              onChange={(event) => {
-                setParams(
-                  filterQuery(params, {
-                    category: event.target.value || null,
-                  }),
-                );
-              }}
-            >
-              <option value="">All categories</option>
-              <option value="boost">Boost services</option>
-              <option value="shop">Shop</option>
-              <option value="accounts">Accounts</option>
-            </select>
-          </div>
-        </div>
+        // ListFilters (§6.9): status and category as grouped filters with
+        // removable chips; Active is the default view.
+        <ListFilters
+          title="Filter discounts"
+          values={{ tab, ...(category ? { category } : {}) }}
+          defaults={{ tab: "active" }}
+          fields={[
+            { key: "tab", label: "Status", options: statuses },
+            {
+              key: "category",
+              label: "Category",
+              options: [
+                ["", "All categories"],
+                ["boost", "Boost services"],
+                ["shop", "Shop"],
+                ["accounts", "Accounts"],
+              ],
+            },
+          ]}
+          apply={(next) => {
+            setParams(
+              filterQuery(params, {
+                tab: !next.tab || next.tab === "active" ? null : next.tab,
+                category: next.category || null,
+              }),
+            );
+          }}
+        />
       )}
       {tab === "requests" ? (
         <SellerRequestQueue after={after} />

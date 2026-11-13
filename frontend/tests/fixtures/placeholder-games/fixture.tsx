@@ -1,3 +1,7 @@
+// Production roots load the token layer first: it declares the cascade layer order.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 import { createRoot } from "react-dom/client";
 import {
   createBrowserRouter,

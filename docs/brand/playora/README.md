@@ -34,3 +34,8 @@ The existing social composite, abstract aurora and raster logos are preserved. S
 ## UX10 social and share kit
 
 The [social kit](social/README.md) now contains independent square, portrait and story PNG masters, editable SVG campaign overlays, a padded symbol avatar and optimized homepage share metadata. The original landscape and abstract aurora remain unchanged. The application vector identity is already delivered in `frontend/public/brand/`; statements above about opaque raster draft logos do not describe those transparent vector lockups. All final evidence and remaining owner/device review items are in `docs/ux/UX10_QUALIFICATION.md`.
+
+
+## Homepage portal hero (12 November 2026)
+
+[playora-portal-hero.jpg](playora-portal-hero.jpg), 1264 × 848 JPEG, SHA-256 `b8b4e1b3a618b71db41b79692283a968052b973ce1b202e8d2dfa955e41ca8c4`. Supplied by the owner from an outside image tool, using the prompt written in the redesign session (a plain stone portal opening onto a forest temple, a jade city and a storm arena, with three anonymous travellers seen from behind; no text, logos, emblems or existing game characters). It replaces the winged-emblem ascension art on the Direction C homepage hero. The application loads derived AVIF, WebP and JPEG copies from `frontend/app/home/artwork/portal-*`; the 1264 JPEG there is this file unchanged. This is the only size supplied, so large high-density screens see it slightly soft; a larger original from the same tool can replace it without code changes beyond the exports. Not a claim of trademark clearance; the existing publication-rights review applies.

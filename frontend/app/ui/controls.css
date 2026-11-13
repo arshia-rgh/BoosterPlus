@@ -1,0 +1,422 @@
+/* Native control primitives (DESIGN §6.3): checkbox and radio. Applies to
+   every portal; the native element keeps its semantics, keyboard and form
+   behaviour. Minimum sizes guard against legacy width overrides. */
+@layer primitives {
+  input:is([type="checkbox"], [type="radio"]) {
+    appearance: none;
+    position: relative;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+    min-inline-size: 20px;
+    min-block-size: 20px;
+    max-inline-size: 20px;
+    max-block-size: 20px;
+    box-sizing: border-box;
+    margin: 0;
+    /* Legacy field padding would grow the 20 px box to 28 px. */
+    padding: 0;
+    vertical-align: -0.2em;
+    border: 2px solid var(--line-control);
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
+    color: var(--on-action);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      border-color var(--dur-instant) var(--ease-standard);
+  }
+  input[type="radio"] {
+    border-radius: 50%;
+  }
+  input[type="checkbox"]::before {
+    content: "";
+    inline-size: 10px;
+    block-size: 5px;
+    margin-block-start: -2px;
+    border-inline-start: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    transform: rotate(-45deg) scale(0);
+    transition: transform var(--dur-instant) var(--ease-standard);
+  }
+  input[type="radio"]::before {
+    content: "";
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    transform: scale(0);
+    transition: transform var(--dur-instant) var(--ease-standard);
+  }
+  input:is([type="checkbox"], [type="radio"]):checked {
+    border-color: var(--action);
+    background: var(--action);
+  }
+  input[type="checkbox"]:checked::before {
+    transform: rotate(-45deg) scale(1);
+  }
+  input[type="radio"]:checked::before {
+    transform: scale(1);
+  }
+  input[type="checkbox"]:indeterminate {
+    border-color: var(--action);
+    background: var(--action);
+  }
+  input[type="checkbox"]:indeterminate::before {
+    block-size: 0;
+    margin: 0;
+    border-inline-start: 0;
+    transform: none;
+  }
+  input:is([type="checkbox"], [type="radio"])[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+  input:is([type="checkbox"], [type="radio"]):disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    input:is([type="checkbox"], [type="radio"]):not(:checked, :disabled):hover {
+      border-color: var(--line-hover);
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+
+  /* Field errors carry an icon and the danger colour (§6.3). */
+  .field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    color: var(--danger);
+    font-size: var(--fs-small);
+  }
+  .field-error > .icon,
+  .catalog-issues-title > .icon {
+    flex: none;
+    inline-size: var(--icon-sm);
+    block-size: var(--icon-sm);
+    margin-block-start: 0.15em;
+  }
+  /* The error summary's sentence: icon and --danger, like a field error. */
+  .catalog-issues-title {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--danger);
+  }
+}
+
+@media (forced-colors: active) {
+  input:is([type="checkbox"], [type="radio"]) {
+    border-color: ButtonText;
+  }
+  input:is([type="checkbox"], [type="radio"]):checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
+
+/* Dialog and sheet surface for every native <dialog> (DESIGN §6.4, §5.4).
+   Feature sizes still apply; surface, radius, shadow, backdrop and entry
+   motion come from here. */
+@layer patterns {
+  /* Small labels above titles (DESIGN §2.3, §13.1): never uppercase or
+     tracked, never champagne (D1). Overrides every legacy variant. */
+  .eyebrow {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  dialog {
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity var(--dur-slow) var(--ease-enter),
+      translate var(--dur-slow) var(--ease-enter),
+      display var(--dur-slow) allow-discrete,
+      overlay var(--dur-slow) allow-discrete;
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  /* The dialog header's close IconButton (§6.2, §6.4): 44 × 44, the x icon,
+     an accessible name, no text. */
+  .dialog-close {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--control-h-md);
+    block-size: var(--control-h-md);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .dialog-close:hover:not(:disabled) {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+  }
+  .dialog-close:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  /* The scrim only; never blurred (§6.4, §13.1). */
+  dialog::backdrop {
+    background: var(--scrim);
+    backdrop-filter: none;
+  }
+  /* Below 480 every dialog is a full-height sheet. */
+  @media not (min-width: 480px) {
+    dialog:modal {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      block-size: 100dvh;
+      max-block-size: 100dvh;
+      margin: 0;
+      border-radius: 0;
+    }
+  }
+
+  /* Toast region (§6.6): bottom-right on desktop, above the action bar on
+     phones. Never takes focus. */
+  .toast-region {
+    position: fixed;
+    inset-inline: var(--wrap-margin);
+    inset-block-end: calc(var(--actionbar-h) + var(--space-4));
+    z-index: var(--z-toast);
+    display: grid;
+    justify-items: end;
+    gap: var(--space-2);
+    pointer-events: none;
+  }
+  .toast {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    max-inline-size: 420px;
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-float);
+    color: var(--text);
+    font-size: var(--fs-small);
+    pointer-events: auto;
+  }
+  .toast > p {
+    margin: 0;
+    padding-block: var(--space-2);
+  }
+}
+@media (forced-colors: active) {
+  dialog,
+  .toast {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Button (DESIGN §6.1). <a> for navigation, <button> for actions. */
+@layer primitives {
+  .btn {
+    --btn-bg: transparent;
+    --btn-fg: var(--text);
+    --btn-border: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-5);
+    border: 1px solid var(--btn-border);
+    border-radius: var(--radius-sm);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font: 500 var(--fs-body) / 1.2 var(--font-sans);
+    text-align: center;
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard),
+      transform var(--dur-instant) var(--ease-standard);
+  }
+  .btn[data-variant="primary"] {
+    --btn-bg: var(--action);
+    --btn-fg: var(--on-action);
+  }
+  .btn[data-variant="secondary"] {
+    --btn-border: var(--line-control);
+  }
+  .btn[data-variant="quiet"] {
+    --btn-fg: var(--action);
+    padding-inline: var(--space-3);
+  }
+  .btn[data-variant="danger"] {
+    --btn-fg: var(--danger);
+    --btn-border: var(--danger);
+  }
+  .btn[data-size="sm"] {
+    min-block-size: var(--control-h-sm);
+    padding-inline: var(--space-3);
+  }
+  .btn[data-size="lg"] {
+    min-block-size: var(--control-h-lg);
+  }
+  @media (hover: hover) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .btn[data-variant="primary"]:hover:not(:disabled) {
+      --btn-bg: var(--action-hover);
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .btn:is([data-variant="secondary"], [data-variant="quiet"]):hover:not(
+        :disabled
+      ) {
+      --btn-bg: var(--surface-3);
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .btn[data-variant="primary"]:active:not(:disabled) {
+    --btn-bg: var(--action-pressed);
+  }
+  /* stylelint-enable selector-max-specificity */
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn[aria-busy="true"] {
+    cursor: progress;
+  }
+}
+@media (forced-colors: active) {
+  .btn {
+    border: 1px solid ButtonText;
+  }
+}
+/* The legacy `.button` class resolves to the same §6.1 Button in the
+   storefront, customer and booster apps. This sits in `patterns`, above every
+   legacy feature tweak, so variant colours, radius, label size and centring
+   cannot drift per page; feature layout (width, margin, height) still
+   applies. Variants come from `.secondary` / `data-variant`, and from the
+   legacy secondary and quiet contexts listed below, which keep their role. */
+@layer patterns {
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  body.storefront-app .button {
+    --button-bg: var(--action);
+    --button-fg: var(--on-action);
+    --button-border: transparent;
+    --button-hover-bg: var(--action-hover);
+    --button-active-bg: var(--action-pressed);
+    justify-content: center;
+    border: 1px solid var(--button-border);
+    border-radius: var(--radius-sm);
+    background: var(--button-bg);
+    color: var(--button-fg);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    text-align: center;
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard),
+      transform var(--dur-instant) var(--ease-standard);
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  body.storefront-app
+    .button:is(
+      .secondary,
+      .secondary-action,
+      .account-secondary-action,
+      [data-variant="secondary"]
+    ),
+  body.storefront-app
+    :is(
+      .identity-session-action,
+      .news-block-actions,
+      .order-toolbar,
+      .overview-failure
+    )
+    .button:is(:not([data-variant]), [data-variant="primary"]) {
+    --button-bg: transparent;
+    --button-fg: var(--text);
+    --button-border: var(--line-control);
+    --button-hover-bg: var(--surface-3);
+    --button-active-bg: var(--surface-3);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  body.storefront-app .button:is([data-variant="quiet"], [data-variant="text"]),
+  body.storefront-app
+    :is(.game-hub-text .favorite-actions, .chat-rail)
+    .button:is(:not([data-variant]), [data-variant="primary"]) {
+    --button-bg: transparent;
+    --button-fg: var(--action);
+    --button-border: transparent;
+    --button-hover-bg: var(--surface-3);
+    --button-active-bg: var(--surface-3);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  body.storefront-app .button[data-variant="destructive"] {
+    --button-bg: transparent;
+    --button-fg: var(--danger);
+    --button-border: var(--danger);
+    --button-hover-bg: var(--danger-bg);
+    --button-active-bg: var(--danger-bg);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  body.storefront-app .button[data-size="lg"] {
+    min-block-size: var(--control-h-lg);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  /* Invalid controls carry the --danger border (§6.3) over any legacy
+     field-line override. */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  body.storefront-app
+    :is(
+      input:not([type="checkbox"], [type="radio"]),
+      select,
+      textarea
+    )[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  @media (hover: hover) {
+    /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+    body.storefront-app .button:hover:not(:disabled) {
+      background: var(--button-hover-bg);
+      color: var(--button-fg);
+      transform: none;
+    }
+    /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  }
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  body.storefront-app .button:active:not(:disabled) {
+    background: var(--button-active-bg);
+    transform: scale(0.98);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+}

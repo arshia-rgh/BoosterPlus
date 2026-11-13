@@ -1,337 +1,446 @@
-/* Shared purchase review. The dialog is portaled to body, so nothing inherits
-   from .catalog-section or .account-purchase: every surface is set here on the
-   dialog's own dark green. Text levels follow the shared rules: section
-   1.25rem, group 1rem, body 1rem, labels 0.875rem. */
-.chat-form-dialog.purchase-review {
-  width: min(42rem, calc(100vw - 1.5rem));
-  max-width: none;
-  max-height: calc(100dvh - 2rem);
-}
-.purchase-review h2 {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-.purchase-review h2:focus {
-  outline: none;
-}
-.chat-form-dialog.purchase-review .form-dialog-title {
-  flex-wrap: nowrap;
-  align-items: center;
-}
-.purchase-review > .form-dialog-head {
-  gap: 0.25rem;
-  padding-block: 0.6rem;
-}
-.chat-form-dialog.purchase-review .form-dialog-title button {
-  min-height: 36px;
-}
-.chat-form-dialog.purchase-review .form-dialog-title h2 {
-  min-width: 0;
-  margin: 0;
-}
-.purchase-review .form-dialog-title button {
-  flex: none;
-}
-.purchase-review-item {
-  margin: 0;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.purchase-review-section + .purchase-review-section {
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid #2f5646;
-}
-.purchase-review-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin-bottom: 0.75rem;
-}
-.purchase-review-section h3 {
-  margin: 0;
-  color: var(--text);
-  font-size: 1rem;
-  font-weight: 700;
-}
-.purchase-review-section p {
-  margin: 0.75rem 0 0;
-  line-height: 1.6;
-}
-.purchase-review-section-head + p {
-  margin-top: 0;
-}
-.purchase-review-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  margin: 0;
-}
-/* Each fact shares its row's label and value tracks, so a wrapped label never
-   staggers the values beside it. */
-.purchase-review-facts > div {
-  display: grid;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
-  row-gap: 0.125rem;
-  min-width: 0;
-}
-.purchase-review-facts > [data-wide] {
-  grid-column: 1 / -1;
-}
-.purchase-review-facts dt {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-.purchase-review-facts dd {
-  margin: 0;
-  color: var(--text);
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-.purchase-review-steps {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: purchase-step;
-}
-.purchase-review-steps li {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  gap: 0.75rem;
-  line-height: 1.6;
-  counter-increment: purchase-step;
-}
-.purchase-review-steps li::before {
-  content: counter(purchase-step);
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1px solid var(--champagne-detail, #d9c49a);
-  border-radius: 50%;
-  color: var(--champagne-detail, #d9c49a);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.purchase-review details {
-  border-top: 1px solid #2f5646;
-}
-.purchase-review details > summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--text);
-  font-weight: 600;
-  cursor: pointer;
-}
-.purchase-review details > summary::before {
-  content: "›";
-  flex: none;
-  width: 1rem;
-  color: var(--champagne-detail, #d9c49a);
-  transition: transform 0.15s ease;
-}
-.purchase-review details[open] > summary::before {
-  transform: rotate(90deg) translateX(0.1rem);
-}
-.purchase-review details > :not(summary) {
-  margin: 0 0 0.75rem;
-}
-.purchase-review .payment-policy {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.purchase-review a:not(.button) {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-/* Existing account pieces, reused so their complete terms stay in one place. */
-.purchase-review .account-key-facts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
-  margin-bottom: 1rem;
-}
-.purchase-review .account-key-facts dd {
-  font-weight: 400;
-}
-.purchase-review .account-price-breakdown {
-  margin: 0 0 0.75rem;
-}
-.purchase-review .account-conditions {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.purchase-review .account-conditions > :is(h2, h3) {
-  display: none;
-}
-.purchase-review .account-review-description {
-  margin: 0;
-}
-/* The footer states the total, so the breakdown stops at its parts. */
-.purchase-review .account-price-breakdown > div:last-child,
-.purchase-review-total .account-total small {
-  display: none;
-}
-
-.purchase-review-foot {
-  display: grid;
-  gap: 0.6rem;
-}
-/* One total for every flow: label left, bright champagne amount on the same row. */
-.purchase-review-total,
-.purchase-review-total :is(.shop-review-total, .shop-total, .account-total) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-}
-.purchase-review-total :is(.quiet, .account-price-label) {
-  color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-.purchase-review-total .ui-price {
-  justify-content: flex-end;
-}
-.chat-form-dialog.purchase-review
-  .purchase-review-total
-  :is(.ui-price-now, .account-total strong) {
-  color: #ece0c8;
-  font-size: 1.5rem;
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-}
-.purchase-review-total .ui-price-lines {
-  flex-basis: 100%;
-}
-.purchase-review-foot :is(p, fieldset) {
-  margin: 0;
-}
-.purchase-review-foot p {
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-.purchase-review-foot > fieldset {
-  display: grid;
-  gap: 0.75rem;
-}
-.chat-form-dialog.purchase-review .catalog-check {
-  align-items: center;
-  margin: 0;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-}
-.purchase-review .catalog-check {
-  color: var(--text);
-}
-.purchase-review [role="alert"] {
-  color: var(--danger);
-  overflow-wrap: anywhere;
-}
-.purchase-review [role="alert"]:focus {
-  outline: none;
-}
-.purchase-review-foot .button:not(.secondary) {
-  width: 100%;
-  margin-top: 0;
-}
-.purchase-review-recovery {
-  display: grid;
-  gap: 0.75rem;
-}
-.purchase-review-recovery:focus {
-  outline: none;
-}
-.chat-form-dialog.purchase-review .button.secondary {
-  border: 1px solid #64947d;
-  background: transparent;
-  color: var(--accent);
-}
-.purchase-review .form-dialog-foot {
-  max-height: 55dvh;
-  overflow: auto;
-  padding-block: 0.6rem max(0.6rem, env(safe-area-inset-bottom));
-}
-/* Scroll cue, shown only while content continues below the body's lower edge. */
-.purchase-review .form-dialog-body {
-  padding-bottom: 0;
-}
-.purchase-review .form-dialog-body > div {
-  padding-bottom: 1rem;
-}
-.purchase-review .form-dialog-body[data-more]::after {
-  content: "⌄" / "";
-  display: grid;
-  place-items: end center;
-  position: sticky;
-  bottom: 0;
-  box-sizing: border-box;
-  height: 3.5rem;
-  margin-top: -3.5rem;
-  padding-bottom: 0.45rem;
-  background: linear-gradient(to bottom, #10281f00, #10281f 75%);
-  color: var(--champagne-detail, #e7c78a);
-  font-size: 1.25rem;
-  line-height: 1;
-  pointer-events: none;
-}
-
-/* Short viewports keep as much of the review in view as they can. */
-@media (max-height: 760px), (max-width: 600px) {
-  .purchase-review .form-dialog-body[data-more]::after {
-    display: none;
+/* Shared purchase review (04 §9.1, DESIGN §7.4): a 760 px dialog from 768 px,
+   a full-page step below it whose footer is the step's action bar (§7.5).
+   Register Ledger. The dialog is portaled to body, so every surface is set
+   here. */
+@layer features {
+  .chat-form-dialog.purchase-review {
+    inline-size: min(760px, calc(100vw - 2 * var(--space-4)));
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 2 * var(--space-8));
+    container-type: inline-size;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-float);
   }
+  .chat-form-dialog.purchase-review::backdrop {
+    background: var(--scrim);
+  }
+  .purchase-review > .form-dialog-head {
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+  .chat-form-dialog.purchase-review .form-dialog-title {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .chat-form-dialog.purchase-review .form-dialog-title h2 {
+    min-inline-size: 0;
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .purchase-review h2:focus:not(:focus-visible) {
+    outline: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .purchase-review .form-dialog-title button {
+    flex: none;
+  }
+  .purchase-review-item {
+    margin: 0;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
   .purchase-review .form-dialog-body {
-    padding-top: 0.75rem;
+    padding-block: var(--space-4);
   }
   .purchase-review-section + .purchase-review-section {
-    margin-top: 0.85rem;
-    padding-top: 0.85rem;
+    margin-block-start: var(--space-5);
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--line);
   }
   .purchase-review-section-head {
-    margin-bottom: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    margin-block-end: var(--space-3);
   }
+  .purchase-review-section h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+  .purchase-review-section p {
+    margin: var(--space-3) 0 0;
+    line-height: 1.6;
+  }
+  .purchase-review-section-head + p {
+    margin-block-start: 0;
+  }
+
+  /* Label | value facts. Each fact shares its row's tracks, so a wrapped
+     label never staggers the values beside it. */
+  .purchase-review-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+    margin: 0;
+  }
+  @container (min-width: 480px) {
+    .purchase-review-facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .purchase-review-facts > div {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: var(--space-0-5);
+    min-inline-size: 0;
+  }
+  .purchase-review-facts > [data-wide] {
+    grid-column: 1 / -1;
+  }
+  .purchase-review-facts dt {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .purchase-review-facts dd {
+    margin: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  /* Summary list: values right-aligned and tabular; the total in money. */
+  .purchase-review-summary {
+    margin-block-start: var(--space-4);
+  }
+  .purchase-review-summary .ui-price-lines {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .purchase-review-summary .ui-price-lines > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .purchase-review-summary dt {
+    color: var(--text-muted);
+  }
+  .purchase-review-summary dd {
+    margin: 0;
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  .purchase-review-summary [data-kind="total"] {
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--line);
+  }
+  .purchase-review-summary [data-kind="total"] dt {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .purchase-review-summary [data-kind="total"] .ui-money {
+    color: var(--money);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+
   .purchase-review-steps {
-    gap: 0.5rem;
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: purchase-step;
   }
   .purchase-review-steps li {
-    line-height: 1.45;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: var(--space-3);
+    line-height: 1.6;
+    counter-increment: purchase-step;
   }
+  .purchase-review-steps li::before {
+    content: counter(purchase-step);
+    display: grid;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .purchase-review .payment-policy {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .purchase-review a:not(.button, .btn) {
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .purchase-review .consent {
+    margin-block-start: var(--space-4);
+  }
+  /* The terms box starts at its padding: no inherited paragraph gap. */
+  .purchase-review .consent-terms > :first-child {
+    margin-block-start: 0;
+  }
+
+  /* Existing account pieces, reused so their complete terms stay in one place. */
+  .purchase-review .account-key-facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+    margin-block-end: var(--space-4);
+  }
+  .purchase-review .account-key-facts dd {
+    font-weight: 400;
+  }
+  .purchase-review .account-price-breakdown {
+    margin: var(--space-4) 0;
+  }
+  .purchase-review .account-review-description {
+    margin: 0;
+  }
+
+  /* Footer: the step's action bar. Total, then errors and the one primary. */
+  .purchase-review .form-dialog-foot {
+    max-block-size: 55dvh;
+    overflow: auto;
+    padding-block: var(--space-3)
+      max(var(--space-3), env(safe-area-inset-bottom));
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .purchase-review .form-dialog-body[data-more] + .form-dialog-foot {
+    border-block-start-color: var(--line-control);
+  }
+  /* stylelint-enable selector-max-specificity */
   .purchase-review-foot {
-    gap: 0.45rem;
+    display: grid;
+    gap: var(--space-3);
   }
-  .chat-form-dialog.purchase-review .catalog-check {
-    font-size: 0.875rem;
+  .purchase-review-total,
+  .purchase-review-total :is(.shop-review-total, .shop-total, .account-total) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
   }
-  .purchase-review-foot .button {
-    min-height: 44px;
-    padding-block: 0.5rem;
+  .purchase-review-total :is(.quiet, .account-price-label) {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .purchase-review-total .ui-price {
+    justify-content: flex-end;
+  }
+  .purchase-review-total :is(.ui-price-now, .account-total strong) {
+    color: var(--money);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The summary list carries the breakdown; the bar carries the total only. */
+  .purchase-review-total :is(.ui-price-lines, .account-total small) {
+    display: none;
+  }
+  .purchase-review-foot :is(p, fieldset) {
+    margin: 0;
+  }
+  .purchase-review-foot p {
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  .purchase-review-foot > fieldset {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .purchase-review [role="alert"] {
+    color: var(--danger);
+    overflow-wrap: anywhere;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .purchase-review [role="alert"]:focus:not(:focus-visible) {
+    outline: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .purchase-review-foot
+    :is(.button, .btn):not(.secondary, [data-variant="secondary"]) {
+    inline-size: 100%;
+    min-block-size: var(--control-h-lg);
+    margin-block-start: 0;
+  }
+  /* Back to the step before (04 §9.1): secondary, after the primary. */
+  .purchase-review-back {
+    inline-size: 100%;
+    margin: 0;
+  }
+  .purchase-review-recovery {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .purchase-review-recovery:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* Desktop dialog: actions right-aligned (§6.4). */
+  @media (min-width: 768px) {
+    .purchase-review-foot
+      :is(.button, .btn):not(.secondary, [data-variant="secondary"]),
+    .purchase-review-back {
+      inline-size: auto;
+      justify-self: end;
+    }
+  }
+
+  /* Phones: a full-page step, not a floating dialog (§7.4). */
+  @media not (min-width: 768px) {
+    .chat-form-dialog.purchase-review {
+      inline-size: 100%;
+      block-size: 100dvh;
+      max-block-size: 100dvh;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .purchase-review-section + .purchase-review-section {
+      margin-block-start: var(--space-4);
+      padding-block-start: var(--space-4);
+    }
+  }
+
+  /* Review disclosures (§6.5 Disclosure, non-consent content only). */
+  .purchase-review .disclosure {
+    border-block-start: 1px solid var(--line);
+    border-block-end: 0;
+  }
+  .purchase-review .disclosure-trigger {
+    font-weight: 600;
+  }
+  .purchase-review .disclosure-panel > * {
+    margin: 0 0 var(--space-3);
   }
 }
 
-/* Full-height sheet on phones. */
-@media (max-width: 600px) {
-  .purchase-review-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* The footer as one action bar (04 §9.1, DESIGN §7.5): notices and errors
+   on top at full width, then [total ……… Back · Continue to payment] in one
+   right-aligned row. On phones the step is a full page whose body scrolls
+   while this bar stays pinned, compact: total and the primary only (the
+   stepper's back link replaces Back). */
+@layer features {
+  .purchase-review-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
   }
-  .chat-form-dialog.purchase-review {
-    width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
+  .purchase-review-foot :is(fieldset, .ui-action-fields) {
+    display: contents;
+  }
+  .purchase-review-foot
+    :is(
+      .button,
+      .btn,
+      .purchase-review-total,
+      fieldset,
+      .ui-action-fields,
+      legend
+    ) {
+    order: 0;
+  }
+  .purchase-review-foot
+    :not(
+      .button,
+      .btn,
+      .purchase-review-total,
+      fieldset,
+      .ui-action-fields,
+      legend
+    ):where(
+      .purchase-review-foot > *,
+      .purchase-review-foot > :is(fieldset, .ui-action-fields) > *,
+      .purchase-review-foot
+        > :is(fieldset, .ui-action-fields)
+        > :is(fieldset, .ui-action-fields)
+        > *
+    ) {
+    flex: 1 1 100%;
+    order: -1;
+    min-inline-size: 0;
+  }
+  .purchase-review-foot > .purchase-review-total {
+    flex: 1 1 auto;
+    inline-size: auto;
+    order: 0;
+  }
+  .purchase-review-total,
+  .purchase-review-total :is(.shop-review-total, .shop-total, .account-total) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0;
+  }
+  .purchase-review-total .ui-price {
+    justify-content: flex-start;
+  }
+  .purchase-review-foot :is(.button, .btn) {
+    flex: none;
+    order: 2;
     margin: 0;
-    border: 0;
-    border-radius: 0;
+  }
+  .purchase-review-foot
+    :is(.button, .btn):not(.secondary, [data-variant="secondary"]) {
+    inline-size: auto;
+    justify-self: auto;
+  }
+  .purchase-review-foot > .purchase-review-back {
+    inline-size: auto;
+    order: 1;
+  }
+
+  @media not (min-width: 768px) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .chat-form-dialog.purchase-review.form-dialog-sticky[open] {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .chat-form-dialog.purchase-review.form-dialog-sticky > .form-dialog-head {
+      flex: none;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .chat-form-dialog.purchase-review.form-dialog-sticky > .form-dialog-body {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      overflow: auto;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .chat-form-dialog.purchase-review.form-dialog-sticky > .form-dialog-foot {
+      flex: none;
+      max-block-size: 50dvh;
+      overflow: auto;
+      padding-block: var(--space-2)
+        max(var(--space-2), env(safe-area-inset-bottom));
+    }
+    /* stylelint-enable selector-max-specificity */
+    .purchase-review-foot {
+      gap: var(--space-2) var(--space-3);
+    }
+    .purchase-review-foot > .purchase-review-back {
+      display: none;
+    }
   }
 }

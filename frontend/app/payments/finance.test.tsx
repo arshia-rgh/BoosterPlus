@@ -46,8 +46,8 @@ it("keeps reconciliation failures visible in the active view and locks repeated 
   render(
     <RouterProvider
       router={createMemoryRouter(
-        [{ path: "/admin/finance", element: <Finance /> }],
-        { initialEntries: ["/admin/finance?view=reconcile"] },
+        [{ path: "/admin/finance/:view?", element: <Finance /> }],
+        { initialEntries: ["/admin/finance/reconcile"] },
       )}
     />,
   );
@@ -78,16 +78,54 @@ it("keeps wallet settings out of non-owner Finance even when requested directly"
   render(
     <RouterProvider
       router={createMemoryRouter(
-        [{ path: "/admin/finance", element: <Finance /> }],
-        { initialEntries: ["/admin/finance?view=wallet-settings"] },
+        [{ path: "/admin/finance/:view?", element: <Finance /> }],
+        { initialEntries: ["/admin/finance/wallet-settings"] },
       )}
     />,
   );
   expect(
-    screen.queryByRole("button", { name: "Wallet settings" }),
+    screen.queryByRole("link", { name: "Wallet settings" }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("heading", { name: "Wallet settings" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Withdrawals" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Withdrawals" })).toBeVisible();
+});
+
+it("links each Finance view to its own sub-route and marks the current one (03 §3.1)", () => {
+  render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [{ path: "/admin/finance/:view?", element: <Finance /> }],
+        { initialEntries: ["/admin/finance/reconcile?payoutAfter=kept"] },
+      )}
+    />,
+  );
+  const views = screen.getByRole("navigation", { name: "Finance views" });
+  const current = views.querySelector('[aria-current="page"]');
+  expect(current).toHaveTextContent("Reconciliation");
+  expect(screen.getByRole("link", { name: "Withdrawals" })).toHaveAttribute(
+    "href",
+    "/admin/finance/withdrawals?payoutAfter=kept",
+  );
+  expect(screen.getByRole("link", { name: "Refunds" })).toHaveAttribute(
+    "href",
+    "/admin/finance/cases?payoutAfter=kept",
+  );
+});
+
+it("still reads the older ?view= form until the route redirects it", () => {
+  render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [{ path: "/admin/finance/:view?", element: <Finance /> }],
+        { initialEntries: ["/admin/finance?view=reconcile"] },
+      )}
+    />,
+  );
+  expect(
+    screen
+      .getByRole("navigation", { name: "Finance views" })
+      .querySelector('[aria-current="page"]'),
+  ).toHaveTextContent("Reconciliation");
 });

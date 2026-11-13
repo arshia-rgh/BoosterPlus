@@ -1,4 +1,5 @@
 import { useResource } from "../orders/resource";
+import { LocalTime } from "../ui/local-time";
 import { useSearchParams } from "../portal-router";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -25,7 +26,7 @@ export function GrantReceipt({
       {grant.customer_message && <p>{grant.customer_message}</p>}
       <p>No expiry · Cannot be withdrawn</p>
       <time dateTime={grant.created_at}>
-        Added {new Date(grant.created_at).toLocaleString()}
+        Added <LocalTime value={grant.created_at} />
       </time>
       <small>Grant reference: {grant.id}</small>
     </article>

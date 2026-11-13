@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { financeViewPath } from "../payments/finance-views";
+import { LocalTime } from "../ui/local-time";
 import { Link, useSearchParams } from "../portal-router";
 import { z } from "../validation";
-import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
+import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import {
   topupSchema,
@@ -10,7 +11,8 @@ import {
   walletPersonSchema,
 } from "./model";
 import { WalletEntryReceipt } from "./activity";
-import { FilterDisclosure } from "../ui/filter-disclosure";
+import { ListFilters } from "../ui/list-filters";
+import { SegmentedControl } from "../ui/primitives/segmented-control";
 
 const depositsSchema = z.object({
   topups: z.array(
@@ -60,8 +62,6 @@ export function Deposits() {
 }
 function DepositsView() {
   const [params, setParams] = useSearchParams();
-  const [state, setState] = useState(params.get("state") ?? "");
-  const [user, setUser] = useState(params.get("user_id") ?? "");
   const query = new URLSearchParams({
     state: params.get("state") ?? "",
     user_id: params.get("user_id") ?? "",
@@ -83,52 +83,39 @@ function DepositsView() {
       {params.get("topup") && (
         <p>
           Showing the selected deposit.{" "}
-          <Link to="/admin/finance?view=deposits">View all deposits</Link>
+          <Link to={financeViewPath("deposits")}>View all deposits</Link>
         </p>
       )}
-      <FilterDisclosure
-        search={<Text label="Customer ID" value={user} change={setUser} />}
-        searchLabel="Filter deposits"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setParams({ view: "deposits", state, user_id: user });
-        }}
-        count={params.get("state") ? 1 : 0}
-        applied={[
-          ...(params.get("user_id")
-            ? [`Customer: ${params.get("user_id") ?? ""}`]
-            : []),
-          ...(params.get("state")
-            ? [
-                `Status: ${statusLabels[params.get("state") ?? ""] ?? params.get("state") ?? ""}`,
-              ]
-            : []),
+      {/* ListFilters (§6.9): customer ID search, status filter, chips and
+          Clear all; Refresh is one secondary action. */}
+      <ListFilters
+        title="Filter deposits"
+        values={Object.fromEntries(
+          (["user_id", "state"] as const).flatMap((key) => {
+            const value = params.get(key);
+            return value ? [[key, value]] : [];
+          }),
+        )}
+        search={{ key: "user_id", label: "Customer ID" }}
+        fields={[
+          {
+            key: "state",
+            label: "Deposit status",
+            options: [["", "All statuses"], ...Object.entries(statusLabels)],
+          },
         ]}
-        dirty={
-          state !== (params.get("state") ?? "") ||
-          user !== (params.get("user_id") ?? "")
-        }
-      >
-        <Select
-          label="Deposit status"
-          value={state}
-          change={setState}
-          options={[["", "All statuses"], ...Object.entries(statusLabels)]}
-        />
-      </FilterDisclosure>
-      <div className="compact-list-utilities">
-        <Action onClick={resource.reload} disabled={resource.loading}>
+        apply={(next) => {
+          setParams(next);
+        }}
+      />
+      <div className="admin-list-actions">
+        <Action
+          variant="secondary"
+          onClick={resource.reload}
+          disabled={resource.loading}
+        >
           Refresh deposits
         </Action>
-        {(params.get("state") || params.get("user_id")) && (
-          <Action
-            onClick={() => {
-              setParams({ view: "deposits" });
-            }}
-          >
-            Clear filters
-          </Action>
-        )}
       </div>
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading deposits…</p>}
@@ -148,7 +135,9 @@ function DepositsView() {
                 {statusLabels[item.state] ?? item.state.replaceAll("_", " ")}
               </h3>
               <PersonLink person={item.person} />
-              <p>{new Date(item.created_at).toLocaleString()}</p>
+              <p>
+                <LocalTime value={item.created_at} />
+              </p>
               <p>
                 {item.rate_mode === "fixed" ? "Fixed" : "Floating"} rate ·{" "}
                 {item.fee_mode === "customer" ? "Customer" : "PLAYORA"} pays
@@ -158,7 +147,7 @@ function DepositsView() {
                 Top-up {item.id} · Accepted settings {item.settings_version}
               </small>
               {["review", "uncertain", "terms_review"].includes(item.state) && (
-                <Link to="/admin/finance?view=reconcile">
+                <Link to={financeViewPath("reconcile")}>
                   Open reconciliation
                 </Link>
               )}
@@ -217,9 +206,7 @@ export function FinanceWalletActivity() {
 }
 function FinanceWalletActivityView() {
   const [params, setParams] = useSearchParams();
-  const [portal, setPortal] = useState(params.get("portal") ?? "");
-  const [user, setUser] = useState(params.get("user_id") ?? "");
-  const [kind, setKind] = useState(params.get("kind") ?? "");
+  const portal = params.get("portal") ?? "";
   const query = new URLSearchParams({
     person_portal: params.get("portal") ?? "",
     user_id: params.get("user_id") ?? "",
@@ -233,78 +220,67 @@ function FinanceWalletActivityView() {
   return (
     <section className="catalog-section wallet-admin">
       <h2>Wallet activity</h2>
-      <FilterDisclosure
-        alwaysVisible={
-          <Select
-            label="Wallet identity"
-            value={portal}
-            change={setPortal}
-            options={[
-              ["", "Customers and boosters"],
-              ["customer", "Customers"],
-              ["booster", "Boosters"],
-            ]}
-          />
-        }
-        search={<Text label="Person ID" value={user} change={setUser} />}
-        searchLabel="Filter activity"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setParams({ view: "wallet-activity", portal, user_id: user, kind });
+      {/* Which wallets: a segmented view switch that applies at once
+          (§6.3); person and type are ListFilters (§6.9). */}
+      <SegmentedControl
+        label="Wallet identity"
+        value={portal}
+        onChange={(value) => {
+          setParams(
+            Object.fromEntries(
+              Object.entries({
+                portal: value,
+                user_id: params.get("user_id") ?? "",
+                kind: params.get("kind") ?? "",
+              }).filter(([, entry]) => !!entry),
+            ),
+          );
         }}
-        count={params.get("kind") ? 1 : 0}
-        applied={[
-          ...(params.get("portal")
-            ? [
-                `Wallet identity: ${params.get("portal") === "booster" ? "Boosters" : "Customers"}`,
-              ]
-            : []),
-          ...(params.get("user_id")
-            ? [`Person: ${params.get("user_id") ?? ""}`]
-            : []),
-          ...(params.get("kind")
-            ? [`Activity: ${(params.get("kind") ?? "").replaceAll("_", " ")}`]
-            : []),
+        options={[
+          { value: "", label: "Customers and boosters" },
+          { value: "customer", label: "Customers" },
+          { value: "booster", label: "Boosters" },
         ]}
-        dirty={
-          portal !== (params.get("portal") ?? "") ||
-          user !== (params.get("user_id") ?? "") ||
-          kind !== (params.get("kind") ?? "")
-        }
-      >
-        <Select
-          label="Activity type"
-          value={kind}
-          change={setKind}
-          options={[
-            ["", "All activity"],
-            ["purchase", "Purchases"],
-            ["refund", "Refunds"],
-            ["topup", "Deposits"],
-            ["grant", "Spending credit"],
-            ["seller_proceeds", "Seller proceeds"],
-            ["booster_earnings", "Booster earnings"],
-            ["withdrawal_hold", "Withdrawal holds"],
-            ["withdrawal_completed", "Completed withdrawals"],
-            ["withdrawal_release", "Released holds"],
-          ]}
-        />
-      </FilterDisclosure>
-      <div className="compact-list-utilities">
-        <Action disabled={resource.loading} onClick={resource.reload}>
+      />
+      <ListFilters
+        title="Filter wallet activity"
+        values={Object.fromEntries(
+          (["user_id", "kind"] as const).flatMap((key) => {
+            const value = params.get(key);
+            return value ? [[key, value]] : [];
+          }),
+        )}
+        search={{ key: "user_id", label: "Person ID" }}
+        fields={[
+          {
+            key: "kind",
+            label: "Activity type",
+            options: [
+              ["", "All activity"],
+              ["purchase", "Purchases"],
+              ["refund", "Refunds"],
+              ["topup", "Deposits"],
+              ["grant", "Spending credit"],
+              ["seller_proceeds", "Seller proceeds"],
+              ["booster_earnings", "Booster earnings"],
+              ["withdrawal_hold", "Withdrawal holds"],
+              ["withdrawal_completed", "Completed withdrawals"],
+              ["withdrawal_release", "Released holds"],
+            ],
+          },
+        ]}
+        apply={(next) => {
+          setParams({ ...(portal ? { portal } : {}), ...next });
+        }}
+      />
+      <div className="admin-list-actions">
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
           Refresh activity
         </Action>
-        {(params.get("portal") ||
-          params.get("user_id") ||
-          params.get("kind")) && (
-          <Action
-            onClick={() => {
-              setParams({ view: "wallet-activity" });
-            }}
-          >
-            Clear filters
-          </Action>
-        )}
       </div>
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading wallet activity…</p>}

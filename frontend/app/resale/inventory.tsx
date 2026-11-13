@@ -42,6 +42,7 @@ import { denied } from "../support/chat-state";
 import { RecordShell } from "../ui/record-shell";
 import "../orders/admin-workspace.css";
 import { StatusBadge } from "../ui/primitives";
+import { DataTable, TablePagination, type Column } from "../ui/data-table";
 import { minorDisplay } from "../catalog/price-estimate";
 import {
   CreatePlayoraListing,
@@ -50,7 +51,7 @@ import {
   saleOutcome,
   sourceLabel,
 } from "./ownership";
-import { post } from "../identity/api";
+import { errorMessage, post } from "../identity/api";
 import ListingPreview from "./listing-preview";
 import { useResource } from "../orders/resource";
 import { submissionSchema } from "../submissions/model";
@@ -896,6 +897,30 @@ const owners = [
   ["playora", "PLAYORA-owned", "PLAYORA-owned listings"],
   ["consignment", "Seller consignment", "seller consignment listings"],
 ] as const;
+/**
+ * The page's primary action (04 §14.1): opens the create panel by URL so
+ * the header and the list share one state. Disabled while it is open.
+ */
+export function AddPlayoraAccountLink() {
+  const [params] = useSearchParams();
+  const open = params.get("new") === "1";
+  const next = new URLSearchParams(params);
+  next.set("new", "1");
+  return (
+    <Link
+      id="account-inventory-add"
+      className="ui-button"
+      to={{ pathname: "/admin/accounts", search: `?${next.toString()}` }}
+      aria-disabled={open || undefined}
+      preventScrollReset
+      onClick={(event) => {
+        if (open) event.preventDefault();
+      }}
+    >
+      Add a PLAYORA account
+    </Link>
+  );
+}
 export function AccountInventory() {
   const [params, setParams] = useSearchParams();
   const rawOwner = params.get("owner") ?? "",
@@ -905,8 +930,7 @@ export function AccountInventory() {
       ? (params.get("state") ?? "")
       : "",
     after = params.get("after") ?? "";
-  const [creating, setCreating] = useState(false);
-  const addButton = useRef<HTMLButtonElement>(null);
+  const creating = params.get("new") === "1";
   useEffect(() => {
     // Unknown ownership values fall back to All without adding history.
     if (rawOwner && !owner) {
@@ -921,13 +945,15 @@ export function AccountInventory() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
+    // A new filter starts at page 1 (TablePagination's trail goes too).
+    if (!next.has("after")) {
+      next.delete("from");
+      next.delete("pages");
+    }
     return next;
   };
   const setState = (value: string) => {
     setParams(query({ state: value, after: "" }), { preventScrollReset: true });
-  };
-  const setAfter = (value: string) => {
-    setParams(query({ after: value }));
   };
   const ownership =
     owner === "playora" ? "playora" : owner === "consignment" ? "seller" : "";
@@ -946,45 +972,131 @@ export function AccountInventory() {
           : counts.playora + counts.seller;
   const current = owners.find(([key]) => key === owner) ?? owners[0];
   const shown = count(owner);
-  const search = params.toString();
+  // The record returns here without the open create panel.
+  const returnSearch = (() => {
+    const next = new URLSearchParams(params);
+    next.delete("new");
+    return next.toString();
+  })();
+  const emptyMessage = after
+    ? "No more inventory in this view."
+    : state
+      ? `No ${owner ? current[2] : "listings"} are ${statusLabel(state).toLowerCase()}.`
+      : owner === "playora"
+        ? "No PLAYORA-owned listings yet. Add one, or accept a buy-before-resale seller offer."
+        : owner === "consignment"
+          ? "No seller consignment listings yet. They appear when a seller accepts a consignment offer."
+          : "No account listings yet.";
+  const columns: Column<Listing>[] = [
+    {
+      key: "title",
+      header: "Account",
+      cell: (row) => row.draft.title || "Untitled reviewed account",
+      sortValue: (row) => row.draft.title,
+    },
+    {
+      key: "state",
+      header: "Status",
+      cell: (row) => (
+        <StatusBadge tone={statusTone(row.state)}>
+          {statusLabel(row.state)}
+        </StatusBadge>
+      ),
+      sortValue: (row) => row.state,
+    },
+    {
+      key: "game",
+      header: "Game",
+      cell: (row) => row.game,
+      sortValue: (row) => row.game,
+    },
+    {
+      key: "ownership",
+      header: "Ownership",
+      cell: (row) => (
+        <span className="account-inventory-meta">
+          <OwnershipChip row={row} />
+          <span>{sourceLabel(row.origin)}</span>
+        </span>
+      ),
+    },
+    {
+      key: "outcome",
+      header: "On sale",
+      cell: (row) => (
+        <span className="account-inventory-outcome">
+          On sale:{" "}
+          {saleOutcome(row.origin).charAt(0).toLowerCase() +
+            saleOutcome(row.origin).slice(1)}
+          {row.origin === "buy_first" &&
+            row.seller_payout_confirmed === false &&
+            " Seller payout not confirmed yet."}
+        </span>
+      ),
+    },
+    {
+      key: "price",
+      header: "Buyer pays",
+      numeric: true,
+      cell: (row) =>
+        /^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor) ? (
+          <span className="account-inventory-price">
+            Buyer pays {row.draft.currency}{" "}
+            {minorDisplay(row.draft.amount_minor)}
+          </span>
+        ) : (
+          <span className="data-table-quiet">Price not set</span>
+        ),
+      sortValue: (row) =>
+        /^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor)
+          ? Number(row.draft.amount_minor)
+          : 0,
+    },
+    {
+      key: "discount",
+      header: "Discount",
+      cell: (row) =>
+        row.ownership === "playora" ? (
+          <RowDiscountBadge
+            kind="account_listing"
+            itemRef={row.id}
+            enabled={row.state === "published"}
+          />
+        ) : (
+          <RowRequestBadge listingId={row.id} />
+        ),
+    },
+  ];
   return (
     <section className="account-inventory">
       <p className="account-inventory-intro">
         PLAYORA-owned accounts are sold for PLAYORA. Seller consignment accounts
         are sold for their seller.
       </p>
-      <div className="account-inventory-actions">
-        <button
-          ref={addButton}
-          type="button"
-          className="button"
-          disabled={creating}
-          onClick={() => {
-            setCreating(true);
-          }}
-        >
-          Add a PLAYORA account
-        </button>
-        <Link className="button secondary compact" to="/admin/submissions">
-          Seller submissions
-        </Link>
-      </div>
+      {/* Submissions is its own sidebar module (03 §2.5); no duplicate. */}
       {creating && (
         <CreatePlayoraListing
-          search={search}
+          search={returnSearch}
           close={() => {
-            setCreating(false);
-            requestAnimationFrame(() => addButton.current?.focus());
+            setParams(query({ new: "" }), { preventScrollReset: true });
+            requestAnimationFrame(() =>
+              document.getElementById("account-inventory-add")?.focus(),
+            );
           }}
         />
       )}
       <div className="account-inventory-filters">
-        <div className="ownership-filter" role="group" aria-label="Ownership">
+        {/* Ownership views are tabs (§6.5, 04 §14.2): an underline on the
+            current view, never a filled pill. */}
+        <div
+          className="admin-view-nav ownership-filter"
+          role="group"
+          aria-label="Ownership"
+        >
           {owners.map(([key, label]) => (
             <Link
               key={key}
               to={`?${query({ owner: key, after: "" }).toString()}`}
-              className="ownership-pill"
               aria-current={owner === key ? "true" : undefined}
               preventScrollReset
             >
@@ -1016,111 +1128,64 @@ export function AccountInventory() {
             ? `Showing ${String(shown)} ${shown === 1 ? current[2].replace(/s$/, "") : current[2]}.`
             : "Inventory updated."}
       </p>
-      {resource.loading && !resource.data && (
-        <p role="status">Loading inventory…</p>
-      )}
-      <ErrorNotice error={resource.error} />
-      {!!resource.error && (
-        <Action onClick={resource.reload}>Retry inventory</Action>
-      )}
-      {!!resource.data?.items.length && (
-        <DiscountBadges category="accounts" requests>
-          <ul className="account-inventory-list">
-            {resource.data.items.map((row) => (
-              <li key={row.id} className="account-inventory-row">
-                <div className="account-inventory-row-heading">
-                  <Link
-                    to={`/admin/accounts/${row.id}?section=details`}
-                    state={{ inventorySearch: search }}
-                  >
-                    {row.draft.title || "Untitled reviewed account"}
-                  </Link>
-                  <StatusBadge tone={statusTone(row.state)}>
-                    {statusLabel(row.state)}
-                  </StatusBadge>
-                  {row.ownership === "playora" ? (
-                    <RowDiscountBadge
-                      kind="account_listing"
-                      itemRef={row.id}
-                      enabled={row.state === "published"}
-                    />
-                  ) : (
-                    <RowRequestBadge listingId={row.id} />
-                  )}
-                </div>
-                <p className="account-inventory-meta">
-                  <span>{row.game}</span>
-                  <OwnershipChip row={row} />
-                  <span>{sourceLabel(row.origin)}</span>
-                </p>
-                <p className="account-inventory-outcome">
-                  On sale:{" "}
-                  {saleOutcome(row.origin).charAt(0).toLowerCase() +
-                    saleOutcome(row.origin).slice(1)}
-                  {row.origin === "buy_first" &&
-                    row.seller_payout_confirmed === false &&
-                    " Seller payout not confirmed yet."}
-                </p>
-                <p className="account-inventory-price">
-                  {/^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor)
-                    ? `Buyer pays ${row.draft.currency} ${minorDisplay(row.draft.amount_minor)}`
-                    : "Price not set"}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </DiscountBadges>
-      )}
-      {resource.data?.items.length === 0 && !after && (
-        <div className="account-inventory-empty">
-          <p>
-            {state
-              ? `No ${owner ? current[2] : "listings"} are ${statusLabel(state).toLowerCase()}.`
-              : owner === "playora"
-                ? "No PLAYORA-owned listings yet. Add one, or accept a buy-before-resale seller offer."
-                : owner === "consignment"
-                  ? "No seller consignment listings yet. They appear when a seller accepts a consignment offer."
-                  : "No account listings yet."}
-          </p>
-          {state ? (
-            <Action
-              onClick={() => {
-                setState("");
-              }}
-            >
-              Show all statuses
-            </Action>
-          ) : (
-            !owner && (
-              <Link to="/admin/submissions">Review seller submissions</Link>
-            )
-          )}
-        </div>
-      )}
-      {resource.data?.items.length === 0 && after && (
-        <p>No more inventory in this view.</p>
-      )}
-      {(!!resource.data?.next || after) && (
-        <div className="catalog-actions">
-          {resource.data?.next && (
-            <Action
-              onClick={() => {
-                setAfter(resource.data?.next ?? "");
-              }}
-            >
-              More inventory
-            </Action>
-          )}
-          {after && (
-            <Action
-              onClick={() => {
-                setAfter("");
-              }}
-            >
-              First inventory
-            </Action>
-          )}
-        </div>
+      <DiscountBadges category="accounts" requests>
+        <DataTable<Listing>
+          id="admin-account-inventory"
+          label="Account inventory"
+          columns={columns}
+          rows={resource.data?.items ?? null}
+          loading={resource.loading}
+          error={
+            resource.error
+              ? `Your filters are kept. ${errorMessage(resource.error)}`
+              : null
+          }
+          onRetry={resource.reload}
+          rowKey={(row) => row.id}
+          rowName={(row) => row.draft.title || "Untitled reviewed account"}
+          rowData={(row) => ({ "data-listing": row.id })}
+          rowLink={(row) => ({
+            to: `/admin/accounts/${row.id}?section=details`,
+            state: { inventorySearch: returnSearch },
+            label: row.draft.title || "Untitled reviewed account",
+          })}
+          rowActions={(row) => [
+            {
+              label: "Listing media",
+              to: `/admin/accounts/${row.id}?section=images`,
+              state: { inventorySearch: returnSearch },
+            },
+            {
+              label: "Preview & publication",
+              to: `/admin/accounts/${row.id}?section=publication`,
+              state: { inventorySearch: returnSearch },
+            },
+          ]}
+          empty={{
+            title: after ? "No more listings" : "Nothing in this view",
+            description: emptyMessage,
+            action:
+              !after && state ? (
+                <Action
+                  onClick={() => {
+                    setState("");
+                  }}
+                >
+                  Show all statuses
+                </Action>
+              ) : !after && !owner ? (
+                <Link to="/admin/submissions">Review seller submissions</Link>
+              ) : undefined,
+          }}
+        />
+      </DiscountBadges>
+      {resource.data && (
+        <TablePagination
+          count={resource.data.items.length}
+          next={resource.data.next}
+          noun={["listing", "listings"]}
+          label="Inventory pages"
+        />
       )}
     </section>
   );

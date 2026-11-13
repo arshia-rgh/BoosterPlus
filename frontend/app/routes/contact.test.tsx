@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import Page, { meta } from "./contact";
+import Page, { meta, type loader } from "./contact";
 import Support from "./support";
 import Contact from "../site/contact";
 import { contactLinks } from "../site/contact-config";
@@ -19,12 +19,12 @@ it("provides public email and account-access help without checking authenticatio
       <Page />
     </MemoryRouter>,
   );
-  expect(meta()[0]).toEqual({ title: "Contact us | PLAYORA" });
+  expect(meta()[0]).toEqual({ title: "Contact PLAYORA | PLAYORA" });
   expect(
-    screen.getByRole("heading", { level: 1, name: "Contact us." }),
+    screen.getByRole("heading", { level: 1, name: "Contact PLAYORA" }),
   ).toBeVisible();
   expect(
-    screen.getByRole("link", { name: "support@playoragames.com" }),
+    screen.getByRole("link", { name: "Email support@playoragames.com" }),
   ).toHaveAttribute("href", "mailto:support@playoragames.com");
   expect(
     screen.getByRole("link", { name: "Email for account access" }),
@@ -72,6 +72,7 @@ it("keeps all unconfigured social channels unavailable without misleading tab st
   );
   for (const channel of ["Discord", "WhatsApp", "Instagram"]) {
     const card = screen.getByText(channel).closest("li");
+    expect(card?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(card).toHaveTextContent("Link not available yet");
     expect(card?.querySelector("a, button, [tabindex]")).toBeNull();
     expect(
@@ -145,14 +146,14 @@ it("routes public header and footer discovery to contact while leaving chat behi
   );
   render(<RouterProvider router={router} />);
   expect(
-    within(
-      screen.getByRole("navigation", { name: "Main navigation" }),
-    ).getByRole("link", { name: "Support" }),
+    within(screen.getAllByRole("banner")[0] as HTMLElement).getByRole("link", {
+      name: "Help",
+    }),
   ).toHaveAttribute("href", "/contact");
   expect(
     screen.getByRole("link", { name: "Contact us & support" }),
   ).toHaveAttribute("href", "/contact");
-  fireEvent.click(screen.getByRole("link", { name: "Chat with support" }));
+  fireEvent.click(screen.getByRole("link", { name: "Go to your messages" }));
   await screen.findByText("Sign-in entry fixture");
   expect(router.state.location.pathname + router.state.location.search).toBe(
     "/login?returnTo=%2Fsupport",
@@ -194,6 +195,44 @@ it("uses the configured public host when contact is linked from a staff routing 
     "https://playora.example/",
   );
   expect(
-    screen.getByRole("link", { name: "Chat with support" }),
+    screen.getByRole("link", { name: "Go to your messages" }),
   ).toHaveAttribute("href", "https://playora.example/support");
+});
+
+it("uses the published contact email and shows hours only when published (04 §11)", () => {
+  const view = render(
+    <MemoryRouter>
+      <Page
+        loaderData={
+          {
+            contact_email: "help@example.test",
+            support_hours: "",
+          } as Awaited<ReturnType<typeof loader>>
+        }
+      />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByRole("link", { name: /help@example.test/ }),
+  ).toHaveAttribute("href", "mailto:help@example.test");
+  expect(screen.queryByText(/Support hours/)).not.toBeInTheDocument();
+  view.unmount();
+  render(
+    <MemoryRouter>
+      <Page
+        loaderData={
+          {
+            contact_email: "",
+            support_hours: "Every day, 10:00–22:00 UTC",
+          } as Awaited<ReturnType<typeof loader>>
+        }
+      />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByText("Support hours: Every day, 10:00–22:00 UTC"),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: /support@playoragames.com/ }),
+  ).toHaveAttribute("href", "mailto:support@playoragames.com");
 });

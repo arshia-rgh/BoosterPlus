@@ -1,3 +1,4 @@
+import { EditorLock } from "../admin/editor-lock";
 import { useContext, useMemo, useRef, useState } from "react";
 import { APIError, errorMessage } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -355,12 +356,14 @@ export function DiscountRecord() {
             {rule.updated_by_name || "a staff member"} ·{" "}
             {dateTime(rule.updated_at)}
           </p>
-          <RecordActions
-            rule={rule}
-            dirty={dirty}
-            changed={update}
-            reload={resource.reload}
-          />
+          <EditorLock>
+            <RecordActions
+              rule={rule}
+              dirty={dirty}
+              changed={update}
+              reload={resource.reload}
+            />
+          </EditorLock>
         </header>
         <p
           role="status"
@@ -369,18 +372,20 @@ export function DiscountRecord() {
         >
           {message}
         </p>
-        <DiscountEditor
-          key={`${rule.id}:${String(rule.version)}:${String(epoch)}`}
-          rule={rule}
-          initial={initial}
-          owner={owner}
-          onSaved={({ rule: next, message: text }: EditorResult) => {
-            update(next, text);
-          }}
-          reloadLatest={resource.reload}
-          onDirty={setDirty}
-          cancelTo={back.to}
-        />
+        <EditorLock>
+          <DiscountEditor
+            key={`${rule.id}:${String(rule.version)}:${String(epoch)}`}
+            rule={rule}
+            initial={initial}
+            owner={owner}
+            onSaved={({ rule: next, message: text }: EditorResult) => {
+              update(next, text);
+            }}
+            reloadLatest={resource.reload}
+            onDirty={setDirty}
+            cancelTo={back.to}
+          />
+        </EditorLock>
         <Activity key={`${rule.id}:${String(rule.version)}`} rule={rule} />
       </section>
     </RecordDraftBoundary>
@@ -424,16 +429,22 @@ function NewEditor({ initial }: { initial: Form }) {
   return (
     <RecordDraftBoundary {...leaveCopy}>
       <div className="discount-new">
-        <Link className="context-back" to={back.to}>
-          ← {back.label}
-        </Link>
-        <DiscountEditor
-          initial={initial}
-          baseline={baseline}
-          owner={owner}
-          onSaved={setCreated}
-          cancelTo={back.to}
-        />
+        {/* The breadcrumb already leads back to Discounts; a separate link
+            only when the editor was opened from another page. */}
+        {!back.to.startsWith("/admin/discounts") && (
+          <Link className="context-back" to={back.to}>
+            ← {back.label}
+          </Link>
+        )}
+        <EditorLock>
+          <DiscountEditor
+            initial={initial}
+            baseline={baseline}
+            owner={owner}
+            onSaved={setCreated}
+            cancelTo={back.to}
+          />
+        </EditorLock>
       </div>
     </RecordDraftBoundary>
   );

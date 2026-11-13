@@ -7,6 +7,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // A private dependency cache: specs running in parallel never re-optimise
+    // each other's fixture.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-supplier-attention-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(
       new URL("../fixtures/supplier-attention", import.meta.url),
     ),
@@ -64,7 +72,9 @@ for (const width of [390, 1440]) {
         await expect(
           summary.getByText(/^fazercards:synthetic-86-diamonds-global-/),
         ).toBeVisible();
-        await expect(summary.locator("time")).toHaveAttribute(
+        // LocalTime (DESIGN §2.4) renders its own <time>; the summary still
+        // wraps it in a second one, so check the innermost element.
+        await expect(summary.locator("time:not(:has(time))")).toHaveAttribute(
           "datetime",
           "2026-10-28T09:00:00Z",
         );
@@ -164,7 +174,7 @@ for (const state of ["source-overrun", "source-unknown", "source-unselected"]) {
 test("purchase source clears on an admin identity change", async ({ page }) => {
   await page.goto(origin + "/admin/delivery?state=source-overrun");
   await page
-    .locator("summary")
+    .locator(".disclosure-trigger")
     .filter({ hasText: "Supplier evidence and references" })
     .click();
   await expect(

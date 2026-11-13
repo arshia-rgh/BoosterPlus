@@ -53,6 +53,8 @@ import {
   sellSlots,
   useLegacyScreenshots,
 } from "./sell-media";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { FollowingDisclosure } from "../orders/following-disclosure";
 import "../support/forms/forms.css";
 import "./sell.css";
 
@@ -710,7 +712,7 @@ export function SellAccountDialog({
     media.sending ||
     media.checking ||
     requiredMedia.some((item) => item.pending);
-  const optionalMedia = useRef<HTMLDetailsElement>(null);
+  const [optionalMediaOpen, setOptionalMediaOpen] = useState(false);
   const hasOptionalMedia = sellSlots.some(
     (slot) =>
       !slot.required &&
@@ -718,8 +720,7 @@ export function SellAccountDialog({
         (phases[slot.key] && phases[slot.key] !== "empty")),
   );
   useEffect(() => {
-    if (hasOptionalMedia && step === "media" && optionalMedia.current)
-      optionalMedia.current.open = true;
+    if (hasOptionalMedia && step === "media") setOptionalMediaOpen(true);
   }, [hasOptionalMedia, step]);
   const unaccepted = Object.values(phases).some(
     (phase) =>
@@ -1041,7 +1042,7 @@ export function SellAccountDialog({
       return;
     }
     if (issue.path.startsWith("media")) {
-      if (optionalMedia.current) optionalMedia.current.open = true;
+      setOptionalMediaOpen(true);
       moveTo("media");
       return;
     }
@@ -1310,10 +1311,12 @@ export function SellAccountDialog({
             </section>
           )}
           {form.description && (
-            <details className="sell-help media-disclosure">
-              <summary>Selling help</summary>
+            <Disclosure
+              className="sell-help media-disclosure"
+              summary="Selling help"
+            >
               <p>{form.description}</p>
-            </details>
+            </Disclosure>
           )}
           {stale && dirty && (
             <section role="alert">
@@ -1348,8 +1351,9 @@ export function SellAccountDialog({
               />
               {mainFields.map(renderField)}
             </div>
-            <details
+            <FollowingDisclosure
               className="sell-optional-details media-disclosure"
+              summary="Optional details"
               open={
                 requested ||
                 optionalFields.some((field) =>
@@ -1359,7 +1363,6 @@ export function SellAccountDialog({
                 hasOptionalError
               }
             >
-              <summary>Optional details</summary>
               <div className="seller-intake-fields form-grid">
                 {optionalFields.map(renderField)}
                 <Text
@@ -1374,7 +1377,7 @@ export function SellAccountDialog({
                   }}
                 />
               </div>
-            </details>
+            </FollowingDisclosure>
           </fieldset>
           {unknown && (
             <p role="status">
@@ -1405,14 +1408,18 @@ export function SellAccountDialog({
             Photos &amp; video
           </h3>
           {requested && (
-            <details className="sell-requested sell-requested-compact">
-              <summary>
-                <strong>Requested changes</strong>{" "}
-                <span className="sell-requested-line">{current.note}</span>{" "}
-                <span className="sell-requested-show">Show</span>
-              </summary>
+            <Disclosure
+              className="sell-requested sell-requested-compact"
+              summary={
+                <>
+                  <strong>Requested changes</strong>{" "}
+                  <span className="sell-requested-line">{current.note}</span>{" "}
+                  <span className="sell-requested-show">Show</span>
+                </>
+              }
+            >
               <p>{current.note}</p>
-            </details>
+            </Disclosure>
           )}
           <p>Hide your login, email and recovery details in every upload.</p>
           <p className="quiet">
@@ -1428,15 +1435,16 @@ export function SellAccountDialog({
                   {sellSlots.filter((slot) => slot.required).map(renderSlot)}
                 </MediaSlotGrid>
               </div>
-              <details
-                ref={optionalMedia}
+              <Disclosure
                 className="sell-optional-media media-disclosure"
+                summary="Optional screenshots"
+                open={optionalMediaOpen}
+                onToggle={setOptionalMediaOpen}
               >
-                <summary>Optional screenshots</summary>
                 <MediaSlotGrid label="Optional uploads">
                   {sellSlots.filter((slot) => !slot.required).map(renderSlot)}
                 </MediaSlotGrid>
-              </details>
+              </Disclosure>
             </>
           )}
         </section>

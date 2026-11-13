@@ -1,0 +1,261 @@
+/* PLAYORA Direction C "Portal" — token layer (DESIGN.md §2–§5, §10).
+   The only file allowed to contain hex colour values. Feature code reads
+   semantic tokens (--canvas, --action, --money, --fs-h2, --space-6 …). */
+@layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
+
+@layer tokens {
+  /* Playora Sans is a Latin subset of Mona Sans (SIL OFL 1.1, Reserved Font
+     Name "Mona"), renamed because subsetting is a modification. wght 400–600,
+     wdth 100–118, tnum kept. */
+  @font-face {
+    font-family: "Playora Sans";
+    src: url("./fonts/playora-sans-latin.woff2") format("woff2-variations");
+    font-weight: 400 600;
+    font-stretch: 100% 118%;
+    font-style: normal;
+    font-display: swap;
+  }
+  /* Metric-adjusted fallback limits layout shift while the face loads. */
+  @font-face {
+    font-family: "Playora Sans Fallback";
+    src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+    size-adjust: 104%;
+    ascent-override: 93%;
+    descent-override: 24%;
+    line-gap-override: 0%;
+  }
+  /* Geist Mono (SIL OFL 1.1). Declaration order matters: browsers try the
+     last matching face first, so identifiers made of hex digits use the
+     5 KB subset and the printable-ASCII file downloads only when a protected
+     value or recovery code needs other characters (DESIGN §15.1 item 4). */
+  @font-face {
+    font-family: "Geist Mono";
+    src: url("./fonts/geist-mono-ascii.woff2") format("woff2-variations");
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0020-007E;
+  }
+  @font-face {
+    font-family: "Geist Mono";
+    src: url("./fonts/geist-mono-subset.woff2") format("woff2-variations");
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range:
+      U+0020, U+0023, U+002D-003A, U+0041-0046, U+005F, U+0061-0066, U+0078;
+  }
+
+  :root {
+    color-scheme: dark;
+
+    /* Primitives — green-black ramp */
+    --green-1000: #030a07;
+    --green-950: #06110d;
+    --green-900: #0c1a15;
+    --green-850: #12241d;
+    --green-800: #1a3027;
+    --green-700: #2a4237;
+    --green-600: #3a5647;
+    --green-500: #6b8b79;
+    --green-300: #86a094;
+    --green-200: #a9bdb1;
+    --green-50: #eef3ec;
+    /* Jade — action */
+    --jade-400: #5be3a0;
+    --jade-300: #7febb6;
+    --jade-500: #3fcb87;
+    --jade-100: #b8f5d3;
+    --jade-ink: #04140c;
+    /* Champagne — money */
+    --champagne-300: #e8c98a;
+    --champagne-100: #f5e6c4;
+    /* Status */
+    --amber-300: #f2b95a;
+    --red-300: #ff8f80;
+    --sky-300: #8cc8f0;
+    --jade-tint: rgb(91 227 160 / 0.12);
+    --amber-tint: rgb(242 185 90 / 0.14);
+    --red-tint: rgb(255 143 128 / 0.14);
+    --sky-tint: rgb(140 200 240 / 0.12);
+
+    /* Semantic roles (§3.3) */
+    --canvas: var(--green-950);
+    --surface-1: var(--green-900);
+    --surface-2: var(--green-850);
+    --surface-3: var(--green-800);
+    --surface-sunken: var(--green-1000);
+    --text: var(--green-50);
+    --text-muted: var(--green-200);
+    --text-subtle: var(--green-300);
+    --action: var(--jade-400);
+    --action-hover: var(--jade-300);
+    --action-pressed: var(--jade-500);
+    --on-action: var(--jade-ink);
+    --money: var(--champagne-300);
+    --money-soft: var(--champagne-100);
+    --success: var(--jade-400);
+    --success-bg: var(--jade-tint);
+    --warning: var(--amber-300);
+    --warning-bg: var(--amber-tint);
+    --danger: var(--red-300);
+    --danger-bg: var(--red-tint);
+    --info: var(--sky-300);
+    --info-bg: var(--sky-tint);
+    --line: var(--green-700);
+    --line-control: var(--green-500);
+    --line-hover: var(--green-300);
+    --focus: var(--jade-100);
+    --scrim: rgb(3 10 7 / 0.72);
+    --rim-outer: rgb(91 227 160 / 0.6);
+    --rim-inner: rgb(6 17 13 / 0.9);
+    --print-ink: #000;
+    --print-paper: #fff;
+    /* Third-party surfaces that must stay white: Google's sign-in button
+       (brand rules) and the quiet zone around scannable QR codes. */
+    --google-surface: #fff;
+    --qr-quiet-zone: #fff;
+    --mask-solid: #000;
+
+    /* Type (§2) */
+    --font-sans:
+      "Playora Sans", "Playora Sans Fallback", ui-sans-serif, system-ui,
+      -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --fs-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
+    --fs-h1: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+    --fs-h2: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    --fs-h3: 1.25rem;
+    --fs-lead: 1.125rem;
+    --fs-body: 1rem;
+    --fs-small: 0.875rem;
+    --fs-micro: 0.8125rem;
+
+    /* Space (§4.1) */
+    --space-0-5: 2px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-20: 80px;
+    --space-24: 96px;
+    --space-30: 120px;
+    --space-section: clamp(64px, 8vw, 120px);
+    --space-stack: 32px;
+    --space-inline: 12px;
+    --card-pad: 24px;
+    --wrap-margin: 16px;
+    --wrap-max: 1312px;
+
+    /* Shape (§5.1) */
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-aperture: 20px;
+    --radius-aperture-card: 20px;
+    --radius-aperture-thumb: 12px;
+    --radius-pill: 999px;
+
+    /* Elevation (§5.4) */
+    --shadow-float:
+      0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 48px -12px rgb(0 0 0 / 0.65);
+    --z-base: 0;
+    --z-raised: 10;
+    --z-sticky: 20;
+    --z-header: 30;
+    --z-popover: 40;
+    --z-toast: 50;
+
+    /* Sizes (§4.5) */
+    --control-h-sm: 36px;
+    --control-h-md: 44px;
+    --control-h-lg: 52px;
+    --icon-sm: 16px;
+    --icon-md: 20px;
+    --icon-lg: 24px;
+    --header-h: 56px;
+    --gamebar-h: 0px;
+    --actionbar-h: 0px;
+    --rail-w: 240px;
+
+    /* Motion (§10.1) */
+    --dur-instant: 90ms;
+    --dur-fast: 140ms;
+    --dur-base: 200ms;
+    --dur-slow: 280ms;
+    --dur-world: 420ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+    --ease-linear: linear;
+  }
+
+  @media (min-width: 480px) {
+    :root {
+      --wrap-margin: 24px;
+    }
+  }
+  @media (min-width: 768px) {
+    :root {
+      --header-h: 64px;
+      --wrap-margin: 32px;
+    }
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --wrap-margin: 48px;
+      --radius-aperture: 28px;
+    }
+  }
+
+  /* Register rhythms (§4.2). Features read --space-section, never these. */
+  [data-register="world"] {
+    --space-section: clamp(64px, 8vw, 120px);
+    --space-stack: 32px;
+    --space-inline: 12px;
+    --card-pad: 20px;
+  }
+  @media (min-width: 768px) {
+    [data-register="world"] {
+      --card-pad: 24px;
+    }
+  }
+  [data-register="ledger"] {
+    --space-section: clamp(24px, 3vw, 40px);
+    --space-stack: 16px;
+    --space-inline: 8px;
+    --card-pad: 16px;
+  }
+  [data-density="compact"] {
+    --space-section: 24px;
+    --space-stack: 12px;
+    --space-inline: 8px;
+    --card-pad: 12px;
+    --row-h: 40px;
+  }
+  [data-density="comfortable"] {
+    --row-h: 52px;
+  }
+  /* Reduced motion — one mechanism (§10.2 rule 4). The SSR default is
+     html[data-motion="reduce"] until hydration confirms the device setting. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-instant: 0.01ms;
+      --dur-fast: 0.01ms;
+      --dur-base: 0.01ms;
+      --dur-slow: 0.01ms;
+      --dur-world: 0.01ms;
+    }
+  }
+  html[data-motion="reduce"] {
+    --dur-instant: 0.01ms;
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+    --dur-slow: 0.01ms;
+    --dur-world: 0.01ms;
+  }
+}

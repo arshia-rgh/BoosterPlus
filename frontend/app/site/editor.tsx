@@ -1,4 +1,6 @@
 import { useHomeNavigation } from "./home-editor";
+import { EditorLock } from "../admin/editor-lock";
+import { LocalTime } from "../ui/local-time";
 import "../ui/secondary.css";
 import { ActionFields } from "../ui/action-fields";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -14,6 +16,7 @@ import { RecordShell } from "../ui/record-shell";
 import { contentSchema, type Content } from "./model";
 import { ContentFields, contentData } from "./content-fields";
 import { ContentPreview } from "./content-preview";
+import { Disclosure } from "../ui/primitives/disclosure";
 const historySchema = z.object({
   releases: z.array(contentSchema),
   next: z.string(),
@@ -291,53 +294,55 @@ function ContentWorkspace({
                       setMessage("");
                     }}
                   >
-                    <Form
-                      key={formVersion}
-                      title="Save private draft"
-                      submitPosition={saved.kind === "home" ? "start" : "end"}
-                      {...(saved.kind === "home"
-                        ? { revealField: homeNavigation.reveal }
-                        : {})}
-                      disabled={
-                        saved.kind === "home" &&
-                        (busy || loading || offline || stale)
-                      }
-                      submit={async (data) => {
-                        if (busy || loading || offline || stale)
-                          throw new APIError(
-                            "Check the current draft before saving; your changes remain here.",
-                          );
-                        setBusy(true);
-                        try {
-                          const result = await post(
-                            `/admin/site/${saved.kind}`,
-                            {
-                              version: saved.version,
-                              label: "",
-                              data: contentData(saved.kind, data),
-                              publish: false,
-                            },
-                            contentSchema,
-                          );
-                          setSaved(result);
-                          setDirty(false);
-                          setPreviewed(0);
-                          setConfirm(false);
-                          reload();
-                          history.reload();
-                        } finally {
-                          setBusy(false);
+                    <EditorLock>
+                      <Form
+                        key={formVersion}
+                        title="Save private draft"
+                        submitPosition={saved.kind === "home" ? "start" : "end"}
+                        {...(saved.kind === "home"
+                          ? { revealField: homeNavigation.reveal }
+                          : {})}
+                        disabled={
+                          saved.kind === "home" &&
+                          (busy || loading || offline || stale)
                         }
-                      }}
-                    >
-                      <fieldset disabled={busy || loading || stale}>
-                        <ContentFields
-                          kind={saved.kind}
-                          content={saved}
-                          homeNavigation={homeNavigation}
-                        />
-                      </fieldset>
-                    </Form>
+                        submit={async (data) => {
+                          if (busy || loading || offline || stale)
+                            throw new APIError(
+                              "Check the current draft before saving; your changes remain here.",
+                            );
+                          setBusy(true);
+                          try {
+                            const result = await post(
+                              `/admin/site/${saved.kind}`,
+                              {
+                                version: saved.version,
+                                label: "",
+                                data: contentData(saved.kind, data),
+                                publish: false,
+                              },
+                              contentSchema,
+                            );
+                            setSaved(result);
+                            setDirty(false);
+                            setPreviewed(0);
+                            setConfirm(false);
+                            reload();
+                            history.reload();
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        <fieldset disabled={busy || loading || stale}>
+                          <ContentFields
+                            kind={saved.kind}
+                            content={saved}
+                            homeNavigation={homeNavigation}
+                          />
+                        </fieldset>
+                      </Form>
+                    </EditorLock>
                   </div>
                 </>
               )}
@@ -353,46 +358,48 @@ function ContentWorkspace({
                   <ContentPreview content={saved} />
                   <ActionFields error={error} busy={busy}>
                     <ErrorNotice error={error} />
-                    <fieldset disabled={dirty || stale || busy || loading}>
-                      <legend>Publish this exact saved revision</legend>
-                      <Check
-                        name="reviewed"
-                        label="I reviewed this saved content preview"
-                        value={previewed === saved.version}
-                        change={(checked) => {
-                          setPreviewed(checked ? saved.version : 0);
-                          setConfirm(false);
-                        }}
-                      />
-                      <Text
-                        name="label"
-                        label="Unique published version"
-                        value={label}
-                        change={(v) => {
-                          setLabel(v);
-                          setConfirm(false);
-                        }}
-                        maxLength={64}
-                      />
-                      <Check
-                        name="confirm"
-                        label="I reviewed the complete content and approve publication."
-                        value={confirm}
-                        change={setConfirm}
-                      />
-                      <Action
-                        disabled={
-                          !confirm ||
-                          previewed !== saved.version ||
-                          !label.trim()
-                        }
-                        onClick={() => {
-                          void publish();
-                        }}
-                      >
-                        Publish reviewed content
-                      </Action>
-                    </fieldset>
+                    <EditorLock>
+                      <fieldset disabled={dirty || stale || busy || loading}>
+                        <legend>Publish this exact saved revision</legend>
+                        <Check
+                          name="reviewed"
+                          label="I reviewed this saved content preview"
+                          value={previewed === saved.version}
+                          change={(checked) => {
+                            setPreviewed(checked ? saved.version : 0);
+                            setConfirm(false);
+                          }}
+                        />
+                        <Text
+                          name="label"
+                          label="Unique published version"
+                          value={label}
+                          change={(v) => {
+                            setLabel(v);
+                            setConfirm(false);
+                          }}
+                          maxLength={64}
+                        />
+                        <Check
+                          name="confirm"
+                          label="I reviewed the complete content and approve publication."
+                          value={confirm}
+                          change={setConfirm}
+                        />
+                        <Action
+                          disabled={
+                            !confirm ||
+                            previewed !== saved.version ||
+                            !label.trim()
+                          }
+                          onClick={() => {
+                            void publish();
+                          }}
+                        >
+                          Publish reviewed content
+                        </Action>
+                      </fieldset>
+                    </EditorLock>
                   </ActionFields>
                 </>
               )}
@@ -400,7 +407,11 @@ function ContentWorkspace({
                 <>
                   <h3>Published history</h3>
                   <ErrorNotice error={history.error} />
-                  <Action disabled={history.loading} onClick={history.reload}>
+                  <Action
+                    variant="secondary"
+                    disabled={history.loading}
+                    onClick={history.reload}
+                  >
                     Refresh published history
                   </Action>
                   {history.loading && (
@@ -410,13 +421,17 @@ function ContentWorkspace({
                     <p>No published versions.</p>
                   )}
                   {history.data?.releases.map((release) => (
-                    <details key={release.release_id}>
-                      <summary>
-                        {release.label} ·{" "}
-                        {new Date(release.updated_at).toLocaleString()}
-                      </summary>
+                    <Disclosure
+                      key={release.release_id}
+                      summary={
+                        <>
+                          {release.label} ·{" "}
+                          <LocalTime value={release.updated_at} />
+                        </>
+                      }
+                    >
                       <ContentPreview content={release} />
-                    </details>
+                    </Disclosure>
                   ))}
                   <div className="catalog-actions">
                     <Action

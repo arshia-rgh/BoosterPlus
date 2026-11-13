@@ -44,20 +44,19 @@ it("puts all available games first, preserving order within groups and input dat
   );
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-  ).toEqual([
-    "NewsOnly",
-    "MobileLegends",
-    "Placeholder",
-    "Paused",
-    "PausedService",
-  ]);
+  ).toEqual(["NewsOnly", "MobileLegends", "Coming later"]);
+  // Games still to come sit under their own h2 (DESIGN §2.3).
+  expect(
+    screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+  ).toEqual(["Placeholder", "Paused", "PausedService"]);
   expect(games).toEqual(original);
   expect(screen.getAllByRole("link")).toHaveLength(2);
   expect(screen.getByRole("link", { name: /NewsOnly/ })).toHaveAttribute(
     "href",
     "/games/newsonly?path=custom",
   );
-  expect(screen.getAllByText("Services currently unavailable")).toHaveLength(3);
+  // Said once, by the group label, not under every card (§1.3 principle 7).
+  expect(screen.getAllByText("Coming later")).toHaveLength(1);
 });
 
 it("shows all four offered service labels, including News", () => {
@@ -74,9 +73,14 @@ it("shows all four offered service labels, including News", () => {
       />
     </MemoryRouter>,
   );
-  const card = screen.getByRole("link");
+  // One link (the title) per card; the labels sit in the same card.
+  const card = screen.getByRole("link").closest("article") as HTMLElement;
   for (const label of ["Boosting", "Accounts", "Shop", "News"])
     expect(within(card).getByText(label, { exact: true })).toBeVisible();
+  // Shared order, whatever order the catalog stores them in.
+  expect(card.querySelector(".game-capabilities")).toHaveTextContent(
+    "BoostingShopAccountsNews",
+  );
 });
 
 it("keeps off services hidden and news-only paused cards noninteractive", () => {

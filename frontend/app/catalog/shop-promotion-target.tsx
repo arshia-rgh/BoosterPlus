@@ -143,7 +143,11 @@ function SelectedProduct({
           publication rechecks availability.
         </p>
       )}
-      <Action disabled={current.loading} onClick={current.reload}>
+      <Action
+        variant="secondary"
+        disabled={current.loading}
+        onClick={current.reload}
+      >
         Refresh selected product
       </Action>
       {product && (

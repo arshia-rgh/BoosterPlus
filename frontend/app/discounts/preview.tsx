@@ -1,4 +1,5 @@
 import { errorMessage } from "../identity/api";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { OfferTag, offLabel } from "../ui/price";
 import { Button, StatusBadge, TableRegion } from "../ui/primitives";
 import {
@@ -181,11 +182,15 @@ export function PreviewPanel({
             Excluded items may still receive another discount.
           </p>
           {data.overlaps.length > 0 && (
-            <details className="discount-disclosure">
-              <summary>
-                Also covered by {data.overlaps.length}{" "}
-                {data.overlaps.length === 1 ? "offer" : "offers"}
-              </summary>
+            <Disclosure
+              className="discount-disclosure"
+              summary={
+                <>
+                  Also covered by {data.overlaps.length}{" "}
+                  {data.overlaps.length === 1 ? "offer" : "offers"}
+                </>
+              }
+            >
               <p className="discount-disclosure-body discount-hint">
                 {data.overlaps
                   .map(
@@ -195,7 +200,7 @@ export function PreviewPanel({
                   .join("; ")}
                 .
               </p>
-            </details>
+            </Disclosure>
           )}
           {total > 0 &&
             lowers === 0 &&

@@ -1,946 +1,479 @@
-.browse-experience:has(.game-shell) {
-  background: transparent;
-  isolation: auto;
-}
-.experience .page.game-shell {
-  max-width: none;
-  padding: 0;
-}
-.game-shell {
-  --game-gutter: clamp(1.5rem, 5vw, 5rem);
-  position: relative;
-}
-.game-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-}
-.game-backdrop img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--art-desktop-x, 50%) var(--art-desktop-y, 30%);
-}
-.game-backdrop > div {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#071611c9, #071611f2);
-}
-.game-stage {
-  --game-blend-depth: clamp(80px, 11vw, 160px);
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: clamp(440px, 42vw, 620px);
-  overflow: visible;
-}
-.game-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  height: calc(100% + var(--game-blend-depth));
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(90deg, #071611eb, #071611ba 36%, #07161115 75%);
-}
-.game-stage .game-stage-art {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: calc(100% + var(--game-blend-depth));
-  object-fit: cover;
-  object-position: var(--art-desktop-x, 50%) var(--art-desktop-y, 30%);
-  border: 0;
-  border-radius: 0;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 9%,
-    #000 40%,
-    #000000e8 58%,
-    #00000073 80%,
-    transparent
-  );
-}
-.game-stage::after {
-  mask-image: linear-gradient(to bottom, #000 56%, #000000b3 75%, transparent);
-}
-.game-stage-copy {
-  padding: 3rem clamp(1.5rem, 5vw, 5rem) 4rem;
-  width: 58%;
-  max-width: 50rem;
-  min-width: 0;
-  text-shadow: 0 2px 24px #0008;
-}
-.game-stage-copy > p {
-  max-width: 26rem;
-}
-.game-stage-copy .context-back {
-  color: var(--text);
-}
-.experience .game-stage-copy h1 {
-  font-size: clamp(2.375rem, 5vw, 4.25rem);
-  line-height: 1.06;
-  margin: 1rem 0;
-  letter-spacing: -0.04em;
-}
-.game-shell[data-copy-side="right"] .game-stage-copy {
-  margin-left: auto;
-  width: 50%;
-}
-.game-shell[data-copy-side="right"] .game-stage::after {
-  background: linear-gradient(270deg, #071611eb, #071611ba 36%, #07161115 75%);
-}
-.game-stage.game-stage-compact {
-  min-height: 0;
-}
-.game-shell .game-stage-compact .game-stage-copy {
-  width: 100%;
-  max-width: 60rem;
-  margin: 0;
-}
-.game-local-content {
-  position: relative;
-  min-width: 0;
-  max-width: 1440px;
-  margin: auto;
-  padding: clamp(2.5rem, 5vw, 5rem) var(--game-gutter);
-}
-.game-faq::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: var(--game-gutter);
-  right: var(--game-gutter);
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #58705b 18%,
-    #d9c8a8 50%,
-    #58705b 82%,
-    transparent
-  );
-  pointer-events: none;
-}
-.game-content-error {
-  padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--surface);
-}
-.game-content-error .button {
-  margin-right: 0.75rem;
-}
-.game-shell[data-motion="full"] .game-backdrop img {
-  animation: game-background-drift 24s ease-in-out infinite alternate;
-}
-@keyframes game-background-drift {
-  to {
-    transform: scale(1.035) translateY(-0.6%);
-  }
-}
-@media (max-width: 700px) {
+/* Game hub and game sub-pages (DESIGN §7.3, §7.4; 04 §4). World register.
+   The hub alone has the aperture header; sub-pages carry the game bar. */
+@layer features {
   .game-shell {
-    --game-gutter: 1rem;
+    display: block;
+    padding-block-end: var(--space-8);
   }
-  .game-backdrop {
-    bottom: auto;
-    height: 100lvh;
+  .game-shell :is(.game-discovery, .game-local-content, .game-faq) {
+    min-inline-size: 0;
   }
-  .game-backdrop > div {
-    background: linear-gradient(#071611ed, #071611f5);
+  .game-paused {
+    margin: var(--space-4) 0 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-size: var(--fs-small);
   }
-  .game-stage {
-    align-items: end;
-    min-height: 0;
+
+  /* Hub header: aperture 7 cols · text 5 cols, ≈ 40% of the first screen. */
+  /* Phones: tight steps so the first service row is in the first screen
+     at 390 × 844 (§1.3 principle 1). */
+  .game-hub-header {
+    display: grid;
+    gap: var(--space-3);
+    padding-block: var(--space-4) var(--space-2);
   }
-  .game-stage .game-stage-art {
-    height: calc(clamp(260px, 76vw, 380px) + var(--game-blend-depth));
-    mask-image: linear-gradient(
-      to bottom,
-      transparent,
-      #000 9%,
-      #000 74%,
-      transparent
-    );
+  /* Phones: the aperture takes 40svh (04 §4, §7.4). */
+  .game-hub-art {
+    --aperture-ratio: auto;
+    block-size: 40svh;
+    min-block-size: 200px;
   }
-  .game-stage .game-stage-art,
-  .game-backdrop img {
-    object-position: var(--art-mobile-x, 50%) var(--art-mobile-y, 20%);
+  .game-hub-text {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: var(--space-1);
   }
-  .game-stage::after,
-  .game-shell[data-copy-side="right"] .game-stage::after {
-    background: linear-gradient(
-      0deg,
-      #071611fc,
-      #071611e8 28%,
-      #07161140 65%,
-      transparent
-    );
-  }
-  .game-stage-copy,
-  .game-shell[data-copy-side="right"] .game-stage-copy {
-    width: 100%;
-    max-width: none;
+  .game-hub-text .display {
     margin: 0;
-    padding: clamp(180px, 49vw, 260px) var(--game-gutter) 1.5rem;
   }
-  .experience .game-stage-copy h1 {
-    font-size: clamp(2.125rem, 8vw, 3rem);
-  }
-  .game-shell .game-stage-compact .game-stage-copy {
-    padding-top: 2rem;
-  }
-  .game-local-content {
-    padding: 2.5rem var(--game-gutter) 3rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .game-shell[data-motion="full"] .game-backdrop img {
-    animation: none;
-  }
-}
-.game-discovery,
-.game-faq {
-  max-width: 1440px;
-  margin: auto;
-  padding: 0 var(--game-gutter);
-}
-.game-faq {
-  position: relative;
-  padding-block: clamp(2.5rem, 5vw, 4rem) 5rem;
-}
-.game-faq > h2 {
-  margin: 0 0 1.5rem;
-  max-width: 28ch;
-}
-.game-shell .game-faq details {
-  border: 1px solid #3e584a;
-  border-radius: 0.85rem;
-  padding: 0;
-  margin: 0.75rem 0;
-  background: #10271ed9;
-  overflow-wrap: anywhere;
-}
-.game-shell .game-faq summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  padding: 1.25rem clamp(1.1rem, 3vw, 1.75rem);
-  margin: 0;
-  list-style: none;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-.game-faq summary::-webkit-details-marker {
-  display: none;
-}
-.game-faq summary::after {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  flex: 0 0 0.45rem;
-  border-right: 2px solid #d9c8a8;
-  border-bottom: 2px solid #d9c8a8;
-  transform: rotate(45deg);
-}
-.game-faq details[open] > summary::after {
-  transform: rotate(225deg);
-}
-.game-faq summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 0.85rem;
-}
-.game-faq-answer {
-  padding: 0 clamp(1.1rem, 3vw, 1.75rem) 1.5rem;
-}
-.game-faq-answer p {
-  max-width: 70ch;
-  margin: 0;
-  color: #bdd0c5;
-  line-height: 1.75;
-  white-space: pre-line;
-}
-.featured-offers {
-  margin-top: 3rem;
-}
-.featured-offer-grid,
-.game-service-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-}
-/* FEATURED207: featured offers shine. Champagne-to-green gradient border,
-   a breathing glow (opacity only) and a slow staggered sheen (transform
-   only). OS reduced motion keeps the static glow; forced colours fall back
-   to a plain bordered card. */
-.featured-offer {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  border: 1px solid transparent;
-  border-radius: 1.25rem;
-  background:
-    linear-gradient(135deg, #193c27eb, #0d211cf5) padding-box,
-    linear-gradient(135deg, #e7c78acc, #89e75955 40%, #89e75933 60%, #e7c78a99)
-      border-box;
-  box-shadow:
-    0 0 0 1px #e7c78a1f,
-    0 14px 40px -18px #e7c78a59;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  min-width: 0;
-  overflow-wrap: anywhere;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-.featured-offer > * {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-}
-.featured-offer::before,
-.featured-offer::after {
-  content: "";
-  position: absolute;
-  border-radius: inherit;
-  pointer-events: none;
-}
-.featured-offer::before {
-  inset: 0;
-  z-index: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 38%,
-    #f4deb410 48%,
-    #ffffff08 50%,
-    #f4deb410 52%,
-    transparent 62%
-  );
-  transform: translateX(-120%);
-  animation: featured-sheen 7s ease-in-out infinite;
-  animation-delay: calc(var(--featured-index, 0) * 1.6s);
-}
-.featured-offer::after {
-  inset: 0;
-  z-index: 0;
-  box-shadow: inset 0 0 28px -6px #e7c78a66;
-  opacity: 0.35;
-  animation: featured-glow 6s ease-in-out infinite;
-}
-.featured-offer:is(:hover, :focus-within) {
-  transform: translateY(-2px);
-  background:
-    linear-gradient(135deg, #193c27eb, #0d211cf5) padding-box,
-    linear-gradient(135deg, #e7c78a, #89e75977 40%, #89e75955 60%, #e7c78a)
-      border-box;
-  box-shadow:
-    0 0 0 1px #e7c78a33,
-    0 18px 44px -18px #e7c78a80;
-}
-.featured-offer:is(:hover, :focus-within)::after {
-  opacity: 1;
-}
-.featured-offer-news::before {
-  display: none;
-}
-.featured-offer-news:is(:hover, :focus-within)::after {
-  opacity: 0.7;
-}
-.featured-offer-news::after {
-  animation: none;
-  opacity: 0.45;
-}
-@keyframes featured-sheen {
-  0% {
-    transform: translateX(-120%);
-  }
-  18%,
-  100% {
-    transform: translateX(120%);
-  }
-}
-@keyframes featured-glow {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.8;
-  }
-}
-.featured-offer-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  /* Rendered after the heading for screen readers, shown first. */
-  order: -1;
-}
-.featured-offer-eyebrow {
-  color: var(--champagne-detail, #e7c78a);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.featured-offer-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.featured-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-height: 1.75rem;
-  padding: 0.3rem 0.65rem;
-  border: 1px solid #e7c78a66;
-  border-radius: 999px;
-  background: #e7c78a14;
-  color: var(--champagne-detail, #e7c78a);
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.featured-chip-urgent {
-  border-color: transparent;
-  background: var(--offer-fill, #e7c78a);
-  color: var(--offer-ink, #1d1608);
-}
-.featured-code {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-.featured-footnote {
-  font-size: 0.8rem;
-}
-.featured-offer .featured-offer-action {
-  margin-top: auto;
-  align-self: flex-start;
-}
-@media (prefers-reduced-motion: reduce) {
-  .featured-offer {
-    transition: none;
-  }
-  .featured-offer::before {
-    display: none;
-  }
-  .featured-offer::after {
-    animation: none;
-    opacity: 0.6;
-  }
-  .featured-offer-news::after {
-    opacity: 0.45;
-  }
-  .featured-offer:is(:hover, :focus-within) {
-    transform: none;
-  }
-}
-@media (forced-colors: active) {
-  .featured-offer {
-    border: 1px solid CanvasText;
-    background: Canvas;
-  }
-  .featured-offer::before,
-  .featured-offer::after {
-    display: none;
-  }
-  .featured-chip {
-    border: 1px solid CanvasText;
-  }
-}
-.featured-price {
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-.featured-price del {
-  font-size: 0.95rem;
-  color: var(--muted);
-  font-weight: 400;
-  margin-left: 0.5rem;
-}
-.game-service-card {
-  display: block;
-  padding: clamp(1.5rem, 4vw, 3rem);
-  background: #112b22ed;
-  border: 1px solid var(--line);
-  border-radius: 1.5rem;
-  color: var(--text);
-  text-decoration: none;
-  min-width: 0;
-}
-.game-service-card p {
-  color: var(--muted);
-  max-width: 44ch;
-}
-.game-service-symbol {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 1rem;
-  background: #9eed6720;
-  color: var(--accent);
-  width: 3.5rem;
-  height: 3.5rem;
-  font-size: 2rem;
-}
-.service-card-action {
-  display: block;
-  color: var(--accent);
-  margin-top: 1.5rem;
-  font-weight: 600;
-}
-a.game-service-card:hover {
-  border-color: var(--accent);
-  background: #16382aed;
-}
-.game-service-card.is-paused {
-  background: #12251eed;
-}
-.game-services > a:last-child {
-  display: inline-block;
-  margin-top: 2rem;
-}
-.game-account-market {
-  margin-top: 2rem;
-}
-.game-panel > .context-back {
-  display: inline-block;
-  margin-bottom: 1.5rem;
-}
-.game-shell[data-motion="full"] .game-local-content > .game-panel {
-  animation: game-section-in 0.32s ease-out;
-}
-@keyframes game-section-in {
-  from {
-    transform: translateY(8px);
-  }
-  to {
-    transform: none;
-  }
-}
-@media (max-width: 700px) {
-  .featured-offer-grid,
-  .game-service-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .game-shell[data-motion="full"] .game-local-content > .game-panel {
-    animation: none;
-  }
-}
-.service-return {
-  display: inline-block;
-  padding-block: 0.6rem;
-  margin-block: 0.5rem;
-}
-
-a.game-service-card {
-  text-decoration: none;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms ease;
-}
-a.game-service-card:hover {
-  background-color: #17382a;
-  box-shadow: 0 8px 24px #03100940;
-}
-a.game-service-card:focus-visible {
-  outline: 3px solid #c9eeb6;
-  outline-offset: 4px;
-}
-.game-service-symbol svg {
-  width: 2.25rem;
-  height: 2.25rem;
-}
-
-/* Approved champagne details; load with this page family. */
-html :is(.game-service-symbol, .service-card-action) {
-  color: var(--champagne-detail);
-}
-
-/* IMMERSIVE188: one measured rail for the hero, all service content and FAQ. */
-.game-shell {
-  --game-content-width: 1280px;
-}
-.game-shell :is(.game-discovery, .game-local-content, .game-faq) {
-  width: min(var(--game-content-width), calc(100% - var(--game-gutter) * 2));
-  max-width: none;
-  margin-inline: auto;
-  padding-inline: 0;
-}
-.game-shell .game-stage {
-  --game-art-inset: max(
-    var(--game-gutter),
-    calc((100% - var(--game-content-width)) / 2)
-  );
-  width: 100%;
-  max-width: none;
-  margin-top: 0;
-  padding-inline: var(--game-art-inset);
-}
-/* The artwork bleeds right; the padded content box keeps the established rail. */
-.game-shell .game-stage .game-stage-art {
-  left: var(--game-art-inset);
-  width: calc(100% - var(--game-art-inset));
-}
-.game-shell .game-stage::after {
-  left: var(--game-art-inset);
-}
-@media (min-width: 701px) {
-  .game-shell .game-stage .game-stage-art {
-    mask-image:
-      linear-gradient(to right, transparent, #000 32px, #000 86%, transparent),
-      linear-gradient(
-        to bottom,
-        transparent,
-        #000 9%,
-        #000 40%,
-        #000000e8 58%,
-        #00000073 80%,
-        transparent
-      );
-    mask-composite: intersect;
-  }
-  .game-shell .game-stage::after {
-    mask-image:
-      linear-gradient(to right, transparent, #000 32px, #000 86%, transparent),
-      linear-gradient(to bottom, #000 56%, #000000b3 75%, transparent);
-    mask-composite: intersect;
-  }
-}
-.game-shell .game-stage-copy {
-  padding-inline: 0;
-}
-.game-shell .game-faq::before {
-  left: 0;
-  right: 0;
-}
-.game-shell .game-faq {
-  margin-inline: auto;
-}
-.game-shell .custom-boost-action {
-  padding-inline: var(--game-gutter);
-}
-.game-shell .custom-boost-action-inner {
-  max-width: var(--game-content-width);
-}
-/* A card is 1.27 times as wide as it is tall once its column allows it, and
-   never shorter than 400px. The height is derived from the grid's width:
-   min-height with aspect-ratio would become a minimum width (508px) and push
-   the cards out of narrower columns. 1.25rem is the grid gap. */
-.game-service-grid {
-  container-type: inline-size;
-}
-.game-service-card {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-  /* Plain fallback first, for a browser without container units. */
-  min-height: 400px;
-  min-height: max(400px, calc((100cqi - 1.25rem) / 2 / 1.27));
-  padding: 30px 32px;
-  border-color: #c4d6bd38;
-  border-radius: 20px;
-  box-shadow: 0 15px 40px #0002;
-  text-align: left;
-  transition:
-    border-color 0.22s,
-    box-shadow 0.22s;
-}
-.game-service-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    0deg,
-    #04180ff8,
-    #04180fe0 23%,
-    #04180f44 55%,
-    transparent 85%
-  );
-  pointer-events: none;
-}
-.game-service-art {
-  overflow: hidden;
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-}
-.game-service-art img {
-  display: block;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  object-fit: cover;
-  object-position: 60% 15%;
-  border: 0;
-  border-radius: 0;
-  margin: 0;
-}
-.game-service-art .game-service-art-base {
-  filter: blur(10px) brightness(0.63);
-  transform: scale(1.06);
-}
-.game-service-art .game-service-art-scene {
-  transition:
-    transform 0.55s ease,
-    opacity 0.18s ease;
-}
-.game-service-copy {
-  width: 100%;
-  min-width: 0;
-  padding-top: 10rem;
-}
-.game-service-card h3 {
-  font-size: 1.9375rem;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
-  margin: 0 0 12px;
-  color: #f4f7f2;
-}
-.game-service-card p {
-  font-size: 0.8125rem;
-  line-height: 1.55;
-  max-width: 36ch;
-  color: #e4ede6;
-  margin: 0 0 20px;
-}
-html .game-service-card .service-card-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  font-size: 0.75rem;
-  color: #b4f3cc;
-  font-weight: 650;
-  margin: 0;
-}
-.service-card-arrow {
-  height: 38px;
-  width: 38px;
-  flex: 0 0 38px;
-  display: grid;
-  place-items: center;
-  background: #c7e7c014;
-  border: 1px solid #bad9b951;
-  border-radius: 50%;
-  font-size: 1.25rem;
-}
-a.game-service-card:hover {
-  border-color: #e6c994c0;
-  box-shadow: 0 15px 50px #0003;
-  background: #122a20;
-}
-.game-service-card.is-paused .game-service-art {
-  filter: saturate(0.3) brightness(0.65);
-}
-@media (hover: hover) {
-  a.game-service-card:hover .game-service-art-scene {
-    transform: scale(1.025);
-  }
-}
-@media (max-width: 1000px) {
-  .game-service-card {
-    min-height: 395px;
-    padding: 25px;
-  }
-  .game-service-card .game-service-art-scene {
-    height: auto;
-    inset: 0 0 auto;
-    object-fit: initial;
-    mask-image: linear-gradient(#000 0%, #000 65%, transparent 100%);
-  }
-  .game-service-card h3 {
-    font-size: 1.75rem;
-  }
-}
-@media (max-width: 700px) {
-  .game-shell .game-stage-copy {
+  /* "Save game to favorites" is the quiet button variant (§6.1, 04 §4). */
+  .game-hub-text .favorite-actions .button {
+    min-block-size: var(--control-h-md);
     padding-inline: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--action);
+    font-size: var(--fs-body);
+    font-weight: 500;
   }
-  .game-service-card {
-    min-height: 420px;
-    padding: 24px;
-    border-radius: 17px;
+  .game-hub-lead {
+    margin: 0;
+    max-inline-size: 56ch;
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
   }
-  .game-service-card::after {
-    background: linear-gradient(
-      0deg,
-      #04180ff2,
-      #04180fe3 22%,
-      #04180f99 44%,
-      transparent 72%
-    );
+  /* Phones drop the lead: the services say what the hub offers (04 §4). */
+  @media not (min-width: 768px) {
+    .game-hub-lead {
+      display: none;
+    }
+    .game-shell[data-hub] .game-services {
+      margin-block-start: 0;
+    }
+    .game-shell[data-hub] .game-services-head {
+      margin-block-end: var(--space-3);
+    }
   }
-  .game-service-card h3 {
-    font-size: 1.8125rem;
+  @media (min-width: 768px) {
+    .game-hub-header {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-8);
+      padding-block-end: var(--space-8);
+    }
+    .game-hub-text {
+      gap: var(--space-4);
+    }
+    .game-hub-art {
+      block-size: auto;
+      aspect-ratio: 4 / 3;
+    }
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .game-service-art .game-service-art-scene {
-    transition: none;
+  @media (min-width: 1024px) {
+    .game-hub-header {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-6);
+      padding-block: var(--space-6) var(--space-12);
+    }
+    .game-hub-art {
+      grid-column: 1 / span 7;
+      aspect-ratio: auto;
+      block-size: min(36svh, 360px);
+    }
+    .game-hub-text {
+      grid-column: 8 / span 5;
+    }
   }
-  a.game-service-card:hover .game-service-art-scene {
-    transform: none;
-  }
-}
 
-/* Item pages share the game navigation, with the selected item first. */
-.detail-shell {
-  --game-content-width: 1140px;
-  background: #0d1b16;
-}
-.detail-shell .game-local-content {
-  padding-block: clamp(1rem, 2vw, 1.75rem) 3rem;
-}
-.detail-shell .game-local-content::before {
-  display: none;
-}
-.detail-shell > .status {
-  width: min(var(--game-content-width), calc(100% - 2 * var(--game-gutter)));
-  margin: 0 auto;
-  padding-top: 1rem;
-}
-.detail-breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.7rem;
-  margin-bottom: 1rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.detail-breadcrumb a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: inherit;
-}
-.detail-breadcrumb a:hover {
-  color: var(--text);
-}
-.detail-shell .game-local-content > section {
-  margin-block: 0;
-  min-width: 0;
-}
-body:has(.detail-shell) .site-header:not(:has(.customer-activity)) {
-  padding-block: 0.85rem;
-}
-body:has(.detail-shell) .site-header:not(:has(.customer-activity)) .brand-logo {
-  width: 8.6rem;
-}
-@media (max-width: 580px) {
-  body:has(.detail-shell) .site-header:not(:has(.customer-activity)) {
+  /* Game bar: 56 px, sticky under the header (§4.5, §7.3). */
+  :root:has(.game-bar) {
+    --gamebar-h: 56px;
+  }
+  .game-bar {
+    position: sticky;
+    inset-block-start: var(--header-h);
+    z-index: var(--z-sticky);
+    display: block;
+    margin-block-end: var(--space-6);
+    border-block-end: 1px solid var(--line);
+    background: var(--canvas);
+  }
+  .game-bar-inner {
     display: flex;
     align-items: center;
-    flex-direction: row;
-    justify-content: space-between;
-    padding-block: 0.4rem;
-    gap: 0.25rem;
+    gap: var(--space-4);
+    min-block-size: var(--gamebar-h);
   }
-  body:has(.detail-shell) .site-header:not(:has(.customer-activity)) > .brand {
-    flex: 0 1 6.5rem;
+  .game-bar-game {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    font-weight: 600;
   }
-  body:has(.detail-shell) .site-header:not(:has(.customer-activity)) nav {
-    flex: 0 1 auto;
+  .game-bar-thumb {
+    --aperture-ratio: 1;
+    inline-size: 32px;
+    block-size: 32px;
+  }
+  .game-bar-links {
     display: flex;
-    width: auto;
-    gap: 0.3rem;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+    /* Edge fade hints that more links scroll in (phones). */
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--mask-solid) var(--space-4),
+      var(--mask-solid) calc(100% - var(--space-4)),
+      transparent
+    );
   }
-  .detail-shell .game-local-content {
-    padding-top: 0.5rem;
+  .game-bar-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
   }
-  .detail-breadcrumb {
-    margin-bottom: 0.5rem;
+  .game-bar-link[aria-current="page"] {
+    color: var(--text);
   }
-}
-/* STATS234: support hours sit on the heading row; a count sits beside a card title. */
-.game-services-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  column-gap: 1.5rem;
-  margin-bottom: 1.25rem;
-}
-.game-services-head h2 {
-  margin-bottom: 0;
-}
-/* The empty placeholder keeps a text baseline, so the heading row and the
-   cards do not move when the figures arrive. */
-.game-services-support {
-  flex: none;
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-.game-services-support::before {
-  content: "\200b";
-}
-/* A 44px target without a taller line box. */
-.game-services-support a {
-  display: inline-block;
-  padding-block: 0.72rem;
-  margin-block: -0.72rem;
-  color: #eed7a7;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.game-services-support a:hover,
-.game-services-support a:focus-visible {
-  color: #fff3d8;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-/* Phones: one reserved line under the heading. */
-@media (max-width: 700px) {
+  .game-bar-link[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--space-3);
+    inset-block-end: 4px;
+    block-size: 2px;
+    border-radius: var(--radius-xs);
+    background: var(--action);
+  }
+  .game-bar-link[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+    a.game-bar-link:hover {
+      color: var(--text);
+    }
+    /* stylelint-enable playora/selector-element-outside-base */
+  }
+  @media (min-width: 768px) {
+    .game-bar-links {
+      mask-image: none;
+    }
+  }
+
+  .game-section-title {
+    margin: 0 0 var(--space-6);
+    font-size: var(--fs-h1);
+    font-stretch: 112%;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+
+  /* Service chooser: ServiceCards (§6.7). */
+  .game-panel {
+    margin-block: var(--space-6);
+  }
   .game-services-head {
-    flex-direction: column;
-    align-items: flex-start;
-    margin-bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block-end: var(--space-6);
   }
-  .game-services-support {
-    margin-top: 0.7rem;
+  .game-services-head h2 {
+    margin: 0;
   }
-}
-.game-service-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.75rem;
-  row-gap: 0.25rem;
-  margin: 0 0 12px;
-}
-.game-service-card .game-service-title h3 {
-  margin: 0;
-}
-.game-service-count {
-  color: #eed7a7;
-  background: #071611;
-  border-radius: 0.125rem;
-  /* Protect small text from bright artwork without shifting its baseline. */
-  box-shadow: 0 0 0 0.25rem #071611;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
+  .game-services-support a {
+    color: var(--action);
+    font-weight: 500;
+  }
+  .game-service-grid {
+    display: grid;
+    gap: var(--space-3);
+  }
+  /* Phone: a 96 px row with a thumb aperture on the left (§6.7). */
+  .game-service-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: 96px;
+    padding: var(--space-3);
+    /* The 1 px edge is drawn inside, so a row is exactly 96 px (§6.7). */
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    color: var(--text);
+    transition:
+      border-color var(--dur-fast) var(--ease-standard),
+      translate var(--dur-fast) var(--ease-standard);
+  }
+  .game-service-card.is-paused {
+    opacity: 0.6;
+  }
+  .game-service-art {
+    --aperture-ratio: 1;
+    border-radius: var(--radius-aperture-thumb);
+  }
+  .game-service-art img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    transition: scale var(--dur-slow) var(--ease-standard);
+  }
+  .game-service-art .game-service-art-base {
+    display: none;
+  }
+  .game-service-copy {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .game-service-copy p {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    -webkit-box-orient: vertical;
+    /* Two lines, so a published description is not cut mid-phrase. */
+    -webkit-line-clamp: 2;
+  }
+  .game-service-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+  }
+  .game-service-title h3 {
+    margin: 0;
+  }
+  .game-service-count {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    font-variant-numeric: tabular-nums;
+  }
+  .service-card-action {
+    display: none;
+  }
+  .game-service-symbol {
+    display: none;
+  }
+  @media (hover: hover) {
+    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+    a.game-service-card:hover {
+      box-shadow: inset 0 0 0 1px var(--line-control);
+      translate: 0 -2px;
+    }
+    /* stylelint-enable playora/selector-element-outside-base */
+    /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+    a.game-service-card:hover .game-service-art img {
+      scale: 1.03;
+    }
+    /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  }
+  /* From 768 a ServiceCard is its card aperture followed by the words, with
+     no frame around it, like every other card (§5.5, §6.7). */
+  @media (min-width: 768px) {
+    .game-service-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-6) var(--space-4);
+    }
+    .game-service-card {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      align-content: start;
+      gap: var(--space-4);
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .game-service-art {
+      --aperture-ratio: 3 / 2;
+      border-radius: var(--radius-aperture-card);
+    }
+    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+    a.game-service-card:hover {
+      box-shadow: none;
+    }
+    /* stylelint-enable playora/selector-element-outside-base */
+    .game-service-copy p {
+      display: block;
+      overflow: visible;
+    }
+    .service-card-action {
+      display: inline-flex;
+      gap: var(--space-1);
+      margin-block-start: var(--space-2);
+      color: var(--action);
+      font-weight: 500;
+    }
+  }
+  @media (min-width: 1024px) {
+    .game-service-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .game-service-unavailable {
+    padding: var(--card-pad);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+
+  /* Featured offers (§15.1 item 1): standard cards, neutral badge,
+     champagne only on the price. No shine, no glow. */
+  .featured-offers {
+    margin-block: var(--space-8);
+  }
+  .featured-offers h2 {
+    margin: 0 0 var(--space-5);
+  }
+  .featured-offer-grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .featured-offer {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--card-pad);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+  .featured-offer h3,
+  .featured-offer p {
+    margin: 0;
+  }
+  /* Supporting lines are muted; the price keeps --money (§15.1 item 1). */
+  .featured-offer > p:not(.featured-price) {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .featured-offer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .featured-offer-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .featured-chip {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .featured-chip-urgent {
+    color: var(--text-muted);
+  }
+  .featured-price {
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .featured-code {
+    font-family: var(--font-mono);
+  }
+  .featured-footnote {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  @media (min-width: 768px) {
+    .featured-offer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1280px) {
+    .featured-offer-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Custom boost entry point beside the chooser. */
+  .custom-boost-action {
+    margin-block: var(--space-4);
+  }
+
+  /* Game FAQ */
+  .game-faq {
+    margin-block: var(--space-12) 0;
+    max-inline-size: 68ch;
+  }
+  .game-faq h2 {
+    margin: 0 0 var(--space-4);
+  }
+  .game-faq .disclosure-panel {
+    color: var(--text-muted);
+  }
+  .game-faq .disclosure-heading {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-stretch: 100%;
+    letter-spacing: 0;
+  }
+  .game-faq .disclosure-panel p {
+    margin: 0;
+  }
+
+  /* Detail pages keep the game bar and their own content. */
+  .detail-shell .game-local-content {
+    min-inline-size: 0;
+  }
+
+  /* Section and game errors */
+  .game-content-error,
+  .game-unavailable {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding-block: var(--space-12);
+  }
+  .game-content-error h1,
+  .game-content-error h2,
+  .game-unavailable h1,
+  .game-content-error p,
+  .game-unavailable p {
+    margin: 0;
+  }
+  .game-content-error p,
+  .game-unavailable p {
+    color: var(--text-muted);
+  }
 }

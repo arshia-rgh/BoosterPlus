@@ -95,9 +95,14 @@ it("keeps withdrawal queues visible and other zero queues available in a disclos
     expect(link.closest("section")).toHaveTextContent(age);
   }
   expect(
-    screen.getByRole("link", { name: "Quiet queue: 0" }),
+    screen.getByRole("link", { name: "Quiet queue: 0", hidden: true }),
   ).not.toBeVisible();
-  fireEvent.click(screen.getByText("Queues with no current items (1)"));
+  const quiet = screen.getByRole("button", {
+    name: "Queues with no current items (1)",
+  });
+  expect(quiet).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(quiet);
+  expect(quiet).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByRole("link", { name: "Quiet queue: 0" })).toHaveAttribute(
     "href",
     "/admin/submissions",

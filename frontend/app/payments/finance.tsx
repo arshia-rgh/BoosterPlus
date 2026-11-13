@@ -1,4 +1,7 @@
+import { useViewNav } from "../admin/view-nav";
+import { EditorLock } from "../admin/editor-lock";
 import { RecordDraftBoundary } from "../ui/record-drafts";
+import { formatDate } from "../ui/format";
 import SellerPayoutQueue from "../resale/payout-queue";
 import CaseQueue from "./case-queue";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -8,7 +11,20 @@ import {
   WithdrawalQueue,
 } from "../wallet/finance";
 import { useContext, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "../portal-router";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "../portal-router";
+import {
+  defaultFinanceView,
+  financeViewPath,
+  financeViews,
+  isFinancePath,
+  isFinanceView,
+  type FinanceView,
+} from "./finance-views";
 import { Action, ErrorNotice, Select } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
 import { useResource } from "../orders/resource";
@@ -24,6 +40,7 @@ export default function Finance() {
       record="Finance"
       description="Finance sections keep unsaved policy, payout and settlement details. Leaving Finance or changing payout pages discards those drafts."
       queryKeys={["payoutAfter"]}
+      scope={isFinancePath}
     >
       <FinanceWorkspace />
     </RecordDraftBoundary>
@@ -32,21 +49,24 @@ export default function Finance() {
 function FinanceWorkspace() {
   const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
-  const requested = params.get("view");
-  const view = [
-    "payments",
-    "cases",
-    "payouts",
-    "policy",
-    "reconcile",
-    "withdrawals",
-    "deposits",
-    "wallet-activity",
-    "booster-earnings",
-    ...(owner ? ["wallet-settings"] : []),
-  ].includes(requested ?? "")
-    ? requested
-    : "payments";
+  const navigate = useNavigate();
+  // The view is the path segment (/admin/finance/<view>); `?view=` from older
+  // links is read too until the route's redirect replaces it.
+  const requested = useParams().view ?? params.get("view");
+  const view: FinanceView =
+    isFinanceView(requested) && (owner || requested !== "wallet-settings")
+      ? requested
+      : defaultFinanceView;
+  /** Keeps the payout cursor across views, as the view switcher did. */
+  const viewLink = (key: FinanceView) => {
+    const kept = params.get("payoutAfter");
+    return (
+      financeViewPath(key) +
+      (kept !== null
+        ? `?${new URLSearchParams({ payoutAfter: kept }).toString()}`
+        : "")
+    );
+  };
   const after = params.get("after") ?? "";
   const filter = params.get("filter") === "all" ? "" : "exceptions";
   const setAfter = (after: string) => {
@@ -91,45 +111,34 @@ function FinanceWorkspace() {
   function selectEvidence(reference: string) {
     setPaymentID(reference);
     setDirection("incoming");
-    setParams({
-      ...Object.fromEntries(params),
-      view: "reconcile",
-      direction: "incoming",
-      reference,
-    });
+    const query = new URLSearchParams(params);
+    query.delete("view");
+    query.set("direction", "incoming");
+    query.set("reference", reference);
+    void navigate(`${financeViewPath("reconcile")}?${query.toString()}`);
     setFocusReconciliation((value) => value + 1);
   }
+  // One scrolling tab row with edge hints; the current view in sight.
+  const viewNav = useRef<HTMLElement>(null);
+  useViewNav(viewNav, view);
+  const financeSearch = new URLSearchParams({
+    ...Object.fromEntries(params),
+    view,
+  }).toString();
   return (
     <>
-      <nav className="admin-view-nav" aria-label="Finance workspace">
-        {[
-          ["withdrawals", "Withdrawals"],
-          ["deposits", "Deposits"],
-          ["wallet-activity", "Wallet activity"],
-          ["cases", "Refund reviews"],
-          ["payouts", "Seller earnings"],
-          ["booster-earnings", "Booster earnings"],
-          ["payments", "Order payments"],
-          ...(owner ? [["wallet-settings", "Wallet settings"]] : []),
-          ["policy", "Payment policy"],
-          ["reconcile", "Reconciliation"],
-        ].map(([key, label]) => (
-          <button
-            type="button"
-            key={key}
-            aria-current={view === key ? "page" : undefined}
-            onClick={() => {
-              setParams({
-                view: key ?? "payments",
-                ...(params.has("payoutAfter")
-                  ? { payoutAfter: params.get("payoutAfter") ?? "" }
-                  : {}),
-              });
-            }}
-          >
-            {label}
-          </button>
-        ))}
+      <nav ref={viewNav} className="admin-view-nav" aria-label="Finance views">
+        {financeViews
+          .filter((item) => owner || !("owner" in item))
+          .map((item) => (
+            <Link
+              key={item.key}
+              to={viewLink(item.key)}
+              aria-current={view === item.key ? "page" : undefined}
+            >
+              {item.label}
+            </Link>
+          ))}
       </nav>
       <div hidden={view !== "cases"}>
         <CaseQueue />
@@ -155,7 +164,11 @@ function FinanceWorkspace() {
               ["", "All attempts"],
             ]}
           />
-          <Action disabled={queue.loading} onClick={queue.reload}>
+          <Action
+            variant="secondary"
+            disabled={queue.loading}
+            onClick={queue.reload}
+          >
             Refresh finance
           </Action>
           {queue.loading && <p role="status">Loading payment queue…</p>}
@@ -169,7 +182,7 @@ function FinanceWorkspace() {
                 <h3>
                   <Link
                     to={`/admin/orders/${a.order_id}?section=payment`}
-                    state={{ financeSearch: params.toString() }}
+                    state={{ financeSearch }}
                   >
                     Order {a.order_id.slice(0, 8)}
                   </Link>
@@ -218,7 +231,11 @@ function FinanceWorkspace() {
               <strong>Payment {r.payment_id}</strong>
               <p>
                 {r.issue.replaceAll("_", " ")} · Checked{" "}
-                {new Date(r.checked_at).toLocaleString()}
+                {formatDate(r.checked_at, {
+                  style: "date-time",
+                  timeZone:
+                    Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
+                })}
               </p>
             </article>
           ))}
@@ -244,7 +261,11 @@ function FinanceWorkspace() {
       {view === "deposits" && <Deposits />}
       {view === "wallet-activity" && <FinanceWalletActivity />}
       {view === "booster-earnings" && <EarningsList admin />}
-      {view === "wallet-settings" && owner && <OwnerWalletSettings />}
+      {view === "wallet-settings" && owner && (
+        <EditorLock>
+          <OwnerWalletSettings />
+        </EditorLock>
+      )}
       <PaymentPolicyWorkspace active={view === "policy"} />
     </>
   );

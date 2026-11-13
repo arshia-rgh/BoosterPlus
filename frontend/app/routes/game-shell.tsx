@@ -1,5 +1,8 @@
-import type { RouterContextProvider } from "react-router";
-import { Outlet, useLoaderData } from "react-router";
+import {
+  Outlet,
+  useLoaderData,
+  type RouterContextProvider,
+} from "../portal-router";
 import { loadGame } from "../catalog/loaders.server";
 import { GameShell } from "../catalog/game-shell";
 import type { Release } from "../catalog/model";

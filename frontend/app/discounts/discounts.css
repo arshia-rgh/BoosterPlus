@@ -1,890 +1,862 @@
 /* DISCOUNT190 staff discount manager. Green admin surfaces with champagne
    offer details; every interactive target is at least 44px. */
-.discount-list,
-.discount-editor,
-.discount-record,
-.discount-new {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  min-width: 0;
-}
-.discount-hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.discount-muted {
-  color: var(--muted);
-}
-.discount-percent {
-  color: var(--champagne-detail, #e7c78a);
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-.discount-message {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid #508769;
-  border-radius: 0.6rem;
-  background: #173e2c;
-  color: #d8f5dd;
-}
-.discount-message[data-empty] {
-  display: none;
-}
-.discount-inline-error {
-  display: grid;
-  gap: 0.5rem;
-  justify-items: start;
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid #ac6575;
-  border-left-width: 4px;
-  border-radius: 0.6rem;
-  background: #2a1519;
-  color: #ffd0d9;
-}
-.discount-inline-error p {
-  margin: 0;
-}
-
-/* Page intro, tabs and filters */
-.discount-list-intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.discount-list-intro p {
-  margin: 0;
-  max-width: 34rem;
-  color: #c7d8cc;
-}
-.discount-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--line);
-}
-.discount-tabs a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  padding: 0.55rem 0.85rem;
-  border-radius: 0.6rem;
-  color: #cfe0d6;
-  font-size: 0.875rem;
-  text-decoration: none;
-}
-.discount-tabs a:hover {
-  background: #1e3429;
-}
-.discount-tabs a[aria-current="page"] {
-  background: var(--accent);
-  color: var(--ink, #0d1713);
-  font-weight: 700;
-}
-.discount-tabs a:focus-visible,
-.discount-open a:focus-visible,
-.discount-row a:focus-visible,
-.discount-archived-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.discount-tab-count {
-  padding: 0 0.4rem;
-  border: 1px solid #aa8b4a;
-  border-radius: 999px;
-  background: #3b301b;
-  color: #ffe0a2;
-  font-size: 0.72rem;
-}
-.discount-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: flex-start;
-  gap: 0.75rem 1rem;
-}
-.discount-filters .ui-field {
-  flex: 0 1 16rem;
-}
-.discount-filters select,
-.discount-editor select {
-  width: 100%;
-  min-height: 48px;
-  /* Native WebKit selects ignore padding; an explicit height keeps the target. */
-  height: 3rem;
-  padding: 0 0.875rem;
-  border: 1px solid #55735f;
-  border-radius: 0.6rem;
-  background: #102019;
-  color: var(--text);
-  font: inherit;
-  font-size: 1rem;
-}
-.discount-archived-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: #cfe0d6;
-}
-.discount-subheading {
-  margin: 0;
-}
-
-/* Tables switch to labelled rows before the admin sidebar leaves too little room. */
-.discount-table-region {
-  min-width: 0;
-  background: #13221a;
-}
-.discount-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-.discount-table th {
-  padding: 0.85rem 1rem;
-  background: #192c21;
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.discount-table td,
-.discount-table tbody th {
-  padding: 1rem;
-  border-top: 1px solid var(--line);
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-.discount-table tbody th {
-  background: none;
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 650;
-  letter-spacing: normal;
-  text-transform: none;
-}
-.discount-table small {
-  display: block;
-  margin-top: 0.3rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 400;
-}
-.discount-table .discount-percent {
-  font-size: 1.05rem;
-}
-.discount-result {
-  display: grid;
-  justify-items: start;
-  gap: 0.35rem;
-}
-.discount-open {
-  text-align: right;
-}
-.discount-open a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  min-width: 44px;
-  color: var(--text);
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-@media (max-width: 1100px) {
-  .discount-table-region {
-    overflow: visible;
-  }
-  .discount-table,
-  .discount-table tbody,
-  .discount-table tr,
-  .discount-table td,
-  .discount-table tbody th {
-    display: block;
-  }
-  .discount-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .discount-table tr {
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+@layer legacy {
+  .discount-list,
+  .discount-editor,
+  .discount-record,
+  .discount-new {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.6rem 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    min-width: 0;
+  }
+  .discount-hint {
     margin: 0;
-    padding: 1rem;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    background: transparent;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .discount-muted {
+    color: var(--muted);
+  }
+  .discount-percent {
+    color: var(--money);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+  .discount-message {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    background: var(--line);
+    color: var(--text);
+  }
+  .discount-message[data-empty] {
+    display: none;
+  }
+  .discount-inline-error {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--danger);
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    color: var(--text);
+  }
+  .discount-inline-error p {
+    margin: 0;
+  }
+
+  /* Page intro, tabs and filters */
+  .discount-list-intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .discount-list-intro p {
+    margin: 0;
+    max-width: 34rem;
+    color: var(--text-muted);
+  }
+  .discount-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .discount-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.55rem 0.85rem;
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  .discount-tabs a:hover {
+    background: var(--surface-3);
+  }
+  .discount-tabs a[aria-current="page"] {
+    background: var(--accent);
+    color: var(--on-action);
+    font-weight: 700;
+  }
+  .discount-tabs a:focus-visible,
+  .discount-open a:focus-visible,
+  .discount-row a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .discount-tab-count {
+    padding: 0 0.4rem;
+    border: 1px solid var(--warning);
+    border-radius: 999px;
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-size: 0.72rem;
+  }
+  .discount-editor select {
+    width: 100%;
+    min-height: 48px;
+    /* Native WebKit selects ignore padding; an explicit height keeps the target. */
+    height: 3rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  /* Tables switch to labelled rows before the admin sidebar leaves too little room. */
+  .discount-table-region {
+    min-width: 0;
+    background: var(--surface-2);
+  }
+  .discount-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .discount-table th {
+    padding: 0.85rem 1rem;
+    background: var(--surface-3);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0;
   }
   .discount-table td,
   .discount-table tbody th {
-    min-width: 0;
-    padding: 0;
-    border: 0;
+    padding: 1rem;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+    overflow-wrap: anywhere;
   }
-  .discount-table tr:first-child {
-    border-top: 0;
+  .discount-table tbody th {
+    background: none;
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 650;
+    letter-spacing: normal;
+    text-transform: none;
   }
-  .discount-table td:first-child,
-  .discount-table tbody th,
-  .discount-table .discount-open {
-    grid-column: 1 / -1;
-  }
-  .discount-table td[data-label]::before {
-    content: attr(data-label);
+  .discount-table small {
     display: block;
+    margin-top: 0.3rem;
     color: var(--muted);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 400;
   }
-  .discount-table td:first-child::before,
-  .discount-table .seller-change {
-    display: none;
+  .discount-table .discount-percent {
+    font-size: 1.05rem;
+  }
+  .discount-result {
+    display: grid;
+    justify-items: start;
+    gap: 0.35rem;
   }
   .discount-open {
-    text-align: left;
+    text-align: right;
   }
-  .discount-rules td[data-label]::before {
-    display: none;
+  .discount-open a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    color: var(--text);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
-  .discount-rules td:nth-child(2) {
-    grid-column: 1 / -1;
+  @media (max-width: 1100px) {
+    .discount-table-region {
+      overflow: visible;
+    }
+    .discount-table,
+    .discount-table tbody,
+    .discount-table tr,
+    .discount-table td,
+    .discount-table tbody th {
+      display: block;
+    }
+    .discount-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .discount-table tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.6rem 1rem;
+      margin: 0;
+      padding: 1rem;
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+    }
+    .discount-table td,
+    .discount-table tbody th {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+    }
+    .discount-table tr:first-child {
+      border-top: 0;
+    }
+    .discount-table td:first-child,
+    .discount-table tbody th,
+    .discount-table .discount-open {
+      grid-column: 1 / -1;
+    }
+    .discount-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+    .discount-table td:first-child::before,
+    .discount-table .seller-change {
+      display: none;
+    }
+    .discount-open {
+      text-align: left;
+    }
+    .discount-rules td[data-label]::before {
+      display: none;
+    }
+    .discount-rules td:nth-child(2) {
+      grid-column: 1 / -1;
+    }
+    .discount-rules td:nth-child(5) {
+      grid-row: 1;
+      grid-column: 2;
+      justify-self: end;
+    }
+    .discount-rules td:first-child {
+      grid-column: 1;
+    }
+    .discount-preview-table td:last-child {
+      grid-column: 1 / -1;
+    }
+    .discount-requests tr {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .discount-requests td[data-label="Requested"] {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .discount-requests td[data-label="Review deadline"] {
+      grid-column: 2;
+      grid-row: 2;
+    }
+    .discount-requests td[data-label="Buyer price"],
+    .discount-requests td[data-label="Seller payout"] {
+      grid-column: 1 / -1;
+    }
   }
-  .discount-rules td:nth-child(5) {
-    grid-row: 1;
-    grid-column: 2;
-    justify-self: end;
-  }
-  .discount-rules td:first-child {
-    grid-column: 1;
-  }
-  .discount-preview-table td:last-child {
-    grid-column: 1 / -1;
-  }
-  .discount-requests tr {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .discount-requests td[data-label="Requested"] {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .discount-requests td[data-label="Review deadline"] {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .discount-requests td[data-label="Buyer price"],
-  .discount-requests td[data-label="Seller payout"] {
-    grid-column: 1 / -1;
-  }
-}
 
-/* Empty and callouts */
-.discount-empty,
-.discount-panel {
-  min-width: 0;
-  padding: clamp(1rem, 2.5vw, 1.5rem);
-  border: 1px solid var(--line);
-  border-radius: 0.875rem;
-  background: var(--surface, #111f19);
-}
-.discount-empty {
-  display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-}
-.discount-empty h2,
-.discount-empty p,
-.discount-panel > h2 {
-  margin: 0;
-}
-.discount-panel {
-  display: grid;
-  gap: 1rem;
-  align-content: start;
-}
-.discount-panel > * {
-  margin: 0;
-}
-.discount-callout {
-  display: grid;
-  gap: 0.25rem;
-  justify-items: start;
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid #3b5147;
-  border-left: 4px solid #598da2;
-  border-radius: 0.6rem;
-  background: #12232b;
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-.discount-callout[data-tone="warning"] {
-  border-left-color: #aa8b4a;
-  background: #231d10;
-}
-.discount-callout[data-tone="danger"] {
-  border-left-color: #ac6575;
-  background: #2a1519;
-}
+  /* Empty and callouts */
+  .discount-empty,
+  .discount-panel {
+    min-width: 0;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface, var(--surface-2));
+  }
+  .discount-empty {
+    display: grid;
+    gap: 0.6rem;
+    justify-items: start;
+  }
+  .discount-empty h2,
+  .discount-empty p,
+  .discount-panel > h2 {
+    margin: 0;
+  }
+  .discount-panel {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+  }
+  .discount-panel > * {
+    margin: 0;
+  }
+  .discount-callout {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--line-control);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .discount-callout[data-tone="warning"] {
+    border-left-color: var(--warning);
+    background: var(--surface-2);
+  }
+  .discount-callout[data-tone="danger"] {
+    border-left-color: var(--danger);
+    background: var(--surface-1);
+  }
 
-/* Editor */
-.discount-editor fieldset {
-  margin: 0;
-  min-width: 0;
-  border: 0;
-  padding: 0;
-}
-.discount-editor > fieldset.discount-panel {
-  padding: clamp(1rem, 2.5vw, 1.5rem);
-  border: 1px solid var(--line);
-}
-.discount-editor legend {
-  padding: 0;
-  margin-bottom: 0.6rem;
-  font-size: 0.925rem;
-  font-weight: 650;
-}
-.discount-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem 1.5rem;
-  align-items: start;
-}
-.discount-stack {
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
-}
-@media (max-width: 639px) {
+  /* Editor */
+  .discount-editor fieldset {
+    margin: 0;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+  }
+  .discount-editor > fieldset.discount-panel {
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border: 1px solid var(--line);
+  }
+  .discount-editor legend {
+    padding: 0;
+    margin-bottom: 0.6rem;
+    font-size: 0.925rem;
+    font-weight: 650;
+  }
   .discount-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.discount-editor .ui-field input,
-.discount-editor .ui-field select,
-.discount-editor .ui-field textarea,
-.seller-reject textarea {
-  width: 100%;
-  min-height: 48px;
-  padding: 0.7rem 0.875rem;
-  border: 1px solid #55735f;
-  border-radius: 0.6rem;
-  background: #102019;
-  color: var(--text);
-  font: inherit;
-  font-size: 1rem;
-}
-.discount-editor .ui-field input[aria-invalid="true"],
-.seller-reject textarea[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-.discount-suffix {
-  position: relative;
-}
-.discount-suffix input {
-  padding-right: 2.4rem;
-}
-.discount-suffix span {
-  position: absolute;
-  top: 50%;
-  right: 0.9rem;
-  transform: translateY(-50%);
-  color: #bdd0c5;
-  font-weight: 700;
-}
-.discount-choices {
-  display: grid;
-  gap: 0.5rem;
-}
-.discount-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-@media (max-width: 760px) {
-  .discount-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.discount-cards label,
-.discount-segmented label,
-.discount-option {
-  display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
-  background: transparent;
-  cursor: pointer;
-}
-.discount-cards label[data-checked],
-.discount-segmented label[data-checked] {
-  border-color: var(--accent);
-  background: #17301f;
-}
-.discount-cards input,
-.discount-segmented input,
-.discount-option input,
-.discount-check input {
-  flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin-top: 0.15rem;
-  accent-color: var(--accent);
-}
-.discount-cards strong {
-  display: block;
-  font-size: 0.92rem;
-}
-.discount-cards small {
-  display: block;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-.discount-segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.discount-segmented label {
-  align-items: center;
-  padding-block: 0.55rem;
-  border-radius: 0.6rem;
-  font-size: 0.875rem;
-}
-.discount-segmented label:has(input:disabled) {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-:is(.discount-cards, .discount-segmented) label:has(input:focus-visible),
-.discount-option:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.discount-schedule {
-  display: grid;
-  gap: 1rem;
-}
-.discount-check {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  min-height: 44px;
-}
-.discount-check:has(input:disabled) {
-  color: var(--muted);
-}
-.discount-editor > fieldset.discount-panel > * + * {
-  margin-top: 0.25rem;
-}
-
-/* Picker */
-.discount-picker {
-  display: grid;
-  gap: 0.75rem;
-}
-.discount-picker-results {
-  display: grid;
-  gap: 0.4rem;
-  max-height: 22rem;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-.discount-picker-results .discount-option {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.6rem;
-  align-items: center;
-}
-.discount-option input {
-  grid-row: span 2;
-}
-.discount-option strong {
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-}
-.discount-option small {
-  grid-column: 2;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-.discount-option[data-disabled] {
-  cursor: not-allowed;
-  opacity: 0.7;
-}
-.discount-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.discount-chips li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  max-width: 100%;
-  padding-left: 0.75rem;
-  border: 1px solid #4b6b58;
-  border-radius: 999px;
-  background: #17301f;
-  font-size: 0.85rem;
-}
-.discount-chips li > span {
-  overflow-wrap: anywhere;
-}
-.discount-chips button {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.discount-chips button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -4px;
-}
-
-/* Preview */
-.discount-preview > div {
-  display: grid;
-  gap: 0.9rem;
-}
-.discount-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  margin: 0;
-  padding-block: 0.25rem;
-  border-block: 1px solid var(--line);
-}
-@media (max-width: 760px) {
-  .discount-tiles {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1.5rem;
+    align-items: start;
   }
-}
-.discount-tiles div {
-  padding: 0.7rem 0.8rem;
-  border-right: 1px solid var(--line);
-}
-.discount-tiles dt {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-.discount-tiles dd {
-  margin: 0.15rem 0 0;
-  font-size: 1.15rem;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-.discount-showing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-}
-.discount-showing .ui-button[data-variant="text"],
-.discount-callout .ui-button[data-variant="text"],
-.discount-inline-error .ui-button[data-variant="text"] {
-  padding-inline: 0.25rem;
-  text-decoration: underline;
-}
+  .discount-stack {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  @media (max-width: 639px) {
+    .discount-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .discount-editor .ui-field input,
+  .discount-editor .ui-field select,
+  .discount-editor .ui-field textarea,
+  .seller-reject textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.7rem 0.875rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+  }
+  .discount-editor .ui-field input[aria-invalid="true"],
+  .seller-reject textarea[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+  .discount-suffix {
+    position: relative;
+  }
+  .discount-suffix input {
+    padding-right: 2.4rem;
+  }
+  .discount-suffix span {
+    position: absolute;
+    top: 50%;
+    right: 0.9rem;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .discount-choices {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .discount-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  @media (max-width: 760px) {
+    .discount-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .discount-cards label,
+  .discount-segmented label,
+  .discount-option {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    cursor: pointer;
+  }
+  .discount-cards label[data-checked],
+  .discount-segmented label[data-checked] {
+    border-color: var(--accent);
+    background: var(--surface-3);
+  }
+  .discount-cards input,
+  .discount-segmented input,
+  .discount-option input,
+  .discount-check input {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.15rem;
+    accent-color: var(--accent);
+  }
+  .discount-cards strong {
+    display: block;
+    font-size: 0.92rem;
+  }
+  .discount-cards small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .discount-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .discount-segmented label {
+    align-items: center;
+    padding-block: 0.55rem;
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
+  }
+  .discount-segmented label:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  :is(.discount-cards, .discount-segmented) label:has(input:focus-visible),
+  .discount-option:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .discount-schedule {
+    display: grid;
+    gap: 1rem;
+  }
+  .discount-check {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    min-height: 44px;
+  }
+  .discount-check:has(input:disabled) {
+    color: var(--muted);
+  }
+  .discount-editor > fieldset.discount-panel > * + * {
+    margin-top: 0.25rem;
+  }
 
-/* Actions stay in document flow and cannot cover focused fields. */
-.discount-actions {
-  display: grid;
-  gap: 0.6rem;
-  padding: 0.9rem clamp(1rem, 2.5vw, 1.5rem);
-  border: 1px solid var(--line);
-  border-radius: 0.875rem;
-  background: var(--surface, #111f19);
-}
-.discount-action-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-}
-.discount-actions .discount-action-row {
-  justify-content: flex-start;
-}
-.discount-actions .discount-hint {
-  text-align: left;
-}
-.discount-live-note {
-  margin: 0;
-  color: #ffe0a2;
-  font-weight: 600;
-}
-@media (max-width: 639px) {
-  .discount-actions {
-    position: static;
+  /* Picker */
+  .discount-picker {
+    display: grid;
+    gap: 0.75rem;
   }
-  .discount-action-row > * {
-    flex: 1 1 auto;
+  .discount-picker-results {
+    display: grid;
+    gap: 0.4rem;
+    max-height: 22rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+  .discount-picker-results .discount-option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.6rem;
+    align-items: center;
+  }
+  .discount-option input {
+    grid-row: span 2;
+  }
+  .discount-option strong {
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .discount-option small {
+    grid-column: 2;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .discount-option[data-disabled] {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+  .discount-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .discount-chips li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding-left: 0.75rem;
+    border: 1px solid var(--line-control);
+    border-radius: 999px;
+    background: var(--surface-3);
+    font-size: 0.85rem;
+  }
+  .discount-chips li > span {
+    overflow-wrap: anywhere;
+  }
+  .discount-chips button {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .discount-chips button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+  }
+
+  /* Preview */
+  .discount-preview > div {
+    display: grid;
+    gap: 0.9rem;
+  }
+  .discount-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    padding-block: 0.25rem;
+    border-block: 1px solid var(--line);
+  }
+  @media (max-width: 760px) {
+    .discount-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .discount-tiles div {
+    padding: 0.7rem 0.8rem;
+    border-right: 1px solid var(--line);
+  }
+  .discount-tiles dt {
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .discount-tiles dd {
+    margin: 0.15rem 0 0;
+    font-size: 1.15rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+  .discount-showing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .discount-showing .ui-button[data-variant="text"],
+  .discount-callout .ui-button[data-variant="text"],
+  .discount-inline-error .ui-button[data-variant="text"] {
+    padding-inline: 0.25rem;
+    text-decoration: underline;
+  }
+
+  /* Actions stay in document flow and cannot cover focused fields. */
+  .discount-actions {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.9rem clamp(1rem, 2.5vw, 1.5rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface, var(--surface-2));
+  }
+  .discount-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .discount-actions .discount-action-row {
+    justify-content: flex-start;
   }
   .discount-actions .discount-hint {
     text-align: left;
   }
-}
+  .discount-live-note {
+    margin: 0;
+    color: var(--warning);
+    font-weight: 600;
+  }
+  @media (max-width: 639px) {
+    .discount-actions {
+      position: static;
+    }
+    .discount-action-row > * {
+      flex: 1 1 auto;
+    }
+    .discount-actions .discount-hint {
+      text-align: left;
+    }
+  }
 
-/* Record */
-.discount-record-heading {
-  display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-}
-.discount-record-heading > * {
-  margin: 0;
-}
-.discount-record-title {
-  margin: 0;
-  font-size: clamp(1.75rem, 3vw, 2.6rem);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-  overflow-wrap: anywhere;
-}
-.admin-app .discount-record-title {
-  font-size: clamp(1.75rem, 3vw, 2.6rem);
-}
-.discount-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-.discount-record-actions {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: start;
-  width: 100%;
-}
-.discount-confirm {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 1px solid #ac6575;
-  border-radius: 0.75rem;
-  background: #2a1519;
-}
-.discount-confirm p {
-  margin: 0;
-}
-.discount-timeline {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.discount-timeline > li {
-  padding-left: 1rem;
-  border-left: 2px solid #3b5147;
-}
-.discount-timeline p {
-  margin: 0;
-}
-.discount-timeline ul {
-  margin: 0.3rem 0 0;
-  padding-left: 1.1rem;
-  color: #c7d8cc;
-  font-size: 0.875rem;
-}
+  /* Record */
+  .discount-record-heading {
+    display: grid;
+    gap: 0.6rem;
+    justify-items: start;
+  }
+  .discount-record-heading > * {
+    margin: 0;
+  }
+  .discount-record-title {
+    margin: 0;
+    font-size: clamp(1.75rem, 3vw, 2.6rem);
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+  .admin-app .discount-record-title {
+    font-size: clamp(1.75rem, 3vw, 2.6rem);
+  }
+  .discount-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  .discount-record-actions {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    width: 100%;
+  }
+  .discount-timeline {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .discount-timeline > li {
+    padding-left: 1rem;
+    border-left: 2px solid var(--line);
+  }
+  .discount-timeline p {
+    margin: 0;
+  }
+  .discount-timeline ul {
+    margin: 0.3rem 0 0;
+    padding-left: 1.1rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
 
-/* Seller request review */
-.seller-review-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-@media (max-width: 900px) {
+  /* Seller request review */
   .seller-review-grid {
-    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
   }
-}
-.seller-figures td,
-.seller-figures th[scope="col"]:not(:first-child) {
-  text-align: right;
-}
-@media (max-width: 1100px) {
-  .seller-figures td {
-    text-align: left;
+  @media (max-width: 900px) {
+    .seller-review-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
-}
-.seller-customer-card {
-  display: grid;
-  gap: 0.4rem;
-  padding-block: 0.5rem;
-}
-.seller-facts {
-  margin: 0;
-}
-.seller-facts div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--line);
-}
-.seller-facts dt {
-  color: var(--muted);
-}
-.seller-facts dd {
-  margin: 0;
-  font-weight: 650;
-}
-.seller-reject {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: start;
-  max-width: 40rem;
-}
-.seller-reject .ui-field {
-  width: 100%;
-}
-
-/* Strip inside product editors and list badges */
-.discount-row-slot {
-  display: grid;
-  gap: 0.4rem;
-  margin-block: 0.75rem;
-}
-.discount-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.9rem;
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: #101e18;
-}
-.discount-row[data-state="discounted"] {
-  border-color: #8a7444;
-  background: #2a2617;
-}
-.discount-row[data-state="request"] {
-  border-color: #598da2;
-  background: #12232b;
-}
-.discount-row p {
-  flex: 1 1 16rem;
-  margin: 0;
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-.discount-row a,
-.discount-link-button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-.discount-row[data-state="discounted"] a {
-  color: #f0d9aa;
-}
-
-/* Simple disclosures and a divided preview band, per the current design. */
-.discount-panel > h2 {
-  font-size: 1.15rem;
-}
-.discount-disclosure {
-  min-width: 0;
-}
-.discount-disclosure > summary {
-  min-height: 44px;
-  padding-block: 0.6rem;
-  cursor: pointer;
-  font-weight: 650;
-  line-height: 1.5;
-}
-.discount-disclosure > summary .discount-hint {
-  margin-left: 0.5rem;
-  font-weight: 400;
-}
-.discount-disclosure > summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.discount-disclosure-body {
-  margin-top: 0.8rem;
-}
-.discount-disclosure-body > p {
-  margin: 0;
-}
-.discount-disclosure-body > * + * {
-  margin-top: 0.8rem;
-}
-.discount-panel.discount-disclosure {
-  display: block;
-}
-.discount-schedule-panel > summary {
-  padding-block: 0;
-}
-.discount-tiles div:last-child {
-  border-right: 0;
-}
-@media (max-width: 760px) {
-  .discount-tiles div:nth-child(2) {
-    border-right: 0;
+  .seller-figures td,
+  .seller-figures th[scope="col"]:not(:first-child) {
+    text-align: right;
   }
-  .discount-tiles div:nth-child(-n + 2) {
+  @media (max-width: 1100px) {
+    .seller-figures td {
+      text-align: left;
+    }
+  }
+  .seller-customer-card {
+    display: grid;
+    gap: 0.4rem;
+    padding-block: 0.5rem;
+  }
+  .seller-facts {
+    margin: 0;
+  }
+  .seller-facts div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0;
     border-bottom: 1px solid var(--line);
   }
-}
-
-@media (max-width: 1100px) {
-  .seller-figures[data-current] tr {
-    grid-template-columns: minmax(0, 1fr);
+  .seller-facts dt {
+    color: var(--muted);
   }
-  .seller-figures[data-current] th {
-    grid-column: 1 / -1;
+  .seller-facts dd {
+    margin: 0;
+    font-weight: 650;
   }
-  .seller-figures[data-current] td:not(.seller-change) {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+  .seller-reject {
+    display: grid;
     gap: 0.75rem;
+    justify-items: start;
+    max-width: 40rem;
   }
-  .seller-figures td {
-    font-variant-numeric: tabular-nums;
+  .seller-reject .ui-field {
+    width: 100%;
+  }
+
+  /* Strip inside product editors and list badges */
+  .discount-row-slot {
+    display: grid;
+    gap: 0.4rem;
+    margin-block: 0.75rem;
+  }
+  .discount-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+  .discount-row[data-state="discounted"] {
+    border-color: var(--line-control);
+    background: var(--surface-2);
+  }
+  .discount-row[data-state="request"] {
+    border-color: var(--line-control);
+    background: var(--surface-2);
+  }
+  .discount-row p {
+    flex: 1 1 16rem;
+    margin: 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .discount-row a,
+  .discount-link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .discount-row[data-state="discounted"] a {
+    color: var(--money-soft);
+  }
+
+  /* Simple disclosures and a divided preview band, per the current design. */
+  .discount-panel > h2 {
+    font-size: 1.15rem;
+  }
+  .discount-disclosure {
+    min-width: 0;
+  }
+  .discount-disclosure-body {
+    margin-top: 0.8rem;
+  }
+  .discount-disclosure-body > p {
+    margin: 0;
+  }
+  .discount-disclosure-body > * + * {
+    margin-top: 0.8rem;
+  }
+  .discount-panel.discount-disclosure {
+    display: block;
+  }
+  .discount-tiles div:last-child {
+    border-right: 0;
+  }
+  @media (max-width: 760px) {
+    .discount-tiles div:nth-child(2) {
+      border-right: 0;
+    }
+    .discount-tiles div:nth-child(-n + 2) {
+      border-bottom: 1px solid var(--line);
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .seller-figures[data-current] tr {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .seller-figures[data-current] th {
+      grid-column: 1 / -1;
+    }
+    .seller-figures[data-current] td:not(.seller-change) {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .seller-figures td {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+
+/* Discount disclosures (DESIGN §6.5): a bold trigger with a quiet hint; the
+   primitive draws the caret and focus ring. */
+@layer features {
+  .discount-disclosure > .disclosure-trigger {
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .discount-disclosure .disclosure-summary .discount-hint {
+    font-weight: 400;
+  }
+  .discount-disclosure > .disclosure-panel {
+    color: inherit;
+  }
+  .discount-schedule-panel > .disclosure-trigger {
+    min-block-size: var(--control-h-md);
+    padding-block: 0;
   }
 }

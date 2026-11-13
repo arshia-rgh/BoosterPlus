@@ -1,0 +1,69 @@
+/* Sign-in layout (DESIGN §7.1, 04 §10): World on the left (still gate art in
+   one aperture, ≥ 1024 only), a Ledger panel on the right. The page ground is
+   --canvas edge to edge (D6); only the panel lifts. */
+@layer features {
+  body:has(.sign-in-layout[data-layout="gate"]) {
+    background: var(--canvas);
+  }
+  .sign-in-layout[data-layout="gate"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    inline-size: min(100%, var(--wrap-max) + 2 * var(--wrap-margin));
+    margin: 0 auto;
+    padding: var(--space-6) var(--wrap-margin) var(--space-12);
+  }
+  /* 390 and 768: portal mark and panel only, no art. */
+  .sign-in-layout[data-layout="gate"] .sign-in-gate {
+    display: none;
+  }
+  .sign-in-layout[data-layout="gate"] .sign-in-panel {
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  @media (min-width: 768px) {
+    .sign-in-layout[data-layout="gate"] .sign-in-panel {
+      justify-self: center;
+      max-inline-size: 560px;
+      padding: var(--space-8);
+    }
+  }
+  /* ≥ 1024: aperture 6 cols beside the panel. The panel takes 4 cols,
+     centred in the remaining six, from 1280; at 1024–1279 four columns are
+     under 300 px, too narrow for the OTP step, so it takes five. */
+  @media (min-width: 1024px) {
+    .sign-in-layout[data-layout="gate"] {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: center;
+      gap: var(--space-6);
+      min-block-size: calc(100svh - var(--header-h));
+      padding-block: var(--space-8);
+    }
+    .sign-in-layout[data-layout="gate"] .sign-in-gate {
+      --aperture-ratio: auto;
+      display: block;
+      grid-column: 1 / span 6;
+      grid-row: 1;
+      block-size: min(72svh, 680px);
+    }
+    .sign-in-layout[data-layout="gate"] .sign-in-panel {
+      grid-column: 8 / span 5;
+      grid-row: 1;
+      justify-self: stretch;
+      max-inline-size: none;
+      padding: var(--space-6);
+    }
+  }
+  @media (min-width: 1280px) {
+    .sign-in-layout[data-layout="gate"] .sign-in-panel {
+      grid-column: 8 / span 4;
+      padding: var(--space-8);
+    }
+  }
+}

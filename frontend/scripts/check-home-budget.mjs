@@ -8,9 +8,12 @@ for (const [pattern, limit, label] of [
   [/^home-.*\.js$/, 12 * 1024, "Homepage JavaScript (gzip)"],
   [/^home-.*\.css$/, 8 * 1024, "Homepage CSS (gzip)"],
   // Owner decision 31 October 2026: 6 KiB (was 4 KiB; 4,085 bytes used).
-  // The shared sheet is render-blocking on every portal, so keep a guard
-  // against accidental bulk while leaving room for normal design changes.
-  [/^root-.*\.css$/, 6 * 1024, "Shared CSS (gzip)"],
+  // Owner decision D7 (12 November 2026): may rise to 9 KiB only when
+  // measurement shows the Direction C token layer needs it. Measured at
+  // redesign M1: tokens ~1.8 KB + base ~1.3 KB gzip are new, mandatory
+  // foundation; the sheet was 6,908 bytes with them. Any increase above
+  // 9 KiB needs another owner decision.
+  [/^root-.*\.css$/, 9 * 1024, "Shared CSS (gzip)"],
 ]) {
   const matches = files.filter((name) => pattern.test(name));
   if (matches.length !== 1)
@@ -19,12 +22,19 @@ for (const [pattern, limit, label] of [
   if (size > limit) throw new Error(`${label}: ${size} bytes exceeds ${limit}`);
   console.log(`${label}: ${size}/${limit} bytes`);
 }
+// §11.3: the delivered hero (AVIF, then WebP) stays under 180 KB; the JPEG
+// fallback keeps its own ceiling. The hero shows the live game's bundled art
+// (04 §2.2), served by GameArtSources.
 for (const [name, limit] of [
-  ["ascension-1536.jpg", 400000],
-  ["ascension-768.jpg", 120000],
+  ["game-mlbb-1536.avif", 180000],
+  ["game-mlbb-640.avif", 90000],
+  ["game-mlbb-1536.webp", 180000],
+  ["game-mlbb-640.webp", 90000],
+  ["game-mlbb-1536.jpg", 400000],
+  ["game-mlbb-640.jpg", 120000],
 ]) {
   const path = fileURLToPath(
-    new URL(`../app/ui/artwork/${name}`, import.meta.url),
+    new URL(`../public/catalog-assets/${name}`, import.meta.url),
   );
   const { size } = await stat(path);
   if (size > limit)
@@ -38,3 +48,29 @@ const share = await stat(
 if (share.size > 500 * 1024)
   throw new Error("Social share image exceeds 500 KiB");
 console.log(`Share image (metadata only): ${share.size}/${500 * 1024} bytes`);
+
+// Direction C cascade (DESIGN §14): the minifier may drop the explicit
+// `@layer` order statement, so the order of first appearance in the shared
+// sheet must already be the intended one. Legacy CSS sits above base and
+// below every new layer.
+{
+  const root = files.find((name) => /^root-.*\.css$/.test(name));
+  const css = await readFile(new URL(root, assets), "utf8");
+  const seen = [];
+  for (const match of css.matchAll(/@layer ([a-z-]+)/g))
+    if (!seen.includes(match[1])) seen.push(match[1]);
+  const expected = [
+    "reset",
+    "tokens",
+    "base",
+    "legacy",
+    "primitives",
+    "patterns",
+    "features",
+    "overrides",
+  ];
+  const order = seen.filter((name) => expected.includes(name));
+  if (order.join() !== expected.join())
+    throw new Error(`Shared CSS layer order is ${order.join(", ")}`);
+  console.log(`Shared CSS layer order: ${order.join(" < ")}`);
+}

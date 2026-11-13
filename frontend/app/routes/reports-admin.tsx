@@ -1,11 +1,11 @@
 import Identity from "../identity/identity";
 import Reports from "../reports/pages";
 export function meta() {
-  return [{ title: "Operational reports — PLAYORA" }];
+  return [{ title: "Reports — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Operational reports" capability="admin">
+    <Identity title="Reports" capability="admin">
       <Reports />
     </Identity>
   );

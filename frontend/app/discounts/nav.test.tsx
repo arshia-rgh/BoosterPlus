@@ -36,7 +36,7 @@ const session = sessionSchema.parse({
   terms_url: "/terms",
 });
 
-it("lists Discounts directly above Coupons with the waiting request count", async () => {
+it("lists Discounts directly after Coupons in Catalog (03 §2.5) with the waiting request count", async () => {
   vi.mocked(get).mockResolvedValue({ items: [], pending_count: 2, next: "" });
   render(
     <MemoryRouter initialEntries={["/admin/discounts/new"]}>
@@ -52,11 +52,11 @@ it("lists Discounts directly above Coupons with the waiting request count", asyn
   const links = within(navigation)
     .getAllByRole("link")
     .map((link) => link.getAttribute("href"));
-  expect(links.indexOf("/admin/discounts") + 1).toBe(
-    links.indexOf("/admin/coupons"),
+  expect(links.indexOf("/admin/coupons") + 1).toBe(
+    links.indexOf("/admin/discounts"),
   );
   await vi.waitFor(() => {
-    expect(navigation.querySelector(".admin-nav-count")).not.toBeNull();
+    expect(navigation.querySelector(".admin-rail-count")).not.toBeNull();
   });
   expect(
     await within(navigation).findByRole("link", {

@@ -1,123 +1,133 @@
-.earnings-utilities {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
-}
-.earnings-utilities > .button {
-  width: auto;
-  min-height: 44px;
-}
-.earnings-status-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-}
-.earnings-status-facts dt {
-  color: var(--muted);
-}
-.earnings-status-facts dd {
-  margin: 0.4rem 0 0;
-  font-weight: 600;
-}
-.earnings-disclosure {
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  padding: 1rem 1.25rem;
-  margin-block: 1.25rem;
-}
-.earnings-disclosure > summary {
-  min-height: 44px;
-  align-content: center;
-  cursor: pointer;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.earnings-disclosure[open] > summary {
-  margin-bottom: 1rem;
-}
-.earnings-detail .wallet-figure {
-  margin-block: 0.75rem;
-}
-@media (max-width: 480px) {
-  .earnings-disclosure {
-    padding: 0.75rem 1rem;
+/* stylelint-disable media-feature-name-disallowed-list -- legacy, removed with its family (M13) */
+@layer legacy {
+  .earnings-utilities {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .earnings-utilities > .button {
+    width: auto;
+    min-height: 44px;
   }
   .earnings-status-facts {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .earnings-status-facts dt {
+    color: var(--muted);
+  }
+  .earnings-status-facts dd {
+    margin: 0.4rem 0 0;
+    font-weight: 600;
+  }
+  .earnings-disclosure {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.25rem;
+    margin-block: 1.25rem;
+  }
+  .earnings-detail .wallet-figure {
+    margin-block: 0.75rem;
+  }
+  @media (max-width: 480px) {
+    .earnings-disclosure {
+      padding: 0.75rem 1rem;
+    }
+    .earnings-status-facts {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .earnings-sub {
+    margin-top: -0.5rem;
+    color: var(--muted);
+  }
+  .earnings-status {
+    display: grid;
+    gap: 0.5rem;
+    margin-block: 1rem;
+  }
+  .earnings-status > p {
+    margin: 0;
+  }
+  .earnings-utilities .text-button {
+    background: none;
+    border: 0;
+    padding: 0.5rem 0;
+    min-height: 44px;
+    color: var(--accent, inherit);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .final-pay,
+  .final-pay-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    margin-block: 1.25rem;
+    display: grid;
+    gap: 0.85rem;
+  }
+  .final-pay > *,
+  .final-pay-card > * {
+    margin: 0;
+  }
+  .final-pay fieldset {
+    display: grid;
+    gap: 0.85rem;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .final-pay-choices {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .final-pay-agreed,
+  .final-pay-summary {
+    font-weight: 600;
+  }
+  .final-pay-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+  }
+  .final-pay-facts div {
+    display: contents;
+  }
+  .final-pay-facts dt {
+    color: var(--muted);
+  }
+  .final-pay-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .final-pay-card .status-chip {
+    justify-self: start;
   }
 }
+/* stylelint-enable media-feature-name-disallowed-list */
 
-.earnings-sub {
-  margin-top: -0.5rem;
-  color: var(--muted);
-}
-.earnings-status {
-  display: grid;
-  gap: 0.5rem;
-  margin-block: 1rem;
-}
-.earnings-status > p {
-  margin: 0;
-}
-.earnings-utilities .text-button {
-  background: none;
-  border: 0;
-  padding: 0.5rem 0;
-  min-height: 44px;
-  color: var(--accent, inherit);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.final-pay,
-.final-pay-card {
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  padding: 1.25rem;
-  margin-block: 1.25rem;
-  display: grid;
-  gap: 0.85rem;
-}
-.final-pay > *,
-.final-pay-card > * {
-  margin: 0;
-}
-.final-pay fieldset {
-  display: grid;
-  gap: 0.85rem;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.final-pay-choices {
-  display: grid;
-  gap: 0.5rem;
-}
-.final-pay-agreed,
-.final-pay-summary {
-  font-weight: 600;
-}
-.final-pay-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.4rem 1rem;
-}
-.final-pay-facts div {
-  display: contents;
-}
-.final-pay-facts dt {
-  color: var(--muted);
-}
-.final-pay-facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.final-pay-card .status-chip {
-  justify-self: start;
+/* Disclosures (DESIGN §6.5): the primitive draws the trigger and caret. */
+@layer features {
+  .earnings-disclosure > .disclosure-trigger {
+    padding-block: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .earnings-disclosure[data-open] > .disclosure-trigger {
+    margin-block-end: var(--space-4);
+  }
+  .earnings-disclosure > .disclosure-panel {
+    padding-block-end: 0;
+    color: var(--text);
+  }
 }

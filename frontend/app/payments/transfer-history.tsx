@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LocalTime } from "../ui/local-time";
 import { Link } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
@@ -34,7 +35,11 @@ export default function TransferHistory({
       <h4>Transfer evidence and history</h4>
       <p>Transfer {record.id}.</p>
       <ErrorNotice error={resource.error} />
-      <Action onClick={resource.reload} disabled={resource.loading}>
+      <Action
+        variant="secondary"
+        onClick={resource.reload}
+        disabled={resource.loading}
+      >
         Refresh transfer evidence
       </Action>
       {resource.loading && <p role="status">Checking transfer evidence…</p>}
@@ -47,7 +52,7 @@ export default function TransferHistory({
                   Revision {event.version} · {event.action.replaceAll("_", " ")}
                 </strong>
                 <time dateTime={event.created_at}>
-                  {new Date(event.created_at).toLocaleString()}
+                  <LocalTime value={event.created_at} />
                 </time>
                 {event.snapshot ? (
                   <>
@@ -90,9 +95,9 @@ export default function TransferHistory({
                         Staff-recorded transaction:{" "}
                         {event.snapshot.manual_receipt.transaction_hash} ·
                         Completed{" "}
-                        {new Date(
-                          event.snapshot.manual_receipt.completed_at,
-                        ).toLocaleString()}
+                        <LocalTime
+                          value={event.snapshot.manual_receipt.completed_at}
+                        />
                         . Not automatically verified on-chain.
                       </p>
                     )}
@@ -161,9 +166,11 @@ export default function TransferHistory({
               </p>
               <p>
                 Last matched provider check:{" "}
-                {attempt.checked_at
-                  ? new Date(attempt.checked_at).toLocaleString()
-                  : "Not recorded"}
+                {attempt.checked_at ? (
+                  <LocalTime value={attempt.checked_at} />
+                ) : (
+                  "Not recorded"
+                )}
               </p>
               {attempt.issue && (
                 <p>
@@ -173,7 +180,7 @@ export default function TransferHistory({
               )}
               {admin && attempt.provider_id && (
                 <Link
-                  to={`/admin/finance?view=reconcile&direction=outgoing&reference=${encodeURIComponent(attempt.provider_id)}`}
+                  to={`/admin/finance/reconcile?direction=outgoing&reference=${encodeURIComponent(attempt.provider_id)}`}
                 >
                   Inspect outgoing reference {attempt.provider_id}
                 </Link>

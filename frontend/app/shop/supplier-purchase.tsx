@@ -1,13 +1,21 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { DiscountedPrice } from "../ui/price";
 import { maskedRecipient } from "./recipient-summary";
 import {
   PurchaseReviewDialog,
   ReviewFacts,
+  ReviewSummary,
   namedByItem,
 } from "../orders/purchase-review-dialog";
+import { PurchaseSteps } from "../orders/purchase-steps";
+import { consentIssue } from "../orders/consent-issue";
+import { termsPage } from "../orders/consent-terms";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { ProductNotices } from "./product-notices";
 import { productDeliveryLabel } from "./delivery-method";
 import { ShopDetailIntro } from "./detail-intro";
+import { PublishedPrice } from "./published-price";
+import { MobileActionBar } from "../ui/mobile-action-bar";
 import {
   useCallback,
   useEffect,
@@ -16,8 +24,9 @@ import {
   useState,
 } from "react";
 import { Link, useBlocker, useNavigate } from "../portal-router";
-import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
-import { APIError, post, sessionSchema } from "../identity/api";
+import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
+import { APIError, errorMessage, post, sessionSchema } from "../identity/api";
+import { Icon } from "../ui/icon";
 import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
@@ -56,9 +65,12 @@ export function SupplierPurchase({
   const [recipient, setRecipient] = useState<Record<string, string>>({});
   const [quote, setQuote] = useState<SupplierQuote | null>(null);
   const [accepted, setAccepted] = useState(false),
+    [consentMissing, setConsentMissing] = useState<APIError | null>(null),
     [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null),
     [pending, setPending] = useState<Acceptance | null>(null);
+  // A failed price check, shown beside Review order (not the field summary).
+  const [quoteError, setQuoteError] = useState<unknown>(null);
   const [now, setNow] = useState(Date.now),
     [lost, setLost] = useState(false);
   const lock = useRef(false),
@@ -188,12 +200,15 @@ export function SupplierPurchase({
     !!quote &&
     (!Number.isFinite(Date.parse(quote.expires_at)) ||
       Date.parse(quote.expires_at) <= now);
-  const disabled =
+  // Truly impossible (§8.1): the button is disabled only then. While a
+  // check runs it stays enabled and busy, so focus is not dropped (§6.1);
+  // the lock ref blocks a second request.
+  const blocked =
     unavailable ||
     !currentProduct.supplier_available ||
-    busy ||
     session.loading ||
     !signed;
+  const disabled = blocked || busy;
   if (!source) return null;
   const reviewFields = source.fields.filter(
     (field) => !field.secret && !field.transient,
@@ -226,8 +241,10 @@ export function SupplierPurchase({
     lock.current = true;
     setBusy(true);
     setError(null);
+    setQuoteError(null);
     setQuote(null);
     setAccepted(false);
+    setConsentMissing(null);
     const generation = epoch.current;
     try {
       checkFields();
@@ -264,7 +281,11 @@ export function SupplierPurchase({
         setQuote(result);
       }
     } catch (cause) {
-      if (epoch.current === generation) setError(cause);
+      if (epoch.current !== generation) return;
+      // Field problems go to the fields and their summary; anything else is
+      // the price check itself, stated beside its action.
+      if (cause instanceof APIError && cause.issues.length) setError(cause);
+      else setQuoteError(cause);
     } finally {
       if (epoch.current === generation) {
         lock.current = false;
@@ -277,9 +298,21 @@ export function SupplierPurchase({
       lock.current ||
       !signed ||
       session.loading ||
-      (!pending && (disabled || !quote || expired || !accepted))
+      (!pending && (disabled || !quote || expired))
     )
       return;
+    // The button stays pressable; a missing tick is named on the checkbox and
+    // focus moves there (DESIGN §6.9, audit invariant 16).
+    if (!pending && !accepted) {
+      setConsentMissing(
+        consentIssue(
+          "accept_terms",
+          "Tick the box to accept these terms before you continue.",
+        ),
+      );
+      return;
+    }
+    setConsentMissing(null);
     const request = pending ?? {
       request_key: crypto.randomUUID(),
       quote_id: quote?.id ?? "",
@@ -329,6 +362,7 @@ export function SupplierPurchase({
     editing.current = true;
     setQuote(null);
     setAccepted(false);
+    setConsentMissing(null);
   }
   const editDetails = (
     <Action
@@ -341,7 +375,16 @@ export function SupplierPurchase({
   );
   const reviewNotices = (
     <>
-      {!pending && <SupplierErrorNotice error={error} />}
+      {!pending &&
+        (error instanceof APIError && error.status === 409 ? (
+          // 04 §9.1: a conflict means the reviewed price or stock moved.
+          <p role="alert">
+            We couldn’t confirm your order yet. Review your order again to see
+            the current price and availability.
+          </p>
+        ) : (
+          <SupplierErrorNotice error={error} />
+        ))}
       {pending && !busy && (
         <section
           className="purchase-review-recovery"
@@ -363,7 +406,289 @@ export function SupplierPurchase({
   );
   return (
     <article className="shop-purchase supplier-checkout">
-      <ShopDetailIntro product={product}>
+      <ShopDetailIntro
+        product={product}
+        buy={
+          signed && (
+            <div className="shop-buy">
+              <ActionFields error={pending ? null : error} busy={busy}>
+                {!quote && reviewNotices}
+                <fieldset
+                  ref={fields}
+                  id="supplier-purchase-form"
+                  hidden={!!quote}
+                  disabled={disabled || !!pending || !!quote}
+                >
+                  <legend>Delivery details</legend>
+                  {source.quantity.kind !== "one" && (
+                    <Text
+                      name="quantity"
+                      label="Quantity"
+                      value={quantity}
+                      change={setQuantity}
+                      inputMode="decimal"
+                      help={`${source.quantity.min}${source.quantity.max !== "0" ? `–${source.quantity.max}` : " or more"}${source.quantity.step !== "0" ? `, in steps of ${source.quantity.step}` : ""}`}
+                    />
+                  )}
+                  {!source.fields.length && (
+                    <p>
+                      {source.method === "code"
+                        ? "No details needed. Your code appears in your order after delivery."
+                        : "No delivery details are required for this product."}
+                    </p>
+                  )}
+                  {source.fields.map((field) => (
+                    <SupplierInput
+                      key={field.id}
+                      field={field}
+                      value={recipient[field.id] ?? ""}
+                      change={(value) => {
+                        setRecipient((old) => ({ ...old, [field.id]: value }));
+                      }}
+                    />
+                  ))}
+                </fieldset>
+                {!quote && !pending && (
+                  <button
+                    type="button"
+                    id="supplier-review-order"
+                    className="button compact"
+                    data-size="lg"
+                    ref={reviewButton}
+                    disabled={blocked}
+                    aria-busy={busy || undefined}
+                    onClick={() => void refreshQuote()}
+                  >
+                    Review order
+                  </button>
+                )}
+                {!quote && !pending && !!quoteError && (
+                  <p className="field-error supplier-quote-error" role="alert">
+                    <Icon name="warning-circle" />
+                    <span>{quoteFailure(quoteError)}</span>
+                  </p>
+                )}
+                {!quote &&
+                  !pending &&
+                  !unavailable &&
+                  currentProduct.supplier_available && (
+                    // Phones and tablets: price and the step's primary, which goes to
+                    // the delivery details (§7.5, 04 §6.2).
+                    <MobileActionBar
+                      price={<PublishedPrice product={product} />}
+                      label="Continue"
+                      target="supplier-purchase-form"
+                      watch={["supplier-review-order"]}
+                    />
+                  )}
+                {quote && (
+                  <PurchaseReviewDialog
+                    item={product.definition.title}
+                    stepper={
+                      <PurchaseSteps
+                        current="review"
+                        back={
+                          // Back to the form behind this review, details kept
+                          // (§6.5); not while the order is sending or uncertain.
+                          busy || pending
+                            ? undefined
+                            : {
+                                choose: { onClick: leaveReview },
+                                details: { onClick: leaveReview },
+                              }
+                        }
+                      />
+                    }
+                    close={leaveReview}
+                    back={busy || pending ? undefined : leaveReview}
+                    busy={busy}
+                    uncertain={!!pending}
+                    uncertainCopy={{
+                      title: "We haven’t confirmed your order",
+                      body: "It may already have been saved. Return to check it using the same request, or close and check it on this page. Closing does not cancel a saved order.",
+                      stay: "Return to review",
+                      leave: "Close",
+                    }}
+                    suspended={blocker.state === "blocked"}
+                    buying={
+                      <>
+                        <ReviewFacts
+                          facts={[
+                            { label: "Quantity", value: quantity },
+                            {
+                              label: "Delivery",
+                              value: productDeliveryLabel(product.definition),
+                            },
+                            ...(namedByItem(
+                              product.definition.title,
+                              product.definition.variants[0]?.region,
+                            )
+                              ? []
+                              : [
+                                  {
+                                    label: "Region",
+                                    value:
+                                      product.definition.variants[0]?.region,
+                                  },
+                                ]),
+                          ]}
+                        />
+                        {!pending && (
+                          <ProductNotices notices={product.notices} />
+                        )}
+                      </>
+                    }
+                    details={
+                      reviewFields.length > 0 ? (
+                        <ReviewFacts
+                          label="Delivery destination"
+                          facts={reviewFields.map((field) => {
+                            const value = recipient[field.id] ?? "";
+                            const option = field.options?.find(
+                              (item) => item.id === value,
+                            );
+                            return {
+                              label: field.label,
+                              value: option?.label ?? maskedRecipient(value),
+                            };
+                          })}
+                        />
+                      ) : undefined
+                    }
+                    detailsAction={
+                      reviewFields.length > 0 ? editDetails : undefined
+                    }
+                    buyingAction={
+                      reviewFields.length > 0 ? undefined : editDetails
+                    }
+                    steps={[
+                      "We create your order at this price.",
+                      "You pay from your PLAYORA wallet on the next page, before the deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
+                      source.method === "code"
+                        ? "Delivery starts after payment is verified, and your code appears on your order page. If availability changes, support will review your order; you will not be charged extra."
+                        : "Delivery starts after payment is verified. If availability changes, support will review your order; you will not be charged extra.",
+                    ]}
+                    summary={
+                      quote.original_minor && quote.discount ? (
+                        <ReviewSummary
+                          currency={quote.currency}
+                          lines={[
+                            {
+                              key: "subtotal",
+                              label: "Subtotal",
+                              amount_minor: quote.original_minor,
+                            },
+                            {
+                              key: "discount",
+                              label: `Discount (−${String(quote.discount.percent_off)}%)`,
+                              amount_minor:
+                                "-" + quote.discount.amount_off_minor,
+                            },
+                          ]}
+                          total={quote.amount_minor}
+                        />
+                      ) : undefined
+                    }
+                    consent={
+                      pending ? undefined : (
+                        // The product terms being accepted, never in disclosures (§6.9).
+                        <ActionFields error={consentMissing} busy={busy}>
+                          <ConsentCheckbox
+                            name="accept_terms"
+                            label="I confirm the delivery details, region, price and product terms"
+                            terms={
+                              <>
+                                <h3>Delivery terms</h3>
+                                <p className="payment-policy">
+                                  {product.definition.policy.delivery_terms}
+                                </p>
+                                <h3>Cancellation</h3>
+                                <p className="payment-policy">
+                                  {product.definition.policy.cancellation_terms}
+                                </p>
+                                <h3>Refunds</h3>
+                                <p className="payment-policy">
+                                  {product.definition.policy.refund_terms}
+                                </p>
+                                <h3>Fees</h3>
+                                <p className="payment-policy">
+                                  {product.definition.policy.fees}
+                                </p>
+                                <p>
+                                  <Link
+                                    to="/privacy"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    Privacy notice (opens in a new tab)
+                                  </Link>
+                                </p>
+                              </>
+                            }
+                            termsTitle="Delivery, cancellation, refund and fee terms"
+                            version={session.data?.terms_version}
+                            termsUrl={termsPage(session.data?.terms_version)}
+                            binding={JSON.stringify([
+                              quote.id,
+                              quote.amount_minor,
+                              session.data?.terms_version,
+                            ])}
+                            checked={accepted}
+                            onChange={(value) => {
+                              setAccepted(value);
+                              setConsentMissing(null);
+                            }}
+                          />
+                        </ActionFields>
+                      )
+                    }
+                    total={
+                      <div className="shop-review-total">
+                        <span className="quiet">Total</span>
+                        <DiscountedPrice
+                          size="summary"
+                          price={{
+                            currency: quote.currency,
+                            amount_minor: quote.amount_minor,
+                            original_minor: quote.original_minor,
+                            discount: quote.discount,
+                          }}
+                        />
+                      </div>
+                    }
+                  >
+                    {!pending && (
+                      <p>
+                        {expired
+                          ? "This quote expired. Refresh the price before continuing."
+                          : `Price valid for ${String(Math.max(0, Math.ceil((Date.parse(quote.expires_at) - now) / 1000)))} seconds.`}
+                      </p>
+                    )}
+                    {reviewNotices}
+                    {!(pending && !busy) &&
+                      (expired ? (
+                        <Action
+                          variant="secondary"
+                          disabled={disabled || !!pending}
+                          onClick={() => void refreshQuote()}
+                        >
+                          Refresh price
+                        </Action>
+                      ) : (
+                        <Action
+                          disabled={disabled || !!pending}
+                          onClick={() => void reserve()}
+                        >
+                          {busy ? "Placing order…" : "Continue to payment"}
+                        </Action>
+                      ))}
+                  </PurchaseReviewDialog>
+                )}
+              </ActionFields>
+            </div>
+          )
+        }
+      >
         {!currentProduct.supplier_available && (
           <p role="status">
             Ordering is temporarily unavailable. Existing orders remain in My
@@ -387,8 +712,7 @@ export function SupplierPurchase({
             </Link>
           )}
       </ShopDetailIntro>
-      <details>
-        <summary>Compatibility and delivery terms</summary>
+      <Disclosure summary="Compatibility and delivery terms">
         <p>{product.definition.policy.delivery_terms}</p>
         {source.eligibility.countries?.length ? (
           <p>Supported countries: {source.eligibility.countries.join(", ")}</p>
@@ -410,7 +734,7 @@ export function SupplierPurchase({
         <p>{product.definition.policy.refund_terms}</p>
         <h3>Fees</h3>
         <p>{product.definition.policy.fees}</p>
-      </details>
+      </Disclosure>
       {notice && <p role="status">{notice}</p>}
       {blocker.state === "blocked" && (
         <section role="alert" ref={leave} tabIndex={-1}>
@@ -437,212 +761,16 @@ export function SupplierPurchase({
           </Action>
         </section>
       )}
-      {signed && (
-        <ActionFields error={pending ? null : error} busy={busy}>
-          {!quote && reviewNotices}
-          <fieldset
-            ref={fields}
-            hidden={!!quote}
-            disabled={disabled || !!pending || !!quote}
-          >
-            <legend>Delivery details</legend>
-            {source.quantity.kind !== "one" && (
-              <Text
-                name="quantity"
-                label="Quantity"
-                value={quantity}
-                change={setQuantity}
-                inputMode="decimal"
-                help={`${source.quantity.min}${source.quantity.max !== "0" ? `–${source.quantity.max}` : " or more"}${source.quantity.step !== "0" ? `, in steps of ${source.quantity.step}` : ""}`}
-              />
-            )}
-            {!source.fields.length && (
-              <p>
-                {source.method === "code"
-                  ? "No details needed. Your code appears in your order after delivery."
-                  : "No delivery details are required for this product."}
-              </p>
-            )}
-            {source.fields.map((field) => (
-              <SupplierInput
-                key={field.id}
-                field={field}
-                value={recipient[field.id] ?? ""}
-                change={(value) => {
-                  setRecipient((old) => ({ ...old, [field.id]: value }));
-                }}
-              />
-            ))}
-          </fieldset>
-          {!quote && !pending && (
-            <button
-              type="button"
-              className="button compact"
-              ref={reviewButton}
-              disabled={disabled}
-              onClick={() => void refreshQuote()}
-            >
-              Review current price
-            </button>
-          )}
-          {quote && (
-            <PurchaseReviewDialog
-              item={product.definition.title}
-              close={leaveReview}
-              busy={busy}
-              uncertain={!!pending}
-              uncertainCopy={{
-                title: "We haven’t confirmed your order",
-                body: "It may already have been saved. Return to check it using the same request, or close and check it on this page. Closing does not cancel a saved order.",
-                stay: "Return to review",
-                leave: "Close",
-              }}
-              suspended={blocker.state === "blocked"}
-              buying={
-                <>
-                  <ReviewFacts
-                    facts={[
-                      { label: "Quantity", value: quantity },
-                      {
-                        label: "Delivery",
-                        value: productDeliveryLabel(product.definition),
-                      },
-                      ...(namedByItem(
-                        product.definition.title,
-                        product.definition.variants[0]?.region,
-                      )
-                        ? []
-                        : [
-                            {
-                              label: "Region",
-                              value: product.definition.variants[0]?.region,
-                            },
-                          ]),
-                    ]}
-                  />
-                  {!pending && <ProductNotices notices={product.notices} />}
-                </>
-              }
-              details={
-                reviewFields.length > 0 ? (
-                  <ReviewFacts
-                    label="Delivery destination"
-                    facts={reviewFields.map((field) => {
-                      const value = recipient[field.id] ?? "";
-                      const option = field.options?.find(
-                        (item) => item.id === value,
-                      );
-                      return {
-                        label: field.label,
-                        value: option?.label ?? maskedRecipient(value),
-                      };
-                    })}
-                  />
-                ) : undefined
-              }
-              detailsAction={reviewFields.length > 0 ? editDetails : undefined}
-              buyingAction={reviewFields.length > 0 ? undefined : editDetails}
-              steps={[
-                "We create your order at this price.",
-                "You pay from your PLAYORA wallet on the next page, before the deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
-                source.method === "code"
-                  ? "Delivery starts after payment is verified, and your code appears on your order page. If availability changes, support will review your order; you will not be charged extra."
-                  : "Delivery starts after payment is verified. If availability changes, support will review your order; you will not be charged extra.",
-              ]}
-              terms={
-                <>
-                  <details>
-                    <summary>Delivery terms</summary>
-                    <p className="payment-policy">
-                      {product.definition.policy.delivery_terms}
-                    </p>
-                  </details>
-                  <details>
-                    <summary>Cancellation</summary>
-                    <p className="payment-policy">
-                      {product.definition.policy.cancellation_terms}
-                    </p>
-                  </details>
-                  <details>
-                    <summary>Refunds</summary>
-                    <p className="payment-policy">
-                      {product.definition.policy.refund_terms}
-                    </p>
-                  </details>
-                  <details>
-                    <summary>Fees</summary>
-                    <p className="payment-policy">
-                      {product.definition.policy.fees}
-                    </p>
-                  </details>
-                  <p>
-                    <Link to="/terms" target="_blank" rel="noopener noreferrer">
-                      Terms
-                    </Link>{" "}
-                    ·{" "}
-                    <Link
-                      to="/privacy"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Privacy
-                    </Link>{" "}
-                    (open in a new tab)
-                  </p>
-                </>
-              }
-              total={
-                <div className="shop-review-total">
-                  <span className="quiet">Total</span>
-                  <DiscountedPrice
-                    size="summary"
-                    price={{
-                      currency: quote.currency,
-                      amount_minor: quote.amount_minor,
-                      original_minor: quote.original_minor,
-                      discount: quote.discount,
-                    }}
-                  />
-                </div>
-              }
-            >
-              {!pending && (
-                <p>
-                  {expired
-                    ? "This quote expired. Refresh the price before continuing."
-                    : `Price valid for ${String(Math.max(0, Math.ceil((Date.parse(quote.expires_at) - now) / 1000)))} seconds.`}
-                </p>
-              )}
-              {!pending && (
-                <Check
-                  label="I confirm the delivery details, region, price and product terms"
-                  value={accepted}
-                  change={setAccepted}
-                />
-              )}
-              {reviewNotices}
-              {!(pending && !busy) &&
-                (expired ? (
-                  <Action
-                    disabled={disabled || !!pending}
-                    onClick={() => void refreshQuote()}
-                  >
-                    Refresh price
-                  </Action>
-                ) : (
-                  <Action
-                    disabled={disabled || !accepted || !!pending}
-                    onClick={() => void reserve()}
-                  >
-                    Go to payment
-                  </Action>
-                ))}
-            </PurchaseReviewDialog>
-          )}
-        </ActionFields>
-      )}
     </article>
   );
+}
+
+/** A changed or refused offer keeps its own words; otherwise plain copy. */
+function quoteFailure(error: unknown) {
+  return error instanceof APIError &&
+    [401, 403, 409, 422].includes(error.status)
+    ? errorMessage(error)
+    : "We couldn’t check the price. Try again.";
 }
 
 function SupplierInput({

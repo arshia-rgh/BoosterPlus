@@ -140,7 +140,7 @@ function Workspace({
               ? "Finance workspace"
               : admin
                 ? "Submission queue"
-                : "Your account sales",
+                : "Selling",
         }}
         sections={sections}
         keepMounted={["overview", "details", "messages", "agreement", "payout"]}

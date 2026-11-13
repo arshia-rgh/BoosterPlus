@@ -35,8 +35,14 @@ export async function operationsJourney(
   expect(raw).not.toContain("idempotency_key");
   expect(raw).not.toContain('"payload"');
   expect(raw).not.toContain('"owner"');
+  // Jobs are a queue table (04 §14.1 A); a task opens from its row and its
+  // URL keeps the open task.
   await page.goto("/admin/jobs?kind=system.ping");
-  const card = page.getByRole("article", {
+  await expect(
+    page.getByRole("table", { name: "Background tasks", exact: true }),
+  ).toBeVisible();
+  await page.goto(`/admin/jobs?kind=system.ping&task=${taskID}`);
+  const card = page.getByRole("region", {
     name: `Task ${taskID}`,
     exact: true,
   });
@@ -57,18 +63,26 @@ export async function operationsJourney(
     .click();
   expect((await retry).status()).toBe(200);
   await expect(card).toHaveCount(0);
-  await page.getByLabel("Task state", { exact: true }).selectOption("complete");
+  // ListFilters (§6.9): the task state is a grouped filter.
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const filters = page.getByRole("dialog", { name: "Filter jobs" });
+  await filters
+    .getByLabel("Task state", { exact: true })
+    .selectOption("complete");
+  await filters
+    .getByRole("button", { name: "Apply filters", exact: true })
+    .click();
   await expect(async () => {
-    await page
-      .getByRole("button", { name: "Refresh background tasks", exact: true })
-      .click();
+    await page.goto(
+      `/admin/jobs?state=complete&kind=system.ping&task=${taskID}`,
+    );
     await expect(
-      page.getByRole("article", { name: `Task ${taskID}`, exact: true }),
+      page.getByRole("region", { name: `Task ${taskID}`, exact: true }),
     ).toBeVisible();
   }).toPass({ timeout: 15000 });
   await expect(
     page
-      .getByRole("article", { name: `Task ${taskID}`, exact: true })
+      .getByRole("region", { name: `Task ${taskID}`, exact: true })
       .getByText("Review and retry this task"),
   ).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

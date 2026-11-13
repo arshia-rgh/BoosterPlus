@@ -21,7 +21,9 @@ export default [
     route("games", "routes/games.tsx"),
     layout("routes/game-shell.tsx", [
       route("games/:slug", "routes/game.tsx"),
-      route("games/:slug/services/:service", "routes/service.tsx"),
+      route("games/:slug/boosting", "routes/game-boosting.tsx"),
+      route("games/:slug/boosting/:service", "routes/service.tsx"),
+      route("games/:slug/services/:service", "routes/legacy-service.tsx"),
       route("games/:slug/packages/:pack", "routes/package.tsx"),
       route("games/:slug/reviews", "routes/game-reviews.tsx"),
       route("games/:slug/news", "routes/game-news.tsx"),
@@ -41,7 +43,9 @@ export default [
     route("sell/new", "routes/submission-new.tsx"),
     route("sell/:id", "routes/submission.tsx"),
     route("orders", "routes/orders.tsx"),
-    route("orders/:id", "routes/order.tsx"),
+    // One route with an optional section (03 §3.1): moving between
+    // Overview and a section never remounts the order shell or its drafts.
+    route("orders/:id/:section?", "routes/order.tsx"),
     route("favorites", "routes/favorites.tsx"),
     route("support", "routes/support.tsx"),
     route("support/:id", "routes/conversation.tsx"),

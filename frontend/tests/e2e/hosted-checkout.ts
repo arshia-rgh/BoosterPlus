@@ -26,7 +26,8 @@ export async function payFromFixtureWallet(page: Page) {
     .getByRole("dialog")
     .filter({ has: page.getByLabel("Amount to add") });
   await topup.getByLabel("Amount to add").fill("1000.00");
-  await topup.getByRole("button", { name: "Next · Create top-up" }).click();
+  await topup.getByLabel(/I accept the funding terms/).check();
+  await topup.getByRole("button", { name: "Continue to NOWPayments" }).click();
   await expect(page).toHaveURL(
     /^https:\/\/nowpayments\.io\/payment\/\?iid=[1-9][0-9]*$/,
   );

@@ -4,6 +4,7 @@ import { LatestUpdate } from "./latest-update";
 import type { OrderUpdate } from "./order-activity";
 import type { Clarity, Role } from "./order-clarity";
 import "./order-workspace.css";
+import { Icon } from "../ui/icon";
 
 /** Says whose turn it is, why, the one next action, and what just changed. */
 export function OrderStatusBanner({
@@ -36,6 +37,9 @@ export function OrderStatusBanner({
           undefined
         }
       >
+        {clarity.chip === "Your turn" && (
+          <Icon name="hand-pointing" size="sm" />
+        )}
         {clarity.chip}
       </p>
       <h2>{clarity.headline}</h2>

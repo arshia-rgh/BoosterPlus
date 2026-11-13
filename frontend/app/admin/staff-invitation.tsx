@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "../portal-router";
 import { APIError, post, userSchema, type User } from "../identity/api";
 import { Form, Text, value } from "../identity/identity";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 /** Provisioning creates an independent realm identity; it never sends email. */
 export default function StaffInvitation({ refresh }: { refresh: () => void }) {
@@ -97,10 +98,9 @@ export default function StaffInvitation({ refresh }: { refresh: () => void }) {
           >
             Open the {created.portal} sign-in page in a new tab
           </Link>
-          <details>
-            <summary>Account reference</summary>
+          <Disclosure summary="Account reference">
             <p>{created.id}</p>
-          </details>
+          </Disclosure>
         </div>
       )}
     </section>

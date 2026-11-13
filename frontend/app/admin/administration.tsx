@@ -8,28 +8,26 @@ export default function AdministrationEntry() {
   const identity = useContext(AuthorizedIdentity);
   const [params] = useSearchParams();
   if (!identity) return null;
+  const owner = identity.session.capabilities.includes("owner");
+  const audit = owner && params.get("view") === "audit";
+  // Customers and Team live only in the sidebar (03 §2.5); the overview
+  // keeps its own views: operations, and the owner's audit review.
   return (
     <>
-      <nav className="admin-view-nav" aria-label="Administration views">
-        <Link
-          to="/admin"
-          aria-current={params.get("view") !== "audit" ? "page" : undefined}
-        >
-          Operations overview
-        </Link>
-        <Link to="/admin/customers">Customers</Link>
-        <Link to="/admin/team/boosters">Boosters</Link>
-        <Link to="/admin/team/staff">Staff access</Link>
-        {identity.session.capabilities.includes("owner") && (
+      {owner && (
+        <nav className="admin-view-nav" aria-label="Overview views">
+          <Link to="/admin" aria-current={audit ? undefined : "page"}>
+            Operations overview
+          </Link>
           <Link
             to="/admin?view=audit"
-            aria-current={params.get("view") === "audit" ? "page" : undefined}
+            aria-current={audit ? "page" : undefined}
           >
             Audit & recovery review
           </Link>
-        )}
-      </nav>
-      {params.get("view") === "audit" ? <Governance /> : <OperationsOverview />}
+        </nav>
+      )}
+      {audit ? <Governance /> : <OperationsOverview />}
     </>
   );
 }

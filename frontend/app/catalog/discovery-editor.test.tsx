@@ -201,23 +201,21 @@ it("keeps draft service states visible while grouped fields and statistics retai
   );
   const description = screen.getByLabelText("Shop description");
   expect(description).not.toBeVisible();
-  const services = screen
-    .getByText("Service descriptions and availability")
-    .closest("details");
-  if (!services) throw new Error("Expected service editor disclosure.");
-  fireEvent.click(services.querySelector("summary") ?? services);
+  const services = screen.getByRole("button", {
+    name: /Service descriptions and availability/,
+  });
+  fireEvent.click(services);
   fireEvent.change(description, {
     target: { value: "Retain this service draft." },
   });
-  fireEvent.click(services.querySelector("summary") ?? services);
-  fireEvent.click(services.querySelector("summary") ?? services);
+  fireEvent.click(services);
+  fireEvent.click(services);
   expect(description).toHaveValue("Retain this service draft.");
-  const statistics = screen
-    .getByText(/Source-based reporting in this draft/)
-    .closest("details");
-  if (!statistics) throw new Error("Expected statistics editor disclosure.");
-  expect(statistics.open).toBe(false);
-  fireEvent.click(statistics.querySelector("summary") ?? statistics);
+  const statistics = screen.getByRole("button", {
+    name: /Source-based reporting in this draft/,
+  });
+  expect(statistics).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(statistics);
   fireEvent.click(
     screen.getByLabelText(
       "Allow source-based public statistics after publication",
@@ -226,10 +224,8 @@ it("keeps draft service states visible while grouped fields and statistics retai
   fireEvent.change(screen.getByLabelText("Minimum eligible records"), {
     target: { value: "55" },
   });
-  fireEvent.click(statistics.querySelector("summary") ?? statistics);
-  expect(statistics.querySelector("summary")).toHaveTextContent(
-    "in this draft enabled",
-  );
-  fireEvent.click(statistics.querySelector("summary") ?? statistics);
+  fireEvent.click(statistics);
+  expect(statistics).toHaveTextContent("in this draft enabled");
+  fireEvent.click(statistics);
   expect(screen.getByLabelText("Minimum eligible records")).toHaveValue("55");
 });

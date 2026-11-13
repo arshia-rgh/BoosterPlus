@@ -85,7 +85,7 @@ it("loads an old selected receipt independently and keeps existing wallet contex
   expect(screen.getByRole("heading", { name: "Wallet receipt" })).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Close Wallet receipt" }));
   expect(
-    screen.getByText("Recent balance activity").closest("summary"),
+    screen.getByText("Recent balance activity").closest("button"),
   ).toHaveFocus();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   fireEvent.click(screen.getByText("Recent balance activity"));
@@ -115,7 +115,7 @@ it("keeps history compact and restores the receipt link after a detail closes", 
     </MemoryRouter>,
   );
   expect(
-    screen.queryByRole("link", { name: /View receipt:/ }),
+    screen.getByRole("link", { name: /View receipt:/, hidden: true }),
   ).not.toBeVisible();
   fireEvent.click(screen.getByText("Recent balance activity"));
   const trigger = screen.getByRole("link", { name: /View receipt:/ });

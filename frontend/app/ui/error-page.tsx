@@ -2,7 +2,9 @@ import { useSyncExternalStore } from "react";
 import { isRouteErrorResponse, Link, useLocation } from "../portal-router";
 import { useRetryPending } from "./retry-button";
 import { retryLabel } from "./retry-time";
+import "./primitives/aperture.css";
 import "./feedback.css";
+import "./error-page.css";
 
 function subscribeConnection(changed: () => void) {
   window.addEventListener("online", changed);
@@ -19,6 +21,12 @@ function serverConnection() {
   return true;
 }
 
+type Destination = { label: string; to: string };
+
+/**
+ * Error page (02 §6.2, 04 §11): an aperture showing the PLAYORA O, a plain
+ * title and one next action. Status, offline and retry handling are kept.
+ */
 export default function ErrorPage({
   error,
   admin = false,
@@ -33,6 +41,7 @@ export default function ErrorPage({
   );
   const { pathname } = useLocation();
   const booster = !admin && pathname.startsWith("/booster");
+  const staff = admin || booster;
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const raw: unknown = isRouteErrorResponse(error) ? error.data : null;
   const candidate =
@@ -52,80 +61,107 @@ export default function ErrorPage({
     : booster
       ? "Booster workspace"
       : "My account";
-  const destination = admin ? "/admin" : booster ? "/booster" : "/account";
+  const home: Destination = staff
+    ? { label: `Return to ${workspace}`, to: admin ? "/admin" : "/booster" }
+    : { label: "Go to home", to: "/" };
+  const account: Destination = {
+    label: status === 401 ? `Sign in · ${workspace}` : `Return to ${workspace}`,
+    to: admin ? "/admin" : booster ? "/booster" : "/account",
+  };
   const title = !online
-    ? "Check your connection."
+    ? "You’re offline"
     : status === 404
-      ? "This page isn’t available."
+      ? "We can’t find that page"
       : status === 401
-        ? "Sign in to continue."
+        ? "Sign in to continue"
         : status === 403
-          ? "This page isn’t available to you."
+          ? "This page isn’t available to you"
           : status === 429
-            ? "Please wait a moment."
+            ? "Please wait a moment"
             : status === 503
-              ? "Temporarily unavailable."
-              : "We couldn’t open this page.";
+              ? "This part of PLAYORA is unavailable for a moment"
+              : "We couldn’t open this page";
   const description = !online
-    ? "You appear to be offline. Reconnect, then reload this page."
+    ? "Reconnect, then try again."
     : status === 404
-      ? "We couldn’t find that page. Choose a destination below to continue."
+      ? "It may have moved, or the link may be wrong."
       : status === 401
-        ? "Your session may have ended. Return to your workspace and sign in again."
+        ? "Your session may have ended."
         : status === 403
-          ? "Return to your workspace to check your access. Private information is not shown here."
+          ? "Check your access in your workspace. Private information is not shown here."
           : status === 429
             ? retryAt === undefined
-              ? "Too many requests. Please wait before trying again."
+              ? "Too many requests. Wait before trying again."
               : `Too many requests. You can try again after ${retryLabel(retryAt)}.`
             : status === 503
-              ? "This service is temporarily unavailable. Please try again shortly."
-              : "If an earlier action was interrupted, check its record before repeating that action.";
+              ? "Please try again shortly."
+              : "If an earlier action was interrupted, check its record before repeating it.";
   const canRetry = !online || ![401, 403, 404].includes(status);
+  // One primary action per page; anything else is a quiet link (§8.5).
+  const secondary: Destination[] = !online
+    ? []
+    : status === 404
+      ? staff
+        ? []
+        : [{ label: "All games", to: "/games" }]
+      : status === 401 || status === 403
+        ? []
+        : [staff ? account : { label: "All games", to: "/games" }];
   return (
-    <main id="main" className="page system-error-page">
+    <main id="main" className="page system-error-page" data-register="ledger">
       <title>{`${title} | PLAYORA`}</title>
       <meta name="robots" content="noindex,nofollow" />
-      <p className="eyebrow">
-        {admin ? "Admin workspace" : booster ? "Booster workspace" : "PLAYORA"}
-      </p>
-      <p className="system-error-mark" aria-hidden="true">
-        {!online ? "↯" : status === 404 ? "404" : "!"}
-      </p>
+      {/* Staff portals name their workspace; the storefront header already
+          says PLAYORA. */}
+      {staff && (
+        <p className="system-error-workspace">
+          {admin ? "Admin workspace" : "Booster workspace"}
+        </p>
+      )}
+      <div
+        className="aperture system-error-aperture"
+        data-size="thumb"
+        data-failed="true"
+        aria-hidden="true"
+      />
+      {online && (
+        <p className="system-error-mark" aria-hidden="true">
+          {status === 404 ? "404" : `Error ${String(status)}`}
+        </p>
+      )}
       <h1 tabIndex={-1}>{title}</h1>
       <p role="status">{description}</p>
-      <div className="ui-state-actions">
-        {canRetry && (
+      <div className="system-error-actions">
+        {canRetry ? (
           <button
-            className="button"
+            className="btn"
+            data-variant="primary"
             type="button"
             disabled={blocked}
             onClick={() => {
               window.location.reload();
             }}
           >
-            Reload page
+            Try again
           </button>
-        )}
-        {!admin && !booster && status !== 401 && status !== 403 && (
-          <Link className={canRetry ? "context-back" : "button"} to="/games">
-            Explore games
+        ) : (
+          <Link
+            className="btn"
+            data-variant="primary"
+            to={status === 404 ? home.to : account.to}
+          >
+            {status === 404 ? home.label : account.label}
           </Link>
         )}
-        <Link
-          className={
-            !canRetry && (admin || booster || status === 401 || status === 403)
-              ? "button"
-              : "context-back"
-          }
-          to={destination}
-        >
-          {status === 401 ? `Sign in · ${workspace}` : `Return to ${workspace}`}
-        </Link>
+        {secondary.map((link) => (
+          <Link key={link.to} className="system-error-link" to={link.to}>
+            {link.label}
+          </Link>
+        ))}
       </div>
-      {!admin && !booster && (
-        <p>
-          <Link to="/support">Contact support</Link>
+      {!staff && online && (status === 500 || status === 503) && (
+        <p className="system-error-help">
+          Still not working? <Link to="/contact">Contact PLAYORA</Link>
         </p>
       )}
     </main>

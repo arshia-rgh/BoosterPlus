@@ -11,6 +11,7 @@ import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import { sessionEventMatches } from "../identity/portal";
 import { Link } from "../portal-router";
+import { Dialog } from "../ui/primitives/dialog";
 
 const recipientSchema = z.object({
   order_id: z.string(),
@@ -78,7 +79,6 @@ export function SupplierRecipient({
   }, [hide, invalidate]);
   useEffect(() => {
     if (!data) return;
-    dialog.current?.showModal();
     const timer = setTimeout(hide, 60000);
     return () => {
       clearTimeout(timer);
@@ -136,7 +136,7 @@ export function SupplierRecipient({
         </p>
       )}
       {data && (
-        <dialog
+        <Dialog
           ref={dialog}
           className="supplier-recipient-dialog"
           aria-labelledby={id}
@@ -191,7 +191,7 @@ export function SupplierRecipient({
               </div>
             ))}
           </dl>
-        </dialog>
+        </Dialog>
       )}
     </div>
   );

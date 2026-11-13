@@ -25,12 +25,19 @@ it.each(["customer", "admin", "booster"] as const)(
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "This page isn’t available.",
+      "We can’t find that page",
     );
+    // Storefront 404s lead home (04 §11); staff portals return to their
+    // workspace on their own host.
     expect(
       screen.getByRole("link", {
-        name: `Return to ${portal === "admin" ? "Administration" : portal === "booster" ? "Booster workspace" : "My account"}`,
+        name:
+          portal === "admin"
+            ? "Return to Administration"
+            : portal === "booster"
+              ? "Return to Booster workspace"
+              : "Go to home",
       }),
-    ).toHaveAttribute("href", portal === "customer" ? "/account" : "/");
+    ).toHaveAttribute("href", "/");
   },
 );

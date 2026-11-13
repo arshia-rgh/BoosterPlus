@@ -23,14 +23,10 @@ test("administrator authors and reviews a shop product with explicit capacity", 
   });
   const search = page.getByLabel("Search products by title or reference");
   await search.fill("Synthetic delivery");
-  await page
-    .getByRole("button", { name: "Search products", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/q=Synthetic\+delivery/);
   await search.fill("Other item");
-  await page
-    .getByRole("button", { name: "Search products", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/q=Other\+item/);
   await page.goBack();
   await expect(search).toHaveValue("Synthetic delivery");
@@ -42,7 +38,7 @@ test("administrator authors and reviews a shop product with explicit capacity", 
     path: `.cache/di15-shop-filter-history-${info.project.name}.png`,
   });
   await page
-    .getByRole("button", { name: "New product draft", exact: true })
+    .getByRole("link", { name: "New product draft", exact: true })
     .click();
   await page
     .getByLabel("Product game", { exact: true })
@@ -317,18 +313,16 @@ test("administrator authors and reviews a shop product with explicit capacity", 
   await expect(page).toHaveURL(/q=Synthetic\+delivery/);
   await expect(
     page.getByRole("link", {
-      name: "Edit Synthetic delivery item",
+      name: "Synthetic delivery item",
       exact: true,
     }),
   ).toBeVisible();
   await page
     .getByLabel("Search products by title or reference")
     .fill("Synthetic delivery");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page
-    .getByRole("button", { name: "Search products", exact: true })
-    .click();
-  await page
-    .getByRole("link", { name: "Edit Synthetic delivery item", exact: true })
+    .getByRole("link", { name: "Synthetic delivery item", exact: true })
     .click();
   await expect.poll(() => page.url().split("?")[0]).toBe(productURL);
   await page.getByRole("link", { name: "Variants", exact: true }).click();

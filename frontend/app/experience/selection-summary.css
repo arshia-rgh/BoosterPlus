@@ -1,0 +1,13 @@
+/* The configurator's phone bar (DESIGN §7.5): while the on-screen keyboard
+   is open it steps aside. It keeps its place so nothing under the caret
+   moves; the reserve drops so focus scrolling uses the whole screen. */
+@layer features {
+  @media not (min-width: 1024px) {
+    .selection-summary-live[data-keyboard-open] {
+      visibility: hidden;
+    }
+    :root:has(.selection-summary-live[data-keyboard-open]) {
+      --actionbar-h: 0px;
+    }
+  }
+}

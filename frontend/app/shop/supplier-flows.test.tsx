@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -75,7 +76,7 @@ async function review() {
   fireEvent.change(screen.getByLabelText("Game password"), {
     target: { value: "private-password" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Review current price" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   await screen.findByRole("heading", { name: "Review your order" });
 }
 beforeEach(() => {
@@ -118,7 +119,7 @@ afterEach(() => {
 });
 it("validates required inputs, retires corrected errors, and keeps private values out of the quote", async () => {
   mount();
-  fireEvent.click(screen.getByRole("button", { name: "Review current price" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   await waitFor(() => expect(screen.getByLabelText("Player ID")).toHaveFocus());
   await review();
   expect(post).toHaveBeenCalledTimes(1);
@@ -139,6 +140,25 @@ it("validates required inputs, retires corrected errors, and keeps private value
   );
   expect(screen.queryByText("private-password")).not.toBeInTheDocument();
 });
+it("names a conflicting reservation and asks for a fresh review with consent reset", async () => {
+  vi.mocked(post)
+    .mockResolvedValueOnce(quote())
+    .mockRejectedValueOnce(
+      Object.assign(new APIError("Quote changed upstream."), { status: 409 }),
+    );
+  mount();
+  await review();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  expect(
+    await screen.findByText(/We couldn’t confirm your order yet\./),
+  ).toBeVisible();
+  expect(screen.queryByText("Quote changed upstream.")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Review your order" }),
+  ).not.toBeInTheDocument();
+  expect(post).toHaveBeenCalledTimes(2);
+});
 it("recovers uncertain reservation using its exact original request after quote expiry", async () => {
   vi.mocked(post)
     .mockResolvedValueOnce(quote())
@@ -147,9 +167,7 @@ it("recovers uncertain reservation using its exact original request after quote 
   const { router } = mount();
   await review();
   fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(
-    screen.getByRole("button", { name: /Continue to payment|Go to payment/ }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: /Continue to payment/ }));
   await screen.findByRole("button", { name: "Check this order" });
   await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
   const original = vi.mocked(post).mock.calls[1]?.[1];
@@ -193,7 +211,7 @@ it("clears private drafts and ignores a quote arriving after a session change", 
   fireEvent.change(screen.getByLabelText("Game password"), {
     target: { value: "private-password" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Review current price" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   act(() => {
     window.dispatchEvent(
       new CustomEvent("boosterplus:session-changed", {
@@ -411,7 +429,7 @@ it.each(["cancelled", "expired", "rejected", "on_hold"])(
     };
     mount("delivery");
     expect(
-      screen.queryByRole("link", { name: "Go to payment" }),
+      screen.queryByRole("link", { name: "Continue to payment" }),
     ).not.toBeInTheDocument();
   },
 );
@@ -419,7 +437,11 @@ it.each(["cancelled", "expired", "rejected", "on_hold"])(
 it("shows the published price when supplier ordering is unavailable without requesting a quote", async () => {
   product.supplier_available = false;
   const { container } = mount();
-  await screen.findByText(product.definition.title);
+  // The title keeps each "·" with the word before it (TitleText).
+  await screen.findByRole("heading", {
+    level: 1,
+    name: product.definition.title,
+  });
   expect(
     container.querySelector(".shop-product-intro .shop-published-price strong"),
   ).toHaveTextContent("USD 5.75");
@@ -446,7 +468,7 @@ it.each(["failed", "cancelled", "retryable", "held", "partial", "unresolved"])(
       screen.queryByText("Delivery couldn’t be completed"),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Go to payment" }),
+      screen.queryByRole("link", { name: "Continue to payment" }),
     ).not.toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
   },
@@ -525,12 +547,30 @@ it("shows the Global voucher restriction before quote and again before payment c
   expect(
     screen.getByRole("note", { name: "Account restrictions" }),
   ).toHaveTextContent(voucherRestriction);
-  fireEvent.click(screen.getByRole("button", { name: "Review current price" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   await screen.findByRole("heading", { name: "Review your order" });
   expect(
     screen.getAllByRole("note", { name: "Account restrictions" }),
   ).toHaveLength(2);
-  expect(screen.getByRole("button", { name: "Go to payment" })).toBeDisabled();
+  const confirm = screen.getByRole("button", { name: "Continue to payment" });
+  expect(confirm).toBeEnabled();
+  // Without the tick it names the checkbox and sends nothing (§6.9).
+  fireEvent.click(confirm);
+  expect(
+    await screen.findByText(
+      "Tick the box to accept these terms before you continue.",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("checkbox", {
+      name: /^I confirm the delivery details, region, price and product terms/,
+    }),
+  ).toHaveAttribute("aria-invalid", "true");
+  expect(
+    screen.getByRole("region", {
+      name: "Delivery, cancellation, refund and fee terms",
+    }),
+  ).toBeVisible();
   expect(post).toHaveBeenCalledTimes(1);
 });
 it("keeps restrictions visible when buying is unavailable", () => {
@@ -541,9 +581,7 @@ it("keeps restrictions visible when buying is unavailable", () => {
   expect(
     screen.getByRole("note", { name: "Account restrictions" }),
   ).toHaveTextContent(voucherRestriction);
-  expect(
-    screen.getByRole("button", { name: "Review current price" }),
-  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Review order" })).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
 });
 it("does not invent restrictions for other or historical products", () => {
@@ -566,14 +604,12 @@ it("surfaces published country exclusions even when the structured region is glo
 });
 
 it.each(["account", "code"] as const)(
-  "keeps Edit details in the review body so payment is the only footer action (%s)",
+  "keeps Edit details in the review body so payment is the only footer primary (%s)",
   async (method) => {
     product = supplierProduct(method);
     mount();
     if (method === "code") {
-      fireEvent.click(
-        screen.getByRole("button", { name: "Review current price" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Review order" }));
       await screen.findByRole("heading", { name: "Review your order" });
     } else await review();
     const edit = screen.getByRole("button", { name: "Edit details" });
@@ -582,6 +618,43 @@ it.each(["account", "code"] as const)(
     const footer = screen
       .getByRole("dialog")
       .querySelector(".form-dialog-foot");
-    expect(footer?.querySelectorAll("button")).toHaveLength(1);
+    // 04 §9.1: [Continue to payment] [Back]; Back is secondary.
+    expect(
+      footer?.querySelectorAll("button:not(.purchase-review-back)"),
+    ).toHaveLength(1);
+    const back = within(footer as HTMLElement).getByRole("button", {
+      name: "Back",
+    });
+    expect(back).toHaveClass("secondary");
+    fireEvent.click(back);
+    expect(
+      screen.queryByRole("heading", { name: "Review your order" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Review order" })).toBeVisible();
   },
 );
+
+it("states a failed price check beside Review order, not in the field summary", async () => {
+  mount();
+  vi.mocked(post).mockRejectedValueOnce(new Error("network"));
+  fireEvent.change(screen.getByLabelText("Player ID"), {
+    target: { value: "private-player" },
+  });
+  fireEvent.change(screen.getByLabelText("Server"), {
+    target: { value: "eu" },
+  });
+  fireEvent.change(screen.getByLabelText("Game password"), {
+    target: { value: "private-password" },
+  });
+  const action = screen.getByRole("button", { name: "Review order" });
+  fireEvent.click(action);
+  const failure = await screen.findByText(
+    "We couldn’t check the price. Try again.",
+  );
+  const note = failure.closest("p");
+  expect(note).toHaveAttribute("role", "alert");
+  expect(note?.querySelector("svg.icon")).not.toBeNull();
+  // Right after the action, never above the delivery details.
+  expect(action.nextElementSibling).toBe(note);
+  expect(document.querySelector(".catalog-issues")).toBeNull();
+});

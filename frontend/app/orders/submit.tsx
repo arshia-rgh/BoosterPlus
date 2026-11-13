@@ -2,8 +2,11 @@ import { CurrencyAmount, DiscountedPrice, type PriceView } from "../ui/price";
 import {
   PurchaseReviewDialog,
   ReviewFacts,
+  ReviewSummary,
   type ReviewFact,
 } from "./purchase-review-dialog";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { termsPage, useTermsDocument } from "./consent-terms";
 import { Loading } from "../ui/loading";
 import {
   BoostRequestSteps,
@@ -28,7 +31,7 @@ import {
   sessionSchema,
   type Session,
 } from "../identity/api";
-import { Check, ErrorNotice, Action } from "../catalog/controls";
+import { ErrorNotice, Action } from "../catalog/controls";
 import type { Answers, Estimate, Variant, Issue } from "../catalog/model";
 import { detailSchema } from "./model";
 import {
@@ -61,6 +64,7 @@ export default function SubmitOrder({
   buying = [],
   details = [],
   onClose,
+  onEditGoal,
 }: {
   slug: string;
   service: string;
@@ -81,6 +85,8 @@ export default function SubmitOrder({
   buying?: readonly ReviewFact[];
   details?: readonly ReviewFact[];
   onClose?: () => void;
+  /** Custom requests: back to the Goal step, keeping the draft. */
+  onEditGoal?: (() => void) | undefined;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -171,6 +177,8 @@ export default function SubmitOrder({
   ]);
   if (acceptedReview && acceptedReview !== reviewKey) setAcceptedReview("");
   const accepted = !conflict && acceptedReview === reviewKey;
+  const termsDocument = useTermsDocument(session?.terms_version);
+  const signedIn = !!session?.user && !session.mfa_required;
   async function refreshPackage() {
     if (lock.current || !onRefreshPackage) return;
     lock.current = true;
@@ -302,6 +310,22 @@ export default function SubmitOrder({
       saved.
     </p>
   );
+  function closeReview() {
+    // A package's step param only exists to reopen this after sign-in. A
+    // custom request's belongs to its journey, which keeps that page open.
+    if (variant && params.has("step")) {
+      const next = new URLSearchParams(params);
+      next.delete("step");
+      void navigate("?" + next.toString(), {
+        replace: true,
+        preventScrollReset: true,
+      });
+    }
+    onClose?.();
+  }
+  // Completed steps go back to the page behind this review, where the
+  // choices and details are still filled in (§6.5). Not while sending.
+  const back = pending ? undefined : { onClick: closeReview };
   return (
     <PurchaseReviewDialog
       item={item ?? (variant ? variant.name : "Your request for a final price")}
@@ -309,24 +333,26 @@ export default function SubmitOrder({
       buyingTitle={variant ? "What you’re buying" : "Your request"}
       stepper={
         variant ? (
-          <PurchaseSteps current="review" />
+          <PurchaseSteps
+            current="review"
+            back={back && { choose: back, details: back }}
+          />
         ) : (
-          <BoostRequestSteps current="Review" />
+          <BoostRequestSteps
+            current="Review"
+            back={
+              back && {
+                ...(onEditGoal && !pending
+                  ? { Goal: { onClick: onEditGoal } }
+                  : {}),
+                Details: back,
+              }
+            }
+          />
         )
       }
-      close={() => {
-        // A package's step param only exists to reopen this after sign-in. A
-        // custom request's belongs to its journey, which keeps that page open.
-        if (variant && params.has("step")) {
-          const next = new URLSearchParams(params);
-          next.delete("step");
-          void navigate("?" + next.toString(), {
-            replace: true,
-            preventScrollReset: true,
-          });
-        }
-        onClose?.();
-      }}
+      close={closeReview}
+      back={back?.onClick}
       busy={pending}
       buying={
         <>
@@ -359,21 +385,55 @@ export default function SubmitOrder({
           ? "Pay from your PLAYORA wallet on the next screen. We assign a booster after payment."
           : "Sending is free. You’ll review the final price before deciding whether to pay."
       }
-      terms={
-        session ? (
-          <details>
-            <summary>Order terms</summary>
-            <p>
-              <Link
-                to={session.terms_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Read order terms
-              </Link>{" "}
-              (opens in a new tab). Version {session.terms_version}.
-            </p>
-          </details>
+      summary={
+        variant && shownPrice?.original_minor && shownPrice.discount ? (
+          // Every figure here is the server's; nothing is computed (§6.8).
+          <ReviewSummary
+            currency={shownPrice.currency}
+            lines={[
+              {
+                key: "subtotal",
+                label: "Subtotal",
+                amount_minor: shownPrice.original_minor,
+              },
+              {
+                key: "discount",
+                label: `Discount (−${String(shownPrice.discount.percent_off)}%)`,
+                amount_minor: "-" + shownPrice.discount.amount_off_minor,
+              },
+            ]}
+            total={shownPrice.amount_minor}
+          />
+        ) : undefined
+      }
+      consent={
+        session && signedIn ? (
+          // Terms the customer consents to are never hidden (DESIGN §6.9).
+          <ActionFields error={consentMissing} busy={pending}>
+            <ConsentCheckbox
+              disabled={conflict || pending}
+              name="accept_terms"
+              label={
+                variant
+                  ? "I accept the order terms and this price."
+                  : "I accept the order terms and ask for a price."
+              }
+              terms={
+                termsDocument ? (
+                  <p className="consent-terms-text">{termsDocument.text}</p>
+                ) : undefined
+              }
+              termsTitle="Order terms"
+              version={session.terms_version}
+              date={termsDocument?.date}
+              termsUrl={termsPage(session.terms_version)}
+              binding={reviewKey}
+              checked={accepted}
+              onChange={(checked) => {
+                setAcceptedReview(checked ? reviewKey : "");
+              }}
+            />
+          </ActionFields>
         ) : undefined
       }
       total={
@@ -401,30 +461,15 @@ export default function SubmitOrder({
         ) : (
           <Loading compact label="Checking sign-in…" />
         )
-      ) : !session.user || session.mfa_required ? (
+      ) : !signedIn ? (
         signInLink
       ) : (
         <>
-          <ActionFields error={consentMissing} busy={pending}>
-            <Check
-              disabled={conflict || pending}
-              name="accept_terms"
-              label={
-                variant
-                  ? "I accept the order terms and this price."
-                  : "I accept the order terms and ask for a price."
-              }
-              value={accepted}
-              change={(checked) => {
-                setAcceptedReview(checked ? reviewKey : "");
-              }}
-            />
-          </ActionFields>
           <ErrorNotice
             error={error}
             message={
               conflict && error instanceof APIError && error.status === 409
-                ? "The price or availability changed."
+                ? "We couldn’t confirm your order yet. Check again to see the current price and availability."
                 : undefined
             }
           />
@@ -440,11 +485,11 @@ export default function SubmitOrder({
           <Action disabled={pending || conflict} onClick={() => void create()}>
             {pending && !conflict
               ? variant
-                ? "Creating your order…"
+                ? "Placing order…"
                 : "Sending…"
               : variant
                 ? "Continue to payment"
-                : "Send request"}
+                : "Request a quote"}
           </Action>
         </>
       )}

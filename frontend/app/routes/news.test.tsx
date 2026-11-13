@@ -20,6 +20,7 @@ vi.mock("../identity/identity", () => ({
 }));
 vi.mock("../news/list", () => ({
   Articles: () => <p>Private editorial list</p>,
+  NewArticleLink: () => <a href="?new=1">New article draft</a>,
 }));
 vi.mock("../news/editor", () => ({
   ArticleEditor: () => <p>Private editor</p>,
@@ -40,7 +41,7 @@ it("mounts separate protected editorial routes and public game-local readers", (
   expect(screen.getAllByRole("region", { name: "admin" })).toHaveLength(2);
   expect(screen.getByText("Game news")).toBeVisible();
   expect(screen.getByText("Published article")).toBeVisible();
-  expect(adminMeta()).toContainEqual({ title: "Articles — PLAYORA" });
+  expect(adminMeta()).toContainEqual({ title: "News — PLAYORA" });
   expect(editorMeta()).toContainEqual({ title: "Article editor — PLAYORA" });
   expect(indexHeaders()["Cache-Control"]).toBe("no-store");
   expect(articleHeaders()["Cache-Control"]).toBe("no-store");

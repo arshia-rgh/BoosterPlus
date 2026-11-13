@@ -247,8 +247,8 @@ it("reveals a hidden invalid group and nested row without posting or losing its 
   const question = screen.getAllByLabelText("Question").at(-1);
   if (!answer || !question) throw new Error("New FAQ fields missing");
   fireEvent.change(question, { target: { value: "Preserved question" } });
-  const details = answer.closest("details");
-  const summary = details?.querySelector("summary");
+  const details = answer.closest(".disclosure");
+  const summary = details?.querySelector(".disclosure-trigger");
   if (!summary) throw new Error("FAQ disclosure missing");
   fireEvent.click(summary);
   fireEvent.click(screen.getByRole("button", { name: "Introduction" }));
@@ -256,7 +256,7 @@ it("reveals a hidden invalid group and nested row without posting or losing its 
   await waitFor(() => {
     expect(answer).toHaveFocus();
   });
-  expect(details?.open).toBe(true);
+  expect(summary).toHaveAttribute("aria-expanded", "true");
   expect(question).toHaveValue("Preserved question");
   expect(screen.getByRole("region", { name: "FAQs" })).toBeVisible();
   expect(post).not.toHaveBeenCalled();
@@ -283,8 +283,8 @@ it("retains both service and statistics edits across sections in the same saved 
   );
   const boostSummary = screen
     .getByLabelText("boost section title")
-    .closest("details")
-    ?.querySelector("summary");
+    .closest(".disclosure")
+    ?.querySelector(".disclosure-trigger");
   if (!boostSummary) throw new Error("Boost service disclosure missing");
   fireEvent.click(boostSummary);
   fireEvent.change(screen.getByLabelText("boost section title"), {
@@ -329,11 +329,11 @@ it("keeps a remaining FAQ draft and its disclosure attached to the same row afte
   setup();
   fireEvent.click(screen.getByRole("button", { name: "FAQs" }));
   const questions = screen.getAllByLabelText("Question");
-  const first = questions[0]?.closest("details");
+  const first = questions[0]?.closest(".disclosure");
   const retained = questions[1];
-  const second = retained?.closest("details");
-  const firstSummary = first?.querySelector("summary");
-  const secondSummary = second?.querySelector("summary");
+  const second = retained?.closest(".disclosure");
+  const firstSummary = first?.querySelector(".disclosure-trigger");
+  const secondSummary = second?.querySelector(".disclosure-trigger");
   if (!firstSummary || !secondSummary || !retained || !second)
     throw new Error("Two FAQ rows required");
   fireEvent.click(firstSummary);
@@ -344,7 +344,8 @@ it("keeps a remaining FAQ draft and its disclosure attached to the same row afte
   fireEvent.click(screen.getByRole("button", { name: "Remove question 1" }));
   expect(screen.getAllByLabelText("Question")[0]).toBe(retained);
   expect(retained).toHaveValue("Keep this edited question");
-  expect(second.open).toBe(true);
+  expect(second).toHaveAttribute("data-open");
+  expect(secondSummary).toHaveAttribute("aria-expanded", "true");
   expect(post).not.toHaveBeenCalled();
 });
 
@@ -368,15 +369,16 @@ it("reveals a closed service disclosure and hidden homepage section for validati
   fireEvent.click(
     screen.getByRole("button", { name: "Service introductions" }),
   );
-  const rows = container.querySelectorAll<HTMLDetailsElement>(
+  const rows = container.querySelectorAll<HTMLElement>(
     ".home-service-disclosure",
   );
+  const open = (item: HTMLElement) => item.hasAttribute("data-open");
   expect(rows).toHaveLength(5);
-  expect([...rows].every((row) => !row.open)).toBe(true);
+  expect([...rows].every((row) => !open(row))).toBe(true);
   const title = screen.getByLabelText("shop section title");
   const description = screen.getByLabelText("shop section description");
-  const row = title.closest("details");
-  const summary = row?.querySelector("summary");
+  const row = title.closest<HTMLElement>(".disclosure");
+  const summary = row?.querySelector(".disclosure-trigger");
   if (!row || !summary) throw new Error("Shop service disclosure missing");
   fireEvent.click(summary);
   fireEvent.change(title, { target: { value: "" } });
@@ -389,10 +391,11 @@ it("reveals a closed service disclosure and hidden homepage section for validati
   await waitFor(() => {
     expect(title).toHaveFocus();
   });
-  expect(row.open).toBe(true);
+  expect(open(row)).toBe(true);
+  expect(summary).toHaveAttribute("aria-expanded", "true");
   expect(title).toBeVisible();
   expect(description).toHaveValue("Retained reviewed shop description.");
-  expect([...rows].filter((item) => item.open)).toEqual([row]);
+  expect([...rows].filter(open)).toEqual([row]);
   fireEvent.click(summary);
   fireEvent.click(screen.getByRole("button", { name: "Introduction" }));
   fireEvent.click(screen.getByRole("link", { name: /^shop section title:/ }));
@@ -400,7 +403,7 @@ it("reveals a closed service disclosure and hidden homepage section for validati
     expect(title).toHaveFocus();
   });
   expect(title).toBeVisible();
-  expect(row.open).toBe(true);
+  expect(open(row)).toBe(true);
   expect(description).toHaveValue("Retained reviewed shop description.");
   expect(post).not.toHaveBeenCalled();
 });

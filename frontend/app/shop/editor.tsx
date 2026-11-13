@@ -1,3 +1,6 @@
+import { useEditorLock } from "../admin/editor-lock";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { Loading } from "../ui/loading";
 import { DiscountRow } from "../discounts/discount-row";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -198,8 +201,10 @@ function Editor({
   useEffect(() => {
     if (blocker.state === "blocked") leave.current?.focus();
   }, [blocker.state]);
+  // Below 768 the product is for reading (DESIGN §7.4).
+  const readOnly = useEditorLock();
   const stale = row.version > revision,
-    locked = loading || suspended || busy || stockBusy || stale;
+    locked = readOnly || loading || suspended || busy || stockBusy || stale;
   function reset(next: Draft) {
     setValue(next.draft);
     setRevision(next.version);
@@ -405,7 +410,11 @@ function Editor({
                     >
                       Save product draft
                     </Action>
-                    <Action disabled={busy || loading} onClick={changed}>
+                    <Action
+                      variant="secondary"
+                      disabled={busy || loading}
+                      onClick={changed}
+                    >
                       Refresh product
                     </Action>
                   </div>
@@ -811,13 +820,17 @@ function HistoryPage({
       {resource.loading && <p role="status">Loading publications…</p>}
       {resource.data?.items.length === 0 && <p>No published revisions yet.</p>}
       {resource.data?.items.map((release) => (
-        <details key={release.id}>
-          <summary>
-            Revision {release.version} ·{" "}
-            {new Date(release.created_at).toLocaleString()}
-          </summary>
+        <Disclosure
+          key={release.id}
+          summary={
+            <>
+              Revision {release.version} ·{" "}
+              <LocalTime value={release.created_at} />
+            </>
+          }
+        >
           <ProductPreview value={release.definition} />
-        </details>
+        </Disclosure>
       ))}
       {!!resource.data?.next && (
         <Action

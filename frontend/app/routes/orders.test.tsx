@@ -53,3 +53,10 @@ it("keeps customer and administrator routes behind distinct identity capabilitie
     screen.getByText("Customer order").closest("section"),
   ).toHaveAccessibleName("account");
 });
+
+it("names an administrator's order record by its short ID (04 §14.2)", () => {
+  expect(adminOrderMeta({ params: { id: "4f2a1234abcd" } })[0]?.title).toBe(
+    "Order 4f2a1234 — PLAYORA",
+  );
+  expect(adminOrderMeta({ params: {} })[0]?.title).toBe("Order — PLAYORA");
+});

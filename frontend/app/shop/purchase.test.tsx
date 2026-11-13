@@ -136,16 +136,14 @@ function mount(search = "") {
 }
 async function review() {
   await screen.findByText("Fixture item");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(
     screen.getByRole("heading", { name: "Where should we deliver?" }),
   ).toHaveFocus();
   fireEvent.change(screen.getByLabelText("Player ID (required)"), {
     target: { value: "private-recipient" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(
     screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
@@ -163,10 +161,12 @@ it("keeps private fields out of browsing, signs in first and preserves safe inte
   expect(
     screen.queryByLabelText("Player ID (required)"),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Back to shop" })).toHaveAttribute(
-    "href",
-    "/games/fixture/shop?q=fixture&region=Test",
-  );
+  expect(
+    within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
+      "link",
+      { name: "Shop" },
+    ),
+  ).toHaveAttribute("href", "/games/fixture/shop?q=fixture&region=Test");
 });
 it("locks an uncertain reservation and retries exactly once with its original key", async () => {
   vi.mocked(post)
@@ -174,9 +174,7 @@ it("locks an uncertain reservation and retries exactly once with its original ke
     .mockResolvedValueOnce({ order_id: "purchased" });
   const { router } = mount();
   await review();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Reserve and continue to payment" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   await screen.findByRole("button", { name: "Retry reservation" });
   await waitFor(() =>
     expect(
@@ -206,7 +204,7 @@ it("retains a draft across transport refresh and requires fresh acceptance after
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
     screen.getByRole("button", {
-      name: "Reserve and continue to payment",
+      name: "Continue to payment",
       hidden: true,
     }),
   ).toBeDisabled();
@@ -216,13 +214,11 @@ it("retains a draft across transport refresh and requires fresh acceptance after
     await router.navigate("?variant=fixture&quantity=2");
   });
   await screen.findByText(/published product changed/);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
     "private-recipient",
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(screen.getByRole("checkbox")).not.toBeChecked();
 });
 it("clears private drafts on customer session loss and fences a late reservation result", async () => {
@@ -235,9 +231,7 @@ it("clears private drafts on customer session loss and fences a late reservation
   );
   const { router } = mount();
   await review();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Reserve and continue to payment" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   signedIn = false;
   act(() => {
     window.dispatchEvent(
@@ -281,18 +275,14 @@ it("removes obsolete recipient fields after publication changes before another r
     await router.navigate("?variant=fixture&quantity=1");
   });
   await screen.findByText(/published product changed/);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(screen.queryByLabelText("Player ID (required)")).toBeNull();
   fireEvent.change(screen.getByLabelText("Server ID (required)"), {
     target: { value: "new-server" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Reserve and continue to payment" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   await screen.findByText("Owned payment destination");
   expect(post).toHaveBeenCalledWith(
     expect.any(String),
@@ -304,7 +294,7 @@ it("removes obsolete recipient fields after publication changes before another r
   );
 });
 
-it("reviews a purchase in a modal with masked details, closed terms and a working way back", async () => {
+it("reviews a purchase in a modal with masked details, the accepted terms in view and a working way back", async () => {
   product.definition.policy.delivery_terms = "Exact delivery terms";
   product.definition.policy.reservation_minutes = 30;
   mount();
@@ -318,9 +308,17 @@ it("reviews a purchase in a modal with masked details, closed terms and a workin
   });
   expect(next).toHaveTextContent("We reserve this product for 30 minutes");
   expect(next).toHaveTextContent(/PLAYORA wallet/);
+  // Terms being accepted sit in the consent box above the tick (§6.9).
+  const terms = within(dialog).getByRole("region", {
+    name: "Delivery, cancellation, refund and fee terms",
+  });
+  expect(terms).toHaveTextContent("Exact delivery terms");
+  expect(terms.closest(".disclosure")).toBeNull();
   expect(
-    within(dialog).getByText("Exact delivery terms").closest("details"),
-  ).not.toHaveAttribute("open");
+    within(dialog).getByRole("checkbox", {
+      name: /^I confirm the recipient, compatibility, price and delivery terms/,
+    }),
+  ).toBeChecked();
   fireEvent.click(within(dialog).getByRole("button", { name: "Close form" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
@@ -329,7 +327,7 @@ it("reviews a purchase in a modal with masked details, closed terms and a workin
   expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
     "private-recipient",
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(
     screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
@@ -365,9 +363,7 @@ it("asks before closing an uncertain reservation and keeps its recovery on the p
   vi.mocked(post).mockRejectedValueOnce(new Error("Network interrupted"));
   mount();
   await review();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Reserve and continue to payment" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   await screen.findByRole("button", { name: "Retry reservation" });
   // The dialog's guard hears that the request has settled in an effect.
   const closeForm = screen.getByRole("button", { name: "Close form" });
@@ -397,12 +393,10 @@ it("identifies and focuses invalid recipient fields while retaining every entere
   });
   mount();
   await screen.findByText("Fixture item");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   const player = screen.getByLabelText("Player ID (required)");
   const server = screen.getByLabelText("Server ID (required)");
-  const submit = screen.getByRole("button", { name: "Review purchase" });
+  const submit = screen.getByRole("button", { name: "Review order" });
   fireEvent.change(player, { target: { value: "x".repeat(33) } });
   fireEvent.change(server, { target: { value: "1234" } });
   expect(submit).toBeEnabled();
@@ -441,13 +435,11 @@ it("counts recipient Unicode characters consistently and allows blank optional f
   });
   mount();
   await screen.findByText("Fixture item");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.change(screen.getByLabelText("Player ID (required)"), {
     target: { value: "🎮".repeat(32) },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(
     screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
@@ -474,7 +466,7 @@ it("refetches the price and stock after a discount conflict and requires fresh c
   const { router } = mount();
   await review();
   const reserve = screen.getByRole("button", {
-    name: "Reserve and continue to payment",
+    name: "Continue to payment",
   });
   fireEvent.click(reserve);
   await waitFor(() => {
@@ -486,7 +478,14 @@ it("refetches the price and stock after a discount conflict and requires fresh c
   await act(async () => {
     await router.navigate("?quantity=1");
   });
-  expect(reserve).toBeDisabled();
+  // Consent was reset: the button stays enabled and names the missing tick.
+  fireEvent.click(reserve);
+  expect(
+    await screen.findByText(
+      "Tick the box to accept these terms before you continue.",
+    ),
+  ).toBeVisible();
+  expect(post).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(reserve);
   await screen.findByText("Owned payment destination");
@@ -501,7 +500,7 @@ it("blocks stale prices during refresh and requires fresh consent for a same-tot
   const { router } = mount();
   await review();
   const reserve = screen.getByRole("button", {
-    name: "Reserve and continue to payment",
+    name: "Continue to payment",
   });
   priceLoading = true;
   await act(async () => {
@@ -514,7 +513,15 @@ it("blocks stale prices during refresh and requires fresh consent for a same-tot
     await router.navigate("?variant=fixture");
   });
   expect(screen.getByRole("checkbox")).not.toBeChecked();
-  expect(reserve).toBeDisabled();
+  fireEvent.click(reserve);
+  expect(
+    await screen.findByText(
+      "Tick the box to accept these terms before you continue.",
+    ),
+  ).toBeVisible();
+  await waitFor(() => {
+    expect(screen.getByRole("checkbox")).toHaveFocus();
+  });
   expect(post).not.toHaveBeenCalled();
 });
 it("keeps cleared and overstock quantities editable, without a misleading price", async () => {
@@ -532,14 +539,10 @@ it("keeps cleared and overstock quantities editable, without a misleading price"
   expect(input).toHaveAccessibleDescription(
     "Enter a whole quantity in the range 1–1.",
   );
-  expect(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   fireEvent.change(input, { target: { value: "1" } });
   expect(summary).toHaveTextContent("USD 12.34");
-  expect(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
 });
 it.each([0, 1])(
   "explains stock below the minimum when only %i units remain",
@@ -559,9 +562,7 @@ it.each([0, 1])(
         : "This variant is sold out.",
     );
     expect(summary).not.toHaveTextContent(/USD|Updating price/);
-    expect(
-      screen.getByRole("button", { name: "Continue to recipient" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   },
 );
 
@@ -572,12 +573,36 @@ it("can choose the only available variant after following a retired variant link
   expect(
     screen.getByRole("option", { name: "Choose an available variant" }),
   ).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   fireEvent.change(select, { target: { value: "fixture" } });
   expect(select).toHaveValue("fixture");
+  expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+});
+
+it("links completed steps back with the recipient kept (§6.5)", async () => {
+  mount();
+  await review();
+  const dialog = screen.getByRole("dialog", { name: "Review your order" });
+  fireEvent.click(
+    within(
+      within(dialog).getByRole("list", { name: "Checkout steps" }),
+    ).getByRole("button", { name: "Details (go back)" }),
+  );
   expect(
-    screen.getByRole("button", { name: "Continue to recipient" }),
-  ).toBeEnabled();
+    screen.queryByRole("dialog", { name: "Review your order" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
+    "private-recipient",
+  );
+  fireEvent.click(
+    within(screen.getByRole("list", { name: "Checkout steps" })).getByRole(
+      "button",
+      { name: "Choose (go back)" },
+    ),
+  );
+  expect(screen.getByRole("button", { name: "Continue" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
+    "private-recipient",
+  );
 });

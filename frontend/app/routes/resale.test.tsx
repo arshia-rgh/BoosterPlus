@@ -35,6 +35,7 @@ vi.mock("../resale/wanted-admin", () => ({
 }));
 vi.mock("../resale/inventory", () => ({
   AccountInventory: () => <p>Private account inventory</p>,
+  AddPlayoraAccountLink: () => <a href="/admin/accounts?new=1">Add</a>,
   InventoryDetail: () => <p>Reviewed listing editor</p>,
 }));
 it("exposes public listings and protects both inventory routes", () => {
@@ -84,12 +85,12 @@ it("binds account browsing routes to the authoritative game loader", async () =>
     params: { slug: "example", id: "listing" },
     context,
   });
+  expect(vi.mocked(loadGame).mock.calls).toEqual([["example", context]]);
   expect(loadAccountProduct).toHaveBeenCalledWith({
     request,
     params: { slug: "example", id: "listing" },
     context,
   });
-  expect(loadGame).toHaveBeenCalledWith("example", context);
   for (const meta of [gameAccountsMeta, gameAccountMeta])
     expect(meta().find((entry) => "title" in entry)?.title).toContain(
       "PLAYORA",

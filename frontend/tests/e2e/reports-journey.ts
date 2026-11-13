@@ -19,10 +19,13 @@ export async function reportsJourney(page: Page, device: string) {
     page.getByRole("link", { name: "Reports", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   if (device === "mobile")
-    await page.getByRole("button", { name: "Close menu", exact: true }).click();
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+  // Sign out lives in the header's account menu (04 §1.3).
+  await page.getByRole("button", { name: /^Account menu, / }).click();
   await expect(
     page.getByRole("button", { name: "Sign out", exact: true }),
   ).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("heading", { name: "Sign out", exact: true }),
   ).toHaveCount(0);

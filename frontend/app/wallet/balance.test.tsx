@@ -37,9 +37,10 @@ it("keeps separate profile balances and actions visible while complete shared-cr
   ).not.toBeVisible();
   expect(screen.getByRole("button", { name: "Top up" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Withdraw" })).toBeEnabled();
-  expect(
-    screen.getByRole("link", { name: "Wallet details ↗" }),
-  ).toHaveAttribute("href", "/account/wallet");
+  expect(screen.getByRole("link", { name: "Wallet details" })).toHaveAttribute(
+    "href",
+    "/account/wallet",
+  );
   fireEvent.click(screen.getByText("Credit details"));
   expect(screen.getByText("Shop category limit")).toBeVisible();
   expect(screen.getByText("Accounts category limit")).toBeVisible();

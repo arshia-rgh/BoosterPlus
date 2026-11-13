@@ -1,3 +1,9 @@
+// Production roots load the token layer first: it declares the cascade layer order.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+// The admin root renders the site footer, which carries the base .icon size.
+import "../../../app/ui/site-chrome.css";
 // Real staff shell and style cascade; synthetic catalog, no live writes.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";

@@ -14,6 +14,7 @@ import {
   type Configuration,
   type IntakeForm,
 } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 export default function IntakeEditor({
   config,
@@ -68,8 +69,11 @@ export default function IntakeEditor({
             }}
           />
           {form.fields.map((field, index) => (
-            <details key={index} className="catalog-item">
-              <summary>Account attribute: {field.label}</summary>
+            <Disclosure
+              key={index}
+              className="catalog-item"
+              summary={<>Account attribute: {field.label}</>}
+            >
               <FieldEditor
                 path={`intake.fields.${String(index)}`}
                 intake
@@ -101,7 +105,7 @@ export default function IntakeEditor({
                   });
                 }}
               />
-            </details>
+            </Disclosure>
           ))}
           <Action
             disabled={form.fields.length >= 40}
@@ -120,8 +124,10 @@ export default function IntakeEditor({
           >
             Add account attribute
           </Action>
-          <details className="catalog-section">
-            <summary>Fields for the public account summary</summary>
+          <Disclosure
+            className="catalog-section"
+            summary="Fields for the public account summary"
+          >
             <p>
               Let staff copy these seller claims into a listing for review.
               Nothing is published automatically.
@@ -186,10 +192,13 @@ export default function IntakeEditor({
                 }}
               />
             ))}
-          </details>
+          </Disclosure>
           {form.rules.map((rule, index) => (
-            <details key={index} className="catalog-item">
-              <summary>Account rule: {rule.key}</summary>
+            <Disclosure
+              key={index}
+              className="catalog-item"
+              summary={<>Account rule: {rule.key}</>}
+            >
               <RuleEditor
                 config={config}
                 path={`intake.rules.${String(index)}`}
@@ -220,7 +229,7 @@ export default function IntakeEditor({
                   });
                 }}
               />
-            </details>
+            </Disclosure>
           ))}
           <Action
             disabled={form.rules.length >= 40}

@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { useState } from "react";
 import { useResource } from "../orders/resource";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -46,24 +48,29 @@ export default function AgreementHistory({
   return (
     <>
       {agreements.map((agreement) => (
-        <details className="wallet-record" key={agreement.id}>
-          <summary>
-            Revision {agreement.revision} · {usd(agreement.net_minor)} net ·{" "}
-            {agreement.state}
-          </summary>
+        <Disclosure
+          className="wallet-record"
+          key={agreement.id}
+          summary={
+            <>
+              Revision {agreement.revision} · {usd(agreement.net_minor)} net ·{" "}
+              {agreement.state}
+            </>
+          }
+        >
           <p className="payment-policy">{agreement.terms}</p>
           {agreement.reason && <p>{agreement.reason}</p>}
           <p>
-            Proposed {new Date(agreement.created_at).toLocaleString()}
+            Proposed <LocalTime value={agreement.created_at} />
             {agreement.accepted_at && (
               <>
                 {" "}
-                · Accepted {new Date(agreement.accepted_at).toLocaleString()}
+                · Accepted <LocalTime value={agreement.accepted_at} />
               </>
             )}
           </p>
           <small>Agreement {agreement.id}</small>
-        </details>
+        </Disclosure>
       ))}
       {next > 0 &&
         (more ? (

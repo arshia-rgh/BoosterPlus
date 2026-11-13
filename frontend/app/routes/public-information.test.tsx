@@ -45,6 +45,12 @@ it("reads only published policy sections and preserves requested version navigat
   });
   render(<Policy loaderData={data} />);
   expect(screen.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
+  // Version and the release's own date sit at the top (04 §11).
+  expect(screen.getByText("Version: approved-v2")).toBeVisible();
+  expect(screen.getByText("Sep 28, 2026")).toHaveAttribute(
+    "datetime",
+    "2026-09-28T00:00:00Z",
+  );
   expect(
     screen.getByRole("link", { name: "Read the current published version" }),
   ).toHaveAttribute("href", "/policies/privacy");

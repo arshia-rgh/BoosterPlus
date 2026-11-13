@@ -1,39 +1,39 @@
-.boost-preference-group {
-  grid-column: 1 / -1;
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-}
-.boost-preference-group > summary,
-.boost-counting-help > summary {
-  padding: 1rem;
-  min-height: 44px;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.boost-preference-group > summary strong {
-  margin-right: 1rem;
-}
-.boost-preference-group > summary span {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-.boost-preference-group > div {
-  display: grid;
-  gap: 1rem;
-  padding: 0 1rem 1rem;
-}
-.boost-counting-help {
-  margin-block: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-}
-.boost-counting-help > p {
-  padding-inline: 1rem;
-}
-@media (max-width: 600px) {
-  .boost-preference-group > summary span {
-    display: block;
-    margin-top: 0.35rem;
+@layer legacy {
+  .boost-preference-group {
+    grid-column: 1 / -1;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
   }
+  .boost-counting-help {
+    margin-block: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+}
+@layer features {
+  .boost-preference-group > .disclosure-trigger,
+  .boost-counting-help > .disclosure-trigger {
+    padding: var(--space-4);
+  }
+  .boost-preference-group .disclosure-summary > span {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .boost-preference-group > .disclosure-panel,
+  .boost-counting-help > .disclosure-panel {
+    padding: 0 var(--space-4) var(--space-4);
+    color: var(--text);
+  }
+  .boost-preference-group > .disclosure-panel > div {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list -- predates the M13 lint; flatten with this family */
+  @media (max-width: 600px) {
+    .boost-preference-group .disclosure-summary > span {
+      flex-basis: 100%;
+    }
+  }
+  /* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list */
 }

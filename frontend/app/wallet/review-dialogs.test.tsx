@@ -59,13 +59,16 @@ function mount(kind: "person" | "queue", owner = true, selected = false) {
       initialEntries={[
         kind === "person"
           ? "/admin/finance/wallets/customer"
-          : `/admin/finance?view=withdrawals${selected ? "&withdrawal=request" : ""}`,
+          : `/admin/finance/withdrawals${selected ? "?withdrawal=request" : ""}`,
       ]}
     >
       <AuthorizedIdentity.Provider value={{ session, refresh: async () => {} }}>
         <Routes>
           <Route path="/admin/finance/wallets/:id" element={<PersonWallet />} />
-          <Route path="/admin/finance" element={<WithdrawalQueue />} />
+          <Route
+            path="/admin/finance/withdrawals"
+            element={<WithdrawalQueue />}
+          />
         </Routes>
       </AuthorizedIdentity.Provider>
     </MemoryRouter>,
@@ -278,7 +281,7 @@ it("does not expose owner grant controls to other staff while preserving wallet 
     screen.getByRole("link", { name: "Withdrawal history" }),
   ).toHaveAttribute(
     "href",
-    "/admin/finance?view=withdrawals&portal=customer&user_id=customer",
+    "/admin/finance/withdrawals?portal=customer&user_id=customer",
   );
   expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
     "href",

@@ -1,4 +1,5 @@
 import { type ReactNode, type SubmitEvent } from "react";
+import { Disclosure } from "./primitives/disclosure";
 import "./filter-disclosure.css";
 
 /** Opt-in presentation for the approved list families. Callers own every query and draft. */
@@ -34,13 +35,15 @@ export function FilterDisclosure({
           {searchButtonText}
         </button>
       </div>
-      <details className="compact-filter-disclosure">
-        <summary>Filters{count > 0 ? ` (${String(count)})` : ""}</summary>
+      <Disclosure
+        className="compact-filter-disclosure"
+        summary={`Filters${count > 0 ? ` (${String(count)})` : ""}`}
+      >
         <div className="compact-filter-fields">{children}</div>
         <button className="button compact" type="submit">
           {applyLabel}
         </button>
-      </details>
+      </Disclosure>
       {dirty && (
         <p className="quiet compact-filter-draft" role="status">
           Filter edits are not applied yet.

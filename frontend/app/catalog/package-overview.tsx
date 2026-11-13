@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
-import { ArtworkImage } from "../artwork/image";
-import { DiscountedPrice, type PriceView } from "../ui/price";
+import { MobileActionBar } from "../ui/mobile-action-bar";
+import { Aperture } from "../ui/primitives/aperture";
+import { DiscountedPrice, money, type PriceView } from "../ui/price";
 import {
   matches,
   optionsFor,
@@ -12,6 +13,7 @@ import {
 } from "./model";
 import { RankEmblem, rankArtwork } from "./rank-goal-fields";
 import "./package-detail.css";
+import { Icon } from "../ui/icon";
 
 export function fixedClimb(
   release: Release,
@@ -58,15 +60,102 @@ export function fixedClimb(
   }
 }
 
-export function PackageOverview({
+/** Whether a variant can be ordered now, and the plain availability line. */
+export function packageAvailability(
+  variant: Variant,
+  service: Service | undefined,
+  active: boolean,
+) {
+  const orderable =
+    active &&
+    !!service &&
+    variant.preset_answers !== undefined &&
+    variant.capacity !== 0;
+  let text = "Availability is checked when you order.";
+  if (variant.preset_answers === undefined || !service)
+    text = "This offer is being reviewed. New orders are not yet available.";
+  else if (!active || variant.capacity === 0) text = "Currently unavailable.";
+  else if (variant.capacity === undefined) text = "Available to order.";
+  return { orderable, text };
+}
+
+/**
+ * The media column's aperture (04 §5.3): the rank emblem pair for a climb,
+ * otherwise the package's own artwork and scope line.
+ */
+export function PackageVisual({
+  release,
+  pack,
+  variant,
+  climb,
+}: {
+  release: Release;
+  pack: Package;
+  variant: Variant;
+  climb: ReturnType<typeof fixedClimb>;
+}) {
+  return (
+    <div className="fixed-visual">
+      {climb ? (
+        // The rank pair is the package's picture, in the card aperture (§5.5).
+        <div className="aperture fixed-aperture" data-size="card">
+          <div className="fixed-ranks">
+            {climb.map((end, index) => {
+              const source = rankArtwork(release.slug, end.rank);
+              return (
+                <Fragment key={index}>
+                  {index === 1 && (
+                    <span className="fixed-arrow" aria-hidden="true">
+                      <Icon name="arrow-right" size="lg" />
+                    </span>
+                  )}
+                  <div className="fixed-rank">
+                    <RankEmblem key={source ?? end.rank} source={source} />
+                    <small>
+                      {index === 0 ? "Starting rank" : "Target rank"}
+                    </small>
+                    <strong>{end.rank}</strong>
+                    {end.units && <small>{end.units}</small>}
+                  </div>
+                </Fragment>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <>
+          {pack.asset && (
+            <Aperture
+              className="fixed-aperture"
+              src={pack.asset}
+              alt={pack.asset_alt ?? ""}
+              size="card"
+              width={1536}
+              height={864}
+            />
+          )}
+          <p className="package-kind">Package scope</p>
+          <strong>{variant.name}</strong>
+          {pack.description && <p>{pack.description}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The buy panel's body (04 §5.3), after its name and variants: price block,
+ * time, the step's action, then favourite and availability alerts.
+ */
+export function PackageBuyDetails({
   release,
   pack,
   variant,
   service,
   shown,
   active,
-  climb,
   checkout,
+  after,
 }: {
   release: Release;
   pack: Package;
@@ -74,8 +163,10 @@ export function PackageOverview({
   service: Service | undefined;
   shown: PriceView | undefined;
   active: boolean;
-  climb: ReturnType<typeof fixedClimb>;
+  /** The order form when it needs no delivery details. */
   checkout?: ReactNode;
+  /** Favourite and "Notify me when available". */
+  after?: ReactNode;
 }) {
   const modeField = service?.fields.find(
     (field) => field.key === service.fulfillment?.field,
@@ -91,91 +182,92 @@ export function PackageOverview({
           (option) => option.key === variant.preset_answers?.[modeField.key],
         )?.label
       : undefined;
-  const orderable =
-    active &&
-    !!service &&
-    variant.preset_answers !== undefined &&
-    variant.capacity !== 0;
-  let availability = "Availability is checked when you order.";
-  if (variant.preset_answers === undefined || !service)
-    availability =
-      "This offer is being reviewed. New orders are not yet available.";
-  else if (!active || variant.capacity === 0)
-    availability = "Currently unavailable.";
-  else if (variant.capacity === undefined) availability = "Available to order.";
+  const availability = packageAvailability(variant, service, active);
   return (
-    <div className="fixed-intro">
-      <div className="fixed-visual">
-        {climb ? (
-          <>
-            <p className="eyebrow">THE CLIMB</p>
-            <div className="fixed-ranks">
-              {climb.map((end, index) => {
-                const source = rankArtwork(release.slug, end.rank);
-                return (
-                  <Fragment key={index}>
-                    {index === 1 && (
-                      <span className="fixed-arrow" aria-hidden="true">
-                        →
-                      </span>
-                    )}
-                    <div className="fixed-rank">
-                      <RankEmblem key={source ?? end.rank} source={source} />
-                      <small>
-                        {index === 0 ? "Starting rank" : "Target rank"}
-                      </small>
-                      <strong>{end.rank}</strong>
-                      {end.units && <small>{end.units}</small>}
-                    </div>
-                  </Fragment>
-                );
-              })}
-            </div>
-          </>
+    <>
+      <h2 className="fixed-receipt-title">Price</h2>
+      {variant.name !== pack.name && <p>{variant.name}</p>}
+      <div className="package-price">
+        {shown ? (
+          <DiscountedPrice price={shown} size="hero" showSaving showEnds />
         ) : (
-          <>
-            {pack.asset && (
-              <ArtworkImage
-                className="package-detail-artwork"
-                source={pack.asset}
-                alt={pack.asset_alt ?? ""}
-              />
-            )}
-            <p className="eyebrow">PACKAGE SCOPE</p>
-            <strong>{variant.name}</strong>
-            {pack.description && <p>{pack.description}</p>}
-          </>
+          price(variant)
         )}
       </div>
-      <div className="fixed-receipt">
-        <h2 className="eyebrow">FIXED PACKAGE PRICE</h2>
-        {variant.name !== pack.name && <p>{variant.name}</p>}
-        <div className="package-price">
-          {shown ? (
-            <DiscountedPrice price={shown} size="hero" showSaving showEnds />
-          ) : (
-            price(variant)
-          )}
-        </div>
-        {shown?.discount && <small>Price is confirmed at checkout.</small>}
-        {mode && <p>{mode}</p>}
-        <div className="fixed-delivery">
-          <strong>
-            {variant.delivery_min_hours}–{variant.delivery_max_hours} hours
-          </strong>
-          <small>
-            Elapsed calendar hours from verified payment and ready delivery
-            information and access.
-          </small>
-        </div>
+      {shown?.discount && <small>Price is confirmed at checkout.</small>}
+      {mode && <p>{mode}</p>}
+      <div className="fixed-delivery">
+        <strong>
+          {variant.delivery_min_hours}–{variant.delivery_max_hours} hours
+        </strong>
+        <small>
+          Elapsed calendar hours from verified payment and ready delivery
+          information and access.
+        </small>
+      </div>
+      <div className="package-buy-action" id="package-buy-action">
         {checkout ||
-          (orderable && (
-            <a className="button fixed-jump" href="#package-delivery-details">
-              Add delivery details <span aria-hidden="true">↓</span>
+          (availability.orderable && (
+            <a
+              className="btn fixed-jump"
+              data-variant="primary"
+              href="#package-delivery-details"
+            >
+              Continue
             </a>
           ))}
-        <small>{availability} Availability is not a reservation.</small>
       </div>
-    </div>
+      <small>{availability.text} Availability is not a reservation.</small>
+      {after}
+    </>
+  );
+}
+
+/** "How it works" (04 §5.3): the steps of buying this package. */
+export function PackageHowItWorks({
+  variant,
+  details,
+}: {
+  variant: Variant;
+  details: boolean;
+}) {
+  return (
+    <ol className="package-how">
+      <li>Choose your package and continue.</li>
+      {details && <li>Add the details your booster needs.</li>}
+      <li>Review your order and pay from your PLAYORA wallet.</li>
+      <li>
+        PLAYORA assigns a booster. Delivery takes {variant.delivery_min_hours}–
+        {variant.delivery_max_hours} hours, counted from verified payment and
+        ready access.
+      </li>
+      <li>Follow progress and message PLAYORA on your order.</li>
+    </ol>
+  );
+}
+
+/**
+ * Phones and tablets (DESIGN §7.5): a fixed bar with the price and the
+ * step's "Continue", which goes to the in-page action. It steps aside while
+ * that action is on screen and while the on-screen keyboard is open.
+ */
+export function PackageActionBar({
+  variant,
+  shown,
+  target,
+}: {
+  variant: Variant;
+  shown: PriceView | undefined;
+  /** The element "Continue" goes to: delivery details or the buy action. */
+  target: string;
+}) {
+  return (
+    <MobileActionBar
+      className="package-action-bar"
+      price={shown ? money(shown.currency, shown.amount_minor) : price(variant)}
+      label="Continue"
+      target={target}
+      watch={["package-buy-action", target]}
+    />
   );
 }

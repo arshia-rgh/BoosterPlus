@@ -30,6 +30,7 @@ import {
 import { SellerMediaSet, providedCount } from "../submissions/sell-media";
 import { adminArtwork } from "./listing-preview";
 import type { Listing, Product } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "./listing-media.css";
 
 /** Seller slot labels (owner MEDIA202 wording, UX §2.4). */
@@ -606,9 +607,11 @@ function SellerOriginalsPanel({ originals }: { originals: SellerOriginals }) {
       {body}
     </aside>
   ) : (
-    <details className="listing-originals media-disclosure">
-      <summary>Seller originals ({providedCount(originals.media)})</summary>
+    <Disclosure
+      className="listing-originals media-disclosure"
+      summary={<>Seller originals ({providedCount(originals.media)})</>}
+    >
       {body}
-    </details>
+    </Disclosure>
   );
 }
