@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
 import {
   Action,
@@ -17,6 +18,7 @@ import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
 import { maximumMinor } from "./market-price";
 import { Link } from "../portal-router";
 import { denied } from "../support/chat-state";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 const reviewSchema = sellerSettlementSchema.extend({
   beneficiary: z.object({ id: z.string(), display_name: z.string() }),
@@ -168,6 +170,7 @@ function SettlementDetail({
         </p>
       )}
       <Action
+        variant="secondary"
         onClick={resource.reload}
         disabled={!visible || resource.loading || refreshing || state.busy}
       >
@@ -211,10 +214,9 @@ function SettlementDetail({
                 : "No outstanding seller settlement decision. Releasing eligible proceeds remains a separate action."}
             </p>
           )}
-          <details>
-            <summary>
-              Previous settlement decisions ({data.history.length})
-            </summary>
+          <Disclosure
+            summary={<>Previous settlement decisions ({data.history.length})</>}
+          >
             {!data.history.length && <p>No settlement decisions recorded.</p>}
             {data.history.map((item) => (
               <article key={item.id}>
@@ -227,14 +229,14 @@ function SettlementDetail({
                   · USD {minorDisplay(item.payable_minor)}
                 </h5>
                 <p>
-                  {new Date(item.created_at).toLocaleString()} · {item.reason}
+                  <LocalTime value={item.created_at} /> · {item.reason}
                 </p>
                 <p>Accepted basis: {item.basis}</p>
                 <p>Evidence: {item.evidence}</p>
                 <p>Seller response: {item.seller_response}</p>
               </article>
             ))}
-          </details>
+          </Disclosure>
         </>
       )}
     </>

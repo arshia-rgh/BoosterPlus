@@ -1,3 +1,10 @@
+// Production roots load the token layer first: it declares the cascade
+// layer order and the colour, spacing and z-index tokens. Every root also
+// renders the site chrome, which carries the base .icon size.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+import "../../../app/ui/site-chrome.css";
 import PaymentPolicyEditor from "../../../app/payments/policy-editor";
 import { paymentRoutes } from "../../../app/payments/routes";
 import { emptyRemedies, remedyLabels } from "../../../app/payments/model";

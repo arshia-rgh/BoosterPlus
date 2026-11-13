@@ -20,7 +20,7 @@ const agendaSchema = z.object({
   next: z.string(),
 });
 export function sessionTime(instant: string, zone: string) {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat("en-US", {
     timeZone: zone,
     year: "numeric",
     month: "short",
@@ -100,7 +100,11 @@ export default function Agenda({ compact = false }: { compact?: boolean }) {
         ))}
       </ul>
       <div className="catalog-actions">
-        <Action disabled={resource.loading} onClick={resource.reload}>
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
           Refresh sessions
         </Action>
         {compact ? (

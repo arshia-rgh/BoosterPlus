@@ -1,3 +1,5 @@
+// The token layer must load first: it declares the cascade layer order.
+import "./ui/tokens.css";
 import { BrandIdentity } from "./brand/identity";
 import { configuredPublicOrigin } from "./brand/origin.server";
 import { ActionVerificationDialog } from "./identity/action-verification-dialog";
@@ -11,24 +13,33 @@ import {
   ScrollRestoration,
   useRouteLoaderData,
   useMatches,
-} from "react-router";
+  type LoaderFunctionArgs,
+  PortalRoutingProvider,
+} from "./portal-router";
 import type { ReactNode } from "react";
-import type { LoaderFunctionArgs } from "react-router";
+import "./ui/base.css";
+import "./ui/controls.css";
 import "./styles.css";
-import { AmbientBackdrop, SiteFooter, SiteHeader } from "./ui/site-chrome";
+import { SiteFooter, SiteHeader } from "./ui/site-chrome";
+import { RouteFocus } from "./ui/route-focus";
+import { ToastRegion } from "./ui/primitives/toast";
+import { FoundationHead, MotionRoot } from "./ui/foundation";
+import { loadNavigation } from "./experience/navigation.server";
 import "./ui/design-system.css";
 import "./ui/champagne.css";
-import { PortalRoutingProvider } from "./portal-router";
 import { routingContext } from "./portal/routing.server";
 import { configuredMediaOrigin } from "./media/origin.server";
 import { MediaOriginContext } from "./media/origin";
 
-export function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request }: LoaderFunctionArgs) {
+  const routing = routingContext(request);
   return {
     publicOrigin: configuredPublicOrigin(),
     nonce: request.headers.get("x-csp-nonce") ?? undefined,
-    routing: routingContext(request),
+    routing,
     mediaOrigin: configuredMediaOrigin(),
+    // Storefront header and footer destinations (DESIGN §7.2); optional.
+    navigation: routing?.portal === "booster" ? null : await loadNavigation(),
   };
 }
 export function shouldRevalidate() {
@@ -44,10 +55,11 @@ export function Layout({ children }: { children: ReactNode }) {
     (match) => match.id === "routes/workspace",
   );
   return (
-    <html lang="en">
+    <html lang="en" data-motion="reduce">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <FoundationHead />
         <link
           rel="icon"
           type="image/png"
@@ -74,11 +86,13 @@ export function Layout({ children }: { children: ReactNode }) {
             <a className="skip-link" href="#main">
               Skip to content
             </a>
-            <AmbientBackdrop panel={workspace} />
-            <SiteHeader />
+            <MotionRoot />
+            <RouteFocus />
+            <SiteHeader games={data?.navigation} />
             {children}
-            <SiteFooter />
+            <SiteFooter games={data?.navigation} />
             <ActionVerificationDialog />
+            <ToastRegion />
             {!workspace && data?.routing?.portal !== "booster" && (
               <CustomerActivity />
             )}

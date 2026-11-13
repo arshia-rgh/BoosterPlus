@@ -51,7 +51,7 @@ it("authors complete hero-count tiers and preserves the base-price explanation",
   fireEvent.click(
     screen.getByRole("button", { name: "Add base-price surcharge" }),
   );
-  fireEvent.click(screen.getByText("New surcharge", { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: "New surcharge" }));
   fireEvent.change(screen.getByLabelText("Surcharge type"), {
     target: { value: "selection_count" },
   });

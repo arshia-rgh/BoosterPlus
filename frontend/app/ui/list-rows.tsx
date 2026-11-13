@@ -1,9 +1,29 @@
+import { formatDate, useTimeZone } from "./format";
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "./icon";
 import "./list-rows.css";
 
 /** Colour says whose move it is; the pill always carries its own text. */
 export type ListTone = "action" | "working" | "done" | "closed" | "problem";
 
+const toneIcons: Record<ListTone, IconName> = {
+  action: "hand-pointing",
+  working: "hourglass-medium",
+  done: "check-circle",
+  closed: "minus-circle",
+  problem: "warning-octagon",
+};
+
+/**
+ * Pill words are sentence case (§2.3): "Submitted", "In queue". Raw states
+ * such as `in_progress` read as words.
+ */
+export function pillText(text: string) {
+  const words = text.replaceAll("_", " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** StatusPill: colour, icon and word together (DESIGN §3.6). */
 export function ListPill({
   tone,
   children,
@@ -13,7 +33,9 @@ export function ListPill({
 }) {
   return (
     <span className="list-pill" data-tone={tone}>
-      {children}
+      {/* eslint-disable-next-line security/detect-object-injection -- tone is the closed ListTone union. */}
+      <Icon name={toneIcons[tone]} size="sm" />
+      {typeof children === "string" ? pillText(children) : children}
     </span>
   );
 }
@@ -43,10 +65,12 @@ export function Chevron() {
 }
 
 /** Day, month and time without seconds; the year only when it is not this year. */
-export function listDate(iso: string, now = new Date()) {
+export function listDate(iso: string, now = new Date(), timeZone = "UTC") {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(undefined, {
+  // The viewer's zone comes from useTimeZone (§2.4); UTC until hydrated.
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -64,14 +88,12 @@ export function ListTime({
   iso: string;
   prefix?: string;
 }) {
-  const full = new Date(iso);
+  const timeZone = useTimeZone();
+  const full = formatDate(iso, { style: "date-time", timeZone });
   return (
-    <time
-      dateTime={iso}
-      title={Number.isNaN(full.getTime()) ? undefined : full.toLocaleString()}
-    >
+    <time dateTime={iso} title={full || undefined}>
       {prefix}
-      {listDate(iso)}
+      {listDate(iso, new Date(), timeZone)}
     </time>
   );
 }

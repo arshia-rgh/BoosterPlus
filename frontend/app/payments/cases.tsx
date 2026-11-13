@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { FieldValidation, issueField } from "../ui/form-validation";
 import { useEditorValidation } from "../ui/editor-validation";
 import {
@@ -366,13 +367,15 @@ function CaseConversation({
     </>
   );
   const terms = record && (
-    <details className="order-detail-disclosure">
-      <summary>{admin ? "Agreed terms" : "Your order's terms"}</summary>
+    <Disclosure
+      className="order-detail-disclosure"
+      summary={admin ? "Agreed terms" : "Your order's terms"}
+    >
       <Terms record={record} />
       <p className="order-record-reference">
         Case reference <code>{record.id}</code>
       </p>
-    </details>
+    </Disclosure>
   );
 
   if (!admin) {
@@ -1030,10 +1033,13 @@ export default function Cases({
                 const proposal = document.getElementById(
                   `refund-proposal-${detail.order.id}`,
                 );
-                if (propose && proposal instanceof HTMLDetailsElement) {
-                  proposal.open = true;
+                const trigger = proposal?.querySelector<HTMLButtonElement>(
+                  ":scope > .disclosure-trigger",
+                );
+                if (propose && proposal && trigger) {
+                  if (!proposal.hasAttribute("data-open")) trigger.click();
                   proposal.scrollIntoView({ block: "start" });
-                  proposal.querySelector("summary")?.focus();
+                  trigger.focus();
                   return;
                 }
                 section?.scrollIntoView({ block: "start" });
@@ -1245,8 +1251,10 @@ export default function Cases({
               </section>
             )}
             {closed.length > 0 && (
-              <details className="order-detail-disclosure">
-                <summary>Past cases · {closed.length}</summary>
+              <Disclosure
+                className="order-detail-disclosure"
+                summary={<>Past cases · {closed.length}</>}
+              >
                 <ul className="order-compact-records">
                   {closed.map((value) => (
                     <li key={value.id}>
@@ -1268,7 +1276,7 @@ export default function Cases({
                     </li>
                   ))}
                 </ul>
-              </details>
+              </Disclosure>
             )}
             {conversation}
             <ReportDialog

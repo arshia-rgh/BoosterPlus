@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, Link } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
@@ -43,7 +49,7 @@ function Detail() {
     <Link to={"/admin/orders?" + state.orderListSearch}>Return to queue</Link>
   );
 }
-it("shows staff triage and returns from a named local action to the same queue filters", async () => {
+it("shows staff triage in the queue table and returns from a named action to the same filters", async () => {
   vi.mocked(get).mockResolvedValue({ orders: [order], next: "" });
   render(
     <MemoryRouter initialEntries={["/admin/orders?game=game&state=submitted"]}>
@@ -53,24 +59,74 @@ it("shows staff triage and returns from a named local action to the same queue f
       </Routes>
     </MemoryRouter>,
   );
-  expect(await screen.findByText("Customer customer")).toBeInTheDocument();
-  expect(screen.getByText("Assignee staff123")).toBeInTheDocument();
-  expect(screen.getByText("Payment: No agreement")).toBeInTheDocument();
-  const action = screen.getByRole("link", { name: "Review request" });
+  const table = await screen.findByRole("table", { name: "Orders" });
+  const row = within(table).getAllByRole("row")[1] as HTMLElement;
+  // 04 §14.2 columns: order, customer, game, product, status, total,
+  // assigned booster, updated.
+  expect(
+    within(table)
+      .getAllByRole("columnheader")
+      .map((cell) => cell.textContent),
+  ).toEqual([
+    "Order",
+    "Customer",
+    "Game",
+    "Product",
+    "Status",
+    "Total",
+    "Assigned booster",
+    "Updated",
+    "Actions",
+  ]);
+  expect(
+    within(row).getByRole("link", { name: "Order 11111111" }),
+  ).toHaveAttribute("href", "/admin/orders/" + order.id);
+  expect(within(row).getByText("customer")).toBeInTheDocument();
+  expect(within(row).getByText("staff123")).toBeInTheDocument();
+  expect(within(row).getByText("Custom boost")).toBeInTheDocument();
+  expect(within(row).getByText("Not agreed")).toBeInTheDocument();
+  fireEvent.click(
+    within(row).getByRole("button", {
+      name: "Actions for order 11111111, Test game",
+    }),
+  );
+  const action = within(row).getByRole("link", { name: "Review request" });
   expect(action).toHaveAttribute(
     "href",
     "/admin/orders/" + order.id + "?section=request",
   );
   fireEvent.click(action);
   fireEvent.click(screen.getByRole("link", { name: "Return to queue" }));
-  await waitFor(() => {
-    expect(screen.getByLabelText("Game slug")).toHaveValue("game");
-  });
-  expect(screen.getByLabelText("Order status")).toHaveValue("submitted");
-  await screen.findByText("Customer customer");
+  await screen.findByRole("table", { name: "Orders" });
+  expect(
+    screen.getByRole("button", { name: "Remove game slug filter: game" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", {
+      name: /Remove order status filter: /,
+    }),
+  ).toBeInTheDocument();
   await waitFor(() => {
     expect(scrollToRow).toHaveBeenCalled();
   });
+});
+it("offers saved views that the order API can filter", async () => {
+  vi.mocked(get).mockResolvedValue({ orders: [order], next: "" });
+  render(
+    <MemoryRouter initialEntries={["/admin/orders?state=submitted"]}>
+      <OrderList admin />
+    </MemoryRouter>,
+  );
+  const views = await screen.findByRole("navigation", {
+    name: "Saved order views",
+  });
+  expect(
+    within(views).getByRole("link", { name: "Needs quote" }),
+  ).toHaveAttribute("aria-current", "page");
+  expect(
+    within(views).getByRole("link", { name: "Needs assignment" }),
+  ).toHaveAttribute("href", "/admin/orders?state=queued&assigned=unassigned");
+  expect(screen.getByText("Showing 1–1 of 1 order")).toBeInTheDocument();
 });
 it("uses staff no-match recovery for advanced filters", async () => {
   vi.mocked(get).mockResolvedValue({ orders: [], next: "" });

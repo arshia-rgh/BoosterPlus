@@ -1,11 +1,22 @@
 // Synthetic DISCOUNT178 staff review. Every API call stays in this in-memory fixture.
+// Same stylesheet order as the app roots: tokens.css declares the cascade
+// layer order, so it loads before any component stylesheet.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+// Every app root loads the site chrome, which holds the global icon sizes.
+import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import AdminShell from "../../../app/admin/shell";
 import { PageHeader } from "../../../app/ui/page-header";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
-import { DiscountsList } from "../../../app/discounts/admin-list";
+import {
+  DiscountsList,
+  NewDiscountLink,
+} from "../../../app/discounts/admin-list";
+import type { ReactNode } from "react";
 import { DiscountRecord, NewDiscount } from "../../../app/discounts/record";
 import { SellerRequestReview } from "../../../app/discounts/seller-requests";
 import { DiscountRow } from "../../../app/discounts/discount-row";
@@ -586,12 +597,16 @@ window.fetch = async (input, init) => {
   return send({ code: "not_found" }, 404);
 };
 
-function Frame({ title }: { title: string }) {
+// The page's primary action sits in its header (DESIGN §7.4 admin page
+// header), as the routes pass it to Identity.
+function Frame({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <AuthorizedIdentity value={{ session, refresh: async () => {} }}>
       <AdminShell session={session} title={title}>
         <main id="main" className="page identity-page" data-portal="admin">
-          <PageHeader title={title} eyebrow="Admin workspace" />
+          <PageHeader title={title} eyebrow="Admin workspace">
+            {action}
+          </PageHeader>
           <Outlet />
         </main>
       </AdminShell>
@@ -612,14 +627,24 @@ function Rows() {
 }
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
-const page = (path: string, title: string, element: React.ReactNode) => ({
-  element: <Frame title={title} />,
+const page = (
+  path: string,
+  title: string,
+  element: ReactNode,
+  action?: ReactNode,
+) => ({
+  element: <Frame title={title} action={action} />,
   children: [{ path, element }],
 });
 createRoot(root).render(
   <RouterProvider
     router={createBrowserRouter([
-      page("/admin/discounts", "Discounts", <DiscountsList />),
+      page(
+        "/admin/discounts",
+        "Discounts",
+        <DiscountsList />,
+        <NewDiscountLink />,
+      ),
       page("/admin/discounts/new", "New discount", <NewDiscount />),
       page(
         "/admin/discounts/requests/:id",

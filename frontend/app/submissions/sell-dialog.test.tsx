@@ -266,8 +266,10 @@ it("creates the draft once, then saves details and opens Photos & video", async 
   expect(
     screen.getByText("Pictures: JPEG, PNG or WebP, up to 4 MB."),
   ).toBeInTheDocument();
-  const extras = screen.getByText("Optional screenshots").closest("details");
-  expect(extras).not.toHaveAttribute("open");
+  const extras = screen
+    .getByText("Optional screenshots")
+    .closest<HTMLElement>(".disclosure");
+  expect(extras).not.toHaveAttribute("data-open");
   for (const title of ["Profile", "Video of Elite and higher skins"]) {
     const card = screen.getByRole("article", { name: title });
     expect(card).toBeVisible();
@@ -825,6 +827,7 @@ it("keeps the form open while the final submission is in flight", async () => {
 
 it("asks before stopping a running upload but closes while only checking", async () => {
   const { onClose } = open({ initialStep: "media" });
+  fireEvent.click(button("Optional screenshots"));
   fireEvent.click(button("Upload Any other"));
   fireEvent.click(button("Close form"));
   expect(
@@ -927,7 +930,9 @@ it("offers skin groups directly and preserves an omitted optional collection", a
   vi.mocked(post).mockResolvedValue(value);
   open({ value });
   const optional = screen.getByText("Optional details");
-  expect(optional.closest("details")).not.toHaveAttribute("open");
+  expect(optional.closest<HTMLElement>(".disclosure")).not.toHaveAttribute(
+    "data-open",
+  );
   fireEvent.click(optional);
   expect(button("Add skin group")).toBeEnabled();
   expect(screen.queryByLabelText("Skin category 1")).not.toBeInTheDocument();
@@ -963,12 +968,14 @@ it("opens optional details and focuses an optional field rejected by the server"
   fireEvent.change(screen.getByLabelText("Account title (required)"), {
     target: { value: "Updated name" },
   });
-  const disclosure = screen.getByText("Optional details").closest("details");
-  expect(disclosure).not.toHaveAttribute("open");
+  const disclosure = screen
+    .getByText("Optional details")
+    .closest<HTMLElement>(".disclosure");
+  expect(disclosure).not.toHaveAttribute("data-open");
   fireEvent.click(button("Save and add photos"));
   const nickname = screen.getByLabelText(/Nickname/);
   await waitFor(() => expect(nickname).toHaveFocus());
-  expect(disclosure).toHaveAttribute("open");
+  expect(disclosure).toHaveAttribute("data-open");
   expect(nickname).toHaveAccessibleDescription("Choose a different nickname.");
 });
 
@@ -987,8 +994,8 @@ it("edits saved skin groups and can remove the final optional group", async () =
   });
   open({ value });
   expect(
-    screen.getByText("Optional details").closest("details"),
-  ).toHaveAttribute("open");
+    screen.getByText("Optional details").closest<HTMLElement>(".disclosure"),
+  ).toHaveAttribute("data-open");
   expect(screen.getByLabelText("Quantity in group 1")).toHaveValue("2");
   fireEvent.click(button("Remove skin group 1"));
   expect(screen.queryByLabelText("Skin category 1")).not.toBeInTheDocument();
@@ -1212,8 +1219,10 @@ it("requires the current video and focuses its own file input from Photos and Re
     "aria-invalid",
   );
   expect(
-    screen.getByText("Optional screenshots").closest("details"),
-  ).not.toHaveAttribute("open");
+    screen
+      .getByText("Optional screenshots")
+      .closest<HTMLElement>(".disclosure"),
+  ).not.toHaveAttribute("data-open");
   expect(post).not.toHaveBeenCalled();
 });
 

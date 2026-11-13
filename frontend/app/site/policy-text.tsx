@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+
 const documentTitle = /^PLAYORA (Terms of Service|Privacy Notice)$/;
 const clauseTitle = /^\d{1,2}\. [^\n]{1,120}$/;
 
@@ -44,10 +46,17 @@ export default function PolicyText({
       : [],
   );
   return (
-    <div className="policy-reader">
+    <div
+      className="policy-reader"
+      data-contents={headings.length > 1 || undefined}
+    >
       {headings.length > 1 && (
-        <details className="policy-jump">
-          <summary>On this page · {headings.length} sections</summary>
+        // One list: a "Contents" disclosure on phones, shown open as a
+        // sticky column from 1024 (DESIGN §7.4).
+        <Disclosure
+          className="policy-jump"
+          summary={`Contents · ${String(headings.length)} sections`}
+        >
           <nav aria-label="Jump to a policy section">
             <ul>
               {headings.map((heading) => (
@@ -57,7 +66,7 @@ export default function PolicyText({
               ))}
             </ul>
           </nav>
-        </details>
+        </Disclosure>
       )}
       <div className="legal-text policy-body">
         {blocks.map((block, index) => {

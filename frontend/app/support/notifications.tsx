@@ -1,3 +1,4 @@
+import { LocalTime } from "../ui/local-time";
 import "../ui/secondary.css";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
@@ -149,14 +150,7 @@ export default function Notifications() {
                     {notice.read ? "Read" : "Unread"}
                   </span>
                 )}
-                <time dateTime={notice.created_at}>
-                  {new Date(notice.created_at).toLocaleString(undefined, {
-                    day: "numeric",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </time>
+                <LocalTime value={notice.created_at} style="date-time" />
                 {!notice.read && (
                   <Action
                     variant="secondary"

@@ -1,3 +1,9 @@
+// Production roots load the token layer first: it declares the cascade
+// layer order and the colour, spacing and z-index tokens. The site chrome
+// they all render carries the base .icon size.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 // Synthetic rendered review. API calls stay in this fixture, never a live service.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
@@ -27,6 +33,7 @@ import { customerSession } from "../supplier-shop/data";
 import catalog from "../mlbb-catalog/configuration167.json";
 import account from "./account.json";
 import "../../../app/styles.css";
+import "../../../app/ui/site-chrome.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
 import "../../../app/ui/workspace.css";

@@ -1,3 +1,10 @@
+// Same stylesheet order as the app roots: tokens.css declares the cascade
+// layer order, so it loads before any component stylesheet.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+// Every app root loads the site chrome, which holds the global icon sizes.
+import "../../../app/ui/site-chrome.css";
 import { AccountMarket } from "../../../app/resale/market";
 import { NewsIndex } from "../../../app/news/public";
 import { GamePage, GameCatalog } from "../../../app/catalog/public";
@@ -30,7 +37,13 @@ const products = [
   product.definition.title = title;
   product.definition.category = category;
   product.definition.description = `${title}. Instant top-up.`;
-  product.definition.asset = "/catalog-assets/game-mlbb-640.jpg";
+  // Item art, so cards show (and load) a picture. 275 Diamonds keeps only
+  // the shared game key art, which a card replaces with its amount tile
+  // (DESIGN §6.7 ShopItemCard).
+  product.definition.asset =
+    i === 1
+      ? "/catalog-assets/game-mlbb-640.jpg"
+      : "/catalog-assets/mlbb-legend-climb.webp";
   product.definition.asset_alt = "Mobile Legends artwork";
   for (const variant of product.definition.variants) {
     variant.region = region;
@@ -46,7 +59,7 @@ const reviewProducts = [
   const product = supplierProduct("id");
   product.id = `review-${String(i)}`;
   product.definition.title = title;
-  product.definition.asset = "/catalog-assets/game-mlbb-640.jpg";
+  product.definition.asset = "/catalog-assets/mlbb-mythic-climb.webp";
   product.definition.description =
     "Bonus applies to eligible first top-ups only. Review this condition before ordering.";
   product.supplier_available = false;

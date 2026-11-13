@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { Confirmation } from "../ui/form-validation";
 import { useId, useState } from "react";
 import { SelectedValueContext } from "../ui/selected-value-context";
@@ -172,8 +174,7 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
       )}
       <ErrorNotice error={policy.error} />
       {parsed.success && (
-        <details>
-          <summary>Retention policy · {policy.data?.label}</summary>
+        <Disclosure summary={<>Retention policy · {policy.data?.label}</>}>
           <div className="legal-text">{parsed.data.policy_text}</div>
           <p>Backup policy: {parsed.data.backup_policy}</p>
           <p>
@@ -181,7 +182,7 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
             {parsed.data.dispute_days}; audit {parsed.data.audit_days}; support{" "}
             {parsed.data.support_days}; request grace {parsed.data.grace_days}.
           </p>
-        </details>
+        </Disclosure>
       )}
       {!admin &&
         (enabled ? (
@@ -221,9 +222,8 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
           {request.hold_reason && <p>{request.hold_reason}</p>}
           {request.eligible_at && (
             <p>
-              Earliest retention date:{" "}
-              {new Date(request.eligible_at).toLocaleString()}. Active records
-              are rechecked before erasure.
+              Earliest retention date: <LocalTime value={request.eligible_at} />
+              . Active records are rechecked before erasure.
             </p>
           )}
           {request.state === "erased_pending_files" && (

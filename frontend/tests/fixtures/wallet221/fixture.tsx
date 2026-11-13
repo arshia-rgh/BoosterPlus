@@ -1,3 +1,10 @@
+// Production roots load the token layer first: it declares the cascade
+// layer order and the colour, spacing and z-index tokens. Every root also
+// renders the site chrome, which carries the base .icon size.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider, useLocation } from "react-router";
 import { AuthorizedIdentity } from "../../../app/identity/frame";

@@ -7,6 +7,11 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache: concurrent optimizers for other fixture roots
+    // would otherwise reload this page mid-test.
+    cacheDir: fileURLToPath(
+      new URL("../../node_modules/.vite-immersive-resize", import.meta.url),
+    ),
     root: fileURLToPath(
       new URL("../fixtures/immersive-cards", import.meta.url),
     ),
@@ -28,10 +33,26 @@ test.afterAll(async () => {
   await server.close();
 });
 
-/** Inspect actual text ranges as well as the copy box; visibility alone misses clipping. */
+/**
+ * Inspect actual text ranges as well as the copy box; visibility alone misses
+ * clipping. DESIGN §6.7 deliberately caps a PackageCard's "what's included" at
+ * two lines (the full text is on the package page, 04 §5.3); that clamp is the
+ * only allowed vertical cut, and it must still show whole lines.
+ */
+const lineClamps = ".package-card-included";
 async function expectCompleteCard(card: Locator) {
-  const issues = await card.evaluate((element) => {
+  const issues = await card.evaluate((element, clampSelector) => {
     const issues: string[] = [];
+    for (const clamp of element.querySelectorAll<HTMLElement>(clampSelector)) {
+      const style = getComputedStyle(clamp);
+      const line = parseFloat(style.lineHeight);
+      const lines = clamp.clientHeight / line;
+      if (style.webkitLineClamp !== "2")
+        issues.push(`${clamp.className}: not a two-line clamp`);
+      if (!clamp.textContent.trim()) issues.push(`${clamp.className}: empty`);
+      if (lines > 2.05 || Math.abs(lines - Math.round(lines)) > 0.05)
+        issues.push(`${clamp.className}: shows ${String(lines)} lines`);
+    }
     const cardBox = element.getBoundingClientRect();
     const copy = element.querySelector(".immersive-copy");
     if (!copy) return ["Missing card copy"];
@@ -70,6 +91,7 @@ async function expectCompleteCard(card: Locator) {
             );
           if (
             /(hidden|clip)/.test(style.overflowY) &&
+            !ancestor.matches(clampSelector) &&
             (rect.top < top - 1 ||
               rect.bottom > top + ancestor.clientHeight + 1)
           )
@@ -86,17 +108,34 @@ async function expectCompleteCard(card: Locator) {
     for (const fallback of element.querySelectorAll(
       ".shop-artwork-unavailable, .loading-image-fallback, .account-image-placeholder > span:not(.account-placeholder-icon)",
     )) {
-      const box = fallback.getBoundingClientRect();
+      // The aperture clips its art (DESIGN §5.5 `overflow: clip`): measure
+      // the part of the fallback that can actually be seen.
+      const own = fallback.getBoundingClientRect();
+      const media = fallback.closest(".immersive-media");
+      const clip = media?.getBoundingClientRect();
+      const box = clip
+        ? {
+            height: Math.max(
+              0,
+              Math.min(own.bottom, clip.bottom) - Math.max(own.top, clip.top),
+            ),
+            bottom: Math.min(own.bottom, clip.bottom),
+          }
+        : own;
       if (box.height && box.bottom > copyTextTop - 8)
-        issues.push("Artwork fallback overlaps copy");
+        issues.push(
+          `Artwork fallback ${fallback.className} overlaps copy: ${String(Math.round(box.bottom))} > ${String(Math.round(copyTextTop - 8))}`,
+        );
     }
     if (
       element.scrollWidth > element.clientWidth + 2 ||
       element.scrollHeight > element.clientHeight + 2
     )
-      issues.push("Card content overflows");
+      issues.push(
+        `Card content overflows: ${String(element.scrollWidth)}x${String(element.scrollHeight)} in ${String(element.clientWidth)}x${String(element.clientHeight)}`,
+      );
     return issues;
-  });
+  }, lineClamps);
   expect.soft(issues).toEqual([]);
 }
 
@@ -116,7 +155,7 @@ async function cardDimensions(cards: Locator) {
 }
 
 for (const width of [320, 390, 820, 1440])
-  for (const section of ["shop", "news", "accounts", "boost"])
+  for (const section of ["shop", "news", "accounts", "boosting"])
     for (const failedImages of [false, true])
       test(`${section} keeps full text at 100 and 200 percent, ${String(width)}px, images ${failedImages ? "failed" : "present"}`, async ({
         page,
@@ -139,11 +178,18 @@ for (const width of [320, 390, 820, 1440])
         for (const card of await cards.all()) {
           await card.scrollIntoViewIfNeeded();
           if (failedImages) {
-            await expect(
-              card.locator(
-                ".shop-artwork-unavailable, .loading-image-fallback, .account-image-placeholder",
-              ),
-            ).toHaveCount(1);
+            // PackageCards show the from → to rank emblems (DESIGN §6.7); a
+            // failed emblem keeps the neutral icon (RANK198).
+            if (section === "boosting")
+              await expect(
+                card.locator(".rank-goal-emblem:not(:has(img))"),
+              ).toHaveCount(2);
+            else
+              await expect(
+                card.locator(
+                  ".shop-artwork-unavailable, .loading-image-fallback, .account-image-placeholder",
+                ),
+              ).toHaveCount(1);
             await expect
               .poll(() =>
                 card

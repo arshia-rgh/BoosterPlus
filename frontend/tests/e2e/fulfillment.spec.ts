@@ -126,8 +126,8 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       ).toBeVisible();
       await decision
         .getByRole("checkbox", {
-          name: "I accept USD 10.00 for this work.",
-          exact: true,
+          // The label also names the agreement's version and date (§6.9).
+          name: /^I accept USD 10\.00 for this work\. \(version \d+, [A-Z][a-z]{2} \d{1,2}, \d{4}\)$/,
         })
         .check();
       const accepted = staff.waitForResponse(
@@ -402,22 +402,19 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await expect(
       staff.getByText("80% reported complete", { exact: true }),
     ).toBeVisible();
-    await buyer.getByRole("button", { name: "Orders & support" }).click();
-    const current = buyer.getByRole(
-      (buyer.viewportSize()?.width ?? 1440) <= 700 ? "dialog" : "region",
-      { name: "Your current orders", exact: true },
-    );
-    await current
-      .getByRole("button", { name: "Refresh orders", exact: true })
-      .click();
-    await expect(current).toContainText("80% reported complete");
-    await current
+    // Reported progress appears on the customer overview (04 §12.1).
+    await buyer.goto("/account");
+    await expect(
+      buyer.getByText("80% reported", { exact: true }),
+    ).toBeVisible();
+    await buyer
       .getByRole("link", {
-        name: `View order ${accountID} · Fulfillment journey game`,
+        name: new RegExp(
+          `^View order ${accountID} · Fulfillment journey game .* 80% reported$`,
+        ),
       })
       .click();
-    await expect(buyer).toHaveURL(new RegExp(`/orders/${accountID}$`));
-    await expect(current).toBeHidden();
+    await expect(buyer).toHaveURL(new RegExp(`/orders/${accountID}`));
     await expect(
       buyer.getByRole("heading", { name: `Order ${accountID}`, exact: true }),
     ).toBeVisible();
@@ -491,7 +488,7 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     );
     await staff.goto("/booster/calendar");
     await staff
-      .locator("summary")
+      .locator(".disclosure-trigger")
       .filter({ hasText: "Profile settings" })
       .click();
     await staff.getByLabel("Accept new session bookings").check();
@@ -502,7 +499,7 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       .getByRole("button", { name: "Save calendar profile", exact: true })
       .click();
     await staff
-      .locator("summary")
+      .locator(".disclosure-trigger")
       .filter({ hasText: "Add availability" })
       .click();
     await expect(staff.getByLabel("Window start date")).toBeVisible();

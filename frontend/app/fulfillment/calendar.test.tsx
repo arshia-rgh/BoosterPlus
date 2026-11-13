@@ -456,6 +456,13 @@ it("keeps an uncertain date publication on the same person with its exact retry 
     screen.getByRole("button", { name: "Publish reviewed availability" }),
   );
   await screen.findByRole("button", { name: "Retry same publication" });
+  // The editor reports the uncertain publication to the calendar from an
+  // effect; wait for that report before checking every guarded control.
+  await waitFor(() => {
+    expect(
+      screen.getByRole("button", { name: "Remove window" }),
+    ).toBeDisabled();
+  });
   expect(selector).toBeDisabled();
   expect(
     screen.getByRole("button", { name: "Refresh calendar" }),

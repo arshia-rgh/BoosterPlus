@@ -87,8 +87,9 @@ function offeringPath(path: string) {
   if (!/^[a-z][a-z0-9-]{0,79}$/.test(segments[2] ?? "")) return false;
   return (
     segments.length === 3 ||
+    (segments.length === 4 && segments[3] === "boosting") ||
     (segments.length === 5 &&
-      ["services", "packages"].includes(segments[3] ?? "") &&
+      ["boosting", "services", "packages"].includes(segments[3] ?? "") &&
       /^[a-z0-9_-]{1,48}$/.test(segments[4] ?? ""))
   );
 }

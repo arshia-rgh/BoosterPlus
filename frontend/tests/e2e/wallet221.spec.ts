@@ -8,6 +8,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-wallet221-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/wallet221", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -265,7 +273,7 @@ for (const width of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(origin + "/account");
     await expect(
-      page.getByRole("link", {
+      page.getByRole("button", {
         name: "Wallet, cash USD 80.00, spending credit USD 0.00",
       }),
     ).toBeVisible();
@@ -308,20 +316,23 @@ for (const width of [320, 390, 820, 1440]) {
 
     await capture(page, "request-" + String(width));
     expect(state.writes).toBe(0);
-    await page.getByRole("button", { name: "Request withdrawal" }).click();
+    await page.getByRole("button", { name: "Withdraw USD 15.00" }).click();
     await expect(
       page.getByRole("dialog", { name: "Your withdrawal" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Close Your withdrawal" }).click();
     await expect(
-      page.getByRole("link", {
+      page.getByRole("button", {
         name: "Wallet, cash USD 65.00, spending credit USD 0.00",
       }),
     ).toBeVisible();
+    // The header wallet chip's popover (§6.9) repeats the held figure, so
+    // read it from the page's own wallet panel.
+    const wallet = page.getByRole("region", { name: "Your wallet balance" });
     await expect(
-      page.getByText("Held for withdrawals", { exact: true }),
+      wallet.getByText("Held for withdrawals", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("USD 15.00", { exact: true })).toBeVisible();
+    await expect(wallet.getByText("USD 15.00", { exact: true })).toBeVisible();
     expect(state.writes).toBe(1);
   });
 }
@@ -340,10 +351,12 @@ test("top-up creates one payment, shows pending and resumes a return to the same
   await page.goto(origin + "/account/wallet?action=topup&order=" + id);
   const amount = page.getByLabel("Amount to add (USD)");
   await amount.fill("9.99");
-  await page.getByRole("button", { name: "Next · Create top-up" }).click();
+  await page.getByLabel(/I accept the funding terms/).check();
+  await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
   await expect(page.getByRole("alert")).toHaveText("Enter at least USD 10.00.");
   await amount.fill("15");
-  await page.getByRole("button", { name: "Next · Create top-up" }).click();
+  await page.getByLabel(/I accept the funding terms/).check();
+  await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
   const prep = page.getByRole("dialog", {
     name: "Preparing your wallet top-up.",
   });
@@ -371,7 +384,7 @@ test("top-up creates one payment, shows pending and resumes a return to the same
   expect(departures).toBe(1);
   expect(state.writes).toBe(1);
   await expect(
-    page.getByRole("link", {
+    page.getByRole("button", {
       name: "Wallet, cash USD 80.00, spending credit USD 0.00",
     }),
   ).toBeVisible();
@@ -382,12 +395,12 @@ test("unknown balance and signed-out navigation never display a fake zero", asyn
   const state = await fixture(page);
   state.failedRead = true;
   await page.goto(origin + "/account");
-  await expect(page.locator(".wallet-nav-status")).toHaveText(
+  await expect(page.locator(".wallet-chip-status")).toHaveText(
     "Balance unavailable",
   );
   await expect(page.getByText("USD 0.00", { exact: true })).toHaveCount(0);
   await page.goto(origin + "/?anonymous=1");
-  await expect(page.locator(".wallet-nav")).toHaveCount(0);
+  await expect(page.locator(".wallet-chip")).toHaveCount(0);
 });
 test("admin claims, records proof, or explicitly releases with reason", async ({
   page,
@@ -466,7 +479,8 @@ test("lost response resumes the committed top-up and preserves the accepted fee 
   state.failAfterCommitted = true;
   await page.goto(origin + "/account/wallet?action=topup");
   await page.getByLabel("Amount to add (USD)").fill("15");
-  await page.getByRole("button", { name: "Next · Create top-up" }).click();
+  await page.getByLabel(/I accept the funding terms/).check();
+  await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
   await expect(
     page.getByRole("button", { name: "View this request" }),
   ).toBeVisible();
@@ -533,7 +547,7 @@ test("public home, game and order headers show exact available funds at enlarged
       document.documentElement.style.fontSize = "150%";
     });
     await expect(
-      page.getByRole("link", {
+      page.getByRole("button", {
         name: "Wallet, cash USD 123456789.01, spending credit USD 0.00",
       }),
     ).toBeVisible();
@@ -579,7 +593,8 @@ test("dismissing preparation or receiving an exceptional invoice preserves a sin
   await page.goto(origin + "/account");
   await page.getByRole("button", { name: "Top up", exact: true }).click();
   await page.getByLabel("Amount to add (USD)").fill("15");
-  await page.getByRole("button", { name: "Next · Create top-up" }).click();
+  await page.getByLabel(/I accept the funding terms/).check();
+  await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
   await expect(page).toHaveURL(new RegExp("/account/wallet\\?topup="));
   await page.getByRole("button", { name: "View wallet while we wait" }).click();
   await expect(page.getByRole("dialog", { name: "Your top-up" })).toBeVisible();
@@ -607,7 +622,8 @@ test("provider terms review exits preparation with a support path", async ({
   state.topupState = "terms_review";
   await page.goto(origin + "/account/wallet?action=topup");
   await page.getByLabel("Amount to add (USD)").fill("15");
-  await page.getByRole("button", { name: "Next · Create top-up" }).click();
+  await page.getByLabel(/I accept the funding terms/).check();
+  await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
   await expect(page.getByRole("dialog", { name: "Your top-up" })).toContainText(
     "Finance review of invoice terms",
   );
@@ -636,7 +652,8 @@ test("keeps branded preparation visible during a slow external handoff and does 
   });
   await page.goto(origin + "/account/wallet?action=topup");
   await page.getByLabel("Amount to add (USD)").fill("15");
-  await page.getByRole("button", { name: "Next · Create top-up" }).click();
+  await page.getByLabel(/I accept the funding terms/).check();
+  await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
   await expect(
     page.getByRole("dialog", { name: "Preparing your wallet top-up." }),
   ).toBeVisible();
@@ -682,7 +699,7 @@ test("unpublished wallet funding terms block only top-up creation", async ({
     "Wallet top-ups are currently unavailable",
   );
   await expect(
-    page.getByRole("button", { name: "Next · Create top-up" }),
+    page.getByRole("button", { name: "Continue to NOWPayments" }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Withdraw", exact: true }).click();
@@ -701,7 +718,7 @@ test("leaving an in-flight withdrawal opens wallet activity and does not cancel 
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("BNB Smart Chain receiving address").fill(address);
   await page.getByRole("button", { name: "Review request" }).click();
-  await page.getByRole("button", { name: "Request withdrawal" }).click();
+  await page.getByRole("button", { name: "Withdraw USD 15.00" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Submitting your withdrawal.");
   await dialog.getByRole("button", { name: "View wallet activity" }).click();

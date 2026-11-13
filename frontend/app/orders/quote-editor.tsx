@@ -1,3 +1,4 @@
+import { LocalTime } from "../ui/local-time";
 import {
   agreedDeliveryClock,
   requestedDelivery,
@@ -24,6 +25,7 @@ import { commercialSchema, detailSchema, type Detail } from "./model";
 import { z } from "../validation";
 import { uncertain } from "../support/chat-state";
 import { Agreement } from "./parts";
+import { Disclosure } from "../ui/primitives/disclosure";
 const previewSchema = z.object({
   data: commercialSchema,
   preview_hash: z.string().min(1),
@@ -292,9 +294,10 @@ export default function QuoteEditor({
             <p className="quiet">
               Order discount: {detail.estimate.discount_lock.percent}% (kept
               from the request until{" "}
-              {new Date(
-                detail.estimate.discount_lock.until,
-              ).toLocaleDateString()}
+              <LocalTime
+                value={detail.estimate.discount_lock.until}
+                style="date"
+              />
               ). The server applies it, or a larger live discount, to the quote.
             </p>
           )}
@@ -369,13 +372,16 @@ export default function QuoteEditor({
               does not charge the customer or replace a quote.
             </p>
             {detail.quote && (
-              <details>
-                <summary>
-                  Compare with current quote · revision{" "}
-                  {detail.quote.data.revision}
-                </summary>
+              <Disclosure
+                summary={
+                  <>
+                    Compare with current quote · revision{" "}
+                    {detail.quote.data.revision}
+                  </>
+                }
+              >
                 <Agreement data={detail.quote.data} staff />
-              </details>
+              </Disclosure>
             )}
             <Agreement data={review.preview.data} staff />
             {stale && (

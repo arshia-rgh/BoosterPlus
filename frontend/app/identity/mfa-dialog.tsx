@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Dialog, DialogClose } from "../ui/primitives/dialog";
 import "./mfa-setup.css";
 
-/** Native modality keeps the surrounding account/sign-in page inert. */
+/**
+ * Dialog for MFA enrollment and recovery codes (DESIGN §6.4, §6.9): header
+ * with title and close IconButton, then the body. Native modality keeps the
+ * surrounding account/sign-in page inert.
+ */
 export function MFADialog({
   open = true,
   title,
@@ -17,21 +22,15 @@ export function MFADialog({
   dismiss: () => void;
   children: ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
+  // The dialog opens first (child effect); a new step focuses its title.
   useEffect(() => {
-    const element = dialog.current;
-    if (!element || !open) return;
-    if (!element.open) element.showModal();
-    heading.current?.focus();
-    return () => {
-      if (element.open) element.close();
-    };
+    if (open) heading.current?.focus();
   }, [open, title]);
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
+      open={open}
       className="mfa-dialog"
       aria-labelledby={id}
       onKeyDown={(event) => {
@@ -63,8 +62,7 @@ export function MFADialog({
           first.focus();
         }
       }}
-      onCancel={(event) => {
-        event.preventDefault();
+      onCancel={() => {
         if (!busy) dismiss();
       }}
     >
@@ -72,22 +70,18 @@ export function MFADialog({
         <h2 id={id} ref={heading} tabIndex={-1}>
           {title}
         </h2>
-        <button
-          type="button"
+        <DialogClose
           className="mfa-dialog-close"
-          aria-label={
+          label={
             closeLabel === "Close for now"
               ? "Close recovery codes for now"
               : closeLabel
           }
           disabled={busy}
           onClick={dismiss}
-        >
-          <span className="mfa-dialog-close-text">{closeLabel}</span>{" "}
-          <span aria-hidden="true">×</span>
-        </button>
+        />
       </header>
       {children}
-    </dialog>
+    </Dialog>
   );
 }

@@ -1,4 +1,5 @@
 import { Loading } from "../ui/loading";
+import { LocalTime } from "../ui/local-time";
 import { FilterDisclosure } from "../ui/filter-disclosure";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -122,7 +123,11 @@ export function BoosterQueue() {
         />
       </FilterDisclosure>
       <div className="catalog-actions compact-list-utilities">
-        <Action disabled={resource.loading} onClick={resource.reload}>
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
           Refresh queue
         </Action>
         <Link to="/booster/calendar">My availability</Link>
@@ -205,7 +210,7 @@ export function BoosterQueue() {
                 <small>
                   {work.progress}% reported ·{" "}
                   <time dateTime={work.updated_at}>
-                    {new Date(work.updated_at).toLocaleString()}
+                    <LocalTime value={work.updated_at} />
                   </time>
                 </small>
               </li>

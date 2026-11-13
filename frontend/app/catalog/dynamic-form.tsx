@@ -1,9 +1,17 @@
 import ChoiceInput from "./choice-input";
 import { BoostConfigurationFields } from "./boost-preferences";
 import PriceEstimate from "./price-estimate";
+import {
+  climbWords,
+  NumberStepper,
+  RankPicker,
+  rankUnitsMessage,
+  type FieldPresentation,
+} from "./rank-goal-fields";
 import { percentLabel, type PriceView } from "../ui/price";
 import { useLiveEstimate } from "./live-estimate";
 export { minorDisplay } from "./price-estimate";
+import { minorDisplay } from "./price-estimate";
 import { rankUnitsField, rankUnitsError, isRankGoalField } from "./rank-units";
 import CosmeticsInput from "./cosmetics-input";
 import {
@@ -41,6 +49,7 @@ import {
   type SubmitEvent,
 } from "react";
 import {
+  clearConfigurationDraft,
   draftSnapshot,
   subscribeDraft,
   restoreConfiguration,
@@ -67,6 +76,7 @@ import {
   type Service,
   type Variant,
 } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 /** A customer's answer in its public wording, never a raw key or file ID. */
 function answerText(
@@ -145,6 +155,7 @@ export function Input({
   intake,
   choiceState,
   validationName,
+  presentation,
 }: {
   field: Field;
   config: Configuration;
@@ -155,6 +166,8 @@ export function Input({
   rangeError?: string | undefined;
   choiceState?: ReturnType<typeof linkedChoiceState> | undefined;
   validationName?: string;
+  /** Rank cards or a stepper inside the custom boost goal (04 §5.2). */
+  presentation?: FieldPresentation | undefined;
   intake?:
     | { scope: string; pending: (busy: boolean) => void; onSignIn: () => void }
     | undefined;
@@ -194,10 +207,19 @@ export function Input({
     .filter(Boolean)
     .join(" ");
   const label = field.label + (required ? " (required)" : "");
+  // One convention per form (DESIGN §6.3): optional fields are marked;
+  // "required" stays in the accessible name without being drawn.
   const labelContent = (
     <>
       {field.label}
-      {required && <span className="field-flag"> (required)</span>}
+      {required ? (
+        <span className="field-flag" data-flag="required">
+          {" "}
+          (required)
+        </span>
+      ) : (
+        <span className="field-flag" data-flag="optional" aria-hidden="true" />
+      )}
     </>
   );
   const common = {
@@ -233,9 +255,14 @@ export function Input({
         describedBy={field.help ? helpId : undefined}
       />
     );
-  else if (field.type === "radio" || field.type === "multiselect")
+  else if (
+    field.type === "radio" ||
+    field.type === "multiselect" ||
+    (field.type === "select" && presentation?.kind === "choice-cards")
+  )
     control = (
       <ChoiceInput
+        cards={presentation?.kind === "choice-cards"}
         field={field}
         options={options}
         value={value}
@@ -265,6 +292,21 @@ export function Input({
           <option value="false">No</option>
         </select>
       </>
+    );
+  else if (field.type === "rank" && presentation?.kind === "rank-cards")
+    control = (
+      <RankPicker
+        id={id}
+        legend={labelContent}
+        options={options}
+        value={scalar}
+        change={change}
+        describedBy={description || undefined}
+        invalid={!!error}
+        disabled={choiceState?.disabled}
+        slug={presentation.slug}
+        floor={presentation.floor}
+      />
     );
   else if (field.type === "select" || field.type === "rank")
     control = (
@@ -318,7 +360,39 @@ export function Input({
         )}
       </>
     );
-  else if (field.type === "long_text")
+  else if (field.type === "integer" && presentation?.kind === "stepper") {
+    const low = Number(field.min),
+      high = Number(field.max),
+      step = Number(field.step);
+    control = (
+      <>
+        <label htmlFor={id}>
+          {labelContent}
+          {field.unit &&
+            !field.label.toLowerCase().includes(field.unit.toLowerCase()) &&
+            ` · ${field.unit}`}
+        </label>
+        <NumberStepper
+          id={id}
+          label={field.label}
+          value={scalar}
+          min={Number.isFinite(low) ? low : 0}
+          max={Number.isFinite(high) && field.max !== "" ? high : 1_000_000}
+          step={Number.isInteger(step) && step > 0 ? step : 1}
+          change={change}
+          disabled={choiceState?.disabled}
+          invalid={!!error}
+          describedBy={common["aria-describedby"]}
+          onFocus={() => {
+            setEditing(true);
+          }}
+          onBlur={() => {
+            setEditing(false);
+          }}
+        />
+      </>
+    );
+  } else if (field.type === "long_text")
     control = (
       <>
         <label htmlFor={id}>{labelContent}</label>
@@ -417,26 +491,39 @@ export function Input({
     !required
   ) {
     return (
-      <details
+      <Disclosure
         className="configuration-attachment"
-        open={
-          attachmentOpen ||
-          attachmentBusy ||
-          !!error ||
-          (Array.isArray(value) && !!value.length)
+        open={attachmentOpen}
+        locked={
+          attachmentBusy || !!error || (Array.isArray(value) && !!value.length)
         }
-        onToggle={(event) => {
-          setAttachmentOpen(event.currentTarget.open);
-        }}
+        lockedReason={
+          attachmentBusy
+            ? "Kept open while your file uploads."
+            : error
+              ? "Kept open while it shows an error."
+              : "Kept open while it shows your file."
+        }
+        onToggle={setAttachmentOpen}
+        summary={<>{field.label} (optional)</>}
       >
-        <summary>{field.label} (optional)</summary>
         {fieldContent}
-      </details>
+      </Disclosure>
     );
   }
   return fieldContent;
 }
 /** Best-of copy: codes never combine with automatic discounts. */
+/**
+ * Two fields side by side with the same catalog help (earliest and latest
+ * completion hours) show it once, under the first (04 §5.2).
+ */
+export function repeatsHelp(fields: readonly Field[], field: Field) {
+  const index = fields.findIndex((item) => item.key === field.key);
+  const previous = index > 0 ? fields[index - 1] : undefined;
+  return !!field.help.trim() && previous?.help.trim() === field.help.trim();
+}
+
 export function couponOutcome(
   estimate: Estimate,
   code: string,
@@ -514,17 +601,15 @@ function ConfigurationForm({
     [coupon, setCoupon] = useState(initialCoupon);
   const [changed, setChanged] = useState(false);
   const [couponOpen, setCouponOpen] = useState(!!initialCoupon);
-  const couponDisclosure = useRef<HTMLDetailsElement>(null);
   const simplePackage =
     !!variant && !variant.required_fields.length && !previewPath && !onCommit;
   const customerReview = !previewPath && !onCommit && stage === "order";
   const submitLabel =
     journey && stage === "estimate"
-      ? "Continue to details"
+      ? "Continue"
       : customerReview
-        ? variant
-          ? "Review package"
-          : "Review boost request"
+        ? // One label per step (DESIGN §8.4).
+          "Review order"
         : "Check selections";
   const continueButton = useRef<HTMLButtonElement>(null);
   const [packageRefreshed, setPackageRefreshed] = useState(false);
@@ -666,10 +751,14 @@ function ConfigurationForm({
   const couponIssue =
     live.couponError ||
     issues.find((issue) => issue.path === "coupon")?.message;
-  useEffect(() => {
-    if (couponIssue && couponDisclosure.current)
-      couponDisclosure.current.open = true;
-  }, [couponIssue, stage]);
+  // A coupon problem (new, or seen again at the next stage) opens the coupon
+  // disclosure so the message is visible.
+  const couponReveal = couponIssue ? `${couponIssue}\u0000${stage}` : "";
+  const [couponRevealed, setCouponRevealed] = useState("");
+  if (couponReveal !== couponRevealed) {
+    setCouponRevealed(couponReveal);
+    if (couponReveal) setCouponOpen(true);
+  }
   const shownEstimate =
     estimate ?? (!issues.length && !error && !busy ? live.estimate : undefined);
   const priceState = unavailable
@@ -691,6 +780,7 @@ function ConfigurationForm({
       estimate={shownEstimate}
       fixed={!!variant}
       compact={liveSummary}
+      context={climbWords(service, config, values)}
       state={priceState}
       message={live.message}
       retry={retryEstimate}
@@ -913,14 +1003,14 @@ function ConfigurationForm({
                 >
                   <h2>{group.title}</h2>
                   <BoostConfigurationFields
+                    // Catalog structure, not the game's slug, decides these
+                    // groupings (audit §7.2).
                     preferences={
-                      slug === "mobile-legends" &&
                       stage === "estimate" &&
                       !variant &&
                       group.title === "Your preferences"
                     }
                     countingHelp={
-                      slug === "mobile-legends" &&
                       stage === "estimate" &&
                       !variant &&
                       group.title === "Your goal"
@@ -936,14 +1026,23 @@ function ConfigurationForm({
                       stage === "estimate" &&
                       !variant
                     }
-                    renderField={(field) => (
+                    renderField={(field, presentation) => (
                       <Input
                         key={`${field.key}:${String(uploadEpoch)}`}
+                        presentation={
+                          presentation ??
+                          // Play mode reads as radio cards (04 §5.2).
+                          (field.key === service.fulfillment?.field &&
+                          field.type === "select" &&
+                          stage === "estimate"
+                            ? { kind: "choice-cards" }
+                            : undefined)
+                        }
                         field={rankUnitsField(
                           service,
                           config,
-                          slug === "mobile-legends" &&
-                            stage === "estimate" &&
+                          // The counting help moves into "How to count stars".
+                          stage === "estimate" &&
                             !variant &&
                             service.rules.some(
                               (rule) =>
@@ -953,7 +1052,9 @@ function ConfigurationForm({
                                 ),
                             )
                             ? { ...field, help: "" }
-                            : field,
+                            : repeatsHelp(group.fields, field)
+                              ? { ...field, help: "" }
+                              : field,
                           values,
                         )}
                         intake={
@@ -1045,7 +1146,7 @@ function ConfigurationForm({
                           if (!journey || stage === "estimate")
                             setEstimate(null);
                         }}
-                        rangeError={rankUnitsError(
+                        rangeError={rankUnitsMessage(
                           service,
                           config,
                           field,
@@ -1063,19 +1164,14 @@ function ConfigurationForm({
             {!previewPath &&
               (!journey || stage === "estimate") &&
               (stage === "estimate" || stage === "order") && (
-                <details
+                <Disclosure
                   className="configuration-coupon"
-                  ref={couponDisclosure}
                   open={couponOpen}
-                  onToggle={(event) => {
-                    setCouponOpen(event.currentTarget.open);
-                  }}
+                  onToggle={setCouponOpen}
+                  summary={
+                    coupon.trim() ? `Coupon · ${coupon.trim()}` : "Add a coupon"
+                  }
                 >
-                  <summary>
-                    {coupon.trim()
-                      ? `Coupon · ${coupon.trim()}`
-                      : "Add a coupon"}
-                  </summary>
                   <Text
                     name="coupon"
                     label="Coupon code (optional)"
@@ -1096,7 +1192,7 @@ function ConfigurationForm({
                       setError(null);
                     }}
                   />
-                </details>
+                </Disclosure>
               )}
             {shownEstimate?.coupon_outcome && coupon.trim() && (
               <p role="status" className="coupon-outcome">
@@ -1145,8 +1241,10 @@ function ConfigurationForm({
               </p>
             )}
             {service.fulfillment && (
-              <details className="configuration-privacy quiet">
-                <summary>How your information is shared</summary>
+              <Disclosure
+                className="configuration-privacy quiet"
+                summary="How your information is shared"
+              >
                 <p>
                   After payment, your assigned booster can see these selected
                   fields:{" "}
@@ -1159,7 +1257,7 @@ function ConfigurationForm({
                   . Temporary game access is collected separately only for
                   play-on-account work.
                 </p>
-              </details>
+              </Disclosure>
             )}
           </fieldset>
           {!previewPath && !onCommit && !simplePackage && (
@@ -1183,6 +1281,30 @@ function ConfigurationForm({
                 )
               }
               retry={liveSummary ? retryEstimate : undefined}
+              barAmount={
+                liveSummary && shownEstimate?.outcome === "estimated"
+                  ? {
+                      currency: shownEstimate.currency,
+                      minor: shownEstimate.amount_minor,
+                    }
+                  : undefined
+              }
+              barEstimate={
+                liveSummary
+                  ? shownEstimate?.outcome === "estimated"
+                    ? `${shownEstimate.currency} ${minorDisplay(shownEstimate.amount_minor)}`
+                    : shownEstimate?.outcome === "manual_review"
+                      ? "Staff will quote"
+                      : "No estimate yet"
+                  : undefined
+              }
+              barAction={
+                liveSummary
+                  ? stage === "estimate"
+                    ? "Continue"
+                    : "Review order"
+                  : undefined
+              }
               state={
                 unavailable
                   ? "unavailable"
@@ -1285,6 +1407,14 @@ function ConfigurationForm({
                 reviewClosed.current = true;
                 setValid(false);
               }}
+              onEditGoal={
+                journey &&
+                (() => {
+                  // The Goal step's title takes focus (catalog/public).
+                  setValid(false);
+                  journey.edit();
+                })
+              }
               item={
                 variant
                   ? [
@@ -1372,8 +1502,12 @@ export default function DynamicForm(
   props: ComponentProps<typeof ConfigurationForm>,
 ) {
   const raw = useSyncExternalStore(subscribeDraft, draftSnapshot, () => null);
+  const [startedOver, setStartedOver] = useState(false);
   const restored =
-    !props.previewPath && !props.onCommit && !props.initialAnswers
+    !startedOver &&
+    !props.previewPath &&
+    !props.onCommit &&
+    !props.initialAnswers
       ? restoreConfiguration(
           raw,
           props.releaseID,
@@ -1388,10 +1522,25 @@ export default function DynamicForm(
   return (
     <>
       {restored && (
-        <p role="status" className="configuration-resumed">
-          We restored your saved choices. Re-enter private details and consent
-          before submitting.
-        </p>
+        // 04 §5.2 states: a quiet notice with "Start over".
+        <div className="configuration-resumed">
+          <p role="status">
+            We restored your last choices. Re-enter private details and consent
+            before submitting.
+          </p>
+          <button
+            type="button"
+            className="btn"
+            data-variant="quiet"
+            data-size="sm"
+            onClick={() => {
+              clearConfigurationDraft();
+              setStartedOver(true);
+            }}
+          >
+            Start over
+          </button>
+        </div>
       )}
       <ConfigurationForm
         {...props}
@@ -1402,7 +1551,7 @@ export default function DynamicForm(
         }
         // An unrelated or expired saved draft must not remount this form and
         // discard current input when the client storage snapshot becomes ready.
-        key={restoredKey ?? "fresh"}
+        key={startedOver ? "started-over" : (restoredKey ?? "fresh")}
         initialAnswers={props.initialAnswers ?? restored ?? {}}
         initialAutomaticParents={
           restored && raw

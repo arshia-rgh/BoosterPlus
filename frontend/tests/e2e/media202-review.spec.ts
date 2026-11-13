@@ -202,6 +202,16 @@ async function settled(page: Page) {
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 async function accessible(page: Page) {
+  // Audit the settled page, not a frame of a 150 ms fade (the viewer and
+  // each item fade in); mid-fade text blends below 4.5:1.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
@@ -581,11 +591,11 @@ const surfaces: Surface[] = [
       // R1-06: current slots are cards; replaced files sit in one closed
       // disclosure of compact rows.
       await expect(section.locator(".sell-media-card")).toHaveCount(4);
-      const replaced = section.locator("details.sell-replaced");
-      await expect(replaced.locator(":scope > summary")).toHaveText(
+      const replaced = section.locator(".disclosure.sell-replaced");
+      await expect(replaced.locator(":scope > .disclosure-trigger")).toHaveText(
         "Replaced files (2)",
       );
-      await expect(replaced).not.toHaveAttribute("open", /.*/);
+      await expect(replaced).not.toHaveAttribute("data-open", /.*/);
       await expect(section).toContainText("PNG · 1.2 MB · 1080 × 2400");
       await expect(section).toContainText("MP4 · 182 MB · 2:41");
       // R1-08: no Ready chips in read-only seller panels.
@@ -621,9 +631,11 @@ const surfaces: Surface[] = [
         "r1-05-seller-media-contain",
         section.locator(".sell-media-grid"),
       );
-      await section.locator("details.sell-replaced > summary").click();
-      const replaced = section.locator("details.sell-replaced");
-      await expect(replaced).toHaveAttribute("open", "");
+      await section
+        .locator(".disclosure.sell-replaced > .disclosure-trigger")
+        .click();
+      const replaced = section.locator(".disclosure.sell-replaced");
+      await expect(replaced).toHaveAttribute("data-open", "");
       // A replaced file still being checked shows only "Not ready".
       const checking = replaced.locator(".sell-replaced-row").filter({
         hasText: "Any other",
@@ -665,7 +677,7 @@ const surfaces: Surface[] = [
       else
         // R1-06: the count is the current provided files only.
         await expect(
-          page.locator("details.listing-originals > summary"),
+          page.locator(".disclosure.listing-originals > .disclosure-trigger"),
         ).toHaveText("Seller originals (3)");
     },
   },
@@ -698,7 +710,9 @@ const surfaces: Surface[] = [
           name: "Seller originals",
         });
         await take("r1-08-originals-meta", aside);
-        await aside.locator("details.sell-replaced > summary").click();
+        await aside
+          .locator(".disclosure.sell-replaced > .disclosure-trigger")
+          .click();
         await take("r1-06-seller-originals-replaced", aside);
       }
       if (width === 320) {
@@ -706,19 +720,17 @@ const surfaces: Surface[] = [
           "r1-11-picture-actions",
           page.locator("ol.listing-media-pictures > li").first(),
         );
-        const originals = page.locator("details.listing-originals");
+        const originals = page.locator(".disclosure.listing-originals");
         // The outer disclosure's own summary (the nested "Replaced files"
         // disclosure has a summary too).
-        const summary = originals.locator(":scope > summary");
+        const summary = originals.locator(":scope > .disclosure-trigger");
         await expect(summary).toHaveText("Seller originals (3)");
-        expect(
-          await summary.evaluate(
-            (e) => getComputedStyle(e, "::before").content,
-          ),
-        ).toBe('"▸"');
+        await expect(summary.locator(":scope > .icon")).toBeVisible();
         await take("r1-09-originals-marker", summary);
-        await originals.locator(":scope > summary").click();
-        await originals.locator("details.sell-replaced > summary").click();
+        await originals.locator(":scope > .disclosure-trigger").click();
+        await originals
+          .locator(".disclosure.sell-replaced > .disclosure-trigger")
+          .click();
         await take("r1-06-seller-originals-replaced", originals);
       }
     },
@@ -1241,6 +1253,8 @@ for (const viewport of viewports)
     await expect(
       viewer.getByRole("group", { name: "Choose item" }).getByRole("button"),
     ).toHaveCount(5);
+    // accessible() audits the settled viewer: the video thumb's duration is
+    // now --text-muted (champagne is money-only, D1) and fails mid-fade.
     await accessible(page);
     await shot(page, info, browserName, "seller-media-viewer", viewport.width, {
       fullPage: false,
@@ -1324,16 +1338,16 @@ for (const viewport of viewports)
       await expect(column.getByText("Not provided")).toBeVisible();
       return;
     }
-    const disclosure = page.locator("details.listing-originals");
-    await expect(disclosure).not.toHaveAttribute("open", /.*/);
+    const disclosure = page.locator(".disclosure.listing-originals");
+    await expect(disclosure).not.toHaveAttribute("data-open", /.*/);
     // Its own summary: the nested "Replaced files" disclosure has one too.
-    await disclosure.locator(":scope > summary").click();
-    await expect(disclosure).toHaveAttribute("open", "");
-    const replaced = disclosure.locator("details.sell-replaced");
-    await expect(replaced.locator(":scope > summary")).toHaveText(
+    await disclosure.locator(":scope > .disclosure-trigger").click();
+    await expect(disclosure).toHaveAttribute("data-open", "");
+    const replaced = disclosure.locator(".disclosure.sell-replaced");
+    await expect(replaced.locator(":scope > .disclosure-trigger")).toHaveText(
       "Replaced files (3)",
     );
-    await expect(replaced).not.toHaveAttribute("open", /.*/);
+    await expect(replaced).not.toHaveAttribute("data-open", /.*/);
     await expect(disclosure.getByText("Not provided")).toBeVisible();
     await expect(
       disclosure.getByRole("button", { name: /^Download / }).first(),
@@ -1674,7 +1688,7 @@ const dialogScenes: {
         0,
       );
       await expect(
-        dialog.locator(".sell-requested-compact > summary"),
+        dialog.locator(".sell-requested-compact > .disclosure-trigger"),
       ).toContainText("Requested changes");
     },
   },
@@ -1698,6 +1712,15 @@ for (const width of [320, 1280] as const)
         dialog.getByRole("heading", { name: "Photos & video", exact: true }),
       ).toBeAttached();
       await check(dialog);
+      // Measure the settled frame, not a frame of the dialog's open motion.
+      await dialog.evaluate((element) =>
+        Promise.all(
+          element
+            .getAnimations({ subtree: true })
+            .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+            .map((a) => a.finished),
+        ),
+      );
       // R1-02: compact sticky header and footer; Close on the title row.
       const head = await dialog.locator(".form-dialog-head").boundingBox();
       const foot = await dialog.locator(".form-dialog-foot").boundingBox();
@@ -2139,7 +2162,9 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
 
   // R2-06: heading, then the note clamped to two lines, then "Show".
   await load(page, "sell-dialog", "&scene=needs-information");
-  const summary = dialog.locator(".sell-requested-compact > summary");
+  const summary = dialog.locator(
+    ".sell-requested-compact > .disclosure-trigger",
+  );
   const heading = await summary.locator("strong").boundingBox();
   const note = summary.locator(".sell-requested-line");
   const noteBox = await note.boundingBox();
@@ -2166,7 +2191,8 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
 /* ------------------------------------------------------------------------ */
 /* MEDIA203: required answers on step 1 (DESIGN_REVIEW_MEDIA203 states 1–8). */
 
-const DANGER = "255, 183, 177";
+// --danger is --red-300 #FF8F80 (DESIGN §3): border and 1 px ring.
+const DANGER = "255, 143, 128";
 /** The note linked to a control through aria-describedby, if shown. */
 const noteFor = (control: Locator) =>
   control.evaluate((element) => {

@@ -53,11 +53,11 @@ export default function ShopOutcome({ order }: { order: Order }) {
           </p>
         </>
       )}
-      <Link to={`/orders/${order.id}?section=delivery`}>
+      <Link to={`/orders/${order.id}/delivery`}>
         View delivery and financial details
       </Link>
       {" · "}
-      <Link to={`/orders/${order.id}?section=help`}>Ask for a review</Link>
+      <Link to={`/orders/${order.id}/help`}>Ask for a review</Link>
     </section>
   );
 }

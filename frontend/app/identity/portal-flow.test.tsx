@@ -52,7 +52,7 @@ it("keeps role identity visible and blocks both methods during a server cooldown
   entry();
   await screen.findByLabelText("Work email address");
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    "Admin sign-in",
+    "Sign in to PLAYORA Admin",
   );
   expect(
     screen.getByRole("link", { name: "Visit the PLAYORA website ↗" }),
@@ -233,7 +233,11 @@ it("gives customer MFA recovery public help without a staff contact or inbox loo
     "step",
   );
   expect(screen.queryByText(/Staff must verify/)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByText("Can’t use your authenticator?"));
+  const recoveryHelp = screen.getByRole("button", {
+    name: "Can’t use your authenticator?",
+  });
+  expect(recoveryHelp).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(recoveryHelp);
   expect(
     screen.getByRole("link", { name: "public account terms" }),
   ).toHaveAttribute("href", "/terms");

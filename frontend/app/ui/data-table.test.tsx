@@ -1,0 +1,269 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, expect, it, vi } from "vitest";
+import { DataTable, TablePagination, type Column } from "./data-table";
+
+type Row = { id: string; name: string; total: number };
+const rows: Row[] = [
+  { id: "a", name: "Alpha", total: 30 },
+  { id: "b", name: "Bravo", total: 10 },
+  { id: "c", name: "Charlie", total: 20 },
+];
+const columns: Column<Row>[] = [
+  { key: "name", header: "Name", cell: (row) => row.name },
+  {
+    key: "total",
+    header: "Total",
+    numeric: true,
+    cell: (row) => `USD ${String(row.total)}`,
+    sortValue: (row) => row.total,
+  },
+  { key: "note", header: "Note", cell: () => "Note", defaultHidden: true },
+];
+afterEach(() => {
+  window.localStorage.clear();
+});
+function mount(
+  props: Partial<Parameters<typeof DataTable<Row>>[0]> = {},
+  entries = ["/list"],
+) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/list",
+        element: (
+          <DataTable<Row>
+            id="test"
+            label="Things"
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.id}
+            rowName={(row) => row.name}
+            rowLink={(row) => ({ to: `/list/${row.id}`, label: row.name })}
+            empty={{ title: "Nothing yet", description: "Add one." }}
+            {...props}
+          />
+        ),
+      },
+      { path: "/list/:id", element: <h1>Record</h1> },
+      { path: "/edit/:id", element: <h1>Editor</h1> },
+    ],
+    { initialEntries: entries },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+it("renders one link per row, numeric cells and a labelled scroll region", () => {
+  mount();
+  const region = screen.getByRole("region", { name: "Things" });
+  const table = within(region).getByRole("table", { name: "Things" });
+  expect(within(table).getAllByRole("row")).toHaveLength(4);
+  expect(within(table).getByRole("link", { name: "Alpha" })).toHaveAttribute(
+    "href",
+    "/list/a",
+  );
+  const total = within(table).getByText("USD 30");
+  expect(total).toHaveAttribute("data-numeric", "true");
+  expect(total).toHaveAttribute("data-label", "Total");
+  // A default-hidden column stays out until shown.
+  expect(
+    within(table).queryByRole("columnheader", { name: "Note" }),
+  ).not.toBeInTheDocument();
+});
+
+it("sorts with aria-sort and toggles the direction", () => {
+  mount();
+  const header = screen.getByRole("columnheader", { name: /Total/ });
+  expect(header).toHaveAttribute("aria-sort", "none");
+  expect(
+    screen.getByRole("columnheader", { name: "Name" }),
+  ).not.toHaveAttribute("aria-sort");
+  fireEvent.click(within(header).getByRole("button"));
+  expect(header).toHaveAttribute("aria-sort", "ascending");
+  const names = () =>
+    screen
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter(Boolean);
+  expect(names()).toEqual(["Bravo", "Charlie", "Alpha"]);
+  fireEvent.click(within(header).getByRole("button"));
+  expect(header).toHaveAttribute("aria-sort", "descending");
+  expect(names()).toEqual(["Alpha", "Charlie", "Bravo"]);
+});
+
+it("switches density and column visibility, and remembers both", () => {
+  mount();
+  const compact = screen.getByRole("button", { name: "Compact" });
+  const comfortable = screen.getByRole("button", { name: "Comfortable" });
+  expect(compact).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(comfortable);
+  expect(comfortable).toHaveAttribute("aria-pressed", "true");
+  expect(document.querySelector(".data-table")).toHaveAttribute(
+    "data-density",
+    "comfortable",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Note" }));
+  expect(
+    screen.getByRole("columnheader", { name: "Note" }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Total" }));
+  expect(
+    screen.queryByRole("columnheader", { name: /Total/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    JSON.parse(window.localStorage.getItem("playora.table.test") ?? "{}"),
+  ).toEqual({ density: "comfortable", hidden: ["total"] });
+});
+
+it("offers row actions in a menu that closes with Escape", async () => {
+  const onSelect = vi.fn();
+  const router = mount({
+    rowActions: (row) => [
+      { label: "Edit", to: `/edit/${row.id}` },
+      { label: "Flag", onSelect },
+    ],
+  });
+  const button = screen.getByRole("button", { name: "Actions for Bravo" });
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(button);
+  expect(button).toHaveAttribute("aria-expanded", "true");
+  const menu = document.getElementById(
+    button.getAttribute("aria-controls") ?? "",
+  );
+  expect(menu).toBeVisible();
+  fireEvent.keyDown(within(menu as HTMLElement).getByRole("link"), {
+    key: "Escape",
+  });
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(button).toHaveFocus();
+  fireEvent.click(button);
+  fireEvent.click(
+    within(menu as HTMLElement).getByRole("button", { name: "Flag" }),
+  );
+  expect(onSelect).toHaveBeenCalledOnce();
+  fireEvent.click(button);
+  await act(async () => {
+    fireEvent.click(
+      within(menu as HTMLElement).getByRole("link", { name: "Edit" }),
+    );
+    await Promise.resolve();
+  });
+  expect(router.state.location.pathname).toBe("/edit/b");
+});
+
+it("offers selection only with bulk actions", async () => {
+  mount();
+  expect(screen.queryByRole("checkbox", { name: /Select/ })).toBeNull();
+  const run = vi.fn();
+  document.body.innerHTML = "";
+  mount({ bulkActions: [{ label: "Archive selected", run }] });
+  expect(
+    screen.queryByRole("region", { name: "Selected rows" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select Alpha" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select Charlie" }));
+  const bar = screen.getByRole("region", { name: "Selected rows" });
+  expect(bar).toHaveTextContent("2 rows selected");
+  await act(async () => {
+    fireEvent.click(
+      within(bar).getByRole("button", { name: "Archive selected" }),
+    );
+    await Promise.resolve();
+  });
+  expect(run).toHaveBeenCalledWith(["a", "c"]);
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "Select all rows on this page" }),
+  );
+  expect(
+    screen.getByRole("region", { name: "Selected rows" }),
+  ).toHaveTextContent("3 rows selected");
+});
+
+it("uses skeleton rows for loading and PanelState for error and empty", () => {
+  const retry = vi.fn();
+  mount({ rows: null, loading: true });
+  // Loading shows skeleton rows (03 §6.2) with a polite status.
+  expect(screen.getByRole("status")).toHaveTextContent("Loading things");
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  document.body.innerHTML = "";
+  mount({ rows: null, error: "Server unavailable.", onRetry: retry });
+  expect(
+    screen.getByRole("heading", { name: "Things could not be loaded" }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(retry).toHaveBeenCalledOnce();
+  document.body.innerHTML = "";
+  mount({ rows: [] });
+  expect(screen.getByRole("heading", { name: "Nothing yet" })).toBeVisible();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+});
+
+function pager(entries: string[], count: number, next: string) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/list",
+        element: (
+          <TablePagination
+            count={count}
+            next={next}
+            noun={["order", "orders"]}
+          />
+        ),
+      },
+    ],
+    { initialEntries: entries },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+it("numbers pages and keeps a truthful count line across cursors (§6.5)", async () => {
+  const router = pager(["/list?state=open"], 50, "c2");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Showing 1–50 orders; more on the next page",
+  );
+  expect(
+    screen.getByText("Previous").closest("[aria-disabled]"),
+  ).not.toBeNull();
+  expect(screen.getByLabelText("Page 1")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await act(async () => {
+    fireEvent.click(screen.getByRole("link", { name: /Next/ }));
+    await Promise.resolve();
+  });
+  const query = new URLSearchParams(router.state.location.search);
+  expect(query.get("state")).toBe("open");
+  expect(query.get("after")).toBe("c2");
+  expect(query.get("from")).toBe("50");
+  document.body.innerHTML = "";
+  pager([`/list?${query.toString()}`], 23, "");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Showing 51–73 of 73 orders",
+  );
+  expect(screen.getByRole("link", { name: "Page 1" })).toHaveAttribute(
+    "href",
+    "/list?state=open",
+  );
+  expect(screen.getByRole("link", { name: /Previous/ })).toHaveAttribute(
+    "href",
+    "/list?state=open",
+  );
+  expect(screen.getByLabelText("Page 2")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(screen.getByText("Next").closest("[aria-disabled]")).not.toBeNull();
+});
+
+it("shows only the count line when everything fits on one page", () => {
+  pager(["/list"], 1, "");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Showing 1–1 of 1 order",
+  );
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});

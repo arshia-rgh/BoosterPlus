@@ -1,5 +1,6 @@
 import { Action, ConditionEditor, Select, Text, nextKey } from "./controls";
 import type { Service, PriceSurcharge } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 export default function SurchargeEditor({
   path,
@@ -32,8 +33,11 @@ export default function SurchargeEditor({
           change(rules.map((r, j) => (i === j ? { ...r, ...value } : r)));
         };
         return (
-          <details className="catalog-section" key={i}>
-            <summary>{rule.label || "New surcharge"}</summary>
+          <Disclosure
+            className="catalog-section"
+            key={i}
+            summary={rule.label || "New surcharge"}
+          >
             <Text
               name={`${p}.key`}
               label="Surcharge key"
@@ -141,7 +145,7 @@ export default function SurchargeEditor({
             >
               Remove surcharge
             </Action>
-          </details>
+          </Disclosure>
         );
       })}
       <Action

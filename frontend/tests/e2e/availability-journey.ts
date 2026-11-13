@@ -177,24 +177,39 @@ export async function availabilityJourney(
   await admin.goto(
     `/admin/alerts?customer=${encodeURIComponent(customer.user?.id ?? "")}&state=active`,
   );
+  const subscriptions = admin.getByRole("region", {
+    name: "Availability subscriptions",
+  });
   await expect(
-    admin.getByText("Latest delivery:", { exact: false }),
+    subscriptions.getByRole("columnheader", { name: "Latest delivery" }),
   ).toBeVisible();
   await secondaryCapture(admin, "alert-consent", device);
-  await admin
+  // The row is one link to the subscription's record view (04 §14.1 A).
+  await subscriptions.getByRole("link").first().click();
+  const record = admin.getByRole("dialog");
+  await expect(record.getByText("Consent version")).toBeVisible();
+  await record
     .getByLabel("Stop future deliveries for this subscription")
     .check();
-  await admin
+  await record
     .getByRole("button", { name: "Suppress availability emails", exact: true })
     .click();
-  await expect(admin.getByText("No matching subscriptions.")).toBeVisible();
+  await expect(admin.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    admin.getByText(/^Future deliveries stopped for /),
+  ).toBeVisible();
+  await expect(admin.getByText("No matching subscriptions")).toBeVisible();
   await admin
     .getByRole("combobox", { name: "Status", exact: true })
     .selectOption("suppressed");
   await admin
     .getByRole("button", { name: "Apply filters", exact: true })
     .click();
-  await expect(admin.getByText(/· suppressed · consent/)).toBeVisible();
+  await expect(
+    admin
+      .getByRole("region", { name: "Availability subscriptions" })
+      .getByText("suppressed", { exact: true }),
+  ).toBeVisible();
   await secondaryCapture(admin, "alert-suppressed", device);
   await buyer.screenshot({
     path: `test-results/availability-management-${device}.png`,

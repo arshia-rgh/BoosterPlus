@@ -5,8 +5,8 @@ import type { Release } from "./model";
 
 export const serviceNames = {
   boost: "Boosting",
-  accounts: "Accounts",
   shop: "Shop",
+  accounts: "Accounts",
   news: "News",
 } as const;
 export type ServiceKind = keyof typeof serviceNames;
@@ -83,7 +83,7 @@ export function selectedService(
   pathname: string,
   params: URLSearchParams,
 ): ServiceKind | null {
-  if (pathname.includes("/services/") || pathname.includes("/packages/"))
+  if (/^\/games\/[^/]+\/(boosting|services|packages)(\/|$)/.test(pathname))
     return "boost";
   if (/\/games\/[^/]+\/accounts(?:\/|$)/.test(pathname)) return "accounts";
   if (/\/games\/[^/]+\/shop(?:\/|$)/.test(pathname)) return "shop";

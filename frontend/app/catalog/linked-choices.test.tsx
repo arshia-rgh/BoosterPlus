@@ -26,6 +26,7 @@ import {
   useFormValidation,
   type FieldIssue,
 } from "../ui/form-validation";
+import { Disclosure } from "../ui/primitives/disclosure";
 afterEach(() => {
   sessionStorage.clear();
 });
@@ -379,6 +380,9 @@ it.each([false, true])(
         slug="game"
       />,
     );
+    // The optional lane and hero pair is one closed group (catalog
+    // structure, not the game, decides it).
+    fireEvent.click(screen.getByRole("button", { name: /Lane & heroes/ }));
     expect(screen.getByLabelText("Role")).toHaveValue("Mid lane");
     expect(screen.getByLabelText("Mage")).toBeChecked();
     if (inferred) expect(screen.getByLabelText("Tank")).toBeVisible();
@@ -396,6 +400,7 @@ it("restores server answers without silently turning their matched role into an 
       initialAnswers={{ role: "Mid lane", heroes: ["Mage"] }}
     />,
   );
+  fireEvent.click(screen.getByRole("button", { name: /Lane & heroes/ }));
   expect(screen.getByLabelText("Tank")).toBeVisible();
   expect(screen.getByText(/Saved categories match your choices/)).toBeVisible();
   fireEvent.click(
@@ -425,8 +430,7 @@ it.each([
           >
             Validate draft
           </button>
-          <details>
-            <summary>Role relationship</summary>
+          <Disclosure summary="Role relationship">
             <LinkedChoicesEditor
               rule={rule}
               fields={service.fields}
@@ -436,7 +440,7 @@ it.each([
                 setRule({ ...rule, ...patch });
               }}
             />
-          </details>
+          </Disclosure>
         </FieldValidation>
       );
     }
@@ -453,6 +457,11 @@ it.each([
         group.getAttribute("aria-describedby") ?? "missing",
       ),
     ).toHaveTextContent(message);
-    expect(group.closest("details")).toHaveAttribute("open");
+    await waitFor(() =>
+      expect(group.closest(".disclosure")).toHaveAttribute("data-open"),
+    );
+    expect(
+      screen.getByRole("button", { name: "Role relationship" }),
+    ).toHaveAttribute("aria-expanded", "true");
   },
 );

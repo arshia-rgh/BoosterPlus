@@ -1,8 +1,9 @@
+import { LocalTime } from "../ui/local-time";
 import {
   agreedDeliveryClock,
   requestedDelivery,
 } from "../catalog/delivery-hours";
-import type { Location } from "react-router";
+import type { Location } from "../portal-router";
 import RequestConfirmation from "./request-confirmation";
 import { Link, useLocation } from "../portal-router";
 import { useState } from "react";
@@ -36,6 +37,9 @@ import { useActiveCaseState } from "../payments/case-state";
 import ShopDeliveryPanel from "../shop/delivery";
 import AccountDelivery from "../resale/delivery";
 import PurchaseReview from "../reviews/form";
+import { readSection, sectionLocation } from "../ui/record-section";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { FollowingDisclosure } from "./following-disclosure";
 
 function QuoteComparison({ detail }: { detail: Detail }) {
   const resource = useResource(
@@ -54,8 +58,10 @@ function QuoteComparison({ detail }: { detail: Detail }) {
   );
   if (!current) return null;
   return (
-    <details className="quote-comparison">
-      <summary>What changed from the previous price?</summary>
+    <Disclosure
+      className="quote-comparison"
+      summary="What changed from the previous price?"
+    >
       <ErrorNotice error={resource.error} />
       {resource.loading ? (
         <p role="status">Loading quote comparison…</p>
@@ -137,7 +143,7 @@ function QuoteComparison({ detail }: { detail: Detail }) {
           </table>
         </div>
       )}
-    </details>
+    </Disclosure>
   );
 }
 export default function CustomerWorkspace({
@@ -206,7 +212,7 @@ export default function CustomerWorkspace({
   // On the Payment tab the pay button below is the one action, so the
   // banner's "Pay now" (which only leads there) steps aside. The same holds
   // for a help request's button on the Help tab.
-  const shown = new URLSearchParams(location.search).get("section");
+  const shown = readSection(location.pathname, location.search);
   const bannerClarity =
     (shown === "payment" ||
       shown === "help" ||
@@ -225,15 +231,8 @@ export default function CustomerWorkspace({
     { id: "payment", label: "Payment" },
     { id: "help", label: "Help" },
   ];
-  const destination = (section: string) => ({
-    pathname: location.pathname,
-    search:
-      "?" +
-      new URLSearchParams({
-        ...Object.fromEntries(new URLSearchParams(location.search)),
-        section,
-      }).toString(),
-  });
+  const destination = (section: string) =>
+    sectionLocation(location.pathname, location.search, section);
   // The banner holds the page's one primary action; these are its neighbours.
   const localLink = (section: string, label: string) => (
     <Link
@@ -266,10 +265,12 @@ export default function CustomerWorkspace({
             <h3 className="order-game-title">{detail.order.game_name}</h3>
             <span className="status">{orderStatusName(detail.order)}</span>
             <span>{orderKind(detail.order.kind)}</span>
-            <details className="order-full-reference">
-              <summary>Full order reference</summary>
+            <Disclosure
+              className="order-full-reference"
+              summary="Full order reference"
+            >
               <code>{detail.order.id}</code>
-            </details>
+            </Disclosure>
           </>
         }
         back={{ to: back, label: "Order list" }}
@@ -313,10 +314,7 @@ export default function CustomerWorkspace({
                 <>
                   <div className="order-toolbar">
                     <p>
-                      Updated{" "}
-                      <time dateTime={detail.order.updated_at}>
-                        {new Date(detail.order.updated_at).toLocaleString()}
-                      </time>
+                      Updated <LocalTime value={detail.order.updated_at} />
                     </p>
                     <Action disabled={refreshing} onClick={reload}>
                       {refreshing ? "Refreshing order…" : "Refresh order"}
@@ -364,8 +362,16 @@ export default function CustomerWorkspace({
                       Final pricing follows staff review.
                       {detail.estimate.discount_lock &&
                         new Date(detail.estimate.discount_lock.until) >
-                          new Date() &&
-                        ` Your ${String(detail.estimate.discount_lock.percent)}% discount is kept on any quote we send by ${new Date(detail.estimate.discount_lock.until).toLocaleDateString()}.`}
+                          new Date() && (
+                          <>
+                            {` Your ${String(detail.estimate.discount_lock.percent)}% discount is kept on any quote we send by `}
+                            <LocalTime
+                              value={detail.estimate.discount_lock.until}
+                              style="date"
+                            />
+                            .
+                          </>
+                        )}
                     </p>
                   )}
                   {contract && (
@@ -398,13 +404,15 @@ export default function CustomerWorkspace({
                           )}
                         </div>
                       )}
-                      <details data-order-section="Accepted agreement">
-                        <summary>Accepted agreement</summary>
+                      <Disclosure
+                        data-order-section="Accepted agreement"
+                        summary="Accepted agreement"
+                      >
                         <section aria-label="Accepted agreement">
                           <h2>Accepted agreement</h2>
                           <Agreement data={contract.data} accepted />
                         </section>
-                      </details>
+                      </Disclosure>
                     </section>
                   )}
                   <Decisions
@@ -414,25 +422,25 @@ export default function CustomerWorkspace({
                     done={reload}
                   />
                   {!account && !shop && (
-                    <details
+                    <FollowingDisclosure
                       className="order-section"
                       data-order-section="Selections & reorder"
+                      summary="Selections & reorder"
                       open={state === "needs_information"}
                     >
-                      <summary>Selections & reorder</summary>
                       <RequestDetails
                         detail={detail}
                         admin={false}
                         done={reload}
                       />
-                    </details>
+                    </FollowingDisclosure>
                   )}
-                  <details
+                  <Disclosure
                     className="order-section"
                     data-order-section="Order activity"
-                    open
+                    summary="Order activity"
+                    defaultOpen
                   >
-                    <summary>Order activity</summary>
                     <OrderTimeline activity={activity} viewer="customer" />
                     {!account && !shop && (
                       <QuoteHistory
@@ -440,7 +448,7 @@ export default function CustomerWorkspace({
                         revision={detail.order.version}
                       />
                     )}
-                  </details>
+                  </Disclosure>
                 </>
               )}
               {section === "messages" && (

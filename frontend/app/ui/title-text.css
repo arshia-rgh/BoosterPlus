@@ -1,0 +1,11 @@
+/* TitleText: the separator travels with the word before it. The pair is one
+   inline block, so it moves to the next line together; only when the pair is
+   wider than its whole line (enlarged text in a narrow card) does it wrap
+   inside itself rather than overflow (§9 1.4.4, 1.4.10). */
+@layer patterns {
+  .title-glue {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+}

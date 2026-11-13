@@ -1,4 +1,5 @@
 import { type useSellingProgress } from "../submissions/selling-progress";
+import { LocalTime } from "../ui/local-time";
 import { Loading } from "../ui/loading";
 import { SellerPriceInput, SellerBreakdown } from "./commission-fields";
 import {
@@ -35,6 +36,8 @@ import {
   type SellerTerms,
 } from "./model";
 import { denied } from "../support/chat-state";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
 
 import "./marketplace.css";
 function SellerOfferError({
@@ -344,7 +347,7 @@ function OfferHistory({ id, admin }: { id: string; admin: boolean }) {
           <li key={event.version}>
             <p>
               {event.action.replaceAll("_", " ")} · {event.role} ·{" "}
-              {new Date(event.created_at).toLocaleString()}
+              <LocalTime value={event.created_at} />
             </p>
             <p className="payment-policy">{event.note}</p>
           </li>
@@ -420,6 +423,18 @@ function OfferRecord({
       : "Proposed wallet proceeds";
   const [conflictedOffer, setConflictedOffer] = useState<Offer | null>(null);
   const needsRefresh = conflictedOffer === offer;
+  // The seller's own decision form shows the terms in its consent box.
+  const consenting = view !== "handover" && !admin;
+  const termList = (
+    <dl className="seller-term-list">
+      {termFields.map(([key, label]) => (
+        <div key={key}>
+          <dt>{label}</dt>
+          <dd className="payment-policy">{sellerTerm(offer.terms, key)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   async function act(action: string) {
     if (
       lock.current ||
@@ -499,23 +514,20 @@ function OfferRecord({
               showNet={admin || !walletOffer}
             />
           )}
-          <details open={admin && offer.state === "offered" ? true : undefined}>
-            <summary>
-              {offer.state === "accepted"
-                ? "Read the accepted terms"
-                : "Read full offer terms"}
-            </summary>
-            <dl className="seller-term-list">
-              {termFields.map(([key, label]) => (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd className="payment-policy">
-                    {sellerTerm(offer.terms, key)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </details>
+          {/* Terms the seller is accepting go in the consent box below, never
+              in a disclosure (§6.9); records and staff views keep it. */}
+          {(admin || offer.state !== "offered" || !consenting) && (
+            <Disclosure
+              defaultOpen={admin && offer.state === "offered"}
+              summary={
+                offer.state === "accepted"
+                  ? "Read the accepted terms"
+                  : "Read full offer terms"
+              }
+            >
+              {termList}
+            </Disclosure>
+          )}
           <p>
             {offer.terms.payout_delay_hours > 0 && (
               <>Payout delay: {offer.terms.payout_delay_hours} hours. </>
@@ -529,10 +541,7 @@ function OfferRecord({
             .
           </p>
           <p>
-            Offer expires:{" "}
-            <time dateTime={offer.expires_at}>
-              {new Date(offer.expires_at).toLocaleString()}
-            </time>
+            Offer expires: <LocalTime value={offer.expires_at} />
           </p>
         </>
       )}
@@ -555,11 +564,16 @@ function OfferRecord({
                 change={setNote}
                 multiline
               />
-              <Check
+              <ConsentCheckbox
                 name="accept"
                 label="I confirm these exact terms and this decision"
-                value={accept}
-                change={setAccept}
+                terms={admin ? undefined : termList}
+                termsTitle="Offer terms"
+                version={String(offer.version)}
+                date={offer.created_at}
+                binding={JSON.stringify([offer.id, offer.version])}
+                checked={accept}
+                onChange={setAccept}
               />
               <div className="ui-state-actions">
                 {!admin && (
@@ -570,14 +584,11 @@ function OfferRecord({
                     Accept offer
                   </Action>
                 )}
+                {/* Enabled: a missing tick or note shows on its field and
+                    takes focus (§6.9, §13.1). */}
                 <Button
                   variant="secondary"
                   className="button compact"
-                  disabled={
-                    admin &&
-                    (!accept ||
-                      boundedTextIssue("note", note, 10, 2000).length > 0)
-                  }
                   onClick={() => void act(admin ? "withdraw" : "decline")}
                 >
                   {admin ? "Withdraw unaccepted offer" : "Decline offer"}
@@ -616,7 +627,11 @@ export function SellerPayouts({
   return (
     <section>
       <h3>Seller proceeds</h3>
-      <Action disabled={resource.loading} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={resource.loading}
+        onClick={resource.reload}
+      >
         Refresh seller payouts
       </Action>
       {resource.loading && <p role="status">Checking seller payouts…</p>}
@@ -712,16 +727,17 @@ export default function SellerOffers({
           No commercial offer yet. Review approval alone does not create a
           payout.
         </p>
-        <details>
-          <summary>Agreement and payout history</summary>
-          <Action onClick={resource.reload}>Refresh seller agreements</Action>
+        <Disclosure summary="Agreement and payout history">
+          <Action variant="secondary" onClick={resource.reload}>
+            Refresh seller agreements
+          </Action>
           <SellerPayouts
             id={id}
             admin={admin}
             owner={owner}
             changed={progress?.reload}
           />
-        </details>
+        </Disclosure>
       </section>
     );
   return (
@@ -789,8 +805,7 @@ export default function SellerOffers({
             </p>
           )}
           {view !== "handover" && current.offers.length > 1 && (
-            <details>
-              <summary>Compare offer amounts and timing</summary>
+            <Disclosure summary="Compare offer amounts and timing">
               {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Focus permits native keyboard scrolling of this bounded comparison table. */}
               <div
                 className="offer-comparison"
@@ -839,7 +854,7 @@ export default function SellerOffers({
                 </table>
               </div>
               {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
-            </details>
+            </Disclosure>
           )}
           {current.offers
             .filter((offer) =>
@@ -863,8 +878,7 @@ export default function SellerOffers({
             current.offers.some(
               (offer) => !["offered", "accepted"].includes(offer.state),
             ) && (
-              <details>
-                <summary>Previous offers</summary>
+              <Disclosure summary="Previous offers">
                 {current.offers
                   .filter(
                     (offer) => !["offered", "accepted"].includes(offer.state),
@@ -879,7 +893,7 @@ export default function SellerOffers({
                       changed={reload}
                     />
                   ))}
-              </details>
+              </Disclosure>
             )}
           {view !== "handover" &&
             canPropose &&
@@ -899,15 +913,14 @@ export default function SellerOffers({
             changed={progress?.reload}
           />
         ) : (
-          <details>
-            <summary>Payout history</summary>
+          <Disclosure summary="Payout history">
             <SellerPayouts
               id={id}
               admin={admin}
               owner={owner}
               changed={progress?.reload}
             />
-          </details>
+          </Disclosure>
         ))}
       {admin && <Link to="/admin/accounts">Account inventory</Link>}
     </section>

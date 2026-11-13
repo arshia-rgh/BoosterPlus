@@ -8,6 +8,7 @@ import {
 import { createMemoryRouter, Link, Outlet, RouterProvider } from "react-router";
 import { beforeAll, afterAll, expect, it, vi } from "vitest";
 import { GameShell, GameContentError, GameUnavailable } from "./game-shell";
+import { RouteFocus } from "../ui/route-focus";
 import { emptyConfiguration, type Release } from "./model";
 vi.mock("../orders/favorites", () => ({ FavoriteButton: () => null }));
 const release: Release = {
@@ -29,10 +30,14 @@ it("opens a focused service page and restores the game introduction on return", 
     [
       {
         path: "/games/:slug",
+        // The root layout's RouteFocus moves focus to the page h1 (§7.4).
         element: (
-          <GameShell release={release}>
-            <Outlet />
-          </GameShell>
+          <>
+            <RouteFocus />
+            <GameShell release={release}>
+              <Outlet />
+            </GameShell>
+          </>
         ),
         children: [
           {
@@ -54,12 +59,13 @@ it("opens a focused service page and restores the game introduction on return", 
     { initialEntries: ["/games/example?path=custom"] },
   );
   render(<RouterProvider router={router} />);
-  expect(screen.getByRole("link", { name: "← All games" })).toHaveAttribute(
-    "href",
-    "/games?path=custom",
-  );
-  fireEvent.error(screen.getByAltText("Example game artwork"));
-  expect(document.querySelector(".game-stage-compact")).toBeVisible();
+  // ?path=custom is the boosting sub-page: game bar, no repeated hero.
+  expect(
+    screen.getByRole("navigation", { name: "Example game sections" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Example game boosting" }),
+  ).toBeVisible();
   fireEvent.click(screen.getByRole("link", { name: "Configure boost" }));
   const serviceTitle = await screen.findByRole("heading", {
     level: 1,
@@ -71,7 +77,7 @@ it("opens a focused service page and restores the game introduction on return", 
   fireEvent.click(screen.getByRole("link", { name: "Back to custom" }));
   await screen.findByRole("link", { name: "Configure boost" });
   expect(
-    screen.getByRole("heading", { level: 1, name: "Example game" }),
+    screen.getByRole("heading", { level: 1, name: "Example game boosting" }),
   ).toBeVisible();
 });
 it.each([404, 503])(
@@ -214,14 +220,10 @@ it.each(["immediate", "delayed"])(
       ).toHaveFocus();
     });
     expect(screen.getByRole("heading", { level: 1 })).toBe(identity);
-    expect(document.querySelector(".game-shell")).toHaveAttribute(
-      "data-motion",
-      "reduced",
-    );
   },
 );
 
-it("collapses an SSR image that already failed before hydration", () => {
+it("shows the aperture fallback for an SSR image that already failed", () => {
   const complete = vi
     .spyOn(HTMLImageElement.prototype, "complete", "get")
     .mockReturnValue(true);
@@ -240,10 +242,12 @@ it("collapses an SSR image that already failed before hydration", () => {
       { initialEntries: ["/games/example"] },
     );
     render(<RouterProvider router={router} />);
-    expect(document.querySelector(".game-stage-compact")).toBeVisible();
-    expect(
-      screen.queryByAltText("Example game artwork"),
-    ).not.toBeInTheDocument();
+    // A failed image leaves the aperture with the PLAYORA O, never a
+    // full-page backdrop (DESIGN §5.5).
+    expect(document.querySelector(".game-hub-art")).toHaveAttribute(
+      "data-failed",
+      "true",
+    );
     expect(document.querySelector(".game-backdrop")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Example game",

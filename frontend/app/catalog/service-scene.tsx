@@ -1,4 +1,5 @@
 import { LoadingImage } from "../ui/loading-image";
+import "../ui/primitives/aperture.css";
 import { ArtworkImage } from "../artwork/image";
 import type { Release } from "./model";
 import type { ServiceKind } from "./public-discovery";
@@ -17,7 +18,10 @@ function scene(kind: ServiceKind, width: 480 | 960) {
   return url ?? `/artwork/mlbb-services/${kind}-v1-${String(width)}.jpg`;
 }
 
-/** Game-specific approved artwork only; other games retain their own published image. */
+/**
+ * A ServiceCard's aperture (DESIGN §5.5, §6.7): the one aperture style, with
+ * game-specific approved artwork only; other games retain their own image.
+ */
 export function ServiceScene({
   release,
   kind,
@@ -27,7 +31,11 @@ export function ServiceScene({
 }) {
   const mlbb = release.slug === "mobile-legends";
   return (
-    <div className="game-service-art" aria-hidden="true">
+    <div
+      className="game-service-art aperture"
+      data-size="card"
+      aria-hidden="true"
+    >
       {mlbb ? (
         <>
           <LoadingImage

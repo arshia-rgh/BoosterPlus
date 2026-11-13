@@ -220,7 +220,9 @@ it("cancels setup and reveals a fresh key only after a new request", async () =>
   await screen.findByRole("button", { name: "Set up authenticator" });
   submit("Set up authenticator");
   await screen.findByRole("dialog", { name: "Set up your authenticator" });
-  fireEvent.click(screen.getByRole("button", { name: "Show setup key" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Can’t scan? Show setup key" }),
+  );
   expect(screen.getByText(secret)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Cancel setup" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

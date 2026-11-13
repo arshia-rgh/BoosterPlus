@@ -175,9 +175,11 @@ it("shows every seller slot with previews, states, replaced files and one-click 
   );
   // R1-06: replaced files follow the current ones in one closed disclosure.
   expect(screen.getAllByRole("article")).toHaveLength(4);
-  const replaced = screen.getByText("Replaced files (2)").closest("details");
+  const replaced = screen
+    .getByText("Replaced files (2)")
+    .closest<HTMLElement>(".disclosure");
   if (!replaced) throw new Error("Missing replaced files");
-  expect(replaced).not.toHaveAttribute("open");
+  expect(replaced).not.toHaveAttribute("data-open");
   expect(within(replaced).getAllByText("Replaced")).toHaveLength(2);
   expect(
     within(replaced).getByRole("button", {

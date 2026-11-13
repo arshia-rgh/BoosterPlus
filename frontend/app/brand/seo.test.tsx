@@ -117,6 +117,9 @@ it("traverses more than one public catalog page and excludes private or inactive
   expect(result.status).toBe(200);
   expect(result.headers.get("Cache-Control")).toBe("no-store");
   expect(text).toContain("https://playora.example/games/last-game/shop");
+  // D8: boosting is listed by its path; the old query form never is.
+  expect(text).toContain("https://playora.example/games/last-game/boosting<");
+  expect(text).not.toContain("service=boost");
   expect(text).not.toMatch(/\/games\/(private|archived|paused|off)</);
   expect(text).not.toMatch(/\/login|\/orders|\/api|\/support|\/sell/);
   const [firstRead, secondRead] = fetcher.mock.calls;

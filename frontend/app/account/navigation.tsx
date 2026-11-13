@@ -1,25 +1,37 @@
-import { Anchor } from "../portal-router";
-import { useEffect, useRef, type ReactNode } from "react";
-import { NavLink, useLocation } from "../portal-router";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { Anchor, Link, useLocation } from "../portal-router";
 import type { Session } from "../identity/api";
-import { useUnreadActivity } from "./activity-count";
+import { Icon } from "../ui/icon";
+import {
+  serverWorkspaceCounts,
+  subscribeWorkspaceCounts,
+  workspaceCounts,
+} from "./activity-count";
+import {
+  boosterPrimary,
+  boosterSecondary,
+  currentItem,
+  otherWorkspaces,
+  customerPrimary,
+  customerSecondary,
+  type WorkspaceItem,
+} from "./nav-items";
 import "./account.css";
 
-const primary = [
-  ["/account", "Overview"],
-  ["/orders", "Orders"],
-  ["/support", "Messages"],
-] as const;
-const secondary = [
-  ["/account/wallet", "Wallet"],
-  ["/sell", "Sell an account"],
-  ["/favorites", "Favorites"],
-  ["/reviews", "My reviews"],
-  ["/availability", "Package alerts"],
-  ["/notifications", "Activity"],
-  ["/account/settings", "Settings"],
-] as const;
+function Count({ value }: { value: string }) {
+  return value ? (
+    <span className="workspace-nav-count" aria-hidden="true">
+      {value}
+    </span>
+  ) : null;
+}
 
+/**
+ * Workspace navigation (DESIGN §7.1, §7.3; 04 §1.2). One list of the five
+ * primary destinations is a 240 px rail at 1024+, top tabs at 768–1023 and a
+ * bottom bar with labels below 768. Secondary destinations and Sign out sit
+ * at the foot of the rail and in the header avatar menu.
+ */
 export default function AccountNavigation({
   session,
   action,
@@ -28,137 +40,92 @@ export default function AccountNavigation({
   action: ReactNode;
 }) {
   const { pathname } = useLocation();
-  const drawer = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   const booster = pathname.startsWith("/booster");
+  const counts = useSyncExternalStore(
+    subscribeWorkspaceCounts,
+    workspaceCounts,
+    serverWorkspaceCounts,
+  );
   const verified =
     !!session.user &&
     session.portal === (booster ? "booster" : "customer") &&
     session.user.portal === session.portal &&
     !session.mfa_required &&
     session.capabilities.includes(booster ? "booster" : "account");
-  const activity = useUnreadActivity(
-    verified && booster && (session.user?.id ?? false),
-  );
-  const items = booster
-    ? [
-        ["/booster", "Overview"],
-        ["/booster/orders", "Assigned work"],
-        ["/booster/earnings", "Earnings"],
-        ["/booster/wallet", "Wallet"],
-        ["/booster/calendar", "My calendar"],
-      ]
-    : primary;
-  useEffect(() => {
-    if (drawer.current?.open) drawer.current.close();
-  }, [pathname]);
   if (!verified) return <div className="account-entry-action">{action}</div>;
-  const links = (entries: readonly (readonly string[])[]) =>
-    entries.map(([to = "", label]) => (
-      <NavLink
-        key={to}
-        to={to}
-        end={to === "/account" || to === "/booster"}
-        onClick={() => drawer.current?.close()}
-      >
-        {label}
-      </NavLink>
-    ));
-  const extra = (
-    <>
-      {!booster && links(secondary)}
-      {booster && (
-        <>
-          <NavLink
-            to="/booster/notifications"
-            aria-label={activity ? `Activity, ${activity} unread` : undefined}
-          >
-            Activity
-            {activity && (
-              <span className="account-nav-count" aria-hidden="true">
-                {activity}
-              </span>
-            )}
-          </NavLink>
-          <NavLink to="/booster/account/settings">My profile</NavLink>
-          <NavLink to="/booster/account/security">Security</NavLink>
-          <NavLink to="/booster/account/sessions">Sessions</NavLink>
-          <NavLink to="/booster/account/recovery">Recovery codes</NavLink>
-        </>
-      )}
-      {!booster && session.capabilities.includes("booster") && (
-        <NavLink end to="/booster">
-          Booster workspace
-        </NavLink>
-      )}
-      {session.capabilities.includes("admin") && (
-        <Anchor href="/admin/">Administration ↗</Anchor>
-      )}
-    </>
-  );
+  const primary = booster ? boosterPrimary : customerPrimary;
+  const secondary = booster ? boosterSecondary : customerSecondary;
+  const current = currentItem(primary, pathname);
+  const label = (item: WorkspaceItem) => {
+    const count = item.count ? counts[item.count] : "";
+    if (!count) return undefined;
+    return item.count === "orders"
+      ? `${item.label}, ${count} waiting for you`
+      : `${item.label}, ${count} unread`;
+  };
+  const workspaces = otherWorkspaces(session, booster);
   return (
-    <>
-      <aside
-        className="account-sidebar"
-        aria-label={booster ? "Booster workspace" : "Account workspace"}
-      >
-        <p className="eyebrow">
-          {booster ? "BOOSTER WORKSPACE" : "YOUR PLAYORA"}
-        </p>
-        <nav aria-label={booster ? "Booster navigation" : "Account navigation"}>
-          {links(items)}
-          <div className="account-nav-divider" />
-          {extra}
-        </nav>
-        <div className="account-person">
-          <strong>{session.user?.display_name || "Your account"}</strong>
-          {action}
-        </div>
-      </aside>
-      <nav
-        className="account-mobile-nav"
-        aria-label={booster ? "Booster shortcuts" : "Account shortcuts"}
-      >
-        {links(items)}
-        <button
-          ref={trigger}
-          type="button"
-          aria-haspopup="dialog"
-          aria-label={activity ? `More, ${activity} unread` : undefined}
-          onClick={() => drawer.current?.showModal()}
-        >
-          More
-          {activity && (
-            <span className="account-nav-count" aria-hidden="true">
-              {activity}
-            </span>
-          )}
-        </button>
-      </nav>
-      <dialog
-        ref={drawer}
-        className="account-drawer"
-        aria-label={booster ? "Booster menu" : "Account menu"}
-        onClose={() => trigger.current?.focus()}
-      >
-        <div className="account-drawer-header">
-          <h2>{booster ? "Booster menu" : "Account menu"}</h2>
-          <button type="button" onClick={() => drawer.current?.close()}>
-            Close
-          </button>
-        </div>
+    <aside
+      className="workspace-rail"
+      aria-label={booster ? "Booster workspace" : "Account workspace"}
+    >
+      <div className="workspace-rail-inner">
         <nav
-          aria-label={
-            booster ? "Other workspaces" : "More account destinations"
-          }
+          className="workspace-nav"
+          aria-label={booster ? "Booster navigation" : "Account navigation"}
         >
-          {extra}
+          <ul>
+            {primary.map((item) => (
+              <li key={item.to}>
+                <Link
+                  to={item.to}
+                  className="workspace-nav-link"
+                  aria-current={item === current ? "page" : undefined}
+                  aria-label={label(item)}
+                >
+                  <Icon name={item.icon} />
+                  <span className="workspace-nav-label">{item.label}</span>
+                  <Count value={item.count ? counts[item.count] : ""} />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
-        <div className="account-person">
-          <strong>{session.user?.display_name || "Your account"}</strong>
-          {action}
+        <div className="workspace-rail-foot">
+          <nav
+            aria-label={booster ? "More booster pages" : "More account pages"}
+          >
+            <ul>
+              {secondary.map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="workspace-rail-link"
+                    aria-current={
+                      pathname.replace(/\/+$/, "") === item.to
+                        ? "page"
+                        : undefined
+                    }
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+              {workspaces.map((item) => (
+                <li key={item.href}>
+                  <Anchor className="workspace-rail-link" href={item.href}>
+                    {item.label}
+                  </Anchor>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="account-person">
+            <strong>{session.user?.display_name || "Your account"}</strong>
+            {action}
+          </div>
         </div>
-      </dialog>
-    </>
+      </div>
+    </aside>
   );
 }

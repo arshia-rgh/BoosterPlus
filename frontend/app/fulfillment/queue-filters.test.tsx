@@ -22,8 +22,10 @@ it("retains assignment filter drafts through collapse and resets pagination only
     </MemoryRouter>,
   );
   expect(
-    screen.getByLabelText("Assignment status").closest("details"),
-  ).not.toHaveAttribute("open");
+    screen
+      .getByLabelText("Assignment status")
+      .closest<HTMLElement>(".disclosure"),
+  ).not.toHaveAttribute("data-open");
   fireEvent.click(screen.getByText("Filters (1)"));
   fireEvent.change(screen.getByLabelText("Assignment status"), {
     target: { value: "review" },

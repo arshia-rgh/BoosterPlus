@@ -1,5 +1,5 @@
 import { DetailBreadcrumb } from "./detail-breadcrumb";
-import { Link, useLoaderData } from "react-router";
+import { Link, useLoaderData } from "../portal-router";
 import { AccountMarket, AccountProduct } from "../resale/market";
 import type { Release } from "./model";
 import type { ResourceSeed } from "../orders/resource";

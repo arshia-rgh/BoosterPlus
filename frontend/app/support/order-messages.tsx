@@ -1,4 +1,4 @@
-import type { Location } from "react-router";
+import type { Location } from "../portal-router";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";

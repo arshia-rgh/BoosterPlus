@@ -1,9 +1,12 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { useEffect, useId, useSyncExternalStore, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useResource } from "../orders/resource";
 import { Link } from "../portal-router";
 import { balanceSchema, usd, walletChanged } from "./model";
 import "./wallet.css";
+import "./balance.css";
+import { Icon } from "../ui/icon";
 import WalletActions from "./actions";
 import { SpendingCreditSummary } from "./summary";
 
@@ -39,64 +42,149 @@ export function WalletHeader({ booster = false }: { booster?: boolean }) {
     ? createPortal(<WalletNavBalance booster={booster} />, host)
     : null;
 }
-function WalletIcon() {
-  return (
-    <svg
-      className="wallet-nav-icon"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" />
-      <path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20H20V8H6.5A2.5 2.5 0 0 1 4 7.5Z" />
-      <path d="M16 14h.01" />
-    </svg>
-  );
+/** Cash plus credit, for the compact chip below 1024 (DESIGN §6.9). */
+function walletTotal(cash: string, credit: string) {
+  try {
+    return String(BigInt(cash) + BigInt(credit));
+  } catch {
+    return cash;
+  }
 }
+/**
+ * The wallet chip (DESIGN §6.9): one button, wallet icon plus
+ * "USD 120.00 cash · USD 5.00 credit" (total only below 1024), opening a
+ * popover breakdown with Top up. Customers always see credit, including
+ * USD 0.00; boosters only when it is not zero. The accessible name names
+ * both balances and is unchanged from the earlier chip.
+ */
 function WalletNavBalance({ booster }: { booster: boolean }) {
   const { data, error } = useWalletBalance(booster);
-  // Customers always see both balances; boosters never spend credit, so theirs shows only when present.
+  const id = useId().replace(/:/g, "");
+  const popover = `wallet-breakdown-${id}`;
   const credit = !!data && (!booster || data.promo_available_minor !== "0");
+  const wallet = booster ? "/booster/wallet" : "/account/wallet";
+  const close = (event: MouseEvent<HTMLElement>) => {
+    try {
+      event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+    } catch {
+      // Already hidden.
+    }
+  };
   return (
-    <Link
-      className="wallet-nav"
-      to={booster ? "/booster/wallet" : "/account/wallet"}
-      aria-label={
-        data
-          ? `Wallet, cash ${usd(data.available_minor)}, spending credit ${usd(data.promo_available_minor)}`
-          : error
-            ? "Open wallet. Balance unavailable"
-            : "Open wallet. Loading balance"
-      }
-    >
-      <WalletIcon />
-      {data ? (
-        <span className="wallet-nav-amounts">
-          <span>
-            <span className="wallet-nav-cash">
-              <strong>{usd(data.available_minor)}</strong> <span>cash</span>
+    <div className="wallet-chip">
+      <button
+        type="button"
+        className="wallet-chip-button"
+        popoverTarget={popover}
+        aria-label={
+          data
+            ? `Wallet, cash ${usd(data.available_minor)}, spending credit ${usd(data.promo_available_minor)}`
+            : error
+              ? "Open wallet. Balance unavailable"
+              : "Open wallet. Loading balance"
+        }
+      >
+        <Icon name="wallet" />
+        {data ? (
+          <>
+            <span className="wallet-chip-full" aria-hidden="true">
+              <span className="wallet-chip-amount">
+                {usd(data.available_minor)}
+              </span>{" "}
+              cash
+              {credit && (
+                <>
+                  <span className="wallet-chip-dot"> · </span>
+                  <span className="wallet-chip-amount">
+                    {usd(data.promo_available_minor)}
+                  </span>{" "}
+                  credit
+                </>
+              )}
             </span>
-            {credit && (
-              <span className="wallet-nav-credit">
-                <strong>{usd(data.promo_available_minor)}</strong>{" "}
-                <span>credit</span>
+            <span className="wallet-chip-compact" aria-hidden="true">
+              <span className="wallet-chip-amount">
+                {usd(
+                  credit
+                    ? walletTotal(
+                        data.available_minor,
+                        data.promo_available_minor,
+                      )
+                    : data.available_minor,
+                )}
               </span>
-            )}
+            </span>
+          </>
+        ) : (
+          <span className="wallet-chip-status" aria-hidden="true">
+            {error ? "Balance unavailable" : "Loading balance…"}
           </span>
-        </span>
-      ) : (
-        <span className="wallet-nav-status">
-          {error ? "Balance unavailable" : "Loading balance…"}
-        </span>
-      )}
-    </Link>
+        )}
+      </button>
+      <div
+        id={popover}
+        className="wallet-chip-popover"
+        popover="auto"
+        role="dialog"
+        aria-label="Wallet balance"
+      >
+        {data ? (
+          <dl className="wallet-chip-breakdown">
+            <div>
+              <dt>Cash</dt>
+              <dd className="wallet-chip-amount">
+                {usd(data.available_minor)}
+              </dd>
+            </div>
+            {credit && (
+              <div>
+                <dt>
+                  Credit <small>Can’t be withdrawn</small>
+                </dt>
+                <dd className="wallet-chip-amount">
+                  {usd(data.promo_available_minor)}
+                </dd>
+              </div>
+            )}
+            {data.held_minor !== "0" && (
+              <div>
+                <dt>Held for withdrawals</dt>
+                <dd className="wallet-chip-amount">{usd(data.held_minor)}</dd>
+              </div>
+            )}
+          </dl>
+        ) : (
+          <p className="wallet-chip-state">
+            {error ? "Balance unavailable." : "Loading balance…"}
+          </p>
+        )}
+        {data?.frozen && (
+          <p className="wallet-chip-state">
+            Spending and withdrawals are paused for a payment review.
+          </p>
+        )}
+        <div className="wallet-chip-actions">
+          {!booster && (
+            <Link
+              className="btn"
+              data-variant="primary"
+              to={`${wallet}?action=topup`}
+              onClick={close}
+            >
+              Top up
+            </Link>
+          )}
+          <Link
+            className="btn"
+            data-variant={booster ? "primary" : "quiet"}
+            to={wallet}
+            onClick={close}
+          >
+            Open wallet
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }
 export function WalletOverviewCard({
@@ -116,7 +204,7 @@ export function WalletOverviewCard({
       <div className="account-panel-heading">
         <h2>Your wallet</h2>
         <Link to={booster ? "/booster/wallet" : "/account/wallet"}>
-          {compactProfile ? "Wallet details ↗" : "Activity ↗"}
+          {compactProfile ? "Wallet details" : "Activity"}
         </Link>
       </div>
       {compactProfile ? (
@@ -142,8 +230,10 @@ export function WalletOverviewCard({
               </div>
             </dl>
             {data.promo_available_minor !== "0" && (
-              <details className="wallet-credit-details">
-                <summary>Credit details</summary>
+              <Disclosure
+                className="wallet-credit-details"
+                summary="Credit details"
+              >
                 <dl className="wallet-credit-categories">
                   {(
                     [
@@ -168,7 +258,7 @@ export function WalletOverviewCard({
                   Used before cash for eligible purchases. Spending credit
                   cannot be withdrawn and has no expiry.
                 </p>
-              </details>
+              </Disclosure>
             )}
           </>
         ) : (
@@ -181,7 +271,11 @@ export function WalletOverviewCard({
       ) : (
         <>
           <p className="wallet-caption">Available cash</p>
-          <strong className="wallet-figure">
+          {/* Not money until there is an amount: no champagne (D1). */}
+          <strong
+            className="wallet-figure"
+            data-state={data ? undefined : error ? "unavailable" : "loading"}
+          >
             {data
               ? usd(data.available_minor)
               : error

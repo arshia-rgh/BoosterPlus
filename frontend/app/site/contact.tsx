@@ -4,137 +4,123 @@ import {
   contactLinks,
   type ContactLinks,
 } from "./contact-config";
-import ContactIcon from "./contact-icons";
+import { Icon } from "../ui/icon";
+import "./public-info.css";
 import "./contact.css";
 
+/**
+ * Contact (04 §11): "Message us" and "Other ways". Email and hours come from
+ * the published home content when present; social destinations are only the
+ * owner-confirmed ones. No channel is invented, and no sign-in is checked
+ * here: private messages keep their own sign-in guard.
+ */
 export default function Contact({
   links = contactLinks,
+  email,
+  hours = "",
 }: {
   links?: ContactLinks;
+  email?: string | undefined;
+  hours?: string | undefined;
 }) {
+  const address = email || contactEmail;
+  const at = address.indexOf("@") + 1;
   const channels = [
     { id: "discord", name: "Discord", href: links.discord },
     { id: "whatsapp", name: "WhatsApp", href: links.whatsapp },
     { id: "instagram", name: "Instagram", href: links.instagram },
   ] as const;
   return (
-    <main id="main" className="page contact-page">
-      <Link className="context-back" to="/">
-        <span aria-hidden="true">←</span> Back to PLAYORA
+    <main
+      id="main"
+      className="page public-info contact-page"
+      data-register="ledger"
+    >
+      <Link className="contact-back" to="/">
+        <Icon name="arrow-left" size="sm" />
+        Back to PLAYORA
       </Link>
-      <header className="contact-heading">
-        <p className="eyebrow">HERE TO HELP</p>
-        <h1>Contact us.</h1>
-        <p>
+      <header className="info-header">
+        <h1>Contact PLAYORA</h1>
+        <p className="reading-lead">
           A question before you start, help with an order, or trouble signing
-          in. Choose the best way to reach the PLAYORA team.
+          in.
         </p>
+        {hours && <p className="contact-hours">Support hours: {hours}</p>}
       </header>
 
-      <div className="contact-main-grid">
-        <section
-          className="contact-card contact-email"
-          aria-labelledby="contact-email-title"
-        >
-          <span className="contact-icon-tile">
-            <ContactIcon kind="email" />
-          </span>
-          <p className="contact-kicker">NO SIGN-IN NEEDED</p>
-          <h2 id="contact-email-title">Send us an email.</h2>
-          <p>Ask about our services or get help with your account.</p>
-          <Anchor
-            className="contact-email-link"
-            href={`mailto:${contactEmail}`}
-          >
-            <span className="contact-email-address">
-              {contactEmail.slice(0, contactEmail.indexOf("@") + 1)}
-              <wbr />
-              <span className="contact-email-domain">
-                {contactEmail.slice(contactEmail.indexOf("@") + 1)}
-              </span>
-            </span>
-            <span aria-hidden="true">↗</span>
-          </Anchor>
-          <p className="contact-detail">Opens your email app.</p>
-        </section>
-
-        <section
-          className="contact-card contact-support"
-          aria-labelledby="contact-support-title"
-        >
-          <span className="contact-icon-tile">
-            <ContactIcon kind="chat" />
-          </span>
-          <p className="contact-kicker">PRIVATE CONVERSATIONS</p>
-          <h2 id="contact-support-title">Keep every reply together.</h2>
+      <div className="contact-panels">
+        <section className="contact-panel" aria-labelledby="contact-message">
+          <h2 id="contact-message">Message us</h2>
           <p>
-            Open your support conversations for order questions, shared proof,
-            and updates from the team.
+            Order questions, shared proof and replies from the team stay
+            together in your private messages.
           </p>
-          <Link className="button" to="/support">
-            Chat with support <span aria-hidden="true">→</span>
+          <Link className="btn" data-variant="primary" to="/support">
+            Go to your messages
           </Link>
           <p className="contact-detail">
-            Sign-in required. You’ll return to support after signing in.
+            If you’re not signed in, you’ll sign in first and come straight
+            back.
           </p>
+        </section>
+
+        <section className="contact-panel" aria-labelledby="contact-other">
+          <h2 id="contact-other">Other ways</h2>
+          <ul className="contact-channels">
+            <li>
+              <Anchor className="contact-channel" href={`mailto:${address}`}>
+                <Icon name="envelope-simple" />
+                <span className="contact-channel-copy">
+                  <span className="contact-channel-name">Email</span>{" "}
+                  <span className="contact-email-address">
+                    {address.slice(0, at)}
+                    <wbr />
+                    {address.slice(at)}
+                  </span>
+                </span>
+              </Anchor>
+            </li>
+            {channels.map(({ id, name, href }) => (
+              <li key={id}>
+                {href ? (
+                  <Anchor
+                    className="contact-channel"
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open PLAYORA on ${name} (opens in a new tab)`}
+                  >
+                    <Icon name="arrow-square-out" />
+                    <span className="contact-channel-copy">
+                      <span className="contact-channel-name">{name}</span>
+                      <span>Opens in a new tab</span>
+                    </span>
+                  </Anchor>
+                ) : (
+                  <div className="contact-channel" data-unavailable="true">
+                    <Icon name="minus-circle" />
+                    <span className="contact-channel-copy">
+                      <span className="contact-channel-name">{name}</span>
+                      <span>Link not available yet</span>
+                    </span>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
 
-      <section
-        className="contact-socials"
-        aria-labelledby="contact-social-title"
-      >
-        <div className="contact-section-heading">
-          <h2 id="contact-social-title">Find PLAYORA.</h2>
-          <p>Our social channels, all in one place.</p>
-        </div>
-        <ul className="contact-social-grid">
-          {channels.map(({ id, name, href }) => (
-            <li key={id}>
-              {href ? (
-                <Anchor
-                  className="contact-social-card"
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Open PLAYORA on ${name} (opens in a new tab)`}
-                >
-                  <ContactIcon kind={id} />
-                  <span className="contact-social-copy">
-                    <strong>{name}</strong>
-                    <span>
-                      Open {name} <span className="sr-only">in a new tab</span>
-                    </span>
-                  </span>
-                  <span className="contact-arrow" aria-hidden="true">
-                    ↗
-                  </span>
-                </Anchor>
-              ) : (
-                <div className="contact-social-card contact-social-unavailable">
-                  <ContactIcon kind={id} />
-                  <span className="contact-social-copy">
-                    <strong>{name}</strong>
-                    <span>Link not available yet</span>
-                  </span>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <aside className="contact-access" aria-labelledby="contact-access-title">
-        <div>
-          <h2 id="contact-access-title">Can’t sign in?</h2>
-          <p>
-            Email us with a short description of the problem. Use your account
-            email address if you can, and keep passwords, authenticator codes,
-            and recovery codes out of your message.
-          </p>
-        </div>
-        <Anchor href={`mailto:${contactEmail}`}>
-          Email for account access <span aria-hidden="true">↗</span>
+        <h2 id="contact-access-title">Can’t sign in?</h2>
+        <p>
+          Email us with a short description of the problem, from your account
+          email if you can. Never include passwords, authenticator codes or
+          recovery codes.
+        </p>
+        <Anchor className="contact-access-link" href={`mailto:${address}`}>
+          Email for account access
         </Anchor>
       </aside>
     </main>

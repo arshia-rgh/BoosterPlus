@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useBlocker } from "react-router";
+import { useBlocker } from "../portal-router";
 import { Action } from "../catalog/controls";
 const Drafts = createContext<
   | ((key: string, value: { dirty: boolean; busy: boolean } | null) => void)
@@ -29,12 +29,19 @@ export function RecordDraftBoundary({
   description = "Order sections keep unsent messages and delivery updates. Leaving this order discards them.",
   pendingDescription = "An action is still pending. Stay here to wait for its result or follow its recovery instructions before leaving.",
   queryKeys = [],
+  scope,
 }: {
   children: ReactNode;
   record?: string;
   description?: string;
   pendingDescription?: string;
   queryKeys?: string[];
+  /**
+   * Paths that are all this record (its sub-routes, such as Finance views):
+   * moving between two of them keeps the record mounted, so it is not
+   * leaving. Without it, any path change is leaving.
+   */
+  scope?: (pathname: string) => boolean;
 }) {
   const [drafts, setDrafts] = useState<
     Record<string, { dirty: boolean; busy: boolean }>
@@ -57,7 +64,8 @@ export function RecordDraftBoundary({
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty &&
-      (currentLocation.pathname !== nextLocation.pathname ||
+      ((currentLocation.pathname !== nextLocation.pathname &&
+        !(scope?.(currentLocation.pathname) && scope(nextLocation.pathname))) ||
         queryKeys.some(
           (key) =>
             new URLSearchParams(currentLocation.search).get(key) !==

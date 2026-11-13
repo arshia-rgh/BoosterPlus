@@ -1,4 +1,4 @@
-import { redirect, type RouterContextProvider } from "react-router";
+import { redirect, type RouterContextProvider } from "../portal-router";
 import { configuredPublicOrigin } from "../brand/origin.server";
 import { publicAPIHeaders } from "../portal/routing.server";
 import { publicListingSchema } from "../resale/model";

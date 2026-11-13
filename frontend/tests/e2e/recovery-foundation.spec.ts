@@ -41,14 +41,14 @@ test("missing-page recovery preserves workspace and responds to connection chang
   context,
 }) => {
   for (const [path, label, destination] of [
-    ["/missing", "Return to My account", "/account"],
+    ["/missing", "Go to home", "/"],
     ["/booster/missing", "Return to Booster workspace", "/booster"],
     ["/admin/missing", "Return to Administration", "/admin"],
   ] as const) {
     const response = await page.goto(`${path}?detail=private-fixture-marker`);
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "This page isn’t available.",
+      "We can’t find that page",
     );
     await expect(
       page.getByRole("link", { name: label, exact: true }),
@@ -57,14 +57,12 @@ test("missing-page recovery preserves workspace and responds to connection chang
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await context.setOffline(true);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Check your connection.",
+      "You’re offline",
     );
-    await expect(
-      page.getByRole("button", { name: "Reload page" }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
     await context.setOffline(false);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "This page isn’t available.",
+      "We can’t find that page",
     );
   }
 });

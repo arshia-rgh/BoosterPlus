@@ -1,11 +1,11 @@
 import Identity from "../identity/identity";
 import OrderList from "../orders/list";
 export function meta() {
-  return [{ title: "Order queue — PLAYORA" }];
+  return [{ title: "Orders — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Order queue" capability="admin">
+    <Identity title="Orders" capability="admin">
       <OrderList admin />
     </Identity>
   );

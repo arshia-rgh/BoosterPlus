@@ -1,3 +1,5 @@
+import { formatDate, useTimeZone } from "../ui/format";
+import { useEditorLock } from "../admin/editor-lock";
 import { useEffect, useRef, useState } from "react";
 import { Anchor, useSearchParams } from "../portal-router";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
@@ -57,15 +59,9 @@ function conflict(error: unknown) {
   return error instanceof APIError && error.status === 409;
 }
 
-function updated(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
+/** The update date in the viewer's zone (§2.4). */
+function updated(value: string, timeZone: string) {
+  return formatDate(value, { style: "date", timeZone });
 }
 
 function WantedForm({
@@ -81,6 +77,7 @@ function WantedForm({
   save: (draft: Draft) => Promise<void>;
   cancel: () => void;
 }) {
+  const locked = useEditorLock();
   const [draft, setDraft] = useState(initial),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
@@ -116,7 +113,7 @@ function WantedForm({
           void submit();
         }}
       >
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy || locked}>
           <legend>{legend}</legend>
           {!conflict(error) && <ErrorNotice error={error} />}
           <div className="form-grid">
@@ -201,7 +198,11 @@ export function WantedAccountsAdmin() {
     <section className="wanted-admin">
       <p>Shown on each game&apos;s Accounts page. Up to 6 per game.</p>
       <ErrorNotice error={resource.error} />
-      {!!resource.error && <Action onClick={resource.reload}>Try again</Action>}
+      {!!resource.error && (
+        <Action variant="secondary" onClick={resource.reload}>
+          Try again
+        </Action>
+      )}
       <div className="wanted-game">
         <Select
           label="Game"
@@ -249,6 +250,8 @@ export function WantedAccountsAdmin() {
 }
 
 function Workspace({ gameID }: { gameID: string }) {
+  const locked = useEditorLock();
+  const timeZone = useTimeZone();
   const resource = useResource(
     `/admin/wanted-accounts?game=${encodeURIComponent(gameID)}`,
     listSchema,
@@ -293,7 +296,9 @@ function Workspace({ gameID }: { gameID: string }) {
     return (
       <>
         <ErrorNotice error={resource.error} />
-        <Action onClick={resource.reload}>Try again</Action>
+        <Action variant="secondary" onClick={resource.reload}>
+          Try again
+        </Action>
       </>
     );
   if (!list) return <p role="status">Loading wanted accounts…</p>;
@@ -442,7 +447,7 @@ function Workspace({ gameID }: { gameID: string }) {
             type="button"
             className="button compact"
             data-focus="add"
-            disabled={full || !!editing}
+            disabled={full || !!editing || locked}
             onClick={() => {
               setStatus("");
               setConfirming(null);
@@ -461,7 +466,8 @@ function Workspace({ gameID }: { gameID: string }) {
         <ol className="wanted-admin-list" aria-label="Wanted accounts in order">
           {list.items.map((entry, index) => {
             const last = index === list.items.length - 1;
-            const working = busy !== null;
+            // Below 768 the list is for reading (DESIGN §7.4).
+            const working = busy !== null || locked;
             const moveTo = async (direction: "up" | "down") => {
               const moved = await post(
                 `/admin/wanted-accounts/${entry.id}/move`,
@@ -524,9 +530,9 @@ function Workspace({ gameID }: { gameID: string }) {
                       {entry.description}
                     </p>
                   )}
-                  {updated(entry.updated_at) && (
+                  {updated(entry.updated_at, timeZone) && (
                     <p className="wanted-row-date">
-                      Updated {updated(entry.updated_at)}
+                      Updated {updated(entry.updated_at, timeZone)}
                     </p>
                   )}
                 </div>

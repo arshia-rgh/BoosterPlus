@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { useId } from "react";
 import { Link } from "../portal-router";
 import { maximumMinor } from "../resale/market-price";
@@ -79,10 +80,9 @@ function WalletRefundRow({ record }: { record: Transfer }) {
           <Link to={walletLink(record)}>See it in your wallet</Link>
         </>
       )}
-      <details className="order-detail-disclosure">
-        <summary>Refund terms</summary>
+      <Disclosure className="order-detail-disclosure" summary="Refund terms">
         <p className="payment-policy">{record.terms}</p>
-      </details>
+      </Disclosure>
     </li>
   );
 }

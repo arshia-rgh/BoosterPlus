@@ -114,35 +114,32 @@ export async function accountDestination(page: Page, label: string) {
     await settings.getByRole("link", { name: label, exact: true }).click();
     return;
   }
-  const more = page.getByRole("button", { name: "More", exact: true });
-  if (await more.isVisible()) {
-    await more.click();
-    await page
-      .getByRole("dialog", { name: "Account menu" })
-      .getByRole("link", { name: label, exact: true })
-      .click();
-  } else
-    await page
-      .getByRole("navigation", { name: "Account navigation", exact: true })
-      .getByRole("link", { name: label, exact: true })
-      .click();
+  // Primary items are in the workspace navigation at every width (rail,
+  // top tabs or bottom bar); the others are in the header avatar menu.
+  const primary = page
+    .getByRole("navigation", { name: "Account navigation", exact: true })
+    .getByRole("link", { name: label, exact: true });
+  if (await primary.count()) {
+    await primary.click();
+    return;
+  }
+  await page.getByRole("button", { name: "Account menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: label, exact: true }).click();
 }
 export async function signOut(page: Page) {
   await expect(
-    page
-      .getByRole("navigation", {
-        name: /^(Account|Booster) (shortcuts|navigation)$/,
-      })
-      .filter({ visible: true }),
+    page.getByRole("navigation", {
+      name: /^(Account|Booster) navigation$/,
+    }),
   ).toBeVisible();
-  const more = page.getByRole("button", { name: "More", exact: true });
-  if (await more.isVisible()) await more.click();
   const result = page.waitForResponse(
     (response) =>
       response.url().endsWith(authURL(page, "logout")) &&
       response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  // Sign out lives in the header avatar menu at every width (§7.3).
+  await page.getByRole("button", { name: "Account menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   expect((await result).status()).toBe(204);
 }
 export async function enroll(page: Page) {
@@ -210,6 +207,9 @@ export async function enroll(page: Page) {
     .locator(".mfa-recovery-codes code")
     .allTextContents();
   expect(codes).toHaveLength(10);
-  await page.getByRole("button", { name: "I saved my recovery codes" }).click();
+  await page
+    .getByRole("checkbox", { name: "I saved my recovery codes" })
+    .check();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   return codes;
 }

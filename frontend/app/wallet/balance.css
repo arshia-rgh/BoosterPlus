@@ -1,0 +1,118 @@
+/* Wallet chip (DESIGN §6.9): a secondary-button-style control; champagne
+   only on the amounts. Full text at 1024+, total only below. */
+@layer features {
+  .wallet-chip-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font: 500 var(--fs-small) / 1.2 var(--font-sans);
+    text-align: start;
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      transform var(--dur-instant) var(--ease-standard);
+  }
+  .wallet-chip-button > .icon {
+    color: var(--text-muted);
+  }
+  @media (hover: hover) {
+    .wallet-chip-button:hover {
+      background: var(--surface-3);
+    }
+  }
+  .wallet-chip-button:active {
+    transform: scale(0.98);
+  }
+  .wallet-chip-button:has(+ :popover-open) {
+    border-color: var(--line-hover);
+  }
+  .wallet-chip-amount {
+    white-space: nowrap;
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .wallet-chip-dot {
+    color: var(--text-subtle);
+  }
+  .wallet-chip-full {
+    display: none;
+  }
+  .wallet-chip-status {
+    color: var(--text-muted);
+  }
+  @media (min-width: 1024px) {
+    .wallet-chip-full {
+      display: inline;
+    }
+    .wallet-chip-compact {
+      display: none;
+    }
+  }
+  @media not (min-width: 480px) {
+    .wallet-chip-button {
+      gap: var(--space-1);
+      padding-inline: var(--space-2);
+    }
+    .wallet-chip-status {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .wallet-chip-popover {
+    position: fixed;
+    inset: calc(var(--header-h) - var(--space-1)) var(--wrap-margin) auto auto;
+    inline-size: min(300px, calc(100vw - 2 * var(--wrap-margin)));
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+  }
+  .wallet-chip-breakdown {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4);
+  }
+  .wallet-chip-breakdown > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .wallet-chip-breakdown dt {
+    color: var(--text-muted);
+  }
+  .wallet-chip-breakdown dt small {
+    display: block;
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  .wallet-chip-breakdown dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .wallet-chip-state {
+    margin: 0 0 var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .wallet-chip-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}

@@ -14,11 +14,14 @@ it.each([
     "/games/game/news?kind=guide&after=cursor",
   ],
   ["/games/game", "?service=shop&utm_source=email", "/games/game/shop"],
-  ["/games/game", "?path=custom", "/games/game?service=boost&path=custom"],
+  // D8: boosting moved to a path; the old query forms point at it.
+  ["/games/game", "?path=custom", "/games/game/boosting"],
+  ["/games/game", "?service=boost&path=packages", "/games/game/boosting"],
+  ["/games/game/boosting", "?coupon=KEEP&utm_source=x", "/games/game/boosting"],
   [
-    "/games/game",
-    "?service=boost&path=packages",
-    "/games/game?service=boost&path=packages",
+    "/games/game/boosting/custom",
+    "?step=review&request=private",
+    "/games/game/boosting/custom",
   ],
   [
     "/games/game/accounts",
@@ -40,11 +43,7 @@ it.each([
     "?slug=other&sort=newest",
     "/games/game/accounts?sort=newest",
   ],
-  [
-    "/games/game",
-    "?service=unknown&path=custom",
-    "/games/game?service=boost&path=custom",
-  ],
+  ["/games/game", "?service=unknown&path=custom", "/games/game/boosting"],
   [
     "/games/game",
     "?service=shop&path=custom&q=pass&after=next",

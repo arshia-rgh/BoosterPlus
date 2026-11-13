@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { LocalTime } from "../ui/local-time";
 
 export const procurementSchema = z.object({
   stage: z.string(),
@@ -60,7 +61,7 @@ export function ProcurementSummary({
           <dd>
             {value.selected_at ? (
               <time dateTime={value.selected_at}>
-                {new Date(value.selected_at).toLocaleString()}
+                <LocalTime value={value.selected_at} />
               </time>
             ) : (
               "Not recorded"

@@ -23,6 +23,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-news-editor-validation-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/news-editor", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -237,13 +245,52 @@ const review = (page: Page) =>
     "I reviewed accuracy, attribution and all media rights for this revision",
   );
 
-for (const width of [320, 390, 768, 1280]) {
+// Below 768 the admin is for reading: editors show "Use a larger screen for
+// editing." and lock their form (03 §6 breakpoints table; DESIGN §7.4).
+for (const width of [320, 390]) {
+  test(`editor is read-only with its saved values and sends nothing at ${String(width)}`, async ({
+    page,
+  }) => {
+    const state = await open(page, { width, errors: true });
+    const version = state.row().version;
+    await expect(
+      page
+        .getByRole("note")
+        .filter({ hasText: "Use a larger screen for editing." }),
+    ).toBeVisible();
+    const title = page.getByLabel("Title", { exact: true });
+    await expect(title).toHaveValue("MLBB: New Hero Guide");
+    await expect(title).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Save draft", exact: true }).first(),
+    ).toBeDisabled();
+    await expect(review(page)).toBeDisabled();
+    // Preview still reports what blocks publication, on the locked fields.
+    await page.getByRole("link", { name: "Preview", exact: true }).click();
+    const source = page.getByLabel("Sources and rights", { exact: true });
+    await expect(source).toHaveAttribute("aria-invalid", "true");
+    await expect(source).toBeDisabled();
+    await page.getByRole("link", { name: "Publication", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Publish saved revision now" }),
+    ).toBeDisabled();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await capture(page, `read-only-${String(width)}`);
+    expect(state.row().version).toBe(version);
+    expect(state.publications()).toBe(0);
+  });
+}
+for (const width of [768, 1280]) {
   test(`blank defaults are visible, editable and require save and preview at ${String(width)}`, async ({
     page,
   }) => {
     const state = await open(page, { width, blank: true });
     await page
-      .locator(".news-editor-group > summary")
+      .locator(".news-editor-group > .disclosure-trigger")
       .filter({ hasText: "Article details" })
       .click();
     await expect(page.getByLabel("Article URL slug")).toHaveValue(
@@ -316,9 +363,10 @@ for (const width of [320, 390, 768, 1280]) {
 test("prepared uploaded cover reports separate description and credit errors", async ({
   page,
 }) => {
-  await open(page, { width: 390 });
+  // The narrowest editing width; below 768 the editor is read-only.
+  await open(page, { width: 768 });
   await page
-    .locator(".news-editor-group > summary")
+    .locator(".news-editor-group > .disclosure-trigger")
     .filter({ hasText: "Cover" })
     .click();
   await page
@@ -335,7 +383,7 @@ test("prepared uploaded cover reports separate description and credit errors", a
   await expect(
     page.getByLabel("Cover image attribution / rights"),
   ).toHaveAttribute("aria-invalid", "true");
-  await capture(page, "cover-errors-390");
+  await capture(page, "cover-errors-768");
   await description.fill("A synthetic cover for the hero guide.");
   await expect(description).toBeFocused();
   await page
@@ -351,7 +399,7 @@ test("prepared uploaded cover reports separate description and credit errors", a
   await expect(
     page.getByRole("heading", { name: "Check these article details" }),
   ).toHaveCount(0);
-  await capture(page, "cover-preview-390");
+  await capture(page, "cover-preview-768");
 });
 
 test("save failure preserves edits and does not claim a saved revision", async ({
@@ -359,7 +407,7 @@ test("save failure preserves edits and does not claim a saved revision", async (
 }) => {
   await open(page, { fail: true });
   await page
-    .locator(".news-editor-group > summary")
+    .locator(".news-editor-group > .disclosure-trigger")
     .filter({ hasText: "Article details" })
     .click();
   await page.getByLabel("Author attribution").fill("Private draft author");

@@ -2,20 +2,44 @@ import {
   publicPageMetadata,
   type PublicMetaArgs,
 } from "../brand/public-metadata";
-import type { RouterContextProvider } from "react-router";
-import { loadOffering } from "../catalog/loaders.server";
+import type { RouterContextProvider } from "../portal-router";
+import { loadGame } from "../catalog/loaders.server";
+import {
+  boostingOff,
+  carriedQuery,
+  customBoostKey,
+  customBoostPath,
+  movedPermanently,
+} from "../catalog/boost-urls";
 import { ServicePage } from "../catalog/public";
+import { capabilitiesFor } from "../catalog/public-discovery";
 export function meta(args: PublicMetaArgs = {}) {
-  return [...publicPageMetadata(args), { title: "Custom boosting — PLAYORA" }];
+  return [...publicPageMetadata(args), { title: "Custom boost — PLAYORA" }];
 }
-export function loader({
+/** `/games/:slug/boosting/custom` or `/boosting/:service` (D8; 04 §5.2). */
+export async function loader({
   params,
   context,
+  request,
 }: {
   context?: Readonly<RouterContextProvider>;
   params: Record<string, string | undefined>;
+  request?: Request;
 }) {
-  return loadOffering(params.slug, params.service, "service", context);
+  const release = await loadGame(params.slug, context);
+  const services = release.configuration.services;
+  const key = customBoostKey(params.service, services);
+  if (!key || boostingOff(capabilitiesFor(release)))
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router consumes thrown Responses to set the document HTTP status; this is its loader contract.
+    throw new Response("Not found", { status: 404 });
+  // One canonical address per configurator: a lone service lives at /custom.
+  const canonical = customBoostPath(release.slug, key, services);
+  const url = request ? new URL(request.url) : null;
+  // A client navigation's data request ends in ".data"; it is the same page.
+  const path = url?.pathname.replace(/\.data$/, "").replace(/\/+$/, "");
+  if (url && path !== canonical)
+    movedPermanently(canonical + carriedQuery(url.searchParams));
+  return release;
 }
 export default ServicePage;
 

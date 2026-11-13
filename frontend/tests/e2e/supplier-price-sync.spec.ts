@@ -42,17 +42,24 @@ test.afterAll(async () => {
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const section = (page: Page) => page.locator("section.price-checks").first();
+// The two views are a SegmentedControl (DESIGN §6.3): a labelled group of
+// pressed-state buttons switched in place, not navigation.
+const sections = (page: Page) =>
+  page.getByRole("group", { name: "Shop product sections" });
 async function products(page: Page) {
-  await page
-    .getByRole("navigation", { name: "Shop product sections" })
-    .getByRole("button", { name: "Products", exact: true })
-    .click();
+  const button = sections(page).getByRole("button", {
+    name: "Products",
+    exact: true,
+  });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
 }
 async function attention(page: Page) {
-  await page
-    .getByRole("navigation", { name: "Shop product sections" })
-    .getByRole("button", { name: /^Needs attention/ })
-    .click();
+  const button = sections(page).getByRole("button", {
+    name: /^Needs attention/,
+  });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(section(page).getByRole("heading", { level: 2 })).toBeVisible();
 }
 async function review(page: Page, title: string) {
@@ -120,9 +127,9 @@ for (const width of [320, 390, 768, 1440]) {
     for (const row of await checks.locator(".price-alerts > li").all()) {
       const action = row.getByRole("button", { name: /^Review / });
       await expect(action).toHaveCount(1);
-      expect((await action.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
-        44,
-      );
+      expect(
+        Math.round((await action.boundingBox())?.height ?? 0),
+      ).toBeGreaterThanOrEqual(44);
       await expect(
         row.getByRole("button", { name: /Keep my price|Dismiss/ }),
       ).toHaveCount(0);
@@ -133,9 +140,10 @@ for (const width of [320, 390, 768, 1440]) {
     expect(alertTitles).toHaveLength(6);
     for (const title of alertTitles) {
       const dialog = await review(page, title);
+      // 44 px targets; tokens in rem may land a sub-pixel under 44.
       for (const action of await dialog.locator(".price-actions > *").all())
         expect(
-          (await action.boundingBox())?.height ?? 0,
+          Math.round((await action.boundingBox())?.height ?? 0),
         ).toBeGreaterThanOrEqual(44);
       const layout = await dialog.locator(".price-actions").evaluate((item) => {
         const actions = [...item.children];
@@ -341,9 +349,9 @@ test("schedule, run and loading states stay quiet and truthful", async ({
   await expect(page.locator(".shop-attention-summary")).toContainText(
     "No items need your attention. Checks every 8 hours.",
   );
-  const recent = section(page).locator("details");
-  await expect(recent).not.toHaveAttribute("open");
-  await recent.locator("summary").click();
+  const recent = section(page).locator(".disclosure");
+  await expect(recent).not.toHaveAttribute("data-open");
+  await recent.locator(".disclosure-trigger").click();
   await expect(recent).toContainText("Customer price USD 10.00 → to USD 10.50");
   await expect(recent).toContainText(
     "Supplier cost for 2 units USD 3.00 → to USD 2.80",
@@ -354,7 +362,7 @@ test("schedule, run and loading states stay quiet and truthful", async ({
   await expect(page.locator(".shop-attention-summary")).toContainText(
     "No successful sync recorded yet.",
   );
-  await expect(section(page).locator("details")).toHaveCount(0);
+  await expect(section(page).locator(".disclosure")).toHaveCount(0);
   await open(page, "off");
   await shot(page, "state-off");
   await expect(page.locator(".shop-attention-summary")).toContainText(
@@ -407,7 +415,7 @@ test("product rows carry alert and automatic update badges", async ({
   page,
 }) => {
   await open(page, "mixed", 1440, "products");
-  const rows = page.locator(".shop-list > li");
+  const rows = page.locator(".shop-list tbody tr");
   await expect(
     rows.filter({ hasText: "86 Diamonds · Global" }).locator(".price-badges"),
   ).toContainText(/Supplier price changed\s*Price updated \d/);

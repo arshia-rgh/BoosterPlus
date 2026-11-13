@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { Outlet } from "../portal-router";
 import { IdentityFrame } from "../identity/frame";
 import CustomerShell from "../experience/customer-shell";
 import Surface from "../experience/surface";

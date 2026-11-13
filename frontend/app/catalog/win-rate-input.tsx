@@ -1,6 +1,8 @@
+import { FlaggedLabel } from "../ui/form-validation";
 import { useState } from "react";
 import { parseWinRate } from "./win-rate";
-import { SelectedValueContext } from "../ui/selected-value-context";
+import { Icon } from "../ui/icon";
+import "./choice-cards.css";
 
 const kinds = [
   ["any", "No preference"],
@@ -124,37 +126,52 @@ export default function WinRateInput({
       className="win-rate-preference"
       aria-describedby={described("", "")}
     >
-      <legend>{label}</legend>
-      <label htmlFor={id}>Win-rate preference</label>
-      <select
-        id={id}
-        value={mode}
+      <legend id={id + "-legend"}>
+        <FlaggedLabel text={label} />
+      </legend>
+      {/* Radio cards (04 §5.2, DESIGN §6.3): native radios under the
+          group's legend; the first carries the field id for focus. */}
+      <div
+        className="choice-cards"
+        role="radiogroup"
+        aria-labelledby={id + "-legend"}
         aria-invalid={preferenceError ? true : undefined}
         aria-describedby={described(preferenceError, id + "-preference-error")}
-        onChange={(event) => {
-          setTouched(false);
-          const next = event.target.value;
-          change(
-            next === "any"
-              ? "any"
-              : next === "exact"
-                ? "exact:100"
-                : next === "range"
-                  ? "range::"
-                  : next
-                    ? next + ":"
-                    : undefined,
-          );
-        }}
       >
-        <option value="">Choose a preference…</option>
-        {kinds.map(([kind, text]) => (
-          <option key={kind} value={kind}>
-            {text}
-          </option>
+        {kinds.map(([kind, text], index) => (
+          <label
+            key={kind}
+            className="choice-card"
+            data-checked={mode === kind || undefined}
+          >
+            <input
+              type="radio"
+              id={index === 0 ? id : undefined}
+              name={id}
+              value={kind}
+              checked={mode === kind}
+              aria-describedby={described(
+                preferenceError,
+                id + "-preference-error",
+              )}
+              onChange={() => {
+                setTouched(false);
+                change(
+                  kind === "any"
+                    ? "any"
+                    : kind === "exact"
+                      ? "exact:100"
+                      : kind === "range"
+                        ? "range::"
+                        : kind + ":",
+                );
+              }}
+            />
+            <span>{text}</span>
+            {mode === kind && <Icon name="check" size="sm" />}
+          </label>
         ))}
-      </select>
-      <SelectedValueContext selectId={id} value={mode} />
+      </div>
       {preferenceError && (
         <p id={id + "-preference-error"} className="field-error">
           {preferenceError}

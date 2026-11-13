@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
@@ -7,6 +7,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // A private dependency cache: specs running in parallel never re-optimise
+    // each other's fixture.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-supplier-shop-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/supplier-shop", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -31,13 +39,13 @@ test("fresh quote, keyboard validation and uncertain reservation retain one requ
   await page.goto(
     origin + "/games/example/shop/synthetic-product?stage=uncertain",
   );
-  await page.getByRole("button", { name: "Review current price" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
   await expect(page.getByLabel("Player ID")).toBeFocused();
   await page.getByLabel("Player ID").fill("synthetic-player");
   await page.getByLabel("Server", { exact: true }).selectOption("eu");
   await page.getByLabel("Game password").fill("synthetic-password");
   await page.getByLabel("Quantity", { exact: true }).fill("1.5");
-  await page.getByRole("button", { name: "Review current price" }).focus();
+  await page.getByRole("button", { name: "Review order" }).focus();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "Review your order" }),
@@ -49,17 +57,23 @@ test("fresh quote, keyboard validation and uncertain reservation retain one requ
       .evaluate((el) => getComputedStyle(el).backgroundColor),
   ).not.toBe(
     await page
-      .getByRole("button", { name: "Go to payment" })
+      .getByRole("button", { name: "Continue to payment" })
       .evaluate((el) => getComputedStyle(el).backgroundColor),
   );
-  // FORMS172: consent sits on its own row above the payment actions.
-  const consent = await page
-    .getByLabel(
-      "I confirm the delivery details, region, price and product terms",
-    )
-    .boundingBox();
+  // FORMS172: consent sits on its own row above the payment actions; its
+  // terms box sits directly above it (DESIGN §6.9).
+  const consentBox = page.getByLabel(
+    "I confirm the delivery details, region, price and product terms",
+  );
+  await consentBox.scrollIntoViewIfNeeded();
+  await expect(
+    page.getByRole("region", {
+      name: "Delivery, cancellation, refund and fee terms",
+    }),
+  ).toBeVisible();
+  const consent = await consentBox.boundingBox();
   const pay = await page
-    .getByRole("button", { name: "Go to payment" })
+    .getByRole("button", { name: "Continue to payment" })
     .boundingBox();
   expect(consent && pay).toBeTruthy();
   expect(
@@ -87,7 +101,7 @@ test("fresh quote, keyboard validation and uncertain reservation retain one requ
   }
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Go to payment" }).click();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(
     page.getByRole("button", { name: "Check this order" }),
   ).toBeVisible();
@@ -123,15 +137,15 @@ test("expiry blocks payment and session loss clears private values and late rese
   await page.goto(
     origin + "/games/example/shop/synthetic-product?stage=expiry&method=code",
   );
-  await page.getByRole("button", { name: "Review current price" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
   await page.getByRole("checkbox").check();
   await page.clock.fastForward(3000);
   await expect(
     page.getByRole("button", { name: "Refresh price" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Go to payment" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: "Continue to payment" }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Refresh price" }).click();
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await page.goto(
@@ -140,9 +154,9 @@ test("expiry blocks payment and session loss clears private values and late rese
   await page.getByLabel("Player ID").fill("synthetic-private");
   await page.getByLabel("Server", { exact: true }).selectOption("eu");
   await page.getByLabel("Game password").fill("synthetic-secret");
-  await page.getByRole("button", { name: "Review current price" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Go to payment" }).click();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
   await page.evaluate(() => {
     window.expireNexusSession();
     window.finishNexusRequest();
@@ -241,9 +255,21 @@ test("delivery actions handle errors and reject a foreign verification destinati
     page.getByRole("link", { name: "Continue secure verification" }),
   ).toHaveCount(0);
 });
+/**
+ * Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C; the
+ * read-only state is checked separately). Editing flows on the phone
+ * project therefore run at the narrowest editing width.
+ */
+async function editingWidth(page: Page) {
+  const size = page.viewportSize();
+  if (size && size.width < 768)
+    await page.setViewportSize({ width: 768, height: size.height });
+}
+
 test("reviewed library prepares a private listing in the real editor", async ({
   page,
 }, info) => {
+  await editingWidth(page);
   await page.goto(origin + "/admin/shop/suppliers");
   await expect(
     page.getByLabel("Supplier environment").locator("option"),
@@ -335,7 +361,7 @@ test("unpaid, pending, uncertain, partial and cancelled statuses give truthful n
       ).toBeVisible();
     if (state === "awaiting_payment")
       await expect(
-        page.getByRole("link", { name: "Go to payment" }),
+        page.getByRole("link", { name: "Continue to payment" }),
       ).toHaveAttribute("href", "/orders/synthetic-order?section=payment");
     if (state === "unresolved")
       await expect(
@@ -463,7 +489,10 @@ test("combined storefront filters preserve manual products and returning shop co
   await page
     .getByRole("link", { name: /^View details for Example game/ })
     .click();
-  await page.getByRole("link", { name: "Back to shop" }).click();
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Shop", exact: true })
+    .click();
   await page.getByRole("button", { name: /^Filters/ }).click();
   await expect(page.getByLabel("Delivery method", { exact: true })).toHaveValue(
     "account",
@@ -491,37 +520,60 @@ test("admin list and queue distinguish supplier orders from manual work", async 
   page,
 }, info) => {
   await page.goto(origin + "/admin/shop");
-  await expect(
-    page.getByText("Example game · Supplier delivery · draft · Revision 1"),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Example game · Manual delivery · draft · Revision 1"),
-  ).toBeVisible();
+  // DataTable (DESIGN §6.9): game, delivery and state are columns; below
+  // 768 rows become stacked cards whose cells read "Label value".
+  const products = page.getByRole("table", { name: "Shop products" });
+  for (const [title, delivery] of [
+    ["Example game · Regional upgrade", "Supplier delivery"],
+    ["PLAYORA manual product", "Manual delivery"],
+  ] as const) {
+    const row = products.getByRole("row").filter({ hasText: title });
+    await expect(row).toHaveCount(1);
+    for (const [label, value] of [
+      ["Game", "Example game"],
+      ["Delivery", delivery],
+      ["State", "Draft"],
+    ] as const)
+      await expect(
+        row.getByRole("cell", {
+          name: new RegExp(`^(?:${label} )?${value}$`),
+        }),
+      ).toBeVisible();
+  }
   await page.screenshot({
     path: info.outputPath("admin-products.png"),
     fullPage: true,
   });
-  await page.getByRole("link", { name: "Shop delivery queue" }).click();
-  await expect(
-    page.getByRole("cell", { name: "Supplier delivery", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("cell", { name: "Unclaimed", exact: true }),
-  ).toBeVisible();
+  // Below 768 the admin modules sit in the Menu sheet (03 §2.5).
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  if (await menu.isVisible()) await menu.click();
   await page
+    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("link", { name: "Shop deliveries" })
+    .click();
+  // Stacked DataTable cards (< 768) prefix each cell with its column label.
+  const cell = (value: string) =>
+    page.getByRole("cell", { name: new RegExp(`(?:^|\\s)${value}$`) });
+  await expect(cell("Supplier delivery")).toBeVisible();
+  await expect(cell("Unclaimed")).toBeVisible();
+  // ListFilters (§6.9): the queue is a grouped filter in the dialog.
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const filters = page.getByRole("dialog", { name: "Filter shop deliveries" });
+  await filters
     .getByLabel("Delivery queue", { exact: true })
     .selectOption("supplier");
-  await page.getByRole("button", { name: "Apply queue filters" }).click();
-  await expect(
-    page.getByRole("cell", { name: "Unclaimed", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: /Review shop order/ }),
-  ).toHaveAttribute("href", "/admin/orders/supplier-order?section=fulfillment");
+  await filters
+    .getByRole("button", { name: "Apply filters", exact: true })
+    .click();
+  await expect(cell("Unclaimed")).toHaveCount(0);
   const orderLink = page.getByRole("link", {
     name: "Order supplier",
     exact: true,
   });
+  await expect(orderLink).toHaveAttribute(
+    "href",
+    "/admin/orders/supplier-order?section=fulfillment",
+  );
   await expect(orderLink).toBeVisible();
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -569,9 +621,9 @@ test("manual products retain recipient checkout and staff claim and proof submis
   page,
 }, info) => {
   await page.goto(origin + "/games/example/shop/manual-product");
-  await page.getByRole("button", { name: "Continue to recipient" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Player ID (required)").fill("synthetic-manual-player");
-  await page.getByRole("button", { name: "Review purchase" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
   await expect(
     page.getByRole("heading", { name: "Review your order" }),
   ).toBeFocused();
@@ -580,9 +632,7 @@ test("manual products retain recipient checkout and staff claim and proof submis
     fullPage: true,
   });
   await page.getByRole("checkbox").check();
-  await page
-    .getByRole("button", { name: "Reserve and continue to payment" })
-    .click();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(
     page.getByRole("heading", { name: "Existing payment destination" }),
   ).toBeVisible();
@@ -650,7 +700,7 @@ test("closed and held parent orders override stale supplier availability", async
         }),
       ).toHaveCount(0);
       await expect(
-        page.getByRole("link", { name: "Go to payment" }),
+        page.getByRole("link", { name: "Continue to payment" }),
       ).toHaveCount(0);
       await expect(
         page.getByRole("heading", {
@@ -686,10 +736,17 @@ test("published detail prices stay clear before quote and while buying is unavai
     );
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
+      // The buy panel's price; on phones the mobile action bar repeats it
+      // (04 §6.2), checked separately below.
       const price = page.locator(
-        ".shop-product-intro .shop-published-price strong",
+        ".shop-detail-summary > .shop-published-price strong",
       );
       await expect(price).toHaveText("USD 5.75");
+      const barPrice = page.locator(
+        ".mobile-action-bar .shop-published-price strong",
+      );
+      if (await barPrice.isVisible())
+        await expect(barPrice).toHaveText("USD 5.75");
       const badge = page.locator(".shop-product-intro .shop-region-badge");
       await expect(badge.locator('[data-region="tr"]')).toBeVisible();
       expect(
@@ -700,9 +757,10 @@ test("published detail prices stay clear before quote and while buying is unavai
       const flagBox = await badge.locator("img").boundingBox();
       expect(flagBox && flagBox.width <= 26 && flagBox.height <= 20).toBe(true);
       await price.scrollIntoViewIfNeeded();
+      // Money is weight 600, the heaviest weight in use (DESIGN §2.2).
       expect(
         Number(await price.evaluate((el) => getComputedStyle(el).fontWeight)),
-      ).toBeGreaterThanOrEqual(650);
+      ).toBe(600);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -734,7 +792,11 @@ test("region badges retain artwork and readable region names on desktop and phon
     for (const width of [1440, 320]) {
       await page.setViewportSize({ width, height: 900 });
       const intro = page.locator(".shop-product-intro");
-      await expect(intro.getByText(region, { exact: true })).toBeVisible();
+      // The buy panel now also holds the delivery form (04 §6.2), whose
+      // Server options can repeat a region name: read it in the region notice.
+      await expect(
+        intro.locator(".shop-compatibility").getByText(region, { exact: true }),
+      ).toBeVisible();
       await expect(
         intro.locator(".shop-region-badge [data-region]"),
       ).toHaveCount(flags.length);
@@ -797,7 +859,7 @@ for (const width of [320, 390, 1440]) {
       "accounts registered in Russia, Singapore, Philippines, Brazil, Malaysia and Indonesia.",
     );
     await expect(notice).toBeVisible();
-    await page.getByRole("button", { name: "Review current price" }).click();
+    await page.getByRole("button", { name: "Review order" }).click();
     await expect(
       page.getByRole("heading", { name: "Review your order" }),
     ).toBeVisible();
@@ -816,9 +878,10 @@ for (const width of [320, 390, 1440]) {
     const box = await notice.last().boundingBox();
     const check = await consent.boundingBox();
     expect(box && check && box.y + box.height <= check.y).toBeTruthy();
+    // The confirm button stays enabled; missing consent is named on the box.
     await expect(
-      page.getByRole("button", { name: "Go to payment" }),
-    ).toBeDisabled();
+      page.getByRole("button", { name: "Continue to payment" }),
+    ).toBeEnabled();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -846,7 +909,7 @@ test("Global voucher restriction remains visible while purchases are disabled", 
     page.getByRole("note", { name: "Account restrictions" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Review current price" }),
+    page.getByRole("button", { name: "Review order" }),
   ).toBeDisabled();
   expect(
     await page.evaluate(
@@ -864,6 +927,7 @@ test("Global voucher restriction remains visible while purchases are disabled", 
 test("Global voucher restriction appears in staff terms and current preview", async ({
   page,
 }, info) => {
+  await editingWidth(page);
   await page.goto(
     origin +
       "/admin/shop/synthetic-product?section=terms&method=code&restriction=mlbb-global-voucher",
@@ -905,7 +969,7 @@ for (const width of [320, 768, 1440]) {
     await page.getByLabel("Server", { exact: true }).selectOption("eu");
     await page.getByLabel("Game password").fill("synthetic-secret");
     const checkPrice = page.getByRole("button", {
-      name: "Review current price",
+      name: "Review order",
     });
     await checkPrice.click();
     const summary = page.getByLabel("Delivery destination");
@@ -946,29 +1010,25 @@ for (const width of [320, 768, 1440]) {
     await expect(total).toContainText(
       "Enter a whole quantity in the range 1–3.",
     );
-    await expect(
-      page.getByRole("button", { name: "Continue to recipient" }),
-    ).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
     await qty.fill("1");
     await expect(total).toContainText("USD 5.25");
-    await page.getByRole("button", { name: "Continue to recipient" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
     await expect(
       page.getByRole("heading", { name: "Where should we deliver?" }),
     ).toBeInViewport();
     await page.getByLabel("Player ID (required)").fill("synthetic-player");
-    await page.getByRole("button", { name: "Review purchase" }).click();
+    await page.getByRole("button", { name: "Review order" }).click();
     await expect(
       page.getByRole("heading", { name: "Review your order" }),
     ).toBeInViewport();
     const reserve = page.getByRole("button", {
-      name: "Reserve and continue to payment",
+      name: "Continue to payment",
     });
     await page.getByRole("checkbox").check();
     await reserve.click();
     const recovery = page.getByRole("region", { name: "Reservation recovery" });
-    await expect(recovery).toContainText(
-      "We couldn’t reserve this product with the details you reviewed.",
-    );
+    await expect(recovery).toContainText("We couldn’t confirm your order yet.");
     await expect(recovery).not.toContainText(
       /interrupted|payment and any open case/,
     );
@@ -976,14 +1036,24 @@ for (const width of [320, 768, 1440]) {
       await expect(total).toContainText("Price unavailable.");
       await expect(reserve).toBeDisabled();
       await expect(page.getByRole("checkbox")).toBeDisabled();
-      await recovery
-        .getByRole("button", { name: "Reload price and availability" })
-        .click();
+      await recovery.getByRole("button", { name: "Check again" }).click();
     }
     await expect(total).not.toContainText("USD 5.25");
     await expect(total).toContainText("USD 5.75");
     await expect(page.getByRole("checkbox")).not.toBeChecked();
-    await expect(reserve).toBeDisabled();
+    // ConsentCheckbox (DESIGN §6.9): the confirm button stays enabled; without
+    // the fresh consent it shows the error on the checkbox, moves focus there
+    // and posts nothing (the request list below still holds one reserve).
+    await expect(reserve).toBeEnabled();
+    await reserve.click();
+    await expect(page.getByRole("checkbox")).toBeFocused();
+    await expect(page.getByRole("checkbox")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(
+      page.getByText("Tick the box to accept these terms before you continue."),
+    ).toBeVisible();
     expect(
       await page.evaluate(() =>
         window.nexusUIRequests
@@ -1018,7 +1088,7 @@ test("FORMS217 editing a single code product returns focus to its quote action",
     origin +
       "/games/example/shop/synthetic-product?stage=fixed-price&method=code",
   );
-  const checkPrice = page.getByRole("button", { name: "Review current price" });
+  const checkPrice = page.getByRole("button", { name: "Review order" });
   await checkPrice.click();
   await page.getByRole("button", { name: "Edit details" }).click();
   await expect(checkPrice).toBeFocused();

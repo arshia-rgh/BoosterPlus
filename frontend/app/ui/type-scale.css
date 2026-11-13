@@ -1,0 +1,137 @@
+/* Storefront type scale (DESIGN §2.2, §13.2): exactly eight sizes. Legacy
+   layout rules on storefront pages still set their own sizes; these
+   features-layer rules map every one of them to a token. Element selectors
+   sit in :where() so any feature rule naming a class still decides. */
+@layer features {
+  /* Page h1 everywhere except home and the game hub (display). */
+  :where(.experience) h1:where(:not(.display)) {
+    font-size: var(--fs-h1);
+    font-stretch: 112%;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  :where(.experience) h2 {
+    font-size: var(--fs-h2);
+    font-stretch: 106%;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  :where(.experience) :is(h3, h4) {
+    font-size: var(--fs-h3);
+    font-stretch: 100%;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  /* Display h1: home and game hub only. */
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  .experience h1.display {
+    font-size: var(--fs-display);
+    font-weight: 560;
+    font-stretch: 118%;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+
+  /* Panel and section headings inside a product or configurator (§2.2 h3). */
+  .experience
+    :is(
+      .selection-summary,
+      .configuration-group,
+      .shop-product-description,
+      .account-offer-info,
+      .account-offer-gallery,
+      .account-conditions,
+      .package-contents,
+      .account-request
+    )
+    :is(h2, h3) {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: 0;
+  }
+
+  /* Field labels and group legends (§6.3). */
+  .experience
+    :is(.catalog-label, .catalog-input, .ui-field, .win-rate-preference)
+    > :is(label, legend),
+  .experience :is(.catalog-label, .catalog-input) label,
+  .experience fieldset > legend:not(.sr-only) {
+    font-size: var(--fs-body);
+    font-weight: 500;
+  }
+  .experience .field-flag {
+    font-size: var(--fs-small);
+  }
+
+  /* Metadata, help, terms and short labels (§2.2 small). */
+  .experience
+    :is(
+      .rank-card-name,
+      .disclosure-summary,
+      .price-label-long,
+      .market-result-count,
+      .payment-policy,
+      .account-rights-note,
+      .account-purchase-note,
+      .configuration-price-note,
+      .selection-guidance,
+      .selection-progress,
+      .selection-summary dt,
+      .selection-summary > p,
+      .selection-details-dialog > p,
+      .selection-details-dialog dt,
+      .contact-back,
+      .shop-published-price small,
+      .account-total small,
+      .account-total > span,
+      .package-specifications dt,
+      .account-key-facts dt,
+      .account-delivery-facts dt
+    ) {
+    font-size: var(--fs-small);
+  }
+  .experience
+    :is(
+      .package-specifications,
+      .account-detail-facts,
+      .account-key-facts,
+      .account-delivery-facts,
+      .selection-summary,
+      .selection-details-dialog
+    )
+    dd {
+    font-size: var(--fs-body);
+  }
+  .experience .fixed-rank strong {
+    font-size: var(--fs-h3);
+  }
+
+  /* Prices in a buy panel or on a product page: one money size (§6.8). */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .experience
+    :is(
+      .shop-detail-summary .shop-published-price strong,
+      .account-detail-summary .account-total strong,
+      .ui-price[data-size="hero"] .ui-price-now,
+      .ui-price[data-size="summary"] .ui-price-now
+    ),
+  .experience
+    :is(
+      .shop-detail-summary,
+      .account-detail-summary,
+      .package-buy,
+      .selection-summary
+    )
+    :is(.ui-money-currency, .ui-money-number) {
+    font-size: var(--fs-h2);
+    letter-spacing: 0;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .experience :is(.ui-price[data-size="card"], .ui-price-range) strong {
+    font-size: var(--fs-h3);
+  }
+  /* stylelint-enable selector-max-specificity */
+}

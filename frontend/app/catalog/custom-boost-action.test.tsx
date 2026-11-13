@@ -33,11 +33,11 @@ function mount(path: string, data = release) {
     </MemoryRouter>,
   );
 }
-it("opens the single custom form directly from fixed-package discovery", () => {
-  mount("/games/synthetic?service=boost&path=packages");
+it("opens the single custom form directly from a package page", () => {
+  mount("/games/synthetic/packages/fixed");
   expect(
     screen.getByRole("link", { name: "Configure custom boost" }),
-  ).toHaveAttribute("href", "/games/synthetic/services/rank");
+  ).toHaveAttribute("href", "/games/synthetic/boosting/custom");
 });
 it.each([
   "/games/synthetic",
@@ -46,6 +46,10 @@ it.each([
   "/games/synthetic/shop",
   "/games/synthetic/services/rank",
   "/games/synthetic/services/rank?step=review",
+  // The boosting list leads with its own custom boost panel (04 §5.1).
+  "/games/synthetic/boosting",
+  "/games/synthetic/boosting/custom",
+  "/games/synthetic/boosting/custom?step=review",
 ])("omits a competing action on %s", (path) => {
   mount(path);
   expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
@@ -80,7 +84,7 @@ it("provides a named chooser and returns keyboard focus when dismissed", async (
   });
   expect(screen.getByRole("link", { name: "Coaching" })).toHaveAttribute(
     "href",
-    "/games/synthetic/services/coaching",
+    "/games/synthetic/boosting/coaching",
   );
   fireEvent.keyDown(screen.getByRole("link", { name: "Coaching" }), {
     key: "Escape",

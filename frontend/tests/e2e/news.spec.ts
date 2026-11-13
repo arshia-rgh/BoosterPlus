@@ -48,32 +48,41 @@ test("staff article draft, exact preview, publication, game reading, correction 
     game = fixture(info.project.name, "news_game");
   const source = new URLSearchParams({ game, q: id, state: "draft" });
   await page.goto(`/admin/news?${source.toString()}`);
+  // ListFilters (§6.9): the title search, then the author in the Filters
+  // dialog; both are URL state that history restores.
   const titleSearch = page.getByLabel("Search article title or reference");
-  await page
-    .locator(".news-directory .compact-filter-disclosure > summary")
-    .click();
-  const authorSearch = page.getByLabel("Author filter", { exact: true });
   await titleSearch.fill("Other guide");
-  await authorSearch.fill("Different author");
-  await page
-    .locator(".news-author-filter")
-    .getByRole("button", { name: "Search articles", exact: true })
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/q=Other\+guide/);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const filters = page.getByRole("dialog", { name: "Filter articles" });
+  await filters.getByLabel("Author", { exact: true }).fill("Different author");
+  await filters
+    .getByRole("button", { name: "Apply filters", exact: true })
     .click();
   await expect(page).toHaveURL(/author=Different\+author/);
+  const authorChip = page.getByRole("button", {
+    name: "Remove author filter: Different author",
+  });
+  await expect(authorChip).toBeVisible();
+  await page.goBack();
+  await expect(authorChip).toHaveCount(0);
+  await expect(titleSearch).toHaveValue("Other guide");
   await page.goBack();
   await expect(titleSearch).toHaveValue(id);
-  await expect(authorSearch).toHaveValue("");
+  await page.goForward();
   await page.goForward();
   await expect(titleSearch).toHaveValue("Other guide");
-  await expect(authorSearch).toHaveValue("Different author");
+  await expect(authorChip).toBeVisible();
+  await page.goBack();
   await page.goBack();
   await expect(titleSearch).toHaveValue(id);
-  await expect(authorSearch).toHaveValue("");
   await page.screenshot({
     path: `.cache/di15-news-filter-history-${info.project.name}.png`,
   });
   await page
-    .getByRole("link", { name: "Edit Synthetic guide", exact: true })
+    .getByRole("table", { name: "Articles", exact: true })
+    .getByRole("link", { name: "Synthetic guide", exact: true })
     .click();
   await expect(
     page
@@ -91,7 +100,10 @@ test("staff article draft, exact preview, publication, game reading, correction 
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
     "Synthetic reader guide",
   );
-  await page.locator("details > summary").filter({ hasText: "Cover" }).click();
+  await page
+    .locator(".disclosure > .disclosure-trigger")
+    .filter({ hasText: "Cover" })
+    .click();
   const cover = page.locator('.artwork-upload[data-purpose="cover"]');
   await cover
     .getByLabel("Choose a replacement image")
@@ -229,7 +241,7 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .click();
   await capture(page, "index", info.project.name === "desktop");
   await page
-    .getByRole("link", { name: "Read Synthetic reader guide", exact: true })
+    .getByRole("link", { name: "Synthetic reader guide", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Synthetic reader guide", exact: true }),
@@ -260,7 +272,7 @@ test("staff article draft, exact preview, publication, game reading, correction 
   ).toHaveValue("Synthetic reader");
   await page.goto(`/admin/news/${id}`);
   await page
-    .locator("details > summary")
+    .locator(".disclosure > .disclosure-trigger")
     .filter({ hasText: "Article details" })
     .click();
   await page
@@ -327,7 +339,7 @@ test("staff article draft, exact preview, publication, game reading, correction 
     )
     .check();
   await page
-    .locator("details > summary")
+    .locator(".disclosure > .disclosure-trigger")
     .filter({ hasText: "Lifecycle & schedule controls" })
     .click();
   await page
@@ -355,6 +367,9 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .getByRole("link", { name: "Back to news & guides", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "No articles found", exact: true }),
+    page.getByText(
+      "No articles match. Try another search or come back later.",
+      { exact: true },
+    ),
   ).toBeVisible();
 });

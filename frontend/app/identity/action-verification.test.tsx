@@ -132,6 +132,13 @@ it.each(["customer", "admin", "booster"] as const)(
         screen.getByLabelText("Six-digit authenticator code"),
       ).toHaveFocus();
     });
+    // DESIGN §6.9: "Confirm it's you", the body names the action, and the
+    // methods are a segmented radio group with only the identity's methods.
+    expect(
+      screen.getByRole("dialog", { name: "Confirm it’s you" }),
+    ).toHaveAccessibleDescription(/^To .+, enter a verification code\.$/);
+    expect(screen.getByRole("radio", { name: "Authenticator" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Email code" })).not.toBeChecked();
     verify();
     await expect(pending).resolves.toEqual({ saved: true });
     expect(f.mutations()).toBe(1);
@@ -147,6 +154,8 @@ it("uses email alone, focuses its field and enforces resend cooldown", async () 
   fireEvent.click(
     await screen.findByRole("button", { name: "Send email code" }),
   );
+  // Without an authenticator there is nothing to choose between.
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   await waitFor(() => {
     expect(screen.getByLabelText("Email verification code")).toHaveFocus();
   });
@@ -347,7 +356,7 @@ it("respects server verification cooldown without confusing email resend", async
   expect(
     await screen.findByRole("button", { name: /Try again in/ }),
   ).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Email code" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Email code" }));
   expect(screen.getByRole("button", { name: "Send email code" })).toBeEnabled();
   fireEvent.click(
     screen.getByRole("button", { name: "Cancel and keep editing" }),

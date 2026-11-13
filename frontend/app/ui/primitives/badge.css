@@ -1,0 +1,27 @@
+/* Badge and skeleton (DESIGN §6.6). */
+@layer primitives {
+  /* Badge (§6.6). */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-0-5) var(--space-2);
+    border-radius: var(--radius-xs);
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .badge[data-kind="discount"] {
+    color: var(--money);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Skeleton (§6.6): static blocks, no shimmer. */
+  .skeleton {
+    display: block;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+}

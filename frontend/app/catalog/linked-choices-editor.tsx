@@ -2,6 +2,7 @@ import { useState, useId, useContext, useCallback } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { Check, Select, Text } from "./controls";
 import { optionsFor, type Configuration, type Field, type Rule } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 export default function LinkedChoicesEditor({
   rule,
@@ -93,10 +94,7 @@ export default function LinkedChoicesEditor({
         }
       />
       <Text label="Find a child option" value={search} change={setSearch} />
-      <div
-        className="catalog-choices"
-        style={{ maxHeight: "20rem", overflowY: "auto" }}
-      >
+      <div className="catalog-choices" data-scroll="contained">
         {children
           .filter((child) =>
             child.label
@@ -133,8 +131,7 @@ export default function LinkedChoicesEditor({
           ? `${String(unmapped.length)} choices still need a category.`
           : "All choices have a category."}
       </p>
-      <details>
-        <summary>Review mappings ({rule.links?.length ?? 0})</summary>
+      <Disclosure summary={<>Review mappings ({rule.links?.length ?? 0})</>}>
         <ul>
           {rule.links?.map((link) => (
             <li key={link.parent}>
@@ -151,7 +148,7 @@ export default function LinkedChoicesEditor({
             </li>
           ))}
         </ul>
-      </details>
+      </Disclosure>
     </fieldset>
   );
 }

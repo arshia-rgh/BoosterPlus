@@ -68,6 +68,14 @@ export default function AccountGallery({
   video?: GalleryVideo | undefined;
 }) {
   const [index, setIndex] = useState(0);
+  const [brokenThumbs, setBrokenThumbs] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const markBroken = (image: string) => {
+    setBrokenThumbs((prior) =>
+      prior.has(image) ? prior : new Set(prior).add(image),
+    );
+  };
   const viewer = useMediaViewer();
   const media = useMediaOrigin();
   const pictures = galleryPictures(images, thumbnail);
@@ -104,7 +112,8 @@ export default function AccountGallery({
   ];
   return (
     <section className="account-gallery" aria-label="Account screenshots">
-      <figure>
+      {/* The cover sits in the card aperture (DESIGN §5.5, 04 §7.2). */}
+      <figure className="account-gallery-cover">
         {src ? (
           <div className="account-gallery-picture">
             <AccountImage
@@ -166,7 +175,30 @@ export default function AccountGallery({
                 setIndex(i);
               }}
             >
-              {i + 1}
+              {/* A failed thumbnail shows the PLAYORA O on --surface-2 (§5.5),
+                  also when it failed before hydration (no error event). */}
+              {brokenThumbs.has(image) ? (
+                <span
+                  className="gallery-thumbnail-fallback"
+                  aria-hidden="true"
+                />
+              ) : (
+                <img
+                  ref={(element) => {
+                    if (element?.complete && element.naturalWidth === 0)
+                      markBroken(image);
+                  }}
+                  src={image}
+                  alt=""
+                  width={96}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => {
+                    markBroken(image);
+                  }}
+                />
+              )}
             </button>
           ))}
           {video && (
@@ -185,7 +217,8 @@ export default function AccountGallery({
           )}
         </div>
         <button
-          className="button compact"
+          className="btn"
+          data-variant="quiet"
           type="button"
           aria-haspopup="dialog"
           onClick={(event) => {

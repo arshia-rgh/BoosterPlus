@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LocalTime } from "../ui/local-time";
 import "../ui/price.css";
 import type { PublicListing } from "./model";
 import { Text } from "../catalog/controls";
@@ -40,18 +41,12 @@ export function BuyerBreakdown({
       aria-label="Account price breakdown"
     >
       <div>
-        <dt>
-          {discount && !adjusted
-            ? "Account price before discount"
-            : "Account price"}
-        </dt>
+        <dt>{discount && !adjusted ? "Base before discount" : "Base"}</dt>
         <dd>
           {adjusted && (
             <>
               <s className="ui-price-was">
-                <span className="ui-visually-hidden">
-                  Original account price{" "}
-                </span>
+                <span className="ui-visually-hidden">Original base </span>
                 USD {minorDisplay(price.base_minor)}
               </s>{" "}
             </>
@@ -62,8 +57,8 @@ export function BuyerBreakdown({
       <div>
         <dt>
           {discount && !adjusted
-            ? "Buyer commission before discount (5%)"
-            : "Buyer commission (5%)"}
+            ? "PLAYORA fee before discount (5%)"
+            : "PLAYORA fee (5%)"}
         </dt>
         <dd>USD {minorDisplay(adjusted?.fee ?? price.fee_minor)}</dd>
       </div>
@@ -81,7 +76,7 @@ export function BuyerBreakdown({
         </div>
       )}
       <div>
-        <dt>Total to pay</dt>
+        <dt>Total</dt>
         <dd>
           {originalTotal && (
             <>
@@ -156,8 +151,7 @@ export function SellerBreakdown({
         <>
           <p>
             Conversion: {price.rate} {asset.toUpperCase()} per USD. Source:{" "}
-            {price.rate_source}. Quoted{" "}
-            {new Date(price.quoted_at).toLocaleString()}.
+            {price.rate_source}. Quoted <LocalTime value={price.quoted_at} />.
           </p>
           <p>
             Crypto is rounded upward to six decimal places. PLAYORA pays

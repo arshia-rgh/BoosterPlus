@@ -14,6 +14,7 @@ import {
 } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { Action, Text, Check } from "../catalog/controls";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { value } from "../identity/identity";
 import { parseContent, validateContentDraft } from "./validation";
 import {
@@ -141,13 +142,14 @@ function HomeFields({
       })),
     );
   const newRow = useRef<string | null>(null);
+  // A row added here mounts open (defaultOpen), then its first field takes focus.
+  const [addedRow, setAddedRow] = useState<string | null>(null);
   useEffect(() => {
     const id = newRow.current;
     if (!id) return;
     const row = document.getElementById(id);
-    if (!(row instanceof HTMLDetailsElement)) return;
+    if (!row) return;
     newRow.current = null;
-    row.open = true;
     row.querySelector<HTMLElement>("input, textarea")?.focus();
   }, [faqs.length, featured.length]);
   return (
@@ -194,8 +196,10 @@ function HomeFields({
         <label>
           Hero artwork
           <select name="artwork" defaultValue={initial.artwork}>
-            <option value="ascension">Original ascent artwork</option>
-            <option value="none">Text and gradient</option>
+            {/* The stored value keeps its old name (API contract); the
+                home now shows PLAYORA's portal artwork for it. */}
+            <option value="ascension">PLAYORA artwork</option>
+            <option value="none">No artwork</option>
           </select>
         </label>
         {(
@@ -241,15 +245,18 @@ function HomeFields({
       <HomeSectionPanel section="faqs" navigation={navigation}>
         <p>Frequently asked questions · {faqs.length} of 20</p>
         {faqs.map((faq, i) => (
-          <details
+          <Disclosure
             className="home-item-disclosure"
             key={faq.editorId}
             id={faq.editorId}
+            defaultOpen={faq.editorId === addedRow}
+            summary={
+              <>
+                Question {i + 1}
+                <small>{faq.question.trim() || "New question"}</small>
+              </>
+            }
           >
-            <summary>
-              Question {i + 1}
-              <small>{faq.question.trim() || "New question"}</small>
-            </summary>
             <Text
               name={`faqs.${String(i)}.question`}
               label="Question"
@@ -278,13 +285,14 @@ function HomeFields({
             >
               Remove question {i + 1}
             </Action>
-          </details>
+          </Disclosure>
         ))}
         <Action
           disabled={faqs.length >= 20}
           onClick={() => {
             const editorId = `${rowPrefix}-faq-${String(nextFAQ.current++)}`;
             newRow.current = editorId;
+            setAddedRow(editorId);
             setFAQs([...faqs, { question: "", answer: "", editorId }]);
           }}
         >
@@ -305,15 +313,18 @@ function HomeFields({
           availability stay governed by the offering.
         </p>
         {featured.map((item, i) => (
-          <details
+          <Disclosure
             className="home-item-disclosure"
             key={item.editorId}
             id={item.editorId}
+            defaultOpen={item.editorId === addedRow}
+            summary={
+              <>
+                Featured offering {i + 1}
+                <small>{item.label.trim() || "New offering"}</small>
+              </>
+            }
           >
-            <summary>
-              Featured offering {i + 1}
-              <small>{item.label.trim() || "New offering"}</small>
-            </summary>
             <Text
               name={`featured.${String(i)}.label`}
               label="Offering label"
@@ -341,13 +352,14 @@ function HomeFields({
             >
               Remove offering {i + 1}
             </Action>
-          </details>
+          </Disclosure>
         ))}
         <Action
           disabled={featured.length >= 8}
           onClick={() => {
             const editorId = `${rowPrefix}-offering-${String(nextOffering.current++)}`;
             newRow.current = editorId;
+            setAddedRow(editorId);
             setFeatured([...featured, { label: "", href: "/games", editorId }]);
           }}
         >

@@ -1,637 +1,392 @@
-.admin-app {
-  --accent: #8fe4bb;
-  --muted: #a8bbb3;
-  --line: #293d35;
-  background: #0d1713;
-  color: #ecf3ef;
-}
-.admin-app .page {
-  max-width: none;
-  padding: 2.5rem clamp(1rem, 3vw, 3rem) 5rem;
-  min-width: 0;
-}
-.admin-app h1 {
-  font-size: clamp(2rem, 3.5vw, 3rem);
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-  margin: 0.5rem 0 2rem;
-}
-.admin-app h2 {
-  font-size: 1.25rem;
-  letter-spacing: -0.025em;
-}
-.admin-app h3 {
-  font-size: 1rem;
-}
-.admin-app .report-preview-title {
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: normal;
-  letter-spacing: normal;
-  margin: 1em 0;
-}
-.admin-app p,
-.admin-app label,
-.admin-app input,
-.admin-app select,
-.admin-app textarea {
-  font-size: 0.9rem;
-}
-.admin-app input,
-.admin-app select,
-.admin-app textarea {
-  background: #101e18;
-  border-color: #3b5147;
-  border-radius: 0.5rem;
-}
-.admin-app .button {
-  border-radius: 0.5rem;
-  font-size: 0.82rem;
-  padding: 0.7rem 1rem;
-}
-/* Only the page's main action is filled; everything else is outlined. */
-.admin-app .button.secondary {
-  background: transparent;
-  color: var(--accent);
-  border: 1px solid #718562;
-}
-.admin-app .button.secondary:hover:not(:disabled) {
-  background: #263d30;
-  color: #d2f3bf;
-}
-.admin-app .eyebrow {
-  font-size: 0.68rem;
-  letter-spacing: 0.18em;
-}
-.admin-workspace {
-  display: grid;
-  grid-template-columns: 238px minmax(0, 1fr);
-  min-height: 100dvh;
-}
-.admin-sidebar {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  padding: 2rem 1rem 1rem;
-  border-right: 1px solid var(--line);
-  background: #101e18;
-  overflow-y: auto;
-}
-.admin-sidebar > .brand,
-.admin-edition {
-  margin-left: 0.8rem;
-}
-.admin-edition {
-  display: block;
-  font-size: 0.57rem;
-  letter-spacing: 0.22em;
-  color: var(--muted);
-  margin-top: 0.6rem;
-  margin-bottom: 2.25rem;
-}
-.admin-navigation {
-  display: block;
-  flex: 1;
-}
-.admin-navigation > div {
-  margin-bottom: 1.4rem;
-}
-.admin-navigation p {
-  color: var(--muted);
-  font-size: 0.62rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  margin: 0 0.8rem 0.6rem;
-}
-.admin-navigation a {
-  display: flex;
-  gap: 0.75rem;
-  padding: 0.7rem 0.8rem;
-  margin: 0.15rem 0;
-  border-radius: 0.5rem;
-  font-size: 0.8rem;
-  color: #bdd0c6;
-  transition:
-    background 0.18s,
-    color 0.18s;
-}
-.admin-navigation a > span {
-  width: 1rem;
-  text-align: center;
-  color: #85a995;
-}
-.admin-navigation a:hover {
-  background: #1e3429;
-  color: white;
-}
-.admin-navigation a.active {
-  background: #284938;
-  color: #c0f4d7;
-  box-shadow: inset 3px 0 #8fe4bb;
-}
-.admin-navigation .admin-external {
-  font-size: 0.73rem;
-}
-.admin-staff-card {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  border-top: 1px solid var(--line);
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-}
-.admin-avatar {
-  border-radius: 50%;
-  width: 2.2rem;
-  height: 2.2rem;
-  display: grid;
-  place-items: center;
-  background: #365843;
-  color: #d1f6e0;
-}
-.admin-staff-card strong {
-  font-size: 0.8rem;
-  overflow-wrap: anywhere;
-}
-.admin-staff-card small {
-  display: block;
-  color: var(--muted);
-  margin-top: 0.25rem;
-  font-size: 0.62rem;
-}
-.admin-body {
-  min-width: 0;
-}
-.admin-topbar {
-  min-height: 78px;
-  padding: 1rem clamp(1rem, 3vw, 3rem);
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-  background: #101c16;
-}
-.admin-topbar nav {
-  font-size: 0.75rem;
-  gap: 0.8rem;
-  color: var(--muted);
-  flex-wrap: wrap;
-}
-.admin-topbar [aria-current="page"] {
-  color: #e5eee8;
-}
-.admin-topbar form {
-  display: flex;
-  border: 1px solid #3b5147;
-  border-radius: 0.6rem;
-  align-items: center;
-  width: min(310px, 40%);
-}
-.admin-topbar input {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  margin: 0;
-  padding: 0.65rem;
-  font-size: 0.75rem;
-}
-.admin-topbar form button {
-  flex: none;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  padding: 0.7rem;
-  cursor: pointer;
-}
-.admin-menu-button {
-  display: none;
-}
-.admin-app .identity-session-action {
-  margin: -1rem 0 1.5rem;
-}
-.admin-app .identity-session-action button {
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  padding: 0.4rem 0.7rem;
-}
-.admin-app .identity-session-action p:empty {
-  display: none;
-}
-.admin-app .catalog-section,
-.admin-app .identity-card {
-  background: #13221a;
-  border: 1px solid var(--line);
-  border-radius: 0.85rem;
-  padding: 1.4rem;
-  margin-bottom: 1.25rem;
-}
-.admin-app .identity-grid {
-  gap: 1rem;
-}
-.admin-app .operation-count {
-  font-size: 2.7rem;
-  font-weight: 600;
-  color: #d1f6e0;
-  margin: 0.5rem 0;
-  letter-spacing: -0.06em;
-}
-.admin-app .operations-overview > .identity-grid {
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-}
-.admin-app .operations-overview > .identity-grid .catalog-section {
-  margin: 0;
-  background:
-    radial-gradient(ellipse at top right, #23483255, transparent 80%), #13221a;
-}
-.admin-app .operations-overview > .identity-grid p:last-child {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-.admin-app .order-list {
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  overflow: hidden;
-}
-.admin-app .order-list li {
-  background: #13221a;
-  padding: 1rem 1.2rem;
-  border-bottom: 1px solid var(--line);
-  margin: 0;
-  transition: background 0.18s;
-}
-.admin-app .order-list li:last-child {
-  border-bottom: 0;
-}
-.admin-app .order-list li:hover {
-  background: #1d3426;
-}
-.admin-app .order-list small,
-.admin-app .order-list time {
-  color: var(--muted);
-  font-size: 0.7rem;
-  overflow-wrap: anywhere;
-}
-.admin-app .order-list strong {
-  font-size: 0.9rem;
-}
-.admin-app .status {
-  display: inline-flex;
-  padding: 0.3rem 0.65rem;
-  border: 1px solid #557d64;
-  border-radius: 2rem;
-  color: #c2e9d1;
-  font-size: 0.72rem;
-}
-.admin-app .order-filters {
-  padding: 1.2rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: #13221a;
-  align-items: end;
-  margin: 1rem 0;
-}
-.admin-app .order-id {
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.admin-app .order-detail dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 1rem;
-}
-.admin-app .order-detail dt {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-.admin-app .order-detail dd {
-  margin: 0.3rem 0;
-}
-.admin-app .message {
-  background: #1c3526;
-  border-color: #385843;
-  border-radius: 0.8rem;
-}
-.admin-app .internal-note {
-  background: #352e1b;
-  border-color: #7a6533;
-}
-.admin-app .message-meta {
-  font-size: 0.72rem;
-  color: #c7dacf;
-}
-.admin-app .message-meta time {
-  color: #a8bbb3;
-}
-.admin-app .conversation-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 1.25rem;
-  align-items: start;
-}
-.admin-app .conversation-layout > section {
-  position: sticky;
-  top: 1rem;
-}
-.admin-app .conversation-layout fieldset {
-  min-width: 0;
-}
-.admin-entry .admin-body {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 100dvh;
-}
-.admin-entry .admin-topbar {
-  grid-column: 1 / -1;
-}
-.admin-welcome {
-  padding: clamp(2rem, 6vw, 6rem);
-  background: radial-gradient(ellipse at 0 20%, #264d36 0%, transparent 70%);
-}
-.admin-welcome h2 {
-  font-size: clamp(2.7rem, 5vw, 5rem);
-  line-height: 1;
-  margin: 1.5rem 0;
-  letter-spacing: -0.06em;
-}
-.admin-welcome > p {
-  max-width: 25rem;
-  color: #bdd0c6;
-}
-.admin-welcome ol {
-  list-style: decimal-leading-zero;
-  padding-left: 1.8rem;
-  margin: 3rem 0;
-}
-.admin-welcome li {
-  padding-left: 0.8rem;
-  margin: 1.5rem 0;
-}
-.admin-welcome li::marker {
-  color: #8fe4bb;
-  font-size: 0.8rem;
-}
-.admin-welcome li strong,
-.admin-welcome li span {
-  display: block;
-  font-size: 0.85rem;
-}
-.admin-welcome li span {
-  color: #bdd0c6;
-  font-size: 0.78rem;
-  margin-top: 0.4rem;
-}
-.admin-welcome details {
-  max-width: 30rem;
-  color: #bdd0c6;
-  font-size: 0.8rem;
-}
-.admin-entry .identity-grid {
-  grid-template-columns: 1fr;
-}
-.admin-drawer {
-  background: #101e18;
-  color: #ecf3ef;
-  border: 1px solid var(--line);
-  border-radius: 0 1rem 1rem 0;
-  margin: 0;
-  height: 100dvh;
-  max-height: 100dvh;
-  width: min(340px, 90vw);
-  padding: 1.25rem;
-}
-.admin-drawer::backdrop {
-  background: #000b;
-  backdrop-filter: blur(4px);
-}
-.admin-drawer-heading {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2rem;
-}
-@media (max-width: 1100px) {
-  .admin-app .conversation-layout {
-    grid-template-columns: minmax(0, 1fr);
+/* Staff-only legacy rules moved out of the shared sheet (app/styles.css) at
+   M13 so the storefront root CSS does not carry them; their order relative to
+   each other is unchanged. Retired with their families. */
+/* stylelint-disable playora/token-values -- legacy, removed with its family (M13) */
+@layer legacy {
+  .muted {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
   }
-  .admin-app .conversation-layout > section {
-    position: static;
+  .audit-list {
+    overflow-wrap: anywhere;
+  }
+  .audit-list li {
+    margin: 1rem 0;
+  }
+  .catalog-admin,
+  .catalog-editor {
+    max-width: 1360px;
+    overflow-wrap: anywhere;
+  }
+  .catalog-editor section {
+    margin: 2.5rem 0;
+  }
+  .catalog-preview,
+  .catalog-publication {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 1.2rem;
+    margin: 1.3rem 0;
+    min-width: 0;
+  }
+  .catalog-editor-fields,
+  .catalog-create fieldset {
+    border: 0;
+    min-width: 0;
+    margin: 1rem 0;
+    padding: 0;
+  }
+  .catalog-editor-fields > legend {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .catalog-heading {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .catalog-json {
+    max-height: 30rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    background: var(--surface-1);
+    padding: 1rem;
+    font-size: 0.85rem;
+  }
+  .catalog-preview {
+    border-color: var(--line-control);
+  }
+  .catalog-admin :focus-visible,
+  .catalog-editor :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .coupon-history {
+    max-width: 100%;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .operation-count {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-block: 0.5rem;
+  }
+  .wrap-anywhere {
+    overflow-wrap: anywhere;
+  }
+  .report-scroll {
+    max-width: 100%;
+    overflow: auto;
+    margin: 1.5rem 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .report-scroll table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 42rem;
+  }
+  .report-scroll caption {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 700;
+  }
+  .report-scroll th,
+  .report-scroll td {
+    padding: 0.75rem;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    min-width: 8rem;
+  }
+
+  .report-form > fieldset {
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .report-form label {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .report-form input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    color: inherit;
+    background: var(--surface-1);
+    color-scheme: dark;
+    font: inherit;
+  }
+  /* Versioned discovery controls stay readable within the staff workspace. */
+  .discovery-editor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+  }
+  .discovery-editor-grid > fieldset {
+    min-width: 0;
   }
 }
-@media (max-width: 800px) {
-  .admin-workspace {
-    grid-template-columns: minmax(0, 1fr);
+/* stylelint-enable playora/token-values */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+@layer legacy {
+  .admin-app {
+    --accent: var(--action-hover);
+    --muted: var(--text-muted);
+    background: var(--surface-1);
+    color: var(--text);
   }
-  .admin-sidebar {
-    display: none;
+  .admin-app .page {
+    max-width: none;
+    padding: 2.5rem clamp(1rem, 3vw, 3rem) 5rem;
+    min-width: 0;
   }
-  .admin-menu-button {
-    display: block;
+  .admin-app h1 {
+    font-size: var(--fs-h1);
+    font-stretch: 112%;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    margin: 0.5rem 0 2rem;
+  }
+  .admin-app h2 {
+    font-size: 1.25rem;
+    letter-spacing: -0.025em;
+  }
+  .admin-app h3 {
+    font-size: 1rem;
+  }
+  .admin-app .report-preview-title {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: normal;
+    letter-spacing: normal;
+    margin: 1em 0;
+  }
+  .admin-app p,
+  .admin-app label,
+  .admin-app input,
+  .admin-app select,
+  .admin-app textarea {
+    font-size: 0.9rem;
+  }
+  /* Fields keep the field primitive's --surface-2 and --line-control
+     border (§3.3, §6.3; WCAG 1.4.11): --line is decoration only. */
+  .admin-app input,
+  .admin-app select,
+  .admin-app textarea {
+    border-radius: var(--radius-sm);
+  }
+  /* Legacy `.button` metrics and variants follow the Button primitive; see
+     the admin shell stylesheet (DESIGN §6.1). Only the page's main action is
+     filled; everything else is outlined. */
+  .admin-app .eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0;
+  }
+  .admin-body {
+    min-width: 0;
   }
   .admin-topbar {
-    flex-wrap: wrap;
+    min-height: 78px;
+    padding: 1rem clamp(1rem, 3vw, 3rem);
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-1);
   }
-  .admin-topbar form {
-    width: 100%;
+  .admin-app .identity-session-action {
+    margin: -1rem 0 1.5rem;
   }
-  .admin-topbar nav {
-    margin-left: auto;
+  .admin-app .identity-session-action button {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    padding: 0.4rem 0.7rem;
   }
-  .admin-entry .admin-body {
-    grid-template-columns: 1fr;
+  .admin-app .identity-session-action p:empty {
+    display: none;
   }
-  .admin-entry .admin-topbar {
-    grid-column: auto;
+  .admin-app .catalog-section,
+  .admin-app .identity-card {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 1.4rem;
+    margin-bottom: 1.25rem;
   }
-  .admin-welcome {
-    padding: 2rem 1.25rem;
+  .admin-app .identity-grid {
+    gap: 1rem;
   }
-  .admin-welcome ol {
-    margin: 1.5rem 0;
+  .admin-app .operation-count {
+    font-size: 2.7rem;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0.5rem 0;
+    letter-spacing: -0.06em;
   }
-  .admin-welcome h2 {
-    font-size: 2.5rem;
+  .admin-app .operations-overview > .identity-grid {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+  .admin-app .operations-overview > .identity-grid .catalog-section {
+    margin: 0;
+    background:
+      radial-gradient(
+        ellipse at top right,
+        color-mix(in srgb, var(--line) 33%, transparent),
+        transparent 80%
+      ),
+      var(--surface-2);
+  }
+  .admin-app .operations-overview > .identity-grid p:last-child {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  .admin-app .order-list {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    overflow: hidden;
   }
   .admin-app .order-list li {
+    background: var(--surface-2);
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid var(--line);
+    margin: 0;
+    transition: background 0.18s;
+  }
+  .admin-app .order-list li:last-child {
+    border-bottom: 0;
+  }
+  .admin-app .order-list li:hover {
+    background: var(--surface-3);
+  }
+  .admin-app .order-list small,
+  .admin-app .order-list time {
+    color: var(--muted);
+    font-size: 0.7rem;
+    overflow-wrap: anywhere;
+  }
+  .admin-app .order-list strong {
+    font-size: 0.9rem;
+  }
+  .admin-app .status {
+    display: inline-flex;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: 0.72rem;
+  }
+  .admin-app .message {
+    background: var(--surface-3);
+    border-color: var(--line);
+    border-radius: var(--radius-md);
+  }
+  .admin-app .internal-note {
+    background: var(--surface-3);
+    border-color: var(--line-control);
+  }
+  .admin-app .message-meta {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+  .admin-app .message-meta time {
+    color: var(--text-muted);
+  }
+  @media (max-width: 800px) {
+    .admin-topbar {
+      flex-wrap: wrap;
+    }
+    .admin-app .order-list li {
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .admin-app *,
+    .admin-app *::before,
+    .admin-app *::after {
+      transition: none;
+      animation: none;
+      scroll-behavior: auto;
+    }
+  }
+
+  .admin-app .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Passwordless entry keeps the form ahead of secondary onboarding guidance. */
+  .admin-entry .admin-body {
+    display: block;
+  }
+  .admin-entry .identity-page {
+    max-width: 38rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+  }
+  .admin-entry .identity-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity */
+
+/* Admin pages (the shell itself is in shell.css). */
+@layer features {
+  /* A heading focused for screen readers after navigation shows no ring
+     unless the keyboard put it there. */
+  [tabindex="-1"]:focus:not(:focus-visible) {
+    outline: none;
+  }
+  /* View switchers are tabs (§6.3): text with a jade underline on the
+     current view, not filled pills. */
+  .admin-view-nav {
+    display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: var(--space-1) var(--space-5);
+    border-block-end: 1px solid var(--line);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .admin-app *,
-  .admin-app *::before,
-  .admin-app *::after {
-    transition: none;
-    animation: none;
-    scroll-behavior: auto;
+  .admin-view-nav :is(a, button) {
+    display: inline-flex;
+    font: inherit;
+    cursor: pointer;
+    align-items: center;
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--text-muted);
+    font-weight: 500;
+    text-decoration: none;
   }
-}
-
-.admin-app .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-.admin-app .order-filters {
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
-}
-.admin-order-table-wrap {
-  margin-top: 1.2rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  overflow-x: auto;
-}
-.admin-order-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.8rem;
-}
-.admin-order-table th {
-  font-weight: 500;
-  color: var(--muted);
-  background: #192c21;
-  padding: 0.85rem 1rem;
-  font-size: 0.7rem;
-}
-.admin-order-table td {
-  padding: 1.15rem 1rem;
-  border-top: 1px solid var(--line);
-  background: #13221a;
-}
-.admin-order-table small {
-  display: block;
-  font-size: 0.65rem;
-  margin-top: 0.4rem;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.admin-order-table strong {
-  font-size: 0.87rem;
-}
-.admin-order-table tr:hover td {
-  background: #1d3426;
-}
-.admin-conversation-workspace {
-  display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
-  gap: 1.5rem;
-}
-.admin-conversation-workspace > section {
-  min-width: 0;
-}
-.admin-conversation-rail {
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  padding: 1rem;
-  align-self: start;
-  background: #13221a;
-}
-.admin-conversation-rail summary {
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.admin-conversation-rail nav {
-  display: grid;
-  gap: 0.4rem;
-  margin: 1rem 0;
-  max-height: 65vh;
-  overflow-y: auto;
-}
-.admin-conversation-rail nav a {
-  display: block;
-  padding: 0.8rem;
-  border-radius: 0.5rem;
-  background: #182b20;
-  overflow-wrap: anywhere;
-}
-.admin-conversation-rail nav a[aria-current="page"] {
-  background: #294a37;
-  box-shadow: inset 3px 0 var(--accent);
-}
-.admin-conversation-rail strong {
-  display: block;
-  font-size: 0.78rem;
-}
-.admin-conversation-rail small {
-  display: block;
-  color: var(--muted);
-  font-size: 0.65rem;
-  margin-top: 0.5rem;
-}
-.admin-conversation-rail details > a {
-  font-size: 0.75rem;
-}
-.admin-conversation-workspace .conversation-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-.admin-conversation-workspace .conversation-layout > section {
-  position: static;
-}
-@media (max-width: 1000px) {
-  .admin-conversation-workspace {
-    grid-template-columns: minmax(0, 1fr);
+  .admin-view-nav :is(a, button):hover {
+    color: var(--text);
   }
-  .admin-conversation-rail nav {
-    max-height: 220px;
+  .admin-view-nav :is(a, button)[aria-current="page"] {
+    border-block-end-color: var(--action);
+    background: none;
+    color: var(--text);
   }
-}
-@media (max-width: 800px) {
-  .admin-app .order-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .admin-order-table th,
-  .admin-order-table td {
-    padding: 0.75rem 0.6rem;
-  }
-  .admin-order-table td:first-child {
-    min-width: 130px;
-  }
-}
-
-/* Passwordless entry keeps the form ahead of secondary onboarding guidance. */
-.admin-entry .admin-body {
-  display: block;
-}
-.admin-entry .identity-page {
-  max-width: 38rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-.admin-entry .identity-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-.admin-entry .admin-welcome {
-  max-width: 38rem;
-  margin: auto;
-  padding: 1.5rem 1.5rem 0;
-  background: none;
-}
-.admin-entry .admin-welcome > p {
-  max-width: none;
-}
-.admin-entry .admin-welcome details {
-  margin: 0.75rem 0;
-}
-
-/* Approved champagne details; load with this page family. */
-html :is(.admin-external, .admin-navigation a[aria-current="page"] span) {
-  color: var(--champagne-detail);
-}
-html .admin-navigation a[aria-current="page"] {
-  box-shadow: inset 3px 0 var(--champagne-detail);
 }

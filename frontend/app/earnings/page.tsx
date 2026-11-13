@@ -1,7 +1,12 @@
+import { ListFilters } from "../ui/list-filters";
+import { formatDate, useTimeZone } from "../ui/format";
+import { financeViewPath } from "../payments/finance-views";
+import { LocalTime } from "../ui/local-time";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { useState, useRef } from "react";
 import { Link, useParams, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
-import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
+import { Action, ErrorNotice, Text } from "../catalog/controls";
 import MoneyInput from "../catalog/money-input";
 import { post } from "../identity/api";
 import { usd, refreshWallet } from "../wallet/model";
@@ -22,6 +27,7 @@ import {
   finalPayCause,
 } from "./final-pay";
 import { FormDialog } from "../support/forms/dialog";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import "../orders/order-workspace.css";
 import AgreementHistory from "./history";
@@ -35,7 +41,6 @@ export function EarningsList({ admin = false }: { admin?: boolean }) {
 }
 function EarningsListView({ admin }: { admin: boolean }) {
   const [params, setParams] = useSearchParams();
-  const [person, setPerson] = useState(params.get("user_id") ?? "");
   const order = admin ? (params.get("order_id") ?? "") : "";
   const query = new URLSearchParams({
     after: params.get("after") ?? "",
@@ -65,49 +70,44 @@ function EarningsListView({ admin }: { admin: boolean }) {
       </p>
       {!admin && <Link to="/booster/wallet">Open earnings wallet</Link>}
       {admin && !order && (
-        <form
-          className="orders-filters"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setParams({
-              ...Object.fromEntries(params),
-              view: "booster-earnings",
-              user_id: person,
-              after: "",
-            });
+        // ListFilters (§6.9): booster ID search and status filter.
+        <ListFilters
+          title="Filter booster earnings"
+          values={Object.fromEntries(
+            (["user_id", "state"] as const).flatMap((key) => {
+              const value = params.get(key);
+              return value ? [[key, value]] : [];
+            }),
+          )}
+          search={{ key: "user_id", label: "Booster ID" }}
+          fields={[
+            {
+              key: "state",
+              label: "Earnings status",
+              options: [
+                ["", "All agreements"],
+                ["proposed", "Awaiting acceptance"],
+                ["unreleased", "Agreed, not yet released"],
+                ["released", "Released / closed"],
+              ],
+            },
+          ]}
+          apply={(next) => {
+            const kept = new URLSearchParams(params);
+            for (const key of ["user_id", "state", "after"]) kept.delete(key);
+            setParams({ ...Object.fromEntries(kept), ...next });
           }}
-        >
-          <Select
-            label="Earnings status"
-            value={params.get("state") ?? ""}
-            change={(state) => {
-              setParams({
-                ...Object.fromEntries(params),
-                view: "booster-earnings",
-                state,
-                after: "",
-              });
-            }}
-            options={[
-              ["", "All agreements"],
-              ["proposed", "Awaiting acceptance"],
-              ["unreleased", "Agreed, not yet released"],
-              ["released", "Released / closed"],
-            ]}
-          />
-          <Text label="Booster ID" value={person} change={setPerson} />
-          <button className="button" type="submit">
-            Filter booster
-          </button>
-        </form>
+        />
       )}
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        Refresh earnings
-      </Action>
+      <div className="admin-list-actions">
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
+          Refresh earnings
+        </Action>
+      </div>
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading earnings…</p>}
       {resource.data && !resource.error && (
@@ -120,7 +120,7 @@ function EarningsListView({ admin }: { admin: boolean }) {
               <h3>All booster shares for this order</h3>
               <p>
                 <Link to={`/admin/orders/${order}`}>Open source order</Link> ·{" "}
-                <Link to="/admin/finance?view=booster-earnings">
+                <Link to={financeViewPath("booster-earnings")}>
                   View all earnings
                 </Link>
               </p>
@@ -238,14 +238,11 @@ const orderStateLabel = (state: string) =>
   ]).get(state) ?? "Updated";
 
 /** One chip and one line: whose turn it is and why. */
-export function payStatus(item: Earnings, admin: boolean) {
+export function payStatus(item: Earnings, admin: boolean, timeZone = "UTC") {
   const name = alias(item);
   const amount = usd(item.agreement.net_minor);
-  const day = (value: string) =>
-    new Date(value).toLocaleDateString(undefined, {
-      day: "numeric",
-      month: "short",
-    });
+  // In the viewer's zone (from useTimeZone, §2.4).
+  const day = (value: string) => formatDate(value, { style: "date", timeZone });
   if (item.released)
     return item.released.net_minor === "0"
       ? {
@@ -635,15 +632,23 @@ function AgreementActions({
               </>
             )}
             {mode === "accept" && (
-              <>
-                <p className="payment-policy">{item.agreement.terms}</p>
-                <Check
-                  name="confirm_pay"
-                  value={agree}
-                  change={setAgree}
-                  label={`I accept ${usd(item.agreement.net_minor)} for this work.`}
-                />
-              </>
+              // The work and pay terms being accepted, in the consent box (§6.9).
+              <ConsentCheckbox
+                name="confirm_pay"
+                checked={agree}
+                onChange={setAgree}
+                label={`I accept ${usd(item.agreement.net_minor)} for this work.`}
+                terms={<p className="payment-policy">{item.agreement.terms}</p>}
+                termsTitle="Terms for this pay"
+                version={String(item.agreement.revision)}
+                date={item.agreement.created_at}
+                binding={JSON.stringify([
+                  item.agreement.id,
+                  item.agreement.revision,
+                  item.agreement.net_minor,
+                  item.version,
+                ])}
+              />
             )}
             {mode !== "accept" && (
               <Text
@@ -753,22 +758,15 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
   const id = useParams().id ?? "";
   const resource = useResource(prefix(admin) + "/" + id, earningsSchema);
   const item = resource.data;
-  const status = item ? payStatus(item, admin) : null;
+  const timeZone = useTimeZone();
+  const status = item ? payStatus(item, admin, timeZone) : null;
   const when = (value: string | null | undefined) =>
-    value
-      ? new Date(value).toLocaleDateString(undefined, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : "Not yet";
+    value ? formatDate(value, { style: "date", timeZone }) : "Not yet";
   return (
     <section className="catalog-section wallet-admin earnings-detail">
       <div className="earnings-utilities">
         <Link
-          to={
-            admin ? "/admin/finance?view=booster-earnings" : "/booster/earnings"
-          }
+          to={admin ? financeViewPath("booster-earnings") : "/booster/earnings"}
         >
           {admin ? "← Booster pay" : "← Your earnings"}
         </Link>
@@ -852,11 +850,12 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
           {item.agreement.state === "declined" && (
             <p className="earnings-declined">{declinedLine(item, admin)}</p>
           )}
-          <details
+          <Disclosure
+            key={`terms:${String(!admin && item.agreement.state === "proposed")}`}
             className="earnings-disclosure"
-            open={!admin && item.agreement.state === "proposed"}
+            defaultOpen={!admin && item.agreement.state === "proposed"}
+            summary="Work and pay terms"
           >
-            <summary>Work and pay terms</summary>
             <p className="payment-policy">
               {(item.accepted_agreement ?? item.agreement).terms}
             </p>
@@ -867,7 +866,7 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
                   <p className="payment-policy">{item.agreement.terms}</p>
                 </>
               )}
-          </details>
+          </Disclosure>
           {admin && (
             <p className="quiet">
               <Link to={`/admin/finance/wallets/${item.booster_id ?? ""}`}>
@@ -875,14 +874,13 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
               </Link>
               {" · "}
               <Link
-                to={`/admin/finance?view=booster-earnings&order_id=${item.order_id}`}
+                to={`${financeViewPath("booster-earnings")}?order_id=${item.order_id}`}
               >
                 All booster pay for this order
               </Link>
             </p>
           )}
-          <details className="earnings-disclosure">
-            <summary>History</summary>
+          <Disclosure className="earnings-disclosure" summary="History">
             <p className="quiet">Reference {item.id}</p>
             <AgreementHistory
               key={item.id + ":" + String(item.version)}
@@ -895,11 +893,11 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
                 <strong>{historyLabel(event.action, admin)}</strong>
                 <p>{event.detail}</p>
                 <time dateTime={event.created_at}>
-                  {new Date(event.created_at).toLocaleString()}
+                  <LocalTime value={event.created_at} />
                 </time>
               </article>
             ))}
-          </details>
+          </Disclosure>
         </>
       )}
     </section>

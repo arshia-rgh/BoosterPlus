@@ -9,6 +9,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-readability-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/readability", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -55,23 +63,32 @@ for (const width of [320, 768, 1440]) {
       expect(b).not.toBeNull();
       expect(Math.abs((a?.y ?? 0) - (b?.y ?? 0))).toBeLessThan(2);
     }
-    await page.getByRole("button", { name: "Review package" }).click();
+    await page.getByRole("button", { name: "Review order" }).click();
     await expect(region).toBeFocused();
     await expect(region).toHaveAttribute("aria-invalid", "true");
-    const faq = page.locator(".game-faq details").first();
-    const summary = faq.locator("summary");
+    const faq = page.locator(".game-faq .disclosure").first();
+    const summary = faq.locator(".disclosure-trigger");
     await summary.focus();
     await page.keyboard.press("Enter");
-    await expect(faq).toHaveAttribute("open", "");
+    await expect(faq).toHaveAttribute("data-open", "");
+    // FAQ items are frameless Disclosures in a divided list (DESIGN §6
+    // Disclosure): the answer starts on the question's text edge, never
+    // flush against a frame, and keeps space above the divider.
     const bounds = await faq.boundingBox(),
-      answer = await faq.locator(".game-faq-answer p").boundingBox();
-    expect((answer?.x ?? 0) - (bounds?.x ?? 0)).toBeGreaterThan(16);
+      question = await faq.locator(".disclosure-summary").boundingBox(),
+      answer = await faq.locator(".disclosure-panel p").boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(question).not.toBeNull();
+    expect(answer).not.toBeNull();
+    expect(
+      Math.abs((answer?.x ?? 0) - (question?.x ?? -99)),
+    ).toBeLessThanOrEqual(1);
     expect(
       (bounds?.y ?? 0) +
         (bounds?.height ?? 0) -
         (answer?.y ?? 0) -
         (answer?.height ?? 0),
-    ).toBeGreaterThan(16);
+    ).toBeGreaterThanOrEqual(16);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -119,11 +136,12 @@ for (const width of [1440, 390]) {
     expect(
       await refresh.evaluate((node) => getComputedStyle(node).backgroundColor),
     ).toBe("rgba(0, 0, 0, 0)");
-    // Existing multi-field filters retain their stacked action row. The
-    // customer order search (LISTS232) shares one row with Search and Filters
-    // on wide screens and puts both buttons on one row under it on phones.
+    // ListFilters (§6.9) share one row with Search and Filters on wide
+    // screens and put both buttons on one row under the field on phones:
+    // the customer order search (LISTS232) and the admin account-ID
+    // filters of Media and Alerts.
     const bars = [
-      ["Customer ID", ["Apply filters", "Clear filters"]],
+      ["Customer ID", ["Search", "Filters"]],
       ["Search game or full order ID", ["Search", "Filters"]],
     ] as const;
     for (const [first, buttons] of bars) {
@@ -132,46 +150,36 @@ for (const width of [1440, 390]) {
       const scope =
         first === "Search game or full order ID"
           ? page.locator(".orders-workspace-list .list-filter-toolbar")
-          : page.locator("body");
+          : page.locator(".list-filter-toolbar", {
+              has: page.getByLabel(first, { exact: true }),
+            });
       const boxes = await Promise.all(
         buttons.map((name) =>
           scope.getByRole("button", { name, exact: true }).boundingBox(),
         ),
       );
       expect(field).toBeTruthy();
-      if (first === "Search game or full order ID") {
-        for (const button of boxes) {
-          expect(button).toBeTruthy();
-          if (width >= 640) {
-            expect(button?.x ?? 0).toBeGreaterThanOrEqual(
-              (field?.x ?? 0) + (field?.width ?? 0),
-            );
-            expect(
-              Math.abs(
-                (button?.y ?? 0) +
-                  (button?.height ?? 0) -
-                  ((field?.y ?? 0) + (field?.height ?? 0)),
-              ),
-            ).toBeLessThan(3);
-          } else {
-            expect(button?.y ?? 0).toBeGreaterThanOrEqual(
-              (field?.y ?? 0) + (field?.height ?? 0),
-            );
-          }
-        }
-        const [search, filters] = boxes;
-        expect(Math.abs((search?.y ?? 0) - (filters?.y ?? 0))).toBeLessThan(2);
-        continue;
-      } else {
-        expect(Math.abs((boxes[0]?.x ?? 0) - (field?.x ?? 0))).toBeLessThan(2);
-        for (const box of boxes)
-          expect(box?.y ?? 0).toBeGreaterThanOrEqual(
+      for (const button of boxes) {
+        expect(button).toBeTruthy();
+        if (width >= 640) {
+          expect(button?.x ?? 0).toBeGreaterThanOrEqual(
+            (field?.x ?? 0) + (field?.width ?? 0),
+          );
+          expect(
+            Math.abs(
+              (button?.y ?? 0) +
+                (button?.height ?? 0) -
+                ((field?.y ?? 0) + (field?.height ?? 0)),
+            ),
+          ).toBeLessThan(3);
+        } else {
+          expect(button?.y ?? 0).toBeGreaterThanOrEqual(
             (field?.y ?? 0) + (field?.height ?? 0),
           );
+        }
       }
-      const [a, b] = boxes;
-      if (a && b && width >= 640)
-        expect(Math.abs(a.y + a.height - b.y - b.height)).toBeLessThan(2);
+      const [search, filters] = boxes;
+      expect(Math.abs((search?.y ?? 0) - (filters?.y ?? 0))).toBeLessThan(2);
     }
     expect(
       await page.evaluate(
@@ -239,10 +247,14 @@ test("account descriptions and complete terms remain readable at enlarged text",
     page.getByRole("heading", { name: /Mythic account/ }),
   ).toBeVisible();
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
-  const skins = page.getByRole("region", { name: "Skin collection" });
-  const category = skins.locator("details details > summary").first();
+  const skins = page.locator("section.account-skin-collection");
+  const category = skins
+    .locator(".disclosure .disclosure > .disclosure-trigger")
+    .first();
   await expect(category).toBeHidden();
-  await skins.locator(":scope > details > summary").focus();
+  await skins
+    .locator(":scope .disclosure-heading > .disclosure-trigger")
+    .focus();
   await page.keyboard.press("Enter");
   await expect(category).toBeVisible();
   await category.click();
@@ -274,7 +286,10 @@ for (const viewport of [
       `${origin}/games/mobile-legends/accounts/00000000-0000-4000-8000-000000000166`,
     );
     await page.addStyleTag({ content: "html { font-size: 200%; }" });
-    await page.getByRole("button", { name: "Review purchase" }).click();
+    await page
+      .getByRole("button", { name: "Continue", exact: true })
+      .first()
+      .click();
     const review = page.getByRole("dialog", { name: "Review your order" });
     const heading = review.getByRole("heading", { name: "Review your order" });
     await expect(heading).toBeFocused();
@@ -296,21 +311,20 @@ for (const viewport of [
     });
     await delivery.scrollIntoViewIfNeeded();
     await expect(delivery).toBeInViewport();
-    const agreement = review.getByText("Sale agreement", { exact: true });
-    await agreement.focus();
-    await page.keyboard.press("Enter");
+    // DESIGN §6.9: the complete terms sit in a scrollable box above the
+    // consent tick, never in a disclosure.
+    const terms = review.getByRole("region", {
+      name: "Sale agreement and buyer terms",
+    });
+    await terms.focus();
+    await expect(terms).toBeInViewport();
+    await expect(terms).toContainText("Synthetic sale terms.");
     await expect(
-      review
-        .locator(".payment-policy")
-        .filter({ hasText: "Synthetic sale terms." }),
-    ).toBeVisible();
-    await review.getByText("Ownership transfer", { exact: true }).focus();
-    await expect(
-      review.getByText("Ownership transfer", { exact: true }),
-    ).toBeInViewport();
+      terms.getByRole("heading", { name: "Ownership transfer" }),
+    ).toBeAttached();
 
     const reserve = review.getByRole("button", {
-      name: "Reserve and continue to payment",
+      name: "Continue to payment",
     });
     await reserve.scrollIntoViewIfNeeded();
     await expect(reserve).toBeInViewport();
@@ -337,17 +351,20 @@ for (const width of [320, 768, 1440]) {
     await page.goto(
       `${origin}/games/mobile-legends/accounts/00000000-0000-4000-8000-000000000166?discount=expires${width === 320 ? "&retry=1" : ""}`,
     );
-    await page.getByRole("button", { name: "Review purchase" }).click();
+    await page
+      .getByRole("button", { name: "Continue", exact: true })
+      .first()
+      .click();
     const review = page.getByRole("dialog", {
       name: "Review your order",
     });
     const consent = review.getByRole("checkbox");
     const reserve = review.getByRole("button", {
-      name: "Reserve and continue to payment",
+      name: "Continue to payment",
     });
     const breakdown = review.getByLabel("Account price breakdown");
-    // The footer alone states the total; the breakdown stops at its parts.
-    await expect(breakdown.getByText("Total to pay")).toBeHidden();
+    // DESIGN §6.8: the review breakdown is Base · PLAYORA fee · Total.
+    await expect(breakdown.getByText("Total", { exact: true })).toBeVisible();
     await expect(review.locator(".purchase-review-total")).toContainText(
       "94.50",
     );

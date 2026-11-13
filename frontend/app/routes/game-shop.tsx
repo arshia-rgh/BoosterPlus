@@ -2,7 +2,7 @@ import {
   publicPageMetadata,
   type PublicMetaArgs,
 } from "../brand/public-metadata";
-import type { RouterContextProvider } from "react-router";
+import type { RouterContextProvider } from "../portal-router";
 import { GameShop } from "../shop/public";
 import { loader as loadGame } from "./game";
 import { loadShopPage } from "../shop/loaders.server";

@@ -1,5 +1,5 @@
 import { publicAPIHeaders } from "../portal/routing.server";
-import { redirect } from "react-router";
+import { redirect } from "../portal-router";
 import { z } from "../validation";
 import { articlePath, publicPageSchema, publicSchema } from "./model";
 import { configuredPublicOrigin } from "../brand/origin.server";

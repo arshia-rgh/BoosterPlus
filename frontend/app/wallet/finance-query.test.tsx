@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
@@ -35,7 +35,7 @@ it.each(["customer", "booster"])(
     render(
       <MemoryRouter
         initialEntries={[
-          `/admin/finance?view=withdrawals&portal=${portal}&withdrawal=request&state=pending&user_id=person`,
+          `/admin/finance/withdrawals?portal=${portal}&withdrawal=request&state=pending&user_id=person`,
         ]}
       >
         <WithdrawalQueue />
@@ -49,10 +49,7 @@ it.each(["customer", "booster"])(
     expect(query.get("user_id")).toBe("person");
     expect(
       screen.getByRole("link", { name: `View all ${portal} withdrawals` }),
-    ).toHaveAttribute(
-      "href",
-      `/admin/finance?view=withdrawals&portal=${portal}`,
-    );
+    ).toHaveAttribute("href", `/admin/finance/withdrawals?portal=${portal}`);
     fireEvent.click(
       screen.getByRole("button", { name: "Booster withdrawals" }),
     );
@@ -72,7 +69,7 @@ it.each(["", "customer", "booster"])(
     render(
       <MemoryRouter
         initialEntries={[
-          `/admin/finance?view=wallet-activity&portal=${portal}&kind=refund&user_id=person&after=cursor`,
+          `/admin/finance/wallet-activity?portal=${portal}&kind=refund&user_id=person&after=cursor`,
         ]}
       >
         <FinanceWalletActivity />
@@ -84,10 +81,13 @@ it.each(["", "customer", "booster"])(
     expect(query.get("kind")).toBe("refund");
     expect(query.get("user_id")).toBe("person");
     expect(query.get("after")).toBe("cursor");
-    fireEvent.change(screen.getByLabelText("Wallet identity"), {
-      target: { value: "customer" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Filter activity" }));
+    // Wallet identity is a segmented view switch that applies at once.
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Wallet identity" })).getByRole(
+        "button",
+        { name: "Customers" },
+      ),
+    );
     expect(
       latestQuery("/admin/finance/wallet-activity?").get("person_portal"),
     ).toBe("customer");

@@ -413,9 +413,11 @@ export async function resaleJourney(
     await expect(
       buyer.getByText("synthetic seller-origin ownership bundle"),
     ).toHaveCount(0);
+    // The in-page step primary; phones also repeat it in the action bar.
     await buyer
+      .getByRole("region", { name: "Purchase this account" })
       .getByRole("button", {
-        name: "Review purchase",
+        name: "Continue",
         exact: true,
       })
       .click();
@@ -428,9 +430,7 @@ export async function resaleJourney(
     await buyer
       .getByLabel("I accept the price, buyer terms and site terms.")
       .check();
-    await buyer
-      .getByRole("button", { name: "Reserve and continue to payment" })
-      .click();
+    await buyer.getByRole("button", { name: "Continue to payment" }).click();
     await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
     const order = new URL(buyer.url()).pathname.split("/").at(-1);
     if (!order) throw new Error("Missing account order");
@@ -516,7 +516,7 @@ export async function resaleJourney(
     await accessible(buyer);
     await seller.goto(`/accounts/${item.id}`);
     await expect(
-      seller.getByRole("button", { name: "Reserve and continue to payment" }),
+      seller.getByRole("button", { name: "Continue to payment" }),
     ).toHaveCount(0);
     expect(
       (

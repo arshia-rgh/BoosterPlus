@@ -4,14 +4,17 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { get, APIError } from "../identity/api";
+import { get, APIError, command } from "../identity/api";
 import CustomerActivity from "./activity";
+import { workspaceCounts } from "./activity-count";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
+  command: vi.fn(),
 }));
 const session = {
   portal: "customer" as const,
@@ -61,7 +64,7 @@ it("keeps anonymous and staff portal pages free of customer activity requests", 
   await waitFor(() => {
     expect(get).toHaveBeenCalled();
   });
-  expect(screen.queryByRole("button", { name: /Orders & support/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
   expect(
     vi.mocked(get).mock.calls.some(([path]) => path === "/me/overview"),
   ).toBe(false);
@@ -74,24 +77,17 @@ it("keeps anonymous and staff portal pages free of customer activity requests", 
   );
   expect(get).not.toHaveBeenCalled();
 });
-it("shows only owned server-reported progress and clears it when the customer session changes", async () => {
+it("gives a verified customer the account menu and drops it when the session ends", async () => {
   desktop();
   let signed = true;
   vi.mocked(get).mockImplementation((path) =>
     Promise.resolve(
       path === "/auth/session"
-        ? { ...session, user: signed ? session.user : null }
-        : {
-            ...empty,
-            active: [order],
-            progress: [
-              {
-                order_id: order.id,
-                reported_percent: 42,
-                updated_at: order.updated_at,
-              },
-            ],
-          },
+        ? {
+            ...session,
+            user: signed ? { ...session.user, display_name: "Sam" } : null,
+          }
+        : empty,
     ),
   );
   render(
@@ -99,16 +95,28 @@ it("shows only owned server-reported progress and clears it when the customer se
       <CustomerActivity />
     </MemoryRouter>,
   );
-  fireEvent.click(
-    await screen.findByRole("button", { name: /Orders & support/ }),
+  await screen.findByRole("button", { name: "Account menu" });
+  const menu = screen.getByRole("menu", { hidden: true });
+  // Outside the workspace the menu also carries the primary destinations.
+  for (const [name, href] of [
+    ["Overview", "/account"],
+    ["Orders", "/orders"],
+    ["Messages", "/support"],
+    ["Wallet", "/account/wallet"],
+    ["Selling", "/sell"],
+    ["Saved items", "/favorites"],
+    ["Settings", "/account/settings"],
+  ] as const)
+    expect(
+      within(menu).getByRole("menuitem", { name, hidden: true }),
+    ).toHaveAttribute("href", href);
+  expect(
+    within(menu).getByRole("menuitem", { name: "Sign out", hidden: true }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute(
+    "href",
+    "/notifications",
   );
-  expect(
-    await screen.findByRole("link", { name: /View order owned-order/ }),
-  ).toHaveAttribute("href", "/orders/owned-order");
-  expect(screen.getByText("42% reported complete")).toBeVisible();
-  expect(
-    screen.getByRole("link", { name: "Chat with support" }),
-  ).toHaveAttribute("href", "/support");
   signed = false;
   await act(() =>
     window.dispatchEvent(
@@ -118,41 +126,67 @@ it("shows only owned server-reported progress and clears it when the customer se
     ),
   );
   await waitFor(() =>
-    expect(screen.queryByText("Example game")).not.toBeInTheDocument(),
+    expect(
+      screen.queryByRole("button", { name: "Account menu" }),
+    ).not.toBeInTheDocument(),
   );
-  expect(
-    screen.queryByRole("button", { name: /Orders & support/ }),
-  ).not.toBeInTheDocument();
 });
-it("keeps failed activity distinct from empty work and provides retry", async () => {
-  const measure = desktop();
-  let failed = true;
+it("publishes orders waiting for the customer and unread messages for the navigation", async () => {
+  desktop();
   vi.mocked(get).mockImplementation((path) =>
-    path === "/auth/session"
-      ? Promise.resolve(session)
-      : failed
-        ? Promise.reject(new APIError("Updates unavailable"))
-        : Promise.resolve(empty),
+    Promise.resolve(
+      path === "/me/overview"
+        ? {
+            ...empty,
+            attention: [{ ...order, state: "awaiting_payment" }],
+            more_attention: true,
+            messages: [
+              { id: "t1", subject: "One", unread: 2 },
+              { id: "t2", subject: "Two", unread: 1 },
+            ],
+          }
+        : path.startsWith("/me/notifications")
+          ? {
+              notifications: [{ read: false }, { read: true }],
+              next: "",
+            }
+          : session,
+    ),
   );
-  render(
+  const view = render(
     <MemoryRouter>
-      <CustomerActivity />
+      <CustomerActivity session={session} workspace />
     </MemoryRouter>,
   );
-  const trigger = await screen.findByRole("button", {
-    name: /Orders & support/,
-  });
-  // The lazy panel initializes its responsive state in a mount effect. Wait for
-  // that initialization before testing the separate failed-request retry flow.
   await waitFor(() => {
-    expect(measure).toHaveBeenCalledWith("(max-width: 700px)");
+    expect(workspaceCounts()).toEqual({ orders: "1+", messages: "3" });
   });
-  fireEvent.click(trigger);
-  await screen.findByText(/We could not load your current orders/);
-  expect(screen.queryByText(/No active orders/)).not.toBeInTheDocument();
-  failed = false;
-  fireEvent.click(screen.getByRole("button", { name: "Refresh orders" }));
-  expect(await screen.findByText(/No active orders/)).toBeVisible();
+  expect(
+    await screen.findByRole("link", { name: "Notifications, 1 unread" }),
+  ).toHaveAttribute("href", "/notifications");
+  view.unmount();
+  expect(workspaceCounts()).toEqual({ orders: "", messages: "" });
+});
+it("signs out of the customer portal from the avatar menu", async () => {
+  desktop();
+  vi.mocked(get).mockResolvedValue(empty);
+  vi.mocked(command).mockResolvedValue(undefined);
+  render(
+    <MemoryRouter initialEntries={["/account"]}>
+      <CustomerActivity session={session} workspace />
+    </MemoryRouter>,
+  );
+  const menu = await screen.findByRole("menu", { hidden: true });
+  // Inside the workspace the rail and bottom bar carry the primary items.
+  expect(
+    within(menu).queryByRole("menuitem", { name: "Orders", hidden: true }),
+  ).toBeNull();
+  fireEvent.click(
+    within(menu).getByRole("menuitem", { name: "Sign out", hidden: true }),
+  );
+  await waitFor(() => {
+    expect(command).toHaveBeenCalledWith("/auth/logout", {}, "customer");
+  });
 });
 
 it("does not reopen an activity request after its API announces lost access", async () => {
@@ -183,7 +217,7 @@ it("does not reopen an activity request after its API announces lost access", as
   });
   await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: /Orders & support/ }),
+      screen.queryByRole("button", { name: "Account menu" }),
     ).not.toBeInTheDocument(),
   );
   expect(
@@ -199,7 +233,7 @@ it("uses the protected workspace session without a second sign-in check", async 
       <CustomerActivity session={session} />
     </MemoryRouter>,
   );
-  await screen.findByRole("button", { name: /Orders & support/ });
+  await screen.findByRole("button", { name: "Account menu" });
   expect(
     vi.mocked(get).mock.calls.some(([path]) => path === "/auth/session"),
   ).toBe(false);
@@ -224,6 +258,6 @@ it("respects a public-page session cooldown on focus", async () => {
   });
   expect(get).toHaveBeenCalledTimes(1);
   expect(
-    screen.queryByRole("button", { name: /Orders & support/ }),
+    screen.queryByRole("button", { name: "Account menu" }),
   ).not.toBeInTheDocument();
 });

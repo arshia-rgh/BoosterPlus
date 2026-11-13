@@ -9,6 +9,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-mlbb-catalog-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/mlbb-catalog", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -34,7 +42,7 @@ for (const width of [390, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/?catalog=167`);
-    await page.locator(".boost-preference-group > summary").click();
+    await page.locator(".boost-preference-group > .disclosure-trigger").click();
     const win = page.getByRole("group", {
       name: "Win-rate preference (required)",
       exact: true,
@@ -109,7 +117,7 @@ for (const width of [320, 768, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(origin);
-    await page.locator(".boost-preference-group > summary").click();
+    await page.locator(".boost-preference-group > .disclosure-trigger").click();
     const hero = page.getByRole("group", {
       name: "Preferred heroes",
       exact: true,
@@ -139,9 +147,18 @@ for (const width of [320, 768, 1280]) {
     await expect(
       page.getByLabel("Region (required)", { exact: true }),
     ).toHaveValue("option_4");
-    await page
-      .getByLabel("Starting rank / division (required)", { exact: true })
-      .selectOption("option_27");
+    // Rank cards (04 §5.2): one radio per family; Mythical Glory has no
+    // divisions, so its card selects catalog key option_27 directly.
+    const currentRank = page.getByRole("group", {
+      name: "Starting rank / division (required)",
+      exact: true,
+    });
+    await currentRank
+      .getByRole("radio", { name: "Mythical Glory", exact: true })
+      .check();
+    await expect(
+      currentRank.getByRole("radio", { name: "Mythical Glory", exact: true }),
+    ).toBeChecked();
     const stars = page.getByLabel("Current stars (required)", {
       exact: true,
     });
@@ -186,8 +203,11 @@ for (const width of [320, 768, 1280]) {
     await page
       .getByRole("link", { name: "Fixed packages", exact: true })
       .click();
-    const artwork = page.locator(".package-card-artwork img");
-    await expect(artwork).toHaveCount(4);
+    // Each package card's aperture shows its rank pair, or its own artwork
+    // when the climb is unknown (DESIGN §6.7 PackageCard).
+    await expect(page.locator(".package-card-media")).toHaveCount(4);
+    const artwork = page.locator(".package-card-media img");
+    expect(await artwork.count()).toBeGreaterThanOrEqual(4);
     for (const image of await artwork.all()) {
       await image.scrollIntoViewIfNeeded();
       await expect

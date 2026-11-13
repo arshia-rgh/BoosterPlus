@@ -1,4 +1,5 @@
 import { DiscountedPrice, PriceLines } from "../ui/price";
+import { LocalTime } from "../ui/local-time";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { agreedDeliveryClock } from "../catalog/delivery-hours";
 import { supplierContractDelivery } from "../shop/delivery-method";
@@ -6,7 +7,7 @@ import "../ui/secondary.css";
 import { DownloadImage } from "../media/attachment";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "../portal-router";
-import { Action, Check, ErrorNotice, Issues, Text } from "../catalog/controls";
+import { Action, ErrorNotice, Issues, Text } from "../catalog/controls";
 import DynamicForm, { minorDisplay } from "../catalog/dynamic-form";
 import { formatWinRate, isWinRateField } from "../catalog/win-rate";
 import {
@@ -28,6 +29,9 @@ import {
 } from "./model";
 import { useResource } from "./resource";
 import { consentIssue } from "./consent-issue";
+import { termsPage, useTermsDocument } from "./consent-terms";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { Disclosure } from "../ui/primitives/disclosure";
 function selectionLabel(
   field: Field | undefined,
   value: unknown,
@@ -129,11 +133,7 @@ export function Agreement({
         )}
       </p>
       <p>
-        Quote acceptance deadline{" "}
-        <time dateTime={price.expires_at}>
-          {new Date(price.expires_at).toLocaleString()}
-        </time>{" "}
-        ·{" "}
+        Quote acceptance deadline <LocalTime value={price.expires_at} /> ·{" "}
         <Link to={"/terms?version=" + encodeURIComponent(price.terms_version)}>
           Terms {price.terms_version}
         </Link>
@@ -173,13 +173,17 @@ export function QuoteHistory({
         <Action onClick={quotes.reload}>Retry quote history</Action>
       )}
       {quotes.data?.quotes.map((quote) => (
-        <details key={quote.id}>
-          <summary>
-            Revision {quote.data.revision} · {stateOption(quote.state)} ·{" "}
-            {quote.data.currency} {minorDisplay(quote.data.amount_minor)}
-          </summary>
+        <Disclosure
+          key={quote.id}
+          summary={
+            <>
+              Revision {quote.data.revision} · {stateOption(quote.state)} ·{" "}
+              {quote.data.currency} {minorDisplay(quote.data.amount_minor)}
+            </>
+          }
+        >
           <Agreement data={quote.data} />
-        </details>
+        </Disclosure>
       ))}
       {before > 0 && (
         <Action
@@ -219,18 +223,19 @@ export function Decisions({
     [message, setMessage] = useState(""),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false);
-  // Acceptance belongs to what was read, so a change clears it and says so.
+  // Acceptance belongs to what was read, so a change clears it; the consent
+  // control announces that (DESIGN §6.9).
   const [readVersion, setReadVersion] = useState(detail.order.version);
-  const [consentCleared, setConsentCleared] = useState(false);
   const [consentMissing, setConsentMissing] = useState<APIError | null>(null);
   if (readVersion !== detail.order.version) {
     setReadVersion(detail.order.version);
     setConsentMissing(null);
-    if (accepted) {
-      setAccepted(false);
-      setConsentCleared(true);
-    }
+    if (accepted) setAccepted(false);
   }
+  const quoteTerms = detail.quote?.data.terms_version;
+  const termsDocument = useTermsDocument(
+    !admin && detail.order.state === "quoted" ? quoteTerms : undefined,
+  );
   const base = (admin ? "/admin/orders/" : "/orders/") + detail.order.id;
   const state = detail.order.state,
     unaccepted = ["submitted", "needs_information", "quoted"].includes(state),
@@ -328,32 +333,28 @@ export function Decisions({
           </legend>
           {!admin && state === "quoted" && detail.quote && (
             <>
-              <p>
-                <Link
-                  to={
-                    "/terms?version=" +
-                    encodeURIComponent(detail.quote.data.terms_version)
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Read terms
-                </Link>
-                . You’ll pay separately on the next screen.
-              </p>
-              {consentCleared && (
-                <p role="status">
-                  This order changed, so your acceptance was cleared. Check the
-                  latest price and tick the box again.
-                </p>
-              )}
-              <Check
+              <p>You’ll pay separately on the next screen.</p>
+              <ConsentCheckbox
                 name="accept_terms"
                 label="I accept this quote and its terms"
-                value={accepted}
-                change={(value) => {
+                terms={
+                  termsDocument ? (
+                    <p className="consent-terms-text">{termsDocument.text}</p>
+                  ) : undefined
+                }
+                termsTitle="Order terms"
+                version={detail.quote.data.terms_version}
+                date={termsDocument?.date}
+                termsUrl={termsPage(detail.quote.data.terms_version)}
+                binding={JSON.stringify([
+                  detail.order.version,
+                  detail.quote.id,
+                  detail.quote.data.terms_version,
+                  detail.quote.data.amount_minor,
+                ])}
+                checked={accepted}
+                onChange={(value) => {
                   setAccepted(value);
-                  setConsentCleared(false);
                   setConsentMissing(null);
                 }}
               />
@@ -361,15 +362,14 @@ export function Decisions({
                 disabled={!termsValid || expired}
                 onClick={() => void act("accept")}
               >
-                Accept and continue to payment
+                Accept quote
               </Action>
               {expired && (
                 <p role="status">
                   This quote has expired. Ask support for an updated quote.
                 </p>
               )}
-              <details>
-                <summary>Decline this quote</summary>
+              <Disclosure summary="Decline this quote">
                 <p>
                   This returns the request for review without accepting a
                   contract.
@@ -377,7 +377,7 @@ export function Decisions({
                 <Action onClick={() => void act("decline")}>
                   Decline quote
                 </Action>
-              </details>
+              </Disclosure>
             </>
           )}
           {admin && (unaccepted || cancellable) && (
@@ -400,8 +400,7 @@ export function Decisions({
             </div>
           )}
           {cancellable && (
-            <details>
-              <summary>Cancel this unpaid order</summary>
+            <Disclosure summary="Cancel this unpaid order">
               <p>
                 This closes the unpaid order. A new order uses the current
                 catalog and prices.
@@ -409,7 +408,7 @@ export function Decisions({
               <Action disabled={busy} onClick={() => void act("cancel")}>
                 Cancel unpaid order
               </Action>
-            </details>
+            </Disclosure>
           )}
           {state === "needs_information" && !admin && (
             <p>

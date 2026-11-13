@@ -1,3 +1,5 @@
+import { useEditorLock } from "../admin/editor-lock";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "./policy-editor.css";
 import {
   FieldValidation,
@@ -6,7 +8,7 @@ import {
 } from "../ui/form-validation";
 import { policyIssues } from "./policy-validation";
 import { useEffect, useRef, useState } from "react";
-import { useBlocker } from "react-router";
+import { useBlocker } from "../portal-router";
 import { useHasRecordDraftBoundary, useRecordDraft } from "../ui/record-drafts";
 import PolicyPreview from "./policy-preview";
 import {
@@ -96,6 +98,8 @@ export default function PaymentPolicyEditor({
   unavailable?: boolean;
   active?: boolean;
 }) {
+  // Below 768 the policy is for reading (DESIGN §7.4).
+  const locked = useEditorLock();
   const [saved, setSaved] = useState(settings);
   const [data, updateData] = useState(settings.draft);
   const [busy, setBusy] = useState(false);
@@ -222,10 +226,9 @@ export default function PaymentPolicyEditor({
               Your draft is preserved. Review the current revision before
               replacing your local edits.
             </p>
-            <details>
-              <summary>Compare with current saved policy</summary>
+            <Disclosure summary="Compare with current saved policy">
               <PolicyPreview policy={settings.draft} />
-            </details>
+            </Disclosure>
             <Action
               onClick={() => {
                 reset(settings);
@@ -243,7 +246,7 @@ export default function PaymentPolicyEditor({
           </Action>
         )}
         {notice && <p role="status">{notice}</p>}
-        <fieldset disabled={busy || stale || unavailable}>
+        <fieldset disabled={busy || stale || unavailable || locked}>
           <legend>Edit saved revision {saved.version}</legend>
           <div
             className="catalog-actions policy-editor-actions"
@@ -262,8 +265,10 @@ export default function PaymentPolicyEditor({
             </Action>
           </div>
           <div className="policy-editor-groups">
-            <details className="policy-editor-group">
-              <summary>{summary("Payment wording", ["label", "text"])}</summary>
+            <Disclosure
+              className="policy-editor-group"
+              summary={summary("Payment wording", ["label", "text"])}
+            >
               <Text
                 name="label"
                 label="Policy title"
@@ -281,21 +286,28 @@ export default function PaymentPolicyEditor({
                   setData({ ...data, text });
                 }}
               />
-            </details>
-            <details className="policy-editor-group">
-              <summary>
-                {summary(
-                  "Service remedies",
-                  remedyLabels.map(([key]) => `remedies.${key}`),
-                )}
-              </summary>
+            </Disclosure>
+            <Disclosure
+              className="policy-editor-group"
+              summary={
+                <>
+                  {summary(
+                    "Service remedies",
+                    remedyLabels.map(([key]) => `remedies.${key}`),
+                  )}
+                </>
+              }
+            >
               <p>
                 Enter approved terms. Blank fields cannot be published. These
                 terms are saved with each checkout.
               </p>
               {remedyLabels.map(([key, label]) => (
-                <details className="policy-remedy" key={key}>
-                  <summary>{summary(label, [`remedies.${key}`])}</summary>
+                <Disclosure
+                  className="policy-remedy"
+                  key={key}
+                  summary={<>{summary(label, [`remedies.${key}`])}</>}
+                >
                   <Text
                     name={`remedies.${key}`}
                     label={label}
@@ -308,23 +320,23 @@ export default function PaymentPolicyEditor({
                       });
                     }}
                   />
-                </details>
+                </Disclosure>
               ))}
-            </details>
-            <details className="policy-editor-group">
-              <summary>
-                {summary("Review windows and checkout", [
-                  "remedies.dispute_hours",
-                  "remedies.appeal_hours",
-                  "remedies.max_appeals",
-                  "window_minutes",
-                  "currencies",
-                  "method",
-                  "fee_mode",
-                  "rate_mode",
-                  "routes",
-                ])}
-              </summary>
+            </Disclosure>
+            <Disclosure
+              className="policy-editor-group"
+              summary={summary("Review windows and checkout", [
+                "remedies.dispute_hours",
+                "remedies.appeal_hours",
+                "remedies.max_appeals",
+                "window_minutes",
+                "currencies",
+                "method",
+                "fee_mode",
+                "rate_mode",
+                "routes",
+              ])}
+            >
               {(
                 [
                   ["dispute_hours", "Dispute window in hours (1–8760)"],
@@ -397,7 +409,7 @@ export default function PaymentPolicyEditor({
                   }}
                 />
               )}
-            </details>
+            </Disclosure>
           </div>
         </fieldset>
         {preview && (
@@ -413,7 +425,9 @@ export default function PaymentPolicyEditor({
             </p>
             <h3>Review before publishing</h3>
             <PolicyPreview policy={saved.draft} />
-            <fieldset disabled={busy || stale || dirty || unavailable}>
+            <fieldset
+              disabled={busy || stale || dirty || unavailable || locked}
+            >
               <legend>Publish the reviewed revision</legend>
               <Check
                 label="I reviewed these exact saved payment and remedy terms for customers"

@@ -49,3 +49,29 @@ export function useUnreadActivity(viewer: string | false) {
   }, [viewer]);
   return state.viewer === viewer ? state.label : "";
 }
+
+/**
+ * Workspace navigation badges (03 §2.5): orders waiting for the customer and
+ * unread messages. The header's activity reader already polls `/me/overview`;
+ * it publishes the counts here so the rail, tabs and bottom bar read the same
+ * figures without a second request. Labels are display strings ("3", "5+").
+ */
+export type WorkspaceCounts = { orders: string; messages: string };
+const noCounts: WorkspaceCounts = { orders: "", messages: "" };
+let counts = noCounts;
+const listeners = new Set<() => void>();
+export function publishWorkspaceCounts(next: WorkspaceCounts | null) {
+  const value = next ?? noCounts;
+  if (value.orders === counts.orders && value.messages === counts.messages)
+    return;
+  counts = value;
+  for (const listener of listeners) listener();
+}
+export function subscribeWorkspaceCounts(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+export const workspaceCounts = () => counts;
+export const serverWorkspaceCounts = () => noCounts;

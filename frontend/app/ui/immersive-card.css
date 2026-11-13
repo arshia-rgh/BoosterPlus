@@ -1,352 +1,578 @@
 /* Full-image browse cards: normal-flow copy may grow; no clipped titles or prices. */
-html .immersive-card,
-html .service-tiles > .immersive-card {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
-  min-width: 0;
-  width: 100%;
-  min-height: 25rem;
-  padding: 0;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  border: 1px solid #8ba99455;
-  border-radius: 1.25rem;
-  background: #10291f;
-  box-shadow: 0 12px 32px #0002;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-/* Keep the grids' square minimum, but let long copy grow the card in flow.
-   Both use three columns, then two at 1100px. Below 650px cards keep 25rem;
-   account placeholders and previews retain their separate intrinsic layout. */
-html .service-tiles > .immersive-card,
-html
-  .account-card-grid:not(.private-account-card-preview)
-  > .immersive-card:not(
-    :has(.account-image-placeholder, .account-preview-label)
-  ) {
-  aspect-ratio: auto;
-  min-height: 25rem;
-  min-height: max(25rem, calc((100cqw - 2.5rem) / 3));
-}
-/* A square is a visual minimum, never a limit on the copy's intrinsic height. */
-html .immersive-card::before {
-  content: "";
-  grid-area: 1 / 1;
-  align-self: start;
-  width: 100%;
-  aspect-ratio: 1;
-  pointer-events: none;
-}
-html .immersive-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(
-    0deg,
-    #04180ffa 0%,
-    #04180ff0 26%,
-    #04180fbb 48%,
-    #04180f08 85%
-  );
-}
-html .immersive-card > .immersive-media {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  background: #10291f;
-}
-html
-  .immersive-media
-  :is(
-    .shop-artwork-frame,
-    .shop-artwork,
-    .loading-image-frame,
-    .account-card-media
-  ) {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  aspect-ratio: auto;
-  position: absolute;
-  inset: 0;
-  border: 0;
-  border-radius: 0;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-}
-html
-  .immersive-media
-  :is(.loading-image-frame, .artwork-picture)
-  > img.loading-image-content {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  aspect-ratio: auto;
-  object-fit: cover;
-  object-position: center 25%;
-  transition:
-    transform 0.55s ease,
-    opacity 0.18s ease;
-}
-html .immersive-media .shop-region-badge {
-  z-index: 2;
-}
-html
-  .immersive-media
-  :is(
-    .loading-image-fallback,
-    .shop-artwork-unavailable,
-    .account-image-placeholder
-  ) {
-  inset: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 10rem;
-  height: auto;
-  padding: 1.25rem;
-  text-align: center;
-  color: #c0d3c7;
-  font-size: 0.8rem;
-}
-html
-  .immersive-media
-  .account-image-placeholder
-  :is(strong, .account-placeholder-icon) {
-  display: none;
-}
-html .immersive-card > .immersive-copy {
-  grid-area: 1 / 1;
-  position: static;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-end;
-  gap: 0.65rem;
-  padding: 12rem 1.5rem 1.5rem;
-  min-width: 0;
-  background: none;
-}
-/* Missing artwork and private previews need intrinsic height, including in WebKit. */
-html .immersive-card:has(.account-image-placeholder)::before,
-html .immersive-card:has(.account-preview-label)::before {
-  content: none;
-}
-html .immersive-card:has(.account-image-placeholder) > .immersive-media {
-  position: relative;
-  inset: auto;
-  height: auto;
-  aspect-ratio: auto;
-  z-index: 0;
-}
-html .immersive-card:has(.account-image-placeholder) > .immersive-copy {
-  grid-area: 2 / 1;
-  padding-top: 1.5rem;
-}
-html .immersive-card .immersive-title {
-  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
-  font-weight: 650;
-  line-height: 1.28;
-  letter-spacing: -0.025em;
-  margin: 0;
-  color: #f5f7f1;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-html .immersive-card .immersive-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.7rem;
-  color: #d9e5dc;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  margin: 0;
-}
-html .immersive-card .immersive-kicker {
-  color: #ecd6af;
-  font-size: 0.6875rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  margin: 0;
-  font-weight: 600;
-}
-html .immersive-card .immersive-excerpt {
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: #d9e5dc;
-  margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-html .immersive-card .immersive-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: #b4f3cc;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: normal;
-}
-html .immersive-card .immersive-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-}
-html .immersive-card .immersive-link:focus-visible {
-  outline: none;
-}
-html .immersive-card:has(.immersive-link:focus-visible) {
-  outline: 3px solid #f2d59e;
-  outline-offset: 4px;
-}
-html .immersive-card .immersive-arrow {
-  display: grid;
-  place-items: center;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  border: 1px solid #bad9b951;
-  border-radius: 50%;
-  background: #c7e7c014;
-  font-size: 1.2rem;
-}
-html .immersive-card :is(.shop-published-price, .package-tile-prices) {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-}
-html
-  .immersive-card
-  :is(
-    .shop-published-price strong,
-    .package-tile-prices strong,
-    .account-total strong
-  ) {
-  font-size: 1.5rem;
-  line-height: 1.25;
-  color: #ece0c8;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
-}
-html .immersive-card :is(.shop-published-price small, .account-total small) {
-  color: #c5d7cc;
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-html .immersive-card .shop-card-availability {
-  margin: 0;
-  color: #ecd6af;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-html .immersive-card .account-key-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-}
-html .immersive-card .account-key-facts > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  max-width: 100%;
-  gap: 0.35rem;
-}
-html .immersive-card .account-key-facts dt {
-  flex-shrink: 0;
-  white-space: nowrap;
-  overflow-wrap: normal;
-}
-html .immersive-card .account-key-facts :is(dt, dd) {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  margin: 0;
-  color: #d9e5dc;
-}
-html .immersive-card .account-key-facts dd {
-  color: #f1f5ef;
-  font-weight: 600;
-}
-html .immersive-card .account-total {
-  gap: 0.2rem;
-}
-html .immersive-card .account-total > .account-price-label {
-  display: none;
-}
-html .immersive-card .account-preview-label {
-  font-size: 0.75rem;
-  color: #d9e5dc;
-}
-@media (hover: hover) {
-  html .immersive-card:has(.immersive-link):hover {
-    border-color: #e6c994bf;
-    box-shadow: 0 16px 42px #0005;
-  }
-  html .immersive-card:has(.immersive-link):hover .loading-image-content {
-    transform: scale(1.025);
-  }
-}
-@media (max-width: 1100px) {
-  html .service-tiles > .immersive-card,
-  html
-    .account-card-grid:not(.private-account-card-preview)
-    > .immersive-card:not(
-      :has(.account-image-placeholder, .account-preview-label)
-    ) {
-    min-height: max(25rem, calc((100cqw - 1.25rem) / 2));
-  }
-}
-@media (max-width: 650px) {
+/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+@layer legacy {
   html .immersive-card,
+  html .service-tiles > .immersive-card {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    min-width: 0;
+    width: 100%;
+    min-height: 25rem;
+    padding: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    border: 1px solid color-mix(in srgb, var(--text-subtle) 33%, transparent);
+    border-radius: var(--radius-aperture-card);
+    background: var(--surface-2);
+    box-shadow: 0 12px 32px #0002;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  /* Keep the grids' square minimum, but let long copy grow the card in flow.
+     Both use three columns, then two at 1100px. Below 650px cards keep 25rem;
+     account placeholders and previews retain their separate intrinsic layout. */
   html .service-tiles > .immersive-card,
   html
     .account-card-grid:not(.private-account-card-preview)
     > .immersive-card:not(
       :has(.account-image-placeholder, .account-preview-label)
     ) {
+    aspect-ratio: auto;
     min-height: 25rem;
+    min-height: max(25rem, calc((100cqw - 2.5rem) / 3));
   }
+  /* A square is a visual minimum, never a limit on the copy's intrinsic height. */
   html .immersive-card::before {
-    content: none;
+    content: "";
+    grid-area: 1 / 1;
+    align-self: start;
+    width: 100%;
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+  html .immersive-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--surface-1) 98%, transparent) 0%,
+      color-mix(in srgb, var(--surface-1) 94%, transparent) 26%,
+      color-mix(in srgb, var(--surface-1) 73%, transparent) 48%,
+      color-mix(in srgb, var(--surface-1) 3%, transparent) 85%
+    );
+  }
+  html .immersive-card > .immersive-media {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  html
+    .immersive-media
+    :is(
+      .shop-artwork-frame,
+      .shop-artwork,
+      .loading-image-frame,
+      .account-card-media
+    ) {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    position: absolute;
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }
+  html
+    .immersive-media
+    :is(.loading-image-frame, .artwork-picture)
+    > img.loading-image-content {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: center 25%;
+    transition:
+      transform 0.55s ease,
+      opacity 0.18s ease;
+  }
+  html
+    .immersive-media
+    :is(
+      .loading-image-fallback,
+      .shop-artwork-unavailable,
+      .account-image-placeholder
+    ) {
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 10rem;
+    height: auto;
+    padding: 1.25rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  html
+    .immersive-media
+    .account-image-placeholder
+    :is(strong, .account-placeholder-icon) {
+    display: none;
   }
   html .immersive-card > .immersive-copy {
-    padding: 12rem 1.25rem 1.25rem;
+    grid-area: 1 / 1;
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    padding: 12rem 1.5rem 1.5rem;
+    min-width: 0;
+    background: none;
+  }
+  /* Missing artwork and private previews need intrinsic height, including in WebKit. */
+  html .immersive-card:has(.account-image-placeholder)::before,
+  html .immersive-card:has(.account-preview-label)::before {
+    content: none;
+  }
+  html .immersive-card:has(.account-image-placeholder) > .immersive-media {
+    position: relative;
+    inset: auto;
+    height: auto;
+    aspect-ratio: auto;
+    z-index: 0;
+  }
+  html .immersive-card:has(.account-image-placeholder) > .immersive-copy {
+    grid-area: 2 / 1;
+    padding-top: 1.5rem;
+  }
+  html .immersive-card .immersive-title {
+    font-size: var(--fs-h2);
+    font-weight: 650;
+    line-height: 1.28;
+    letter-spacing: -0.025em;
+    margin: 0;
+    color: var(--text);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  html .immersive-card .immersive-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.7rem;
+    color: var(--text);
+    font-size: var(--fs-small);
+    line-height: 1.5;
+    margin: 0;
+  }
+  html .immersive-card .immersive-excerpt {
+    font-size: var(--fs-small);
+    line-height: 1.5;
+    color: var(--text);
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  html .immersive-card .immersive-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--action-hover);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: normal;
+  }
+  html .immersive-card .immersive-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+  }
+  html .immersive-card .immersive-link:focus-visible {
+    outline: none;
+  }
+  html .immersive-card:has(.immersive-link:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 4px;
+  }
+  html .immersive-card .immersive-arrow {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid color-mix(in srgb, var(--text-muted) 32%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+    font-size: var(--fs-h3);
+  }
+  html .immersive-card :is(.shop-published-price, .package-tile-prices) {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+  }
+  html
+    .immersive-card
+    :is(
+      .shop-published-price strong,
+      .package-tile-prices strong,
+      .account-total strong
+    ) {
+    font-size: var(--fs-h2);
+    line-height: 1.25;
+    color: var(--money);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+  }
+  html .immersive-card :is(.shop-published-price small, .account-total small) {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  html .immersive-card .shop-card-availability {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  html .immersive-card .account-key-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+  }
+  html .immersive-card .account-key-facts > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    max-width: 100%;
+    gap: 0.35rem;
+  }
+  html .immersive-card .account-key-facts dt {
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  html .immersive-card .account-key-facts :is(dt, dd) {
+    font-size: var(--fs-small);
+    line-height: 1.5;
+    margin: 0;
+    color: var(--text);
+  }
+  html .immersive-card .account-key-facts dd {
+    color: var(--text);
+    font-weight: 600;
+  }
+  html .immersive-card .account-total {
+    gap: 0.2rem;
+  }
+  html .immersive-card .account-total > .account-price-label {
+    display: none;
+  }
+  html .immersive-card .account-preview-label {
+    font-size: var(--fs-small);
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    html .immersive-card:has(.immersive-link):hover {
+      border-color: color-mix(in srgb, var(--line-hover) 75%, transparent);
+      box-shadow: 0 16px 42px #0005;
+    }
+    html .immersive-card:has(.immersive-link):hover .loading-image-content {
+      transform: scale(1.025);
+    }
+  }
+  @media (max-width: 1100px) {
+    html .service-tiles > .immersive-card,
+    html
+      .account-card-grid:not(.private-account-card-preview)
+      > .immersive-card:not(
+        :has(.account-image-placeholder, .account-preview-label)
+      ) {
+      min-height: max(25rem, calc((100cqw - 1.25rem) / 2));
+    }
+  }
+  @media (max-width: 650px) {
+    html .immersive-card,
+    html .service-tiles > .immersive-card,
+    html
+      .account-card-grid:not(.private-account-card-preview)
+      > .immersive-card:not(
+        :has(.account-image-placeholder, .account-preview-label)
+      ) {
+      min-height: 25rem;
+    }
+    html .immersive-card::before {
+      content: none;
+    }
+    html .immersive-card > .immersive-copy {
+      padding: 12rem 1.25rem 1.25rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html .immersive-card,
+    html .immersive-media .loading-image-content {
+      transition: none;
+    }
+    html .immersive-card:has(.immersive-link):hover .loading-image-content {
+      transform: none;
+    }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  html .immersive-card,
-  html .immersive-media .loading-image-content {
-    transition: none;
+/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+
+/* Product cards (DESIGN §5.5, §6.7, 04 §5.1/§6.1/§7.1): a card is an
+   aperture followed by its words, like GameCard: no frame around it, the art
+   inside the one aperture style (20 px on every corner, jade rim above the
+   art) and the title, facts and price on the page ground below. Only
+   NewsCard keeps the overlay (D5). One link per card: the title link's
+   ::after covers the card, so the round arrow is not a second control. */
+@layer features {
+  :is(.package-card, .shop-card, .account-card).immersive-card {
+    grid-template-rows: auto 1fr;
+    gap: var(--space-4);
+    min-block-size: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transition: translate var(--dur-fast) var(--ease-standard);
   }
-  html .immersive-card:has(.immersive-link):hover .loading-image-content {
-    transform: none;
+  :is(.package-card, .shop-card, .account-card).immersive-card::before {
+    content: none;
+  }
+  :is(.package-card, .shop-card, .account-card).immersive-card::after {
+    content: none;
+  }
+  /* The aperture (§5.5): same radius, ground and rim as .aperture[data-size=card]. */
+  :is(.package-card, .shop-card, .account-card).immersive-card
+    > .immersive-media {
+    position: relative;
+    inset: auto;
+    z-index: var(--z-base);
+    grid-area: 1 / 1;
+    block-size: auto;
+    aspect-ratio: 16 / 10;
+    overflow: clip;
+    border: 0;
+    border-radius: var(--radius-aperture-card);
+    background: var(--surface-2);
+  }
+  /* Missing art fills the aperture, the O centred (§5.5). */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.package-card, .shop-card, .account-card).immersive-card
+    > .immersive-media
+    > :is(.account-image-placeholder, .shop-artwork-unavailable) {
+    position: absolute;
+    inset: 0;
+    min-block-size: 0;
+    block-size: 100%;
+    padding: 0;
+    border: 0;
+    background: var(--surface-2);
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* ShopItemCard: square item art (§6.7). */
+  .shop-card.immersive-card > .immersive-media {
+    aspect-ratio: 1;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.package-card, .shop-card, .account-card).immersive-card
+    > .immersive-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+    border-radius: inherit;
+    box-shadow:
+      inset 0 0 0 1px var(--rim-outer),
+      inset 0 0 0 3px var(--rim-inner);
+    pointer-events: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  :is(.package-card, .shop-card, .account-card).immersive-card
+    > .immersive-copy {
+    grid-area: 2 / 1;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    padding: 0;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.package-card, .shop-card, .account-card).immersive-card
+    .immersive-media
+    :is(
+      .shop-artwork-frame,
+      .shop-artwork,
+      .loading-image-frame,
+      img.loading-image-content
+    ) {
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 100%;
+    border-radius: 0;
+    object-fit: cover;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  :is(.package-card, .shop-card, .account-card).immersive-card
+    .immersive-media
+    img.loading-image-content {
+    transition: scale var(--dur-slow) var(--ease-standard);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  :is(.package-card, .shop-card, .account-card).immersive-card
+    .immersive-arrow {
+    display: none;
+  }
+  /* Card type (§2.2): title h3, facts and links in the small size. */
+  :is(.package-card, .shop-card, .account-card) .immersive-title {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  :is(.package-card, .shop-card, .account-card)
+    :is(
+      .immersive-meta,
+      .immersive-excerpt,
+      .immersive-kicker,
+      .shop-card-availability,
+      .account-preview-label,
+      .account-key-facts :is(dt, dd)
+    ) {
+    font-size: var(--fs-small);
+  }
+  :is(.package-card, .shop-card, .account-card) .immersive-link {
+    justify-content: flex-start;
+    min-block-size: var(--control-h-md);
+    color: var(--action);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  /* The card's price (§6.8): champagne, 600, tabular. */
+  :is(.package-card, .shop-card, .account-card)
+    :is(
+      .shop-published-price strong,
+      .package-tile-prices strong,
+      .account-total strong,
+      .ui-money-currency,
+      .ui-money-number
+    ) {
+    color: var(--money);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.package-card, .shop-card, .account-card)
+    :is(.shop-published-price small, .account-total small) {
+    font-size: var(--fs-small);
+  }
+  @media (hover: hover) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    :is(.package-card, .shop-card, .account-card).immersive-card:has(
+        .immersive-link
+      ):hover {
+      translate: 0 -2px;
+      border-color: transparent;
+      box-shadow: none;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    :is(.package-card, .shop-card, .account-card).immersive-card:has(
+        .immersive-link
+      ):hover
+      .loading-image-content {
+      transform: none;
+      scale: 1.03;
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.package-card, .shop-card, .account-card).immersive-card {
+      transition: none;
+    }
+  }
+  /* Shop grid: 2 / 3 / 4 columns (04 §6.1). */
+  /* Gutters follow the grid (§4.3): 12 · 16 · 20 · 24. */
+  .shop-grid.service-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  @media (min-width: 480px) {
+    .shop-grid.service-tiles {
+      gap: var(--space-4);
+    }
+  }
+  @media (min-width: 768px) {
+    .shop-grid.service-tiles {
+      gap: var(--space-5);
+    }
+  }
+  @media (min-width: 1024px) {
+    .shop-grid.service-tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+  }
+  @media (min-width: 1280px) {
+    .shop-grid.service-tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+/* The region badge sits above the art, under the rim (§5.5). */
+@layer features {
+  /* stylelint-disable playora/token-values -- predates the M13 lint; flatten with this family */
+  .immersive-media .shop-region-badge {
+    z-index: 2;
+  }
+  /* stylelint-enable playora/token-values */
+}
+
+/* A card with neither art nor an amount: --surface-2 and the PLAYORA O at
+   30% (§5.5), no words. */
+@layer features {
+  .card-art-fallback {
+    position: absolute;
+    inset: 0;
+    background: var(--surface-2);
+  }
+  .card-art-fallback::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: min(30%, 96px);
+    aspect-ratio: 1;
+    background: url("./primitives/playora-symbol.svg") center / contain
+      no-repeat;
+    opacity: 0.3;
   }
 }

@@ -1,0 +1,861 @@
+/* Storefront chrome — header, games menu, menu sheet, footer (DESIGN §7.2,
+   §7.3, §12). Solid ground, no blur, no transparency. */
+@layer patterns {
+  .site-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-header);
+    background: var(--canvas);
+    border-block-end: 1px solid var(--line);
+  }
+  /* The bottom edge appears after 8 px of scroll where the browser supports
+     scroll-driven animation; elsewhere it is always shown. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .site-header {
+        animation: header-edge linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 8px;
+      }
+    }
+  }
+  @keyframes header-edge {
+    from {
+      border-block-end-color: transparent;
+    }
+    to {
+      border-block-end-color: var(--line);
+    }
+  }
+  .site-header-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: var(--header-h);
+  }
+  .site-header .brand {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    min-block-size: var(--control-h-md);
+    border-radius: var(--radius-sm);
+  }
+  .site-header .brand-logo {
+    inline-size: 128px;
+    block-size: auto;
+  }
+  .workspace-label {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  .icon {
+    flex: none;
+    inline-size: var(--icon-md);
+    block-size: var(--icon-md);
+    fill: currentColor;
+  }
+  .icon[data-size="sm"] {
+    inline-size: var(--icon-sm);
+    block-size: var(--icon-sm);
+  }
+  .icon[data-size="lg"] {
+    inline-size: var(--icon-lg);
+    block-size: var(--icon-lg);
+  }
+
+  /* Primary navigation: visible at ≥ 1024 only. */
+  .primary-nav {
+    display: none;
+  }
+  .primary-nav > ul {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .primary-nav-link,
+  .header-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font: 500 var(--fs-body) / 1 var(--font-sans);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-standard);
+  }
+  .primary-nav-link::after,
+  .header-help::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--space-3);
+    inset-block-end: 6px;
+    block-size: 2px;
+    border-radius: var(--radius-xs);
+    background: var(--action);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-fast) var(--ease-standard);
+  }
+  .primary-nav-link:is([aria-current="page"], [data-current])::after,
+  .primary-nav-link:has(+ :popover-open)::after,
+  .header-help[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+  .primary-nav-link:is([aria-current="page"], [data-current]),
+  .header-help[aria-current="page"] {
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .primary-nav-link:hover,
+    .header-link:hover {
+      color: var(--text);
+    }
+    .primary-nav-link:hover::after {
+      transform: scaleX(1);
+    }
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+  }
+  /* Phones: logo · wallet chip · Menu (DESIGN §12). Help and sign-in live
+     in the menu sheet below 768. */
+  .header-help,
+  .header-sign-in {
+    display: none;
+  }
+  .header-sign-in {
+    color: var(--text);
+  }
+  /* Signed-in customers get the activity/wallet chips in the slots; the
+     sign-in entries then step aside. */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .site-header:has(
+      #customer-activity-slot:not(:empty),
+      #customer-wallet-slot:not(:empty)
+    )
+    :is(.header-sign-in, .site-menu-signed-out) {
+    display: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .site-header:not(
+      :has(
+        #customer-activity-slot:not(:empty),
+        #customer-wallet-slot:not(:empty)
+      )
+    )
+    .site-menu-signed-in {
+    display: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  #customer-wallet-slot:empty,
+  #customer-activity-slot:empty {
+    display: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .menu-button {
+    color: var(--text);
+  }
+  /* Below 480: logo · compact wallet · Menu must fit 320 px. Menu shows its
+     icon only; its name stays for assistive technology. */
+  @media not (min-width: 480px) {
+    .site-header-inner {
+      gap: var(--space-2);
+    }
+    .site-header .brand-logo {
+      inline-size: 96px;
+    }
+    .menu-button {
+      padding-inline: var(--space-3);
+    }
+    .menu-button > span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .header-help,
+    .header-sign-in {
+      display: inline-flex;
+    }
+  }
+  .header-help > span {
+    white-space: nowrap;
+  }
+  .header-actions > * {
+    flex: none;
+  }
+  @media (min-width: 1024px) {
+    .primary-nav {
+      display: block;
+      margin-inline-start: var(--space-4);
+    }
+    .menu-button {
+      display: none;
+    }
+  }
+  /* 1024–1279: room for the signed-in chips. Help keeps its place and
+     accessible name but shows only its icon; nav links tighten. */
+  @media (min-width: 1024px) and (not (min-width: 1280px)) {
+    .site-header-inner {
+      gap: var(--space-2);
+    }
+    .primary-nav {
+      margin-inline-start: 0;
+    }
+    .primary-nav-link {
+      padding-inline: var(--space-2);
+    }
+    .primary-nav-link::after {
+      inset-inline: var(--space-2);
+    }
+    .header-help > span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    /* Icon-only Help gets the IconButton tooltip (§6.2, §6.4): same name,
+       500 ms on hover, immediately on focus, Escape hides it. */
+    .header-help::before {
+      content: attr(data-tooltip);
+      position: absolute;
+      inset-block-start: 100%;
+      border-block-start: var(--space-1) solid transparent;
+      background-clip: padding-box;
+      inset-inline-start: 50%;
+      z-index: var(--z-popover);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      box-shadow: var(--shadow-float);
+      color: var(--text);
+      font-size: var(--fs-small);
+      white-space: nowrap;
+      opacity: 0;
+      translate: -50% 0;
+      pointer-events: none;
+      transition: opacity var(--dur-fast) var(--ease-standard);
+    }
+    .header-help:hover::before {
+      opacity: 1;
+      pointer-events: auto;
+      transition-delay: 500ms;
+    }
+    .header-help:focus-visible::before {
+      opacity: 1;
+      transition-delay: 0ms;
+    }
+    .header-help[data-tooltip-dismissed]::before {
+      opacity: 0;
+      transition-delay: 0ms;
+    }
+  }
+  @media (min-width: 1280px) {
+    .site-header .brand-logo {
+      inline-size: 144px;
+    }
+  }
+
+  /* Games mega-menu (≥ 1024; the menu sheet covers smaller screens). A
+     floating layer: surface-2 and the one float shadow (§5.3, §5.4). */
+  .games-menu {
+    position: fixed;
+    inset: var(--header-h) 0 auto;
+    inline-size: 100%;
+    max-block-size: calc(100dvh - var(--header-h));
+    margin: 0;
+    padding: var(--space-6) 0 var(--space-8);
+    overflow: auto;
+    border: 0;
+    border-block-end: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+    transform-origin: top center;
+    transition:
+      opacity var(--dur-base) var(--ease-standard),
+      scale var(--dur-base) var(--ease-standard),
+      display var(--dur-base) allow-discrete,
+      overlay var(--dur-base) allow-discrete;
+  }
+  @starting-style {
+    .games-menu:popover-open {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+  .games-menu:not(:popover-open) {
+    opacity: 0;
+    scale: 0.97;
+  }
+  .games-menu-inner {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .games-menu-live {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .games-menu-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-8);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    transition: background-color var(--dur-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .games-menu-row:hover {
+      background: var(--surface-3);
+    }
+  }
+  .games-menu-game {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: var(--control-h-md);
+    min-inline-size: 280px;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+  .games-menu-services {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .games-menu-later {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .games-menu-later-label {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .nav-game-thumb {
+    position: relative;
+    display: block;
+    flex: none;
+    inline-size: 64px;
+    block-size: 64px;
+    overflow: clip;
+    border-radius: var(--radius-aperture-thumb);
+    background: var(--surface-2);
+  }
+  .nav-game-thumb::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 0 0 1px var(--rim-outer),
+      inset 0 0 0 3px var(--rim-inner);
+    pointer-events: none;
+  }
+  .nav-game-thumb img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  /* Standalone links: no underline at rest, drawn on hover (§6.2). */
+  .standalone-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    color: var(--action);
+    font-weight: 500;
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0
+      calc(100% - 10px) / 0 1px no-repeat;
+    transition: background-size var(--dur-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .standalone-link:hover {
+      background-size: 100% 1px;
+    }
+  }
+
+  /* Menu sheet: full screen below 1024 (DESIGN §7.2, §6.4). Head and rows
+     share one inline inset (§4 equal edges). */
+  .site-menu {
+    --sheet-inset: calc(var(--wrap-margin) + var(--space-3));
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 100dvh;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--canvas);
+    color: var(--text);
+    overflow: auto;
+    overscroll-behavior: contain;
+    transition:
+      opacity var(--dur-slow) var(--ease-enter),
+      translate var(--dur-slow) var(--ease-enter),
+      display var(--dur-slow) allow-discrete,
+      overlay var(--dur-slow) allow-discrete;
+  }
+  @starting-style {
+    .site-menu:popover-open {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  .site-menu::backdrop {
+    background: var(--scrim);
+  }
+  .sheet-open,
+  .sheet-open body {
+    overflow: hidden;
+  }
+  .site-menu-head {
+    position: sticky;
+    inset-block-start: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--header-h);
+    padding-inline: var(--sheet-inset) var(--wrap-margin);
+    border-block-end: 1px solid var(--line);
+    background: var(--canvas);
+  }
+  .site-menu-title {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+  .site-menu-body {
+    display: block;
+    padding: var(--space-4) var(--wrap-margin) var(--space-12);
+  }
+  .site-menu-rows {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .site-menu-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: 56px;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-lead);
+    font-weight: 500;
+  }
+  /* Every row's label starts on the same line: a 40 px leading slot. */
+  .site-menu-slot {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 40px;
+    block-size: 40px;
+    color: var(--text-muted);
+  }
+  .site-menu-slot .nav-game-thumb {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+  .site-menu-row[aria-current="page"] {
+    background: var(--surface-1);
+  }
+  .site-menu-row[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--space-3);
+    inset-inline-start: 0;
+    inline-size: 2px;
+    border-radius: var(--radius-xs);
+    background: var(--action);
+  }
+  .site-menu-row[aria-current="page"] .site-menu-slot {
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .site-menu-row:hover {
+      background: var(--surface-1);
+    }
+  }
+  .icon-button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--control-h-md);
+    block-size: var(--control-h-md);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .icon-button:hover {
+      background: var(--surface-3);
+    }
+  }
+
+  /* Footer (DESIGN §7.3): disclosures on phones, brand row + two columns at
+     768, brand + four columns from 1024. */
+  .site-footer {
+    margin-block-start: var(--space-16);
+    padding-block: var(--space-12) var(--space-8);
+    border-block-start: 1px solid var(--line);
+    background: var(--canvas);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .site-footer p,
+  .games-menu p {
+    margin: 0;
+  }
+  .site-footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .footer-brand {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    padding-block-end: var(--space-6);
+  }
+  .footer-brand .brand-logo {
+    inline-size: 144px;
+    block-size: auto;
+  }
+  .footer-column {
+    display: block;
+    border-block-start: 1px solid var(--line);
+  }
+  .footer-heading,
+  .footer-toggle-heading {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: 0;
+  }
+  .footer-heading {
+    display: none;
+  }
+  .footer-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    inline-size: 100%;
+    min-block-size: var(--control-h-md);
+    padding: var(--space-2) 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: 600 var(--fs-body) / 1.4 var(--font-sans);
+    text-align: start;
+  }
+  .footer-toggle > .icon {
+    color: var(--text-muted);
+    transition: transform var(--dur-base) var(--ease-standard);
+  }
+  .footer-toggle[aria-expanded="true"] > .icon {
+    transform: rotate(180deg);
+  }
+  .footer-column ul {
+    display: none;
+    margin: 0;
+    padding: 0 0 var(--space-3);
+    list-style: none;
+  }
+  .footer-column[data-open="true"] ul {
+    display: grid;
+  }
+  /* Without scripting the groups stay open; with it they start closed, so
+     nothing collapses at hydration. */
+  @media (scripting: none) {
+    .footer-column ul {
+      display: grid;
+    }
+    .footer-toggle > .icon {
+      display: none;
+    }
+  }
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .site-footer a:hover {
+      color: var(--text);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+  .site-footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    margin-block-start: var(--space-8);
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--line);
+  }
+  .site-footer-bar nav {
+    gap: var(--space-2) var(--space-6);
+  }
+  .site-footer-compact {
+    margin-block-start: var(--space-12);
+    padding-block: 0 var(--space-6);
+    border-block-start: 0;
+  }
+  .site-footer-compact .site-footer-bar {
+    margin-block-start: 0;
+  }
+  @media (min-width: 768px) {
+    .site-footer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-8) var(--space-6);
+    }
+    .footer-brand {
+      grid-column: 1 / -1;
+      padding-block-end: 0;
+    }
+    .footer-column {
+      border-block-start: 0;
+    }
+    .footer-heading {
+      display: block;
+      margin-block-end: var(--space-2);
+    }
+    .footer-toggle-heading {
+      display: none;
+    }
+    .footer-column ul {
+      display: grid;
+      padding: 0;
+    }
+  }
+  @media (min-width: 1024px) {
+    .site-footer-grid {
+      grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
+    }
+    .footer-brand {
+      grid-column: auto;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .nav-game-thumb {
+    border: 1px solid CanvasText;
+  }
+  .primary-nav-link::after,
+  .header-help::after,
+  .site-menu-row[aria-current="page"]::before {
+    background: Highlight;
+  }
+}
+
+@layer features {
+  /* The portal mark: the logo, or the symbol in narrow workspace headers. */
+  .brand-symbol {
+    display: none;
+    inline-size: 32px;
+    block-size: 32px;
+  }
+  .header-account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  /* Enlarged text or very long balances: the actions wrap under the mark
+     rather than scrolling the page sideways (WCAG 1.4.10). */
+  .site-header-inner {
+    flex-wrap: wrap;
+  }
+  .site-header .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-inline-size: 0;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  #customer-wallet-slot {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  /* stylelint-enable selector-max-specificity */
+
+  /* Storefront (§7.2): signed in, the header shows the wallet chip and, at
+     1024+, the avatar menu; below 1024 the Menu sheet carries the account.
+     The bell belongs to the workspace header (§7.1). */
+  .site-header .header-bell {
+    display: none;
+  }
+  @media not (min-width: 1024px) {
+    .site-header .avatar-menu {
+      display: none;
+    }
+  }
+
+  /* Workspace header (§7.1, 04 §1.2): portal mark, wallet chip, bell and
+     avatar menu at every width. The workspace navigation replaces the
+     storefront links and the Menu sheet. */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  body:has(.account-layout) .site-header :is(.primary-nav, .menu-button) {
+    display: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  body:has(.account-layout) .site-header :is(.header-bell, .avatar-menu),
+  [data-portal-header="booster"] :is(.header-bell, .avatar-menu) {
+    display: inline-flex;
+  }
+  /* stylelint-enable selector-max-specificity */
+  @media not (min-width: 480px) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    body:has(.account-layout) .site-header .brand-logo,
+    [data-portal-header="booster"] .brand-logo {
+      display: none;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    body:has(.account-layout) .site-header .brand-symbol,
+    [data-portal-header="booster"] .brand-symbol {
+      display: block;
+    }
+    /* stylelint-enable selector-max-specificity */
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    body:has(.account-layout) .avatar-trigger > .icon,
+    [data-portal-header="booster"] .avatar-trigger > .icon {
+      display: none;
+    }
+    /* stylelint-enable selector-max-specificity */
+    [data-portal-header="booster"] .workspace-label {
+      display: none;
+    }
+  }
+
+  /* "Shop for which game?" (03 §2.2): a small popover under its link. */
+  .service-games-menu {
+    position: fixed;
+    inset-block-start: calc(var(--header-h) - var(--space-1));
+    inset-inline-start: var(--menu-x, var(--wrap-margin));
+    inline-size: min(320px, calc(100vw - 2 * var(--wrap-margin)));
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+  }
+  .service-games-title {
+    margin: 0 0 var(--space-2);
+    padding-inline: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .service-games-menu ul {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .service-games-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--control-h-md);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .service-games-row .nav-game-thumb {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+  @media (hover: hover) {
+    .service-games-row:hover {
+      background: var(--surface-3);
+    }
+  }
+
+  /* Footer payments (§7.3): named in text until official marks exist. */
+  .footer-payments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .footer-payments li {
+    padding: 2px var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+  }
+  .footer-column a > .icon {
+    margin-inline-start: var(--space-1);
+  }
+}
+
+/* The wallet chip's own rules are in features; this header override is too. */
+@layer features {
+  /* One 64 px row (§7.2): between 1024 and 1280 the five links, Help and
+     the avatar leave no room for the full cash · credit chip, so the
+     header keeps the compact total there. */
+  @media (min-width: 1024px) and (not (min-width: 1280px)) {
+    .site-header .wallet-chip-full {
+      display: none;
+    }
+    .site-header .wallet-chip-compact {
+      display: inline;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { data } from "react-router";
+import { data } from "../portal-router";
 import ErrorPage from "../ui/error-page";
 import { useLocation } from "../portal-router";
 

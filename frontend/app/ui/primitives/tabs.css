@@ -1,0 +1,40 @@
+/* Tabs (DESIGN §6.5). */
+@layer primitives {
+  /* Tabs (§6.5). */
+  .tabs-list {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    border-block-end: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .tab {
+    position: relative;
+    flex: none;
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: 500 var(--fs-body) / 1 var(--font-sans);
+  }
+  .tab[aria-selected="true"] {
+    color: var(--text);
+  }
+  .tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--space-3);
+    inset-block-end: -1px;
+    block-size: 2px;
+    background: var(--action);
+  }
+  @media (hover: hover) {
+    .tab:hover {
+      color: var(--text);
+    }
+  }
+  .tab-panel {
+    padding-block-start: var(--space-stack);
+  }
+}

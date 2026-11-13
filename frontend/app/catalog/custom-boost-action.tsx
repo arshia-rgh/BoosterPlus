@@ -1,3 +1,4 @@
+import { customBoostPath, isCustomBoostPath } from "./boost-urls";
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useSearchParams } from "../portal-router";
 import { selectedService, serviceAvailable } from "./public-discovery";
@@ -25,7 +26,9 @@ export default function CustomBoostAction({ release }: { release: Release }) {
   const eligible =
     serviceAvailable(release, "boost") &&
     selectedService(pathname, params) === "boost" &&
-    !pathname.includes("/services/") &&
+    // The boosting list leads with its own custom boost panel (04 §5.1).
+    !isCustomBoostPath(pathname) &&
+    !/^\/games\/[^/]+\/boosting\/?$/.test(pathname) &&
     services.length > 0;
   useEffect(() => {
     if (!expanded) return;
@@ -119,7 +122,7 @@ export default function CustomBoostAction({ release }: { release: Release }) {
           <Link
             className="button"
             preventScrollReset
-            to={`/games/${release.slug}/services/${first.key}`}
+            to={customBoostPath(release.slug, first.key, services)}
           >
             <ServiceIcon kind="boost" />
             <span className="custom-boost-label">Configure custom boost</span>
@@ -157,7 +160,7 @@ export default function CustomBoostAction({ release }: { release: Release }) {
                     key={service.key}
                     className="button secondary"
                     preventScrollReset
-                    to={`/games/${release.slug}/services/${service.key}`}
+                    to={customBoostPath(release.slug, service.key, services)}
                     onClick={() => {
                       setExpanded(false);
                     }}

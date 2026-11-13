@@ -288,7 +288,7 @@ it("banner: one primary action, a filled chip for your turn and a blocked edge",
   // Earlier channel and form params never leak into another section's link.
   expect(screen.getByRole("link", { name: "Add details" })).toHaveAttribute(
     "href",
-    "/orders/one?section=progress",
+    "/orders/one/progress",
   );
   expect(container.querySelectorAll("a.button")).toHaveLength(1);
 });

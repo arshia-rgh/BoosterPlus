@@ -7,6 +7,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // A private dependency cache: specs running in parallel never re-optimise
+    // each other's fixture.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-suppliers-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/suppliers", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -30,7 +38,10 @@ test("draft filters show unprepared offers separately from existing listings", a
 }, info) => {
   await page.goto(origin + "/admin/shop/suppliers?stage=listing-filter");
   const products = page.getByRole("list", { name: "Imported products" });
-  await page.locator("summary").filter({ hasText: "More filters" }).click();
+  await page
+    .locator(".disclosure-trigger")
+    .filter({ hasText: "More filters" })
+    .click();
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.getByLabel("PLAYORA drafts").selectOption("not_added");
@@ -133,7 +144,7 @@ test("private library and exact pricing are readable across responsive layouts",
   ).toBeVisible();
   await expect(page.getByText("USD 12.50")).toBeVisible();
   await page
-    .locator("summary")
+    .locator(".disclosure-trigger")
     .filter({ hasText: "Connection settings" })
     .click();
   await page.getByRole("button", { name: "Default markup: 15.00%" }).click();
@@ -152,7 +163,7 @@ test("private library and exact pricing are readable across responsive layouts",
   ).toBeVisible();
   await expect(page.getByText("USD 12.50")).toBeVisible();
   await page
-    .locator("summary")
+    .locator(".disclosure-trigger")
     .filter({ hasText: "Refresh supplier catalog" })
     .click();
   await page.getByRole("button", { name: "Import private catalog" }).click();
@@ -175,7 +186,7 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
     page.getByRole("heading", { name: "Start with a private import" }),
   ).toBeVisible();
   await page
-    .locator("summary")
+    .locator(".disclosure-trigger")
     .filter({ hasText: "Refresh supplier catalog" })
     .click();
   await page.getByRole("button", { name: "Import private catalog" }).click();
@@ -208,7 +219,7 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
   });
   await page.getByRole("button", { name: "Discard changes" }).click();
   await page
-    .locator("summary")
+    .locator(".disclosure-trigger")
     .filter({ hasText: "Connection settings" })
     .click();
   await page.getByRole("button", { name: "Reload saved settings" }).click();
@@ -258,7 +269,7 @@ test("live Nexus purchasing has clear owner controls and keeps pause available",
     );
     await expect(page.getByText("New live purchases paused")).toBeVisible();
     await page
-      .locator("summary")
+      .locator(".disclosure-trigger")
       .filter({ hasText: "Connection settings" })
       .click();
     await expect(
@@ -287,7 +298,7 @@ test("live Nexus purchasing has clear owner controls and keeps pause available",
       .getByLabel("Supplier environment")
       .selectOption("nexus-production");
     await page
-      .locator("summary")
+      .locator(".disclosure-trigger")
       .filter({ hasText: "Connection settings" })
       .click();
     await expect(

@@ -200,10 +200,14 @@ test(
           .locator(".account-description dd")
           .filter({ hasText: /^(120|240)$/ }),
       ).toHaveCount(0);
-      const collection = local.getByRole("region", { name: "Skin collection" });
-      const group = collection.locator("details details > summary").first();
+      const collection = local.locator("section.account-skin-collection");
+      const group = collection
+        .locator(".disclosure .disclosure > .disclosure-trigger")
+        .first();
       await expect(group).toBeHidden();
-      await collection.locator(":scope > details > summary").click();
+      await collection
+        .locator(":scope .disclosure-heading > .disclosure-trigger")
+        .click();
       await expect(group).toBeVisible();
       await expect(
         collection.getByText("Yu Zhong", { exact: true }),
@@ -237,9 +241,8 @@ test(
       await expect(review.locator(".purchase-review-total")).toContainText(
         "USD 105.00",
       );
+      // Base · fee (5%) · Total is part of what is accepted: always shown.
       const breakdown = review.getByLabel("Account price breakdown");
-      await expect(breakdown).toBeHidden();
-      await review.getByText(/Price breakdown · includes/).click();
       await expect(breakdown).toBeVisible();
       for (const row of await review
         .locator(".account-price-breakdown > div:visible")
@@ -254,7 +257,7 @@ test(
         );
       }
       const reserve = review.getByRole("button", {
-        name: "Reserve and continue to payment",
+        name: "Continue to payment",
       });
       await reserve.click();
       await expect(review.getByRole("checkbox")).toBeFocused();
@@ -262,8 +265,12 @@ test(
         "aria-invalid",
         "true",
       );
-      await review.getByText("Sale agreement", { exact: true }).click();
-      await expect(review.getByText(account.product.sale_terms)).toBeVisible();
+      // The accepted terms sit in the consent box, never behind a disclosure.
+      const terms = review.getByRole("region", {
+        name: "Sale agreement and buyer terms",
+      });
+      await expect(terms).toBeVisible();
+      await expect(terms.getByText(account.product.sale_terms)).toBeAttached();
       await expect(review.locator(".account-gallery")).toHaveCount(0);
       assert.equal(
         await page.evaluate(
@@ -313,7 +320,7 @@ test(
         page.getByRole("region", { name: "Account availability" }),
       ).toContainText("cannot be reserved");
       await expect(
-        page.getByRole("button", { name: "Reserve and continue to payment" }),
+        page.getByRole("button", { name: "Continue to payment" }),
       ).toHaveCount(0);
       await page.waitForLoadState("networkidle");
       await context.close();

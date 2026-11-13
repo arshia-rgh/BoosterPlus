@@ -1,3 +1,10 @@
+// Production roots load the token layer first: it declares the cascade
+// layer order and the colour, spacing and z-index tokens. Every root also
+// renders the site chrome, which carries the base .icon size.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider, useLocation } from "react-router";
 import Identity from "../../../app/identity/identity";
@@ -5,7 +12,7 @@ import { IdentityFrame } from "../../../app/identity/frame";
 import CustomerShell from "../../../app/experience/customer-shell";
 import AdminShell from "../../../app/admin/shell";
 import Surface from "../../../app/experience/surface";
-import { AmbientBackdrop, SiteHeader } from "../../../app/ui/site-chrome";
+import { SiteHeader } from "../../../app/ui/site-chrome";
 import WalletPage from "../../../app/wallet/page";
 import BoosterWallet from "../../../app/wallet/booster";
 import PersonWallet from "../../../app/wallet/person";
@@ -94,7 +101,8 @@ function Screen() {
     <EarningsDetail admin={staff} />
   ) : pathname.endsWith("/earnings") ? (
     <EarningsList />
-  ) : pathname === "/admin/finance" ? (
+  ) : /^\/admin\/finance(\/[a-z-]+)?$/.test(pathname) ? (
+    // Finance views are sub-routes, /admin/finance/<view> (03 §3.1).
     <Finance />
   ) : pathname === "/admin/customers" ? (
     <Directory />
@@ -227,7 +235,6 @@ function Screen() {
       >
         SYNTHETIC ISOLATED UI REVIEW · no real funds · current implementation
       </div>
-      <AmbientBackdrop panel />
       {!staff && <SiteHeader />}
       <IdentityFrame value={staff ? AdminShell : CustomerShell}>
         {staff ? (
@@ -251,6 +258,7 @@ function Screen() {
 const routes = [
   "/admin/finance/wallets/:id",
   "/admin/finance/booster-earnings/:id",
+  "/admin/finance/:view",
   "/booster/earnings/:id",
   "*",
 ].map((path) => ({ path, element: <Screen /> }));

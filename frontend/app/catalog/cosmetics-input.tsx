@@ -1,3 +1,4 @@
+import { FlaggedLabel } from "../ui/form-validation";
 import { useRef, useState } from "react";
 import { Action, Select, Text } from "./controls";
 import {
@@ -57,7 +58,9 @@ export default function CosmeticsInput({
       aria-invalid={invalid || undefined}
       className="cosmetic-collection"
     >
-      <legend>{label}</legend>
+      <legend>
+        <FlaggedLabel text={label} />
+      </legend>
       <p>
         Group skins by category. Enter the quantity and name each skin or its
         associated hero on a separate line. Your names must match the quantity.{" "}

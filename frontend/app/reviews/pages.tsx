@@ -1,3 +1,5 @@
+import { ListFilters } from "../ui/list-filters";
+import { LocalTime } from "../ui/local-time";
 import {
   ActionFields,
   requireText,
@@ -6,6 +8,7 @@ import {
 import { denied } from "../support/chat-state";
 import { answerText } from "../catalog/model";
 import { RecordShell } from "../ui/record-shell";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { RecordDraftBoundary, useRecordDraft } from "../ui/record-drafts";
 import "../ui/secondary.css";
 import { useState } from "react";
@@ -17,7 +20,15 @@ import {
   type Location,
 } from "../portal-router";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
-import { post } from "../identity/api";
+import { errorMessage, post } from "../identity/api";
+import { ListPill, type ListTone } from "../ui/list-rows";
+import {
+  DataTable,
+  SavedViews,
+  TablePagination,
+  localDateTime,
+  type Column,
+} from "../ui/data-table";
 import { useResource } from "../orders/resource";
 import {
   actionLabel,
@@ -29,6 +40,216 @@ import {
   type Review,
 } from "./model";
 export function ReviewList({ admin = false }: { admin?: boolean }) {
+  return admin ? <AdminReviewList /> : <PurchaseReviewList />;
+}
+
+function reviewTone(state: Review["review"]["state"]): ListTone {
+  // Staff wording (LISTS232): pending feedback is PLAYORA's move.
+  if (state === "pending") return "action";
+  if (state === "published") return "done";
+  return "closed";
+}
+const reviewViews: { label: string; state: string }[] = [
+  { label: "Pending moderation", state: "pending" },
+  { label: "Published", state: "published" },
+  { label: "Hidden", state: "hidden" },
+  { label: "Rejected", state: "rejected" },
+  { label: "Withdrawn", state: "withdrawn" },
+  { label: "All reviews", state: "" },
+];
+
+/**
+ * Review moderation queue (04 §14.1 A): status views, a DataTable whose rows
+ * open the review record, and numbered pagination. Moderation itself stays
+ * on the record, behind its policy check and verification.
+ */
+function AdminReviewList() {
+  const [params, setParams] = useSearchParams();
+  // No `state` means the pending queue; `state=` (empty) means every review.
+  const state = params.get("state") ?? "pending",
+    after = params.get("after") ?? "",
+    base = "/admin/reviews",
+    resource = useResource(
+      `${base}?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,
+      listingSchema,
+    );
+  type Row = Review["review"];
+  const recordState = { reviewSearch: params.toString() };
+  const columns: Column<Row>[] = [
+    {
+      key: "review",
+      header: "Review",
+      cell: (row) => row.game,
+      sortValue: (row) => row.game,
+    },
+    {
+      key: "rating",
+      header: "Rating",
+      numeric: true,
+      cell: (row) => `${String(row.rating)}/5`,
+      sortValue: (row) => row.rating,
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (row) => (
+        <ListPill tone={reviewTone(row.state)}>
+          {stateLabel(row.state)}
+        </ListPill>
+      ),
+      sortValue: (row) => stateLabel(row.state),
+    },
+    {
+      key: "order",
+      header: "Order",
+      cell: (row) => (
+        <span className="data-table-mono">{row.order_id.slice(0, 8)}</span>
+      ),
+    },
+    {
+      key: "version",
+      header: "Revision",
+      numeric: true,
+      defaultHidden: true,
+      cell: (row) => row.version,
+    },
+    {
+      key: "updated",
+      header: "Updated",
+      cell: (row) => (
+        <time dateTime={row.updated_at}>{localDateTime(row.updated_at)}</time>
+      ),
+      sortValue: (row) => row.updated_at,
+    },
+  ];
+  return (
+    <section
+      className="review-moderation"
+      aria-labelledby="review-moderation-title"
+    >
+      <h2 id="review-moderation-title">Review moderation queue</h2>
+      <p>
+        Moderate documented content-policy violations. A low rating alone is not
+        a reason to hide feedback.
+      </p>
+      {/* ListFilters (§6.9): every status, beside the saved views; pending
+          is the default view. */}
+      <ListFilters
+        title="Filter reviews"
+        values={{ state }}
+        defaults={{ state: "pending" }}
+        fields={[
+          {
+            key: "state",
+            label: "Review status",
+            options: [
+              ["", "All statuses"],
+              ...stateSchema.options.map(
+                (value) => [value, stateLabel(value)] as const,
+              ),
+            ],
+          },
+        ]}
+        apply={(next) => {
+          setParams(
+            next.state === "pending" ? {} : { state: next.state ?? "" },
+          );
+        }}
+      />
+      <DataTable<Row>
+        id="admin-reviews"
+        label="Reviews"
+        columns={columns}
+        rows={resource.data?.items ?? null}
+        loading={resource.loading}
+        error={resource.error ? errorMessage(resource.error) : null}
+        onRetry={resource.reload}
+        rowKey={(row) => row.id}
+        rowName={(row) => `review of ${row.game}, ${String(row.rating)} of 5`}
+        rowLink={(row) => ({
+          to: `${base}/${row.id}`,
+          state: recordState,
+          label: `${row.game} · ${String(row.rating)}/5 · ${stateLabel(row.state)}`,
+        })}
+        rowActions={(row) => [
+          {
+            label: row.state === "pending" ? "Moderate review" : "Open review",
+            to: `${base}/${row.id}`,
+            state: recordState,
+          },
+          {
+            label: "Revision history",
+            to: `${base}/${row.id}?section=history`,
+            state: recordState,
+          },
+          { label: "Open order", to: `/admin/orders/${row.order_id}` },
+        ]}
+        toolbar={
+          <>
+            <SavedViews
+              label="Review status views"
+              views={reviewViews.map((view) => ({
+                label: view.label,
+                to:
+                  view.state === "pending"
+                    ? base
+                    : `${base}?${new URLSearchParams({ state: view.state }).toString()}`,
+                current: view.state === state,
+              }))}
+            />
+            <button
+              type="button"
+              className="btn"
+              data-variant="secondary"
+              disabled={resource.loading}
+              onClick={resource.reload}
+            >
+              Refresh reviews
+            </button>
+          </>
+        }
+        empty={
+          after
+            ? {
+                title: "No more reviews",
+                description: "This page is past the last review in this view.",
+                action: (
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="secondary"
+                    onClick={() => {
+                      setParams(state === "pending" ? {} : { state });
+                    }}
+                  >
+                    Newest reviews
+                  </button>
+                ),
+              }
+            : {
+                title:
+                  state === "pending"
+                    ? "Nothing waiting for moderation"
+                    : "No reviews in this view",
+                description:
+                  "Reviews from completed paid purchases appear here.",
+              }
+        }
+      />
+      {resource.data && resource.data.items.length > 0 && (
+        <TablePagination
+          count={resource.data.items.length}
+          next={resource.data.next}
+          noun={["review", "reviews"]}
+          label="Review pages"
+        />
+      )}
+    </section>
+  );
+}
+
+/** The customer's own purchase reviews; its staff branch is unused. */
+function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
   const [params, setParams] = useSearchParams();
   const state = params.get("state") ?? (admin ? "pending" : ""),
     after = params.get("after") ?? "",
@@ -66,7 +287,11 @@ export function ReviewList({ admin = false }: { admin?: boolean }) {
           ),
         ]}
       />
-      <Action disabled={resource.loading} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={resource.loading}
+        onClick={resource.reload}
+      >
         Refresh reviews
       </Action>
       <ErrorNotice error={resource.error} />
@@ -83,7 +308,7 @@ export function ReviewList({ admin = false }: { admin?: boolean }) {
                   {row.game} · {row.rating}/5 · {stateLabel(row.state)}
                 </Link>
                 <time dateTime={row.updated_at}>
-                  {new Date(row.updated_at).toLocaleString()}
+                  <LocalTime value={row.updated_at} />
                 </time>
               </li>
             ))}
@@ -136,11 +361,14 @@ function History({ id, admin }: { id: string; admin: boolean }) {
           <ol>
             {resource.data.revisions.map((row) => (
               <li key={row.version}>
-                <details>
-                  <summary>
-                    {actionLabel(row.action)} · {row.rating}/5 ·{" "}
-                    {new Date(row.created_at).toLocaleString()}
-                  </summary>
+                <Disclosure
+                  summary={
+                    <>
+                      {actionLabel(row.action)} · {row.rating}/5 ·{" "}
+                      <LocalTime value={row.created_at} />
+                    </>
+                  }
+                >
                   <p>
                     {stateLabel(row.state)} · {row.actor_role}
                   </p>
@@ -158,7 +386,7 @@ function History({ id, admin }: { id: string; admin: boolean }) {
                   <p className="preserve-lines">
                     Accepted publication policy: {row.policy.policy.content}
                   </p>
-                </details>
+                </Disclosure>
               </li>
             ))}
           </ol>
@@ -389,7 +617,11 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
   const base = admin ? "/admin/reviews" : "/reviews";
   return (
     <section className="secondary-workspace">
-      <Action disabled={resource.loading} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={resource.loading}
+        onClick={resource.reload}
+      >
         Refresh review
       </Action>
       <ErrorNotice error={resource.error} />

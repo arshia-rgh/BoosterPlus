@@ -61,6 +61,10 @@ test.afterAll(async () => {
 });
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+// The inventory table's display settings also label a "Status" column
+// checkbox (DataTable, DESIGN §8.2); the filter is the Status select.
+const statusFilter = (page: Page) =>
+  page.getByRole("combobox", { name: "Status", exact: true });
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const shots = process.env.ACCOUNTS175_SHOTS;
@@ -82,7 +86,7 @@ for (const width of [320, 390, 768, 1440]) {
     );
     await expect(group).toContainText("PLAYORA-owned5");
     await expect(group).toContainText("Seller consignment2");
-    const rows = page.locator(".account-inventory-row");
+    const rows = page.locator(".account-inventory tbody tr");
     await expect(rows).toHaveCount(7);
     await expect(group).toContainText("All7");
     await expect(page.getByText("Created by staff")).toHaveCount(3);
@@ -94,9 +98,23 @@ for (const width of [320, 390, 768, 1440]) {
       ),
     ).toBeVisible();
     await expect(page.getByText("Untitled reviewed account")).toBeVisible();
-    await expect(
-      rows.first().locator(".ownership-chip[data-ownership=playora]"),
-    ).toHaveCSS("border-top-color", "rgb(231, 199, 138)");
+    // Champagne is reserved for money (D1, DESIGN §3): the PLAYORA chip is
+    // set apart by a stronger --text-muted border than the --line-control
+    // border of a consignment chip.
+    const playora = rows
+      .first()
+      .locator(".ownership-chip[data-ownership=playora]");
+    await expect(playora).toHaveCSS("border-top-color", "rgb(169, 189, 177)");
+    const consignment = page
+      .locator(
+        ".account-inventory .ownership-chip:not([data-ownership=playora])",
+      )
+      .first();
+    expect(
+      await consignment.evaluate(
+        (chip) => getComputedStyle(chip).borderTopColor,
+      ),
+    ).not.toBe("rgb(169, 189, 177)");
     expect(await noOverflow(page)).toBe(true);
     // Whole pills wrap; no label is broken inside a pill.
     for (const pill of await group.getByRole("link").all()) {
@@ -104,12 +122,13 @@ for (const width of [320, 390, 768, 1440]) {
       expect(box?.height ?? 0).toBeLessThan(60);
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
-    if (width === 390) {
-      const button = await page
-        .getByRole("button", { name: "Add a PLAYORA account" })
-        .boundingBox();
-      expect(button?.width ?? 0).toBeGreaterThan(300);
-    }
+    // The create action is the page header's primary action (04 §14.1),
+    // a full-height tap target at every width.
+    const add = page
+      .locator(".page-heading-actions")
+      .getByRole("link", { name: "Add a PLAYORA account" });
+    await expect(add).toBeVisible();
+    expect((await add.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     const axe = await new AxeBuilder({ page })
       .include(".account-inventory")
       .analyze();
@@ -125,28 +144,28 @@ test("ownership and status filters persist in the URL and through the editor", a
   const group = page.getByRole("group", { name: "Ownership" });
   await group.getByRole("link", { name: /^Seller consignment/ }).click();
   await expect(page).toHaveURL(/\?owner=consignment$/);
-  await expect(page.locator(".account-inventory-row")).toHaveCount(2);
+  await expect(page.locator(".account-inventory tbody tr")).toHaveCount(2);
   await expect(
     group.getByRole("link", { name: /^Seller consignment/ }),
   ).toHaveAttribute("aria-current", "true");
-  await page.getByLabel("Status").selectOption("withdrawn");
+  await statusFilter(page).selectOption("withdrawn");
   await expect(page).toHaveURL(/\?owner=consignment&state=withdrawn$/);
-  await expect(page.locator(".account-inventory-row")).toHaveCount(1);
+  await expect(page.locator(".account-inventory tbody tr")).toHaveCount(1);
   await expect(group).toContainText("PLAYORA-owned0");
   await page.goBack();
   await expect(page).toHaveURL(/\?owner=consignment$/);
   await page.goForward();
-  await expect(page.getByLabel("Status")).toHaveValue("withdrawn");
+  await expect(statusFilter(page)).toHaveValue("withdrawn");
   await page.getByRole("link", { name: "Grandmaster starter account" }).click();
   await expect(page.locator(".ownership-panel")).toContainText(
     "Listed for a seller",
   );
   await page.locator(".context-back").click();
   await expect(page).toHaveURL(/\?owner=consignment&state=withdrawn$/);
-  await expect(page.getByLabel("Status")).toHaveValue("withdrawn");
+  await expect(statusFilter(page)).toHaveValue("withdrawn");
   await page.goto(`${origin}/admin/accounts?owner=mine`);
   await expect(page).toHaveURL(`${origin}/admin/accounts`);
-  await page.getByLabel("Status").selectOption("sold");
+  await statusFilter(page).selectOption("sold");
   await group.getByRole("link", { name: /^Seller consignment/ }).click();
   await expect(
     page.getByText("No seller consignment listings are sold."),
@@ -169,9 +188,7 @@ test("empty and failed inventory states", async ({ page }, info) => {
   ).toBeVisible();
   await capture(page, `empty-${info.project.name}`);
   await page.goto(`${origin}/admin/accounts?stage=error`);
-  await expect(
-    page.getByRole("button", { name: "Retry inventory" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await capture(page, `error-${info.project.name}`);
 });
 
@@ -179,9 +196,9 @@ test("creates one private draft, recovering an uncertain result with the same re
   page,
 }, info) => {
   await page.goto(`${origin}/admin/accounts?stage=uncertain&owner=playora`);
-  const add = page.getByRole("button", { name: "Add a PLAYORA account" });
+  const add = page.getByRole("link", { name: "Add a PLAYORA account" });
   await add.click();
-  await expect(add).toBeDisabled();
+  await expect(add).toHaveAttribute("aria-disabled", "true");
   const game = page.getByLabel("Game (required)");
   await expect(game).toBeFocused();
   await expect(
@@ -224,7 +241,7 @@ test("creates one private draft, recovering an uncertain result with the same re
 
 test("a typed new listing asks before it is discarded", async ({ page }) => {
   await page.goto(`${origin}/admin/accounts`);
-  await page.getByRole("button", { name: "Add a PLAYORA account" }).click();
+  await page.getByRole("link", { name: "Add a PLAYORA account" }).click();
   await page.getByLabel("Public account title").fill("Typed but unsaved");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.getByRole("alert")).toBeFocused();
@@ -232,7 +249,13 @@ test("a typed new listing asks before it is discarded", async ({ page }) => {
   await expect(page.getByLabel("Public account title")).toHaveValue(
     "Typed but unsaved",
   );
-  await page.getByRole("link", { name: "Seller submissions" }).click();
+  // Below 768 the admin sidebar is a sheet behind Menu (DESIGN §7.3).
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page
+    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("link", { name: "Submissions", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Discard this new listing?" }),
   ).toBeVisible();
@@ -429,7 +452,7 @@ test("create panel focuses its heading while games load, then the game list", as
 }, info) => {
   await page.goto(`${origin}/admin/accounts?stage=slow`);
   await page
-    .getByRole("button", { name: "Add a PLAYORA account" })
+    .getByRole("link", { name: "Add a PLAYORA account" })
     .click({ timeout: 10000 });
   await expect(page.getByText("New PLAYORA-owned listing")).toBeFocused();
   await capture(page, `create-slow-${info.project.name}`);
@@ -446,7 +469,7 @@ for (const width of [320, 390, 768, 1440]) {
     await page.goto(`${origin}/admin/accounts`);
     const refresh = page.getByRole("button", { name: "Refresh inventory" });
     await expect(refresh).toHaveClass(/secondary/);
-    const status = await page.getByLabel("Status").boundingBox();
+    const status = await statusFilter(page).boundingBox();
     const button = await refresh.boundingBox();
     if (width >= 768)
       // Refresh stays beside Status rather than wrapping onto its own row.
@@ -457,14 +480,12 @@ for (const width of [320, 390, 768, 1440]) {
             ((status?.y ?? 0) + (status?.height ?? 0)),
         ),
       ).toBeLessThan(12);
-    const add = await page
-      .getByRole("button", { name: "Add a PLAYORA account" })
-      .boundingBox();
-    const link = await page
-      .getByRole("link", { name: "Seller submissions" })
-      .boundingBox();
-    if (width < 768)
-      expect(Math.abs((add?.x ?? 0) - (link?.x ?? 0))).toBeLessThan(2);
+    // Submissions is a sidebar module, not a button on this page.
+    await expect(
+      page.locator(".account-inventory").getByRole("link", {
+        name: "Seller submissions",
+      }),
+    ).toHaveCount(0);
     await expect(
       page.locator(".account-inventory-meta").first(),
     ).not.toContainText("·");

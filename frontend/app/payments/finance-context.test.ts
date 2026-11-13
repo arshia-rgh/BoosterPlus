@@ -6,15 +6,15 @@ it("restores a bounded finance queue instead of a supplied destination", () => {
       financeSearch:
         "view=cases&casesAfter=abc_123&returnTo=https://other.example&secret=private",
     }),
-  ).toBe("/admin/finance?view=cases&casesAfter=abc_123");
+  ).toBe("/admin/finance/cases?casesAfter=abc_123");
   expect(
     financeReturn({
       financeSearch: "view=unknown&filter=all&after=%3Cscript%3E",
     }),
-  ).toBe("/admin/finance?view=payments&filter=all");
+  ).toBe("/admin/finance/payments?filter=all");
   expect(
     financeReturn({ financeSearch: "view=payouts&payoutAfter=cursor" }),
-  ).toBe("/admin/finance?view=payouts&payoutAfter=cursor");
+  ).toBe("/admin/finance/payouts?payoutAfter=cursor");
 });
 it("rejects invalid navigation state", () => {
   expect(financeReturn(null)).toBeNull();
@@ -49,10 +49,10 @@ it("retains only bounded reconciliation direction and provider reference", () =>
     financeReturn({
       financeSearch: "view=reconcile&direction=outgoing&reference=123",
     }),
-  ).toBe("/admin/finance?view=reconcile&direction=outgoing&reference=123");
+  ).toBe("/admin/finance/reconcile?direction=outgoing&reference=123");
   expect(
     financeReturn({
       financeSearch: "view=reconcile&direction=bad&reference=%3Cscript%3E",
     }),
-  ).toBe("/admin/finance?view=reconcile");
+  ).toBe("/admin/finance/reconcile");
 });

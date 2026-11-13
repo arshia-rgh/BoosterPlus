@@ -1,34 +1,35 @@
 import { Confirmation } from "../ui/form-validation";
 import { Link } from "../portal-router";
 import { useState, type Ref } from "react";
+import { localDateTime } from "../ui/data-table";
 import { z } from "../validation";
 import { Form, value } from "../identity/identity";
 import { get, command, sessionsSchema, type User } from "../identity/api";
 type Refresh = (message: string) => Promise<void>;
-export function UserControls({
+/**
+ * One identity's access controls (sessions, role, suspension). Shown in the
+ * person's access record view, opened from the Customers and Team tables;
+ * staff have no record page of their own.
+ */
+export function UserAccess({
   user,
   owner,
   refresh,
-  summaryRef,
+  headingRef,
 }: {
   user: User;
   owner: boolean;
   refresh: Refresh;
-  summaryRef?: Ref<HTMLElement>;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const [sessions, setSessions] = useState<
     z.infer<typeof sessionsSchema>["sessions"]
   >([]);
   return (
-    <details className="identity-card staff-person">
-      <summary ref={summaryRef}>
-        <strong>{user.display_name || user.email}</strong>
-        <span>
-          {user.portal} account · {user.role} ·{" "}
-          {user.suspended ? "Suspended" : "Active"}
-        </span>
-      </summary>
-      <h3>{user.email}</h3>
+    <div className="staff-person">
+      <h3 ref={headingRef} tabIndex={-1}>
+        {user.email}
+      </h3>
       <p>
         {user.display_name || "No display name"} · {user.role} ·{" "}
         {user.suspended ? "Suspended" : "Active"}
@@ -53,9 +54,7 @@ export function UserControls({
             <>
               {" "}
               ·{" "}
-              <Link
-                to={`/admin/finance?view=booster-earnings&user_id=${user.id}`}
-              >
+              <Link to={`/admin/finance/booster-earnings?user_id=${user.id}`}>
                 Earnings agreements
               </Link>{" "}
               ·{" "}
@@ -84,8 +83,8 @@ export function UserControls({
       <ul>
         {sessions.map((session) => (
           <li key={session.id}>
-            Started {new Date(session.created_at).toLocaleString()} · last
-            active {new Date(session.last_seen_at).toLocaleString()}
+            Started {localDateTime(session.created_at)} · last active{" "}
+            {localDateTime(session.last_seen_at)}
           </li>
         ))}
       </ul>
@@ -141,6 +140,6 @@ export function UserControls({
           <Confirmation>Confirm account access change</Confirmation>
         </Form>
       )}
-    </details>
+    </div>
   );
 }

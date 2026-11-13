@@ -77,7 +77,7 @@ it.each([
 
 it.each([
   ["/admin/team/boosters", "Boosters", "booster"],
-  ["/admin/team/staff", "Staff access", "admin"],
+  ["/admin/team/staff", "Staff", "admin"],
 ] as const)(
   "protects %s and restricts the directory to its intended audience",
   (path, title, audience) => {

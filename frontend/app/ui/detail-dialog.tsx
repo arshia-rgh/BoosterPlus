@@ -7,6 +7,7 @@ import {
 } from "react";
 import "./detail-dialog.css";
 import { useRecordNavigationBlocked } from "./record-drafts";
+import { Dialog } from "./primitives/dialog";
 
 /** A focused workspace detail. Closing retains its mounted draft and data. */
 export function WorkspaceDialog({
@@ -29,48 +30,10 @@ export function WorkspaceDialog({
   description?: ReactNode;
 }) {
   const navigationBlocked = useRecordNavigationBlocked();
-  const resumeFocus = useRef<HTMLElement | null>(null);
-  const originFocus = useRef<Element | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const label = useId();
-  useEffect(() => {
-    const element = dialog.current;
-    if (!open) {
-      originFocus.current = null;
-      resumeFocus.current = null;
-      return;
-    }
-    if (navigationBlocked || !element) return;
-    originFocus.current ??= document.activeElement;
-    const previous = originFocus.current;
-    const preferred = returnFocus?.current;
-    const fallback = fallbackFocus?.current;
-    element.showModal();
-    const resume = resumeFocus.current;
-    if (resume?.isConnected && element.contains(resume)) resume.focus();
-    else heading.current?.focus();
-    return () => {
-      const focused = document.activeElement;
-      resumeFocus.current =
-        focused instanceof HTMLElement && element.contains(focused)
-          ? focused
-          : null;
-      if (element.open) element.close();
-      const target = preferred ?? previous;
-      if (
-        target instanceof HTMLElement &&
-        target.isConnected &&
-        target !== document.body &&
-        target !== document.documentElement &&
-        !target.matches(":disabled") &&
-        !target.closest("[hidden], [inert], dialog:not([open])")
-      )
-        target.focus();
-      else if (fallback?.isConnected) fallback.focus();
-    };
-  }, [open, navigationBlocked, returnFocus, fallbackFocus]);
   useEffect(() => {
     const element = dialog.current;
     if (!open || !busy || navigationBlocked || !element?.open) return;
@@ -87,12 +50,17 @@ export function WorkspaceDialog({
       body.current?.focus({ preventScroll: true });
   }, [open, busy, navigationBlocked]);
   return (
-    <dialog
+    <Dialog
       ref={dialog}
+      open={open}
+      // A leave prompt behind the top layer must stay reachable.
+      suspended={navigationBlocked}
       className="workspace-detail-dialog"
       aria-labelledby={label}
-      onCancel={(event) => {
-        event.preventDefault();
+      initialFocus={heading}
+      returnFocus={returnFocus ?? true}
+      fallbackFocus={fallbackFocus}
+      onCancel={() => {
         if (!busy) onClose();
       }}
     >
@@ -121,6 +89,6 @@ export function WorkspaceDialog({
         {description}
         {children}
       </div>
-    </dialog>
+    </Dialog>
   );
 }

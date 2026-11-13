@@ -13,6 +13,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-rank-goal-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/live-estimate", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -109,11 +117,60 @@ async function isolate(page: Page) {
 async function open(page: Page, width = 1280) {
   await page.setViewportSize({ width, height: 900 });
   await isolate(page);
-  await page.goto(`${origin}/games/mobile-legends/services/rank_boost`);
+  await page.goto(`${origin}/games/mobile-legends/boosting/custom`);
   await expect(
     page.getByRole("region", { name: "Current rank", exact: true }),
   ).toBeVisible();
 }
+/** The rank cards of one side (04 §5.2 "Rank inputs"). */
+function rankGroup(page: Page, side: "Starting" | "Target") {
+  return page.getByRole("group", {
+    name: new RegExp(`^${side} rank / division`),
+  });
+}
+async function pickRank(
+  page: Page,
+  side: "Starting" | "Target",
+  family: string,
+) {
+  await rankGroup(page, side)
+    .getByRole("radio", { name: family, exact: true })
+    .check();
+}
+const stars = (page: Page, name: RegExp) =>
+  page.getByRole("spinbutton", { name });
+/**
+ * Below 1024 the live summary is the phone action bar (04 §5.2 "390"). It
+ * stays stuck to the bottom only while it fits in 40% of the screen, and then
+ * a focused field must stay clear of it; a taller bar returns to the flow.
+ * Returns the bottom edge of the visible area the bar leaves free.
+ */
+async function freeBottom(page: Page) {
+  const bar = await page
+    .getByRole("complementary", { name: "Selection summary" })
+    .evaluate((node) => ({
+      position: getComputedStyle(node).position,
+      top: node.getBoundingClientRect().top,
+      height: node.getBoundingClientRect().height,
+      viewport: innerHeight,
+    }));
+  if (bar.position !== "sticky" && bar.position !== "fixed")
+    return bar.viewport;
+  expect(bar.height).toBeLessThanOrEqual(bar.viewport * 0.4);
+  return Math.min(bar.viewport, bar.top);
+}
+const families = [
+  "Warrior",
+  "Elite",
+  "Master",
+  "Grandmaster",
+  "Epic",
+  "Legend",
+  "Mythic",
+  "Mythical Honor",
+  "Mythical Glory",
+  "Mythical Immortal",
+];
 async function capture(page: Page, name: string) {
   const folder = process.env.RANK_SHOTS;
   if (!folder) return;
@@ -150,12 +207,8 @@ for (const width of [760, 1051, 1440]) {
     await isolate(page);
     await page.goto(`${origin}/admin.html`);
     await expect(page.locator(".admin-sidebar")).toBeAttached();
-    await page
-      .getByLabel("Starting rank / division", { exact: false })
-      .selectOption("option_15");
-    await page
-      .getByLabel("Target rank / division", { exact: false })
-      .selectOption("option_28");
+    await pickRank(page, "Starting", "Epic");
+    await pickRank(page, "Target", "Mythical Immortal");
     const controls = page.locator(".rank-goal-controls");
     await controls.first().scrollIntoViewIfNeeded();
     const folder = process.env.RANK_SHOTS;
@@ -167,9 +220,10 @@ for (const width of [760, 1051, 1440]) {
     }
     for (const fields of await controls.all()) {
       const full = await fields.boundingBox();
-      const select = await fields.getByRole("combobox").boundingBox();
-      if (!full || !select) throw new Error("Missing staff rank geometry");
-      expect(select.width).toBeGreaterThanOrEqual(full.width - 4);
+      const cards = await fields.locator(".rank-picker-cards").boundingBox();
+      if (!full || !cards) throw new Error("Missing staff rank geometry");
+      expect(cards.width).toBeGreaterThanOrEqual(full.width - 4);
+      expect(cards.width).toBeLessThanOrEqual(full.width + 1);
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -181,16 +235,14 @@ for (const width of [320, 390, 640, 760, 768, 1051, 1280, 1440]) {
     page,
   }) => {
     await open(page, width);
-    await page
-      .getByLabel("Starting rank / division", { exact: false })
-      .selectOption("option_15");
-    await page
-      .getByLabel("Target rank / division", { exact: false })
-      .selectOption("option_27");
-    await page.getByLabel("Target stars", { exact: false }).fill("50");
-    const cards = page.locator(".rank-goal-card");
-    for (const card of await cards.all()) {
+    await pickRank(page, "Starting", "Epic");
+    await pickRank(page, "Target", "Mythical Glory");
+    await stars(page, /Target stars/).fill("50");
+    const chosen = page.locator(".rank-card[data-checked]");
+    await expect(chosen).toHaveCount(2);
+    for (const card of await chosen.all()) {
       await expect(card.locator("img")).toBeVisible();
+      await expect(card.locator(".rank-card-check")).toBeVisible();
       expect(
         await card
           .locator("img")
@@ -199,15 +251,29 @@ for (const width of [320, 390, 640, 760, 768, 1051, 1280, 1440]) {
           ),
       ).toBe(true);
     }
+    // 44 px targets (§9) on every card.
+    for (const card of await page.locator(".rank-card").all()) {
+      const box = await card.boundingBox();
+      if (!box) throw new Error("Missing rank card");
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    const current = await cards.nth(0).boundingBox(),
-      target = await cards.nth(1).boundingBox();
-    if (!current || !target) throw new Error("Missing rank cards");
-    if (width <= 390)
-      expect(target.y).toBeGreaterThanOrEqual(current.y + current.height);
-    if (width >= 1280) expect(Math.abs(current.y - target.y)).toBeLessThan(2);
+    const sides = page.locator(".rank-goal-card");
+    const current = await sides.nth(0).boundingBox(),
+      target = await sides.nth(1).boundingBox();
+    if (!current || !target) throw new Error("Missing rank sides");
+    // Current rank, then target rank (04 §5.2 layout).
+    expect(target.y).toBeGreaterThanOrEqual(current.y + current.height);
+    // 390: two columns; from 768: five by two.
+    const tops = await rankGroup(page, "Starting")
+      .locator(".rank-card")
+      .evaluateAll((cards) =>
+        cards.map((card) => Math.round(card.getBoundingClientRect().top)),
+      );
+    expect(tops).toHaveLength(10);
+    expect(new Set(tops).size).toBe(width >= 768 ? 2 : 5);
     await capture(page, `ranks-${String(width)}`);
     expect(
       (
@@ -218,60 +284,70 @@ for (const width of [320, 390, 640, 760, 768, 1051, 1280, 1440]) {
     ).toEqual([]);
   });
 }
-test("rank family images, neutral selection and native keyboard work", async ({
+test("rank family images, selection and native keyboard work", async ({
   page,
 }) => {
   await open(page);
-  const current = page.getByRole("region", {
-    name: "Current rank",
-    exact: true,
-  });
-  const select = current.getByRole("combobox");
-  for (const [index, [key]] of [
-    ["option_0", "warrior"],
-    ["option_3", "elite"],
-    ["option_6", "master"],
-    ["option_10", "grandmaster"],
-    ["option_15", "epic"],
-    ["option_20", "legend"],
-    ["option_25", "mythic"],
-    ["option_26", "honor"],
-    ["option_27", "glory"],
-    ["option_28", "immortal"],
-  ].entries()) {
-    if (!key) throw new Error("Missing rank fixture");
-    await select.selectOption(key);
-    await expect(current.locator("img")).toHaveAttribute(
+  const current = rankGroup(page, "Starting");
+  const cards = current.locator(".rank-card");
+  await expect(cards).toHaveCount(10);
+  for (const [index, family] of families.entries()) {
+    const card = cards.nth(index);
+    const image = card.locator("img");
+    await expect(card.locator(".rank-card-name")).toHaveText(family);
+    await expect(image).toHaveAttribute(
       "src",
       "/artwork/mlbb-ranks/ranks-176-v1.webp",
     );
-    await expect(current.locator("img")).toHaveCSS(
+    // 48 px emblems (04 §5.2): one 48 px cell of the ten-cell sheet each.
+    await expect(image).toHaveCSS(
       "transform",
-      `matrix(1, 0, 0, 1, ${String(-88 * index)}, 0)`,
+      `matrix(1, 0, 0, 1, ${String(-48 * index)}, 0)`,
     );
     await expect
       .poll(() =>
-        current
-          .locator("img")
-          .evaluate(
-            (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
-          ),
+        image.evaluate(
+          (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+        ),
       )
       .toBe(true);
+    await current.getByRole("radio", { name: family, exact: true }).check();
+    await expect(card).toHaveAttribute("data-checked", "true");
   }
   await capture(page, "immortal");
-  await select.selectOption("");
-  await expect(current.getByText("Choose your rank")).toBeVisible();
-  await expect(current.locator("img")).toHaveCount(0);
-  await capture(page, "empty-current");
-  await select.focus();
-  await page.keyboard.press("ArrowDown");
+  await pickRank(page, "Starting", "Epic");
+  const epic = current.getByRole("radio", { name: "Epic", exact: true });
+  await epic.focus();
+  // Native radios: arrow keys move the choice, Tab leaves the group.
+  await page.keyboard.press("ArrowRight");
+  const legend = current.getByRole("radio", { name: "Legend", exact: true });
+  await expect(legend).toBeFocused();
+  await expect(legend).toBeChecked();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel(/Current stars/)).toBeFocused();
+  await expect(current.getByLabel("Division", { exact: true })).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(current.getByLabel("Division", { exact: true })).toHaveValue(
+    "IV",
+  );
   await capture(page, "keyboard");
 });
+test("targets below the current rank show why they cannot be chosen", async ({
+  page,
+}) => {
+  await open(page, 390);
+  await pickRank(page, "Starting", "Legend");
+  const target = rankGroup(page, "Target");
+  for (const family of families.slice(0, 5))
+    await expect(
+      target.getByRole("radio", { name: new RegExp(`^${family}`) }),
+    ).toBeDisabled();
+  await expect(
+    target.getByText("Pick a rank above your current one"),
+  ).toHaveCount(5);
+  await capture(page, "disabled-targets");
+});
 for (const width of [320, 1440]) {
-  test(`all rank changes use the same decoded image without requests at ${String(width)}`, async ({
+  test(`all rank cards share one decoded image without further requests at ${String(width)}`, async ({
     page,
   }) => {
     let finishImage: () => void = () => {
@@ -288,45 +364,26 @@ for (const width of [320, 1440]) {
     });
     await page.setViewportSize({ width, height: 900 });
     await isolate(page);
-    await page.goto(`${origin}/games/mobile-legends/services/rank_boost`, {
+    await page.goto(`${origin}/games/mobile-legends/boosting/custom`, {
       waitUntil: "domcontentloaded",
     });
-    const current = page.getByRole("region", {
-      name: "Current rank",
-      exact: true,
-    });
-    const select = current.getByRole("combobox");
-    await select.selectOption("option_15");
+    const current = rankGroup(page, "Starting");
+    await pickRank(page, "Starting", "Epic");
     await expect(
-      current.locator("p").getByText("Epic V", { exact: true }),
-    ).toBeVisible();
-    expect(
-      await current
-        .locator("img")
-        .evaluate((img: HTMLImageElement) => img.complete),
-    ).toBe(false);
+      current.getByRole("radio", { name: "Epic", exact: true }),
+    ).toBeChecked();
     finishImage();
-    await current
-      .locator("img")
-      .evaluate((img: HTMLImageElement) => img.decode());
-    const originalImage = await current.locator("img").elementHandle();
+    const images = current.locator(".rank-card img");
+    await expect(images).toHaveCount(10);
+    for (const image of await images.all())
+      await image.evaluate((img: HTMLImageElement) => img.decode());
+    const originals = await images.elementHandles();
     expect(requests).toBe(1);
     await page.context().setOffline(true);
-    for (const [index, key] of [
-      "option_0",
-      "option_3",
-      "option_6",
-      "option_10",
-      "option_15",
-      "option_20",
-      "option_25",
-      "option_26",
-      "option_27",
-      "option_28",
-    ].entries()) {
-      await select.selectOption(key);
-      const state = await current
-        .locator("img")
+    for (const [index, family] of families.entries()) {
+      await current.getByRole("radio", { name: family, exact: true }).check();
+      const state = await images
+        .nth(index)
         .evaluate((img: HTMLImageElement, original) => {
           const parent = img.parentElement;
           if (!parent) throw new Error("Missing image frame");
@@ -343,7 +400,7 @@ for (const width of [320, 1440]) {
             height: image.height / frame.height,
             clipped: getComputedStyle(parent).overflow === "hidden",
           };
-        }, originalImage);
+        }, originals[index]);
       expect(state.same).toBe(true);
       expect(state.ready).toBe(true);
       expect(state.cell).toBeCloseTo(index, 4);
@@ -506,9 +563,6 @@ for (const width of [390, 1440]) {
           width: picture.width / frame.width,
           height: picture.height / frame.height,
           clipped: getComputedStyle(parent).overflow === "hidden",
-          rootFont: parseFloat(
-            getComputedStyle(document.documentElement).fontSize,
-          ),
         };
       });
       expect(geometry.ready).toBe(true);
@@ -516,10 +570,9 @@ for (const width of [390, 1440]) {
       expect(geometry.square).toBeCloseTo(1, 4);
       expect(geometry.width).toBeCloseTo(10, 4);
       expect(geometry.height).toBeCloseTo(1, 4);
-      expect(geometry.frameWidth / geometry.rootFont).toBeCloseTo(
-        width === 390 ? 3.7 : 6,
-        2,
-      );
+      // The rank pair sits in the package aperture with 96 px emblems at
+      // every width (04 §5.3; the old 3.7 rem phone size is gone).
+      expect(geometry.frameWidth).toBeCloseTo(96, 1);
       expect(geometry.clipped).toBe(true);
     }
     expect(
@@ -550,27 +603,23 @@ test("large text and invalid stars remain visible without changing answers", asy
 }) => {
   await open(page, 390);
   await page.addStyleTag({ content: "html {font-size: 200% !important;}" });
-  await page.getByLabel(/Starting rank \/ division/).selectOption("option_28");
-  await page.getByLabel(/Current stars/).fill("3");
-  await page.getByLabel(/Target stars/).focus();
-  await expect(page.getByText(/Enter 100–10000 stars/)).toBeVisible();
-  await expect
-    .poll(() =>
-      page
-        .getByRole("complementary", { name: "Selection summary" })
-        .evaluate((node) => getComputedStyle(node).position),
-    )
-    .toBe("static");
-  await page.getByLabel(/Target stars/).scrollIntoViewIfNeeded();
-  const label = await page.getByLabel(/Target stars/).evaluate((node) => {
+  await pickRank(page, "Starting", "Mythical Immortal");
+  await stars(page, /Current stars/).fill("3");
+  await stars(page, /Target stars/).focus();
+  await expect(
+    page.getByText("Mythical Immortal has 100 to 10000 stars."),
+  ).toBeVisible();
+  await stars(page, /Target stars/).scrollIntoViewIfNeeded();
+  const label = await stars(page, /Target stars/).evaluate((node) => {
     const label = document.querySelector(`label[for="${node.id}"]`);
     if (!label) throw new Error("Missing target star label");
     const rect = label.getBoundingClientRect();
     return { top: rect.top, bottom: rect.bottom };
   });
   expect(label.top).toBeGreaterThanOrEqual(0);
-  expect(label.bottom).toBeLessThanOrEqual(900);
-  await expect(page.getByLabel(/Current stars/)).toHaveValue("3");
+  // Clear of the phone action bar while it stays stuck (04 §5.2 "390").
+  expect(label.bottom).toBeLessThanOrEqual(await freeBottom(page));
+  await expect(stars(page, /Current stars/)).toHaveValue("3");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
@@ -584,18 +633,18 @@ for (const width of [390, 1280]) {
     const price = page.getByRole("complementary", {
       name: "Selection summary",
     });
-    const current = page
-      .getByRole("region", { name: "Current rank", exact: true })
-      .getByRole("combobox");
-    const selected = await current.inputValue();
+    const current = rankGroup(page, "Starting").getByRole("radio", {
+      checked: true,
+    });
+    const selected = (await current.getAttribute("value")) ?? "";
     await page.getByText("Add a coupon", { exact: true }).click();
     await page.getByRole("textbox", { name: "Coupon code" }).fill("ERROR");
-    await expect(price).toContainText("Estimate unavailable");
-    await expect(current).toHaveValue(selected);
+    await expect(price).toContainText("couldn’t calculate an estimate");
+    await expect(current).toHaveAttribute("value", selected);
     await capture(page, `error-${String(width)}`);
     await page.getByRole("textbox", { name: "Coupon code" }).fill("MANUAL");
     await expect(price).toContainText("manual price review");
-    await expect(current).toHaveValue(selected);
+    await expect(current).toHaveAttribute("value", selected);
     await capture(page, `manual-${String(width)}`);
   });
 }
@@ -603,10 +652,15 @@ test("review and edit keep the same chosen rank without duplicate inputs", async
   page,
 }) => {
   await open(page, 390);
-  const chosen = await page
-    .getByLabel(/Starting rank \/ division/)
-    .inputValue();
-  await page.getByRole("button", { name: "Continue to details" }).click();
+  const chosen = page
+    .locator(".rank-card[data-checked] .rank-card-name")
+    .first();
+  const family = (await chosen.textContent()) ?? "";
+  // The form's own step button; the selection bar repeats "Continue" (04 §5.2).
+  await page
+    .locator(".configuration-actions")
+    .getByRole("button", { name: "Continue", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Your boost details", exact: true }),
   ).toBeVisible();
@@ -616,9 +670,9 @@ test("review and edit keep the same chosen rank without duplicate inputs", async
       path: path.join(process.env.RANK_SHOTS, "review-step.png"),
     });
   await page.getByRole("button", { name: "Edit choices" }).click();
-  await expect(page.getByLabel(/Starting rank \/ division/)).toHaveValue(
-    chosen,
-  );
+  await expect(
+    rankGroup(page, "Starting").getByRole("radio", { checked: true }),
+  ).toHaveAccessibleName(family);
   await expect(page.locator(".rank-goal-card")).toHaveCount(2);
   await capture(page, "edit-restored");
 });
@@ -627,11 +681,11 @@ test("unavailable service keeps artwork and disabled selection controls", async 
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await isolate(page);
-  await page.goto(
-    `${origin}/games/mobile-legends/services/rank_boost?paused=1`,
-  );
-  await expect(page.getByLabel(/Starting rank \/ division/)).toBeDisabled();
-  await expect(page.getByLabel(/Target rank \/ division/)).toBeDisabled();
+  await page.goto(`${origin}/games/mobile-legends/boosting/custom?paused=1`);
+  for (const side of ["Starting", "Target"] as const)
+    for (const radio of await rankGroup(page, side).getByRole("radio").all())
+      await expect(radio).toBeDisabled();
+  await expect(stars(page, /Current stars/)).toBeDisabled();
   await capture(page, "unavailable");
 });
 test("enlarged keyboard focus keeps its field label visible without manual scrolling", async ({
@@ -639,26 +693,32 @@ test("enlarged keyboard focus keeps its field label visible without manual scrol
 }) => {
   await open(page, 390);
   await page.addStyleTag({ content: "html {font-size:200% !important;}" });
-  const summary = page.getByRole("complementary", {
-    name: "Selection summary",
+  await stars(page, /Current stars/).focus();
+  // Tab reaches the checked target card, then the target stars, each in
+  // view with its label without manual scrolling.
+  const targetCard = rankGroup(page, "Target").getByRole("radio", {
+    checked: true,
   });
-  await expect
-    .poll(() => summary.evaluate((node) => getComputedStyle(node).position))
-    .toBe("static");
-  await page.getByLabel(/Current stars/).focus();
-  for (const name of [/Target rank \/ division/, /Target stars/]) {
-    await page.keyboard.press("Tab");
-    const control = page.getByLabel(name);
+  const targetStars = stars(page, /Target stars/);
+  for (const control of [targetCard, targetStars]) {
+    for (let step = 0; step < 6; step += 1) {
+      if (await control.evaluate((node) => node === document.activeElement))
+        break;
+      await page.keyboard.press("Tab");
+    }
     await expect(control).toBeFocused();
     const geometry = await control.evaluate((node) => {
-      const label = document.querySelector(`label[for="${node.id}"]`);
+      const label =
+        document.querySelector(`label[for="${node.id}"]`) ??
+        node.closest("label");
       if (!label) throw new Error("Missing focused label");
       const bounds = node.getBoundingClientRect(),
         text = label.getBoundingClientRect();
       return { top: text.top, bottom: bounds.bottom };
     });
     expect(geometry.top).toBeGreaterThanOrEqual(0);
-    expect(geometry.bottom).toBeLessThanOrEqual(900);
+    // Focus scrolls the field clear of the stuck phone bar (04 §5.2 "390").
+    expect(geometry.bottom).toBeLessThanOrEqual(await freeBottom(page));
   }
   if (process.env.RANK_SHOTS)
     await page.screenshot({

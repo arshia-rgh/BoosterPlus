@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "../portal-router";
+import { LocalTime } from "../ui/local-time";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { caseQueueSchema, outgoingQueueSchema } from "./cases-model";
@@ -24,19 +25,27 @@ export default function CaseQueue() {
     <section className="catalog-section">
       <h2>Open service cases</h2>
       <ErrorNotice error={resource.error} />
-      <Action onClick={resource.reload}>Refresh case queue</Action>
+      <Action variant="secondary" onClick={resource.reload}>
+        Refresh case queue
+      </Action>
       {resource.data?.cases.length === 0 && <p>No open cases.</p>}
       {resource.data?.cases.map((record) => (
         <article key={record.id}>
           <Link
             to={`/admin/orders/${record.order_id}?section=payment`}
-            state={{ financeSearch: params.toString() }}
+            state={{
+              // Finance views are paths now; the return keeps this view.
+              financeSearch: new URLSearchParams({
+                ...Object.fromEntries(params),
+                view: "cases",
+              }).toString(),
+            }}
           >
             {record.kind.replaceAll("_", " ")} · Order{" "}
             {record.order_id.slice(0, 8)}
           </Link>
           <p>
-            {record.state} · {new Date(record.updated_at).toLocaleString()}
+            {record.state} · <LocalTime value={record.updated_at} />
           </p>
         </article>
       ))}
@@ -69,20 +78,22 @@ export default function CaseQueue() {
         . Provider observations cannot create an approval.
       </p>
       <ErrorNotice error={outgoing.error} />
-      <Action onClick={outgoing.reload}>Refresh outgoing exceptions</Action>
+      <Action variant="secondary" onClick={outgoing.reload}>
+        Refresh outgoing exceptions
+      </Action>
       {outgoing.data?.records.length === 0 && (
         <p>No outgoing exceptions recorded.</p>
       )}
       {outgoing.data?.records.map((record) => (
         <article key={record.id}>
           <Link
-            to={`/admin/finance?${new URLSearchParams({ ...Object.fromEntries(params), view: "reconcile", direction: "outgoing", reference: record.payment_id }).toString()}`}
+            to={`/admin/finance/reconcile?${new URLSearchParams({ ...Object.fromEntries(params), direction: "outgoing", reference: record.payment_id }).toString()}`}
           >
             Inspect provider transfer {record.payment_id}
           </Link>
           <p>
             {record.issue.replaceAll("_", " ")} · {record.state} ·{" "}
-            {new Date(record.checked_at).toLocaleString()}
+            <LocalTime value={record.checked_at} />
           </p>
         </article>
       ))}

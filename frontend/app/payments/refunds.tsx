@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { useEffect, useRef, useState } from "react";
 import {
   Action,
@@ -185,8 +186,10 @@ export function TransferRecord({
           compact
           visible={visible}
         />
-        <details className="order-detail-disclosure">
-          <summary>Refund terms and transfer history</summary>
+        <Disclosure
+          className="order-detail-disclosure"
+          summary="Refund terms and transfer history"
+        >
           <p>{record.terms}</p>
           <p>Awaiting staff approval for wallet credit.</p>
           <Action
@@ -205,7 +208,7 @@ export function TransferRecord({
               visible={visible}
             />
           )}
-        </details>
+        </Disclosure>
       </article>
     );
   }
@@ -217,10 +220,12 @@ export function TransferRecord({
           {record.currency.toUpperCase()} · {destination}
         </h3>
         {compactReview ? (
-          <details className="order-detail-disclosure">
-            <summary>Refund proposal terms</summary>
+          <Disclosure
+            className="order-detail-disclosure"
+            summary="Refund proposal terms"
+          >
             <p>{record.terms}</p>
-          </details>
+          </Disclosure>
         ) : (
           <p>{record.terms}</p>
         )}
@@ -249,12 +254,11 @@ export function TransferRecord({
           </p>
         )}
         {record.seller_agreement && (
-          <details>
-            <summary>Accepted seller agreement</summary>
+          <Disclosure summary="Accepted seller agreement">
             <p>{record.seller_agreement.terms.proceeds_basis}</p>
             <p>{record.seller_agreement.terms.fees}</p>
             <p>{record.seller_agreement.terms.dispute_terms}</p>
-          </details>
+          </Disclosure>
         )}
         {record.manual_receipt && <ManualPayoutEvidence record={record} />}
         {record.state === "confirmed" ? (
@@ -604,6 +608,7 @@ function WalletRefundApproval({
         {compact && !open && <ErrorNotice error={error} hideIssues />}
         {(!compact || !!review.error || accessDenied) && (
           <Action
+            variant="secondary"
             onClick={() => {
               setReviewedToken("");
               setError(null);
@@ -676,6 +681,7 @@ function WalletRefundApproval({
               )}
               <ErrorNotice error={review.error} />
               <Action
+                variant="secondary"
                 disabled={review.loading || busy || refreshing}
                 onClick={() => {
                   setReviewedToken("");
@@ -822,7 +828,11 @@ function Proposal({
       <section aria-label="Refund proposal">
         <ErrorNotice error={history.error ?? error} hideIssues />
         <Issues issues={fields.issues} />
-        <Action disabled={busy || history.loading} onClick={history.reload}>
+        <Action
+          variant="secondary"
+          disabled={busy || history.loading}
+          onClick={history.reload}
+        >
           Refresh refund source evidence
         </Action>
         {history.loading && <p role="status">Checking refundable receipts…</p>}
@@ -1007,6 +1017,7 @@ export default function Refunds({
           {/* The section's quiet Refresh reloads refunds; retry only on failure. */}
           {!!resource.error && (
             <Action
+              variant="secondary"
               disabled={resource.loading || disabled}
               onClick={resource.reload}
             >
@@ -1039,11 +1050,11 @@ export default function Refunds({
               />
             ))}
             {hadCase && (
-              <details
+              <Disclosure
                 className="order-detail-disclosure"
                 id={`refund-proposal-${orderID}`}
+                summary="Propose another refund"
               >
-                <summary>Propose another refund</summary>
                 <Proposal
                   orderID={orderID}
                   orderVersion={orderVersion}
@@ -1051,13 +1062,17 @@ export default function Refunds({
                   reload={resource.reload}
                   disabled={blocked || !visible}
                 />
-              </details>
+              </Disclosure>
             )}
-            <details className="order-detail-disclosure">
-              <summary>
-                Refund history · {past.length}{" "}
-                {past.length === 1 ? "record" : "records"}
-              </summary>
+            <Disclosure
+              className="order-detail-disclosure"
+              summary={
+                <>
+                  Refund history · {past.length}{" "}
+                  {past.length === 1 ? "record" : "records"}
+                </>
+              }
+            >
               {past.length === 0 && (
                 <p>No completed or cancelled refund proposals recorded.</p>
               )}
@@ -1073,7 +1088,7 @@ export default function Refunds({
                   visible={visible}
                 />
               ))}
-            </details>
+            </Disclosure>
           </>
         )}
       </section>
@@ -1083,7 +1098,11 @@ export default function Refunds({
     <section aria-label="Refund history">
       {!compact && <h3>Refund history</h3>}
       <ErrorNotice error={resource.error} />
-      <Action disabled={resource.loading} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={resource.loading}
+        onClick={resource.reload}
+      >
         Refresh refunds
       </Action>
       {!resource.data ? (
@@ -1141,15 +1160,19 @@ export default function Refunds({
         </p>
       )}
       {!!resource.error && <ErrorNotice error={resource.error} />}
-      <details className="order-detail-disclosure">
-        <summary>
-          Refund history
-          {resource.data
-            ? ` · ${String(resource.data.transfers.length)} ${resource.data.transfers.length === 1 ? "record" : "records"}`
-            : ""}
-        </summary>
+      <Disclosure
+        className="order-detail-disclosure"
+        summary={
+          <>
+            Refund history
+            {resource.data
+              ? ` · ${String(resource.data.transfers.length)} ${resource.data.transfers.length === 1 ? "record" : "records"}`
+              : ""}
+          </>
+        }
+      >
         {contents}
-      </details>
+      </Disclosure>
     </div>
   );
 }

@@ -66,7 +66,10 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
     page.getByRole("heading", { name: "Save your recovery codes" }),
   ).toBeVisible();
   expect((await page.request.get("/api/v1/me")).status()).toBe(200);
-  await page.getByRole("button", { name: "I saved my recovery codes" }).click();
+  await page
+    .getByRole("checkbox", { name: "I saved my recovery codes" })
+    .check();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await signOut(page);
   await expect(
@@ -120,7 +123,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
     await expect(page).toHaveURL(new RegExp(`/${portal}$`));
     if (role === "booster") {
       await expect(
-        page.getByRole("heading", { name: "Your work overview", level: 1 }),
+        page.getByRole("heading", { name: "Today", level: 1 }),
       ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Your next session", level: 2 }),
@@ -129,7 +132,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         page.getByRole("region", { name: "Next confirmed session" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: "View assigned work", exact: true }),
+        page.getByRole("link", { name: "All orders", exact: true }),
       ).toHaveAttribute("href", "/booster/orders");
     } else {
       await expect(
@@ -149,10 +152,17 @@ for (const role of ["booster", "administrator", "owner"] as const) {
       await page
         .getByLabel("Search email, display name or full user ID")
         .fill(email);
-      await page.getByRole("button", { name: "Load users" }).click();
-      await page.locator(".staff-person > summary").first().click();
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      // Staff have no record page: the row's one link opens their access.
+      await page
+        .getByRole("region", { name: "Staff", exact: true })
+        .getByRole("link")
+        .first()
+        .click();
       await expect(
-        page.getByRole("heading", { name: email, exact: true }),
+        page
+          .getByRole("dialog")
+          .getByRole("heading", { name: email, exact: true }),
       ).toBeVisible();
       if (role === "owner") {
         const target = fixture(info.project.name, "target");
@@ -160,9 +170,17 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         await page
           .getByLabel("Search email, display name or full user ID")
           .fill(target);
-        await page.getByRole("button", { name: "Load users" }).click();
-        await page.locator(".staff-person > summary").first().click();
-        const card = page.locator(".staff-person").filter({
+        await page.getByRole("button", { name: "Search", exact: true }).click();
+        // A customer's row opens their wallet record; access is in the menu.
+        await page
+          .getByRole("region", { name: "Customers", exact: true })
+          .getByRole("button", { name: /^Actions for / })
+          .first()
+          .click();
+        await page
+          .getByRole("link", { name: "Manage access", exact: true })
+          .click();
+        const card = page.getByRole("dialog").filter({
           has: page.getByRole("heading", { name: target, exact: true }),
         });
         await expect(
@@ -217,22 +235,29 @@ for (const role of ["booster", "administrator", "owner"] as const) {
             { exact: true },
           ),
         ).toBeVisible();
+        const boosters = page.getByRole("region", {
+          name: "Boosters",
+          exact: true,
+        });
         await expect(
-          page
-            .locator(".staff-person > summary")
-            .getByText(/booster account · booster · Active/),
+          boosters
+            .getByRole("row")
+            .filter({ hasText: target })
+            .getByText("Active"),
         ).toBeVisible();
         await page.goto(
           "/admin/customers?search=" + encodeURIComponent(target),
         );
         await expect(
           page
-            .locator(".staff-person > summary")
-            .getByText(/customer account · customer · Active/),
+            .getByRole("region", { name: "Customers", exact: true })
+            .getByRole("row")
+            .filter({ hasText: target })
+            .getByText("Active"),
         ).toBeVisible();
-        await page
-          .getByRole("link", { name: "Audit & recovery review", exact: true })
-          .click();
+        // The audit review lives on Overview (owner view), not in the
+        // directories.
+        await page.goto("/admin?view=audit");
         await page.getByLabel("Exact target ID").fill(created.id);
         await page.getByRole("button", { name: "Filter audit" }).click();
         await expect(
@@ -248,32 +273,35 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         name: "Staff navigation",
       });
       if (info.project.name === "mobile") {
-        await page.getByRole("button", { name: "Menu", exact: true }).click();
-        await expect(
-          page.getByRole("dialog", { name: "Staff menu" }),
-        ).toBeVisible();
+        // Below 768 the sidebar is a menu panel behind "Menu" (aria-expanded).
+        const menu = page.getByRole("button", { name: "Menu", exact: true });
+        await menu.click();
+        await expect(navigation).toBeVisible();
         await page.keyboard.press("Escape");
-        await expect(
-          page.getByRole("dialog", { name: "Staff menu" }),
-        ).not.toBeVisible();
-        await page.getByRole("button", { name: "Menu", exact: true }).click();
-        await page
-          .getByRole("dialog")
-          .getByRole("link", { name: "Order queue" })
+        await expect(navigation).not.toBeVisible();
+        await expect(menu).toBeFocused();
+        await menu.click();
+        await navigation
+          .getByRole("link", { name: "Orders", exact: true })
           .click();
-        await expect(page.getByRole("dialog")).not.toBeVisible();
+        await expect(navigation).not.toBeVisible();
       } else {
-        await navigation.getByRole("link", { name: "Order queue" }).click();
+        await navigation
+          .getByRole("link", { name: "Orders", exact: true })
+          .click();
       }
       await expect(page).toHaveURL(/\/admin\/orders$/);
+      // The header search finds modules (Ctrl/⌘ K); orders are searched on
+      // the queue itself.
+      const finder = page.getByRole("searchbox", { name: "Find a module" });
+      await finder.fill("support inbox");
+      await finder.press("Enter");
+      await expect(page).toHaveURL(/\/admin\/support$/);
+      await page.goBack();
       await page
-        .getByRole("search")
-        .getByRole("searchbox", { name: "Search orders" })
+        .getByLabel("Search game or full order ID")
         .fill("Mobile Legends");
-      await page
-        .getByRole("search")
-        .getByRole("button", { name: "Search orders" })
-        .click();
+      await page.getByRole("button", { name: "Search", exact: true }).click();
       await expect(page).toHaveURL(/search=Mobile(?:\+|%20)Legends/);
       await expect(page.getByLabel("Search game or full order ID")).toHaveValue(
         "Mobile Legends",

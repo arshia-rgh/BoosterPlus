@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
+import { Dialog } from "../ui/primitives/dialog";
 import "./confirmation.css";
 
 /** Native modal semantics, focus containment, Escape and focus restoration. */
@@ -13,27 +14,15 @@ export function DiscountConfirmation({
   close: () => void;
   children: ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const label = useId();
-  useEffect(() => {
-    const previous = document.activeElement;
-    const element = dialog.current;
-    element?.showModal();
-    heading.current?.focus();
-    return () => {
-      if (element?.open) element.close();
-      if (previous instanceof HTMLElement && previous.isConnected)
-        previous.focus();
-    };
-  }, []);
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
       className="discount-confirm-dialog"
       aria-labelledby={label}
-      onCancel={(event) => {
-        event.preventDefault();
+      initialFocus={heading}
+      returnFocus
+      onCancel={() => {
         if (!busy) close();
       }}
     >
@@ -41,6 +30,6 @@ export function DiscountConfirmation({
         {title}
       </h2>
       {children}
-    </dialog>
+    </Dialog>
   );
 }

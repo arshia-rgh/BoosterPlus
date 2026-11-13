@@ -3,6 +3,10 @@ import MoneyInput from "../catalog/money-input";
 import { Action, Text } from "../catalog/controls";
 import { APIError, errorMessage, post } from "../identity/api";
 import { minorAmount } from "../ui/price";
+import { useSearchParams } from "../portal-router";
+import { ActionFields } from "../ui/action-fields";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { consentIssue } from "../orders/consent-issue";
 import {
   refreshWallet,
   topupSchema,
@@ -31,7 +35,20 @@ export function WalletRequest({
   endpoint?: string;
 }) {
   const withdraw = kind === "withdraw";
-  const [amount, setAmount] = useState("");
+  const [params] = useSearchParams();
+  // An order's shortfall opens the top-up prefilled with it (04 §9.2), raised
+  // to the minimum top-up when that is higher.
+  const [requested] = useState(() => {
+    const value = withdraw ? "" : (params.get("amount") ?? "");
+    return /^[1-9][0-9]{0,11}$/.test(value) ? value : "";
+  });
+  const raisedToMinimum =
+    !!requested && BigInt(requested) < BigInt(wallet.settings.min_topup_minor);
+  const [amount, setAmount] = useState(() =>
+    raisedToMinimum ? wallet.settings.min_topup_minor : requested,
+  );
+  const [fundingAccepted, setFundingAccepted] = useState("");
+  const [consentMissing, setConsentMissing] = useState<APIError | null>(null);
   const [address, setAddress] = useState("");
   const [stage, setStage] = useState<"amount" | "address" | "review">("amount");
   const [issue, setIssue] = useState("");
@@ -73,6 +90,10 @@ export function WalletRequest({
   const route = wallet.routes.find(
     (r) => r.code === "usdtbsc" && r.network === "bsc",
   );
+  // The funding tick belongs to these exact terms and this amount.
+  const fundingKey = JSON.stringify([policy?.id, version, amount]);
+  const fundingAgreed = fundingAccepted === fundingKey;
+  if (fundingAccepted && !fundingAgreed) setFundingAccepted("");
   const amountIssue =
     !amount || BigInt(amount) < BigInt(min) || amount === "0"
       ? `Enter at least ${usd(min)}.`
@@ -95,6 +116,16 @@ export function WalletRequest({
       return;
     if (!uncertain && amountIssue) {
       setIssue(amountIssue);
+      return;
+    }
+    // Continue stays pressable; a missing tick is named on the checkbox.
+    if (!withdraw && !uncertain && !fundingAgreed) {
+      setConsentMissing(
+        consentIssue(
+          "accept_funding",
+          "Tick this to accept the funding terms before you continue.",
+        ),
+      );
       return;
     }
     setIssue("");
@@ -208,6 +239,13 @@ export function WalletRequest({
               Minimum {usd(min)}
               {withdraw && <> · Available {usd(wallet.available_minor)}</>}
             </p>
+            {requested && (
+              <p className="wallet-prefill">
+                {raisedToMinimum
+                  ? `Your order needs ${usd(requested)}. The minimum top-up is ${usd(min)}, so the amount is set to that.`
+                  : `Set to the ${usd(requested)} your order needs.`}
+              </p>
+            )}
             {withdraw ? (
               <p>
                 Receive 1 USDT for each USD withdrawn on BNB Smart Chain.
@@ -224,22 +262,29 @@ export function WalletRequest({
                 Your wallet is credited after payment verification.
               </p>
             )}
-            {!withdraw && policy && (
-              <details className="wallet-funding-terms">
-                <summary>{policy.label}</summary>
-                <p>{policy.text}</p>
-              </details>
-            )}
-            {!withdraw && (
-              <p>
-                By creating this top-up, you accept the funding terms shown
-                here.
-              </p>
-            )}
             {!!amount && !amountIssue && !withdraw && (
               <p>
                 Wallet credit after verification <strong>{usd(amount)}</strong>
               </p>
+            )}
+            {!withdraw && policy && (
+              // The funding terms being accepted, never in a disclosure (§6.9).
+              <ActionFields error={consentMissing} busy={busy}>
+                <ConsentCheckbox
+                  name="accept_funding"
+                  label="I accept the funding terms for this top-up."
+                  terms={<p className="consent-terms-text">{policy.text}</p>}
+                  termsTitle={policy.label}
+                  binding={fundingKey}
+                  changedMessage="The amount or terms changed. Please review and accept again."
+                  disabled={uncertain}
+                  checked={fundingAgreed}
+                  onChange={(checked) => {
+                    setFundingAccepted(checked ? fundingKey : "");
+                    setConsentMissing(null);
+                  }}
+                />
+              </ActionFields>
             )}
             <Action
               disabled={busy}
@@ -255,7 +300,7 @@ export function WalletRequest({
                   ? "Check same top-up"
                   : withdraw
                     ? "Next"
-                    : "Next · Create top-up"}
+                    : "Continue to NOWPayments"}
             </Action>
           </>
         )}
@@ -357,7 +402,7 @@ export function WalletRequest({
                   ? "Checking…"
                   : uncertain
                     ? "Check same withdrawal"
-                    : "Request withdrawal"}
+                    : `Withdraw ${usd(amount)}`}
               </Action>
             </div>
           </>

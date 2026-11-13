@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { productsSchema } from "../shop/model";
 import { Loading } from "../ui/loading";
+import { Dialog } from "../ui/primitives/dialog";
 
 export function AutomationTemplate({
   gameID,
@@ -15,8 +16,6 @@ export function AutomationTemplate({
   select: (id: string, title: string) => void;
   close: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null),
-    search = useRef<HTMLDivElement>(null);
   const titleID = useId();
   const [text, setText] = useState(""),
     [query, setQuery] = useState(""),
@@ -34,16 +33,11 @@ export function AutomationTemplate({
   const candidates = resource.data?.items.filter(
     (item) => item.game_id === gameID && item.state === "published",
   );
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    search.current?.querySelector<HTMLInputElement>("input")?.focus();
-  }, []);
   return (
-    <dialog
+    <Dialog
       className="supplier-template-dialog"
-      ref={dialog}
       aria-labelledby={titleID}
+      initialFocus="first-field"
       onClose={close}
     >
       <header>
@@ -63,7 +57,7 @@ export function AutomationTemplate({
           setAfter("");
         }}
       >
-        <div ref={search}>
+        <div>
           <Text
             label="Find a published product"
             value={text}
@@ -125,6 +119,6 @@ export function AutomationTemplate({
           </Action>
         )}
       </div>
-    </dialog>
+    </Dialog>
   );
 }

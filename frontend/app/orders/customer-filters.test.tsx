@@ -1,5 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  RouterProvider,
+  useLocation,
+  useNavigate,
+} from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "./resource";
 import OrderList from "./list";
@@ -173,6 +179,12 @@ it("shows the empty, loading and failure states with their actions", () => {
       <OrderList />
     </MemoryRouter>,
   );
+  // One region error in plain words with its one action (§6.6): no
+  // second refresh in the results bar.
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "We couldn’t load your orders.",
+  );
+  expect(screen.queryByRole("button", { name: /Refresh/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(reload).toHaveBeenCalledTimes(1);
   unmount();
@@ -188,7 +200,8 @@ it("shows the empty, loading and failure states with their actions", () => {
     </MemoryRouter>,
   );
   expect(screen.getByText("Loading orders…")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Refreshing…" })).toBeDisabled();
+  // The results bar and its Refresh wait for a first list.
+  expect(screen.queryByRole("button", { name: /Refresh/ })).toBeNull();
   loading.unmount();
   mock([]);
   render(
@@ -200,5 +213,51 @@ it("shows the empty, loading and failure states with their actions", () => {
   expect(screen.getByRole("link", { name: "Explore games" })).toHaveAttribute(
     "href",
     "/games",
+  );
+});
+
+it("names the one live game in the empty state and shows the order ID in mono (04 §12.2)", async () => {
+  mock([]);
+  const router = createMemoryRouter(
+    [
+      {
+        id: "root",
+        path: "/",
+        loader: () => ({
+          navigation: [
+            {
+              slug: "mobile-legends",
+              name: "Mobile Legends",
+              asset: "",
+              live: true,
+              services: ["boost"],
+            },
+            {
+              slug: "dota-2",
+              name: "Dota 2",
+              asset: "",
+              live: false,
+              services: [],
+            },
+          ],
+        }),
+        children: [{ path: "orders", element: <OrderList /> }],
+      },
+    ],
+    { initialEntries: ["/orders"] },
+  );
+  const view = render(<RouterProvider router={router} />);
+  expect(
+    await screen.findByRole("link", { name: "Browse Mobile Legends" }),
+  ).toHaveAttribute("href", "/games/mobile-legends");
+  view.unmount();
+  mock([order]);
+  const { container } = render(
+    <MemoryRouter initialEntries={["/orders"]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  expect(container.querySelector(".order-card-id")).toHaveTextContent(
+    "64b5829c",
   );
 });

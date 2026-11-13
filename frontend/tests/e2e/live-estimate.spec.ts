@@ -10,6 +10,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // Own dependency cache per spec and worker: a shared optimizer would
+    // reload other specs' pages mid-test.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-live-estimate-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/live-estimate", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -49,6 +57,15 @@ async function gutterLayout(page: Page) {
       width: document.documentElement.scrollWidth,
     };
   });
+}
+/**
+ * The form's own step button. The selection bar repeats the same action
+ * (04 §5.2: the summary carries "Continue"), so a bare name is ambiguous.
+ */
+function stepButton(page: Page, name: string) {
+  return page
+    .locator(".configuration-actions")
+    .getByRole("button", { name, exact: true });
 }
 async function isolate(page: Page) {
   await page.route("**/api/v1/**", async (route) => {
@@ -154,19 +171,21 @@ for (const width of [320, 390, 820, 1440]) {
   }, info) => {
     await page.setViewportSize({ width, height: 844 });
     await isolate(page);
-    await page.goto(`${origin}/games/mobile-legends/services/rank_boost`);
+    await page.goto(`${origin}/games/mobile-legends/boosting/custom`);
     await page.getByText("Add a coupon", { exact: true }).click();
     const coupon = page.getByRole("textbox", { name: "Coupon code" });
     await coupon.fill("EXPIRED");
     const disclosure = page.locator(".configuration-coupon");
-    await disclosure.locator("summary").click();
-    await expect(disclosure.locator("summary")).toContainText("EXPIRED");
-    await expect(disclosure).toHaveAttribute("open", "");
+    await disclosure.locator(".disclosure-trigger").click();
+    await expect(disclosure.locator(".disclosure-trigger")).toContainText(
+      "EXPIRED",
+    );
+    await expect(disclosure).toHaveAttribute("data-open", "");
     await expect(coupon).toHaveAccessibleDescription(
       /This code is unavailable/,
     );
     await expect(coupon).toHaveAttribute("aria-invalid", "true");
-    await page.getByRole("button", { name: "Continue to details" }).click();
+    await stepButton(page, "Continue").click();
     await expect(
       page.getByRole("link", { name: /This code is unavailable/ }),
     ).toBeVisible();
@@ -192,11 +211,11 @@ for (const width of [320, 390, 820, 1440]) {
     await page.screenshot({
       path: info.outputPath(`coupon-${String(width)}.png`),
     });
-    await page.getByRole("button", { name: "Continue to details" }).click();
+    await stepButton(page, "Continue").click();
     await expect(coupon).toHaveCount(0);
     await expect(outcome).toContainText(long);
     await expect(price).toContainText("USD 15.00");
-    await page.getByRole("button", { name: "Review boost request" }).click();
+    await stepButton(page, "Review order").click();
     await expect(coupon).toBeFocused();
     await expect(coupon).toHaveValue(long);
     await expect(coupon).toHaveAccessibleDescription(
@@ -214,22 +233,40 @@ for (const width of [320, 390, 768, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 844 });
     await isolate(page);
-    await page.goto(`${origin}/games/mobile-legends/services/rank_boost`);
+    await page.goto(`${origin}/games/mobile-legends/boosting/custom`);
     const card = page.getByRole("complementary", { name: "Selection summary" });
     const price = card.getByRole("region", { name: "Price estimate" });
     await expect(price).toContainText("USD 25.00");
     await page.getByText("Add a coupon", { exact: true }).click();
     const coupon = page.getByRole("textbox", { name: "Coupon code" });
     await coupon.fill("ERROR");
+    // Below 1024 the summary is the fixed phone action bar, one height in
+    // every estimate state (DESIGN §7.5 `--actionbar-h`). From 1024 it is the
+    // sticky aside of its own column: the failure state adds "Try again"
+    // below the step's Continue (04 §5.2 "States"), so there the step's
+    // action and the aside's top must hold still instead of its height.
+    const bar = width < 1024;
+    const step = card.getByRole("button", { name: "Continue", exact: true });
     const before = await bounds(card);
+    const stepBefore = await bounds(step);
     const scroll = await page.evaluate(() => scrollY);
-    await expect(price).toContainText("Estimate unavailable");
+    await expect(price).toContainText("couldn’t calculate an estimate");
     await expect(coupon).toBeFocused();
     await expect(price).not.toContainText("USD 25.00");
+    await expect(
+      card.getByRole("button", { name: "Try again" }),
+    ).toBeAttached();
     const error = await bounds(card);
     expect(before).not.toBeNull();
     expect(error).not.toBeNull();
-    expect(Math.abs(error.height - before.height)).toBeLessThanOrEqual(2);
+    if (bar)
+      expect(Math.abs(error.height - before.height)).toBeLessThanOrEqual(2);
+    else {
+      expect(Math.abs(error.y - before.y)).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs((await bounds(step)).y - stepBefore.y),
+      ).toBeLessThanOrEqual(2);
+    }
     expect(
       Math.abs((await page.evaluate(() => scrollY)) - scroll),
     ).toBeLessThanOrEqual(2);
@@ -247,7 +284,11 @@ for (const width of [320, 390, 768, 1280]) {
     expect(
       Math.abs((await bounds(card)).height - before.height),
     ).toBeLessThanOrEqual(2);
-    const trigger = card.getByRole("button", { name: "Price & selections" });
+    // 04 §5.2 "390": below 1024 tapping the estimate opens the summary sheet;
+    // the "Price & selections" button is visually hidden there.
+    const trigger = bar
+      ? card.locator(".selection-bar-estimate")
+      : card.getByRole("button", { name: "Price & selections" });
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Price & selections" });
     await expect(dialog).toBeVisible();

@@ -46,15 +46,15 @@ it.each([
     path: "/admin/shop",
     View: ShopProducts,
     label: "Search products by title or reference",
-    submit: "Search products",
+    submit: "Search",
     author: false,
   },
   {
     path: "/admin/news",
     View: Articles,
     label: "Search article title or reference",
-    submit: "Search articles",
-    author: true,
+    submit: "Search",
+    author: false,
   },
 ])(
   "$path preserves newer typing through delayed multiple submissions but restores history",

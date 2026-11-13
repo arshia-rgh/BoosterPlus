@@ -5,14 +5,12 @@ export function financeReturn(state: unknown): string | null {
   if (!result.success) return null;
   const source = new URLSearchParams(result.data.financeSearch),
     query = new URLSearchParams();
-  const view = source.get("view");
-  query.set(
-    "view",
-    view &&
-      ["payments", "cases", "payouts", "policy", "reconcile"].includes(view)
-      ? view
-      : "payments",
-  );
+  const requested = source.get("view");
+  const view =
+    requested &&
+    ["payments", "cases", "payouts", "policy", "reconcile"].includes(requested)
+      ? requested
+      : "payments";
   if (source.get("filter") === "all") query.set("filter", "all");
   const direction = source.get("direction");
   if (direction === "incoming" || direction === "outgoing")
@@ -24,7 +22,8 @@ export function financeReturn(state: unknown): string | null {
     const value = source.get(key);
     if (value && /^[a-zA-Z0-9_=-]{1,1024}$/.test(value)) query.set(key, value);
   }
-  return "/admin/finance?" + query.toString();
+  // Finance views are sub-routes (03 §3.1).
+  return `/admin/finance/${view}` + (query.size ? `?${query.toString()}` : "");
 }
 
 export function relatedRecord(

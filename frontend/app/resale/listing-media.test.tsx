@@ -321,9 +321,11 @@ it("shows seller originals for viewing and download only, with missing slots", a
   ];
   render(<Harness initial={base} seller={{ media }} />);
   // R1-06: the count is the seller's current files only (replaced excluded).
-  const panel = screen.getByText("Seller originals (2)").closest("details");
+  const panel = screen
+    .getByText("Seller originals (2)")
+    .closest<HTMLElement>(".disclosure");
   if (!panel) throw new Error("Missing seller originals disclosure");
-  expect(panel).not.toHaveAttribute("open");
+  expect(panel).not.toHaveAttribute("data-open");
   fireEvent.click(within(panel).getByText("Seller originals (2)"));
   expect(within(panel).getAllByText("Not provided")).toHaveLength(2);
   // R1-08: the facts sit inside each card; read-only originals have no Ready chip.
@@ -340,9 +342,9 @@ it("shows seller originals for viewing and download only, with missing slots", a
   // Replaced files: one closed, subordinate disclosure with compact rows.
   const replaced = within(panel)
     .getByText("Replaced files (1)")
-    .closest("details");
+    .closest<HTMLElement>(".disclosure");
   if (!replaced) throw new Error("Missing replaced files");
-  expect(replaced).not.toHaveAttribute("open");
+  expect(replaced).not.toHaveAttribute("data-open");
   expect(within(replaced).getByText("Replaced")).toHaveClass("media-slot-tag");
   // No shortcut that turns a seller original into listing media.
   expect(within(panel).queryByText(/use/i)).toBeNull();

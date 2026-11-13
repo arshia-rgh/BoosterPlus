@@ -1,11 +1,11 @@
 import Identity from "../identity/identity";
 import { SubmissionList } from "../submissions/pages";
 export function meta() {
-  return [{ title: "Account submissions — PLAYORA" }];
+  return [{ title: "Submissions — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Account submissions" capability="admin">
+    <Identity title="Submissions" capability="admin">
       <SubmissionList admin />
     </Identity>
   );

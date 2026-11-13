@@ -1,4 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, type MouseEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  type MouseEvent,
+} from "react";
 import { useNavigate, useSearchParams } from "../portal-router";
 import { uuid } from "./model";
 
@@ -21,11 +28,21 @@ export default function WalletActions({
   user = "",
   frozen = false,
   booster = false,
+  withdraw = true,
+  unknown = false,
+  topupVariant = "primary",
 }: {
   user?: string | undefined;
   frozen?: boolean | undefined;
   booster?: boolean;
+  /** Offer Withdraw (the overview shows it only above the minimum). */
+  withdraw?: boolean;
+  /** The balance has not loaded: Withdraw waits, with the reason shown. */
+  unknown?: boolean;
+  /** Secondary where another region holds the view's one primary (§6.1). */
+  topupVariant?: "primary" | "secondary";
 }) {
+  const reason = useId();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const launcher = useRef<HTMLElement | null>(null);
@@ -80,7 +97,7 @@ export default function WalletActions({
         {!booster && (
           <button
             type="button"
-            className="button compact"
+            className={`button compact${topupVariant === "secondary" ? " secondary" : ""}`}
             ref={first}
             aria-haspopup="dialog"
             onClick={(event) => {
@@ -90,19 +107,27 @@ export default function WalletActions({
             Top up
           </button>
         )}
-        <button
-          type="button"
-          className="button compact secondary"
-          ref={booster ? first : undefined}
-          disabled={frozen}
-          aria-haspopup="dialog"
-          onClick={(event) => {
-            select("withdraw", event);
-          }}
-        >
-          Withdraw
-        </button>
+        {withdraw && (
+          <button
+            type="button"
+            className="button compact secondary"
+            ref={booster ? first : undefined}
+            disabled={frozen || unknown}
+            aria-haspopup="dialog"
+            aria-describedby={unknown && !frozen ? reason : undefined}
+            onClick={(event) => {
+              select("withdraw", event);
+            }}
+          >
+            Withdraw
+          </button>
+        )}
       </div>
+      {withdraw && unknown && !frozen && (
+        <p className="wallet-actions-reason" id={reason}>
+          You can withdraw once your balance has loaded.
+        </p>
+      )}
       {open && (
         <Suspense fallback={null}>
           <RequestDialog

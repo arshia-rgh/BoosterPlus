@@ -237,10 +237,12 @@ it("blocks expired or changed-terms acceptance and binds valid decisions to the 
       <Decisions detail={value} admin={false} termsValid={false} done={done} />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByLabelText("I accept this quote and its terms"));
-  expect(
-    screen.getByRole("button", { name: "Accept and continue to payment" }),
-  ).toBeDisabled();
+  fireEvent.click(
+    screen.getByLabelText(
+      "I accept this quote and its terms (version terms-v2)",
+    ),
+  );
+  expect(screen.getByRole("button", { name: "Accept quote" })).toBeDisabled();
   view.rerender(
     <MemoryRouter>
       <Decisions
@@ -256,9 +258,7 @@ it("blocks expired or changed-terms acceptance and binds valid decisions to the 
       />
     </MemoryRouter>,
   );
-  expect(
-    screen.getByRole("button", { name: "Accept and continue to payment" }),
-  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Accept quote" })).toBeDisabled();
   expect(screen.getByText(/This quote has expired/)).toBeVisible();
   view.rerender(
     <MemoryRouter>
@@ -267,12 +267,8 @@ it("blocks expired or changed-terms acceptance and binds valid decisions to the 
   );
   const failure = new APIError("The quote changed. Review it again.");
   vi.mocked(post).mockRejectedValue(failure);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Accept and continue to payment" }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Accept and continue to payment" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Accept quote" }));
+  fireEvent.click(screen.getByRole("button", { name: "Accept quote" }));
   await screen.findByText(failure.message);
   expect(post).toHaveBeenCalledOnce();
   expect(post).toHaveBeenCalledWith(
@@ -334,10 +330,10 @@ it("compares the previous and offered scope, amount and timing without accepting
   expect(within(comparison).getByText("USD 22.00")).toBeVisible();
   expect(within(comparison).getByText("Earlier scope")).toBeVisible();
   expect(within(comparison).getByText("Reviewed scope")).toBeVisible();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Accept and continue to payment" }),
+  fireEvent.click(screen.getByRole("button", { name: "Accept quote" }));
+  const consent = screen.getByLabelText(
+    "I accept this quote and its terms (version terms-v2)",
   );
-  const consent = screen.getByLabelText("I accept this quote and its terms");
   await waitFor(() => expect(consent).toHaveFocus());
   expect(consent).toHaveAccessibleDescription(
     /Accept this price and its terms/,
@@ -442,7 +438,7 @@ it("retains order identity, list context and a local message draft through secti
   );
   expect(screen.getByRole("link", { name: "Payment" })).toHaveAttribute(
     "href",
-    "/orders/owned-order?section=payment",
+    "/orders/owned-order/payment",
   );
   await waitFor(() => {
     expect(get).toHaveBeenCalled();
@@ -549,7 +545,7 @@ it("keeps one pay action: the banner on Overview, the pay card on Payment", () =
   const banner = screen.getByRole("region", { name: "Order status" });
   expect(within(banner).getByRole("link", { name: "Pay now" })).toHaveAttribute(
     "href",
-    "/orders/owned-order?section=payment",
+    "/orders/owned-order/payment",
   );
   expect(
     within(banner).getByRole("list", { name: "Order steps" }),
@@ -606,10 +602,12 @@ it("leads an accepted price straight on to paying for it", async () => {
     },
   );
   render(<RouterProvider router={router} />);
-  fireEvent.click(screen.getByLabelText("I accept this quote and its terms"));
   fireEvent.click(
-    screen.getByRole("button", { name: "Accept and continue to payment" }),
+    screen.getByLabelText(
+      "I accept this quote and its terms (version terms-v2)",
+    ),
   );
+  fireEvent.click(screen.getByRole("button", { name: "Accept quote" }));
   await waitFor(() => {
     expect(router.state.location.search).toBe("?section=payment");
   });

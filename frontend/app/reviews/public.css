@@ -1,0 +1,203 @@
+/* Public reviews (04 §8.3, DESIGN §6.7 ReviewCard). */
+@layer features {
+  .reviews-page {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+    padding-block-end: var(--space-section);
+  }
+  .reviews-intro,
+  .reviews-notice {
+    max-inline-size: 68ch;
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .reviews-summary {
+    display: grid;
+    gap: var(--space-2) var(--space-8);
+    padding: var(--card-pad);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+  .reviews-average {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .reviews-average-number {
+    color: var(--text);
+    font-size: var(--fs-h1);
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .reviews-average .icon {
+    color: var(--text);
+  }
+  .reviews-count {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .reviews-histogram {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .reviews-histogram li {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0, 1fr) 3em;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--fs-small);
+  }
+  .reviews-histogram-label {
+    color: var(--text-muted);
+  }
+  .reviews-histogram-value {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .reviews-histogram progress {
+    appearance: none;
+    inline-size: 100%;
+    block-size: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    color: var(--action);
+    overflow: clip;
+  }
+  .reviews-histogram progress::-webkit-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+  }
+  .reviews-histogram progress::-webkit-progress-value {
+    border-radius: var(--radius-pill);
+    background: var(--action);
+  }
+  .reviews-histogram progress::-moz-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--action);
+  }
+  @media (min-width: 768px) {
+    .reviews-summary {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+    }
+    .reviews-histogram {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+  }
+  .reviews-empty {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .reviews-list {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 1024px) {
+    .reviews-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+  }
+  .review-card {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--card-pad);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    overflow-wrap: anywhere;
+  }
+  .review-card > p {
+    margin: 0;
+  }
+  .review-rating {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+  }
+  .review-quote {
+    font-size: var(--fs-lead);
+    line-height: 1.6;
+  }
+  .review-feedback {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .review-feedback div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+  }
+  .review-feedback dt {
+    color: var(--text-muted);
+  }
+  .review-feedback dd {
+    margin: 0;
+  }
+  .review-status {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .review-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .review-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text);
+  }
+  .review-meta .icon {
+    color: var(--success);
+  }
+  .review-disclosure {
+    border-block-start: 1px solid var(--line);
+  }
+  .reviews-policy {
+    border-block-end: 1px solid var(--line);
+  }
+  .reviews-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-6);
+  }
+  .reviews-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    color: var(--action);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .reviews-link:hover {
+      color: var(--action-hover);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+}

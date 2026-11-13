@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
@@ -36,22 +36,50 @@ it("shows customer cash and credit, even at zero, without the word Wallet", () =
       <WalletHeader />
     </MemoryRouter>,
   );
-  const chip = screen.getByRole("link", {
+  // One button (DESIGN §6.9); its accessible name is unchanged.
+  const chip = screen.getByRole("button", {
     name: "Wallet, cash USD 80.00, spending credit USD 0.00",
   });
-  expect(chip).toHaveAttribute("href", "/account/wallet");
-  expect(chip).toHaveTextContent(/^USD 80\.00 cash\s*USD 0\.00 credit$/);
+  expect(chip).toHaveAttribute("popovertarget");
+  // Full text from 1024 px; the compact total shows below (CSS).
+  expect(chip.querySelector(".wallet-chip-full")).toHaveTextContent(
+    /^USD 80\.00 cash · USD 0\.00 credit$/,
+  );
+  expect(chip.querySelector(".wallet-chip-compact")).toHaveTextContent(
+    /^USD 80\.00$/,
+  );
   expect(chip).not.toHaveTextContent("Wallet");
+  // The popover breaks the balance down and offers Top up.
+  const breakdown = screen.getByRole("dialog", { hidden: true });
+  expect(breakdown).toHaveTextContent("Cash");
+  expect(breakdown).toHaveTextContent("Credit");
+  expect(
+    within(breakdown).getByRole("link", { name: "Top up", hidden: true }),
+  ).toHaveAttribute("href", "/account/wallet?action=topup");
+  expect(
+    within(breakdown).getByRole("link", { name: "Open wallet", hidden: true }),
+  ).toHaveAttribute("href", "/account/wallet");
 });
 
-it("hides a zero booster credit and keeps a non-zero one", () => {
+it("hides a zero booster credit, keeps a non-zero one and offers no top-up", () => {
   balance("0");
   const { unmount } = render(
     <MemoryRouter>
       <WalletHeader booster />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("link")).toHaveTextContent(/^USD 80\.00 cash$/);
+  const chip = screen.getByRole("button", {
+    name: "Wallet, cash USD 80.00, spending credit USD 0.00",
+  });
+  expect(chip.querySelector(".wallet-chip-full")).toHaveTextContent(
+    /^USD 80\.00 cash$/,
+  );
+  expect(
+    within(screen.getByRole("dialog", { hidden: true })).queryByRole("link", {
+      name: "Top up",
+      hidden: true,
+    }),
+  ).toBeNull();
   unmount();
   balance("500");
   render(
@@ -59,7 +87,20 @@ it("hides a zero booster credit and keeps a non-zero one", () => {
       <WalletHeader booster />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("link")).toHaveTextContent("USD 5.00 credit");
+  const credited = screen.getByRole("button", { name: /^Wallet/ });
+  expect(credited.querySelector(".wallet-chip-full")).toHaveTextContent(
+    /^USD 80\.00 cash · USD 5\.00 credit$/,
+  );
+  // Compact: the total only (DESIGN §6.9).
+  expect(credited.querySelector(".wallet-chip-compact")).toHaveTextContent(
+    /^USD 85\.00$/,
+  );
+  expect(
+    within(screen.getByRole("dialog", { hidden: true })).getByRole("link", {
+      name: "Open wallet",
+      hidden: true,
+    }),
+  ).toHaveAttribute("href", "/booster/wallet");
 });
 
 it("names loading and unavailable balances in place of amounts", () => {
@@ -75,6 +116,6 @@ it("names loading and unavailable balances in place of amounts", () => {
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("link", { name: "Open wallet. Balance unavailable" }),
+    screen.getByRole("button", { name: "Open wallet. Balance unavailable" }),
   ).toHaveTextContent("Balance unavailable");
 });

@@ -1,0 +1,25 @@
+/* Dialog (DESIGN §6.4). Surface, scrim, close IconButton and the phone sheet
+   come from ui/controls.css; this adds the standard sizes and header. */
+@layer primitives {
+  @media (min-width: 480px) {
+    dialog[data-size="sm"] {
+      inline-size: min(420px, 100% - 2 * var(--space-4));
+    }
+    dialog[data-size="md"] {
+      inline-size: min(560px, 100% - 2 * var(--space-4));
+    }
+    dialog[data-size="lg"] {
+      inline-size: min(760px, 100% - 2 * var(--space-4));
+    }
+  }
+  .dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .dialog-header > h2 {
+    margin: 0;
+    padding-block: var(--space-2);
+  }
+}

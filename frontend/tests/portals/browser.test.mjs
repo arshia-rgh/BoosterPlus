@@ -70,12 +70,26 @@ async function started(child, frontendPort, host) {
 async function healthySignInScene(page) {
   await expect(page.locator(".site-footer")).toHaveCount(0);
   await expect(page.locator(".site-ambient")).toHaveCount(0);
-  await expect(page.locator(".sign-in-art img")).toHaveAttribute(
+  // Direction C (DESIGN §7.1): the gate art sits in one aperture beside the
+  // panel from 1024 only; there is no full-page backdrop, rain or lightning
+  // (§5.5, D3). Below 1024 there is no art and it is never downloaded.
+  await expect(page.locator(".sign-in-gate img")).toHaveAttribute(
     "src",
     "/artwork/sign-in-gate-carved-1672.jpg",
   );
   const scene = page.locator(".sign-in-layout");
-  await expect(scene.locator(".sign-in-art img")).toBeVisible();
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  if (wide) await expect(scene.locator(".sign-in-gate img")).toBeVisible();
+  else {
+    await expect(scene.locator(".sign-in-gate")).toBeHidden();
+    assert.match(
+      await scene
+        .locator(".sign-in-gate img")
+        .evaluate((image) => image.currentSrc),
+      /^data:image\/gif;base64,/,
+    );
+  }
+  await expect(scene.locator(".sign-in-mark")).toBeVisible();
   const outer = await scene.boundingBox();
   const panel = await scene.locator(".sign-in-panel").boundingBox();
   assert.ok(outer && panel);
@@ -84,7 +98,7 @@ async function healthySignInScene(page) {
       panel.y >= outer.y + 8 &&
       panel.x + panel.width <= outer.x + outer.width - 8 &&
       panel.y + panel.height <= outer.y + outer.height - 8,
-    "Login controls stay inset within the artwork on every viewport",
+    `Login controls stay inset within the sign-in layout on every viewport: ${JSON.stringify({ outer, panel })}`,
   );
   const recoveryTrigger = scene.getByRole("button", {
     name: "Lost access to your email?",
@@ -157,59 +171,13 @@ async function healthySignInScene(page) {
     .click();
   await expect(recoveryTrigger).toBeFocused();
   assert.deepEqual(await documentBounds(), beforeRecovery);
-  const rain = scene.locator(".sign-in-rain");
-  await expect(rain).toHaveAttribute("aria-hidden", "true");
-  await expect(rain).toHaveCSS("pointer-events", "none");
-  await expect(rain).toBeHidden();
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(rain).toBeVisible();
-  await expect(scene.locator(".sign-in-lightning-bolt")).toHaveCSS(
-    "animation-name",
-    "sign-in-lightning",
-  );
-  await expect(scene.locator(".sign-in-lightning-glow")).toHaveCSS(
-    "animation-duration",
-    "10s",
-  );
-  await expect(scene.locator(".sign-in-lightning-glow")).toHaveCSS(
-    "pointer-events",
-    "none",
-  );
-  // Observe the live timeline: a declared animation alone did not prove visibility.
-  const bolt = scene.locator(".sign-in-lightning-bolt");
-  await expect
-    .poll(
-      () =>
-        bolt.evaluate((element) => Number(getComputedStyle(element).opacity)),
-      {
-        timeout: 4500,
-        intervals: [100],
-      },
-    )
-    .toBeGreaterThan(0.75);
-  await expect
-    .poll(
-      () =>
-        bolt.evaluate((element) => Number(getComputedStyle(element).opacity)),
-      {
-        timeout: 4500,
-        intervals: [100],
-      },
-    )
-    .toBeLessThan(0.05);
-  const drop = rain.locator("span").first();
-  await expect(drop).toHaveCSS("animation-name", "sign-in-rainfall");
-  const before = await drop.evaluate(
-    (element) => getComputedStyle(element).transform,
-  );
-  await expect
-    .poll(() => drop.evaluate((element) => getComputedStyle(element).transform))
-    .not.toBe(before);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(rain).toBeHidden();
-  await expect(drop).toHaveCSS("animation-name", "none");
-  await expect(scene.locator(".sign-in-lightning-bolt")).toBeHidden();
-  await expect(scene.locator(".sign-in-lightning-glow")).toBeHidden();
+  for (const removed of [
+    ".sign-in-rain",
+    ".sign-in-lightning-bolt",
+    ".sign-in-lightning-glow",
+    ".sign-in-story",
+  ])
+    await expect(scene.locator(removed)).toHaveCount(0);
 }
 async function healthyPage(page, expectedPortal) {
   await expect(page.locator("body")).toHaveAttribute(
@@ -339,6 +307,10 @@ test(
           more_active: false,
           more_upcoming: false,
         });
+      // The rail's unread-activity badge reads the newest notices page in
+      // every portal; an empty page keeps the pill hidden.
+      if (path === "/api/v1/me/notifications")
+        return send({ notifications: [], next: "" });
       if (path === "/api/v1/admin/seller-discounts")
         return send({ items: [], pending_count: 0, next: "" });
       if (
@@ -472,7 +444,9 @@ test(
           for (const portal of ["admin", "booster"]) {
             await page.goto(origins[portal] + "/login");
             await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-              portal === "admin" ? "Admin sign-in" : "Booster sign-in",
+              portal === "admin"
+                ? "Sign in to PLAYORA Admin"
+                : "Sign in to PLAYORA Pro",
             );
             await expect(page.getByLabel("Work email address")).toBeVisible();
             await expect(
@@ -517,13 +491,17 @@ test(
             ]);
             await page.goto(origins[portal] + "/");
             await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-              portal === "admin" ? "Administration" : "Your work overview",
+              portal === "admin" ? "Overview" : "Today",
             );
             await healthyPage(page, portal);
-            // Panels keep the plain page colour and never download the picture.
-            await expect(page.locator(".site-ambient")).toHaveAttribute(
-              "data-surface",
-              "panel",
+            // Panels keep the plain page colour (D6) and never download the
+            // picture; Direction C removed the ambient backdrop entirely.
+            await expect(page.locator(".site-ambient")).toHaveCount(0);
+            assert.equal(
+              await page.evaluate(
+                () => getComputedStyle(document.body).backgroundImage,
+              ),
+              "none",
             );
             await page.waitForLoadState("networkidle");
             assert.deepEqual(
@@ -538,7 +516,7 @@ test(
             const orderLink =
               portal === "admin"
                 ? page.getByRole("link", {
-                    name: `Synthetic game Order ${orderID}`,
+                    name: `Order ${orderID.slice(0, 8)}`,
                     exact: true,
                   })
                 : page.getByRole("link", {
@@ -546,27 +524,44 @@ test(
                     exact: true,
                   });
             if (portal === "admin") {
-              await expect(page.getByRole("search")).toHaveAttribute(
-                "action",
-                "/orders",
-              );
+              // The header search finds modules (04 §1.3); its result links
+              // keep the clean admin host path. Below 768 the header is one
+              // row and a search button opens the field under it.
+              if (viewport.width < 768) {
+                const open = page.getByRole("button", {
+                  name: "Find a module",
+                });
+                await open.click();
+                await expect(open).toHaveAttribute("aria-expanded", "true");
+              }
+              const finder = page.getByRole("searchbox", {
+                name: "Find a module",
+              });
+              await finder.fill("orders");
+              await expect(
+                page
+                  .getByRole("list", { name: "Matching modules" })
+                  .getByRole("link", { name: "Orders", exact: true }),
+              ).toHaveAttribute("href", "/orders");
+              await finder.press("Enter");
+              await expect(page).toHaveURL(origins.admin + "/orders");
               await page
-                .getByRole("searchbox", { name: "Search orders" })
+                .getByLabel("Search game or full order ID")
                 .fill("Synthetic");
               await page
-                .getByRole("searchbox", { name: "Search orders" })
-                .press("Enter");
+                .getByRole("button", { name: "Search", exact: true })
+                .click();
               await expect(page).toHaveURL(
                 origins.admin + "/orders?search=Synthetic",
               );
             } else {
               await page
-                .getByRole("link", { name: "View assigned work", exact: true })
+                .getByRole("link", { name: "All orders", exact: true })
                 .click();
               await expect(page).toHaveURL(origins.booster + "/orders");
             }
             await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-              portal === "admin" ? "Order queue" : "Assigned work",
+              portal === "admin" ? "Orders" : "Assigned work",
             );
             await expect(orderLink).toBeVisible();
             await healthyPage(page, portal);
@@ -574,7 +569,7 @@ test(
             await page.waitForLoadState("networkidle");
             await page.goto(origins[portal] + "/unknown-route");
             await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-              "This page isn’t available.",
+              "We can’t find that page",
             );
             await expect(
               page.getByRole("link", {
@@ -610,7 +605,9 @@ test(
                 .fill("Synthetic unsaved quote draft");
               await section(page, title, "Activity", "history");
               await expect(
-                page.getByText("No activity on this page.", { exact: true }),
+                page.getByText("Nothing has happened on this order yet.", {
+                  exact: true,
+                }),
               ).toBeVisible();
               await section(page, title, "Quote & agreement", "quote");
               await expect(
@@ -624,7 +621,7 @@ test(
               await section(page, title, "Messages & proof", "messages");
               await expect(
                 page.getByText(
-                  "Shared coordination is not available. Ask your administrator to enable it for this assignment.",
+                  "There's no shared chat for this job yet. Ask PLAYORA support to open it.",
                   { exact: true },
                 ),
               ).toBeVisible();
@@ -685,7 +682,7 @@ test(
               origins[portal] + "/orders?state=submitted",
             );
             await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-              portal === "admin" ? "Order queue" : "Assigned work",
+              portal === "admin" ? "Orders" : "Assigned work",
             );
             // Complete the redirected queue's read before switching hosts on
             // the next iteration; a heading can render before its rows load.
@@ -707,31 +704,31 @@ test(
           );
           assert.equal(customerEcho.portal, "customer");
           assert.equal(customerEcho.cookie, "bp-session=verified-customer");
+          // Signed in, the storefront header carries the wallet chip and
+          // (at 1024+) the avatar menu, or the Menu sheet below 1024.
+          const wide = (page.viewportSize()?.width ?? 0) >= 1024;
           await page
-            .getByRole("button", { name: "Orders & support", exact: true })
-            .click();
-          const activity = page.getByRole("complementary", {
-            name: "Your orders and support",
-            exact: true,
-          });
-          await expect(
-            activity.getByText(
-              "No active orders. Your completed orders remain in order history.",
-              { exact: true },
-            ),
-          ).toBeVisible();
-          await expect(
-            activity.getByRole("link", { name: "Order history", exact: true }),
-          ).toHaveAttribute("href", "/orders");
-          await expect(
-            activity.getByRole("link", {
-              name: "Chat with support",
+            .getByRole("button", {
+              name: wide ? "Account menu" : "Menu",
               exact: true,
-            }),
-          ).toHaveAttribute("href", "/support");
-          await activity
-            .getByRole("button", { name: "Close", exact: true })
+            })
             .click();
+          if (wide) {
+            const menu = page.getByRole("menu");
+            await expect(
+              menu.getByRole("menuitem", { name: "Orders", exact: true }),
+            ).toHaveAttribute("href", "/orders");
+            await expect(
+              menu.getByRole("menuitem", { name: "Messages", exact: true }),
+            ).toHaveAttribute("href", "/support");
+          } else {
+            await expect(
+              page
+                .getByRole("dialog", { name: "Menu" })
+                .getByRole("link", { name: "Your account", exact: true }),
+            ).toHaveAttribute("href", "/account");
+          }
+          await page.keyboard.press("Escape");
           await healthyPage(page, "customer");
           assert.deepEqual(external, []);
           assert.deepEqual(errors, []);

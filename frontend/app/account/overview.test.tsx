@@ -49,10 +49,15 @@ it("shows a useful empty state without fictional wallet or success data", async 
   );
   expect(screen.getByRole("heading", { name: "Your wallet" })).toBeVisible();
   expect(screen.getByText("Loading your work…")).toBeVisible();
-  await screen.findByRole("heading", { name: "No active orders" });
+  await screen.findByRole("heading", { name: "Start with a game" });
+  // Without root navigation data the start panel falls back to the games.
   expect(screen.getByRole("link", { name: "Browse games" })).toHaveAttribute(
     "href",
     "/games",
+  );
+  expect(screen.getByRole("link", { name: "Message PLAYORA" })).toHaveAttribute(
+    "href",
+    "/support",
   );
   expect(
     screen.queryByText(/USD 0.00|paid successfully/i),
@@ -100,7 +105,7 @@ it("distinguishes quote review, active work and proposed sessions", async () => 
   expect(status.closest("strong")).toBeNull();
   expect(screen.getByText("Proposed · awaiting confirmation")).toBeVisible();
   expect(screen.queryByText("Confirmed session")).not.toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Active orders" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "In progress" })).toBeVisible();
 });
 it("does not turn unavailable work into an empty account and supports retry", async () => {
   let fail = true;
@@ -129,12 +134,12 @@ it("does not turn unavailable work into an empty account and supports retry", as
     name: "Your orders and messages didn’t load",
   });
   expect(
-    screen.queryByRole("heading", { name: "No active orders" }),
+    screen.queryByRole("heading", { name: "Start with a game" }),
   ).not.toBeInTheDocument();
   expect(screen.queryByText(/private database/)).not.toBeInTheDocument();
   fail = false;
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  await screen.findByRole("heading", { name: "No active orders" });
+  await screen.findByRole("heading", { name: "Start with a game" });
 });
 it("discards an old account's delayed result after identity remount", async () => {
   let finish: ((value: Response) => void) | undefined;
@@ -169,7 +174,7 @@ it("discards an old account's delayed result after identity remount", async () =
       <AccountOverview key="second" />
     </MemoryRouter>,
   );
-  await screen.findByRole("heading", { name: "No active orders" });
+  await screen.findByRole("heading", { name: "Start with a game" });
   finish?.(
     new Response(
       JSON.stringify({
@@ -193,22 +198,43 @@ const wallet = {
   version: 1,
   eligible_promo_by_category: { shop: "2000", accounts: "0", boosting: "2000" },
 };
-function respond(overview: unknown, balance: unknown) {
+/** The wallet page's data: only its published settings matter here. */
+function walletPage(minimum: string) {
+  return {
+    ...wallet,
+    settings: {
+      version: 1,
+      rate_mode: "fixed",
+      fee_mode: "customer",
+      min_topup_minor: "1000",
+      min_withdraw_minor: minimum,
+    },
+    routes: [],
+    entries: [],
+    withdrawals: [],
+    topups: [],
+  };
+}
+function respond(overview: unknown, balance: unknown, minimum = "1000") {
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) =>
       Promise.resolve(
         balance === null && path.endsWith("/wallet/balance")
           ? new Response("{}", { status: 503 })
-          : new Response(
-              JSON.stringify(
-                path.endsWith("/me/overview")
-                  ? overview
-                  : path.endsWith("/wallet/balance")
-                    ? balance
-                    : { conversations: [], next: "" },
+          : minimum === "" && path.endsWith("/wallet")
+            ? new Response("{}", { status: 503 })
+            : new Response(
+                JSON.stringify(
+                  path.endsWith("/me/overview")
+                    ? overview
+                    : path.endsWith("/wallet/balance")
+                      ? balance
+                      : path.endsWith("/wallet")
+                        ? walletPage(minimum)
+                        : { conversations: [], next: "" },
+                ),
               ),
-            ),
       ),
     ),
   );
@@ -233,7 +259,7 @@ it("keeps the work before the wallet and shows reported progress", async () => {
     },
     wallet,
   );
-  const active = await screen.findByRole("heading", { name: "Active orders" });
+  const active = await screen.findByRole("heading", { name: "In progress" });
   const card = screen.getByRole("heading", { name: "Your wallet" });
   expect(
     active.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -243,7 +269,7 @@ it("keeps the work before the wallet and shows reported progress", async () => {
     screen.getByRole("link", { name: /View order working .* 45% reported$/ }),
   ).toHaveAttribute("href", expect.stringContaining("/orders/working"));
 });
-it("hides empty money rows and keeps zero cash plain", async () => {
+it("hides empty held rows, keeps zero cash plain and always shows credit", async () => {
   respond(empty, {
     ...wallet,
     available_minor: "0",
@@ -251,10 +277,14 @@ it("hides empty money rows and keeps zero cash plain", async () => {
     promo_available_minor: "0",
     eligible_promo_by_category: { shop: "0", accounts: "0", boosting: "0" },
   });
-  const figure = await screen.findByText("USD 0.00");
+  const [figure, credit] = await screen.findAllByText("USD 0.00");
   expect(figure).toHaveClass("is-zero");
   expect(screen.queryByText(/held for withdrawals/)).not.toBeInTheDocument();
-  expect(screen.queryByText("Spending credit")).not.toBeInTheDocument();
+  // Customers always see their credit, including USD 0.00 (DESIGN §6.8),
+  // but no category terms when there is nothing to spend.
+  expect(screen.getByText("Spending credit")).toBeVisible();
+  expect(credit).toHaveClass("is-zero");
+  expect(screen.queryByText("Credit details")).not.toBeInTheDocument();
 });
 it("keeps the complete spending credit terms behind Credit details", async () => {
   respond(empty, wallet);
@@ -269,13 +299,16 @@ it("keeps the complete spending credit terms behind Credit details", async () =>
   expect(screen.getByText(/has no expiry/)).toBeVisible();
   expect(screen.getByText(/not separate balances/)).toBeVisible();
 });
-it("shows the payment review once and disables Withdraw until the wallet is known", async () => {
+it("shows the payment review once and offers Withdraw only once the wallet is known", async () => {
   respond(empty, { ...wallet, frozen: true });
-  expect(screen.getByRole("button", { name: "Withdraw" })).toBeDisabled();
+  // 04 §12.1: no Withdraw before cash and the minimum are known.
+  expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
   await screen.findByText(
     "Spending and withdrawals are paused for a payment review.",
   );
-  expect(screen.getByRole("button", { name: "Withdraw" })).toBeDisabled();
+  expect(
+    await screen.findByRole("button", { name: "Withdraw" }),
+  ).toBeDisabled();
   expect(screen.getByRole("button", { name: "Top up" })).toBeEnabled();
   expect(
     screen.getByText("Withdrawals are paused for a payment review."),
@@ -285,7 +318,31 @@ it("gives the wallet its own retry when only the balance fails", async () => {
   respond(empty, null);
   await screen.findByText("Balance unavailable");
   expect(screen.getByRole("button", { name: "Refresh balance" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Withdraw" })).toBeDisabled();
+  // Without a balance there is nothing to withdraw (04 §12.1).
+  expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Top up" })).toBeEnabled();
+});
+it("offers Withdraw only while cash is above the published minimum (04 §12.1)", async () => {
+  respond(empty, { ...wallet, available_minor: "1000" });
+  expect(
+    await screen.findByText(
+      "You can withdraw once your cash is above USD 10.00.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Top up" })).toBeEnabled();
+});
+it("offers Withdraw above the minimum", async () => {
+  respond(empty, wallet);
+  expect(await screen.findByRole("button", { name: "Withdraw" })).toBeEnabled();
+  expect(screen.queryByText(/You can withdraw once/)).toBeNull();
+});
+it("says so when the minimum withdrawal can't be checked", async () => {
+  respond(empty, wallet, "");
+  expect(
+    await screen.findByText(/We couldn’t check the minimum withdrawal\./),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
 });
 it("shows a retry in progress on the same focused button and ignores more clicks", async () => {
   let attempts = 0;
@@ -373,7 +430,7 @@ it("shows a balance refresh in progress and ignores more clicks", async () => {
 });
 it("refreshes the work when the page regains focus", async () => {
   respond(empty, wallet);
-  await screen.findByRole("heading", { name: "No active orders" });
+  await screen.findByRole("heading", { name: "Start with a game" });
   const reads = () =>
     vi
       .mocked(fetch)
@@ -384,4 +441,78 @@ it("refreshes the work when the page regains focus", async () => {
   await waitFor(() => {
     expect(reads()).toBe(before + 1);
   });
+});
+
+it("leads needs-you rows with the action and lists sales and help (04 §12.1)", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(
+            path.endsWith("/me/overview")
+              ? {
+                  ...empty,
+                  attention: [
+                    {
+                      ...order,
+                      id: "4f2a9c1e-pay",
+                      state: "awaiting_payment",
+                      accepted_price: { currency: "USD", amount_minor: "2292" },
+                    },
+                  ],
+                  messages: [
+                    { id: "thread-1", subject: "Rank check", unread: 2 },
+                  ],
+                  active: [{ ...order, id: "working", state: "in_progress" }],
+                }
+              : path.includes("/submissions")
+                ? {
+                    items: [
+                      {
+                        id: "sale-1",
+                        version: 1,
+                        title: "Mythic account",
+                        game: "Mobile Legends",
+                        state: "submitted",
+                        created_at: "2026-01-01T00:00:00Z",
+                        updated_at: "2026-01-01T00:00:00Z",
+                      },
+                    ],
+                    next: "",
+                  }
+                : wallet,
+          ),
+        ),
+      ),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <AccountOverview />
+    </MemoryRouter>,
+  );
+  const needs = await screen.findByRole("heading", { name: "Needs you" });
+  const pay = screen.getByRole("link", {
+    name: /Pay for order 4f2a9c1e · USD 22\.92/,
+  });
+  expect(pay).toHaveTextContent("Pay");
+  expect(
+    screen.getByRole("link", { name: /Reply to PLAYORA · Rank check/ }),
+  ).toHaveAttribute("href", "/support/thread-1");
+  const progress = screen.getByRole("heading", { name: "In progress" });
+  expect(
+    needs.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByText("Work is in progress")).toBeVisible();
+  const selling = await screen.findByRole("heading", { name: "Selling" });
+  const walletHeading = screen.getByRole("heading", { name: "Your wallet" });
+  expect(
+    walletHeading.compareDocumentPosition(selling) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Mythic account/ })).toHaveAttribute(
+    "href",
+    "/sell/sale-1",
+  );
 });

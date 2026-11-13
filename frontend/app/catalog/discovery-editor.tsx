@@ -2,6 +2,7 @@ import MetricPolicyEditor from "./metric-policy-editor";
 import PromotionEditor from "./promotion-editor";
 import { Select, Text } from "./controls";
 import type { Configuration } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 const services = [
   ["boost", "Boosting"],
@@ -167,26 +168,34 @@ export default function DiscoveryEditor({
               );
             })}
           </dl>
-          <details className="catalog-disclosure">
-            <summary>
-              <strong>Service descriptions and availability</strong>
-              <span className="quiet">
-                Edit the four service introductions and availability states
-              </span>
-            </summary>
+          <Disclosure
+            className="catalog-disclosure"
+            summary={
+              <>
+                <strong>Service descriptions and availability</strong>
+                <span className="quiet">
+                  Edit the four service introductions and availability states
+                </span>
+              </>
+            }
+          >
             <div className="catalog-disclosure-body">{serviceFields}</div>
-          </details>
-          <details className="catalog-disclosure">
-            <summary>
-              <strong>Public statistics</strong>
-              <span className="quiet">
-                Source-based reporting in this draft{" "}
-                {value.metrics ? "enabled" : "disabled"} · published catalog
-                figures are separate
-              </span>
-            </summary>
+          </Disclosure>
+          <Disclosure
+            className="catalog-disclosure"
+            summary={
+              <>
+                <strong>Public statistics</strong>
+                <span className="quiet">
+                  Source-based reporting in this draft{" "}
+                  {value.metrics ? "enabled" : "disabled"} · published catalog
+                  figures are separate
+                </span>
+              </>
+            }
+          >
             <div className="catalog-disclosure-body">{metricFields}</div>
-          </details>
+          </Disclosure>
         </>
       ) : (
         <>

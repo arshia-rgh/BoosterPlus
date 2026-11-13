@@ -12,6 +12,7 @@ import {
   type Uploaded,
 } from "./model";
 import "./artwork.css";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 type Choice = {
   file: File;
@@ -524,13 +525,13 @@ export default function ArtworkUpload({
         </Action>
       )}
       {pathEntry && (
-        <details
-          open={invalid || pathOpen}
-          onToggle={(e) => {
-            setPathOpen(e.currentTarget.open);
-          }}
+        <Disclosure
+          open={pathOpen}
+          locked={invalid}
+          lockedReason="Kept open while it shows an error."
+          onToggle={setPathOpen}
+          summary="Existing artwork path"
         >
-          <summary>Existing artwork path</summary>
           <Text
             name={fieldName}
             label={pathLabel}
@@ -538,7 +539,7 @@ export default function ArtworkUpload({
             change={change}
             help="Keep the bundled path or use a checked upload. External URLs and private order images are not supported."
           />
-        </details>
+        </Disclosure>
       )}
     </fieldset>
   );

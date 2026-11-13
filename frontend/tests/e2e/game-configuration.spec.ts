@@ -9,7 +9,7 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
     page,
   }, info) => {
     const slug = fixture(info.project.name, `discovery_${game}`);
-    await page.goto(`/games/${slug}/services/boost`);
+    await page.goto(`/games/${slug}/boosting/custom`);
     const heading = page.getByRole("heading", { level: 1 });
     const identity = await heading.textContent();
     const mode = page.getByLabel("Mode (required)");
@@ -19,13 +19,13 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
       ).toBeVisible();
       await expect(mode).toBeDisabled();
       await expect(
-        page.getByRole("button", { name: "Continue to details" }),
+        page.getByRole("button", { name: "Continue" }),
       ).toBeDisabled();
     } else {
       await heading.evaluate((element) => {
         element.setAttribute("data-configuration-identity", "original");
       });
-      await page.getByRole("button", { name: "Continue to details" }).click();
+      await page.getByRole("button", { name: "Continue" }).click();
       await expect(
         page.getByText("This field is required.", { exact: true }),
       ).toBeVisible();
@@ -36,7 +36,7 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
         page.getByRole("link", { name: "Mode: This field is required." }),
       ).toBeVisible();
       await mode.selectOption("solo");
-      await page.getByRole("button", { name: "Continue to details" }).click();
+      await page.getByRole("button", { name: "Continue" }).click();
       await expect(page).toHaveURL(/step=review/);
       await expect(heading).toHaveAttribute(
         "data-configuration-identity",
@@ -47,7 +47,7 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
         page.getByRole("complementary", { name: "Selection summary" }),
       ).toContainText("Solo");
       await page
-        .getByRole("button", { name: "Review boost request", exact: true })
+        .getByRole("button", { name: "Review order", exact: true })
         .click();
       await expect(
         page.getByRole("link", { name: "Sign in to continue" }),

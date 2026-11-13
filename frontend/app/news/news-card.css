@@ -1,0 +1,126 @@
+/* NewsCard (DESIGN §6.7, D5) and the news grid (04 §8.1). */
+@layer features {
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  html .news-card.immersive-card {
+    min-block-size: 320px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-aperture-card);
+    background: var(--surface-sunken);
+    box-shadow: none;
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+  /* The gradient lives on the copy, so it always ends in a solid stop under
+     the words (4.5:1 measured against --surface-sunken). */
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  html .news-card.immersive-card::before,
+  html .news-card.immersive-card::after {
+    content: none;
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  html .news-card.immersive-card > .immersive-copy {
+    align-self: end;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-16) var(--space-5) var(--space-5);
+    background: linear-gradient(
+      to bottom,
+      transparent 0,
+      var(--surface-sunken) var(--space-12),
+      var(--surface-sunken) 100%
+    );
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  /* Failed art: the O mark sits above the words, never under them. */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  html
+    .news-card:has(.loading-image-fallback, .shop-artwork-unavailable)
+    > .immersive-copy {
+    padding-block-start: calc(10rem + var(--space-4));
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  html .news-card .immersive-title {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  html .news-card .immersive-link {
+    display: inline;
+    min-block-size: 0;
+    color: var(--text);
+    font: inherit;
+    text-decoration: none;
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  html .news-card .immersive-meta {
+    gap: var(--space-1) var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  html .news-card .immersive-media img.loading-image-content {
+    transition: scale var(--dur-slow) var(--ease-standard);
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  @media (hover: hover) {
+    /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+    html .news-card.immersive-card:hover {
+      border-color: var(--line-control);
+      box-shadow: none;
+      translate: 0 -2px;
+    }
+    /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+    /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+    html .news-card.immersive-card:hover .loading-image-content {
+      transform: none;
+      scale: 1.03;
+    }
+    /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  }
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  html .news-card.immersive-card {
+    transition:
+      translate var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard);
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+
+  .news-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+  }
+  @media (min-width: 768px) {
+    .news-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .news-grid > [data-lead] {
+      grid-column: 1 / -1;
+    }
+  }
+  /* One lead card over 8 columns beside two stacked cards, then three
+     columns (04 §8.1). */
+  @media (min-width: 1024px) {
+    .news-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-5);
+    }
+    .news-grid > [data-lead] {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+    /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+    html .news-grid > .news-card[data-lead] .immersive-title {
+      font-size: var(--fs-h2);
+      line-height: 1.2;
+    }
+    /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  }
+}

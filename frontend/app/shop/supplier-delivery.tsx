@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { SupplierAttention } from "./supplier-attention";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -339,7 +341,7 @@ function PrivateDelivery({
                 className="button"
                 to={`/orders/${data.order_id}?section=payment`}
               >
-                Go to payment
+                Continue to payment
               </Link>
             )}
           <Button
@@ -493,19 +495,21 @@ function PrivateDelivery({
             <p role="status">{copied}</p>
           </section>
         )}
-        <details className="order-detail-disclosure">
-          <summary>Accepted delivery and refund terms</summary>
+        <Disclosure
+          className="order-detail-disclosure"
+          summary="Accepted delivery and refund terms"
+        >
           <p>
             Delivery last updated{" "}
             <time dateTime={data.updated_at}>
-              {new Date(data.updated_at).toLocaleString()}
+              <LocalTime value={data.updated_at} />
             </time>
           </p>
           <p>{data.purchase.product.policy.delivery_terms}</p>
           <p>{data.purchase.product.policy.cancellation_terms}</p>
           <p>{data.purchase.product.policy.refund_terms}</p>
           <p>{data.purchase.product.policy.fees}</p>
-        </details>
+        </Disclosure>
       </section>
     </ActionFields>
   );

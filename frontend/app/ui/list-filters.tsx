@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { NavigationType, useNavigationType } from "../portal-router";
 import { Text } from "../catalog/controls";
 import { focusValidationTarget } from "./form-validation";
+import { Dialog } from "./primitives/dialog";
 import "./list-filters.css";
 export type FilterValues = Record<string, string>;
 export type FilterField = {
@@ -10,6 +11,8 @@ export type FilterField = {
   options?: readonly (readonly [string, string])[];
   maxLength?: number;
   inputMode?: "text" | "decimal";
+  /** A native date field, rendered like every other field (§6.3). */
+  type?: "date";
   help?: string;
   render?: (value: string, change: (value: string) => void) => ReactNode;
 };
@@ -40,9 +43,23 @@ export function ListFilters({
   extra,
 }: Props) {
   const id = useId();
+  const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     trigger = useRef<HTMLButtonElement>(null),
     chipsRoot = useRef<HTMLDivElement>(null);
+  // A click on the backdrop lands on the dialog itself: it closes, like a
+  // popover or sheet (DESIGN §6.4); Escape already closes it natively.
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const outside = (event: MouseEvent) => {
+      if (event.target === element) element.close();
+    };
+    element.addEventListener("click", outside);
+    return () => {
+      element.removeEventListener("click", outside);
+    };
+  }, []);
   const restoreChipFocus = useRef(false);
   const appliedKey = JSON.stringify(values);
   useEffect(() => {
@@ -64,6 +81,7 @@ export function ListFilters({
       setQuery(currentSearch);
     setSubmitted(null);
   }
+  const [searchError, setSearchError] = useState("");
   const [draft, setDraft] = useState<FilterValues>(values),
     [errors, setErrors] = useState<FilterValues>({});
   const chips = fields.filter(
@@ -97,17 +115,35 @@ export function ListFilters({
             onSubmit={(event) => {
               event.preventDefault();
               const text = query.trim();
+              const next = { ...values, [search.key]: text };
+              // The search field validates like the dialog's fields: an
+              // error beside the field and focus on it (§8.1).
+              const issue = text ? validate?.(next)[search.key] : undefined;
+              if (issue) {
+                setSearchError(issue);
+                const field =
+                  event.currentTarget.querySelector<HTMLInputElement>("input");
+                requestAnimationFrame(() => {
+                  focusValidationTarget(field);
+                });
+                return;
+              }
+              setSearchError("");
               setSubmitted(text);
-              apply(clean({ ...values, [search.key]: text }));
+              apply(clean(next));
             }}
           >
             <Text
               label={search.label}
               value={query}
-              change={setQuery}
+              change={(value) => {
+                setQuery(value);
+                setSearchError("");
+              }}
               maxLength={search.maxLength ?? 120}
+              error={searchError || undefined}
             />
-            <button type="submit" className="button secondary compact">
+            <button type="submit" className="btn" data-variant="secondary">
               {search.submit ?? "Search"}
             </button>
           </form>
@@ -115,13 +151,13 @@ export function ListFilters({
         <button
           ref={trigger}
           type="button"
-          className="button secondary compact list-filter-trigger"
+          className="btn list-filter-trigger"
+          data-variant="secondary"
           aria-haspopup="dialog"
           onClick={() => {
             setDraft({ ...defaults, ...values });
             setErrors({});
-            dialog.current?.showModal();
-            dialog.current?.querySelector<HTMLElement>("h2")?.focus();
+            setOpen(true);
           }}
         >
           <svg
@@ -186,7 +222,8 @@ export function ListFilters({
           })}
           <button
             type="button"
-            className="list-filter-clear"
+            className="list-filter-clear btn"
+            data-variant="quiet"
             onClick={() => {
               setQuery("");
               apply(clean(defaults));
@@ -197,11 +234,17 @@ export function ListFilters({
           </button>
         </div>
       )}
-      <dialog
+      <Dialog
         ref={dialog}
+        open={open}
         className="list-filter-dialog"
         aria-labelledby={`${id}-title`}
-        onClose={() => trigger.current?.focus()}
+        // §6.4: a form dialog opens on its first field.
+        initialFocus="first-field"
+        onClose={() => {
+          setOpen(false);
+          trigger.current?.focus();
+        }}
       >
         <form
           noValidate
@@ -279,7 +322,8 @@ export function ListFilters({
                   ) : (
                     <input
                       id={`${id}-${f.key}`}
-                      inputMode={f.inputMode ?? "text"}
+                      type={f.type ?? "text"}
+                      inputMode={f.type ? undefined : (f.inputMode ?? "text")}
                       value={draft[f.key] ?? ""}
                       maxLength={f.maxLength ?? 120}
                       onChange={(event) => {
@@ -327,17 +371,18 @@ export function ListFilters({
             </button>
             <button
               type="button"
-              className="button secondary"
+              className="btn"
+              data-variant="secondary"
               onClick={() => dialog.current?.close()}
             >
               Cancel
             </button>
-            <button type="submit" className="button">
+            <button type="submit" className="btn" data-variant="primary">
               Apply filters
             </button>
           </footer>
         </form>
-      </dialog>
+      </Dialog>
     </section>
   );
 }

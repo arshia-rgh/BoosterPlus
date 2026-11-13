@@ -27,18 +27,23 @@ function required<T>(value: T | null | undefined): T {
   if (value == null) throw new Error("Expected a rendered FAQ control.");
   return value;
 }
-function summary(value: HTMLDetailsElement) {
-  return required(value.querySelector("summary"));
+function summary(value: HTMLElement) {
+  return required(
+    value.querySelector<HTMLButtonElement>(":scope > .disclosure-trigger"),
+  );
+}
+function isOpen(value: HTMLElement) {
+  return summary(value).getAttribute("aria-expanded") === "true";
 }
 function rows() {
-  return [...document.querySelectorAll<HTMLDetailsElement>(".catalog-faq-row")];
+  return [...document.querySelectorAll<HTMLElement>(".catalog-faq-row")];
 }
 
 it("starts with named closed rows and keeps an unsent answer after closing and reopening", async () => {
   render(<Controlled />);
   const first = required(rows()[0]);
   const answer = within(first).getByLabelText("Answer");
-  expect(first.open).toBe(false);
+  expect(isOpen(first)).toBe(false);
   expect(answer).not.toBeVisible();
   fireEvent.click(summary(first));
   await waitFor(() => expect(answer).toBeVisible());
@@ -49,7 +54,7 @@ it("starts with named closed rows and keeps an unsent answer after closing and r
   fireEvent.click(summary(first));
   await waitFor(() => expect(answer).toBeVisible());
   expect(answer).toHaveValue("Retain this exact unsent answer.");
-  expect(first.querySelector("summary")).toHaveTextContent("Unsaved edit");
+  expect(summary(first)).toHaveTextContent("Unsaved edit");
 });
 
 it("keeps both editors, their input nodes and text when a row is reordered", async () => {
@@ -68,9 +73,9 @@ it("keeps both editors, their input nodes and text when a row is reordered", asy
   });
   expect(within(required(rows()[0])).getByLabelText("Answer")).toBe(answer);
   expect(answer).toHaveValue("Second draft follows its row.");
-  expect(first.open).toBe(true);
-  expect(second.open).toBe(true);
-  expect(second.querySelector("summary")).toHaveFocus();
+  expect(isOpen(first)).toBe(true);
+  expect(isOpen(second)).toBe(true);
+  expect(summary(second)).toHaveFocus();
   expect(answer).toHaveAttribute("name", "faqs.0.answer");
 });
 
@@ -81,8 +86,8 @@ it("opens a new FAQ and focuses its question while retaining existing drafts", a
   await waitFor(() =>
     expect(within(added).getByLabelText("Question")).toHaveFocus(),
   );
-  expect(added.open).toBe(true);
-  expect(required(rows()[0]).open).toBe(false);
+  expect(isOpen(added)).toBe(true);
+  expect(isOpen(required(rows()[0]))).toBe(false);
   expect(within(required(rows()[0])).getByLabelText("Answer")).toHaveValue(
     required(initial[0]).answer,
   );
@@ -94,10 +99,10 @@ it("reveals the exact hidden row for field validation without changing another d
   const answer = within(second).getByLabelText("Answer");
   focusValidationTarget(answer);
   await waitFor(() => {
-    expect(second.open).toBe(true);
+    expect(isOpen(second)).toBe(true);
   });
   expect(answer).toHaveFocus();
-  expect(required(rows()[0]).open).toBe(false);
+  expect(isOpen(required(rows()[0]))).toBe(false);
   expect(within(required(rows()[0])).getByLabelText("Answer")).toHaveValue(
     required(initial[0]).answer,
   );
@@ -127,5 +132,5 @@ it("preserves the twenty-row limit and focuses the surviving row after removal",
     expect(rows()).toHaveLength(1);
   });
   expect(rows()[0]).toBe(second);
-  expect(second.querySelector("summary")).toHaveFocus();
+  expect(summary(second)).toHaveFocus();
 });

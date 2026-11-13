@@ -1,188 +1,191 @@
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values -- legacy, removed with its family (M13) */
 /* FLOW231 Help and Payment & cases sections. */
-.case-help > h2,
-.case-admin > h2 {
-  margin-top: 0;
-}
-.case-help > * + *,
-.case-admin > * + * {
-  margin-top: 1rem;
-}
-.case-help .order-section-heading,
-.case-admin .order-section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-}
-.case-help .order-section-heading h3,
-.case-admin .order-section-heading h3 {
-  margin: 0;
-}
-.case-notice {
-  margin: 0.5rem 0;
-  color: #b4e8cb;
-  font-weight: 600;
-}
-.case-support-message {
-  margin: 0.75rem 0;
-  padding: 0.25rem 0 0.25rem 1rem;
-  border-left: 3px solid var(--champagne-detail, #e7c78a);
-}
-.case-support-message p {
-  margin: 0 0 0.35rem;
-}
-.case-support-message .case-support-byline {
-  font-size: 0.85rem;
-  color: #bfcfc1;
-}
-.case-card-decision p {
-  margin: 0.35rem 0;
-}
-.case-quiet-button {
-  display: block;
-  margin: 0.5rem auto 0 0;
-  min-height: 44px;
-  padding: 0.4rem 0;
-  border: 0;
-  background: none;
-  color: #b4e8cb;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.case-quiet-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-.case-refunds h3,
-.case-something-wrong h3 {
-  margin: 0 0 0.5rem;
-}
-.case-refund-list,
-.case-something-wrong ul,
-.case-checklist ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.75rem;
-}
-.case-refund-row {
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--color-border, #355447);
-  border-radius: 0.8rem;
-}
-.case-refund-row > p {
-  margin: 0.5rem 0;
-}
-.case-refund-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-/* Same as the paid card's wallet link. */
-.case-refund-row > a {
-  display: inline-block;
-  color: var(--accent, #b4e8cb);
-  text-decoration: underline;
-}
-.case-refund-row .order-detail-disclosure {
-  margin-top: 0.75rem;
-}
-.case-something-wrong li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--color-border, #355447);
-  border-radius: 0.8rem;
-}
-.case-something-wrong li > span {
-  display: grid;
-  gap: 0.2rem;
-}
-.case-something-wrong li > span > span {
-  color: #bfcfc1;
-}
-.case-field-help {
-  margin: 0.25rem 0 0.75rem;
-  font-size: 0.9rem;
-  color: #bfcfc1;
-}
-.case-decision {
-  padding: 1rem;
-  border: 1px solid var(--champagne-detail, #e7c78a);
-  border-radius: 0.8rem;
-  margin-bottom: 1rem;
-}
-.case-decision h3 {
-  margin: 0 0 0.5rem;
-}
-.case-decision p {
-  margin: 0.4rem 0;
-}
-.case-decision-outcome {
-  font-weight: 700;
-}
-.case-dialog .case-updates h3 {
-  margin: 1rem 0 0.5rem;
-}
-.case-dialog .case-timeline {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 0.75rem;
-}
-.case-dialog-foot .form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 0;
-}
-.case-dialog-foot [role="alert"] {
-  margin: 0 0 0.75rem;
-}
-.case-dialog fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-.case-checklist {
-  padding: 1rem;
-  border: 1px solid var(--champagne-detail, #e7c78a);
-  border-radius: 1rem;
-}
-.case-checklist h3 {
-  margin: 0 0 0.75rem;
-}
-.case-checklist-row {
-  display: grid;
-  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.5rem 1rem;
-}
-.case-checklist-label {
-  font-weight: 600;
-}
-.case-checklist-row[data-done] .case-checklist-status {
-  color: #b4e8cb;
-}
-@media (max-width: 600px) {
+@layer legacy {
+  .case-help > h2,
+  .case-admin > h2 {
+    margin-top: 0;
+  }
+  .case-help > * + *,
+  .case-admin > * + * {
+    margin-top: 1rem;
+  }
+  .case-help .order-section-heading,
+  .case-admin .order-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+  .case-help .order-section-heading h3,
+  .case-admin .order-section-heading h3 {
+    margin: 0;
+  }
+  .case-notice {
+    margin: 0.5rem 0;
+    color: var(--action);
+    font-weight: 600;
+  }
+  .case-support-message {
+    margin: 0.75rem 0;
+    padding: 0.25rem 0 0.25rem 1rem;
+    border-left: 3px solid var(--warning);
+  }
+  .case-support-message p {
+    margin: 0 0 0.35rem;
+  }
+  .case-support-message .case-support-byline {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .case-card-decision p {
+    margin: 0.35rem 0;
+  }
+  .case-quiet-button {
+    display: block;
+    margin: 0.5rem auto 0 0;
+    min-height: 44px;
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: var(--action);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .case-quiet-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .case-refunds h3,
+  .case-something-wrong h3 {
+    margin: 0 0 0.5rem;
+  }
+  .case-refund-list,
+  .case-something-wrong ul,
+  .case-checklist ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .case-refund-row {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .case-refund-row > p {
+    margin: 0.5rem 0;
+  }
+  .case-refund-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  /* Same as the paid card's wallet link. */
+  .case-refund-row > a {
+    display: inline-block;
+    color: var(--accent, var(--action));
+    text-decoration: underline;
+  }
+  .case-refund-row .order-detail-disclosure {
+    margin-top: 0.75rem;
+  }
+  .case-something-wrong li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .case-something-wrong li > span {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .case-something-wrong li > span > span {
+    color: var(--text-muted);
+  }
+  .case-field-help {
+    margin: 0.25rem 0 0.75rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+  .case-decision {
+    padding: 1rem;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-md);
+    margin-bottom: 1rem;
+  }
+  .case-decision h3 {
+    margin: 0 0 0.5rem;
+  }
+  .case-decision p {
+    margin: 0.4rem 0;
+  }
+  .case-decision-outcome {
+    font-weight: 700;
+  }
+  .case-dialog .case-updates h3 {
+    margin: 1rem 0 0.5rem;
+  }
+  .case-dialog .case-timeline {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .case-dialog-foot .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .case-dialog-foot [role="alert"] {
+    margin: 0 0 0.75rem;
+  }
+  .case-dialog fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .case-checklist {
+    padding: 1rem;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-md);
+  }
+  .case-checklist h3 {
+    margin: 0 0 0.75rem;
+  }
   .case-checklist-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.25rem;
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem 1rem;
   }
-  .case-checklist-row + .case-checklist-row {
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-border, #355447);
+  .case-checklist-label {
+    font-weight: 600;
   }
-  .case-something-wrong li .button,
-  .case-help .order-case-summary > .button {
-    width: 100%;
+  .case-checklist-row[data-done] .case-checklist-status {
+    color: var(--action);
+  }
+  @media (max-width: 600px) {
+    .case-checklist-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+    }
+    .case-checklist-row + .case-checklist-row {
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--line);
+    }
+    .case-something-wrong li .button,
+    .case-help .order-case-summary > .button {
+      width: 100%;
+    }
   }
 }

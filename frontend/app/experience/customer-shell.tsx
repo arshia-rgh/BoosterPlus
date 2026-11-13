@@ -1,9 +1,14 @@
-import CustomerActivity from "../account/activity";
+import CustomerActivity, { WorkspaceHeaderActions } from "../account/activity";
 import "../ui/workspace.css";
 import "../account/account.css";
 import { useLocation } from "../portal-router";
 import type { FrameProps } from "../identity/frame";
-import { WalletHeader } from "../wallet/balance";
+
+/**
+ * Workspace shell (DESIGN §7.1, 04 §1.2): navigation (rail, top tabs or
+ * bottom bar) beside the page, in the Ledger register. The header actions
+ * (wallet chip, bell, avatar menu) are portalled into the site header.
+ */
 export default function CustomerShell({
   session,
   children,
@@ -17,17 +22,22 @@ export default function CustomerShell({
   return (
     <div
       data-workspace={booster ? "booster" : "customer"}
+      data-register="ledger"
       className={
         signedIn
           ? "customer-shell account-layout"
           : "customer-entry account-entry"
       }
     >
-      {signedIn ? navigation : null}
+      {/* The page comes first in the DOM so keyboard order matches what is
+          seen on phones (header, page, then the fixed bottom bar). From 768
+          the layout grid places the navigation above or beside the page. */}
       {children}
-      {!signedIn ? navigation : null}
-      {signedIn && !booster && <CustomerActivity session={session} />}
-      {signedIn && booster && <WalletHeader booster key={session.user?.id} />}
+      {navigation}
+      {signedIn && !booster && <CustomerActivity session={session} workspace />}
+      {signedIn && booster && (
+        <WorkspaceHeaderActions session={session} booster workspace />
+      )}
     </div>
   );
 }

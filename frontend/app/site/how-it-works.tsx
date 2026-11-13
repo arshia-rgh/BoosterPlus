@@ -1,54 +1,87 @@
 import { Anchor } from "../portal-router";
 import type { HomeContent } from "./model";
 import "./public-info.css";
-const services = [
-  [
-    "A boost shaped around you",
-    "Choose a game and a published service. Custom requests receive an estimate, then a final staff-reviewed quote for you to accept. Fixed packages have a defined price and scope; check their requirements before checkout.",
-  ],
-  [
-    "Accounts, with clear terms",
-    "Browse available accounts inside your game. To sell, submit privately for staff review. Accept a specific offer with its price, fees, payment timing and transfer obligations before proceeding.",
-  ],
-  [
-    "Your game's shop",
-    "Choose a published item and check its region, platform and recipient requirements. PLAYORA staff fulfill the order after payment is verified. Your order keeps the delivery terms and evidence together.",
-  ],
-  [
-    "Pay from your PLAYORA wallet",
-    "Add funds to your wallet with crypto. Once your top-up is confirmed, review the order total and pay from your available USD balance. You can track payments and request a withdrawal from your account.",
-  ],
-  [
-    "Stay close to every update",
-    "Your account holds order history, private messages, progress and shared proof. Open an order to ask for help, review a delay or submit a case. Any refund or seller payment follows its explicit accepted terms.",
-  ],
-  [
-    "Read before your next game",
-    "Find staff-published news, patch notes and guides in each game. Only the services currently available for that game can be selected.",
-  ],
-];
+
+// Working text (DESIGN §15.2 item 9). 04 §11 asks for this copy to come from
+// the CMS; the published home content has no fields for it yet, so the
+// current wording stays here as the initial content.
+const sections = [
+  {
+    id: "buying",
+    title: "Buying",
+    lead: "Every purchase follows the same four steps: Choose, Details, Review, Pay.",
+    points: [
+      "Choose a game, then a boost, shop item, package or account.",
+      "Add the details the order needs. Custom boosts get an estimate, then a staff-reviewed quote you accept.",
+      "Review the price and terms before you continue to payment.",
+      "Your order keeps its terms, progress, messages and proof together.",
+    ],
+  },
+  {
+    id: "paying",
+    title: "Paying",
+    lead: "You pay from your PLAYORA wallet in USD.",
+    points: [
+      "Top up your wallet with crypto through NOWPayments.",
+      "Once a top-up is confirmed, pay for orders from your available balance.",
+      "Track every payment in your wallet and request a withdrawal there.",
+    ],
+  },
+  {
+    id: "safety",
+    title: "Safety",
+    lead: "Private details stay protected from order to delivery.",
+    points: [
+      "Game sign-in details go only through protected forms in your order chat.",
+      "Sensitive actions ask you to confirm it’s you with a code.",
+      "Refunds and seller payments follow the terms accepted with the order.",
+    ],
+  },
+  {
+    id: "selling",
+    title: "Selling",
+    lead: "Sell an account through a private review with PLAYORA staff.",
+    points: [
+      "Submit the account privately with the details and media we ask for.",
+      "Staff review it and send an offer with the price, fees and payment timing.",
+      "Accept the offer only when its terms work for you.",
+    ],
+  },
+] as const;
+
 export default function HowItWorks({ content }: { content: HomeContent }) {
   return (
-    <main id="main" className="page public-info">
+    <main id="main" className="page public-info" data-register="ledger">
       <title>How PLAYORA works | PLAYORA</title>
-      <p className="eyebrow">CLEAR CHOICES. ONE PLACE.</p>
-      <h1>How PLAYORA works.</h1>
-      <p>
-        Choose your game, review the details, and keep every decision with your
-        order. Available services and their terms are shown before you commit.
-      </p>
-      <div className="info-grid">
-        {services.map(([title, description]) => (
-          <section key={title}>
-            <h2>{title}</h2>
-            <p>{description}</p>
-          </section>
-        ))}
-      </div>
-      <section aria-labelledby="info-contact">
-        <h2 id="info-contact">Here to help.</h2>
+      <header className="info-header">
+        <h1>How PLAYORA works.</h1>
+        <p className="reading-lead">
+          Choose your game, review the details and keep every decision with your
+          order. Services and their terms are shown before you commit.
+        </p>
+      </header>
+      {sections.map((section) => (
+        <section
+          key={section.id}
+          className="info-section"
+          aria-labelledby={`info-${section.id}`}
+        >
+          <h2 id={`info-${section.id}`}>{section.title}</h2>
+          <p>{section.lead}</p>
+          <ul>
+            {section.points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <section className="info-section" aria-labelledby="info-contact">
+        <h2 id="info-contact">Questions</h2>
         <p>
-          Use your account's support conversations for private order questions.
+          Use your account’s messages for private order questions.
+          {content.support_hours && (
+            <> Support hours: {content.support_hours}</>
+          )}
         </p>
         {content.contact_email && (
           <p>
@@ -58,13 +91,12 @@ export default function HowItWorks({ content }: { content: HomeContent }) {
             </Anchor>
           </p>
         )}
-        {content.support_hours && <p>Support hours: {content.support_hours}</p>}
-        <div className="catalog-actions">
-          <Anchor className="button" href="/games">
+        <div className="info-actions">
+          <Anchor className="btn" data-variant="primary" href="/games">
             Choose your game
           </Anchor>
-          <Anchor href="/contact">Contact support</Anchor>
-          <Anchor href="/terms">Read terms & policies</Anchor>
+          <Anchor href="/contact">Contact PLAYORA</Anchor>
+          <Anchor href="/terms">Terms and policies</Anchor>
         </div>
       </section>
     </main>

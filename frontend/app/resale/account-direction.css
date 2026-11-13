@@ -1,0 +1,262 @@
+/* Accounts (04 §7, DESIGN §3.5, §5.5, §6.8). Champagne only on money (D1),
+   no dot-marked kickers, money in the sans family with tabular numerals. */
+@layer features {
+  .account-card .account-game-label,
+  .account-detail-title .account-game-label,
+  .account-offer .account-section-label,
+  .account-price-label {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .account-offer > .account-detail-title .account-section-label::before {
+    content: none;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .account-total :is(strong, .ui-money-currency, .ui-money-number) {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .account-total strong {
+    color: var(--money);
+  }
+  /* The fee breakdown is shown, not hidden in a disclosure (§6.8). */
+  .account-price-details {
+    padding-block: var(--space-3);
+    border-block: 1px solid var(--line);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+}
+
+/* A failed or missing image shows the PLAYORA O at 30% and no visible
+   text (§5.5); the words stay for screen readers. */
+@layer features {
+  :is(
+    .loading-image-fallback,
+    .shop-artwork-unavailable,
+    .account-image-placeholder
+  ) {
+    position: relative;
+    color: transparent;
+    font-size: 0;
+  }
+  :is(
+      .loading-image-fallback,
+      .shop-artwork-unavailable,
+      .account-image-placeholder
+    )
+    > * {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :is(
+    .loading-image-fallback,
+    .shop-artwork-unavailable,
+    .account-image-placeholder
+  )::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: 56px;
+    block-size: 56px;
+    background: url("../ui/primitives/playora-symbol.svg") center / contain
+      no-repeat;
+    opacity: 0.3;
+  }
+  /* Inside an image frame the fallback fills it, so the O is centred. */
+  .loading-image-frame > .loading-image-fallback {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* Account listing (04 §7.2, DESIGN §7.4 product detail): one gallery in the
+   media column (7), a sticky panel (5) with the h1, the facts and the
+   purchase; collections and terms follow under the gallery. Phones read
+   gallery · h1 · facts · price · collections · terms. */
+@layer features {
+  .account-offer .account-offer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+  .account-offer .account-detail-summary {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+  }
+  .account-offer .account-detail-title {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+  }
+  .account-offer .account-detail-title :is(h1, h3),
+  .account-offer .account-section-label {
+    margin: 0;
+  }
+  .account-offer .account-profile {
+    display: block;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .account-offer .account-profile .account-key-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .account-offer .account-profile .account-key-facts > div {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .account-offer :is(.account-offer-gallery, .account-offer-info) {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  @media (min-width: 1024px) {
+    .account-offer .account-offer-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-8) var(--space-6);
+    }
+    .account-offer .account-offer-gallery,
+    .account-offer .account-offer-info {
+      grid-column: 1 / span 7;
+    }
+    .account-offer .account-detail-summary {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + var(--gamebar-h, 0px) + 16px);
+      grid-column: 8 / span 5;
+      grid-row: 1 / span 2;
+      align-self: start;
+    }
+  }
+  .account-offer.is-review .account-offer-grid {
+    display: block;
+  }
+
+  /* The gallery: the cover in the card aperture, a thumbnail row and the
+     viewer (§5.5, §6.9 MediaGallery). */
+  .account-offer .account-gallery {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: none;
+    margin: 0;
+  }
+  .account-gallery-cover {
+    position: relative;
+    margin: 0;
+  }
+  .account-gallery-cover :is(.account-gallery-picture, .account-gallery-video) {
+    position: relative;
+    overflow: clip;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-aperture-card);
+    background: var(--surface-2);
+  }
+  .account-gallery-cover
+    :is(.account-gallery-picture, .account-gallery-video)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 0 0 1px var(--rim-outer),
+      inset 0 0 0 3px var(--rim-inner);
+    pointer-events: none;
+  }
+  .account-gallery-cover
+    .account-gallery-picture
+    :is(.loading-image-frame, img) {
+    inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    border-radius: 0;
+    object-fit: cover;
+  }
+  .account-gallery-cover figcaption {
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .account-offer .gallery-thumbnails {
+    gap: var(--space-2);
+  }
+  .account-offer .gallery-thumbnails button {
+    display: grid;
+    place-items: center;
+    overflow: clip;
+    inline-size: 72px;
+    block-size: 48px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+  .account-offer .gallery-thumbnails button img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .account-offer .gallery-thumbnails button[aria-pressed="true"] {
+    border: 2px solid var(--action);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  /* stylelint-enable selector-max-specificity */
+  .account-offer .gallery-thumbnails .gallery-video-button {
+    inline-size: auto;
+    padding-inline: var(--space-3);
+    font-size: var(--fs-small);
+  }
+}
+
+/* Standalone links ("Sell an account →") carry no underline until hover
+   (§6.2). */
+@layer features {
+  .marketplace .market-sell-links a {
+    color: var(--action);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+    .marketplace .market-sell-links a:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+    /* stylelint-enable selector-max-specificity */
+  }
+}
+
+/* A thumbnail that failed to load: --surface-2 and the O at 30% (§5.5). */
+@layer features {
+  .gallery-thumbnail-fallback {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    background: var(--surface-2);
+  }
+  .gallery-thumbnail-fallback::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("../ui/primitives/playora-symbol.svg") center / 20px
+      no-repeat;
+    opacity: 0.3;
+  }
+}

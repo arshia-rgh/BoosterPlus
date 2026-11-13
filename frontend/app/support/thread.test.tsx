@@ -15,6 +15,14 @@ import OrderMessages from "./order-messages";
 import Thread from "./thread";
 import type { Conversation } from "./model";
 import { composerAudience, readingPosition, type Message } from "./chat-state";
+
+/** "Refresh conversation" lives in the Details disclosure: open it first. */
+function refreshConversation() {
+  const details = screen.getByRole("button", { name: /^Details/ });
+  if (details.getAttribute("aria-expanded") !== "true")
+    fireEvent.click(details);
+  fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+}
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -127,7 +135,7 @@ it("keeps messages and drafts through an outage, and hides everything once acces
     target: { value: "Keep my private draft" },
   });
   connected = false;
-  fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+  refreshConversation();
   await screen.findByText("Connection lost. Your draft is safe.");
   expect(screen.getByLabelText("Message", { exact: true })).toHaveValue(
     "Keep my private draft",
@@ -145,7 +153,7 @@ it("keeps messages and drafts through an outage, and hides everything once acces
     "Keep my private draft",
   );
   revoked = true;
-  fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+  refreshConversation();
   await waitFor(() => {
     expect(
       screen.queryByRole("heading", { name: "Private review" }),
@@ -220,12 +228,10 @@ it("recovers when online arrives before the initial request reports failure", as
     screen.getByRole("heading", { name: "Recovered pending request" }),
   ).toBeVisible();
   waiting = true;
-  fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+  refreshConversation();
   waiting = false;
   await act(async () => {
-    fireEvent.click(
-      screen.getByRole("button", { name: "Refresh conversation" }),
-    );
+    refreshConversation();
     await Promise.resolve();
   });
   await act(async () => {
@@ -304,7 +310,7 @@ it("captures the latest reading position before an outage even when the scroll e
   // Deliberately do not dispatch scroll: the response can win the browser frame.
   readingPosition("isolated-view", "", { sequence: 71, offset: 0 });
   offline = true;
-  fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+  refreshConversation();
   await screen.findByText("Connection lost. Your draft is safe.");
   expect(screen.getByText("Keep this reading position")).toBeInTheDocument();
   expect(readingPosition("isolated-view", "")).toEqual({
@@ -686,7 +692,7 @@ it.each([
   rows.push(
     row(2, { mine: false, sender_kind: "booster", sender_label: "Alex" }),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+  refreshConversation();
   await screen.findByText("Body 2");
   if (reduced) {
     expect(scrollTo).not.toHaveBeenCalled();

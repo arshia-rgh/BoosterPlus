@@ -18,7 +18,10 @@ export default function Portal() {
     pathname === "/booster"
       ? "Booster portal"
       : view === "profile"
-        ? "Your profile"
+        ? portalFromPath(pathname) === "customer"
+          ? // 04 §12.7: the customer's nav says Settings, so does the h1.
+            "Settings"
+          : "Your profile"
         : view === "security"
           ? "Account security"
           : view === "sessions"

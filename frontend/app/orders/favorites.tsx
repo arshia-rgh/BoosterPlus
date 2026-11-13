@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { command, post } from "../identity/api";
 import { Action, ErrorNotice } from "../catalog/controls";
+import { RegionError } from "../ui/feedback";
 import { favoriteSchema, favoritesSchema, type Favorite } from "./model";
 import { useResource } from "./resource";
 export function FavoriteButton({
@@ -82,7 +83,8 @@ function destination(item: Favorite) {
     return `/accounts/${encodeURIComponent(item.package)}`;
   const base = `/games/${encodeURIComponent(item.slug)}`;
   return item.kind === "service"
-    ? `${base}/services/${encodeURIComponent(item.service)}`
+    ? // A lone service answers /boosting/:key with a 301 to /boosting/custom.
+      `${base}/boosting/${encodeURIComponent(item.service)}`
     : item.kind === "package"
       ? `${base}/packages/${encodeURIComponent(item.package)}`
       : base;
@@ -98,17 +100,27 @@ export default function Favorites() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const awaitingRemoval = useRef(false);
+  // Focus moves to an error only after the customer acted (remove, refresh,
+  // try again); a failed first load is announced in place (§6.6).
+  const acted = useRef(false);
   useEffect(() => {
     if (busy || resource.loading) return;
     if (error || resource.error) {
       awaitingRemoval.current = false;
-      if (!document.hidden && document.hasFocus()) errorRef.current?.focus();
+      if (acted.current && !document.hidden && document.hasFocus())
+        errorRef.current?.focus();
     } else if (awaitingRemoval.current) {
       awaitingRemoval.current = false;
       if (!document.hidden && document.hasFocus()) headingRef.current?.focus();
     }
+    acted.current = false;
   }, [busy, error, resource.data, resource.error, resource.loading]);
+  const reload = () => {
+    acted.current = true;
+    resource.reload();
+  };
   async function remove(id: string) {
+    acted.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -126,24 +138,40 @@ export default function Favorites() {
       <h2 ref={headingRef} tabIndex={-1}>
         Your saved offers
       </h2>
-      <p>Favorites do not reserve availability or prices.</p>
-      <Action disabled={resource.loading} onClick={resource.reload}>
-        Refresh favorites
-      </Action>
+      <p>Saved items do not reserve availability or prices.</p>
+      {resource.data && (
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={reload}
+        >
+          Refresh saved items
+        </Action>
+      )}
       <div
         ref={errorRef}
         tabIndex={-1}
         role="group"
-        aria-label="Favorites could not be updated"
+        aria-label="Saved items could not be updated"
       >
-        <ErrorNotice error={resource.error ?? error} />
+        {/* One PanelState per failure (§6.6): the load failure carries its
+            own "Try again"; a failed removal keeps its own message. */}
+        {resource.error && !resource.loading ? (
+          <RegionError
+            error={resource.error}
+            message={
+              resource.data
+                ? "We couldn’t refresh your saved items."
+                : "We couldn’t load your saved items."
+            }
+            retry={resource.data ? undefined : reload}
+          />
+        ) : (
+          <ErrorNotice error={error} />
+        )}
       </div>
       {!resource.data ? (
-        <p role="status">
-          {resource.loading
-            ? "Loading favorites…"
-            : "Could not load favorites. Use Refresh favorites to try again."}
-        </p>
+        resource.loading && <p role="status">Loading saved items…</p>
       ) : (
         <>
           {resource.data.favorites.length === 0 && (

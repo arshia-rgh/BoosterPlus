@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { useEffect, useRef } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { Link, useSearchParams } from "../portal-router";
@@ -61,7 +63,7 @@ export function WalletEntryReceipt({
           </h3>
           <p>{entry.description}</p>
           <time dateTime={entry.created_at}>
-            {new Date(entry.created_at).toLocaleString()}
+            <LocalTime value={entry.created_at} />
           </time>
         </div>
         <dl className="wallet-entry-amounts">
@@ -114,8 +116,7 @@ export function WalletEntryReceipt({
           View full receipt
         </Link>
       )}
-      <details>
-        <summary>Balance and reference</summary>
+      <Disclosure summary="Balance and reference">
         {entry.balance_after ? (
           <dl className="wallet-facts">
             <div>
@@ -140,7 +141,7 @@ export function WalletEntryReceipt({
           </p>
         )}
         <small>Wallet reference: {entry.id}</small>
-      </details>
+      </Disclosure>
     </article>
   );
 }
@@ -184,7 +185,7 @@ export default function WalletActivity({
   const [params, setParams] = useSearchParams();
   const after = params.get("activity_after") ?? "";
   const selected = params.get("entry") ?? "";
-  const summary = useRef<HTMLElement>(null);
+  const summary = useRef<HTMLButtonElement>(null);
   const resource = useResource(
     endpoint +
       (endpoint.includes("?") ? "&" : "?") +
@@ -225,10 +226,14 @@ export default function WalletActivity({
         title="Recent balance activity"
         count={resource.data?.entries.length}
         description="Purchases, refunds and wallet changes"
-        summaryRef={summary}
+        triggerRef={summary}
       >
         <div className="account-panel-heading">
-          <Action disabled={resource.loading} onClick={reload}>
+          <Action
+            variant="secondary"
+            disabled={resource.loading}
+            onClick={reload}
+          >
             Refresh activity
           </Action>
         </div>
@@ -241,7 +246,12 @@ export default function WalletActivity({
                 <WalletRecordLink
                   key={entry.id}
                   title={entry.source.title || "Historical wallet activity"}
-                  description={`${labels[entry.kind] ?? "Wallet activity"} · ${new Date(entry.created_at).toLocaleString()}`}
+                  description={
+                    <>
+                      {labels[entry.kind] ?? "Wallet activity"} ·{" "}
+                      <LocalTime value={entry.created_at} />
+                    </>
+                  }
                   status={
                     <span className="wallet-row-amounts">
                       {entry.cash_delta !== "0" && (

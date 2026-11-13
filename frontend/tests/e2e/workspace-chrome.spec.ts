@@ -1,30 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("public pages keep the decorative picture and its reduced-motion fallback", async ({
+test("public pages have no full-page ambient picture (Direction C)", async ({
   page,
 }) => {
+  const pictureRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/ascension-/.test(request.url())) pictureRequests.push(request.url());
+  });
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto("/contact");
-  const ambient = page.locator(".site-ambient");
-  await expect(ambient).toHaveAttribute("data-surface", "art");
-  expect(
-    await ambient.evaluate(
-      (el) => getComputedStyle(el, "::before").backgroundImage,
-    ),
-  ).toMatch(/ascension-768[^/]*\.jpg/);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect
-    .poll(() =>
-      ambient.evaluate((el) => getComputedStyle(el, "::before").animationName),
-    )
-    .toBe("ambient-drift");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect
-    .poll(() =>
-      ambient.evaluate((el) => getComputedStyle(el, "::before").animationName),
-    )
-    .toBe("none");
-  await expect(page.locator(".experience-glow")).toBeVisible();
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.locator(".site-ambient")).toHaveCount(0);
+  expect(pictureRequests).toEqual([]);
 });
 
 test("workspace shortcuts remain readable with enlarged text and restore drawer focus", async ({
@@ -72,29 +59,17 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(role === "booster" ? "/booster/orders" : "/orders");
     const navigation = page.getByRole("navigation", {
-      name: role === "booster" ? "Booster shortcuts" : "Account shortcuts",
+      name: role === "booster" ? "Booster navigation" : "Account navigation",
     });
     await expect(navigation).toBeVisible();
-    await expect(page.locator(".page-heading .eyebrow")).toHaveText(
-      role === "booster" ? "Booster workspace" : "My account",
-    );
+    // 04 §1.2: the page header is the h1 alone; the shell names the workspace.
+    await expect(page.locator(".page-heading .eyebrow")).toHaveCount(0);
     expect(
       await page
         .locator(".experience")
         .evaluate((el) => getComputedStyle(el).backgroundColor),
     ).toBe("rgba(0, 0, 0, 0)");
-    const ambient = page.locator(".site-ambient");
-    await expect(ambient).toHaveAttribute("data-surface", "panel");
-    expect(
-      await ambient.evaluate((el) => {
-        const picture = getComputedStyle(el, "::before");
-        return [
-          picture.content,
-          picture.backgroundImage,
-          picture.animationName,
-        ];
-      }),
-    ).toEqual(["none", "none", "none"]);
+    await expect(page.locator(".site-ambient")).toHaveCount(0);
     expect(pictureRequests).toEqual([]);
     // Panels stay flat on the page colour directly under the header.
     await expect(page.locator(".experience-glow")).toBeHidden();
@@ -127,16 +102,17 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
-    const more = navigation.getByRole("button", { name: "More", exact: true });
-    await more.click();
-    const drawer = page.getByRole("dialog", {
-      name: role === "booster" ? "Booster menu" : "Account menu",
+    // Secondary destinations are in the header avatar menu (DESIGN §7.3).
+    const more = page.getByRole("button", {
+      name: "Account menu",
       exact: true,
     });
+    await more.click();
+    const drawer = page.getByRole("menu");
     await expect(drawer).toBeVisible();
     const destination =
       role === "booster" ? "/booster/account/security" : "/account/settings";
-    const ownSettings = drawer.getByRole("link", {
+    const ownSettings = drawer.getByRole("menuitem", {
       name: role === "booster" ? "Security" : "Settings",
       exact: true,
     });
@@ -150,13 +126,12 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
     await expect(drawer).not.toBeVisible();
     await expect(
       page.getByRole("heading", {
-        name: role === "booster" ? "Account security" : "Your profile",
+        name: role === "booster" ? "Account security" : "Settings",
         exact: true,
       }),
     ).toBeFocused();
-    await expect(page.locator(".page-heading .eyebrow")).toHaveText(
-      role === "booster" ? "Booster workspace" : "My account",
-    );
+    // 04 §1.2: the page header is the h1 alone; the shell names the workspace.
+    await expect(page.locator(".page-heading .eyebrow")).toHaveCount(0);
     await page.unroute("**/api/v1/**");
   }
 });

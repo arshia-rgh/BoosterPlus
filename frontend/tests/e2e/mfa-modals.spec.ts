@@ -132,8 +132,9 @@ for (const portal of ["customer", "admin", "booster"] as const) {
     await expect(dialog(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Save recovery codes" }).click();
     await page
-      .getByRole("button", { name: "I saved my recovery codes" })
-      .click();
+      .getByRole("checkbox", { name: "I saved my recovery codes" })
+      .check();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
     await expect(page.locator(".mfa-recovery-codes code")).toHaveCount(0);
   });
 }
@@ -167,7 +168,7 @@ for (const width of [320, 390, 768, 1440]) {
     await shot(page, `account-${String(width)}-recovery`);
     if (width < 600) {
       await page
-        .getByRole("button", { name: "I saved my recovery codes" })
+        .getByRole("button", { name: "Done", exact: true })
         .scrollIntoViewIfNeeded();
       await expect(
         page.locator(".mfa-recovery-codes code").last(),

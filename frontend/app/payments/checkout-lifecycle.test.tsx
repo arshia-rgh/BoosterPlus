@@ -130,7 +130,7 @@ it("keeps a legacy hosted invoice read-only after the workspace refreshes", asyn
   const view = render(content(false));
   view.rerender(content(true));
   expect(
-    screen.queryByRole("heading", { name: "Pay for your order" }),
+    screen.queryByRole("button", { name: /^Pay USD/ }),
   ).not.toBeInTheDocument();
   expect(continueToProvider).not.toHaveBeenCalled();
   data = historySchema.parse({
@@ -154,7 +154,7 @@ it("keeps a legacy hosted invoice read-only after the workspace refreshes", asyn
   view.rerender(content(false));
   expect(await screen.findByText("Earlier crypto checkout")).toBeVisible();
   expect(
-    screen.queryByRole("link", { name: "Go to payment" }),
+    screen.queryByRole("link", { name: "Continue to payment" }),
   ).not.toBeInTheDocument();
   expect(continueToProvider).not.toHaveBeenCalled();
   expect(post).not.toHaveBeenCalled();

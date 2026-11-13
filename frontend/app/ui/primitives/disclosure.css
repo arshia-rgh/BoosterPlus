@@ -1,0 +1,71 @@
+/* Disclosure (DESIGN §6.5). */
+@layer primitives {
+  /* Disclosure (§6.5): button + region, chevron turns 180°. */
+  .disclosure {
+    border-block-end: 1px solid var(--line);
+  }
+  .disclosure-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    inline-size: 100%;
+    min-block-size: var(--control-h-md);
+    padding: var(--space-3) 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: 500 var(--fs-body) / 1.4 var(--font-sans);
+    text-align: start;
+  }
+  .disclosure-trigger > .icon {
+    color: var(--text-muted);
+    transition: transform var(--dur-base) var(--ease-standard);
+  }
+  .disclosure-trigger[aria-expanded="true"] > .icon {
+    transform: rotate(180deg);
+  }
+  .disclosure-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    min-inline-size: 0;
+  }
+  /* Trigger plus controls that must not sit inside the button. */
+  .disclosure-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .disclosure-head > .disclosure-trigger,
+  .disclosure-head > .disclosure-heading {
+    flex: 1 1 16rem;
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+  .disclosure-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .disclosure-trigger[aria-disabled="true"] {
+    cursor: default;
+  }
+  /* The panel keeps the page's text colour: it often holds forms and terms.
+     FAQ answers mute themselves where they are used. */
+  .disclosure-panel {
+    padding-block-end: var(--space-4);
+  }
+  /* Without scripting the panels stay readable. With scripting they start
+     closed from the first paint, so nothing collapses at hydration (§11.3). */
+  @media (scripting: none) {
+    .disclosure-panel[hidden] {
+      display: block;
+    }
+    .disclosure-trigger > .icon {
+      display: none;
+    }
+  }
+}

@@ -77,3 +77,36 @@ it("keeps a relationship-disabled selector and search disabled", () => {
     screen.getAllByRole("checkbox").every((e) => e.matches(":disabled")),
   ).toBe(true);
 });
+
+it("draws a short select as radio cards with the native radios (04 §5.2)", () => {
+  function Cards() {
+    const [value, setValue] = useState<Answers[string] | undefined>("solo");
+    return (
+      <ChoiceInput
+        cards
+        field={{ ...emptyField("mode"), type: "select", label: "Play mode" }}
+        options={[
+          { key: "solo", label: "Play on my account", units: 0 },
+          { key: "duo", label: "Play together", units: 0 },
+        ]}
+        value={value}
+        change={setValue}
+        id="mode"
+        label="Play mode (required)"
+        describedBy={undefined}
+        invalid={false}
+        disabled={false}
+      />
+    );
+  }
+  const { container } = render(<Cards />);
+  const together = screen.getByRole("radio", { name: "Play together" });
+  expect(container.querySelectorAll(".choice-card")).toHaveLength(2);
+  expect(
+    screen.getByRole("radio", { name: "Play on my account" }).closest("label"),
+  ).toHaveAttribute("data-checked", "true");
+  fireEvent.click(together);
+  expect(together).toBeChecked();
+  expect(together.closest("label")).toHaveAttribute("data-checked", "true");
+  expect(together.closest("label")?.querySelector("svg.icon")).not.toBeNull();
+});

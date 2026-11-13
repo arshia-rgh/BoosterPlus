@@ -3,14 +3,18 @@ import type { MFAEnrollment } from "./mfa-enrollment";
 import { PrivateCopy } from "./private-copy";
 import "./mfa-setup.css";
 
-/** The authenticated backend image is private; the manual key is opt-in. */
+/**
+ * MFA enrollment (DESIGN §6.9): scan-first with the backend QR, then a
+ * "Can't scan? Show setup key" disclosure. The key is rendered only while the
+ * disclosure is open, so it never sits hidden in the page.
+ */
 export function MFASetup({ enrollment }: { enrollment: MFAEnrollment }) {
   const id = useId();
   const [manual, setManual] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   return (
     <div className="mfa-setup">
-      <p>
+      <p className="mfa-setup-lead">
         Scan this code with your authenticator app, then enter its six-digit
         code.
       </p>
@@ -35,31 +39,33 @@ export function MFASetup({ enrollment }: { enrollment: MFAEnrollment }) {
         <strong>{enrollment.issuer}</strong>
         <span>{enrollment.account}</span>
       </p>
-      <button
-        className="mfa-setup-fallback"
-        type="button"
-        aria-expanded={manual}
-        aria-controls={`${id}-manual`}
-        onClick={() => {
-          setManual(!manual);
-        }}
-      >
-        {manual ? "Hide setup key" : "Show setup key"}
-      </button>
-      <div id={`${id}-manual`} hidden={!manual} className="mfa-setup-manual">
-        {manual && (
-          <>
-            <p>Choose Time based (6 digits, 30 seconds).</p>
-            <code>{enrollment.secret}</code>
-            <PrivateCopy
-              value={enrollment.secret}
-              label="Copy setup key"
-              subject="setup key"
-            />
-          </>
-        )}
+      <div className="mfa-setup-disclosure">
+        <button
+          className="mfa-setup-fallback"
+          type="button"
+          aria-expanded={manual}
+          aria-controls={`${id}-manual`}
+          onClick={() => {
+            setManual(!manual);
+          }}
+        >
+          {manual ? "Hide setup key" : "Can’t scan? Show setup key"}
+        </button>
+        <div id={`${id}-manual`} hidden={!manual} className="mfa-setup-manual">
+          {manual && (
+            <>
+              <p>Choose Time based (6 digits, 30 seconds).</p>
+              <code>{enrollment.secret}</code>
+              <PrivateCopy
+                value={enrollment.secret}
+                label="Copy setup key"
+                subject="setup key"
+              />
+            </>
+          )}
+        </div>
       </div>
-      <p className="quiet mfa-setup-expiry">Setup expires after 10 minutes.</p>
+      <p className="mfa-setup-expiry">Setup expires after 10 minutes.</p>
     </div>
   );
 }

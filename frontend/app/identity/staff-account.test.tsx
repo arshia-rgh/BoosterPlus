@@ -160,9 +160,17 @@ it.each(["admin", "booster"] as const)(
     });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByText("SYNTHETIC-RECOVERY-ONE")).toBeVisible();
-    fireEvent.click(
-      screen.getByRole("button", { name: "I saved my recovery codes" }),
-    );
+    // "Done" stays enabled; without the acknowledgement it explains and
+    // moves focus to the checkbox (DESIGN §6.9, §8.1).
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    const saved = screen.getByRole("checkbox", {
+      name: "I saved my recovery codes",
+    });
+    expect(saved).toHaveFocus();
+    expect(saved).toHaveAttribute("aria-invalid", "true");
+    expect(heading).toBeInTheDocument();
+    fireEvent.click(saved);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(heading).not.toBeInTheDocument();
     expect(
       screen.queryByText("SYNTHETIC-RECOVERY-ONE"),

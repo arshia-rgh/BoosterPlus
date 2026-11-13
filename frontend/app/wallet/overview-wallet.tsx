@@ -1,8 +1,10 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { useEffect, useRef } from "react";
 import { Link } from "../portal-router";
 import WalletActions from "./actions";
 import type { useWalletBalance } from "./balance";
-import { usd } from "./model";
+import { usd, walletSchema } from "./model";
+import { useResource } from "../orders/resource";
 import "./wallet.css";
 
 export default function OverviewWallet({
@@ -26,7 +28,17 @@ export default function OverviewWallet({
     if (document.activeElement === document.body)
       card.current?.focus({ preventScroll: true });
   }, [failed]);
+  // Customers always see their credit, including USD 0.00 (DESIGN §6.8);
+  // the category terms appear only when there is credit to spend.
   const credit = data && data.promo_available_minor !== "0";
+  // 04 §12.1: Withdraw only while cash is above the published minimum, which
+  // comes with the wallet's settings. Unknown, it says so instead.
+  const settings = useResource("/wallet", walletSchema);
+  const minimum = settings.data?.settings.min_withdraw_minor;
+  const withdrawable =
+    !!data &&
+    minimum !== undefined &&
+    BigInt(data.available_minor) > BigInt(minimum);
   return (
     <section className="account-panel overview-wallet" ref={card} tabIndex={-1}>
       <div className="account-panel-heading overview-panel-heading">
@@ -54,17 +66,29 @@ export default function OverviewWallet({
           Loading balance…
         </p>
       )}
-      {credit && (
+      {data && (
         <div className="overview-wallet-credit">
           <dl>
             <div>
               <dt>Spending credit</dt>
-              <dd>{usd(data.promo_available_minor)}</dd>
+              <dd
+                className={
+                  data.promo_available_minor === "0" ? "is-zero" : undefined
+                }
+              >
+                {usd(data.promo_available_minor)}
+              </dd>
             </div>
           </dl>
           <p className="overview-wallet-caption">Cannot be withdrawn</p>
-          <details className="wallet-credit-details">
-            <summary>Credit details</summary>
+        </div>
+      )}
+      {credit && (
+        <div className="overview-wallet-credit-terms">
+          <Disclosure
+            className="wallet-credit-details"
+            summary="Credit details"
+          >
             <dl className="wallet-credit-categories">
               {(
                 [
@@ -89,7 +113,7 @@ export default function OverviewWallet({
               Used before cash for eligible purchases. Spending credit cannot be
               withdrawn and has no expiry.
             </p>
-          </details>
+          </Disclosure>
         </div>
       )}
       {failed && retry && (
@@ -111,8 +135,29 @@ export default function OverviewWallet({
           {refreshing ? "Refreshing balance…" : ""}
         </span>
       )}
-      <WalletActions user={user} frozen={data?.frozen ?? true} />
-      {data?.frozen && (
+      {/* The overview leads with what needs the customer, so Top up is
+          secondary here (one primary per view, §6.1). */}
+      <WalletActions
+        user={user}
+        frozen={data?.frozen ?? true}
+        withdraw={withdrawable}
+        topupVariant="secondary"
+      />
+      {data &&
+        !withdrawable &&
+        (minimum !== undefined ? (
+          <p className="overview-wallet-caption">
+            You can withdraw once your cash is above {usd(minimum)}.
+          </p>
+        ) : (
+          !!settings.error && (
+            <p className="overview-wallet-caption">
+              We couldn’t check the minimum withdrawal. You can withdraw from
+              your wallet page.
+            </p>
+          )
+        ))}
+      {data?.frozen && withdrawable && (
         <p className="overview-wallet-caption overview-wallet-paused">
           Withdrawals are paused for a payment review.
         </p>

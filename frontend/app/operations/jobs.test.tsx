@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
@@ -38,16 +44,24 @@ function setup(retryable = true) {
     reload,
   });
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/admin/jobs?state=failed"]}>
       <BackgroundJobs />
     </MemoryRouter>,
   );
+  // Template A: the task opens from its row link, keeping the filters.
+  const table = screen.getByRole("table", { name: "Background tasks" });
+  const link = within(table).getAllByRole("link")[0] as HTMLElement;
+  expect(link).toHaveAttribute("href", "/admin/jobs?state=failed&task=task");
+  fireEvent.click(link);
+  expect(screen.getByRole("region", { name: "Task task" })).toHaveFocus();
   return reload;
 }
 it("submits only the observed generation and an explicit audit reason", async () => {
   const reload = setup();
   vi.mocked(post).mockResolvedValue({});
-  fireEvent.click(screen.getByText("Review and retry this task"));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review and retry this task" }),
+  );
   const submit = screen.getByRole("button", { name: "Queue another attempt" });
   expect(submit).toBeEnabled();
   fireEvent.click(submit);
@@ -70,7 +84,9 @@ it("retains the audit explanation on a stale generation and never guesses a new 
   vi.mocked(post).mockRejectedValue(
     new APIError("This task changed. Refresh it."),
   );
-  fireEvent.click(screen.getByText("Review and retry this task"));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review and retry this task" }),
+  );
   fireEvent.change(screen.getByLabelText("Reason for retry"), {
     target: { value: "Investigated outage" },
   });

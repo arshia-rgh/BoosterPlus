@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import SelectionSummary, { selectedLabel } from "./selection-summary";
 import { emptyConfiguration, emptyField, type Service } from "../catalog/model";
@@ -192,4 +192,146 @@ it("counts only the buyer's editable delivery details for a fixed package and do
   expect(screen.queryByText("High rank")).toBeNull();
   expect(screen.queryByText("Fixed rank")).toBeNull();
   expect(screen.queryByText("Europe")).toBeNull();
+});
+
+it("lets phones open the details from the estimate itself (04 §5.2)", () => {
+  const before = Object.getOwnPropertyDescriptor(
+    HTMLDialogElement.prototype,
+    "showModal",
+  );
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  const service = {
+    key: "boost",
+    name: "Boost",
+    description: "",
+    evaluator: "manual-review-v1",
+    fields: [],
+    rules: [],
+  };
+  try {
+    const view = render(
+      <SelectionSummary
+        config={emptyConfiguration("Game")}
+        service={service}
+        values={{}}
+        stage="estimate"
+        fixed={false}
+        compact
+        barEstimate="USD 23.75"
+        barAction="Continue"
+      />,
+    );
+    const estimate = screen.getByRole("button", {
+      name: /Estimate · staff confirm\s*USD 23.75/,
+    });
+    // Champagne marks only a real amount (D1).
+    expect(estimate.querySelector(".selection-bar-figure")).toHaveAttribute(
+      "data-money",
+      "true",
+    );
+    fireEvent.click(estimate);
+    expect(
+      screen.getByRole("dialog", { name: "Price & selections" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveAttribute(
+      "type",
+      "submit",
+    );
+    view.unmount();
+    render(
+      <SelectionSummary
+        config={emptyConfiguration("Game")}
+        service={service}
+        values={{}}
+        stage="estimate"
+        fixed={false}
+        compact
+        barEstimate="No estimate yet"
+      />,
+    );
+    const empty = screen.getByRole("button", { name: "No estimate yet" });
+    expect(empty.querySelector("[data-money]")).toBeNull();
+    // A real amount settles to its value ("Money settles", DESIGN §10.3);
+    // the button keeps one stable accessible name.
+    render(
+      <SelectionSummary
+        config={emptyConfiguration("Game")}
+        service={service}
+        values={{}}
+        stage="estimate"
+        fixed={false}
+        compact
+        barEstimate="USD 23.75"
+        barAmount={{ currency: "USD", minor: "2375" }}
+      />,
+    );
+    const settling = screen.getByRole("button", {
+      name: /Estimate · staff confirm\s*USD 23.75$/,
+    });
+    expect(settling.querySelector(".money-settle")).toHaveAttribute(
+      "data-final",
+      "USD 23.75",
+    );
+  } finally {
+    if (before)
+      Object.defineProperty(HTMLDialogElement.prototype, "showModal", before);
+  }
+});
+
+it("marks the phone bar while the on-screen keyboard is open (§7.5)", () => {
+  const viewport = Object.assign(new EventTarget(), { height: 800, scale: 1 });
+  const before = Object.getOwnPropertyDescriptor(window, "visualViewport");
+  Object.defineProperty(window, "visualViewport", {
+    configurable: true,
+    value: viewport,
+  });
+  Object.defineProperty(window, "innerHeight", {
+    configurable: true,
+    value: 800,
+  });
+  try {
+    render(
+      <>
+        <input aria-label="Zone ID" />
+        <SelectionSummary
+          config={emptyConfiguration("Game")}
+          service={{
+            key: "boost",
+            name: "Boost",
+            description: "",
+            evaluator: "manual-review-v1",
+            fields: [],
+            rules: [],
+          }}
+          values={{}}
+          stage="estimate"
+          fixed={false}
+          compact
+          barAction="Continue"
+        />
+      </>,
+    );
+    const bar = screen.getByRole("complementary", {
+      name: "Selection summary",
+    });
+    expect(bar).not.toHaveAttribute("data-keyboard-open");
+    act(() => {
+      screen.getByLabelText("Zone ID").focus();
+      viewport.height = 400;
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    expect(bar).toHaveAttribute("data-keyboard-open", "true");
+    act(() => {
+      screen.getByLabelText("Zone ID").blur();
+    });
+    expect(bar).not.toHaveAttribute("data-keyboard-open");
+  } finally {
+    if (before) Object.defineProperty(window, "visualViewport", before);
+    else Reflect.deleteProperty(window, "visualViewport");
+  }
 });

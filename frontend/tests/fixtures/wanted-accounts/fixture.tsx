@@ -1,3 +1,6 @@
+// Mirror root.tsx: the token layer loads first and declares the cascade
+// layer order that every other stylesheet relies on (DESIGN.md §13).
+import "../../../app/ui/tokens.css";
 // Synthetic rendered review. API calls stay in this fixture, never a live service.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
@@ -11,7 +14,11 @@ import Inbox from "../../../app/support/inbox";
 import { PageHeader } from "../../../app/ui/page-header";
 import catalog from "../mlbb-catalog/configuration167.json";
 import account from "../readability/account.json";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
+// The root layout's SiteFooter brings the shared icon and chrome rules.
+import "../../../app/ui/site-chrome.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
 import "../../../app/ui/workspace.css";

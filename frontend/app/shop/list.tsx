@@ -3,15 +3,13 @@ import { DiscountBadges, RowDiscountBadge } from "../discounts/discount-row";
 import { useEffect, useRef, useState } from "react";
 import {
   Link,
-  NavigationType,
   useBlocker,
   useNavigate,
-  useNavigationType,
   useSearchParams,
 } from "../portal-router";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
 import { listingSchema } from "../catalog/model";
-import { post } from "../identity/api";
+import { errorMessage, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import {
   draftSchema,
@@ -20,24 +18,51 @@ import {
   productStates,
 } from "./model";
 import { PriceBadges, PriceChecks } from "./price-alerts";
+import { StatusBadge } from "../ui/primitives";
+import {
+  DataTable,
+  TablePagination,
+  localDateTime,
+  type Column,
+} from "../ui/data-table";
+import { ListFilters } from "../ui/list-filters";
 import "./shop.css";
+const productStateLabel = (state: string) =>
+  state === "paused"
+    ? "Paused by staff"
+    : (productStates.find(([key]) => key === state)?.[1] ?? state);
+const productStateTone = (state: string) =>
+  state === "published"
+    ? "positive"
+    : state === "paused"
+      ? "warning"
+      : "neutral";
+
+/** The page's primary action (04 §14.1): opens the create panel by URL. */
+export function NewProductLink({ secondary = false }: { secondary?: boolean }) {
+  const [params] = useSearchParams();
+  const open = params.get("new") === "1";
+  const next = new URLSearchParams(params);
+  next.set("new", "1");
+  return (
+    <Link
+      className="ui-button"
+      data-variant={secondary ? "secondary" : undefined}
+      to={{ pathname: "/admin/shop", search: `?${next.toString()}` }}
+      aria-disabled={open || undefined}
+      preventScrollReset
+      onClick={(event) => {
+        if (open) event.preventDefault();
+      }}
+    >
+      New product draft
+    </Link>
+  );
+}
+
 export function ShopProducts() {
-  const [params, setParams] = useSearchParams(),
-    [search, setSearch] = useState(params.get("q") ?? "");
-  const navigationType = useNavigationType();
-  const [submittedSearch, setSubmittedSearch] = useState<string | null>(null);
-  const committedSearch = params.get("q") ?? "";
-  const [previousSearch, setPreviousSearch] = useState(committedSearch);
-  if (previousSearch !== committedSearch) {
-    setPreviousSearch(committedSearch);
-    // An acknowledgement of our submission must not erase newer typing.
-    if (
-      navigationType === NavigationType.Pop ||
-      submittedSearch !== committedSearch
-    )
-      setSearch(committedSearch);
-    setSubmittedSearch(null);
-  }
+  const [params, setParams] = useSearchParams();
+  const creating = params.get("new") === "1";
   const query = new URLSearchParams();
   for (const key of ["q", "state", "game", "availability", "after"]) {
     const value = params.get(key);
@@ -47,204 +72,238 @@ export function ShopProducts() {
     `/admin/shop/products?${query.toString()}`,
     productsSchema,
   );
-  const update = (key: string, value: string) => {
-    const next = new URLSearchParams(query);
-    next.delete("after");
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setParams(next);
+  const closeCreate = () => {
+    const next = new URLSearchParams(params);
+    next.delete("new");
+    setParams(next, { preventScrollReset: true });
   };
+  const filtered = ["q", "state", "game", "availability"].some((key) =>
+    query.has(key),
+  );
+  type Row = NonNullable<typeof resource.data>["items"][number];
+  const returnState = { shopSearch: query.toString() };
+  const columns: Column<Row>[] = [
+    {
+      key: "title",
+      header: "Product",
+      cell: (row) => row.title || "Untitled product",
+      sortValue: (row) => row.title,
+    },
+    {
+      key: "game",
+      header: "Game",
+      cell: (row) => row.game,
+      sortValue: (row) => row.game,
+    },
+    {
+      key: "delivery",
+      header: "Delivery",
+      cell: (row) => (row.supplier ? "Supplier delivery" : "Manual delivery"),
+    },
+    {
+      key: "state",
+      header: "State",
+      cell: (row) => (
+        <StatusBadge tone={productStateTone(row.state)}>
+          {productStateLabel(row.state)}
+        </StatusBadge>
+      ),
+      sortValue: (row) => row.state,
+    },
+    {
+      key: "checks",
+      header: "Price checks",
+      cell: (row) => (
+        <PriceBadges
+          status={row.price_status}
+          attention={row.price_attention}
+          repricedAt={row.repriced_at}
+          supplierHold={row.supplier_hold}
+        />
+      ),
+    },
+    {
+      key: "discount",
+      header: "Discount",
+      cell: (row) => (
+        <RowDiscountBadge
+          kind="shop_product"
+          itemRef={row.id}
+          enabled={row.state === "published" || row.state === "paused"}
+        />
+      ),
+    },
+    {
+      key: "version",
+      header: "Revision",
+      numeric: true,
+      cell: (row) => row.version,
+      sortValue: (row) => row.version,
+      defaultHidden: true,
+    },
+    {
+      key: "updated",
+      header: "Updated",
+      cell: (row) => (
+        <time dateTime={row.updated_at}>{localDateTime(row.updated_at)}</time>
+      ),
+      sortValue: (row) => row.updated_at,
+      defaultHidden: true,
+    },
+  ];
   return (
     <div className="shop-editor">
       <p>
         Manage supplier deliveries and your own staff-delivered products. Drafts
         stay private until approved for publication.
       </p>
-      <CreateProduct search={query.toString()} />
-      <div className="shop-products-toolbar">
-        <Link className="button" to="/admin/shop/suppliers">
-          Supplier catalog
-        </Link>
-        <Link className="button" to="/admin/shop/orders">
-          Shop delivery queue
-        </Link>
-      </div>
+      {creating && (
+        <CreateProduct search={query.toString()} close={closeCreate} />
+      )}
+      {/* Suppliers and Shop deliveries are their own sidebar modules
+          (03 §2.5); no duplicate links here. */}
       <PriceChecks search={query.toString()} onChanged={resource.reload}>
         <section aria-label="Find shop products">
           <h2>Products</h2>
-
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSubmittedSearch(search);
-              update("q", search);
+          <ListFilters
+            title="Filter products"
+            values={Object.fromEntries(
+              ["q", "state", "game", "availability"].flatMap((key) => {
+                const value = params.get(key);
+                return value ? [[key, value]] : [];
+              }),
+            )}
+            search={{
+              key: "q",
+              label: "Search products by title or reference",
             }}
-          >
-            <Text
-              label="Search products by title or reference"
-              value={search}
-              change={setSearch}
-            />
-            <button className="button compact" type="submit">
-              Search products
-            </button>
-          </form>
-          <details className="shop-product-filters">
-            <summary>
-              <strong>Filters</strong>
-              <span>
-                {[
-                  params.get("game") ? "Game selected" : "All games",
-                  params.get("state") || "All states",
-                  params.get("availability") === "available"
-                    ? "Available"
-                    : params.get("availability") === "unavailable"
-                      ? "Unavailable"
-                      : "Any availability",
-                ].join(" · ")}
-              </span>
-            </summary>
-            <div>
-              <GameFilter
-                selected={params.get("game") ?? ""}
-                change={(value) => {
-                  update("game", value);
-                }}
-              />
-              <Select
-                label="Product state"
-                value={params.get("state") ?? ""}
-                options={productStates}
-                change={(value) => {
-                  update("state", value);
-                }}
-              />
-              <Select
-                label="Purchase availability"
-                value={params.get("availability") ?? ""}
-                options={[
+            fields={[
+              {
+                key: "game",
+                label: "Game",
+                render: (value, change) => (
+                  <GameFilter selected={value} change={change} />
+                ),
+              },
+              {
+                key: "state",
+                label: "Product state",
+                options: productStates,
+              },
+              {
+                key: "availability",
+                label: "Purchase availability",
+                options: [
                   ["", "Any availability"],
                   ["available", "Available for new orders"],
                   ["unavailable", "Unavailable for new orders"],
-                ]}
-                change={(value) => {
-                  update("availability", value);
-                }}
-              />
-              <p className="quiet">
-                Availability checks publication, the game’s Shop service and
-                either manual stock or the configured supplier purchasing
-                switch. Supplier prices and stock are checked again before
-                checkout.
-              </p>
-              {params.get("game") && (
-                <Action
-                  onClick={() => {
-                    update("game", "");
-                  }}
-                >
-                  Show all games
-                </Action>
-              )}
-            </div>
-          </details>
-          <ErrorNotice error={resource.error} />
-          {!!resource.error && (
-            <Action disabled={resource.loading} onClick={resource.reload}>
-              Retry products
-            </Action>
-          )}
-          {resource.loading && <p role="status">Loading products…</p>}
-          {resource.data?.items.length === 0 && (
-            <p>
-              {query.toString()
-                ? "No products match these filters. Change your search or choose another game, state or purchase availability."
-                : "No products yet. Create your first private draft above."}
-            </p>
-          )}
+                ],
+                help: "Availability checks publication, the game’s Shop service and either manual stock or the configured supplier purchasing switch. Supplier prices and stock are checked again before checkout.",
+              },
+            ]}
+            apply={(next) => {
+              // Filters return to the first page and keep an open create
+              // panel.
+              const search = new URLSearchParams(next);
+              if (creating) search.set("new", "1");
+              setParams(search);
+            }}
+          />
           <DiscountBadges category="shop">
-            <ul className="shop-list">
-              {resource.data?.items.map((row) => (
-                <li key={row.id}>
-                  <h3>{row.title || "Untitled product"}</h3>
-                  <p>
-                    {row.game} ·{" "}
-                    {row.supplier ? "Supplier delivery" : "Manual delivery"} ·{" "}
-                    {row.state === "paused" ? "Paused by staff" : row.state} ·
-                    Revision {row.version}
-                  </p>
-                  <PriceBadges
-                    status={row.price_status}
-                    attention={row.price_attention}
-                    repricedAt={row.repriced_at}
-                    supplierHold={row.supplier_hold}
-                  />
-                  <RowDiscountBadge
-                    kind="shop_product"
-                    itemRef={row.id}
-                    enabled={
-                      row.state === "published" || row.state === "paused"
-                    }
-                  />
-                  <Link
-                    className="button compact"
-                    to={`/admin/shop/${row.id}`}
-                    state={{ shopSearch: query.toString() }}
+            <div className="shop-list">
+              <DataTable<Row>
+                id="admin-shop-products"
+                label="Shop products"
+                columns={columns}
+                rows={resource.data?.items ?? null}
+                loading={resource.loading}
+                error={
+                  resource.error
+                    ? `Your filters are kept. ${errorMessage(resource.error)}`
+                    : null
+                }
+                onRetry={resource.reload}
+                rowKey={(row) => row.id}
+                rowName={(row) => row.title || "Untitled product"}
+                rowData={(row) => ({ "data-product": row.id })}
+                toolbar={
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="secondary"
+                    disabled={resource.loading}
+                    onClick={resource.reload}
                   >
-                    Edit {row.title || "untitled product"}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                    Refresh products
+                  </button>
+                }
+                rowLink={(row) => ({
+                  to: `/admin/shop/${row.id}`,
+                  state: returnState,
+                  label: row.title || "Untitled product",
+                })}
+                rowActions={(row) =>
+                  row.state === "published" || row.state === "paused"
+                    ? [
+                        {
+                          label: "Add a discount",
+                          to: `/admin/discounts/new?${new URLSearchParams({ kind: "shop_product", ref: row.id }).toString()}`,
+                        },
+                      ]
+                    : []
+                }
+                empty={
+                  filtered
+                    ? {
+                        title: "No products match these filters",
+                        description:
+                          "Change your search or choose another game, state or purchase availability.",
+                      }
+                    : query.has("after")
+                      ? {
+                          title: "No more products",
+                          description: "There are no products on this page.",
+                        }
+                      : {
+                          title: "No products yet",
+                          description:
+                            "Create your first private draft with New product draft.",
+                          action: <NewProductLink secondary />,
+                        }
+                }
+              />
+            </div>
           </DiscountBadges>
-          {!!resource.data?.next && (
-            <Action
-              disabled={resource.loading}
-              onClick={() => {
-                const next = new URLSearchParams(query);
-                next.set("after", resource.data?.next ?? "");
-                setParams(next);
-              }}
-            >
-              Next products
-            </Action>
-          )}
-          {params.get("after") && (
-            <Action
-              onClick={() => {
-                const next = new URLSearchParams(query);
-                next.delete("after");
-                setParams(next);
-              }}
-            >
-              First products
-            </Action>
+          {resource.data && (
+            <TablePagination
+              count={resource.data.items.length}
+              next={resource.data.next}
+              noun={["product", "products"]}
+              label="Product pages"
+            />
           )}
         </section>
       </PriceChecks>
     </div>
   );
 }
-function CreateProduct({ search }: { search: string }) {
-  const [open, setOpen] = useState(false);
+function CreateProduct({
+  search,
+  close,
+}: {
+  search: string;
+  close: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
   return (
-    <section>
-      <Action
-        disabled={open}
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
+    <section className="shop-create" aria-labelledby="shop-create-heading">
+      <h2 id="shop-create-heading" ref={heading} tabIndex={-1}>
         New product draft
-      </Action>
-      {open && (
-        <CreateForm
-          search={search}
-          close={() => {
-            setOpen(false);
-          }}
-        />
-      )}
+      </h2>
+      <CreateForm search={search} close={close} />
     </section>
   );
 }

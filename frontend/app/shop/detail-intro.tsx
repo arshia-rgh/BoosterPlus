@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import ShopArtwork from "./artwork";
+import { TitleText } from "../ui/title-text";
+import { Icon } from "../ui/icon";
 import type { PublicProduct } from "./model";
 import { PublishedPrice } from "./published-price";
 import { ProductNotices } from "./product-notices";
@@ -21,9 +23,12 @@ function countries(values: string[]) {
 export function ShopDetailIntro({
   product,
   children,
+  buy,
 }: {
   product: PublicProduct;
   children?: ReactNode;
+  /** Options, details and the step primary, in the buy panel (04 §6.2). */
+  buy?: ReactNode;
 }) {
   const { definition } = product,
     source = definition.supplier;
@@ -65,24 +70,40 @@ export function ShopDetailIntro({
       .map((field) => field.label) ?? [];
   return (
     <div className="shop-product-intro detail-shop-intro">
-      <header className="shop-detail-title">
-        <p className="eyebrow">
-          {source ? productDeliveryLabel(definition) : definition.category}
-        </p>
-        <h1>{definition.title}</h1>
-      </header>
-      <ShopArtwork
-        source={definition.asset}
-        regions={regions}
-        alt={definition.asset_alt}
-      />
+      {/* The art in the card aperture (§5.5); shared game art shows the
+          amount tile like the list card (§6.7). */}
+      <div className="shop-detail-art aperture" data-size="card">
+        <ShopArtwork
+          source={definition.asset}
+          regions={regions}
+          alt={definition.asset_alt}
+          amountTile={definition.title}
+        />
+      </div>
+      {/* The buy panel holds the h1 (DESIGN §7.4 product detail, 04 §6.2). */}
       <section className="shop-detail-summary" aria-label="Product summary">
+        <header className="shop-detail-title">
+          {!source && <p className="eyebrow">{definition.category}</p>}
+          <h1>
+            <TitleText text={definition.title} />
+          </h1>
+        </header>
         <p className="eyebrow">
           {source?.method === "id" ? "Top-up price" : "Product price"}
         </p>
         <PublishedPrice product={product} detail />
+        {/* Delivery time is a fact of the purchase, not a title kicker. */}
+        {source && (
+          <p className="shop-delivery-fact">
+            Delivery: {productDeliveryLabel(definition)}
+          </p>
+        )}
+        {/* A notice is an icon and a word, not colour (§3.5). */}
         <div className="shop-compatibility">
-          <strong>Check your account region</strong>
+          <strong>
+            <Icon name="warning-circle" size="sm" />
+            Check your account region
+          </strong>
           {regions.map((region) => (
             <p key={region}>{region}</p>
           ))}
@@ -135,6 +156,7 @@ export function ShopDetailIntro({
           </p>
         )}
         {children}
+        {buy}
       </section>
       <div className="shop-product-description">
         <h2>About this product</h2>

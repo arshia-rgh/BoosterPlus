@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
 import { configurationSchema, type Issue } from "./model";
@@ -43,26 +43,28 @@ function Fixture({
 }
 it("retains mounted optional choices, shows required fields and reveals a rejected hidden choice", () => {
   const { container, rerender } = render(<Fixture />);
-  const details = container.querySelector("details");
+  const details = container.querySelector<HTMLElement>(".disclosure");
   if (!details) throw new Error("Missing preference disclosure");
-  expect(details.open).toBe(false);
-  expect(screen.getByLabelText("Region").closest("details")).toBeNull();
+  const trigger = screen.getByRole("button", { name: /Lane & heroes/ });
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByLabelText("Region").closest(".disclosure")).toBeNull();
   const lane = screen.getByLabelText("Preferred lane");
-  expect(lane.closest("details")).toBe(details);
+  expect(lane.closest(".disclosure")).toBe(details);
   rerender(
     <Fixture
       issues={[{ path: "role", message: "Choose a compatible lane." }]}
     />,
   );
-  expect(details.open).toBe(true);
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  expect(details).toHaveAttribute("data-open");
   expect(lane).toHaveValue("Retained selection");
-  details.open = false;
+  fireEvent.click(trigger);
   rerender(<Fixture />);
   expect(lane).toHaveValue("Retained selection");
-  expect(details.open).toBe(false);
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
 it("does not collapse the pair when a required lane must be completed", () => {
   const { container } = render(<Fixture required />);
-  expect(container.querySelector("details")).toBeNull();
+  expect(container.querySelector(".disclosure")).toBeNull();
   expect(screen.getByLabelText("Preferred lane")).toBeVisible();
 });

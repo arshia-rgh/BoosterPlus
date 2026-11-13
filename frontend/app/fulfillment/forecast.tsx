@@ -1,4 +1,5 @@
 import { ActionFields, requireText } from "../ui/action-fields";
+import { LocalTime } from "../ui/local-time";
 import { useState } from "react";
 import { z } from "../validation";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
@@ -12,7 +13,7 @@ import {
 
 export function ForecastRange({ forecast }: { forecast: Forecast }) {
   const date = (value: string) =>
-    new Date(value).toLocaleString(undefined, {
+    new Date(value).toLocaleString("en-US", {
       timeZone: forecast.zone,
       timeZoneName: "short",
     });
@@ -28,9 +29,9 @@ export function ForecastRange({ forecast }: { forecast: Forecast }) {
       </p>
       <p>
         Operating zone: {forecast.zone}. Calculated{" "}
-        {new Date(forecast.calculated_at).toLocaleString()} using rule{" "}
-        {forecast.rule}. Continued availability and required game access are
-        necessary. Accepted delivery terms remain unchanged.
+        <LocalTime value={forecast.calculated_at} /> using rule {forecast.rule}.
+        Continued availability and required game access are necessary. Accepted
+        delivery terms remain unchanged.
       </p>
     </div>
   );

@@ -9,13 +9,24 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import { APIError, get, post } from "../identity/api";
-import { GamePage, ServicePage, PackagePage } from "./public";
+import { BoostingPage, ServicePage, PackagePage } from "./public";
 import {
+  configurationSchema,
   emptyConfiguration,
   emptyField,
   emptyVariant,
   type Release,
 } from "./model";
+
+/** The form's own step button (the phone bar repeats it; CSS shows one). */
+function stepButton(name: string) {
+  const own = screen
+    .getAllByRole("button", { name })
+    .find((element) => !element.closest(".selection-summary"));
+  if (!own) throw new Error(`Missing ${name} button`);
+  return own;
+}
+
 vi.mock("../orders/favorites", () => ({ FavoriteButton: () => null }));
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -59,8 +70,7 @@ const release: Release = {
     ],
   },
 };
-const button = () =>
-  screen.getByRole("button", { name: "Continue to details" });
+const button = () => stepButton("Continue");
 function validated(mode = "duo") {
   vi.mocked(post)
     .mockResolvedValueOnce({ answers: { mode }, issues: [] })
@@ -72,11 +82,11 @@ function validated(mode = "duo") {
       expires_at: "2099-01-01T00:00:00Z",
     });
 }
-async function setup(path = "/games/game/services/boost") {
+async function setup(path = "/games/game/boosting/custom") {
   const router = createMemoryRouter(
     [
       {
-        path: "/games/:slug/services/:service",
+        path: "/games/:slug/boosting/:service",
         loader: () => release,
         Component: ServicePage,
       },
@@ -115,7 +125,7 @@ it("updates the price beside the choices without changing focus or advancing the
   choice.focus();
   fireEvent.change(choice, { target: { value: "duo" } });
   expect(
-    await screen.findByRole("heading", { name: "Estimated price: USD 30.00" }),
+    await screen.findByRole("heading", { name: "Estimate USD 30.00" }),
   ).toBeVisible();
   expect(
     screen.getByRole("complementary", { name: "Selection summary" }),
@@ -125,10 +135,10 @@ it("updates the price beside the choices without changing focus or advancing the
   expect(screen.queryByLabelText("Instructions")).toBeNull();
   fireEvent.change(choice, { target: { value: "solo" } });
   expect(
-    screen.queryByRole("heading", { name: "Estimated price: USD 30.00" }),
+    screen.queryByRole("heading", { name: "Estimate USD 30.00" }),
   ).toBeNull();
   expect(
-    await screen.findByRole("heading", { name: "Estimated price: USD 25.00" }),
+    await screen.findByRole("heading", { name: "Estimate USD 25.00" }),
   ).toBeVisible();
   expect(choice).toHaveFocus();
   // Enter on a field submits the one primary form action, just like a click.
@@ -193,7 +203,7 @@ it("requires validation before review and preserves private in-memory details th
   ).toHaveTextContent("On my account");
 });
 it("a direct review URL requires current validation and a late response cannot reopen a departed form", async () => {
-  const router = await setup("/games/game/services/boost?step=review");
+  const router = await setup("/games/game/boosting/custom?step=review");
   expect(screen.getByText(/Check your restored choices/)).toBeVisible();
   expect(screen.queryByLabelText("Instructions")).toBeNull();
   let finish: ((value: unknown) => void) | undefined;
@@ -257,19 +267,32 @@ it("retired variants require an explicit current selection and preserve history"
     },
   );
   render(<RouterProvider router={router} />);
-  const choice = await screen.findByLabelText("Package variant");
-  expect(choice).toHaveValue("");
-  expect(screen.queryByRole("button", { name: "Review package" })).toBeNull();
-  fireEvent.change(choice, { target: { value: "duo" } });
+  const choice = await screen.findByRole("group", {
+    name: "Package variant",
+  });
+  const checked = () =>
+    choice.querySelector<HTMLInputElement>("input:checked")?.value ?? "";
+  expect(checked()).toBe("");
+  expect(
+    screen
+      .queryAllByRole("button", { name: "Review order" })
+      .find((element) => !element.closest(".selection-summary")) ?? null,
+  ).toBeNull();
+  // Variant radio cards (04 §5.3).
+  fireEvent.click(screen.getByRole("radio", { name: /Duo package/ }));
   await waitFor(() => {
     expect(router.state.location.search).toBe("?variant=duo&coupon=SAVE");
   });
-  expect(choice).toHaveValue("duo");
+  expect(checked()).toBe("duo");
   await act(async () => {
     await router.navigate(-1);
   });
-  expect(choice).toHaveValue("");
-  expect(screen.queryByRole("button", { name: "Review package" })).toBeNull();
+  expect(checked()).toBe("");
+  expect(
+    screen
+      .queryAllByRole("button", { name: "Review order" })
+      .find((element) => !element.closest(".selection-summary")) ?? null,
+  ).toBeNull();
 });
 
 it("opens a fixed offer without delivery fields for review from its price panel", async () => {
@@ -309,15 +332,34 @@ it("opens a fixed offer without delivery fields for review from its price panel"
     { initialEntries: ["/games/game/packages/pack"] },
   );
   render(<RouterProvider router={router} />);
-  const review = await screen.findByRole("button", { name: "Review package" });
+  const review = (
+    await screen.findAllByRole("button", { name: "Review order" })
+  ).find((element) => !element.closest(".selection-summary")) as HTMLElement;
   expect(review.closest(".fixed-receipt")).toHaveTextContent("12.50");
-  expect(screen.queryByLabelText("Package variant")).toBeNull();
+  // 04 §5.3: "What's included" open, "How it works" closed, and a phone
+  // action bar whose Continue goes to the buy panel's action.
+  expect(
+    screen.getByRole("button", { name: "What’s included" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("button", { name: "How it works" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  const bar = document.querySelector(".package-action-bar");
+  expect(bar).toHaveTextContent("USD 12.50");
+  expect(bar?.querySelector("a[href='#package-buy-action']")).toHaveTextContent(
+    "Continue",
+  );
+  expect(document.getElementById("package-buy-action")).toContainElement(
+    review,
+  );
+  expect(screen.queryByRole("group", { name: "Package variant" })).toBeNull();
   expect(
     screen.queryByRole("heading", { name: "Your delivery details" }),
   ).toBeNull();
   expect(
-    screen.getByLabelText("Coupon code (optional)").closest("details"),
-  ).not.toHaveAttribute("open");
+    screen.getByLabelText("Coupon code (optional)").closest(".disclosure"),
+  ).not.toHaveAttribute("data-open");
   fireEvent.click(review);
   expect(
     await screen.findByRole("dialog", { name: "Review your order" }),
@@ -343,17 +385,19 @@ it("reveals an invalid coupon when feedback arrives after the customer collapses
   fireEvent.change(screen.getByLabelText("Play mode (required)"), {
     target: { value: "duo" },
   });
-  const summary = screen.getByText("Add a coupon");
-  const disclosure = summary.closest("details");
+  const summary = screen.getByRole("button", { name: "Add a coupon" });
+  const disclosure = summary.closest(".configuration-coupon");
   if (!disclosure) throw new Error("Missing coupon disclosure");
   fireEvent.click(summary);
   const coupon = screen.getByLabelText("Coupon code (optional)");
   fireEvent.change(coupon, { target: { value: "EXPIRED" } });
   fireEvent.click(summary);
   expect(summary).toHaveTextContent("EXPIRED");
-  expect(disclosure.open).toBe(false);
+  expect(summary).toHaveAttribute("aria-expanded", "false");
+  expect(disclosure).not.toHaveAttribute("data-open");
   await waitFor(() => {
-    expect(disclosure.open).toBe(true);
+    expect(summary).toHaveAttribute("aria-expanded", "true");
+    expect(disclosure).toHaveAttribute("data-open");
     expect(coupon).toHaveAttribute("aria-invalid", "true");
   });
   fireEvent.click(button());
@@ -361,34 +405,72 @@ it("reveals an invalid coupon when feedback arrives after the customer collapses
   expect(coupon).toHaveValue("EXPIRED");
 });
 
-it("switches boost types directly and restores the previous type on Back", async () => {
+it("leads the boosting list with the custom boost, then the packages", async () => {
   const router = createMemoryRouter(
-    [{ path: "/games/:slug", loader: () => release, Component: GamePage }],
-    { initialEntries: ["/games/game?path=packages&coupon=KEEP"] },
+    [
+      {
+        path: "/games/:slug/boosting",
+        loader: () => release,
+        Component: BoostingPage,
+      },
+    ],
+    { initialEntries: ["/games/game/boosting"] },
   );
   render(<RouterProvider router={router} />);
+  const custom = await screen.findByRole("heading", { name: "Custom boost" });
+  const packages = screen.getByRole("heading", { name: "Packages" });
   expect(
-    await screen.findByRole("link", { name: "Fixed packages" }),
-  ).toHaveAttribute("aria-current", "page");
-  expect(screen.queryByRole("heading", { name: "Custom boosting" })).toBeNull();
-  fireEvent.click(screen.getByRole("link", { name: "Custom boosting" }));
+    custom.compareDocumentPosition(packages) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   expect(
-    await screen.findByRole("heading", { name: "Custom boosting" }),
+    screen.getByRole("link", { name: "Build a custom boost" }),
+  ).toHaveAttribute("href", "/games/game/boosting/custom");
+  expect(
+    screen.getByText("No packages right now. Build a custom boost instead."),
   ).toBeVisible();
-  expect(router.state.location.search).toContain("coupon=KEEP");
-  expect(screen.queryByRole("heading", { name: "Fixed packages" })).toBeNull();
-  fireEvent.click(screen.getByRole("link", { name: "All boosts" }));
+  // The old type switcher is gone: one page, no query-string tabs.
   expect(
-    await screen.findByRole("heading", { name: "Fixed packages" }),
-  ).toBeVisible();
-  expect(
-    screen.getByRole("heading", { name: "Custom boosting" }),
-  ).toBeVisible();
-  await act(async () => {
-    await router.navigate(-1);
-  });
-  expect(screen.getByRole("link", { name: "Custom boosting" })).toHaveAttribute(
-    "aria-current",
-    "page",
+    screen.queryByRole("navigation", { name: "Boosting type" }),
+  ).toBeNull();
+});
+
+it("marks each package card with its from → to rank emblems", async () => {
+  const { default: prepared } =
+    await import("../../tests/fixtures/mlbb-catalog/configuration.json");
+  const mlbb: Release = {
+    ...release,
+    slug: "mobile-legends",
+    configuration: configurationSchema.parse(prepared.configuration),
+  };
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug/boosting",
+        loader: () => mlbb,
+        Component: BoostingPage,
+      },
+    ],
+    { initialEntries: ["/games/mobile-legends/boosting"] },
   );
+  const { container } = render(<RouterProvider router={router} />);
+  await screen.findByRole("heading", { name: "Packages" });
+  const climbs = container.querySelectorAll(".package-climb");
+  expect(climbs).toHaveLength(mlbb.configuration.packages.length);
+  for (const climb of climbs) {
+    expect(climb).toHaveAttribute("aria-hidden", "true");
+    expect(climb.querySelectorAll("img[data-rank]")).toHaveLength(2);
+  }
+  // The custom panel leads with a still rank stage preview (04 §5.1).
+  const panel = screen.getByRole("region", { name: "Custom boost" });
+  const stage = panel.querySelector(".rank-stage[data-preview]");
+  expect(stage).toHaveAttribute("aria-hidden", "true");
+  expect(stage?.querySelectorAll("img[data-rank]")).toHaveLength(2);
+  expect(stage?.querySelector("[data-steps]") ?? stage).toHaveAttribute(
+    "data-steps",
+    // Warrior → Immortal crosses nine rank levels: one dash each (§11.2).
+    "9",
+  );
+  expect(
+    panel.querySelector(".rank-stage + .sr-only, .rank-stage ~ .sr-only"),
+  ).toBeNull();
 });

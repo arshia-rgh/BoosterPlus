@@ -468,7 +468,7 @@ it.each([
     ).toBeVisible();
     expect(banner.getByRole("link", { name: "See delivery" })).toHaveAttribute(
       "href",
-      "/orders/this-order?section=delivery",
+      "/orders/this-order/delivery",
     );
     expect(screen.getByText(deliveryHeading, { exact: true })).toBeVisible();
     if (accessAction)

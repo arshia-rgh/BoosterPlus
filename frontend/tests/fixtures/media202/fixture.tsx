@@ -1,3 +1,6 @@
+// Mirror root.tsx: the token layer loads first and declares the cascade
+// layer order that every other stylesheet relies on (DESIGN.md §13).
+import "../../../app/ui/tokens.css";
 // Isolated MEDIA202 rendered-review fixture. Synthetic data only; every API
 // call is answered in-page (network.ts) and media come from the review server.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -76,7 +79,11 @@ import {
   slot,
   until,
 } from "./script";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
+// The root layout's SiteFooter brings the shared icon and chrome rules.
+import "../../../app/ui/site-chrome.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
 import "../../../app/ui/workspace.css";

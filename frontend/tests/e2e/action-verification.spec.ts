@@ -110,7 +110,7 @@ for (const portal of ["customer", "admin", "booster"] as const) {
     });
     await trigger.click();
     const dialog = page.getByRole("dialog", {
-      name: "Replace your recovery codes",
+      name: "Confirm it’s you",
     });
     await expect(dialog).toBeVisible();
     await expect(page.getByLabel("Six-digit authenticator code")).toBeFocused();
@@ -146,7 +146,7 @@ for (const portal of ["customer", "admin", "booster"] as const) {
     await trigger.click();
     if (portal === "customer") {
       await dialog
-        .getByRole("button", { name: "Email code", exact: true })
+        .getByRole("radio", { name: "Email code", exact: true })
         .click();
       await dialog.getByRole("button", { name: "Send email code" }).click();
       await expect(dialog.getByLabel("Email verification code")).toBeFocused();

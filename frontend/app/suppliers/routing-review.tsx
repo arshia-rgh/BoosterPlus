@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, StatusBadge } from "../ui/primitives";
 import { useRecordDraft } from "../ui/record-drafts";
@@ -695,8 +696,10 @@ function PrivateReview({
                     sources and quantity, checked again by the server.
                   </p>
                 </section>
-                <details className="routing-review-routing">
-                  <summary>How purchasing works</summary>
+                <Disclosure
+                  className="routing-review-routing"
+                  summary="How purchasing works"
+                >
                   <p>
                     After verified payment, eligible sources are checked again
                     and the lowest current cost is selected once. A selected
@@ -708,7 +711,7 @@ function PrivateReview({
                     unavoidable FazerCards price change after its final check is
                     PLAYORA’s cost; the customer is never charged extra.
                   </p>
-                </details>
+                </Disclosure>
                 <label className="routing-review-check">
                   <input
                     type="checkbox"

@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { usd, type WalletBalance } from "./model";
 
 export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
@@ -14,8 +15,10 @@ export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
         Used before cash for eligible purchases. Spending credit cannot be
         withdrawn and has no expiry.
       </p>
-      <details className="wallet-credit-details">
-        <summary>Eligible categories and shared limits</summary>
+      <Disclosure
+        className="wallet-credit-details"
+        summary="Eligible categories and shared limits"
+      >
         <dl className="wallet-credit-categories">
           {categories
             .filter(([, , amount]) => amount !== "0")
@@ -30,7 +33,7 @@ export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
           Categories may share the same credit. These limits are not separate
           balances.
         </p>
-      </details>
+      </Disclosure>
     </div>
   );
 }

@@ -63,9 +63,7 @@ it("previews the explicit cover first through private grants without publishing"
     name: "Synthetic account — title image",
   });
   expect(load).toHaveFocus();
-  expect(
-    screen.getByRole("img", { name: "Synthetic account — account thumbnail" }),
-  ).toHaveAttribute("src", cover.getAttribute("src"));
+  // The detail repeats no separate thumbnail; the gallery opens on the cover.
   expect(cover).toHaveAttribute(
     "src",
     "/api/v1/admin/media/b/content?token=synthetic",
@@ -150,10 +148,12 @@ it("previews staff listing media through admin artwork: thumbnail on the card, p
   expect(
     screen.getByRole("img", { name: "Synthetic account — title image" }),
   ).toHaveAttribute("src", `/api/v1/admin/artwork/${uuid(1)}/card`);
+  // The card-only thumbnail is not repeated on the detail or in the gallery.
   expect(
-    screen.getByRole("img", { name: "Synthetic account — account thumbnail" }),
-  ).toHaveAttribute("src", `/api/v1/admin/artwork/${uuid(1)}/card`);
-  // The card-only thumbnail is not repeated in the gallery.
+    screen.queryByRole("img", {
+      name: "Synthetic account — account thumbnail",
+    }),
+  ).not.toBeInTheDocument();
   expect(
     screen.getByRole("img", { name: "Synthetic account — reviewed view 1" }),
   ).toHaveAttribute("src", `/api/v1/admin/artwork/${uuid(2)}/wide`);

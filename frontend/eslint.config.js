@@ -3,6 +3,41 @@ import hooks from "eslint-plugin-react-hooks";
 import a11y from "eslint-plugin-jsx-a11y";
 import security from "eslint-plugin-security";
 
+const routerImports = {
+  paths: [
+    {
+      name: "react-router",
+      message: "Import routing from portal-router (audit invariant 13).",
+    },
+  ],
+};
+const markupRules = [
+  {
+    // Any style attribute on an element, or a style object on a component
+    // (LocalTime's `style` is a format name, not CSS).
+    selector:
+      "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='style'], JSXOpeningElement:not([name.name=/^[a-z]/]) > JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression",
+    message:
+      "No inline styles: CSP style-src 'self' (audit invariant 14). Use classes, data attributes or CSSOM after hydration.",
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.length=0]",
+    message:
+      "Argument-less toLocale*() differs between server and client; use ui/format.ts.",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='details']",
+    message:
+      "Use the Disclosure primitive instead of raw <details> (DESIGN §6.5).",
+  },
+];
+const showModalRule = {
+  selector: "CallExpression[callee.property.name='showModal']",
+  message:
+    "Open dialogs through the shared Dialog primitive (ui/primitives/dialog.tsx, DESIGN §6.4).",
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -37,6 +72,32 @@ export default tseslint.config(
       ...a11y.flatConfigs.recommended.rules,
       ...security.configs.recommended.rules,
     },
+  },
+  {
+    // Direction C enforcement (DESIGN §13.2) for all product code. Tests keep
+    // their own routers and dialog stubs.
+    files: [
+      "app/**/*.{ts,tsx}",
+      "admin-app/**/*.{ts,tsx}",
+      "booster-app/**/*.{ts,tsx}",
+    ],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", routerImports],
+      "no-restricted-syntax": ["error", ...markupRules, showModalRule],
+    },
+  },
+  {
+    // The shared dialog primitive is the one owner of showModal() (§6.4).
+    files: ["app/ui/primitives/dialog.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...markupRules] },
+  },
+  {
+    // portal-router.tsx wraps react-router. entry.server.tsx is React
+    // Router's server entry: it renders the framework's ServerRouter itself
+    // and holds no portal links.
+    files: ["app/portal-router.tsx", "app/entry.server.tsx"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     files: ["app/reports/pages.tsx"],

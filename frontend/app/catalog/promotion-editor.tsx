@@ -13,6 +13,7 @@ import { price, type Configuration } from "./model";
 import type { Promotion } from "./discovery-model";
 import { useResource } from "../orders/resource";
 import { publicListingsSchema } from "../resale/model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 const LIMIT_ERROR = "Enter a whole number from 1 to 10,000, or leave it empty.";
 
@@ -273,8 +274,7 @@ export default function PromotionEditor({
                   patch(p.key, { variant, show_quantity: false });
                 }}
               />
-              <details>
-                <summary>Optional reviewed coupon</summary>
+              <Disclosure summary="Optional reviewed coupon">
                 <p>
                   Enter the exact code and current version from Coupon
                   management. The coupon must cover the complete offer interval
@@ -301,7 +301,7 @@ export default function PromotionEditor({
                     }}
                   />
                 )}
-              </details>
+              </Disclosure>
             </>
           ) : p.target === "news" ? (
             <ArticlePromotionTarget

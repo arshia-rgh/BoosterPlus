@@ -7,6 +7,14 @@ test.beforeAll(async () => {
   server = await createServer({
     configFile: false,
     envDir: false,
+    // A private dependency cache: specs running in parallel never re-optimise
+    // each other's fixture.
+    cacheDir: fileURLToPath(
+      new URL(
+        `../../node_modules/.vite-shop-sorting-${process.env.TEST_WORKER_INDEX ?? "0"}`,
+        import.meta.url,
+      ),
+    ),
     root: fileURLToPath(new URL("../fixtures/shop-sorting", import.meta.url)),
     publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
     server: {
@@ -34,7 +42,7 @@ test("streamed products keep controls visible and avoid a second hydration reque
       waitUntil: "domcontentloaded",
     });
     await expect(
-      page.getByRole("heading", { name: "Choose your next upgrade." }),
+      page.getByRole("textbox", { name: "Search shop" }),
     ).toBeVisible();
     await expect(page.getByText("Loading available products…")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
@@ -89,6 +97,15 @@ test("default, filters, all sorts and product return keep context", async ({
   await expect(page.locator(".shop-card h3").first()).toHaveText(
     "55 Diamonds · Global",
   );
+  // An item with only the shared game key art shows its amount instead of
+  // repeating the picture (DESIGN §6.7 ShopItemCard).
+  const sharedArt = page
+    .locator(".shop-card")
+    .filter({ hasText: "275 Diamonds · Global" });
+  await expect(sharedArt.locator(".shop-amount-tile")).toHaveText(
+    "275Diamonds",
+  );
+  await expect(sharedArt.locator("img.loading-image-content")).toHaveCount(0);
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
@@ -111,9 +128,10 @@ test("default, filters, all sorts and product return keep context", async ({
       .first();
     await expect(price).toBeVisible();
     await expect(price).not.toContainText("From");
+    // Money is weight 600, the heaviest weight in use (DESIGN §2.2).
     expect(
       Number(await price.evaluate((el) => getComputedStyle(el).fontWeight)),
-    ).toBeGreaterThanOrEqual(650);
+    ).toBe(600);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -152,7 +170,10 @@ test("default, filters, all sorts and product return keep context", async ({
       exact: true,
     })
     .click();
-  await page.getByRole("link", { name: "Back to shop", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Shop", exact: true })
+    .click();
   await page.getByRole("button", { name: /^Filters/ }).click();
   await expect(page.getByLabel("Region", { exact: true })).toHaveValue(
     "Indonesia",
@@ -242,9 +263,8 @@ test("modal drafts, keyboard focus, chips and image loading stay clear", async (
     await page.setViewportSize({ width, height: 850 });
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Shop filters" });
-    await expect(
-      dialog.getByRole("heading", { name: "Shop filters" }),
-    ).toBeFocused();
+    // DESIGN §6.4: a form dialog opens on its first field.
+    await expect(dialog.locator("select, input").first()).toBeFocused();
     await page.getByLabel("Region", { exact: true }).selectOption("Indonesia");
     expect(new URL(page.url()).searchParams.has("region")).toBe(false);
     await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
@@ -342,22 +362,19 @@ test("news filters and direct boost type links preserve service context", async 
     path: info.outputPath("news-modal.png"),
     fullPage: true,
   });
+  // D8: the old query form answers with a 301 to the boosting path, which
+  // shows the custom boost first and the packages after it.
   await page.goto(origin + "/games/example?service=boost&path=packages");
+  await expect(page).toHaveURL(origin + "/games/example/boosting");
   await expect(
-    page.getByRole("heading", { name: "Fixed packages", exact: true }),
+    page.getByRole("heading", { name: "Custom boost", exact: true }),
   ).toBeVisible();
-  const types = page.getByRole("navigation", { name: "Boosting type" });
   await expect(
-    types.getByRole("link", { name: "Fixed packages" }),
-  ).toHaveAttribute("aria-current", "page");
-  await types.getByRole("link", { name: "Custom boosting" }).click();
-  await expect(page).toHaveURL(/service=boost.*path=custom/);
+    page.getByRole("heading", { name: "Packages", exact: true }),
+  ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Fixed packages", exact: true }),
+    page.getByRole("navigation", { name: "Boosting type" }),
   ).toHaveCount(0);
-  await expect(
-    types.getByRole("link", { name: "Custom boosting" }),
-  ).toHaveAttribute("aria-current", "page");
   await page.screenshot({
     path: info.outputPath("boosting-types.png"),
     fullPage: true,
@@ -414,21 +431,20 @@ test("long titles, manual delivery and failed artwork remain readable before ope
   });
 });
 
-test("game search chip and clear action return focus to the persistent search", async ({
+// 04 §3: no search box on /games until the API searches every game, since
+// filtering one cursor page while claiming a count was misleading. The old
+// in-page game search (and its chip/clear focus test) is removed by design.
+test("games directory lists games without a partial-page search box", async ({
   page,
 }) => {
   await page.goto(origin + "/games");
-  const search = page.getByLabel("Search this game list", { exact: true });
-  await search.fill("No game");
-  await page
-    .getByRole("button", { name: "Remove search filter: No game" })
-    .click();
-  await expect(search).toBeFocused();
-  await expect(search).toHaveValue("");
-  await search.fill("No game");
-  await page.getByRole("button", { name: "Clear search", exact: true }).click();
-  await expect(search).toBeFocused();
-  await expect(search).toHaveValue("");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Games" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(page.getByLabel("Search this game list")).toHaveCount(0);
+  await expect(page.getByText(/games in this view/)).toHaveCount(0);
 });
 
 test("search actions align and short mobile dialogs keep focused fields above actions", async ({

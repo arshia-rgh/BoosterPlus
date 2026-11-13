@@ -35,7 +35,7 @@ it("shows a high contrast scan-first QR without a plaintext key or URI in DOM or
 it("reveals the accessible same-device fallback only on request and removes it when hidden", () => {
   const { container, unmount } = render(<MFASetup enrollment={enrollment} />);
   const control = screen.getByRole("button", {
-    name: "Show setup key",
+    name: "Can’t scan? Show setup key",
   });
   expect(control).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(control);

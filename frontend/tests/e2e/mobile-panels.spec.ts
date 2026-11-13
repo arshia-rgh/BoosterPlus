@@ -100,7 +100,7 @@ for (const portal of ["customer", "booster", "admin"] as const) {
     expect((await filters.boundingBox())?.height).toBeLessThan(390);
     if (portal === "admin") {
       const more = page.locator(".order-advanced-filters");
-      await expect(more).not.toHaveAttribute("open", "");
+      await expect(more).not.toHaveAttribute("data-open", "");
       await more.getByText("More filters", { exact: true }).click();
       await page
         .getByLabel("Game slug", { exact: true })
@@ -116,62 +116,69 @@ for (const portal of ["customer", "booster", "admin"] as const) {
       await page
         .getByRole("button", { name: "Clear order filters", exact: true })
         .click();
-      await expect(more).not.toHaveAttribute("open", "");
+      await expect(more).not.toHaveAttribute("data-open", "");
     } else {
-      const header = page.locator(".minimal-header > nav");
+      // Workspace header (DESIGN §7.1): portal mark, wallet chip, bell and
+      // avatar menu; no storefront links or Menu sheet.
+      const header = page.locator(".site-header .header-actions");
+      await expect(header).toBeVisible();
+      await expect(page.locator(".site-header .menu-button")).toHaveCount(
+        portal === "customer" ? 1 : 0,
+      );
+      await expect(page.locator(".site-header .menu-button")).toBeHidden();
       if (portal === "booster") {
-        await expect(header).toBeVisible();
-        const desktopLinks = header.locator(":scope > a");
-        await expect(desktopLinks).toHaveCount(2);
-        for (const link of await desktopLinks.all())
-          await expect(link).toBeHidden();
-        const wallet = header.getByRole("link", {
+        const wallet = header.getByRole("button", {
           name: "Wallet, cash USD 42.00, spending credit USD 0.00",
           exact: true,
         });
         await expect(wallet).toBeVisible();
-        await expect(wallet).toHaveAttribute("href", "/booster/wallet");
         expect((await wallet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      } else {
-        await expect(header).toBeHidden();
       }
-      const nav = page.locator(".account-mobile-nav");
-      const boxes = await nav.locator("a,button").evaluateAll((items) =>
+      await expect(
+        header.getByRole("button", { name: "Account menu", exact: true }),
+      ).toBeVisible();
+      // Bottom bar below 768: five items, labels always shown, one row.
+      const nav = page.getByRole("navigation", {
+        name:
+          portal === "booster" ? "Booster navigation" : "Account navigation",
+        exact: true,
+      });
+      const boxes = await nav.locator("a").evaluateAll((items) =>
         items.map((item) => {
           const r = item.getBoundingClientRect();
-          return { top: r.top, height: r.height };
+          return { top: r.top, bottom: r.bottom, height: r.height };
         }),
       );
-      expect(boxes).toHaveLength(portal === "booster" ? 6 : 4);
-      expect(boxes[0]?.top).toBe(boxes[1]?.top);
-      expect(boxes[2]?.top).toBe(boxes[3]?.top);
-      if (portal === "booster") {
-        await expect(nav.getByRole("link")).toHaveText([
-          "Overview",
-          "Assigned work",
-          "Earnings",
-          "Wallet",
-          "My calendar",
-        ]);
-        for (const [name, href] of [
-          ["Overview", "/booster"],
-          ["Assigned work", "/booster/orders"],
-          ["Earnings", "/booster/earnings"],
-          ["Wallet", "/booster/wallet"],
-          ["My calendar", "/booster/calendar"],
-        ] as const) {
-          const link = nav.getByRole("link", { name, exact: true });
-          await expect(link).toHaveAttribute("href", href);
-        }
-        expect(boxes[4]?.top).toBe(boxes[5]?.top);
-        expect(boxes[4]?.top).toBeGreaterThan(boxes[2]?.top ?? 0);
-      }
+      expect(boxes).toHaveLength(5);
+      expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+      expect(boxes[0]?.bottom).toBeLessThanOrEqual(844);
       expect(boxes.every((box) => box.height >= 44)).toBe(true);
-      const more = nav.getByRole("button", { name: "More", exact: true });
-      await more.click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(more).toBeFocused();
+      const items: [string, string][] =
+        portal === "booster"
+          ? [
+              ["Home", "/booster"],
+              ["Orders", "/booster/orders"],
+              ["Calendar", "/booster/calendar"],
+              ["Earnings", "/booster/earnings"],
+              ["Wallet", "/booster/wallet"],
+            ]
+          : [
+              ["Overview", "/account"],
+              ["Orders", "/orders"],
+              ["Messages", "/support"],
+              ["Wallet", "/account/wallet"],
+              ["Selling", "/sell"],
+            ];
+      await expect(nav.getByRole("link")).toHaveText(
+        items.map(([name]) => name),
+      );
+      for (const [name, href] of items)
+        await expect(
+          nav.getByRole("link", { name, exact: true }),
+        ).toHaveAttribute("href", href);
+      await expect(
+        nav.getByRole("link", { name: "Orders", exact: true }),
+      ).toHaveAttribute("aria-current", "page");
     }
     for (const [width, height] of [
       [320, 740],
@@ -186,35 +193,37 @@ for (const portal of ["customer", "booster", "admin"] as const) {
       document.documentElement.style.fontSize = "200%";
     });
     await reflows(page);
-    if (portal === "customer") {
+    if (portal !== "admin") {
       await expect(
-        page.locator("#customer-activity-slot .activity-trigger"),
+        page.getByRole("button", { name: "Account menu", exact: true }),
       ).toBeVisible();
-      const logo = await page.locator(".site-header .brand-logo").boundingBox();
-      expect(logo?.width).toBeGreaterThanOrEqual(96);
-      expect(logo?.height).toBeGreaterThan(16);
-      expect(
-        (
-          await page
-            .locator("#customer-activity-slot .activity-trigger")
-            .boundingBox()
-        )?.height,
-      ).toBeLessThan(100);
+      // Narrow workspace headers show the PLAYORA symbol as the portal mark.
+      await expect(page.locator(".site-header .brand-symbol")).toBeVisible();
+      const avatar = page.getByRole("button", {
+        name: "Account menu",
+        exact: true,
+      });
+      await avatar.click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: "Sign out", exact: true }),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(avatar).toBeFocused();
+    } else {
+      const menu = page.getByRole("button", { name: "Menu", exact: true });
+      await menu.click();
+      // The admin menu is a disclosure panel; the toggle stays "Menu" with
+      // aria-expanded.
+      await expect(menu).toBeVisible();
+      await expect(
+        page.getByRole("navigation", { name: "Staff navigation" }),
+      ).toBeVisible();
+      expect((await menu.boundingBox())?.height).toBeLessThan(120);
+      await reflows(page);
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeFocused();
     }
-    const menu = page.getByRole("button", {
-      name: portal === "admin" ? "Menu" : "More",
-      exact: true,
-    });
-    await menu.click();
-    const close = page.getByRole("dialog").getByRole("button", {
-      name: portal === "admin" ? "Close menu" : "Close",
-      exact: true,
-    });
-    await expect(close).toBeVisible();
-    expect((await close.boundingBox())?.height).toBeLessThan(120);
-    await reflows(page);
-    await page.keyboard.press("Escape");
-    await expect(menu).toBeFocused();
     await page.setViewportSize({ width: 768, height: 1024 });
     await reflows(page);
     expect(

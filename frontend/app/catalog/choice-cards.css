@@ -1,0 +1,62 @@
+/* Radio cards (DESIGN §6.3, 04 §5.2): Play mode and Win-rate preference.
+   The rank cards' face: native radio over the whole card, 1 px --line on
+   --surface-1, selected 2 px jade border and a check icon. */
+@layer features {
+  .choice-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-2);
+  }
+  .choice-cards > .choice-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-lg);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-standard);
+  }
+  .choice-card > input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .choice-card:has(> input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .choice-card[data-checked] {
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  .choice-card[data-checked] > .icon {
+    color: var(--action);
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .choice-card:has(> input[aria-invalid="true"]):not([data-checked]) {
+    border-color: var(--danger);
+  }
+  /* stylelint-enable selector-max-specificity */
+  .choice-card:has(> input:disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    .choice-card:not([data-checked]):hover {
+      border-color: var(--line-hover);
+    }
+  }
+}

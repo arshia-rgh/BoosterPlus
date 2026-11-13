@@ -26,6 +26,7 @@ import {
   type FormOptions,
 } from "./model";
 import "./forms.css";
+import { Disclosure } from "../../ui/primitives/disclosure";
 const blank = (key: string): FormField => ({
   key,
   label: "",
@@ -761,8 +762,7 @@ function FormEditor({
                       ＋ Add field
                     </button>
                   </div>
-                  <details className="form-more">
-                    <summary>More options</summary>
+                  <Disclosure className="form-more" summary="More options">
                     <Text
                       label="Expires after (hours)"
                       name="hours"
@@ -774,7 +774,7 @@ function FormEditor({
                       }}
                       help={`${String(min)}–${String(max)} hours; protected answers expire with the form.`}
                     />
-                  </details>
+                  </Disclosure>
                 </>
               )}
             </fieldset>

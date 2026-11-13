@@ -1,23 +1,49 @@
-import { Link, useSearchParams } from "../portal-router";
-import { TableRegion } from "../ui/primitives";
+import { useSearchParams } from "../portal-router";
 import "./shop.css";
-import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
-import { useState } from "react";
-import { listingSchema, orderStatus } from "../orders/model";
+import { errorMessage } from "../identity/api";
+import { listingSchema, orderStatusName } from "../orders/model";
 import { useResource } from "../orders/resource";
-import { minorDisplay } from "../catalog/dynamic-form";
+import { money } from "../ui/price";
+import { ListFilters, type FilterValues } from "../ui/list-filters";
+import { ListPill, pillText, type ListTone } from "../ui/list-rows";
+import {
+  DataTable,
+  TablePagination,
+  localDateTime,
+  type Column,
+} from "../ui/data-table";
 import "../orders/admin-workspace.css";
+const queues = [
+  ["", "All shop orders"],
+  ["attention", "Needs attention"],
+  ["ready", "Ready to claim"],
+  ["processing", "Processing"],
+  ["supplier", "Supplier deliveries"],
+  ["held", "Held"],
+  ["submitted", "Awaiting delivery review"],
+  ["completed", "Completed"],
+  ["cancelled", "Cancelled"],
+  ["unpaid", "Unpaid / payment support"],
+] as const;
+type Order = ReturnType<typeof listingSchema.parse>["orders"][number];
+
+/** Staff colour: amber when staff must act (DESIGN §3.6). */
+function deliveryTone(row: Order): ListTone {
+  if (row.staff?.supplier_attention || row.shop_resolution === "failed")
+    return "problem";
+  if (row.state === "completed" || row.shop_resolution === "completed")
+    return "done";
+  if (["cancelled", "rejected", "expired"].includes(row.state)) return "closed";
+  if (row.state === "queued" && !row.staff?.assigned_id) return "action";
+  return "working";
+}
+
+/**
+ * Shop deliveries, admin template A (04 §14.1): ListFilters, a DataTable
+ * whose row opens the order's fulfilment (or payment), numbered pages.
+ */
 export default function ShopQueue() {
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState(params.get("search") ?? "");
-  const [filter, setFilter] = useState(params.get("queue") ?? "");
-  const appliedParams = params.toString();
-  const [priorParams, setPriorParams] = useState(appliedParams);
-  if (priorParams !== appliedParams) {
-    setPriorParams(appliedParams);
-    setSearch(params.get("search") ?? "");
-    setFilter(params.get("queue") ?? "");
-  }
   const query = new URLSearchParams({
     kind: "shop",
     search: params.get("search") ?? "",
@@ -45,149 +71,160 @@ export default function ShopQueue() {
     `/admin/orders?${query.toString()}`,
     listingSchema,
   );
+  const values: FilterValues = Object.fromEntries(
+    (["search", "queue"] as const).flatMap((key) => {
+      const value = params.get(key);
+      return value ? [[key, value]] : [];
+    }),
+  );
+  const filtered = Object.keys(values).length > 0;
+  const record = (row: Order) =>
+    `/admin/orders/${row.id}?section=${row.state === "awaiting_payment" ? "payment" : "fulfillment"}`;
+  const returnState = {
+    orderListSearch: query.toString(),
+    shopQueueSearch: params.toString(),
+  };
+  const columns: Column<Order>[] = [
+    { key: "order", header: "Order", cell: (row) => row.id },
+    {
+      key: "game",
+      header: "Game",
+      cell: (row) => row.game_name,
+      sortValue: (row) => row.game_name,
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (row) => (
+        <ListPill tone={deliveryTone(row)}>{orderStatusName(row)}</ListPill>
+      ),
+      sortValue: (row) => orderStatusName(row),
+    },
+    {
+      key: "delivery",
+      header: "Delivery",
+      cell: (row) => pillText(deliveryLabel(row)),
+      sortValue: (row) => deliveryLabel(row),
+    },
+    {
+      key: "payment",
+      header: "Payment",
+      cell: (row) =>
+        row.staff?.payment_state ? (
+          pillText(row.staff.payment_state)
+        ) : (
+          <span className="data-table-quiet">Unavailable</span>
+        ),
+    },
+    {
+      key: "total",
+      header: "Total",
+      numeric: true,
+      cell: (row) =>
+        row.accepted_price ? (
+          <span className="data-table-money">
+            {money(
+              row.accepted_price.currency,
+              row.accepted_price.amount_minor,
+            )}
+          </span>
+        ) : (
+          <span className="data-table-quiet">Not agreed</span>
+        ),
+      sortValue: (row) => Number(row.accepted_price?.amount_minor ?? -1),
+    },
+    {
+      key: "assignment",
+      header: "Assignment",
+      cell: (row) =>
+        row.staff?.supplier_delivery ? (
+          "Supplier delivery"
+        ) : row.staff?.assigned_id ? (
+          <>
+            Staff{" "}
+            <span className="data-table-mono">
+              {row.staff.assigned_id.slice(0, 8)}
+            </span>
+          </>
+        ) : (
+          "Unclaimed"
+        ),
+    },
+    {
+      key: "updated",
+      header: "Updated",
+      cell: (row) => (
+        <time dateTime={row.updated_at}>{localDateTime(row.updated_at)}</time>
+      ),
+      sortValue: (row) => row.updated_at,
+    },
+  ];
   return (
     <section className="admin-order-list shop-delivery-queue">
-      <p className="eyebrow">Shop delivery</p>
       <p>
         Delivery starts after verified payment. Staff claim manual products;
         supplier products update automatically.
       </p>
-      <Link to="/admin/shop">Product catalog</Link>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setParams({ search, queue: filter });
+      <ListFilters
+        title="Filter shop deliveries"
+        values={values}
+        search={{ key: "search", label: "Find game or order reference" }}
+        fields={[{ key: "queue", label: "Delivery queue", options: queues }]}
+        apply={(next) => {
+          setParams(next);
         }}
-      >
-        <Text
-          label="Find game or order reference"
-          value={search}
-          change={setSearch}
+      />
+      <DataTable<Order>
+        id="admin-shop-deliveries"
+        label="Shop deliveries"
+        columns={columns}
+        rows={resource.data?.orders ?? null}
+        loading={resource.loading}
+        error={resource.error ? errorMessage(resource.error) : null}
+        onRetry={resource.reload}
+        rowKey={(row) => row.id}
+        rowName={(row) => `order ${row.id.slice(0, 8)}, ${row.game_name}`}
+        rowLink={(row) => ({
+          to: record(row),
+          state: returnState,
+          label: (
+            <>
+              Order{" "}
+              <span className="data-table-mono">{row.id.slice(0, 8)}</span>
+            </>
+          ),
+        })}
+        toolbar={
+          <button
+            type="button"
+            className="btn"
+            data-variant="secondary"
+            disabled={resource.loading}
+            onClick={resource.reload}
+          >
+            Refresh deliveries
+          </button>
+        }
+        empty={
+          filtered
+            ? {
+                title: "No orders match this queue",
+                description:
+                  "Change the queue or search, or clear the filters.",
+              }
+            : {
+                title: "No shop orders yet",
+                description: "Paid shop orders appear here for delivery.",
+              }
+        }
+      />
+      {resource.data && (
+        <TablePagination
+          count={resource.data.orders.length}
+          next={resource.data.next}
+          noun={["order", "orders"]}
+          label="Shop delivery pages"
         />
-        <Select
-          label="Delivery queue"
-          value={filter}
-          change={setFilter}
-          options={[
-            ["", "All shop orders"],
-            ["attention", "Needs attention"],
-            ["ready", "Ready to claim"],
-            ["processing", "Processing"],
-            ["supplier", "Supplier deliveries"],
-            ["held", "Held"],
-            ["submitted", "Awaiting delivery review"],
-            ["completed", "Completed"],
-            ["cancelled", "Cancelled"],
-            ["unpaid", "Unpaid / payment support"],
-          ]}
-        />
-        <button className="button" type="submit">
-          Apply queue filters
-        </button>
-      </form>
-      <ErrorNotice error={resource.error} />
-      <Action onClick={resource.reload}>Refresh queue</Action>
-      {resource.loading ? (
-        <p role="status">Loading shop orders…</p>
-      ) : (
-        resource.data && (
-          <>
-            {!resource.data.orders.length ? (
-              <p>No orders match this queue.</p>
-            ) : (
-              <TableRegion label="Shop delivery queue">
-                <table>
-                  <caption>
-                    Shop orders · {resource.data.orders.length} on this page
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Order</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Delivery</th>
-                      <th scope="col">Updated</th>
-                      <th scope="col">Payment</th>
-                      <th scope="col">Assignment</th>
-                      <th scope="col">Next step</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {resource.data.orders.map((row) => (
-                      <tr key={row.id}>
-                        <th scope="row">
-                          {row.game_name}
-                          <br />
-                          <Link
-                            className="shop-queue-order-link"
-                            to={`/admin/orders/${row.id}?section=${row.state === "awaiting_payment" ? "payment" : "fulfillment"}`}
-                            state={{
-                              orderListSearch: query.toString(),
-                              shopQueueSearch: params.toString(),
-                            }}
-                            title={row.id}
-                          >
-                            Order {row.id.slice(0, 8)}
-                            <span aria-hidden="true">→</span>
-                          </Link>
-                        </th>
-                        <td>{orderStatus(row)}</td>
-                        <td>{deliveryLabel(row)}</td>
-                        <td>
-                          <time dateTime={row.updated_at}>
-                            {new Date(row.updated_at).toLocaleString()}
-                          </time>
-                        </td>
-                        <td>
-                          {row.staff?.payment_state.replaceAll("_", " ")}
-                          {row.accepted_price && (
-                            <p>
-                              {row.accepted_price.currency}{" "}
-                              {minorDisplay(row.accepted_price.amount_minor)}
-                            </p>
-                          )}
-                        </td>
-                        <td>
-                          {row.staff?.supplier_delivery
-                            ? "Supplier delivery"
-                            : row.staff?.assigned_id
-                              ? `Staff ${row.staff.assigned_id.slice(0, 8)}`
-                              : "Unclaimed"}
-                        </td>
-                        <td>
-                          <Link
-                            className="button"
-                            to={`/admin/orders/${row.id}?section=${row.state === "awaiting_payment" ? "payment" : "fulfillment"}`}
-                            state={{
-                              orderListSearch: query.toString(),
-                              shopQueueSearch: params.toString(),
-                            }}
-                          >
-                            Review shop order {row.id.slice(0, 8)}
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableRegion>
-            )}
-            {resource.data.next && (
-              <Link
-                className="button"
-                to={{
-                  search:
-                    "?" +
-                    new URLSearchParams({
-                      ...Object.fromEntries(params),
-                      after: resource.data.next,
-                    }).toString(),
-                }}
-              >
-                Next orders
-              </Link>
-            )}
-          </>
-        )
       )}
     </section>
   );

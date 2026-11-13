@@ -135,3 +135,36 @@ it("opens the viewer at the current picture from the figure and from View full s
   expect(within(viewer()).getByText("3 / 3")).toBeInTheDocument();
   expect(play).not.toHaveBeenCalled();
 });
+
+it("shows the O fallback for a thumbnail that failed before hydration (§5.5)", () => {
+  // No error event reaches React for an image that failed before it
+  // hydrated: the browser reports it complete with no natural width.
+  const complete = Object.getOwnPropertyDescriptor(
+    HTMLImageElement.prototype,
+    "complete",
+  );
+  Object.defineProperty(HTMLImageElement.prototype, "complete", {
+    configurable: true,
+    get: () => true,
+  });
+  try {
+    const { container } = render(
+      <AccountGallery
+        images={["/broken-a", "/broken-b"]}
+        title="Mythic account"
+      />,
+    );
+    const choose = screen.getByRole("group", { name: "Choose screenshot" });
+    expect(choose.querySelectorAll("img")).toHaveLength(0);
+    expect(
+      container.querySelectorAll(".gallery-thumbnail-fallback"),
+    ).toHaveLength(2);
+    expect(
+      screen.getAllByRole("button", { name: /^View screenshot/ }),
+    ).toHaveLength(2);
+  } finally {
+    if (complete)
+      Object.defineProperty(HTMLImageElement.prototype, "complete", complete);
+    else delete (HTMLImageElement.prototype as { complete?: boolean }).complete;
+  }
+});

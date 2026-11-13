@@ -6,6 +6,7 @@ import { Action, ErrorNotice } from "../catalog/controls";
 import "./attachment.css";
 import { uploadError } from "./upload-error";
 import { FieldValidation } from "../ui/form-validation";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 const mediaSchema = z.object({
   id: z.string(),
@@ -303,13 +304,12 @@ export function UploadImage({
       }
       {file && <p className="attachment-filename">{file.name}</p>}
       {admin && (
-        <details className="attachment-limits">
-          <summary>Image limits</summary>
+        <Disclosure className="attachment-limits" summary="Image limits">
           <p>
             Maximum 4,194,304 bytes and 4 million pixels. Never upload passwords
             or recovery codes.
           </p>
-        </details>
+        </Disclosure>
       )}
       {preview?.file === file && (
         <figure className="attachment-preview">

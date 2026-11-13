@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { command } from "../identity/api";
@@ -39,7 +40,9 @@ export default function Deliveries() {
         provider may have accepted a delivery before a timeout; retries can
         produce duplicate emails.
       </p>
-      <Action onClick={resource.reload}>Refresh deliveries</Action>
+      <Action variant="secondary" onClick={resource.reload}>
+        Refresh deliveries
+      </Action>
       <ErrorNotice error={resource.error ?? error} />
       {resource.data?.deliveries.length === 0 && (
         <p>No pending or failed activity emails.</p>
@@ -52,7 +55,7 @@ export default function Deliveries() {
               {delivery.last_error || "No recorded failure"}
             </span>
             <time dateTime={delivery.created_at}>
-              {new Date(delivery.created_at).toLocaleString()}
+              <LocalTime value={delivery.created_at} />
             </time>
             {delivery.state === "failed" && (
               <Action disabled={busy} onClick={() => void retry(delivery.id)}>

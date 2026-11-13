@@ -30,7 +30,7 @@ export default [
   route("admin?/accounts", "../app/routes/accounts-admin.tsx"),
   route("admin?/accounts/:id", "../app/routes/account-listing-admin.tsx"),
   route("admin?/wanted-accounts", "../app/routes/wanted-accounts-admin.tsx"),
-  route("admin?/finance", "../app/routes/finance-admin.tsx"),
+  route("admin?/finance/:view?", "../app/routes/finance-admin.tsx"),
   route(
     "admin?/finance/booster-earnings/:id",
     "../app/routes/earnings-admin.tsx",

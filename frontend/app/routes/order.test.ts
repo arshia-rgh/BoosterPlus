@@ -1,0 +1,30 @@
+import { expect, it, vi } from "vitest";
+vi.mock("../identity/identity", () => ({ default: () => null }));
+vi.mock("../orders/detail", () => ({ default: () => null }));
+const { loader } = await import("./order");
+
+function location(path: string) {
+  try {
+    loader({ request: new Request("http://localhost" + path) });
+    return null;
+  } catch (thrown) {
+    if (!(thrown instanceof Response)) throw thrown;
+    return `${String(thrown.status)} ${thrown.headers.get("Location") ?? ""}`;
+  }
+}
+
+it("moves query sections to paths and sends unknown sections to Overview", () => {
+  expect(location("/orders/a")).toBeNull();
+  expect(location("/orders/a/payment")).toBeNull();
+  expect(location("/orders/a?section=help&from=active")).toBe(
+    "302 /orders/a/help?from=active",
+  );
+  expect(location("/orders/a/foo")).toBe("302 /orders/a");
+  expect(location("/orders/a?section=foo&from=active")).toBe(
+    "302 /orders/a?from=active",
+  );
+});
+
+it("does not redirect when no request is available", () => {
+  expect(loader()).toBeNull();
+});

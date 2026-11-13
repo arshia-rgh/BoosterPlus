@@ -1,3 +1,4 @@
+import { financeViewPath } from "../payments/finance-views";
 import type { Blocker, Work } from "../fulfillment/model";
 import {
   CHECKING,
@@ -47,7 +48,7 @@ function reviewPay(order: Pick<ClarityOrder, "id">, work: ClarityWork) {
     label: "Review pay",
     href: work?.earnings_id
       ? `/admin/finance/booster-earnings/${work.earnings_id}`
-      : `/admin/finance?view=booster-earnings&order_id=${order.id}`,
+      : `${financeViewPath("booster-earnings")}?order_id=${order.id}`,
   };
 }
 

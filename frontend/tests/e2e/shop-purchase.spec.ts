@@ -25,15 +25,15 @@ async function capture(page: Page, name: string, width: number) {
     await page.setViewportSize({ width: size, height: 900 });
     // The review is a modal, so the header panel is checked on the step before it.
     if (name === "shop-recipient") {
-      const trigger = page.getByRole("button", { name: /Orders & support/ });
-      await trigger.click();
-      const panel = page.getByRole(size <= 700 ? "dialog" : "region", {
-        name: "Your current orders",
+      // Signed in, the storefront header shows the wallet chip and, at 1024+,
+      // the avatar menu; below 1024 the Menu sheet carries the account.
+      const trigger = page.getByRole("button", {
+        name: size >= 1024 ? "Account menu" : "Menu",
         exact: true,
       });
-      await expect(
-        panel.getByRole("link", { name: "Chat with support", exact: true }),
-      ).toBeVisible();
+      await trigger.click();
+      const panel = page.getByRole(size >= 1024 ? "menu" : "dialog");
+      await expect(panel).toBeVisible();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.keyboard.press("Escape");
       await expect(panel).toBeHidden();
@@ -46,7 +46,7 @@ async function capture(page: Page, name: string, width: number) {
           ? [
               review.getByRole("checkbox"),
               review.getByRole("button", {
-                name: "Reserve and continue to payment",
+                name: "Continue to payment",
               }),
             ]
           : [page.getByRole("link", { name: "See it in your wallet" })];
@@ -164,7 +164,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       buyer.getByRole("heading", { name: "Choose your options" }),
     ).toBeVisible();
     await capture(buyer, "shop-options", width);
-    await buyer.getByRole("button", { name: "Continue to recipient" }).click();
+    await buyer.getByRole("button", { name: "Continue" }).click();
     await buyer
       .getByLabel("Player identifier (required)")
       .fill("synthetic-player-only");
@@ -173,7 +173,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       buyer,
       `shop-review-${info.project.name}`,
       async () => {
-        await buyer.getByRole("button", { name: "Review purchase" }).click();
+        await buyer.getByRole("button", { name: "Review order" }).click();
         await expect(
           buyer.locator("dialog.purchase-review[open] .shop-review-total"),
         ).toContainText(/Total.*USD 12\.34/);
@@ -192,9 +192,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
         "I confirm the recipient, compatibility, price and delivery terms",
       )
       .check();
-    await buyer
-      .getByRole("button", { name: "Reserve and continue to payment" })
-      .click();
+    await buyer.getByRole("button", { name: "Continue to payment" }).click();
     await expect(buyer).toHaveURL(/\/orders\/[^/]+\?section=payment$/);
     const order = new URL(buyer.url()).pathname.split("/").at(-1) ?? "";
     await payFromFixtureWallet(buyer);
@@ -216,14 +214,16 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       )
       .toBe(1);
     await page.goto("/admin/shop/orders?queue=ready");
+    // The row's one link opens the order's fulfilment (§6.9 DataTable).
     await expect(
       page.getByRole("link", {
-        name: `Review shop order ${order.slice(0, 8)}`,
+        name: `Order ${order.slice(0, 8)}`,
+        exact: true,
       }),
     ).toBeVisible();
     await capture(page, "shop-queue", width);
     await page
-      .getByRole("link", { name: `Review shop order ${order.slice(0, 8)}` })
+      .getByRole("link", { name: `Order ${order.slice(0, 8)}`, exact: true })
       .click();
     await page
       .getByRole("combobox", { name: "Action", exact: true })
@@ -252,7 +252,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       .getByRole("link", { name: "Messages & proof", exact: true })
       .click();
     await page
-      .getByRole("link", { name: "← Shop delivery queue", exact: true })
+      .getByRole("link", { name: "← Shop deliveries", exact: true })
       .click();
     await expect(
       page.getByRole("alert").filter({ hasText: "Keep your order drafts?" }),

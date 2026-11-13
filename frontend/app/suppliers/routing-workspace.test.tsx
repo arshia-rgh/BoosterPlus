@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.mocked(post).mockResolvedValue({ ...routingCatalog(), version: 5 });
 });
 afterEach(() => vi.clearAllMocks());
-function mount(version = 4) {
+function mount(version = 4, disabled = false) {
   return render(
     <AuthorizedIdentity.Provider value={{ session, refresh: async () => {} }}>
       <RoutingWorkspace
@@ -55,7 +55,7 @@ function mount(version = 4) {
         game="Mobile Legends"
         version={version}
         visible
-        disabled={false}
+        disabled={disabled}
         changed={changed}
         accessLost={accessLost}
         draftChange={draftChange}
@@ -208,4 +208,18 @@ it("keeps changed imports out of adoption until their source review is saved aga
     screen.getByRole("button", { name: "Apply to private product draft" }),
   ).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
+});
+it("keeps the saved identity readable while other edits lock the form", async () => {
+  mount(4, true);
+  const identity = await screen.findByRole("button", {
+    name: "Reviewed product identity",
+  });
+  expect(identity).toBeEnabled();
+  fireEvent.click(identity);
+  expect(identity).toHaveAttribute("aria-expanded", "true");
+  expect(
+    screen.getByRole("region", { name: "Reviewed product identity" }),
+  ).toBeVisible();
+  // Its fields and the review actions stay locked.
+  expect(screen.getByRole("button", { name: "Review source" })).toBeDisabled();
 });

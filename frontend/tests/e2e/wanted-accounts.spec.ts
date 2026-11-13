@@ -52,7 +52,9 @@ for (const width of [320, 390, 768, 1440]) {
     const section = page.getByRole("region", { name: "Wanted accounts" });
     await expect(section).toBeVisible();
     await expect(section.getByText("Sell to PLAYORA")).toBeVisible();
-    await expect(section.getByRole("heading", { level: 4 })).toHaveCount(3);
+    // Inside a game the shell's h1 names the page, so this section is an h2
+    // and each wanted item an h3 (DESIGN.md §2.3, 04 §7.1).
+    await expect(section.getByRole("heading", { level: 3 })).toHaveCount(3);
     await expect(
       section.getByRole("link", { name: "Sell your account" }),
     ).toHaveAttribute("href", "/sell/new?slug=mobile-legends");
@@ -66,7 +68,7 @@ for (const width of [320, 390, 768, 1440]) {
     const cards = await page.locator(".account-card-grid").boundingBox();
     const panel = await section.boundingBox();
     expect((panel?.y ?? 0) > (cards?.y ?? 0) + (cards?.height ?? 0)).toBe(true);
-    const title = await section.locator("h4").first().boundingBox();
+    const title = await section.locator("h3").first().boundingBox();
     const body = await description.boundingBox();
     if (width >= 768)
       expect(Math.abs((title?.y ?? 0) - (body?.y ?? 0))).toBeLessThan(4);
@@ -139,7 +141,8 @@ for (const scenario of ["none", "error"]) {
       name: "Looking for a specific account?",
     });
     await expect(request).toBeVisible();
-    await expect(request.getByRole("heading", { level: 3 })).toHaveText(
+    // A section heading under the game shell's h1 (DESIGN.md §2.3).
+    await expect(request.getByRole("heading", { level: 2 })).toHaveText(
       "Looking for a specific account?",
     );
     await expect(
@@ -342,6 +345,9 @@ test("admin manages wanted accounts by keyboard with announcements", async ({
 test("admin limits, closed games and conflicts keep drafts", async ({
   page,
 }) => {
+  // Editing is offered from 768 up (DESIGN §7.4); the read-only phone view
+  // is covered by "admin row actions wrap flush left …".
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${admin}/admin/wanted-accounts?stage=full`);
   await expect(
     page.getByRole("button", { name: "Add wanted account" }),
@@ -413,18 +419,25 @@ test("admin limits, closed games and conflicts keep drafts", async ({
     "true",
   );
   // W2-01/W2-02: the real validation message follows the form's legend.
+  // DESIGN §8.1: with field issues the summary carries the message once,
+  // followed by a link to each field to check.
   const form = page.locator(".wanted-new");
-  await expect(form.getByRole("alert").first()).toHaveText(
+  const summary = form.getByRole("alert");
+  await expect(summary).toHaveCount(1);
+  await expect(summary.locator(".catalog-issues-title")).toHaveText(
     "Check the highlighted fields before continuing.",
   );
+  await expect(
+    summary.getByRole("list", { name: "Fields to check" }).getByRole("link", {
+      name: "Show on the site: Up to 6 can be shown. Hide another first.",
+    }),
+  ).toBeVisible();
   await expect(page.getByText("The service is unavailable")).toHaveCount(0);
   const order = await form.evaluate((element) =>
-    ["legend", "p[role=alert]", ".catalog-issues", ".catalog-label"].map(
-      (selector) => {
-        const box = element.querySelector(selector)?.getBoundingClientRect();
-        return [Math.round(box?.x ?? -1), Math.round(box?.y ?? -1)] as const;
-      },
-    ),
+    ["legend", ".catalog-issues", ".catalog-label"].map((selector) => {
+      const box = element.querySelector(selector)?.getBoundingClientRect();
+      return [Math.round(box?.x ?? -1), Math.round(box?.y ?? -1)] as const;
+    }),
   );
   expect(new Set(order.map(([x]) => x)).size).toBe(1);
   expect(order.map(([, y]) => y)).toEqual(
@@ -447,6 +460,16 @@ test("admin row actions wrap flush left and the form has no frame", async ({
   const lines = new Map<number, number>();
   for (const [x, y] of starts) lines.set(y, Math.min(lines.get(y) ?? x, x));
   expect(new Set(lines.values()).size).toBe(1);
+  // Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C): adding
+  // is offered from 768 up, with a note saying so here.
+  await expect(page.getByRole("note")).toHaveText(
+    "Use a larger screen for editing.",
+  );
+  await expect(
+    page.getByRole("button", { name: "Add wanted account" }),
+  ).toBeDisabled();
+  expect(await noOverflow(page)).toBe(true);
+  await page.setViewportSize({ width: 768, height: 900 });
   await page.getByRole("button", { name: "Add wanted account" }).click();
   const fieldset = page.getByRole("group", { name: "Add wanted account" });
   await expect(fieldset).toHaveCSS("border-top-width", "0px");

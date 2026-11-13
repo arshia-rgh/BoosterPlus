@@ -52,21 +52,27 @@ for (const width of [320, 390, 820, 1440])
             .filter({ hasText: /^Skins/ })
             .locator("dd"),
         ).toHaveText(fact);
-      const collection = page.getByRole("region", { name: "Skin collection" });
+      const collection = page.locator("section.account-skin-collection");
       if (heading === null) await expect(collection).toHaveCount(0);
       else {
         await expect(
-          collection.locator(":scope > details > summary"),
+          collection.locator(
+            ":scope .disclosure-heading > .disclosure-trigger",
+          ),
         ).toHaveText(heading);
       }
       if (scene.endsWith("_empty") && heading) {
-        await collection.locator(":scope > details > summary").click();
+        await collection
+          .locator(":scope .disclosure-heading > .disclosure-trigger")
+          .click();
         await expect(
           page.getByText("This account has no skins."),
         ).toBeVisible();
       }
       if (scene === "total_groups" || scene === "long") {
-        await collection.locator(":scope > details > summary").click();
+        await collection
+          .locator(":scope .disclosure-heading > .disclosure-trigger")
+          .click();
         await expect(
           collection.getByText("Collector", { exact: false }).first(),
         ).toBeVisible();
@@ -123,8 +129,8 @@ test("an older accepted record keeps the figure its buyer saw", async ({
   ).toHaveText("3");
   await expect(
     page
-      .getByRole("region", { name: "Skin collection" })
-      .locator(":scope > details > summary"),
+      .locator("section.account-skin-collection")
+      .locator(":scope .disclosure-heading > .disclosure-trigger"),
   ).toHaveText("Skin collection");
 });
 

@@ -22,12 +22,13 @@ it("loads history only on expansion, retries outages and follows bounded pages w
       next: "0:2",
     })
     .mockResolvedValueOnce({ items: [], next: "" });
-  const { container } = render(<AttemptHistory id="safe-task" />);
+  render(<AttemptHistory id="safe-task" />);
   expect(get).not.toHaveBeenCalled();
-  const details = container.querySelector("details");
-  if (!details) throw new Error("Missing details");
-  details.open = true;
-  fireEvent(details, new Event("toggle"));
+  const trigger = screen.getByRole("button", {
+    name: "Recorded attempt history",
+  });
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(trigger);
   await screen.findByRole("alert");
   fireEvent.click(
     screen.getByRole("button", { name: "Refresh attempt history" }),

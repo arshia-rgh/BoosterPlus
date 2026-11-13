@@ -104,7 +104,7 @@ for (const kind of ["presales", "fulfillment", "submission"] as const) {
       expect(view.container.querySelector(".chat-state")).toHaveTextContent(
         label,
       );
-      fireEvent.click(screen.getByText("Details", { selector: "summary" }));
+      fireEvent.click(screen.getByRole("button", { name: "Details" }));
       expect(
         view.container.querySelector(".chat-details-facts"),
       ).toHaveTextContent(`Status${label}`);
@@ -151,8 +151,8 @@ for (const embedded of [false, true]) {
       );
       await screen.findByRole("heading", { name: conversation.subject });
       fireEvent.click(
-        screen.getByText(admin ? "Details & actions" : "Details", {
-          selector: "summary",
+        screen.getByRole("button", {
+          name: admin ? "Details & actions" : "Details",
         }),
       );
       if (label) {
@@ -193,7 +193,7 @@ it("updates the customer header, details and active rail together without resett
   fireEvent.change(screen.getByLabelText("Message", { exact: true }), {
     target: { value: "Keep my reply draft" },
   });
-  fireEvent.click(screen.getByText("Details", { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: "Details" }));
   current = { ...current, state: "waiting", version: 2 };
   fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
   await waitFor(() =>

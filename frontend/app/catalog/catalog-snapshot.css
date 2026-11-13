@@ -1,330 +1,340 @@
-.catalog-snapshot {
-  padding-block: 36px 18px;
-  color: #f2f3e9;
-}
-.snapshot-head {
-  margin-bottom: 25px;
-}
-.snapshot-kicker {
-  font-size: 0.6875rem;
-  font-weight: 650;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-.catalog-snapshot .snapshot-kicker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: #e8c994;
-  line-height: 1.4;
-}
-.snapshot-kicker svg {
-  width: 25px;
-  height: 15px;
-}
-.catalog-snapshot .snapshot-head h2 {
-  margin: 10px 0 0;
-  font-size: clamp(2.375rem, 4.6vw, 4.375rem);
-  line-height: 1.06;
-  letter-spacing: -0.056em;
-  font-weight: 650;
-}
-.catalog-snapshot .snapshot-head em {
-  font-family: Georgia, serif;
-  font-weight: 400;
-  font-style: italic;
-  color: #eed7a7;
-}
-/* The numbers band: shown only while customer activity is published. */
-.snapshot-band {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: flex-end;
-  min-height: 420px;
-  overflow: hidden;
-  background: #14291e;
-  border: 1px solid #98a58265;
-  border-radius: 16px;
-}
-.snapshot-band::before,
-.snapshot-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.snapshot-art {
-  z-index: -2;
-  object-fit: cover;
-  object-position: 62% 30%;
-}
-.snapshot-band::before {
-  content: "";
-  z-index: -1;
-  background:
-    linear-gradient(0deg, #06150ff5, #091911c7 30%, transparent 70%),
-    linear-gradient(90deg, #071610e6, #0917119e 38%, transparent 72%);
-}
-.snapshot-band-body {
-  container-type: inline-size;
-  width: min(100%, 560px);
-  padding: 32px 34px 30px;
-}
-.snapshot-figures {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  margin: 0;
-}
-.snapshot-figures > div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  min-width: 0;
-}
-.snapshot-figures > div + div {
-  border-left: 1px solid #d9c79a66;
-}
-.catalog-snapshot .snapshot-figures > div {
-  padding-inline: 30px;
-}
-.catalog-snapshot .snapshot-figures > div:first-child {
-  padding-left: 0;
-}
-.catalog-snapshot .snapshot-figures dd {
-  margin: 0;
-  color: #faf6e8;
-  font-size: clamp(4rem, 6.4vw, 6.5rem);
-  line-height: 0.95;
-  letter-spacing: -0.07em;
-  font-weight: 620;
-  white-space: nowrap;
-}
-.catalog-snapshot .snapshot-figures dt {
-  margin-top: 10px;
-  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
-  font-weight: 620;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: #f2f3e9;
-}
-.snapshot-plus {
-  font-size: 0.62em;
-  vertical-align: 0.08em;
-  color: #e4c489;
-  font-weight: 400;
-}
-.snapshot-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 13px;
-  min-height: 44px;
-  margin-top: 14px;
-  color: #f5dfaf;
-  font-size: 0.875rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-.snapshot-cta:hover,
-.snapshot-cta:focus-visible {
-  color: #fff3d8;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.snapshot-end {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  color: #d1b782;
-  margin-top: 22px;
-}
-.snapshot-end::before,
-.snapshot-end::after {
-  content: "";
-  height: 1px;
-  flex: 1;
-  background: linear-gradient(90deg, transparent, #b8bd8255);
-}
-.snapshot-end::after {
-  transform: rotate(180deg);
-}
-.snapshot-end svg {
-  width: 21px;
-  height: 13px;
-}
-.snapshot-activity {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-top: 19px;
-  padding: 19px 0;
-  border-block: 1px solid #b4c2a644;
-}
-.snapshot-activity h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  letter-spacing: -0.03em;
-}
-.snapshot-activity p {
-  color: #bdcbc0;
-  margin: 4px 0 0;
-  font-size: 0.8125rem;
-}
-.snapshot-activity dl {
-  margin: 0;
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  width: 59%;
-}
-.snapshot-activity dl > div {
-  display: flex;
-  flex-direction: row-reverse;
-  gap: 13px;
-  align-items: center;
-}
-.snapshot-activity dd {
-  color: #deedc6;
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 560;
-  letter-spacing: -0.05em;
-}
-.snapshot-activity dt {
-  color: #d4dfd2;
-  font-size: 0.875rem;
-}
-@media (max-width: 950px) {
-  .snapshot-band {
-    min-height: 360px;
-  }
-  .snapshot-activity {
-    gap: 12px;
-  }
-  .snapshot-activity dl > div {
-    gap: 7px;
-  }
-}
-@media (max-width: 700px) {
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+@layer legacy {
   .catalog-snapshot {
-    padding-block: 25px 16px;
+    padding-block: 36px 18px;
+    color: var(--text);
   }
   .snapshot-head {
-    display: block;
-    margin-bottom: 16px;
+    margin-bottom: 25px;
   }
   .snapshot-kicker {
-    font-size: 0.625rem;
+    font-size: var(--fs-small);
+    font-weight: 650;
+    letter-spacing: 0;
+  }
+  .catalog-snapshot .snapshot-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .snapshot-kicker svg {
+    width: 25px;
+    height: 15px;
   }
   .catalog-snapshot .snapshot-head h2 {
-    /* Large text still grows, but never wider than the phone's width allows. */
-    font-size: min(2.4375rem, 11vw);
-    margin-top: 6px;
+    margin: 10px 0 0;
+    font-size: var(--fs-display);
+    line-height: 1.06;
+    letter-spacing: -0.056em;
+    font-weight: 650;
   }
-  /* Phones: the art sits on top with no text over it; figures sit below it. */
+  .catalog-snapshot .snapshot-head em {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-style: normal;
+    color: var(--text-muted);
+  }
+  /* The numbers band: shown only while customer activity is published. */
   .snapshot-band {
-    display: block;
-    min-height: 0;
-    border-radius: 13px;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    min-height: 420px;
+    overflow: hidden;
+    background: var(--surface-2);
+    border: 1px solid color-mix(in srgb, var(--text-subtle) 40%, transparent);
+    border-radius: var(--radius-md);
   }
-  .snapshot-band::before {
-    content: none;
+  .snapshot-band::before,
+  .snapshot-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
   .snapshot-art {
-    position: static;
-    display: block;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    object-position: center 30%;
+    z-index: -2;
+    object-fit: cover;
+    object-position: 62% 30%;
+  }
+  .snapshot-band::before {
+    content: "";
+    z-index: -1;
+    background:
+      linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--canvas) 96%, transparent),
+        color-mix(in srgb, var(--surface-1) 78%, transparent) 30%,
+        transparent 70%
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--surface-1) 90%, transparent),
+        color-mix(in srgb, var(--surface-1) 62%, transparent) 38%,
+        transparent 72%
+      );
   }
   .snapshot-band-body {
-    width: auto;
-    padding: 18px 17px 14px;
-    border-top: 1px solid #bec6a34a;
+    container-type: inline-size;
+    width: min(100%, 560px);
+    padding: 32px 34px 30px;
   }
   .snapshot-figures {
-    grid-auto-columns: minmax(0, 1fr);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    margin: 0;
+  }
+  .snapshot-figures > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .snapshot-figures > div + div {
+    border-left: 1px solid color-mix(in srgb, var(--money) 40%, transparent);
   }
   .catalog-snapshot .snapshot-figures > div {
-    padding-inline: 18px;
+    padding-inline: 30px;
+  }
+  .catalog-snapshot .snapshot-figures > div:first-child {
+    padding-left: 0;
   }
   .catalog-snapshot .snapshot-figures dd {
-    font-size: min(3.5rem, 20cqi);
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-display);
+    line-height: 0.95;
+    letter-spacing: -0.07em;
+    font-weight: 620;
+    white-space: nowrap;
   }
   .catalog-snapshot .snapshot-figures dt {
-    font-size: 1rem;
-    margin-top: 6px;
+    margin-top: 10px;
+    font-size: var(--fs-h3);
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .snapshot-plus {
+    font-size: inherit;
+    vertical-align: 0.08em;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .snapshot-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 13px;
+    min-height: 44px;
+    margin-top: 14px;
+    color: var(--action);
+    font-size: var(--fs-small);
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .snapshot-cta:hover,
+  .snapshot-cta:focus-visible {
+    color: var(--action-hover);
+    text-decoration: underline;
+    text-underline-offset: 5px;
   }
   .snapshot-end {
-    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    color: var(--text-muted);
+    margin-top: 22px;
+  }
+  .snapshot-end::before,
+  .snapshot-end::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--text-muted) 33%, transparent)
+    );
+  }
+  .snapshot-end::after {
+    transform: rotate(180deg);
+  }
+  .snapshot-end svg {
+    width: 21px;
+    height: 13px;
   }
   .snapshot-activity {
-    flex-direction: column;
-    align-items: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 19px;
+    padding: 19px 0;
+    border-block: 1px solid
+      color-mix(in srgb, var(--text-muted) 27%, transparent);
   }
   .snapshot-activity h3 {
-    font-size: 1.125rem;
+    margin: 0;
+    font-size: var(--fs-h3);
+    letter-spacing: -0.03em;
+  }
+  .snapshot-activity p {
+    color: var(--text-muted);
+    margin: 4px 0 0;
+    font-size: var(--fs-small);
   }
   .snapshot-activity dl {
-    width: auto;
-    flex-wrap: wrap;
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    width: 59%;
   }
-  .snapshot-activity dt {
-    font-size: 0.75rem;
+  .snapshot-activity dl > div {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 13px;
+    align-items: center;
   }
   .snapshot-activity dd {
-    font-size: 1.5625rem;
+    color: var(--text);
+    margin: 0;
+    font-size: var(--fs-h2);
+    font-weight: 560;
+    letter-spacing: -0.05em;
   }
-}
-@container (max-width: 17rem) {
-  .catalog-snapshot .snapshot-figures {
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
+  .snapshot-activity dt {
+    color: var(--text);
+    font-size: var(--fs-small);
   }
-  .catalog-snapshot .snapshot-figures > div + div {
-    border-left: 0;
-    border-top: 1px solid #d9c79a66;
+  @media (max-width: 950px) {
+    .snapshot-band {
+      min-height: 360px;
+    }
+    .snapshot-activity {
+      gap: 12px;
+    }
+    .snapshot-activity dl > div {
+      gap: 7px;
+    }
   }
-  .catalog-snapshot .snapshot-figures > div,
-  .catalog-snapshot .snapshot-figures > div:first-child {
-    padding: 14px 0;
+  @media (max-width: 700px) {
+    .catalog-snapshot {
+      padding-block: 25px 16px;
+    }
+    .snapshot-head {
+      display: block;
+      margin-bottom: 16px;
+    }
+    .snapshot-kicker {
+      font-size: var(--fs-small);
+    }
+    .catalog-snapshot .snapshot-head h2 {
+      /* Large text still grows, but never wider than the phone's width allows. */
+      font-size: var(--fs-h1);
+      margin-top: 6px;
+    }
+    /* Phones: the art sits on top with no text over it; figures sit below it. */
+    .snapshot-band {
+      display: block;
+      min-height: 0;
+      border-radius: var(--radius-md);
+    }
+    .snapshot-band::before {
+      content: none;
+    }
+    .snapshot-art {
+      position: static;
+      display: block;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-position: center 30%;
+    }
+    .snapshot-band-body {
+      width: auto;
+      padding: 18px 17px 14px;
+      border-top: 1px solid
+        color-mix(in srgb, var(--text-muted) 29%, transparent);
+    }
+    .snapshot-figures {
+      grid-auto-columns: minmax(0, 1fr);
+    }
+    .catalog-snapshot .snapshot-figures > div {
+      padding-inline: 18px;
+    }
+    .catalog-snapshot .snapshot-figures dd {
+      font-size: var(--fs-display);
+    }
+    .catalog-snapshot .snapshot-figures dt {
+      font-size: var(--fs-body);
+      margin-top: 6px;
+    }
+    .snapshot-end {
+      margin-top: 16px;
+    }
+    .snapshot-activity {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .snapshot-activity h3 {
+      font-size: var(--fs-lead);
+    }
+    .snapshot-activity dl {
+      width: auto;
+      flex-wrap: wrap;
+    }
+    .snapshot-activity dt {
+      font-size: var(--fs-small);
+    }
+    .snapshot-activity dd {
+      font-size: var(--fs-h2);
+    }
   }
-  .catalog-snapshot .snapshot-figures > div:first-child {
-    padding-top: 0;
+  @container (max-width: 17rem) {
+    .catalog-snapshot .snapshot-figures {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+    }
+    .catalog-snapshot .snapshot-figures > div + div {
+      border-left: 0;
+      border-top: 1px solid color-mix(in srgb, var(--money) 40%, transparent);
+    }
+    .catalog-snapshot .snapshot-figures > div,
+    .catalog-snapshot .snapshot-figures > div:first-child {
+      padding: 14px 0;
+    }
+    .catalog-snapshot .snapshot-figures > div:first-child {
+      padding-top: 0;
+    }
   }
-}
-/* STATS234: the two provable facts as one quiet line in the homepage hero.
+  /* STATS234: the two provable facts as one quiet line in the homepage hero.
    It keeps one line of height while empty, so the hero does not move. */
-.hero-content .hero-figures {
-  min-height: 1.6em;
-  margin: 1.5rem 0 0;
-  overflow: hidden;
-  color: #d9e6df;
-  font-size: 1rem;
-  line-height: 1.6;
-}
-.hero-figures-list {
-  display: flex;
-  flex-wrap: wrap;
-  margin-inline-start: -1.6rem;
-}
-/* The separator sits in each item's own padding, so a wrapped line never starts with it. */
-.hero-figures-list > span {
-  position: relative;
-  padding-inline-start: 1.6rem;
-  white-space: nowrap;
-}
-.hero-figures-list > span::before {
-  content: "·";
-  position: absolute;
-  inset-inline-start: 0.65rem;
-  color: #8fa89a;
-}
-.hero-figures b {
-  color: #eed7a7;
-  font-weight: 600;
+  .hero-figures-list {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline-start: -1.6rem;
+  }
+  /* The separator sits in each item's own padding, so a wrapped line never starts with it. */
+  .hero-figures-list > span {
+    position: relative;
+    padding-inline-start: 1.6rem;
+    white-space: nowrap;
+  }
+  .hero-figures-list > span::before {
+    content: "·";
+    position: absolute;
+    inset-inline-start: 0.65rem;
+    color: var(--text-subtle);
+  }
+  .hero-figures b {
+    color: var(--money);
+    font-weight: 600;
+  }
 }

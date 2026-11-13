@@ -1,3 +1,5 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { Action } from "../catalog/controls";
 import type { IncomingEvidence } from "./model";
 
@@ -19,11 +21,15 @@ export default function IncomingPaymentEvidence({
         </p>
       )}
       {evidence.map((item) => (
-        <details key={item.payment_id}>
-          <summary>
-            Provider payment {item.payment_id} ·{" "}
-            {item.issue ? "Needs review" : item.state.replaceAll("_", " ")}
-          </summary>
+        <Disclosure
+          key={item.payment_id}
+          summary={
+            <>
+              Provider payment {item.payment_id} ·{" "}
+              {item.issue ? "Needs review" : item.state.replaceAll("_", " ")}
+            </>
+          }
+        >
           <p>
             Observed amounts are separate from order pricing and settlement.
             Check the order payment history for allocated receipts.
@@ -58,7 +64,7 @@ export default function IncomingPaymentEvidence({
               <dd>
                 {item.checked_at ? (
                   <time dateTime={item.checked_at}>
-                    {new Date(item.checked_at).toLocaleString()}
+                    <LocalTime value={item.checked_at} />
                   </time>
                 ) : (
                   "No completed check"
@@ -70,7 +76,7 @@ export default function IncomingPaymentEvidence({
               <dd>
                 {item.observed_at ? (
                   <time dateTime={item.observed_at}>
-                    {new Date(item.observed_at).toLocaleString()}
+                    <LocalTime value={item.observed_at} />
                   </time>
                 ) : (
                   "No observation recorded"
@@ -97,7 +103,7 @@ export default function IncomingPaymentEvidence({
           >
             Use payment {item.payment_id} for reconciliation
           </Action>
-        </details>
+        </Disclosure>
       ))}
       {more && (
         <p>

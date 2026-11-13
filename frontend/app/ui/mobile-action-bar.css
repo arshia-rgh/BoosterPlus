@@ -1,0 +1,69 @@
+/* Mobile action bar (DESIGN §7.5): below 1024, fixed, price and the step's
+   primary (lg), above the safe area. It steps aside while its in-page action
+   is on screen or the on-screen keyboard is open; the page keeps the reserve
+   so nothing moves. */
+@layer patterns {
+  .mobile-action-bar {
+    display: none;
+  }
+  @media not (min-width: 1024px) {
+    :root:has(.mobile-action-bar) {
+      --actionbar-h: calc(72px + env(safe-area-inset-bottom));
+    }
+    body:has(.mobile-action-bar) {
+      padding-block-end: var(--actionbar-h);
+    }
+    .mobile-action-bar {
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: 0;
+      z-index: var(--z-sticky);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+      box-sizing: border-box;
+      min-block-size: 72px;
+      padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right))
+        calc(var(--space-2) + env(safe-area-inset-bottom))
+        max(var(--space-4), env(safe-area-inset-left));
+      border-block-start: 1px solid var(--line);
+      background: var(--canvas);
+    }
+    .mobile-action-bar:is([data-covered], [data-keyboard-open]) {
+      visibility: hidden;
+    }
+    .mobile-action-bar-price {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      margin: 0;
+      color: var(--money);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .mobile-action-bar-price :is(.ui-price-now, .ui-money, strong) {
+      color: var(--money);
+      font-weight: 600;
+    }
+    /* One line: the figure only; notes stay on the page above. */
+    .mobile-action-bar-price :is(small, .ui-price-lines, .ui-price-ends) {
+      display: none;
+    }
+    .mobile-action-bar > .btn {
+      min-block-size: var(--control-h-lg);
+    }
+  }
+  /* Above the workspace bottom bar where the page has one. */
+  @media not (min-width: 768px) {
+    body:has(.workspace-nav) .mobile-action-bar {
+      inset-block-end: calc(var(--bottombar-h) + env(safe-area-inset-bottom));
+      padding-block-end: var(--space-2);
+    }
+    body:has(.workspace-nav):has(.mobile-action-bar) {
+      padding-block-end: calc(
+        var(--bottombar-h) + env(safe-area-inset-bottom) + var(--actionbar-h)
+      );
+    }
+  }
+}

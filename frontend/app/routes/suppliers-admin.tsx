@@ -1,11 +1,11 @@
 import Identity from "../identity/identity";
 import { SupplierLibrary } from "../suppliers/library";
 export function meta() {
-  return [{ title: "Supplier catalog — PLAYORA" }];
+  return [{ title: "Suppliers — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Supplier catalog" capability="admin">
+    <Identity title="Suppliers" capability="admin">
       <SupplierLibrary />
     </Identity>
   );

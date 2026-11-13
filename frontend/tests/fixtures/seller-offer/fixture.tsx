@@ -1,7 +1,14 @@
+// Mirror root.tsx: the token layer loads first and declares the cascade
+// layer order that every other stylesheet relies on (DESIGN.md §13).
+import "../../../app/ui/tokens.css";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import SellerOffers from "../../../app/resale/offers";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
+// The root layout's SiteFooter brings the shared icon and chrome rules.
+import "../../../app/ui/site-chrome.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/workspace.css";
 

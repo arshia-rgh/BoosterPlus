@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   SupplierDelivery,
   SupplierFeedback,
@@ -421,6 +422,7 @@ export default function ShopDeliveryPanel({
         <ErrorNotice error={resource.error} />
         <ErrorNotice error={error} />
         <Action
+          variant="secondary"
           onClick={() => {
             clear();
             setAccessChanged(false);
@@ -489,12 +491,11 @@ export default function ShopDeliveryPanel({
             <p className="payment-policy">
               {data.purchase.product.policy.delivery_terms}
             </p>
-            <details>
-              <summary>Accepted cancellation and refund terms</summary>
+            <Disclosure summary="Accepted cancellation and refund terms">
               <p>{data.purchase.product.policy.cancellation_terms}</p>
               <p>{data.purchase.product.policy.refund_terms}</p>
               <p>{data.purchase.product.policy.fees}</p>
-            </details>
+            </Disclosure>
             <section aria-label="Private recipient">
               <h4>Delivery recipient</h4>
               <p>

@@ -1,0 +1,26 @@
+import { Icon } from "../ui/icon";
+import "./stars.css";
+
+/**
+ * A review's rating (DESIGN §6.7 ReviewCard): five Phosphor stars, filled up
+ * to the rating and regular after it, beside the words "4 out of 5". The
+ * words carry the rating, so the stars are decorative.
+ */
+export function ReviewStars({ rating }: { rating: number }) {
+  const value = Math.max(0, Math.min(5, Math.round(rating)));
+  return (
+    <p className="review-stars">
+      <span className="review-stars-icons" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((index) => (
+          <Icon
+            key={index}
+            name={index < value ? "star-fill" : "star"}
+            size="sm"
+            className={index < value ? "review-star-on" : "review-star-off"}
+          />
+        ))}
+      </span>
+      <span>{value} out of 5</span>
+    </p>
+  );
+}

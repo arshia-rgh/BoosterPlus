@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { APIError, post, userSchema } from "../identity/api";
 import { PortalRoutingProvider } from "../portal-router";
 import StaffInvitation from "./staff-invitation";
-import { UserControls } from "./user-controls";
+import { UserAccess } from "./user-controls";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -121,14 +121,14 @@ it.each(["customer", "booster"] as const)(
   (portal) => {
     render(
       <MemoryRouter>
-        <UserControls
+        <UserAccess
           user={account(portal)}
           owner
           refresh={() => Promise.resolve()}
         />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByText("New staff"));
+    expect(screen.getByText(/New staff/)).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "Change role" }),
     ).not.toBeInTheDocument();
@@ -140,14 +140,14 @@ it.each(["customer", "booster"] as const)(
 it("limits owner role changes to admin identities", () => {
   render(
     <MemoryRouter>
-      <UserControls
+      <UserAccess
         user={account("admin")}
         owner
         refresh={() => Promise.resolve()}
       />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByText("New staff"));
+  expect(screen.getByText(/New staff/)).toBeVisible();
   expect(screen.getByRole("combobox", { name: "Role" })).toHaveValue(
     "administrator",
   );

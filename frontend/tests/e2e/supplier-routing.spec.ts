@@ -33,6 +33,16 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await server.close();
 });
+/**
+ * Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C; the
+ * read-only state is checked separately). Editing flows on the phone
+ * project therefore run at the narrowest editing width.
+ */
+async function editingWidth(page: Page) {
+  const size = page.viewportSize();
+  if (size && size.width < 768)
+    await page.setViewportSize({ width: 768, height: size.height });
+}
 const workspace = (page: Page) =>
   page.getByRole("region", { name: "Private supplier offers" });
 async function open(page: Page, stage = "ready") {
@@ -72,6 +82,37 @@ for (const width of [320, 390, 768, 1440])
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    if (width < 768) {
+      // Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C):
+      // the sources stay readable, the note says why, nothing can change.
+      await expect(
+        page.getByRole("note").filter({
+          hasText: "Use a larger screen for editing.",
+        }),
+      ).toBeVisible();
+      for (const button of await workspace(page)
+        .getByRole("button", { name: "Review source" })
+        .all())
+        await expect(button).toBeDisabled();
+      await expect(
+        workspace(page).getByRole("button", {
+          name: "Save private supplier offer",
+        }),
+      ).toBeDisabled();
+      await page.screenshot({
+        path: info.outputPath(`source-read-only-${String(width)}.png`),
+        fullPage: true,
+      });
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .include(".routing-workspace")
+            .withTags(["wcag2a", "wcag2aa"])
+            .analyze()
+        ).violations,
+      ).toEqual([]);
+      return;
+    }
     await workspace(page)
       .getByRole("button", { name: "Review source" })
       .first()
@@ -109,6 +150,7 @@ for (const width of [320, 390, 768, 1440])
 test("the one supplier offer is confirmed before a private save; existing publication is untouched", async ({
   page,
 }, info) => {
+  await editingWidth(page);
   await open(page);
   await expect(
     workspace(page).getByRole("button", {
@@ -147,6 +189,7 @@ test("the one supplier offer is confirmed before a private save; existing public
 test("a draft with a second provider cannot be saved until one offer remains", async ({
   page,
 }, info) => {
+  await editingWidth(page);
   await open(page, "mixed");
   const area = workspace(page);
   await expect(
@@ -184,7 +227,9 @@ test("a draft with a second provider cannot be saved until one offer remains", a
     ).violations,
   ).toEqual([]);
 });
-for (const width of [390, 1440])
+// Below 768 the editor is read-only (covered above), so the price review
+// form is checked at the narrowest editing width.
+for (const width of [768, 1440])
   test(`private price review stays readable at ${String(width)}px`, async ({
     page,
   }, info) => {
@@ -251,6 +296,7 @@ for (const width of [390, 1440])
 test("stale imported evidence blocks adoption and validation errors preserve the source review", async ({
   page,
 }, info) => {
+  await editingWidth(page);
   await open(page, "stale");
   await expect(
     workspace(page).getByText("Import changed · review required"),
@@ -288,6 +334,7 @@ test("stale imported evidence blocks adoption and validation errors preserve the
 test("a conflicting save offers reload without silently resending or discarding the review", async ({
   page,
 }) => {
+  await editingWidth(page);
   await open(page, "conflict");
   await review(page, 0);
   await workspace(page)

@@ -18,17 +18,20 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
   );
   await enroll(page);
   await page.goto("/admin/finance?view=policy");
+  // Older ?view= links redirect to the view's sub-route (03 §3.1).
+  await expect(page).toHaveURL(/\/admin\/finance\/policy$/);
   await page.getByText("Payment wording", { exact: true }).click();
   await page
     .getByLabel("Policy title")
     .fill("Synthetic browser payment agreement");
-  const views = page.getByRole("navigation", { name: "Finance workspace" });
+  const views = page.getByRole("navigation", { name: "Finance views" });
   await views
-    .getByRole("button", { name: "Order payments", exact: true })
+    .getByRole("link", { name: "Order payments", exact: true })
     .click();
+  await expect(page).toHaveURL(/\/admin\/finance\/payments$/);
   await expect(page.getByLabel("Policy title")).not.toBeVisible();
   await views
-    .getByRole("button", { name: "Payment policy", exact: true })
+    .getByRole("link", { name: "Payment policy", exact: true })
     .click();
   await expect(page.getByLabel("Policy title")).toHaveValue(
     "Synthetic browser payment agreement",
@@ -50,7 +53,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     await page
       .locator(".policy-remedy")
       .filter({ has: page.getByLabel(label, { exact: true }) })
-      .locator(":scope > summary")
+      .locator(":scope > .disclosure-trigger")
       .click();
     await page
       .getByLabel(label, { exact: true })
@@ -160,8 +163,10 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
       selectedCase.getByText("Decision sent", { exact: true }),
     ).toBeVisible();
     // The After cancellation checklist also offers Propose refund; use the form.
-    const refundForm = page.locator("details").filter({
-      has: page.locator("summary", { hasText: "Propose another refund" }),
+    const refundForm = page.locator(".disclosure").filter({
+      has: page.locator(".disclosure-trigger", {
+        hasText: "Propose another refund",
+      }),
     });
     await page.getByText("Propose another refund", { exact: true }).click();
     await page.getByLabel("Refund source receipt").selectOption({ index: 1 });

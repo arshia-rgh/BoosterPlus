@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatDate, useTimeZone } from "../ui/format";
 import { Action, ErrorNotice, Select } from "../catalog/controls";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
@@ -81,6 +82,7 @@ function ProofList({
   user: string;
 }) {
   const [before, setBefore] = useState(0);
+  const timeZone = useTimeZone();
   const records = useResource(
     `/admin/conversations/${thread}/messages?before=${String(before)}`,
     messagesSchema,
@@ -105,7 +107,9 @@ function ProofList({
         </section>
       )}
       <ErrorNotice error={records.error} />
-      <Action onClick={records.reload}>Refresh staff evidence</Action>
+      <Action variant="secondary" onClick={records.reload}>
+        Refresh staff evidence
+      </Action>
       {records.loading ? (
         <p role="status">Loading proof…</p>
       ) : (
@@ -120,7 +124,7 @@ function ProofList({
               (m) =>
                 [
                   m.id,
-                  `${new Date(m.created_at).toLocaleString()} · ${m.body.slice(0, 100)}`,
+                  `${formatDate(m.created_at, { style: "date-time", timeZone })} · ${m.body.slice(0, 100)}`,
                 ] as const,
             ),
           ]}

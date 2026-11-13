@@ -16,6 +16,7 @@ import {
   type SellerDiscount,
 } from "./admin-model";
 import { invalidateRequestCount } from "./request-count";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "./discounts.css";
 
 const usd = (value: string) =>
@@ -415,8 +416,7 @@ export function SellerRequestReview() {
             Seller agreed to these figures on {dateTime(request.consented_at)}.
             The original agreement remains on record.
           </p>
-          <details className="discount-disclosure">
-            <summary>Seller consent</summary>
+          <Disclosure className="discount-disclosure" summary="Seller consent">
             <div className="discount-disclosure-body">
               <p>{request.figures.consent_text}</p>
               <p className="discount-hint">
@@ -426,7 +426,7 @@ export function SellerRequestReview() {
                 · network {request.figures.network}.
               </p>
             </div>
-          </details>
+          </Disclosure>
         </section>
         <aside className="discount-panel" aria-labelledby="seller-customers">
           <h2 id="seller-customers">Buyer preview</h2>

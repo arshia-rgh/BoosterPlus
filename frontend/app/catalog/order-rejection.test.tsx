@@ -11,6 +11,16 @@ import {
   type Service,
 } from "./model";
 import { APIError, get, post } from "../identity/api";
+
+/** The form's own step button (the phone bar repeats it; CSS shows one). */
+function stepButton(name: string) {
+  const own = screen
+    .getAllByRole("button", { name })
+    .find((element) => !element.closest(".selection-summary"));
+  if (!own) throw new Error(`Missing ${name} button`);
+  return own;
+}
+
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -123,11 +133,9 @@ it.each(["goal", "region"])(
         <Journey />
       </MemoryRouter>,
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Review boost request" }),
-    );
+    fireEvent.click(stepButton("Review order"));
     const submit = await screen.findByRole("button", {
-      name: "Send request",
+      name: "Request a quote",
     });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(submit);
@@ -280,7 +288,7 @@ it("merges ranks and their stars into one goal line in the review", async () => 
       />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review boost request" }));
+  fireEvent.click(stepButton("Review order"));
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent("GoalEpic III, 2 stars → Legend V");
   expect(dialog).not.toHaveTextContent("Current stars");

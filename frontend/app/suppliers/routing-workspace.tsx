@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
 import { APIError, get, post } from "../identity/api";
@@ -324,6 +325,7 @@ function PrivateWorkspace({
     setAdoptConsent(false);
     return Promise.resolve("saved");
   }
+  const locked = pending || disabled || stale;
   return (
     <section className="routing-workspace" aria-label="Private supplier offers">
       <h3>Supplier offers</h3>
@@ -366,24 +368,31 @@ function PrivateWorkspace({
         </p>
       )}
       {catalog && identity && (
-        <fieldset disabled={pending || disabled || stale}>
-          <legend className="sr-only">Private sourcing setup</legend>
+        <div
+          className="routing-workspace-setup"
+          role="group"
+          aria-label="Private sourcing setup"
+        >
           {disabled && (
             <p>Save other product edits before reviewing supplier offers.</p>
           )}
-          <details open={!catalog.saved} className="routing-workspace-identity">
-            <summary>
-              {catalog.saved
+          <Disclosure
+            key={catalog.saved ? "saved" : "draft"}
+            defaultOpen={!catalog.saved}
+            className="routing-workspace-identity"
+            summary={
+              catalog.saved
                 ? "Reviewed product identity"
-                : "1. Define the exact product"}
-            </summary>
+                : "1. Define the exact product"
+            }
+          >
             <p>
               {catalog.saved
                 ? "The saved benefit and conditions are locked. A different benefit requires another product."
                 : "Use confirmed product facts. Titles or diamond counts alone do not establish the same edition, bonus or region."}
             </p>
             <fieldset
-              disabled={catalog.saved}
+              disabled={catalog.saved || locked}
               className="routing-workspace-grid"
             >
               <Text
@@ -444,237 +453,252 @@ function PrivateWorkspace({
               />
             </fieldset>
             {!catalog.saved && fields.length > 0 && (
-              <details>
-                <summary>Customer field labels</summary>
-                {fields.map((field, index) => (
-                  <Text
-                    key={field.id}
-                    label={`Customer label · ${field.id}`}
-                    value={field.label}
-                    maxLength={120}
-                    change={(label) => {
-                      setFields((old) =>
-                        old.map((item, i) =>
-                          i === index ? { ...item, label } : item,
-                        ),
-                      );
-                      invalidate();
-                    }}
-                  />
-                ))}
-              </details>
+              <Disclosure summary="Customer field labels">
+                <fieldset disabled={locked}>
+                  <legend className="sr-only">Customer field labels</legend>
+                  {fields.map((field, index) => (
+                    <Text
+                      key={field.id}
+                      label={`Customer label · ${field.id}`}
+                      value={field.label}
+                      maxLength={120}
+                      change={(label) => {
+                        setFields((old) =>
+                          old.map((item, i) =>
+                            i === index ? { ...item, label } : item,
+                          ),
+                        );
+                        invalidate();
+                      }}
+                    />
+                  ))}
+                </fieldset>
+              </Disclosure>
             )}
-          </details>
-          <section>
-            <h4>2. Review the supplier offer</h4>
-            <p>Each product has one supplier offer. Review it before saving.</p>
-            <ul className="routing-workspace-sources">
-              {sources.map((item) => (
-                <li key={sourceKey(item)}>
-                  <div>
-                    <strong>
-                      {item.name} · {item.offer.name}
-                    </strong>
-                    <span>
-                      {connections.find(
-                        ([key]) => key === item.reference.connection,
-                      )?.[1] ?? item.reference.connection}
-                    </span>
-                    {item.reference.connection === "fazercards-production" && (
+          </Disclosure>
+          {/* The identity stays readable while the form is locked: a disabled
+              fieldset would also disable its disclosure trigger. */}
+          <fieldset disabled={locked}>
+            <legend className="sr-only">Supplier offer review</legend>
+            <section>
+              <h4>2. Review the supplier offer</h4>
+              <p>
+                Each product has one supplier offer. Review it before saving.
+              </p>
+              <ul className="routing-workspace-sources">
+                {sources.map((item) => (
+                  <li key={sourceKey(item)}>
+                    <div>
+                      <strong>
+                        {item.name} · {item.offer.name}
+                      </strong>
                       <span>
-                        Purchasing is managed in Supplier catalog. Digital codes
-                        are not enabled for purchase.
+                        {connections.find(
+                          ([key]) => key === item.reference.connection,
+                        )?.[1] ?? item.reference.connection}
                       </span>
-                    )}
-                    <span>
-                      {item.blocked
-                        ? "Source requirements need attention"
-                        : reviewed.has(sourceKey(item))
-                          ? "Reviewed in this tab"
-                          : item.changed
-                            ? "Import changed · review required"
-                            : catalog.saved && !dirty && !stale
-                              ? "Saved review"
-                              : "Needs review"}
-                    </span>
-                    {item.issues.length > 0 && (
-                      <details>
-                        <summary>Source review notes</summary>
-                        <ul>
-                          {item.issues.map((issue, index) => (
-                            <li key={issue + String(index)}>
-                              {issue.replaceAll("_", " ")}
-                            </li>
-                          ))}
-                        </ul>
-                        {item.reference.connection ===
-                          "fazercards-production" && (
-                          <p>
-                            Missing required-field metadata is proposed as
-                            required. Confirm these fields during review;
-                            unsupported requirements stay blocked.
-                          </p>
-                        )}
-                      </details>
-                    )}
-                  </div>
-                  <Action
-                    disabled={
-                      !readyIdentity ||
-                      item.blocked ||
-                      !evidence ||
-                      inputs(item.offer.fields).length !==
-                        item.offer.fields.length ||
-                      inputs(fields).length !== fields.length
-                    }
-                    onClick={() => {
-                      setReviewing(sourceKey(item));
-                    }}
-                  >
-                    Review source
-                  </Action>
-                  <Action
-                    disabled={
-                      catalog.mode === "legacy" &&
-                      !catalog.saved &&
-                      sourceKey(item) === sourceKey(catalog.sources[0] ?? item)
-                    }
-                    onClick={() => {
-                      setSources((old) =>
-                        old.filter(
-                          (value) => sourceKey(value) !== sourceKey(item),
-                        ),
-                      );
-                      invalidate();
-                    }}
-                  >
-                    Remove offer
-                  </Action>
-                </li>
-              ))}
-            </ul>
-            {!evidence && sources.length === 1 && (
-              <p role="status">
-                This offer needs supported quantity rules and an available
-                imported price before review.
-              </p>
-            )}
-            {sources.length > 1 && (
-              <p role="status">
-                {catalog.mode === "legacy" && !catalog.saved
-                  ? "This product links more than one supplier offer. Keep the original offer (listed first) and remove the others before saving."
-                  : "This product links more than one supplier offer. Keep one and remove the others before saving."}
-              </p>
-            )}
-            {sources.length === 0 && (
-              <SourceFinder
-                id={id}
-                sources={sources}
-                add={add}
-                accessLost={accessLost}
-              />
-            )}
-          </section>
-          {source && first && evidence && readyIdentity && (
-            <RoutingReview
-              viewer={viewer}
-              snapshotKey={JSON.stringify([
-                catalog.version,
-                sources,
-                identity,
-                fields,
-              ])}
-              offer={{
-                id: sourceKey(source),
-                revision: source.reference.connection_version,
-                source:
-                  source.reference.connection === "fazercards-production"
-                    ? "fazercards"
-                    : "nexus",
-                title: source.name + " · " + source.offer.name,
-                fields: inputs(source.offer.fields),
-              }}
-              products={[
-                {
-                  id,
-                  revision: catalog.version,
-                  title: catalog.title,
-                  fields: inputs(fields),
-                  comparison: routingComparison(identity, game, source, first),
-                  pricing: {
-                    mode: pricing.override_minor ? "fixed" : "markup",
-                    markupBPS: pricing.markup_bps,
-                    overrideMinor: pricing.override_minor,
-                    highestReviewedUnitCostUSD: evidence.cost,
-                    catalogQuantity: evidence.quantity,
-                    publishedMinor: null,
+                      {item.reference.connection ===
+                        "fazercards-production" && (
+                        <span>
+                          Purchasing is managed in Supplier catalog. Digital
+                          codes are not enabled for purchase.
+                        </span>
+                      )}
+                      <span>
+                        {item.blocked
+                          ? "Source requirements need attention"
+                          : reviewed.has(sourceKey(item))
+                            ? "Reviewed in this tab"
+                            : item.changed
+                              ? "Import changed · review required"
+                              : catalog.saved && !dirty && !stale
+                                ? "Saved review"
+                                : "Needs review"}
+                      </span>
+                      {item.issues.length > 0 && (
+                        <Disclosure summary="Source review notes">
+                          <ul>
+                            {item.issues.map((issue, index) => (
+                              <li key={issue + String(index)}>
+                                {issue.replaceAll("_", " ")}
+                              </li>
+                            ))}
+                          </ul>
+                          {item.reference.connection ===
+                            "fazercards-production" && (
+                            <p>
+                              Missing required-field metadata is proposed as
+                              required. Confirm these fields during review;
+                              unsupported requirements stay blocked.
+                            </p>
+                          )}
+                        </Disclosure>
+                      )}
+                    </div>
+                    <Action
+                      disabled={
+                        !readyIdentity ||
+                        item.blocked ||
+                        !evidence ||
+                        inputs(item.offer.fields).length !==
+                          item.offer.fields.length ||
+                        inputs(fields).length !== fields.length
+                      }
+                      onClick={() => {
+                        setReviewing(sourceKey(item));
+                      }}
+                    >
+                      Review source
+                    </Action>
+                    <Action
+                      disabled={
+                        catalog.mode === "legacy" &&
+                        !catalog.saved &&
+                        sourceKey(item) ===
+                          sourceKey(catalog.sources[0] ?? item)
+                      }
+                      onClick={() => {
+                        setSources((old) =>
+                          old.filter(
+                            (value) => sourceKey(value) !== sourceKey(item),
+                          ),
+                        );
+                        invalidate();
+                      }}
+                    >
+                      Remove offer
+                    </Action>
+                  </li>
+                ))}
+              </ul>
+              {!evidence && sources.length === 1 && (
+                <p role="status">
+                  This offer needs supported quantity rules and an available
+                  imported price before review.
+                </p>
+              )}
+              {sources.length > 1 && (
+                <p role="status">
+                  {catalog.mode === "legacy" && !catalog.saved
+                    ? "This product links more than one supplier offer. Keep the original offer (listed first) and remove the others before saving."
+                    : "This product links more than one supplier offer. Keep one and remove the others before saving."}
+                </p>
+              )}
+              {sources.length === 0 && (
+                <SourceFinder
+                  id={id}
+                  sources={sources}
+                  add={add}
+                  accessLost={accessLost}
+                />
+              )}
+            </section>
+            {source && first && evidence && readyIdentity && (
+              <RoutingReview
+                viewer={viewer}
+                snapshotKey={JSON.stringify([
+                  catalog.version,
+                  sources,
+                  identity,
+                  fields,
+                ])}
+                offer={{
+                  id: sourceKey(source),
+                  revision: source.reference.connection_version,
+                  source:
+                    source.reference.connection === "fazercards-production"
+                      ? "fazercards"
+                      : "nexus",
+                  title: source.name + " · " + source.offer.name,
+                  fields: inputs(source.offer.fields),
+                }}
+                products={[
+                  {
+                    id,
+                    revision: catalog.version,
+                    title: catalog.title,
+                    fields: inputs(fields),
+                    comparison: routingComparison(
+                      identity,
+                      game,
+                      source,
+                      first,
+                    ),
+                    pricing: {
+                      mode: pricing.override_minor ? "fixed" : "markup",
+                      markupBPS: pricing.markup_bps,
+                      overrideMinor: pricing.override_minor,
+                      highestReviewedUnitCostUSD: evidence.cost,
+                      catalogQuantity: evidence.quantity,
+                      publishedMinor: null,
+                    },
                   },
-                },
-              ]}
-              saveLabel="Confirm source in this draft"
-              saveDescription="This confirmation stays in the current tab. Use Save private supplier offer after review."
-              onCancel={() => {
-                setReviewing(null);
-              }}
-              onSave={confirm}
-            />
-          )}
-          <div className="catalog-actions">
-            <Action
-              disabled={
-                !dirty ||
-                sources.length !== 1 ||
-                sources.some(
-                  (item) => !reviewed.has(sourceKey(item)) || item.blocked,
-                )
-              }
-              onClick={() => void save()}
-            >
-              Save private supplier offer
-            </Action>
-            <Action
-              onClick={() => {
-                reset();
-                changed();
-              }}
-            >
-              Discard local review and reload
-            </Action>
-          </div>
-          {catalog.saved && (
-            <section className="routing-review-notice">
-              <h4>Saved imported reference</h4>
-              <p>
-                {catalog.catalog_amount_minor
-                  ? `USD ${(BigInt(catalog.catalog_amount_minor) / 100n).toString()}.${(BigInt(catalog.catalog_amount_minor) % 100n).toString().padStart(2, "0")} at quantity ${catalog.catalog_quantity}`
-                  : "Current price needs review"}
-                . This is an imported reference, not a fresh checkout quote.
-              </p>
-              <p>
-                Applying requirements changes only the private editor draft. The
-                current publication stays unchanged. Review and publish the
-                private draft through the normal publication controls.
-              </p>
-              <Check
-                label="Apply these reviewed requirements and price to the private draft"
-                value={adoptConsent}
-                change={setAdoptConsent}
+                ]}
+                saveLabel="Confirm source in this draft"
+                saveDescription="This confirmation stays in the current tab. Use Save private supplier offer after review."
+                onCancel={() => {
+                  setReviewing(null);
+                }}
+                onSave={confirm}
               />
+            )}
+            <div className="catalog-actions">
               <Action
                 disabled={
-                  dirty ||
+                  !dirty ||
                   sources.length !== 1 ||
-                  !adoptConsent ||
-                  !catalog.catalog_amount_minor ||
-                  sources.some((item) => item.blocked || item.changed)
+                  sources.some(
+                    (item) => !reviewed.has(sourceKey(item)) || item.blocked,
+                  )
                 }
-                onClick={() => void adopt()}
+                onClick={() => void save()}
               >
-                Apply to private product draft
+                Save private supplier offer
               </Action>
-            </section>
-          )}
-        </fieldset>
+              <Action
+                onClick={() => {
+                  reset();
+                  changed();
+                }}
+              >
+                Discard local review and reload
+              </Action>
+            </div>
+            {catalog.saved && (
+              <section className="routing-review-notice">
+                <h4>Saved imported reference</h4>
+                <p>
+                  {catalog.catalog_amount_minor
+                    ? `USD ${(BigInt(catalog.catalog_amount_minor) / 100n).toString()}.${(BigInt(catalog.catalog_amount_minor) % 100n).toString().padStart(2, "0")} at quantity ${catalog.catalog_quantity}`
+                    : "Current price needs review"}
+                  . This is an imported reference, not a fresh checkout quote.
+                </p>
+                <p>
+                  Applying requirements changes only the private editor draft.
+                  The current publication stays unchanged. Review and publish
+                  the private draft through the normal publication controls.
+                </p>
+                <Check
+                  label="Apply these reviewed requirements and price to the private draft"
+                  value={adoptConsent}
+                  change={setAdoptConsent}
+                />
+                <Action
+                  disabled={
+                    dirty ||
+                    sources.length !== 1 ||
+                    !adoptConsent ||
+                    !catalog.catalog_amount_minor ||
+                    sources.some((item) => item.blocked || item.changed)
+                  }
+                  onClick={() => void adopt()}
+                >
+                  Apply to private product draft
+                </Action>
+              </section>
+            )}
+          </fieldset>
+        </div>
       )}
     </section>
   );
@@ -752,8 +776,10 @@ function SourceFinder({
     }
   }
   return (
-    <details className="routing-workspace-finder">
-      <summary>Choose an offer from the private catalog</summary>
+    <Disclosure
+      className="routing-workspace-finder"
+      summary="Choose an offer from the private catalog"
+    >
       <ErrorNotice error={error} />
       <fieldset disabled={busy}>
         <Select
@@ -821,6 +847,6 @@ function SourceFinder({
           <p>No matching imported offers.</p>
         )}
       </fieldset>
-    </details>
+    </Disclosure>
   );
 }

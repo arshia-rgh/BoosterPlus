@@ -1,3 +1,5 @@
+// Production roots load the token layer first: it declares the cascade layer order.
+import "../../../app/ui/tokens.css";
 import { GameCatalog } from "../../../app/catalog/public";
 import {
   emptyConfiguration,
@@ -29,6 +31,8 @@ import { RecordShell } from "../../../app/ui/record-shell";
 import { Form, Text } from "../../../app/identity/identity";
 import { APIError } from "../../../app/identity/api";
 import ErrorPage from "../../../app/ui/error-page";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/workspace.css";

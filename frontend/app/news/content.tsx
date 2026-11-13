@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import type { Definition, Block } from "./model";
-import { articleImages, safeLink, videoBlockID } from "./model";
+import { articleImages, kinds, safeLink, videoBlockID } from "./model";
 import { rendition } from "../artwork/model";
 import { videoGrant } from "../media/download";
 import { MediaGlyph } from "../media/glyph";
@@ -14,10 +14,13 @@ export function ArticleContent({
   privateVideos = false,
   publishedAt,
   updatedAt,
+  game,
 }: {
   value: Definition;
   publishedAt?: string;
   updatedAt?: string;
+  /** Published game name, shown as the article's game tag (04 §8.2). */
+  game?: string | undefined;
   /** Staff preview: unpublished videos play through private grants. */
   privateVideos?: boolean;
 }) {
@@ -48,13 +51,22 @@ export function ArticleContent({
     <article className="news-article">
       <header className="news-article-header">
         <p className="news-kind">
-          News &amp; guides <span aria-hidden="true">/</span>{" "}
-          {value.kind === "patch" ? "Patch notes" : value.kind}
+          {game && (
+            <>
+              <span className="news-game-tag">{game}</span>
+              <span aria-hidden="true">·</span>{" "}
+            </>
+          )}
+          {kindLabel(value.kind)}
         </p>
         <Title>{value.title || "Untitled article"}</Title>
         <p className="news-summary">{value.summary}</p>
         <div className="news-byline">
-          <strong>By {value.author || "Author not set"}</strong>
+          <strong>
+            By{" "}
+            {value.author ||
+              (publishedAt ? "PLAYORA Editorial Team" : "Author not set")}
+          </strong>
           {publishedAt && (
             <span>
               Published <ArticleDate value={publishedAt} />
@@ -69,7 +81,7 @@ export function ArticleContent({
         </div>
       </header>
       {value.asset && (
-        <figure>
+        <figure className="news-cover">
           <ArticleImage
             source={value.asset}
             alt={value.asset_alt}
@@ -123,6 +135,9 @@ export function ArticleContent({
       )}
     </article>
   );
+}
+function kindLabel(kind: string) {
+  return kinds.find(([key]) => key === kind)?.[1] ?? kind;
 }
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",

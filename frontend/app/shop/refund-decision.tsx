@@ -47,7 +47,9 @@ export function RefundDecision({
             ? "No unreserved amount remains for this payment."
             : "A wallet refund amount is unavailable. Review the payment history before issuing a credit."}
         </p>
-        <Action onClick={refresh}>Refresh refund amount</Action>
+        <Action variant="secondary" onClick={refresh}>
+          Refresh refund amount
+        </Action>
         {selected && (
           <Action
             onClick={() => {

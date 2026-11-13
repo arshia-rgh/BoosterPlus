@@ -6,12 +6,14 @@ test("home and game catalog are accessible and navigate correctly", async ({
 }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/PLAYORA/);
+  // 04 §2.2: the h1 names the category and the live game.
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Your next level.",
+    "Boosting, accounts and top-ups for",
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole("link", { name: "Choose your game" }).first().click();
-  await expect(page.locator("#game-selection-title")).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("link", { name: "Choose a service" }).click();
+  await expect(page.locator("#home-services")).toBeFocused();
   await page.goto("/games");
   await expect(
     page.getByRole("heading", { name: "Find your game." }),
@@ -32,10 +34,10 @@ test("missing pages return 404 without reflecting malicious input", async ({
   );
   expect(response?.status()).toBe(404);
   await expect(
-    page.getByRole("heading", { name: "This page isn’t available." }),
+    page.getByRole("heading", { name: "We can’t find that page" }),
   ).toBeVisible();
   await expect(page.getByText("alert(1)")).toHaveCount(0);
-  await page.getByRole("link", { name: "Explore games" }).click();
+  await page.getByRole("link", { name: "All games" }).click();
   await expect(page).toHaveURL("/games");
 });
 
@@ -54,9 +56,9 @@ test("keyboard users can skip navigation", async ({ page }, info) => {
 
 for (const [path, title] of [
   ["/account", "Sign in"],
-  ["/admin", "Admin sign-in"],
-  ["/admin/coupons", "Admin sign-in"],
-  ["/booster", "Booster sign-in"],
+  ["/admin", "Sign in to PLAYORA Admin"],
+  ["/admin/coupons", "Sign in to PLAYORA Admin"],
+  ["/booster", "Sign in to PLAYORA Pro"],
 ] as const) {
   test(`${path} shell is accessible and exposes no account data`, async ({
     page,

@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 /** Sections stay mounted so closing one cannot discard an article draft. */
 export function ArticleGroup({
@@ -12,20 +13,29 @@ export function ArticleGroup({
   problems?: string;
   children: ReactNode;
 }) {
-  const element = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (problems && element.current) element.current.open = true;
-  }, [problems]);
+  const [open, setOpen] = useState(Boolean(problems));
+  // New problems open the group (again); fixing them leaves it as it is.
+  const [seenProblems, setSeenProblems] = useState(problems);
+  if (problems !== seenProblems) {
+    setSeenProblems(problems);
+    if (problems) setOpen(true);
+  }
   return (
-    <details className="news-editor-group" ref={element}>
-      <summary>
-        <strong>{title}</strong>
-        <span>
-          {problems ? "Needs attention · " : ""}
-          {summary}
-        </span>
-      </summary>
+    <Disclosure
+      className="news-editor-group"
+      open={open}
+      onToggle={setOpen}
+      summary={
+        <>
+          <strong>{title}</strong>
+          <span>
+            {problems ? "Needs attention · " : ""}
+            {summary}
+          </span>
+        </>
+      }
+    >
       <div>{children}</div>
-    </details>
+    </Disclosure>
   );
 }

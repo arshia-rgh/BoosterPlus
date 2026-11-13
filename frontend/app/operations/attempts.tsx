@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
+import { Disclosure } from "../ui/primitives/disclosure";
 const schema = z.object({
   items: z.array(
     z.object({
@@ -40,7 +42,11 @@ function History({ id }: { id: string }) {
         Earlier attempt timestamps are unavailable. No message, payment or file
         contents are shown.
       </p>
-      <Action disabled={resource.loading} onClick={resource.reload}>
+      <Action
+        variant="secondary"
+        disabled={resource.loading}
+        onClick={resource.reload}
+      >
         Refresh attempt history
       </Action>
       <ErrorNotice error={resource.error} />
@@ -57,14 +63,14 @@ function History({ id }: { id: string }) {
                 <p>
                   Started{" "}
                   <time dateTime={item.started_at}>
-                    {new Date(item.started_at).toLocaleString()}
+                    <LocalTime value={item.started_at} />
                   </time>
                 </p>
                 {item.finished_at && (
                   <p>
                     Finished{" "}
                     <time dateTime={item.finished_at}>
-                      {new Date(item.finished_at).toLocaleString()}
+                      <LocalTime value={item.finished_at} />
                     </time>
                   </p>
                 )}
@@ -103,13 +109,8 @@ function History({ id }: { id: string }) {
 export function AttemptHistory({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <details
-      onToggle={(e) => {
-        setOpen(e.currentTarget.open);
-      }}
-    >
-      <summary>Recorded attempt history</summary>
+    <Disclosure summary="Recorded attempt history" onToggle={setOpen}>
       {open && <History id={id} />}
-    </details>
+    </Disclosure>
   );
 }

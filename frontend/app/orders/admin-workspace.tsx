@@ -1,3 +1,4 @@
+import { Icon } from "../ui/icon";
 import { Loading } from "../ui/loading";
 import { mediaReturn } from "../admin/directory-filters";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -42,6 +43,7 @@ import { clarityOrder, orderClarity } from "./order-clarity";
 import { OrderStatusBanner } from "./order-status-banner";
 import { OrderTimeline } from "./order-timeline";
 import { orderKind } from "./presentation";
+import { Disclosure } from "../ui/primitives/disclosure";
 import "./order-workspace.css";
 import "./admin-workspace.css";
 const sections = [
@@ -61,7 +63,7 @@ function CustomerEstimate({ detail }: { detail: Detail }) {
       className="admin-customer-estimate"
       aria-label="Customer’s original estimate"
     >
-      <p className="eyebrow">CUSTOMER’S ORIGINAL ESTIMATE</p>
+      <p className="eyebrow">Customer’s original estimate</p>
       {estimate.outcome === "estimated" ? (
         <>
           <p className="admin-estimate-amount">
@@ -72,8 +74,7 @@ function CustomerEstimate({ detail }: { detail: Detail }) {
             review the requested scope before deciding the final quote.
           </p>
           {estimate.lines.length > 0 && (
-            <details>
-              <summary>View original price breakdown</summary>
+            <Disclosure summary="View original price breakdown">
               <dl>
                 {estimate.lines.map((line) => (
                   <div key={line.key}>
@@ -84,7 +85,7 @@ function CustomerEstimate({ detail }: { detail: Detail }) {
                   </div>
                 ))}
               </dl>
-            </details>
+            </Disclosure>
           )}
         </>
       ) : (
@@ -167,12 +168,12 @@ function Workspace({
           back={{
             to: back,
             label: back.startsWith("/admin/media")
-              ? "Back to media directory"
+              ? "Media"
               : back.startsWith("/admin/shop")
-                ? "Shop delivery queue"
-                : back.startsWith("/admin/finance?")
-                  ? "Finance workspace"
-                  : "Order queue",
+                ? "Shop deliveries"
+                : back.startsWith("/admin/finance")
+                  ? "Finance"
+                  : "Orders",
           }}
           banner={
             settling ? (
@@ -526,16 +527,26 @@ function AdminOrderSession() {
           {recovery ? (
             <VerificationLink error={recovery} />
           ) : (
-            <Link to={"/admin/login?returnTo=" + encodeURIComponent(returnTo)}>
+            // §6.2: actions read as buttons; navigation stays a link.
+            <Link
+              className="btn"
+              data-variant="primary"
+              to={"/admin/login?returnTo=" + encodeURIComponent(returnTo)}
+            >
               Admin sign-in
             </Link>
           )}
-          <Action disabled={resource.loading} onClick={reload}>
+          <Action
+            variant="secondary"
+            disabled={resource.loading}
+            onClick={reload}
+          >
             Check admin order access
           </Action>
-          <Link to={back}>
+          <Link className="btn" data-variant="quiet" to={back}>
+            <Icon name="arrow-left" />
             {back.startsWith("/admin/media")
-              ? "Back to media directory"
+              ? "Back to Media"
               : "Return to source list"}
           </Link>
         </div>

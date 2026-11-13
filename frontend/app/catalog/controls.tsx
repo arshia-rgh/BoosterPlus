@@ -15,6 +15,7 @@ import {
 import { APIError, errorMessage } from "../identity/api";
 import { VerificationLink } from "../account/return-path";
 import { SelectedValueContext } from "../ui/selected-value-context";
+import { Icon } from "../ui/icon";
 import type { Issue, Option, Condition, Field } from "./model";
 
 export function Text({
@@ -105,7 +106,8 @@ export function Text({
       )}
       {error && (
         <p className="field-error" id={id + "-error"}>
-          {error}
+          <Icon name="warning-circle" size="sm" />
+          <span>{error}</span>
         </p>
       )}
     </div>
@@ -204,7 +206,8 @@ export function Check({
       )}
       {error && (
         <p className="field-error" id={id + "-error"}>
-          {error}
+          <Icon name="warning-circle" size="sm" />
+          <span>{error}</span>
         </p>
       )}
     </div>
@@ -267,7 +270,8 @@ export function Select({
       )}
       {error && (
         <p className="field-error" id={id + "-error"}>
-          {error}
+          <Icon name="warning-circle" size="sm" />
+          <span>{error}</span>
         </p>
       )}
     </div>
@@ -279,12 +283,15 @@ export function Action({
   onClick,
   disabled = false,
   variant,
+  size,
 }: {
   name?: string;
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
   variant?: "secondary" | "destructive";
+  /** "lg" (52 px) for purchase-step primaries (DESIGN §6.1). */
+  size?: "lg";
 }) {
   const id = useId();
   const validation = useContext(FieldValidation);
@@ -305,6 +312,7 @@ export function Action({
         type="button"
         className={`button compact${variant === "secondary" ? " secondary" : ""}`}
         data-variant={variant === "destructive" ? "destructive" : undefined}
+        data-size={size}
         onClick={onClick}
         disabled={disabled}
         aria-describedby={error ? id + "-error" : undefined}
@@ -313,17 +321,28 @@ export function Action({
       </button>
       {error && (
         <p id={id + "-error"} className="field-error">
-          {error}
+          <Icon name="warning-circle" size="sm" />
+          <span>{error}</span>
         </p>
       )}
     </>
   );
 }
-export function Issues({ issues }: { issues: readonly Issue[] }) {
+export function Issues({
+  issues,
+  message = "Check the highlighted details before continuing:",
+}: {
+  issues: readonly Issue[];
+  /** The summary's one sentence; the error's own message when it has one. */
+  message?: string;
+}) {
   const validation = useContext(FieldValidation);
   return issues.length > 0 ? (
     <div role="alert" className="catalog-issues">
-      <p>Check the highlighted details before continuing:</p>
+      <p className="catalog-issues-title">
+        <Icon name="warning-circle" size="sm" />
+        <span>{message}</span>
+      </p>
       <ValidationSummary
         issues={issues}
         fields={validation?.fields ?? []}
@@ -343,21 +362,24 @@ export function ErrorNotice({
   message?: string | undefined;
 }) {
   const validation = useContext(FieldValidation);
+  const issues = hideIssues
+    ? []
+    : validation
+      ? validation.issues
+      : error instanceof APIError
+        ? error.issues
+        : [];
+  const text = message ?? errorMessage(error);
+  // With field issues the summary carries the message once, with its links
+  // (§8.1); otherwise the message stands alone.
   return error ? (
     <>
-      <p role="alert">{message ?? errorMessage(error)}</p>
-      <VerificationLink error={error} />
-      {!hideIssues && (
-        <Issues
-          issues={
-            validation
-              ? validation.issues
-              : error instanceof APIError
-                ? error.issues
-                : []
-          }
-        />
+      {issues.length > 0 ? (
+        <Issues issues={issues} message={text} />
+      ) : (
+        <p role="alert">{text}</p>
       )}
+      <VerificationLink error={error} />
     </>
   ) : null;
 }

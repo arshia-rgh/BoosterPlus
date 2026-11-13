@@ -3,7 +3,11 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
-import { AccountInventory, InventoryDetail } from "./inventory";
+import {
+  AccountInventory,
+  AddPlayoraAccountLink,
+  InventoryDetail,
+} from "./inventory";
 import type { Listing } from "./model";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -123,7 +127,15 @@ afterEach(() => vi.clearAllMocks());
 function mount(entry: string) {
   const router = createMemoryRouter(
     [
-      { path: "/admin/accounts", element: <AccountInventory /> },
+      {
+        path: "/admin/accounts",
+        element: (
+          <>
+            <AddPlayoraAccountLink />
+            <AccountInventory />
+          </>
+        ),
+      },
       { path: "/admin/accounts/:id", element: <InventoryDetail /> },
     ],
     { initialEntries: [entry] },
@@ -190,7 +202,7 @@ it("creates one private draft and reuses its request key after an uncertain fail
     .mockResolvedValueOnce(created);
   const { router } = mount("/admin/accounts?owner=playora");
   fireEvent.click(
-    await screen.findByRole("button", { name: "Add a PLAYORA account" }),
+    await screen.findByRole("link", { name: "Add a PLAYORA account" }),
   );
   const select = await screen.findByLabelText("Game (required)");
   await waitFor(() => {
@@ -230,7 +242,7 @@ it("creates one private draft and reuses its request key after an uncertain fail
 it("asks before discarding a typed new listing", async () => {
   mount("/admin/accounts");
   fireEvent.click(
-    await screen.findByRole("button", { name: "Add a PLAYORA account" }),
+    await screen.findByRole("link", { name: "Add a PLAYORA account" }),
   );
   fireEvent.change(
     await screen.findByLabelText("Public account title (required)"),
@@ -245,8 +257,8 @@ it("asks before discarding a typed new listing", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Discard new listing" }));
   await waitFor(() => {
     expect(
-      screen.getByRole("button", { name: "Add a PLAYORA account" }),
-    ).toBeEnabled();
+      screen.getByRole("link", { name: "Add a PLAYORA account" }),
+    ).not.toHaveAttribute("aria-disabled");
   });
   expect(screen.queryByLabelText("Public account title (required)")).toBeNull();
 });
@@ -326,4 +338,31 @@ it("shows the closed-sales message when publication is refused for the game", as
     expect.objectContaining({ public_reviewed: true }),
     expect.anything(),
   );
+});
+
+it("lists inventory as table rows and opens the create panel from the page action's URL", async () => {
+  const { router } = mount("/admin/accounts?owner=playora");
+  expect(
+    await screen.findByRole("table", { name: "Account inventory" }),
+  ).toBeInTheDocument();
+  const add = screen.getByRole("link", { name: "Add a PLAYORA account" });
+  expect(add).not.toHaveAttribute("aria-disabled");
+  fireEvent.click(add);
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?owner=playora&new=1");
+  });
+  expect(
+    screen.getByRole("link", { name: "Add a PLAYORA account" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  expect(
+    await screen.findByLabelText("Public account title (required)"),
+  ).toBeInTheDocument();
+  // Changing ownership keeps the open panel; its draft is not dropped.
+  fireEvent.click(screen.getByRole("link", { name: /^Seller consignment/ }));
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?owner=consignment&new=1");
+  });
+  expect(
+    screen.getByLabelText("Public account title (required)"),
+  ).toBeInTheDocument();
 });

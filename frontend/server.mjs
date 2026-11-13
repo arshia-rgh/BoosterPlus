@@ -391,6 +391,8 @@ function staticAssets(directory) {
       if (files.has(name + ".gz")) available.push("gzip");
     }
     available.push("identity");
+    // negotiator 1.x (the version package.json declares) takes the server's
+    // preference order as { preferred }; br wins when the client accepts it.
     const encoding = new Negotiator(req).encoding(available, {
       preferred: available,
     });

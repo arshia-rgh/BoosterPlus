@@ -1,6 +1,7 @@
 import { DiscountedPrice } from "../ui/price";
 import { isPlaceholderGame } from "./placeholder";
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import "../ui/primitives/badge.css";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { minorDisplay } from "./dynamic-form";
@@ -8,7 +9,6 @@ import type { Release } from "./model";
 import {
   discoveryViewSchema,
   type ServiceKind,
-  serviceNames,
   serviceLabel,
 } from "./public-discovery";
 import { publicTime } from "./public-metrics";
@@ -25,21 +25,16 @@ type GameDiscoveryProps = {
   action?: ReactNode;
   refreshRelease?: (() => void) | undefined;
   children?: ReactNode;
+  /** Rendered after featured offers (game FAQ, 04 §4 order). */
+  after?: ReactNode;
 };
 
 export function GameDiscovery(props: GameDiscoveryProps) {
   if (isPlaceholderGame(props.release)) {
     return (
       <div className="game-post-statistics">
-        {props.selected && (
-          <Link
-            className="context-back service-return"
-            to={`/games/${props.release.slug}`}
-          >
-            ← Back to game
-          </Link>
-        )}
         {props.children}
+        {props.after}
       </div>
     );
   }
@@ -50,8 +45,8 @@ function AvailableGameDiscovery({
   release,
   selected,
   action,
-  refreshRelease,
   children,
+  after,
 }: GameDiscoveryProps) {
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(release.slug)}/discovery?metrics=off`,
@@ -88,52 +83,22 @@ function AvailableGameDiscovery({
     <>
       <div className="game-post-statistics">
         {action}
+        {children}
         <div className="game-discovery">
-          {selected && (
-            <Link
-              preventScrollReset
-              className="context-back service-return"
-              to={`/games/${release.slug}`}
-            >
-              ← Back to choose a service
-            </Link>
-          )}
-          {resource.loading && (
-            <p className="quiet" role="status">
-              Checking featured offers…
-            </p>
-          )}
-          {!resource.loading &&
-            (!!resource.error || (!!resource.data && !data)) && (
-              <div>
-                <p className="quiet">
-                  Featured offers are temporarily unavailable.
-                </p>
-                <button
-                  type="button"
-                  className="button compact"
-                  onClick={() => {
-                    if (resource.data && !data) refreshRelease?.();
-                    reload();
-                  }}
-                >
-                  Retry featured offers
-                </button>
-              </div>
-            )}
+          {/* A failed featured read shows nothing (§1.3 principle 7): the
+              page's task never waits on promotions. */}
           {offers.length > 0 && (
             <section
               className="featured-offers"
               aria-labelledby="featured-offers-title"
             >
-              <p className="eyebrow">WORTH A LOOK</p>
               <h2 id="featured-offers-title">
                 {selected
                   ? `${serviceLabel(selected)} highlights`
-                  : "Featured for your game"}
+                  : "Featured offers"}
               </h2>
               <div className="featured-offer-grid">
-                {offers.map((offer, index) => {
+                {offers.map((offer) => {
                   const news = offer.target === "news";
                   const query = new URLSearchParams();
                   if (offer.variant) query.set("variant", offer.variant);
@@ -155,15 +120,12 @@ function AvailableGameDiscovery({
                           ? "featured-offer featured-offer-news"
                           : "featured-offer"
                       }
-                      style={{ "--featured-index": index } as CSSProperties}
                       key={offer.key}
                     >
                       <h3>{offer.title}</h3>
                       <div className="featured-offer-head">
-                        <span className="featured-offer-eyebrow">
-                          <span aria-hidden="true">✦</span>{" "}
-                          {serviceNames[offer.service]} ·{" "}
-                          {news ? "Featured reading" : "Limited offer"}
+                        <span className="badge">
+                          {news ? "Featured reading" : "Featured"}
                         </span>
                         <span className="featured-offer-chips">
                           {offer.ends_at && (
@@ -242,7 +204,7 @@ function AvailableGameDiscovery({
                       )}
                       <Link
                         preventScrollReset
-                        className="button compact featured-offer-action"
+                        className="standalone-link featured-offer-action"
                         to={target}
                       >
                         {news ? "Read" : "Review"}{" "}
@@ -261,7 +223,7 @@ function AvailableGameDiscovery({
             </section>
           )}
         </div>
-        {children}
+        {after}
       </div>
     </>
   );

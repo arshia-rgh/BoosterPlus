@@ -1,3 +1,4 @@
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   useContext,
   useEffect,
@@ -41,16 +42,22 @@ export function ShopAutomation({
   const enabledGames =
     resource.data?.rules.filter((rule) => rule.enabled).length ?? 0;
   const [editing, setEditing] = useState<string | null>(null);
-  const disclosure = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   const attention =
     !!resource.error ||
     !!resource.data?.rules.some(
       (rule) => rule.issue || (rule.summary?.exceptions ?? 0) > 0,
     );
-  useEffect(() => {
-    if ((attention || editing) && disclosure.current)
-      disclosure.current.open = true;
-  }, [attention, editing]);
+  // Open the disclosure whenever attention or editing changes to a truthy
+  // state (adjusting state during render rather than in an effect).
+  const [seen, setSeen] = useState({
+    attention: false,
+    editing: null as string | null,
+  });
+  if (seen.attention !== attention || seen.editing !== editing) {
+    setSeen({ attention, editing });
+    if (attention || editing) setOpen(true);
+  }
   useEffect(() => {
     if (denied(resource.error)) accessLost();
   }, [resource.error, accessLost]);
@@ -69,6 +76,7 @@ export function ShopAutomation({
           <h2>Shop automation</h2>
         </div>
         <Action
+          variant="secondary"
           disabled={resource.loading || !!editing}
           onClick={resource.reload}
         >
@@ -105,8 +113,7 @@ export function ShopAutomation({
           ))}
       </div>
       {!!resource.data?.rules.some((rule) => !rule.supported) && (
-        <details className="shop-automation-other">
-          <summary>Other games</summary>
+        <Disclosure className="shop-automation-other" summary="Other games">
           <div className="shop-automation-games">
             {resource.data.rules
               .filter((rule) => !rule.supported)
@@ -123,27 +130,30 @@ export function ShopAutomation({
                 />
               ))}
           </div>
-        </details>
+        </Disclosure>
       )}
     </section>
   );
   return compact ? (
-    <details
+    <Disclosure
       className="supplier-disclosure supplier-automation-disclosure"
-      ref={disclosure}
+      open={open}
+      onToggle={setOpen}
+      summary={
+        <>
+          Shop automation{" "}
+          <span>
+            {attention
+              ? "Needs attention"
+              : resource.loading
+                ? "Checking settings…"
+                : `${String(enabledGames)} enabled ${enabledGames === 1 ? "game" : "games"}`}
+          </span>
+        </>
+      }
     >
-      <summary>
-        Shop automation{" "}
-        <span>
-          {attention
-            ? "Needs attention"
-            : resource.loading
-              ? "Checking settings…"
-              : `${String(enabledGames)} enabled ${enabledGames === 1 ? "game" : "games"}`}
-        </span>
-      </summary>
       {content}
-    </details>
+    </Disclosure>
   ) : (
     content
   );

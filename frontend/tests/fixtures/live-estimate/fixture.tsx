@@ -1,3 +1,10 @@
+// Production roots load the token layer first: it declares the cascade layer order.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+// Every production root renders the site chrome, which carries the base
+// .icon size; without it stepper icons render at the SVG default 300 px.
+import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
 import {
   createBrowserRouter,
@@ -122,7 +129,7 @@ function Frame() {
         Isolated UI preview · synthetic prices · no real orders or payments.{" "}
         <Link to="/games/mobile-legends?service=boost">Boosting</Link>
         {" · "}
-        <Link to="/games/mobile-legends/services/rank_boost">Custom</Link>
+        <Link to="/games/mobile-legends/boosting/custom">Custom</Link>
         {" · "}
         <Link to="/admin/orders/fixture-order">Admin estimate</Link>
       </header>
@@ -144,8 +151,9 @@ const router = createBrowserRouter([
         ),
         children: [
           { index: true, loader: () => release, Component: GamePage },
+          // D8: the configurator lives at /boosting/custom (03 §3.1).
           {
-            path: "services/:service",
+            path: "boosting/:service",
             loader: () => release,
             Component: ServicePage,
           },

@@ -8,6 +8,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
+import { Dialog } from "../ui/primitives/dialog";
 import { MediaGlyph } from "./glyph";
 import { formatDuration } from "./video-model";
 import "./viewer.css";
@@ -166,7 +167,11 @@ export function MediaViewer({
     onImage: false,
   });
 
-  /* Native modal: top layer, inert background, Esc, focus trap. */
+  /*
+   * Native modal (the shared Dialog opens and closes it): top layer, inert
+   * background, Esc, focus trap. This records the opener and the autoplay
+   * request before the dialog opens.
+   */
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -178,10 +183,8 @@ export function MediaViewer({
           : null);
       autoplayFor.current = autoplay ? current : -1;
       opened.current = true;
-      dialog.showModal();
     } else if (!open && dialog.open) {
       videoRef.current?.pause();
-      dialog.close();
     }
     // `current`/`autoplay` are read only at the moment of opening.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed on open only
@@ -309,6 +312,16 @@ export function MediaViewer({
   );
   const image = item?.kind === "image";
   const scale = zoom.scale;
+  const imageSrc = image ? item.src : "";
+  /*
+   * Zoom and pan through CSSOM: the content security policy forbids inline
+   * style attributes in rendered markup (audit invariant 14).
+   */
+  useLayoutEffect(() => {
+    const element = imageRef.current;
+    if (!element) return;
+    element.style.transform = `translate(${String(zoom.x)}px, ${String(zoom.y)}px) scale(${String(scale)})`;
+  }, [open, current, imageSrc, failedImage, zoom.x, zoom.y, scale]);
   useEffect(() => {
     const stage = stageRef.current;
     if (!open || !stage || !image) return;
@@ -543,9 +556,9 @@ export function MediaViewer({
       : "";
 
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Viewer shortcuts and backdrop click; every action also has a native button.
-    <dialog
+    <Dialog
       ref={dialogRef}
+      open={open}
       className="media-viewer"
       aria-label={label}
       onClose={() => {
@@ -647,9 +660,6 @@ export function MediaViewer({
                     src={item.src}
                     alt={item.alt}
                     draggable={false}
-                    style={{
-                      transform: `translate(${String(zoom.x)}px, ${String(zoom.y)}px) scale(${String(scale)})`,
-                    }}
                     onError={() => {
                       setFailedImage(item.src);
                     }}
@@ -790,6 +800,6 @@ export function MediaViewer({
           </p>
         </>
       )}
-    </dialog>
+    </Dialog>
   );
 }

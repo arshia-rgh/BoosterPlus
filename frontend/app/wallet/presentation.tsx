@@ -1,30 +1,36 @@
 import { type ReactNode, type RefObject } from "react";
 import { Link } from "../portal-router";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 export function WalletHistory({
   title,
   count,
   description,
   children,
-  summaryRef,
+  triggerRef,
 }: {
   title: string;
   count?: number | undefined;
   description?: string;
   children: ReactNode;
-  summaryRef?: RefObject<HTMLElement | null>;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
   return (
-    <details className="account-panel wallet-disclosure">
-      <summary ref={summaryRef}>
-        <span className="wallet-disclosure-title">{title}</span>
-        {count !== undefined && <span className="wallet-count">{count}</span>}
-        {description && (
-          <span className="wallet-disclosure-description">{description}</span>
-        )}
-      </summary>
+    <Disclosure
+      className="account-panel wallet-disclosure"
+      {...(triggerRef ? { triggerRef } : {})}
+      summary={
+        <>
+          <span className="wallet-disclosure-title">{title}</span>
+          {count !== undefined && <span className="wallet-count">{count}</span>}
+          {description && (
+            <span className="wallet-disclosure-description">{description}</span>
+          )}
+        </>
+      }
+    >
       <div className="wallet-disclosure-body">{children}</div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -36,7 +42,7 @@ export function WalletRecordLink({
   action,
 }: {
   title: string;
-  description: string;
+  description: ReactNode;
   status?: ReactNode;
   href: string;
   action: string;

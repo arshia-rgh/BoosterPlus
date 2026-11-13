@@ -1,11 +1,15 @@
-import { AccountInventory } from "../resale/inventory";
+import { AccountInventory, AddPlayoraAccountLink } from "../resale/inventory";
 import Identity from "../identity/identity";
 export function meta() {
-  return [{ title: "Account inventory — PLAYORA" }];
+  return [{ title: "Accounts inventory — PLAYORA" }];
 }
 export default function Page() {
   return (
-    <Identity title="Account inventory" capability="admin">
+    <Identity
+      title="Accounts inventory"
+      capability="admin"
+      action={<AddPlayoraAccountLink />}
+    >
       <AccountInventory />
     </Identity>
   );

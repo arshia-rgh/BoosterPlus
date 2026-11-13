@@ -1,12 +1,20 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { Check, Select, Text, Issues } from "../catalog/controls";
 import {
   FieldValidation,
+  focusValidationTarget,
   useFormValidation,
   type FieldIssue,
 } from "./form-validation";
+import { Disclosure } from "./primitives/disclosure";
 
 function Editor() {
   const [section, setSection] = useState("basics");
@@ -25,8 +33,7 @@ function Editor() {
     <FieldValidation value={validation}>
       <Text name="name" label="Game title" value={value} change={setValue} />
       <section key={section} hidden={section !== "forms"}>
-        <details>
-          <summary>Boosting form</summary>
+        <Disclosure summary="Boosting form">
           <Select
             name="services.0.fields.0.type"
             label="Field type"
@@ -43,7 +50,7 @@ function Editor() {
             value={false}
             change={() => {}}
           />
-        </details>
+        </Disclosure>
       </section>
       <button
         onClick={() => {
@@ -76,7 +83,10 @@ it("reveals a hidden editor section and collapsed group, focuses and scrolls to 
     await waitFor(() => {
       expect(field).toHaveFocus();
     });
-    expect(field.closest("details")).toHaveAttribute("open");
+    expect(field.closest(".disclosure")).toHaveAttribute("data-open");
+    expect(
+      screen.getByRole("button", { name: "Boosting form" }),
+    ).toHaveAttribute("aria-expanded", "true");
     expect(field).toBeVisible();
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveAccessibleDescription("Choose a supported type.");
@@ -125,4 +135,36 @@ it("reveals a hidden editor section and collapsed group, focuses and scrolls to 
       Object.defineProperty(HTMLElement.prototype, "scrollIntoView", original);
     else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   }
+});
+
+it("opens nested closed disclosures outermost first and focuses the field inside", () => {
+  render(
+    <Disclosure summary="Outer group">
+      <Disclosure summary="Inner group" headingLevel={3}>
+        <label>
+          Nested field
+          <input />
+        </label>
+      </Disclosure>
+    </Disclosure>,
+  );
+  const outer = screen.getByRole("button", { name: "Outer group" });
+  const inner = screen.getByRole("button", {
+    name: "Inner group",
+    hidden: true,
+  });
+  const order: string[] = [];
+  outer.addEventListener("click", () => order.push("outer"));
+  inner.addEventListener("click", () => order.push("inner"));
+  const field = screen.getByLabelText("Nested field");
+  expect(field).not.toBeVisible();
+  act(() => {
+    focusValidationTarget(field);
+  });
+  expect(order).toEqual(["outer", "inner"]);
+  expect(field).toBeVisible();
+  expect(field).toHaveFocus();
+  expect(outer).toHaveAttribute("aria-expanded", "true");
+  expect(inner).toHaveAttribute("aria-expanded", "true");
+  expect(field.closest(".disclosure")).toHaveAttribute("data-open");
 });

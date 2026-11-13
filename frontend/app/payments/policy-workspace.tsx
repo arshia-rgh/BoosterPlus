@@ -20,9 +20,15 @@ export default function PaymentPolicyWorkspace({
         <ErrorNotice error={resource.error} />
         {resource.loading && <p role="status">Checking payment policy…</p>}
         {!!resource.error && (
-          <Action disabled={resource.loading} onClick={resource.reload}>
-            Try payment policy again
-          </Action>
+          <div className="admin-list-actions">
+            <Action
+              variant="secondary"
+              disabled={resource.loading}
+              onClick={resource.reload}
+            >
+              Try payment policy again
+            </Action>
+          </div>
         )}
       </div>
       {snapshot && !denied(resource.error) && (

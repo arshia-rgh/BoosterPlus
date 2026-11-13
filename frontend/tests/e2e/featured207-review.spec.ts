@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
@@ -156,7 +156,7 @@ async function gamePage(page: Page, width: number, promotions = variants) {
     return send({ code: "not_found" }, 404);
   });
   await page.goto(`${game}/games/mobile-legends`);
-  const section = page.getByRole("region", { name: "Featured for your game" });
+  const section = page.getByRole("region", { name: "Featured offers" });
   await expect(section.locator(".featured-offer")).toHaveCount(
     promotions.length,
   );
@@ -188,10 +188,22 @@ for (const width of [320, 768, 1280]) {
     await expect(section.getByText("SPRINGWEEKEND2026")).toBeVisible();
     const head = section.locator(".featured-offer-head").first();
     const title = section.locator(".featured-offer h3").first();
-    // Shown above the heading, read after it.
-    expect((await head.boundingBox())?.y ?? 0).toBeLessThan(
+    // DESIGN §6.7: card content runs name (h3) first, then its labels, so the
+    // badge and chips now sit below the title and visual order matches the
+    // reading order (no CSS `order` reversal).
+    expect((await head.boundingBox())?.y ?? 0).toBeGreaterThan(
       (await title.boundingBox())?.y ?? 0,
     );
+    expect(
+      await title.evaluate(
+        (node, other) =>
+          Boolean(
+            node.compareDocumentPosition(other) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        await head.elementHandle(),
+      ),
+    ).toBe(true);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
@@ -218,37 +230,64 @@ test("hover and keyboard focus on priced and news cards", async ({
   await section.screenshot({ path: info.outputPath("hover-priced.png") });
   await news.hover();
   await page.waitForTimeout(300);
+  // DESIGN §15.1 item 1 / 05 M5: no glow layer on hover.
   expect(
-    await news.evaluate((card) => getComputedStyle(card, "::after").opacity),
-  ).toBe("0.7");
+    await news.evaluate((card) => getComputedStyle(card, "::after").content),
+  ).toBe("none");
   await section.screenshot({ path: info.outputPath("hover-news.png") });
   await page.mouse.move(0, 0);
-  await priced.getByRole("link").focus();
+  // DESIGN §6: visible 2 px focus ring on every focused action.
+  const ring = (link: Locator) =>
+    link.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { style: style.outlineStyle, width: style.outlineWidth };
+    });
+  const pricedLink = priced.getByRole("link");
+  await pricedLink.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
+  await expect(pricedLink).toBeFocused();
+  expect(await ring(pricedLink)).toEqual({ style: "solid", width: "2px" });
   await page.waitForTimeout(300);
   await section.screenshot({ path: info.outputPath("focus-priced.png") });
-  await news.getByRole("link").focus();
+  const newsLink = news.getByRole("link");
+  await newsLink.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(newsLink).toBeFocused();
+  expect(await ring(newsLink)).toEqual({ style: "solid", width: "2px" });
   await page.waitForTimeout(300);
   await section.screenshot({ path: info.outputPath("focus-news.png") });
 });
 
-test("sheen frozen at its brightest sweep over body text", async ({
-  page,
-}, info) => {
+// DESIGN §15.1 item 1 / 05 M5: the sheen is gone, so nothing sweeps over the
+// card's body text; the footnote and price stay readable at rest.
+test("no sheen sweeps over body text", async ({ page }, info) => {
   const section = await gamePage(page, 1280, [
     offer({ remaining: 3, remaining_basis: "limit" }),
   ]);
-  await page.addStyleTag({
-    content:
-      ".featured-offer::before{animation-play-state:paused!important;animation-delay:-0.63s!important}",
-  });
-  await page.waitForTimeout(200);
   const card = section.locator(".featured-offer").first();
-  await card.screenshot({ path: info.outputPath("sheen-9pct.png") });
+  for (const pseudo of ["::before", "::after"])
+    expect(
+      await card.evaluate((node, which) => {
+        const style = getComputedStyle(node, which);
+        return { content: style.content, animation: style.animationName };
+      }, pseudo),
+    ).toEqual({ content: "none", animation: "none" });
+  await expect(card.locator(".featured-footnote")).toBeVisible();
+  await card.screenshot({ path: info.outputPath("card-at-rest.png") });
   await card
     .locator(".featured-footnote")
-    .screenshot({ path: info.outputPath("sheen-9pct-footnote.png") });
+    .screenshot({ path: info.outputPath("card-footnote.png") });
+  await page.clock.resume();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include(".featured-offer")
+        .withRules(["color-contrast"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
 });
 
 test("reduced motion and forced colours", async ({ page }, info) => {
@@ -260,7 +299,7 @@ test("reduced motion and forced colours", async ({ page }, info) => {
     forcedColors: "active",
   });
   await page.reload();
-  section = page.getByRole("region", { name: "Featured for your game" });
+  section = page.getByRole("region", { name: "Featured offers" });
   await expect(section.locator(".featured-offer")).toHaveCount(variants.length);
   await section.screenshot({ path: info.outputPath("forced-colors.png") });
 });

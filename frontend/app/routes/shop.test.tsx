@@ -8,13 +8,21 @@ vi.mock("../identity/identity", () => ({
   default: ({
     children,
     capability,
+    action,
   }: {
     children: ReactNode;
     capability: string;
-  }) => <section aria-label={capability}>{children}</section>,
+    action?: ReactNode;
+  }) => (
+    <section aria-label={capability}>
+      {action}
+      {children}
+    </section>
+  ),
 }));
 vi.mock("../shop/list", () => ({
   ShopProducts: () => <p>Private shop catalog</p>,
+  NewProductLink: () => <a href="/admin/shop?new=1">New product draft</a>,
 }));
 vi.mock("../shop/editor", () => ({
   ShopProductEditor: () => <p>Product authoring workspace</p>,
@@ -35,6 +43,8 @@ it("protects shop authoring routes with separate administrator identity", () => 
   );
   expect(screen.getAllByRole("region", { name: "admin" })).toHaveLength(3);
   expect(screen.getByText("Private shop catalog")).toBeVisible();
+  // The create action sits in the page header (04 §14.1).
+  expect(screen.getByRole("link", { name: "New product draft" })).toBeVisible();
   expect(screen.getByText("Product authoring workspace")).toBeVisible();
   expect(screen.getByText("Private supplier library")).toBeVisible();
 });

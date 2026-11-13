@@ -1,69 +1,77 @@
-.calendar-setup-groups {
-  display: grid;
-  gap: 0.8rem;
-  margin-top: 1.5rem;
-}
-.calendar-setup {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
-}
-.calendar-setup > summary {
-  cursor: pointer;
-  padding: 0.85rem 1rem;
-  min-height: 46px;
-}
-.calendar-setup > summary span {
-  display: block;
-  margin: 0.25rem 0 0 1rem;
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-.calendar-setup > .catalog-section {
-  margin: 0;
-  border: 0;
-}
-.calendar-setup[open] > summary {
-  border-bottom: 1px solid var(--line);
-}
-
-.calendar-selected-person {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 1rem;
-}
-.calendar-setup-groups .calendar-setup fieldset.calendar-edit-guard {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.calendar-selected-person span:last-child {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-}
-
-.calendar-controls {
-  container: calendar-controls / inline-size;
-  padding-inline: clamp(0px, calc((100% - 40em) / 2), 0.75em);
-}
-/* Nested decorative insets must not consume the space needed by native dates.
-   The em threshold also responds to enlarged text inside a wide workspace. */
-@container calendar-controls (max-width: 40em) {
-  .calendar-setup:has(.time-input) {
-    padding: 0;
+/* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- legacy, removed with its family (M13) */
+@layer legacy {
+  .calendar-setup-groups {
+    display: grid;
+    gap: 0.8rem;
+    margin-top: 1.5rem;
   }
-  .calendar-controls .catalog-section:has(.time-input) {
+  .calendar-setup {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+
+  .calendar-selected-person {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+  }
+  .calendar-setup-groups .calendar-setup fieldset.calendar-edit-guard {
     border: 0;
+    padding: 0;
     margin: 0;
-    padding: 0.5rem;
+    min-width: 0;
   }
-  .calendar-controls .catalog-section:has(.time-input) > fieldset {
+  .calendar-selected-person span:last-child {
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .calendar-controls {
+    container: calendar-controls / inline-size;
+    padding-inline: clamp(0px, calc((100% - 40em) / 2), 0.75em);
+  }
+  /* Nested decorative insets must not consume the space needed by native dates.
+   The em threshold also responds to enlarged text inside a wide workspace. */
+  @container calendar-controls (max-width: 40em) {
+    .calendar-setup:has(.time-input) {
+      padding: 0;
+    }
+    .calendar-controls .catalog-section:has(.time-input) {
+      border: 0;
+      margin: 0;
+      padding: 0.5rem;
+    }
+    .calendar-controls .catalog-section:has(.time-input) > fieldset {
+      border: 0;
+      padding: 0;
+      margin-inline: 0;
+    }
+    .time-input input:is([type="date"], [type="time"]) {
+      padding-inline: 0.25rem;
+    }
+  }
+}
+/* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+
+/* Calendar setup groups (§6.5 Disclosure). */
+@layer features {
+  .calendar-setup > .disclosure-trigger {
+    padding: var(--space-3) var(--space-4);
+  }
+  /* The summary line sits under the title. */
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .calendar-setup > .disclosure-trigger .disclosure-summary span {
+    flex-basis: 100%;
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .calendar-setup > .disclosure-panel > .catalog-section {
+    margin: 0;
     border: 0;
-    padding: 0;
-    margin-inline: 0;
   }
-  .time-input input:is([type="date"], [type="time"]) {
-    padding-inline: 0.25rem;
+  .calendar-setup[data-open] > .disclosure-trigger {
+    border-block-end: 1px solid var(--line);
   }
 }

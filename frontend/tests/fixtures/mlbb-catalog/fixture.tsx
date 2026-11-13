@@ -1,3 +1,9 @@
+// Production roots load the token layer first: it declares the cascade
+// layer order and the colour, spacing and z-index tokens. The site chrome
+// they all render carries the base .icon size.
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
 // Isolated authoring preview. No production routes, accounts, payments or API mutations.
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -14,7 +20,9 @@ import DynamicForm from "../../../app/catalog/dynamic-form";
 import ConfigurationImport from "../../../app/catalog/configuration-import";
 import { Offerings } from "../../../app/catalog/public";
 import "../../../app/styles.css";
+import "../../../app/ui/site-chrome.css";
 import "../../../app/ui/design-system.css";
+import "../../../app/ui/champagne.css";
 import "../../../app/ui/workspace.css";
 import "../../../app/experience/experience.css";
 import "../../../app/catalog/admin-workspace.css";

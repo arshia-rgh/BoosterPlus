@@ -1,4 +1,5 @@
 import type { Transfer } from "./cases-model";
+import { LocalTime } from "../ui/local-time";
 
 export function ManualPayoutEvidence({
   record,
@@ -33,9 +34,13 @@ export function ManualPayoutEvidence({
         <dt>Transaction hash</dt>
         <dd>{receipt.transaction_hash}</dd>
         <dt>Transfer completed</dt>
-        <dd>{new Date(receipt.completed_at).toLocaleString()}</dd>
+        <dd>
+          <LocalTime value={receipt.completed_at} />
+        </dd>
         <dt>Recorded in PLAYORA</dt>
-        <dd>{new Date(receipt.recorded_at).toLocaleString()}</dd>
+        <dd>
+          <LocalTime value={receipt.recorded_at} />
+        </dd>
       </dl>
       <p>
         Keep this receipt. Contact support from your submission if the transfer

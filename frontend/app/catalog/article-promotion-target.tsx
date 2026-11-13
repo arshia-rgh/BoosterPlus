@@ -145,7 +145,7 @@ function Selected({
           )}
         </>
       )}
-      <Action disabled={r.loading} onClick={r.reload}>
+      <Action variant="secondary" disabled={r.loading} onClick={r.reload}>
         Refresh selected article
       </Action>
     </section>

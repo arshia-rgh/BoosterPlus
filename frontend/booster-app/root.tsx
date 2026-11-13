@@ -1,3 +1,5 @@
+// The token layer must load first: it declares the cascade layer order.
+import "../app/ui/tokens.css";
 import { ActionVerificationDialog } from "../app/identity/action-verification-dialog";
 import CustomerActivity from "../app/account/activity";
 import ErrorPage from "../app/ui/error-page";
@@ -9,14 +11,19 @@ import {
   ScrollRestoration,
   useRouteLoaderData,
   useMatches,
-} from "react-router";
+  type LoaderFunctionArgs,
+  PortalRoutingProvider,
+} from "../app/portal-router";
 import type { ReactNode } from "react";
-import type { LoaderFunctionArgs } from "react-router";
+import "../app/ui/base.css";
+import "../app/ui/controls.css";
 import "../app/styles.css";
-import { AmbientBackdrop, SiteFooter, SiteHeader } from "../app/ui/site-chrome";
+import { RouteFocus } from "../app/ui/route-focus";
+import { ToastRegion } from "../app/ui/primitives/toast";
+import { FoundationHead, MotionRoot } from "../app/ui/foundation";
+import { SiteFooter, SiteHeader } from "../app/ui/site-chrome";
 import "../app/ui/design-system.css";
 import "../app/ui/champagne.css";
-import { PortalRoutingProvider } from "../app/portal-router";
 import { routingContext } from "../app/portal/routing.server";
 
 export function loader({ request }: LoaderFunctionArgs) {
@@ -35,10 +42,11 @@ export function Layout({ children }: { children: ReactNode }) {
     (match) => match.id === "routes/workspace",
   );
   return (
-    <html lang="en">
+    <html lang="en" data-motion="reduce">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <FoundationHead />
         <link
           rel="icon"
           type="image/svg+xml"
@@ -53,11 +61,13 @@ export function Layout({ children }: { children: ReactNode }) {
           <a className="skip-link" href="#main">
             Skip to content
           </a>
-          <AmbientBackdrop panel />
+          <MotionRoot />
+          <RouteFocus />
           <SiteHeader />
           {children}
           <SiteFooter />
           <ActionVerificationDialog />
+          <ToastRegion />
           {!workspace && data?.routing?.portal !== "booster" && (
             <CustomerActivity />
           )}

@@ -92,11 +92,13 @@ it("keeps seller conflicts in the seller agreement and requires fresh review aft
   const note = screen.getByLabelText("Decision note");
   const submit = screen.getByRole("button", { name: "Accept offer" });
   const consent = screen.getByLabelText(
-    "I confirm these exact terms and this decision",
+    "I confirm these exact terms and this decision (version 1)",
   );
-  expect(
-    screen.getByText("Read full offer terms").closest("details"),
-  ).not.toHaveAttribute("open");
+  // The terms being accepted sit in the consent box, never in a disclosure.
+  expect(screen.queryByText("Read full offer terms")).toBeNull();
+  const box = screen.getByRole("region", { name: "Offer terms" });
+  expect(box).toHaveTextContent("Accepted exact net amount");
+  expect(box.closest(".disclosure")).toBeNull();
   fireEvent.click(submit);
   await waitFor(() => expect(note).toHaveFocus());
   expect(note).toHaveAttribute("aria-invalid", "true");
@@ -125,7 +127,9 @@ it("keeps seller conflicts in the seller agreement and requires fresh review aft
   offers = { offers: offers.offers.map((offer) => ({ ...offer, version })) };
   view.rerender(component());
   expect(
-    screen.getByLabelText("I confirm these exact terms and this decision"),
+    screen.getByLabelText(
+      "I confirm these exact terms and this decision (version 2)",
+    ),
   ).not.toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: "Accept offer" }));
   expect(screen.getByLabelText("Decision note")).toHaveAttribute(
@@ -194,7 +198,9 @@ it.each(["buy_first", "consignment"])(
       target: { value: "I reviewed these exact seller terms." },
     });
     fireEvent.click(
-      screen.getByLabelText("I confirm these exact terms and this decision"),
+      screen.getByLabelText(
+        "I confirm these exact terms and this decision (version 2)",
+      ),
     );
     expect(screen.getByRole("button", { name: "Accept offer" })).toBeDisabled();
     expect(screen.getByText(/This offer has expired/)).toBeVisible();

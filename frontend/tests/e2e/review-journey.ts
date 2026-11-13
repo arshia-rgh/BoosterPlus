@@ -91,6 +91,10 @@ export async function reviewJourney(
       { exact: true },
     ),
   ).toBeVisible();
+  // Staff responses sit in a disclosure on the review card (04 §8.3).
+  await buyer
+    .getByRole("button", { name: "PLAYORA response", exact: true })
+    .click();
   await expect(
     buyer.getByText(
       "Thank you for the feedback. We will improve communication.",
@@ -144,11 +148,19 @@ export async function reviewJourney(
     ),
   ).toBeVisible();
   await admin.goto("/admin/media?state=ready");
+  await expect(
+    admin.getByRole("region", { name: "Media files" }),
+  ).toBeVisible();
+  await secondaryCapture(admin, "media-directory", device);
+  // Source records are in the row's actions menu (DESIGN §6.9).
+  await admin
+    .getByRole("button", { name: /^Actions for File / })
+    .first()
+    .click();
   const conversation = admin
     .getByRole("link", { name: "Open authorized conversation", exact: true })
     .first();
   await expect(conversation).toBeVisible();
-  await secondaryCapture(admin, "media-directory", device);
   await conversation.click();
   await expect(
     admin.getByRole("link", { name: "← Media directory", exact: true }),

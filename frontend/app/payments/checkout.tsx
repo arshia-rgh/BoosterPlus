@@ -1,6 +1,8 @@
+import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Anchor, useLocation } from "../portal-router";
-import { Action, Check, ErrorNotice } from "../catalog/controls";
+import { Action, ErrorNotice } from "../catalog/controls";
 import {
   APIError,
   errorMessage,
@@ -14,6 +16,8 @@ import { shortDateTime } from "../orders/order-clarity-shared";
 import { PurchaseSteps } from "../orders/purchase-steps";
 import { consentIssue } from "../orders/consent-issue";
 import { ActionFields } from "../ui/action-fields";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { Icon } from "../ui/icon";
 import { DiscountedPrice, money, type PriceView } from "../ui/price";
 import { Skeleton } from "../ui/primitives";
 import {
@@ -31,6 +35,7 @@ import {
 } from "./model";
 import type { z } from "../validation";
 import { transfersSchema } from "./cases-model";
+import { useOnScreenKeyboard } from "../experience/on-screen-keyboard";
 import { CustomerRefunds } from "./refund-rows";
 import "./workspace.css";
 import "./checkout.css";
@@ -38,38 +43,58 @@ import "./checkout.css";
 type Attempt = z.infer<typeof attemptSchema>;
 type Receipt = z.infer<typeof historySchema>["receipts"][number];
 
-/** The accepted payment policy, complete, in one closed disclosure. */
-function PaymentTerms({ policy, lead }: { policy: Policy; lead?: string }) {
+/** The complete payment policy text: lead, policy and its remedies. */
+function PaymentTermsText({
+  policy,
+  lead,
+}: {
+  policy: Policy;
+  lead?: string | undefined;
+}) {
   return (
-    <details className="payment-policy-disclosure">
-      <summary>Payment terms</summary>
-      <div className="payment-policy-disclosure-body">
-        {lead && <p>{lead}</p>}
-        <p>
-          <strong>{policy.label}</strong>
-        </p>
-        <p className="payment-policy">{policy.text}</p>
-        {policy.remedies && (
-          <>
-            <dl>
-              {remedyLabels.map(([key, label]) => (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd>{policy.remedies && remedyText(policy.remedies, key)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p>
-              Dispute window: {policy.remedies.dispute_hours} hours. Appeal
-              window: {policy.remedies.appeal_hours} hours. Maximum appeals:{" "}
-              {policy.remedies.max_appeals}.
-            </p>
-          </>
-        )}
-      </div>
-    </details>
+    <>
+      {lead && <p>{lead}</p>}
+      <p>
+        <strong>{policy.label}</strong>
+      </p>
+      <p className="payment-policy">{policy.text}</p>
+      {policy.remedies && (
+        <>
+          <dl>
+            {remedyLabels.map(([key, label]) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>{policy.remedies && remedyText(policy.remedies, key)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            Dispute window: {policy.remedies.dispute_hours} hours. Appeal
+            window: {policy.remedies.appeal_hours} hours. Maximum appeals:{" "}
+            {policy.remedies.max_appeals}.
+          </p>
+        </>
+      )}
+    </>
   );
 }
+
+/**
+ * Payment terms shown for reading or as a record, not being accepted here, in
+ * one closed disclosure (§6.5). Terms being accepted go in the ConsentCheckbox.
+ */
+function PaymentTerms({ policy, lead }: { policy: Policy; lead?: string }) {
+  return (
+    <Disclosure className="payment-policy-disclosure" summary="Payment terms">
+      <div className="payment-policy-disclosure-body">
+        <PaymentTermsText policy={policy} lead={lead} />
+      </div>
+    </Disclosure>
+  );
+}
+
+const creditFirst =
+  "Credit is used first. A refund goes back to the same cash and credit.";
 
 /** "USD 20.00 cash and USD 5.00 credit", dropping a zero credit part. */
 export function cashAndCredit(cash: string, credit: string) {
@@ -152,30 +177,31 @@ function PayTotal({ detail }: { detail: Detail }) {
         }
       : {}),
   };
-  // One total only: the parts show when there is more than the total to say.
+  // One amount only; its parts show when there is more than the amount to say.
+  // They are part of what is paid for, so they stay visible (§6.9).
   const lines = data.lines;
   const details =
     lines.length > 1 ||
     (lines.length === 1 && lines[0]?.amount_minor !== data.amount_minor);
   return (
     <>
+      {details && (
+        <dl
+          className="order-pay-lines order-pay-prices"
+          aria-label="Price details"
+        >
+          {lines.map((line) => (
+            <div key={line.key}>
+              <dt>{line.label}</dt>
+              <dd>{money(data.currency, line.amount_minor)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className="order-pay-total">
-        <span>Total</span>
+        <span>Amount due</span>
         <DiscountedPrice price={price} size="summary" />
       </div>
-      {details && (
-        <details className="order-pay-disclosure">
-          <summary>Price details</summary>
-          <dl className="order-pay-lines">
-            {lines.map((line) => (
-              <div key={line.key}>
-                <dt>{line.label}</dt>
-                <dd>{money(data.currency, line.amount_minor)}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      )}
     </>
   );
 }
@@ -204,11 +230,30 @@ function PayCard({
     <section className="catalog-section order-pay" aria-labelledby={id}>
       <PurchaseSteps current="pay" />
       <h2 id={id} ref={heading} tabIndex={-1}>
-        Pay for your order
+        Payment
       </h2>
       <PayTotal detail={detail} />
       {children}
     </section>
+  );
+}
+
+/**
+ * The step's primary action. Below 1024 it becomes the mobile action bar with
+ * the amount due (DESIGN §7.5, 04 §9.2); it steps aside while the on-screen
+ * keyboard is open. From 1024 only the action shows, in place.
+ */
+function PayBar({ amount, children }: { amount: string; children: ReactNode }) {
+  const keyboard = useOnScreenKeyboard();
+  return (
+    <div className="order-pay-bar" data-keyboard-open={keyboard || undefined}>
+      {/* The same figure is read above as "Amount due"; this is visual. */}
+      <p className="order-pay-bar-amount" aria-hidden="true">
+        <span>Amount due</span>
+        <strong>{amount}</strong>
+      </p>
+      {children}
+    </div>
   );
 }
 
@@ -312,12 +357,7 @@ function PayFromWallet({
       setBusy(false);
     }
   };
-  const terms = (
-    <PaymentTerms
-      policy={policy.data}
-      lead="Credit is used first. A refund goes back to the same cash and credit."
-    />
-  );
+  const terms = <PaymentTerms policy={policy.data} lead={creditFirst} />;
   if (wallet.error || funding.error)
     return (
       <div className="order-pay-state">
@@ -351,9 +391,11 @@ function PayFromWallet({
       <div className="order-pay-state">
         <p role="status">Checking your wallet…</p>
         <Skeleton label="" lines={2} />
-        <Action disabled onClick={() => undefined}>
-          {"Pay " + total}
-        </Action>
+        <PayBar amount={total}>
+          <Action disabled onClick={() => undefined}>
+            {"Pay " + total}
+          </Action>
+        </PayBar>
       </div>
     );
   if (!quote.sufficient)
@@ -363,43 +405,69 @@ function PayFromWallet({
           <strong>You need {usd(quote.shortfall_minor)} more.</strong> Top-ups
           have a minimum amount.
         </p>
-        <p>
+        <PayBar amount={total}>
+          {/* Opens the top-up dialog prefilled with the shortfall (04 §9.2). */}
           <Anchor
             className="button"
             href={
-              "/account/wallet?action=topup&order=" +
-              encodeURIComponent(detail.order.id)
+              "/account/wallet?" +
+              new URLSearchParams({
+                action: "topup",
+                order: detail.order.id,
+                amount: quote.shortfall_minor,
+              }).toString()
             }
           >
-            Add funds
+            {"Top up " + usd(quote.shortfall_minor)}
           </Anchor>
-        </p>
+        </PayBar>
         {terms}
       </div>
     );
+  const cash = wallet.data.available_minor;
+  const credit = quote.eligible_promo_minor;
+  // What the wallet keeps once this payment's server-quoted split is taken.
+  const cashAfter = BigInt(cash) - BigInt(quote.cash_minor);
+  const creditAfter = BigInt(credit) - BigInt(quote.promo_minor);
   const promo = BigInt(quote.promo_minor) > 0n;
   return (
     <fieldset className="order-pay-form" disabled={busy}>
-      <legend className="sr-only">Pay from your wallet</legend>
-      <h3>From your wallet</h3>
+      <legend className="ui-visually-hidden">Pay from your wallet</legend>
       <dl className="order-pay-split">
+        <div>
+          <dt>Wallet</dt>
+          <dd>
+            <span className="order-pay-amount">{usd(cash)}</span> cash ·{" "}
+            <span className="order-pay-amount">{usd(credit)}</span> credit
+          </dd>
+        </div>
         {promo && (
           <div>
-            <dt>Spending credit</dt>
-            <dd>{usd(quote.promo_minor)}</dd>
+            <dt>Credit used first</dt>
+            <dd>
+              <span className="order-pay-amount">{usd(quote.promo_minor)}</span>
+            </dd>
           </div>
         )}
         <div>
-          <dt>Cash</dt>
-          <dd>{usd(quote.cash_minor)}</dd>
+          <dt>After payment</dt>
+          <dd>
+            <span className="order-pay-amount">
+              {cashAfter >= 0n ? usd(cashAfter.toString()) : usd("0")}
+            </span>{" "}
+            cash
+            {promo && (
+              <>
+                {" · "}
+                <span className="order-pay-amount">
+                  {usd((creditAfter >= 0n ? creditAfter : 0n).toString())}
+                </span>{" "}
+                credit
+              </>
+            )}
+          </dd>
         </div>
       </dl>
-      <p className="order-pay-quiet">
-        You have{" "}
-        {cashAndCredit(wallet.data.available_minor, quote.eligible_promo_minor)}
-        .
-      </p>
-      {terms}
       {expired && (
         <div className="order-pay-expired">
           <p role="status">This check expired.</p>
@@ -409,20 +477,30 @@ function PayFromWallet({
         </div>
       )}
       <ActionFields error={consentMissing} busy={busy}>
-        <Check
+        <ConsentCheckbox
           name="accept_policy"
-          value={accepted}
-          change={(value) => {
+          checked={accepted}
+          onChange={(value) => {
             setAcceptedToken(value ? quote.funding_token : "");
           }}
           label={`I agree to the payment terms and to pay ${total} this way.`}
+          terms={<PaymentTermsText policy={policy.data} lead={creditFirst} />}
+          termsTitle={policy.data.label || "Payment terms"}
+          binding={JSON.stringify([
+            contract.id,
+            contract.data.amount_minor,
+            policy.id,
+            quote.funding_token,
+          ])}
           disabled={busy || submitted || expired || funding.loading}
         />
       </ActionFields>
       <ErrorNotice error={error} message={refusalMessage(error)} />
-      <Action disabled={blocked} onClick={() => void pay()}>
-        {submitted ? "Payment recorded" : busy ? "Paying…" : "Pay " + total}
-      </Action>
+      <PayBar amount={total}>
+        <Action disabled={blocked} onClick={() => void pay()}>
+          {submitted ? "Payment recorded" : busy ? "Paying…" : "Pay " + total}
+        </Action>
+      </PayBar>
     </fieldset>
   );
 }
@@ -436,7 +514,21 @@ const attemptState = new Map([
 const receiptPaid = (receipt: Receipt) =>
   ["allocated", "settled", "confirmed"].includes(receipt.state);
 
-/** "Paid USD 25.00 · 6 Nov, 13:31", how it was paid, and the wallet entry. */
+/** The next step after payment, by what was bought (04 §9.2). */
+function nextStep(detail: Detail) {
+  switch (detail.order.kind) {
+    case "package":
+    case "custom":
+      return "Next: PLAYORA assigns a booster. Follow it on your order.";
+    case "shop":
+    case "account":
+      return "Next: delivery starts. Follow it on your order.";
+    default:
+      return "";
+  }
+}
+
+/** "Paid USD 25.00 from your wallet · 6 Nov, 13:31", the split and the wallet entry. */
 function PaidCard({
   receipt,
   detail,
@@ -458,15 +550,22 @@ function PaidCard({
   return (
     <article className="order-paid">
       <p className="order-paid-line">
-        <strong>{paid ? `Paid ${amount}` : `${amount} · Being checked`}</strong>{" "}
+        {paid && <Icon name="check-circle" className="order-paid-icon" />}
+        <strong>
+          {paid
+            ? `Paid ${amount}${funding ? ` from ${admin ? "their" : "your"} wallet` : ""}`
+            : `${amount} · Being checked`}
+        </strong>{" "}
         <time dateTime={receipt.created_at}>
           {shortDateTime(receipt.created_at)}
         </time>
       </p>
+      {paid && !admin && nextStep(detail) && (
+        <p className="order-paid-next">{nextStep(detail)}</p>
+      )}
       {funding && (
         <p>
-          From {admin ? "their" : "your"} wallet:{" "}
-          {cashAndCredit(funding.cash_minor, funding.promo_minor)}.
+          Made up of {cashAndCredit(funding.cash_minor, funding.promo_minor)}.
         </p>
       )}
       {funding && (!admin || customer) && (
@@ -545,8 +644,7 @@ function PaymentSummary({
       {!admin && <PaymentRefunds detail={detail} />}
       {accepted && <PaymentTerms policy={accepted} />}
       {(data.receipts.length > 0 || wallet.length > 0) && (
-        <details className="order-pay-disclosure">
-          <summary>Receipt details</summary>
+        <Disclosure className="order-pay-disclosure" summary="Receipt details">
           <dl className="order-pay-lines">
             {data.receipts.map((receipt) => (
               <div key={receipt.id}>
@@ -568,9 +666,7 @@ function PaymentSummary({
               <div key={receipt.id + ":time"}>
                 <dt>Paid at</dt>
                 <dd>
-                  <time dateTime={receipt.created_at}>
-                    {new Date(receipt.created_at).toLocaleString()}
-                  </time>
+                  <LocalTime value={receipt.created_at} />
                 </dd>
               </div>
             ))}
@@ -584,7 +680,7 @@ function PaymentSummary({
                 ),
             )}
           </dl>
-        </details>
+        </Disclosure>
       )}
     </>
   );

@@ -1,8 +1,10 @@
 import { Link } from "../portal-router";
+import { LocalTime } from "../ui/local-time";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { overviewSchema, kindLabel, failureLabel } from "./model";
 import { usd } from "../wallet/model";
+import { Disclosure } from "../ui/primitives/disclosure";
 function queueAge(value: string, observed: string) {
   const minutes = Math.max(
     0,
@@ -25,11 +27,28 @@ export default function OperationsOverview() {
         health.
       </p>
       <nav className="operations-shortcuts" aria-label="Staff quick actions">
-        <Link to="/admin/orders?state=submitted">Review orders ↗</Link>
-        <Link to="/admin/support">Open support inbox ↗</Link>
-        <Link to="/admin/submissions">Review seller submissions ↗</Link>
+        {/* In-app links: one secondary-button pattern, no external arrow
+            (↗ marks links that leave PLAYORA, §6.2). */}
+        <Link
+          className="btn"
+          data-variant="secondary"
+          to="/admin/orders?state=submitted"
+        >
+          Review orders
+        </Link>
+        <Link className="btn" data-variant="secondary" to="/admin/support">
+          Open support inbox
+        </Link>
+        <Link className="btn" data-variant="secondary" to="/admin/submissions">
+          Review seller submissions
+        </Link>
       </nav>
-      <Action disabled={resource.loading} onClick={resource.reload}>
+      {/* Refresh is a secondary action; the page's tasks are the links. */}
+      <Action
+        variant="secondary"
+        disabled={resource.loading}
+        onClick={resource.reload}
+      >
         Refresh operations
       </Action>
       <ErrorNotice error={resource.error} />
@@ -39,7 +58,7 @@ export default function OperationsOverview() {
           <p>
             Refreshed{" "}
             <time dateTime={value.observed_at}>
-              {new Date(value.observed_at).toLocaleString()}
+              <LocalTime value={value.observed_at} />
             </time>
           </p>
           <div className="operations-metrics">
@@ -62,7 +81,7 @@ export default function OperationsOverview() {
                     <>
                       Oldest: {queueAge(row.oldest_at, value.observed_at)} ·{" "}
                       <time dateTime={row.oldest_at}>
-                        {new Date(row.oldest_at).toLocaleString()}
+                        <LocalTime value={row.oldest_at} />
                       </time>
                     </>
                   ) : (
@@ -88,11 +107,15 @@ export default function OperationsOverview() {
               <p>No activity in the monitored queues at this refresh.</p>
             )}
           {value.cards.some((card) => card.count === 0) && (
-            <details className="operations-quiet-queues">
-              <summary>
-                Queues with no current items (
-                {value.cards.filter((card) => card.count === 0).length})
-              </summary>
+            <Disclosure
+              className="operations-quiet-queues"
+              summary={
+                <>
+                  Queues with no current items (
+                  {value.cards.filter((card) => card.count === 0).length})
+                </>
+              }
+            >
               <ul className="order-list">
                 {value.cards
                   .filter((card) => card.count === 0)
@@ -103,7 +126,7 @@ export default function OperationsOverview() {
                     </li>
                   ))}
               </ul>
-            </details>
+            </Disclosure>
           )}
           <div className="operations-worklists">
             <section className="catalog-section">
@@ -114,7 +137,7 @@ export default function OperationsOverview() {
                     <li key={row.href}>
                       <Link to={row.href}>{row.label}</Link>
                       <time dateTime={row.at}>
-                        {new Date(row.at).toLocaleString()}
+                        <LocalTime value={row.at} />
                       </time>
                     </li>
                   ))}
@@ -136,7 +159,7 @@ export default function OperationsOverview() {
                     <li key={`${row.href}-${row.at}`}>
                       <Link to={row.href}>{row.label}</Link>
                       <time dateTime={row.at}>
-                        {new Date(row.at).toLocaleString()}
+                        <LocalTime value={row.at} />
                       </time>
                     </li>
                   ))}
@@ -153,7 +176,7 @@ export default function OperationsOverview() {
               <p>
                 Oldest runnable task was scheduled for{" "}
                 <time dateTime={value.oldest_runnable_at}>
-                  {new Date(value.oldest_runnable_at).toLocaleString()}
+                  <LocalTime value={value.oldest_runnable_at} />
                 </time>
                 .
               </p>

@@ -9,7 +9,7 @@ import {
   defaultGameLayout,
   uploadedArtwork,
 } from "../artwork/model";
-import type { Location } from "react-router";
+import type { Location } from "../portal-router";
 import FAQEditor from "./faq-editor";
 import { PricingEditor } from "./pricing-editor";
 import "./admin-workspace.css";
@@ -47,6 +47,9 @@ import {
   type Release,
   type Issue,
 } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { useEditorLock } from "../admin/editor-lock";
+import { ListFilters } from "../ui/list-filters";
 
 function Preview({ draft, issues }: { draft: Draft; issues: Issue[] }) {
   const [serviceKey, setServiceKey] = useState(
@@ -120,10 +123,15 @@ function History({ entries, more }: { entries: Release[]; more: () => void }) {
       </p>
       {entries.length === 0 && <p>No published versions.</p>}
       {entries.map((release) => (
-        <details key={release.id} className="catalog-section">
-          <summary>
-            Release {release.version} · {release.created_at}
-          </summary>
+        <Disclosure
+          key={release.id}
+          className="catalog-section"
+          summary={
+            <>
+              Release {release.version} · {release.created_at}
+            </>
+          }
+        >
           <p>
             {release.configuration.name} ·{" "}
             {release.configuration.services.length} services ·{" "}
@@ -132,7 +140,7 @@ function History({ entries, more }: { entries: Release[]; more: () => void }) {
           <pre className="catalog-json">
             {JSON.stringify(release.configuration, null, 2)}
           </pre>
-        </details>
+        </Disclosure>
       ))}
       {entries.length > 0 && entries.length % 20 === 0 && (
         <Action onClick={more}>Earlier releases</Action>
@@ -161,6 +169,8 @@ function Editor({
     [deleteConfirmed, setDeleteConfirmed] = useState(false),
     [reload, setReload] = useState(0),
     [faqSession, setFaqSession] = useState(0);
+  // Below 768 the editor is for reading (DESIGN §7.4).
+  const locked = useEditorLock();
   const [params, setParams] = useSearchParams();
   const location: Location<unknown> = useLocation();
   const tabs = [
@@ -452,7 +462,7 @@ function Editor({
               </div>
               <div className="catalog-actions">
                 <Action
-                  disabled={busy}
+                  disabled={busy || locked}
                   onClick={() => {
                     void run("save");
                   }}
@@ -494,7 +504,10 @@ function Editor({
               />
             </div>
             {status && <p role="status">{status}</p>}
-            <fieldset disabled={busy} className="catalog-editor-fields">
+            <fieldset
+              disabled={busy || locked}
+              className="catalog-editor-fields"
+            >
               <legend className="sr-only">Catalog configuration</legend>
               <section
                 id="catalog-basics"
@@ -523,15 +536,19 @@ function Editor({
                     update({ description });
                   }}
                 />
-                <details className="catalog-disclosure catalog-artwork-group">
-                  <summary>
-                    <strong>Game artwork and framing</strong>
-                    <span className="quiet">
-                      {draft.configuration.hero_layout
-                        ? "Custom desktop and phone framing"
-                        : "Default artwork framing"}
-                    </span>
-                  </summary>
+                <Disclosure
+                  className="catalog-disclosure catalog-artwork-group"
+                  summary={
+                    <>
+                      <strong>Game artwork and framing</strong>
+                      <span className="quiet">
+                        {draft.configuration.hero_layout
+                          ? "Custom desktop and phone framing"
+                          : "Default artwork framing"}
+                      </span>
+                    </>
+                  }
+                >
                   <div className="catalog-disclosure-body">
                     <div className="catalog-grid">
                       <ArtworkUpload
@@ -578,7 +595,7 @@ function Editor({
                       }}
                     />
                   </div>
-                </details>
+                </Disclosure>
                 <DiscoveryEditor
                   grouped
                   hideOffers
@@ -676,10 +693,15 @@ function Editor({
                   </p>
                 )}
                 {draft.configuration.services.map((service, index) => (
-                  <details key={service.key} className="catalog-section">
-                    <summary>
-                      {service.name} · {service.key}
-                    </summary>
+                  <Disclosure
+                    key={service.key}
+                    className="catalog-section"
+                    summary={
+                      <>
+                        {service.name} · {service.key}
+                      </>
+                    }
+                  >
                     <PricingEditor
                       onIssues={setFieldIssues}
                       preview={{ gameID: draft.id, revision: draft.revision }}
@@ -695,7 +717,7 @@ function Editor({
                         });
                       }}
                     />
-                  </details>
+                  </Disclosure>
                 ))}
               </section>
               <section
@@ -769,17 +791,21 @@ function Editor({
                     View release history
                   </Action>
                 </div>
-                <details className="catalog-disclosure catalog-maintenance">
-                  <summary>
-                    <strong>Maintenance</strong>
-                    <span className="quiet">
-                      {draft.archived
-                        ? "Archived game"
-                        : draft.paused
-                          ? "Ordering paused"
-                          : "Ordering, archive and unpublished-draft controls"}
-                    </span>
-                  </summary>
+                <Disclosure
+                  className="catalog-disclosure catalog-maintenance"
+                  summary={
+                    <>
+                      <strong>Maintenance</strong>
+                      <span className="quiet">
+                        {draft.archived
+                          ? "Archived game"
+                          : draft.paused
+                            ? "Ordering paused"
+                            : "Ordering, archive and unpublished-draft controls"}
+                      </span>
+                    </>
+                  }
+                >
                   <div className="catalog-disclosure-body">
                     <div className="catalog-actions">
                       <Action
@@ -827,7 +853,7 @@ function Editor({
                       </Action>
                     </div>
                   </div>
-                </details>
+                </Disclosure>
               </section>
             </fieldset>
             {section === "catalog-publish" && preview && (
@@ -850,6 +876,7 @@ function Editor({
   );
 }
 export default function CatalogAdmin() {
+  const locked = useEditorLock();
   const [params, setParams] = useSearchParams();
   const location: Location<unknown> = useLocation();
   const selected = params.get("game") ?? "";
@@ -874,15 +901,6 @@ export default function CatalogAdmin() {
     listingSchema,
   );
   const listing = resource.data;
-  const [search, setSearch] = useState(params.get("search") ?? "");
-  const [state, setState] = useState(params.get("state") ?? "");
-  const filters = JSON.stringify([params.get("search"), params.get("state")]);
-  const [previous, setPrevious] = useState(filters);
-  if (previous !== filters) {
-    setPrevious(filters);
-    setSearch(params.get("search") ?? "");
-    setState(params.get("state") ?? "");
-  }
   async function create() {
     setBusy(true);
     setError(null);
@@ -933,42 +951,45 @@ export default function CatalogAdmin() {
   return (
     <section className="catalog-admin">
       <ErrorNotice error={error ?? resource.error} />
-      <form
-        className="orders-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setParams({ search, state });
+      {/* ListFilters (§6.9): name/slug search and the state filter; Reload
+          is one secondary action. */}
+      <ListFilters
+        title="Filter catalogs"
+        values={Object.fromEntries(
+          (["search", "state"] as const).flatMap((key) => {
+            const value = params.get(key);
+            return value ? [[key, value]] : [];
+          }),
+        )}
+        search={{ key: "search", label: "Search catalog name or slug" }}
+        fields={[
+          {
+            key: "state",
+            label: "Catalog state",
+            options: [
+              ["", "All states"],
+              ["draft", "Draft"],
+              ["published", "Published"],
+              ["paused", "Paused"],
+              ["archived", "Archived"],
+            ],
+          },
+        ]}
+        apply={(next) => {
+          setParams(next);
         }}
-      >
-        <Text
-          label="Search catalog name or slug"
-          value={search}
-          change={setSearch}
-        />
-        <Select
-          label="Catalog state"
-          value={state}
-          change={setState}
-          options={[
-            ["", "All states"],
-            ["draft", "Draft"],
-            ["published", "Published"],
-            ["paused", "Paused"],
-            ["archived", "Archived"],
-          ]}
-        />
-        <button type="submit" className="button">
-          Filter catalogs
-        </button>
-      </form>
-      <Action
-        onClick={() => {
-          resource.reload();
-        }}
-        disabled={busy}
-      >
-        Reload catalogs
-      </Action>
+      />
+      <div className="admin-list-actions">
+        <Action
+          variant="secondary"
+          onClick={() => {
+            resource.reload();
+          }}
+          disabled={busy}
+        >
+          Reload catalogs
+        </Action>
+      </div>
       {!listing ? (
         <p role="status">
           {resource.error
@@ -1024,7 +1045,7 @@ export default function CatalogAdmin() {
           void create();
         }}
       >
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy || locked}>
           <legend>Create a game draft</legend>
           <div className="catalog-grid">
             <Text label="New game name" value={name} change={setName} />
@@ -1035,7 +1056,9 @@ export default function CatalogAdmin() {
               help="Permanent lowercase URL slug; letters, numbers and hyphens."
             />
           </div>
-          <button className="button" type="submit">
+          {/* The page has no header action, so creating a draft is its one
+              primary (§6.1, §13.3). */}
+          <button className="btn" data-variant="primary" type="submit">
             Create draft
           </button>
         </fieldset>

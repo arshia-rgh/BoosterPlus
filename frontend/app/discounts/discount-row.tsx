@@ -24,7 +24,7 @@ import {
 } from "./admin-model";
 import "./discounts.css";
 
-/** Defers a request until the element is on screen (closed <details> stay idle). */
+/** Defers a request until the element is on screen (closed disclosures stay idle). */
 function useVisible<T extends Element>() {
   const node = useRef<T>(null);
   const [visible, setVisible] = useState(

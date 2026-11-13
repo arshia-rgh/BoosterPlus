@@ -1,0 +1,187 @@
+/* Shop product detail (04 §6.2). One frame around the art, not two: the
+   outer panel loses its border and ground; the image keeps the rim.
+   Champagne stays on the price only (D1). */
+@layer features {
+  /* The frame hugs the image so the region badge sits on the art. */
+  .detail-shop-intro .shop-artwork-frame {
+    position: relative;
+    align-self: start;
+    block-size: auto;
+    min-block-size: 0;
+    aspect-ratio: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .detail-shop-intro .shop-artwork {
+    border-radius: var(--radius-aperture-card);
+    background: var(--surface-1);
+  }
+  .detail-shop-intro .shop-detail-summary {
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+  /* The art fills its aperture instead of sitting letterboxed in it. */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .detail-shop-intro .shop-artwork img.loading-image-content {
+    object-fit: cover;
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  .detail-shop-intro .shop-artwork {
+    aspect-ratio: 16 / 10;
+    block-size: auto;
+  }
+  .shop-delivery-fact {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+}
+
+/* ShopItemCard amount tile (DESIGN §6.7): shared-art items show the amount
+   at the h1 size and its unit on --surface-2. */
+@layer features {
+  .shop-amount-tile {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-1);
+    background: var(--surface-2);
+    text-align: center;
+  }
+  .shop-amount-tile strong {
+    color: var(--text);
+    font-size: var(--fs-h1);
+    font-weight: 560;
+    font-stretch: 112%;
+    line-height: 1.08;
+    font-variant-numeric: tabular-nums;
+  }
+  .shop-amount-tile span {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+}
+
+/* Shop item (DESIGN §7.4 product detail): media 7 · buy panel 5 with the
+   h1 at its top; the description follows under the media. */
+@layer features {
+  .shop-product-intro.detail-shop-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+  @media (min-width: 1024px) {
+    .shop-product-intro.detail-shop-intro {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      /* A tall buy panel grows the second row, so the description stays
+         right under the art. */
+      grid-template-rows: auto 1fr;
+      align-items: start;
+    }
+    .detail-shop-intro
+      > :is(.shop-detail-art, .shop-artwork-frame, .shop-artwork) {
+      grid-column: 1 / span 7;
+      grid-row: 1;
+    }
+    .detail-shop-intro > .shop-detail-summary {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + var(--gamebar-h, 0px) + 16px);
+      grid-column: 8 / span 5;
+      grid-row: 1 / span 2;
+    }
+    .detail-shop-intro > .shop-product-description {
+      grid-column: 1 / span 7;
+      grid-row: 2;
+    }
+  }
+  .detail-shop-intro .shop-detail-title {
+    display: grid;
+    gap: var(--space-1);
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .experience .detail-shop-intro .shop-detail-title h1 {
+    margin: 0;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .detail-shop-intro .shop-detail-title .eyebrow,
+  .detail-shop-intro .shop-detail-summary > .eyebrow {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .shop-detail-summary .shop-compatibility {
+    border-inline-start: 0;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .shop-compatibility > strong {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
+/* Item art in the card aperture (DESIGN §5.5, §6.7): the 20 px rim comes
+   from the primitive; the art, its loading frame, the amount tile and the
+   region badge fill it. */
+@layer features {
+  .shop-detail-art.aperture {
+    --aperture-ratio: 16 / 10;
+    align-self: start;
+    min-inline-size: 0;
+  }
+  .shop-detail-art
+    > :is(.shop-artwork-frame, .shop-artwork, .loading-image-frame),
+  .shop-detail-art
+    .shop-artwork-frame
+    > :is(.shop-artwork, .loading-image-frame) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  .shop-detail-art img.loading-image-content {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+}
+
+/* The buy panel holds the delivery details and the step primary (04 §6.2);
+   the terms disclosure below keeps the stack rhythm. */
+@layer features {
+  .shop-detail-summary .shop-buy {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-2);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--line);
+  }
+  .shop-detail-summary .shop-buy fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shop-detail-summary .shop-buy legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    color: var(--text);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+  :is(.supplier-checkout, .shop-purchase) > .disclosure {
+    margin-block-start: var(--space-stack);
+  }
+}

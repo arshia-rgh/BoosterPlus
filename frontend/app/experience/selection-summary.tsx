@@ -8,6 +8,11 @@ import {
   type Configuration,
   type Service,
 } from "../catalog/model";
+import { Icon } from "../ui/icon";
+import { Dialog } from "../ui/primitives/dialog";
+import { SettlingAmount } from "../catalog/price-estimate";
+import { useOnScreenKeyboard } from "./on-screen-keyboard";
+import "./selection-summary.css";
 export function selectedLabel(
   value: Answers[string] | undefined,
   options: { key: string; label: string }[],
@@ -44,6 +49,9 @@ export default function SelectionSummary({
   price,
   priceDetails,
   retry,
+  barAction,
+  barEstimate,
+  barAmount,
 }: {
   config: Configuration;
   service: Service;
@@ -55,6 +63,12 @@ export default function SelectionSummary({
   price?: ReactNode;
   priceDetails?: ReactNode;
   retry?: (() => void) | undefined;
+  /** Phones: the step's submit inside the bottom bar (04 §5.2, §7.5). */
+  barAction?: string | undefined;
+  /** Phones: the bar's estimate text, which opens the details sheet. */
+  barEstimate?: string | undefined;
+  /** The bar's amount, which settles when it changes (DESIGN §10.3). */
+  barAmount?: { currency: string; minor: string } | undefined;
   state?:
     | "unchecked"
     | "checking"
@@ -67,9 +81,14 @@ export default function SelectionSummary({
     | "error";
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // The sheet exists only in the compact bar; leaving it closes the sheet.
+  if (!compact && detailsOpen) setDetailsOpen(false);
   const detailsTitle = useId();
   const summaryElement = useRef<HTMLElement>(null);
   const [stickyFits, setStickyFits] = useState(false);
+  // The phone bar steps aside while the on-screen keyboard is open (§7.5).
+  const keyboard = useOnScreenKeyboard();
   useEffect(() => {
     if (!compact) return;
     const node = summaryElement.current;
@@ -186,24 +205,67 @@ export default function SelectionSummary({
     <aside
       ref={summaryElement}
       data-sticky-fits={stickyFits}
+      data-keyboard-open={(compact && keyboard) || undefined}
       className={`selection-summary${compact ? " selection-summary-live" : ""}`}
       aria-label="Selection summary"
     >
-      <p className="eyebrow">{fixed ? "YOUR PACKAGE" : "YOUR CONFIGURATION"}</p>
-      <h2>
-        {fixed ? "Fixed contents, clear delivery." : "Build your next climb."}
-      </h2>
+      {/* No uppercase kicker (DESIGN §13.2); one plain heading. */}
+      <h2>{fixed ? "Your package" : "Your boost"}</h2>
       {price}
       {compact ? (
         <>
+          {barEstimate && (
+            // 04 §5.2 "390": tapping the estimate opens the summary sheet.
+            <button
+              className="selection-bar-estimate"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                event.currentTarget.focus();
+                setDetailsOpen(true);
+              }}
+            >
+              {(barAmount || /\d/.test(barEstimate)) && (
+                <span className="selection-bar-label">
+                  Estimate{" "}
+                  <span className="selection-bar-label-more">
+                    · staff confirm
+                  </span>
+                </span>
+              )}
+              <span
+                className="selection-bar-figure"
+                data-money={barAmount || /\d/.test(barEstimate) || undefined}
+              >
+                {barAmount ? (
+                  <SettlingAmount
+                    currency={barAmount.currency}
+                    minor={barAmount.minor}
+                  />
+                ) : (
+                  barEstimate
+                )}
+              </span>
+              <Icon name="caret-down" size="sm" />
+            </button>
+          )}
           <div className="selection-summary-actions">
+            {barAction && (
+              <button
+                className="btn selection-bar-continue"
+                data-variant="primary"
+                type="submit"
+              >
+                {barAction}
+              </button>
+            )}
             <button
               className="button secondary compact"
               type="button"
               aria-haspopup="dialog"
               onClick={(event) => {
                 event.currentTarget.focus();
-                dialog.current?.showModal();
+                setDetailsOpen(true);
               }}
             >
               Price &amp; selections
@@ -212,15 +274,19 @@ export default function SelectionSummary({
               <button
                 className="button secondary compact"
                 type="button"
-                aria-label="Refresh estimate"
                 onClick={retry}
               >
-                Refresh
+                Try again
               </button>
             )}
           </div>
-          <dialog
+          <Dialog
             ref={dialog}
+            open={detailsOpen}
+            returnFocus
+            onClose={() => {
+              setDetailsOpen(false);
+            }}
             className="selection-details-dialog"
             aria-labelledby={detailsTitle}
             onKeyDown={(event) => {
@@ -253,7 +319,7 @@ export default function SelectionSummary({
             </div>
             {priceDetails}
             {choices}
-          </dialog>
+          </Dialog>
         </>
       ) : (
         choices

@@ -1,0 +1,115 @@
+/* ConsentCheckbox (DESIGN §6.9): the terms being accepted in a scrollable box
+   directly above the checkbox, then the full-terms link. */
+@layer patterns {
+  .consent {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .consent-terms {
+    max-block-size: 240px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text);
+    font-size: var(--fs-small);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .consent-terms:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .consent-terms > * {
+    margin: 0;
+  }
+  .consent-terms > * + * {
+    margin-block-start: var(--space-3);
+  }
+  .consent-terms :is(h3, h4) {
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .consent-terms dl {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .consent-terms dt {
+    font-weight: 600;
+  }
+  .consent-terms dd {
+    margin: 0;
+  }
+  /* Authored terms keep their line breaks. */
+  .consent-terms :is(.payment-policy, .consent-terms-text) {
+    white-space: pre-line;
+  }
+  .consent-check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-block-size: 44px;
+    margin: 0;
+    padding-block: var(--space-2);
+    color: var(--text);
+    font-size: var(--fs-body);
+    line-height: 1.5;
+  }
+  .consent-check input {
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+    margin: 2px 0 0;
+    accent-color: var(--action);
+  }
+  .consent-stamp {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .consent[data-invalid] .consent-check input {
+    outline: 2px solid var(--danger);
+    outline-offset: 2px;
+  }
+  /* stylelint-enable selector-max-specificity */
+  .consent .field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--danger);
+    font-size: var(--fs-small);
+  }
+  .consent-changed {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--warning);
+    font-size: var(--fs-small);
+  }
+  .consent-changed > .icon {
+    flex: none;
+    margin-block-start: 0.15em;
+  }
+  .consent-complete {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .consent-link {
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .consent-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}

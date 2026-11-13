@@ -1,13 +1,15 @@
+import { RegionError } from "../ui/feedback";
+import { useTimeZone } from "../ui/format";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
-import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
+import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { conversationsSchema } from "./model";
 import Deliveries from "./deliveries";
 import NewSupport, { accountRequestSlug } from "./new";
 import { customerStateLabel, kindLabel, stateLabel } from "./chat-state";
 import "./chat.css";
-import { FilterDisclosure } from "../ui/filter-disclosure";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { ListFilters } from "../ui/list-filters";
 import {
   Chevron,
@@ -22,6 +24,13 @@ import {
   listDate,
   type ListTone,
 } from "../ui/list-rows";
+import {
+  DataTable,
+  SavedViews,
+  TablePagination,
+  localDateTime,
+  type Column,
+} from "../ui/data-table";
 import type { Conversation } from "./model";
 
 type Filters = {
@@ -34,186 +43,87 @@ type Filters = {
 };
 function InboxFilters({
   value,
-  admin,
   apply,
 }: {
   value: Filters;
-  admin: boolean;
   apply: (next: Filters) => void;
 }) {
-  const [draft, setDraft] = useState(value);
-  if (!admin)
-    return (
-      <ListFilters
-        title="Filter conversations"
-        values={{
-          search: value.search,
-          state: value.state,
-          kind: value.kind,
-          unread: value.unread,
-        }}
-        search={{
-          key: "search",
-          label: "Search subject or full reference",
-          submit: "Search",
-        }}
-        fields={[
-          {
-            key: "state",
-            label: "Status",
-            options: [
-              ["", "All statuses"],
-              ["waiting", customerStateLabel("waiting")],
-              ["open", customerStateLabel("open")],
-              ["resolved", customerStateLabel("resolved")],
-            ],
-          },
-          {
-            key: "kind",
-            label: "Type",
-            options: [
-              ["", "All types"],
-              ["order", kindLabel("order")],
-              ["fulfillment", kindLabel("fulfillment")],
-              ["submission", kindLabel("submission")],
-              ["presales", kindLabel("presales")],
-            ],
-          },
-          {
-            key: "unread",
-            label: "Messages",
-            options: [
-              ["", "All conversations"],
-              ["true", "Unread only"],
-            ],
-          },
-        ]}
-        apply={(next) => {
-          apply({
-            state: next.state ?? "",
-            assigned: "",
-            customer: "",
-            search: next.search ?? "",
-            kind: next.kind ?? "",
-            unread: next.unread ?? "",
-          });
-        }}
-      />
-    );
   return (
-    <FilterDisclosure
-      search={
-        <Text
-          label="Search conversations"
-          value={draft.search}
-          change={(search) => {
-            setDraft({ ...draft, search });
-          }}
-          help="Subject or full reference. Message text isn’t searched."
-        />
-      }
-      searchLabel="Search conversations"
-      searchButtonText="Search"
-      applyLabel="Search conversations"
-      onSubmit={(event) => {
-        event.preventDefault();
-        apply(draft);
+    <ListFilters
+      title="Filter conversations"
+      values={{
+        search: value.search,
+        state: value.state,
+        kind: value.kind,
+        unread: value.unread,
       }}
-      count={
-        [value.state, value.kind, value.unread, value.assigned].filter(Boolean)
-          .length
-      }
-      applied={[
-        ...(value.search ? [`Search: ${value.search}`] : []),
-        ...(value.state ? [`Status: ${stateLabel(value.state)}`] : []),
-        ...(value.kind ? [`Type: ${kindLabel(value.kind)}`] : []),
-        ...(value.unread ? ["Unread only"] : []),
-        ...(value.assigned
-          ? [
-              value.assigned === "me"
-                ? "Assigned to me"
-                : value.assigned === "unassigned"
-                  ? "Unassigned"
-                  : `Assignment: ${value.assigned}`,
-            ]
-          : []),
+      search={{
+        key: "search",
+        label: "Search subject or full reference",
+        submit: "Search",
+      }}
+      fields={[
+        {
+          key: "state",
+          label: "Status",
+          options: [
+            ["", "All statuses"],
+            ["waiting", customerStateLabel("waiting")],
+            ["open", customerStateLabel("open")],
+            ["resolved", customerStateLabel("resolved")],
+          ],
+        },
+        {
+          key: "kind",
+          label: "Type",
+          options: [
+            ["", "All types"],
+            ["order", kindLabel("order")],
+            ["fulfillment", kindLabel("fulfillment")],
+            ["submission", kindLabel("submission")],
+            ["presales", kindLabel("presales")],
+          ],
+        },
+        {
+          key: "unread",
+          label: "Messages",
+          options: [
+            ["", "All conversations"],
+            ["true", "Unread only"],
+          ],
+        },
       ]}
-      dirty={JSON.stringify(draft) !== JSON.stringify(value)}
-    >
-      <Select
-        label="Conversation status"
-        value={draft.state}
-        options={[
-          ["", "All statuses"],
-          ["open", "Needs staff reply"],
-          ["waiting", "Waiting for customer"],
-          ["resolved", "Resolved"],
-        ]}
-        change={(state) => {
-          setDraft({ ...draft, state });
-        }}
-      />
-      <Select
-        label="Conversation type"
-        value={draft.kind}
-        options={[
-          ["", "All conversations"],
-          ["order", "Private order support"],
-          ["submission", "Private seller review"],
-          ["presales", "Pre-sales support"],
-          ["fulfillment", "Shared order chat"],
-        ]}
-        change={(kind) => {
-          setDraft({ ...draft, kind });
-        }}
-      />
-      <Select
-        label="Read status"
-        value={draft.unread}
-        options={[
-          ["", "All messages"],
-          ["true", "Unread only"],
-        ]}
-        change={(unread) => {
-          setDraft({ ...draft, unread });
-        }}
-      />
-      <Select
-        label="Staff assignment"
-        value={draft.assigned}
-        options={[
-          ["", "All assignments"],
-          ["me", "Assigned to me"],
-          ["unassigned", "Unassigned"],
-        ]}
-        change={(assigned) => {
-          setDraft({ ...draft, assigned });
-        }}
-      />
-    </FilterDisclosure>
+      apply={(next) => {
+        apply({
+          state: next.state ?? "",
+          assigned: "",
+          customer: "",
+          search: next.search ?? "",
+          kind: next.kind ?? "",
+          unread: next.unread ?? "",
+        });
+      }}
+    />
   );
 }
 
-function rowTone(state: string, admin: boolean): ListTone {
+function rowTone(state: string): ListTone {
   if (state === "resolved") return "done";
   // Whose move: the customer owes "waiting", staff owe "open".
-  return (state === "waiting") !== admin ? "action" : "working";
+  return state === "waiting" ? "action" : "working";
 }
 
 function InboxRow({
   thread,
-  admin,
   to,
   state,
 }: {
   thread: Conversation;
-  admin: boolean;
   to: string;
   state: { inboxSearch: string };
 }) {
-  const status = admin
-    ? stateLabel(thread.state)
-    : customerStateLabel(thread.state);
+  const timeZone = useTimeZone();
+  const status = customerStateLabel(thread.state);
   const order = thread.order_id || thread.linked_order_id;
   const reference = order
     ? `Order ${order.slice(0, 8)}`
@@ -233,7 +143,7 @@ function InboxRow({
           status,
           kindLabel(thread.kind),
           reference,
-          listDate(thread.updated_at),
+          listDate(thread.updated_at, new Date(), timeZone),
           unread,
         ]
           .filter(Boolean)
@@ -246,7 +156,7 @@ function InboxRow({
         <span className="inbox-row-line">
           <Segments>
             <span className="inbox-row-status" data-plain="">
-              <ListPill tone={rowTone(thread.state, admin)}>{status}</ListPill>
+              <ListPill tone={rowTone(thread.state)}>{status}</ListPill>
             </span>
             {unread && (
               <span className="inbox-row-unread" data-plain="">
@@ -303,7 +213,9 @@ function NewConversation({ initiallyOpen }: { initiallyOpen: boolean }) {
   return (
     <>
       <div className="chat-inbox-heading">
-        <h2>Your conversations</h2>
+        {/* 04 §12.6: the page h1 is "Messages"; this names the list for
+            assistive technology without repeating it on screen. */}
+        <h2 className="sr-only">Your conversations</h2>
         <button
           ref={trigger}
           type="button"
@@ -345,36 +257,24 @@ function NewConversation({ initiallyOpen }: { initiallyOpen: boolean }) {
 }
 
 export default function Inbox({ admin = false }: { admin?: boolean }) {
-  const ResultsHeading = admin ? "h2" : "h3";
+  return admin ? <AdminInbox /> : <CustomerInbox />;
+}
+
+function CustomerInbox() {
   const [params, setParams] = useSearchParams();
   const filters: Filters = {
     state: params.get("state") ?? "",
-    assigned: admin ? (params.get("assigned") ?? "") : "",
-    customer: admin ? (params.get("customer") ?? "") : "",
+    assigned: "",
+    customer: "",
     search: params.get("search") ?? "",
     kind: params.get("kind") ?? "",
     unread: params.get("unread") ?? "",
   };
   const after = params.get("after") ?? "",
-    base = (admin ? "/admin" : "") + "/support",
+    base = "/support",
     query = new URLSearchParams({ ...filters, after }).toString();
-  const resource = useResource(
-    (admin ? "/admin" : "") + "/conversations?" + query,
-    conversationsSchema,
-  );
-  const heading = useRef<HTMLHeadingElement>(null),
-    lastQuery = useRef(query),
-    focusResult = useRef(false);
-  useEffect(() => {
-    if (lastQuery.current !== query) {
-      lastQuery.current = query;
-      focusResult.current = true;
-    }
-    if (focusResult.current && !resource.loading) {
-      focusResult.current = false;
-      heading.current?.focus();
-    }
-  }, [query, resource.loading]);
+  const resource = useResource("/conversations?" + query, conversationsSchema);
+  const heading = useResultsFocus(query, resource.loading);
   const filtered = Object.values(filters).some(Boolean);
   const firstPage = base + "?" + new URLSearchParams(filters).toString(),
     nextPage = resource.data?.next
@@ -391,7 +291,6 @@ export default function Inbox({ admin = false }: { admin?: boolean }) {
         <InboxRow
           key={thread.id}
           thread={thread}
-          admin={admin}
           to={base + "/" + thread.id}
           state={{ inboxSearch: params.toString() }}
         />
@@ -400,57 +299,22 @@ export default function Inbox({ admin = false }: { admin?: boolean }) {
   );
   return (
     <section className="chat-inbox">
-      {!admin && (
-        <NewConversation
-          initiallyOpen={
-            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
-              params.get("listing") ?? "",
-            ) || accountRequestSlug.test(params.get("account_request") ?? "")
-          }
-        />
-      )}
-      {admin && filters.customer && (
-        <p>
-          Customer filter: {filters.customer}{" "}
-          <Action
-            onClick={() => {
-              setParams({ ...filters, customer: "" });
-            }}
-          >
-            Clear customer filter
-          </Action>
-        </p>
-      )}
+      <NewConversation
+        initiallyOpen={
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+            params.get("listing") ?? "",
+          ) || accountRequestSlug.test(params.get("account_request") ?? "")
+        }
+      />
       <InboxFilters
         key={JSON.stringify(filters)}
         value={filters}
-        admin={admin}
         apply={(next) => {
           setParams({ ...next, search: next.search.trim() });
         }}
       />
-      {admin ? (
-        <div className="chat-inbox-actions compact-list-utilities">
-          <Action
-            variant="secondary"
-            disabled={resource.loading}
-            onClick={resource.reload}
-          >
-            {resource.loading ? "Refreshing inbox…" : "Refresh inbox"}
-          </Action>
-          {filtered && (
-            <Action
-              variant="secondary"
-              onClick={() => {
-                setParams({});
-              }}
-            >
-              Clear filters
-            </Action>
-          )}
-          {after && <Link to={firstPage}>First conversations</Link>}
-        </div>
-      ) : (
+      {/* While the list failed, its error panel carries the one retry. */}
+      {!resource.error && (
         <ResultsBar
           count={resource.data?.conversations.length ?? null}
           singular="conversation"
@@ -460,45 +324,18 @@ export default function Inbox({ admin = false }: { admin?: boolean }) {
           reload={resource.reload}
         />
       )}
-      <ErrorNotice error={resource.error} />
-      <ResultsHeading ref={heading} tabIndex={-1} className="sr-only">
+      <h3 ref={heading} tabIndex={-1} className="sr-only">
         Conversation results
-      </ResultsHeading>
-      {admin ? (
-        !resource.data ? (
-          <p role="status">
-            {resource.loading
-              ? "Loading conversations…"
-              : "Conversations could not be loaded. Use Refresh inbox to try again."}
-          </p>
-        ) : (
-          <>
-            <p className="quiet" role="status">
-              {resource.data.conversations.length === 0
-                ? filtered
-                  ? "No conversations match these filters. Clear or change the filters to see more."
-                  : after
-                    ? "No more conversations on this page. Return to the first conversations."
-                    : "No conversations yet. Start a conversation when you need help."
-                : `Conversations: ${String(resource.data.conversations.length)}${resource.data.next ? " · more available" : ""}`}
-            </p>
-            {rows}
-            {nextPage && <Link to={nextPage}>Next conversations</Link>}
-          </>
-        )
-      ) : !resource.data ? (
+      </h3>
+      {!resource.data ? (
         resource.loading ? (
           <ListSkeleton label="Loading conversations…" variant="rows" />
         ) : (
-          <EmptyPanel title="Conversations could not be loaded.">
-            <button
-              type="button"
-              className="button secondary compact"
-              onClick={resource.reload}
-            >
-              Try again
-            </button>
-          </EmptyPanel>
+          <RegionError
+            error={resource.error}
+            message="We couldn't load your conversations."
+            retry={resource.reload}
+          />
         )
       ) : (
         <>
@@ -543,12 +380,342 @@ export default function Inbox({ admin = false }: { admin?: boolean }) {
           )}
         </>
       )}
-      {admin && (
-        <details>
-          <summary>Notification delivery history</summary>
-          <Deliveries />
-        </details>
+    </section>
+  );
+}
+
+/** A new query moves focus to the results heading once its read settles. */
+function useResultsFocus(query: string, loading: boolean) {
+  const heading = useRef<HTMLHeadingElement>(null),
+    lastQuery = useRef(query),
+    focusResult = useRef(false);
+  useEffect(() => {
+    if (lastQuery.current !== query) {
+      lastQuery.current = query;
+      focusResult.current = true;
+    }
+    if (focusResult.current && !loading) {
+      focusResult.current = false;
+      heading.current?.focus();
+    }
+  }, [query, loading]);
+  return heading;
+}
+
+/** Admin tone: amber when staff owe the reply, violet when the customer does. */
+function staffTone(state: Conversation["state"]): ListTone {
+  if (state === "resolved") return "done";
+  return state === "open" ? "action" : "working";
+}
+function threadReference(thread: Conversation) {
+  const order = thread.order_id || thread.linked_order_id;
+  return order
+    ? { word: "Order", id: order.slice(0, 8), to: `/admin/orders/${order}` }
+    : thread.submission_id
+      ? {
+          word: "Submission",
+          id: thread.submission_id.slice(0, 8),
+          to: `/admin/submissions/${thread.submission_id}`,
+        }
+      : null;
+}
+const staffViews: { label: string; query: Record<string, string> }[] = [
+  { label: "All conversations", query: {} },
+  { label: "Needs staff reply", query: { state: "open" } },
+  { label: "Unassigned", query: { assigned: "unassigned" } },
+  { label: "Assigned to me", query: { assigned: "me" } },
+  { label: "Unread", query: { unread: "true" } },
+];
+
+/**
+ * Staff Messages queue (04 §14.1 A): ListFilters, saved views, a DataTable
+ * whose rows open the conversation, and numbered pagination. The list never
+ * shows message text; the API returns none.
+ */
+function AdminInbox() {
+  const [params, setParams] = useSearchParams();
+  const filters: Filters = {
+    state: params.get("state") ?? "",
+    assigned: params.get("assigned") ?? "",
+    customer: params.get("customer") ?? "",
+    search: params.get("search") ?? "",
+    kind: params.get("kind") ?? "",
+    unread: params.get("unread") ?? "",
+  };
+  const after = params.get("after") ?? "",
+    base = "/admin/support",
+    query = new URLSearchParams({ ...filters, after }).toString();
+  const resource = useResource(
+    "/admin/conversations?" + query,
+    conversationsSchema,
+  );
+  const heading = useResultsFocus(query, resource.loading);
+  const values = Object.fromEntries(
+    Object.entries(filters).filter(([, value]) => !!value),
+  );
+  const filtered = Object.keys(values).length > 0;
+  const firstPage =
+    base + (filtered ? "?" + new URLSearchParams(values).toString() : "");
+  const state = { inboxSearch: params.toString() };
+  const currentView = staffViews.find(
+    (view) =>
+      Object.keys(values).length === Object.keys(view.query).length &&
+      Object.entries(view.query).every(
+        ([key, value]) => new Map(Object.entries(values)).get(key) === value,
+      ),
+  );
+  const columns: Column<Conversation>[] = [
+    {
+      key: "subject",
+      header: "Conversation",
+      cell: (thread) => thread.subject,
+      sortValue: (thread) => thread.subject,
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (thread) => (
+        <ListPill tone={staffTone(thread.state)}>
+          {stateLabel(thread.state)}
+        </ListPill>
+      ),
+      sortValue: (thread) => stateLabel(thread.state),
+    },
+    {
+      key: "unread",
+      header: "Unread",
+      numeric: true,
+      cell: (thread) =>
+        thread.unread ? (
+          <UnreadBadge>{`${String(thread.unread)} unread`}</UnreadBadge>
+        ) : (
+          <span className="data-table-quiet">None</span>
+        ),
+      sortValue: (thread) => thread.unread,
+    },
+    {
+      key: "kind",
+      header: "Type",
+      cell: (thread) => kindLabel(thread.kind),
+      sortValue: (thread) => kindLabel(thread.kind),
+    },
+    {
+      key: "reference",
+      header: "Linked record",
+      cell: (thread) => {
+        const reference = threadReference(thread);
+        return reference ? (
+          <span>
+            {reference.word}{" "}
+            <span className="data-table-mono">{reference.id}</span>
+          </span>
+        ) : (
+          <span className="data-table-quiet">None</span>
+        );
+      },
+    },
+    {
+      key: "assigned",
+      header: "Assigned",
+      cell: (thread) =>
+        thread.assigned_to ? (
+          <span className="data-table-mono">
+            {thread.assigned_to.slice(0, 8)}
+          </span>
+        ) : (
+          <span className="data-table-quiet">Unassigned</span>
+        ),
+    },
+    {
+      key: "updated",
+      header: "Updated",
+      cell: (thread) => (
+        <time dateTime={thread.updated_at}>
+          {localDateTime(thread.updated_at)}
+        </time>
+      ),
+      sortValue: (thread) => thread.updated_at,
+    },
+  ];
+  return (
+    <section className="staff-inbox">
+      <h2 ref={heading} tabIndex={-1} className="sr-only">
+        Conversation results
+      </h2>
+      <ListFilters
+        title="Filter conversations"
+        values={values}
+        search={{
+          key: "search",
+          label: "Search subject or full reference",
+          submit: "Search",
+        }}
+        fields={[
+          {
+            key: "state",
+            label: "Conversation status",
+            options: [
+              ["", "All statuses"],
+              ["open", stateLabel("open")],
+              ["waiting", stateLabel("waiting")],
+              ["resolved", stateLabel("resolved")],
+            ],
+          },
+          {
+            key: "kind",
+            label: "Conversation type",
+            options: [
+              ["", "All conversations"],
+              ["order", kindLabel("order")],
+              ["submission", kindLabel("submission")],
+              ["presales", kindLabel("presales")],
+              ["fulfillment", kindLabel("fulfillment")],
+            ],
+          },
+          {
+            key: "unread",
+            label: "Read status",
+            options: [
+              ["", "All messages"],
+              ["true", "Unread only"],
+            ],
+          },
+          {
+            key: "assigned",
+            label: "Staff assignment",
+            options: [
+              ["", "All assignments"],
+              ["me", "Assigned to me"],
+              ["unassigned", "Unassigned"],
+              ...(filters.assigned &&
+              !["me", "unassigned"].includes(filters.assigned)
+                ? [[filters.assigned, filters.assigned] as const]
+                : []),
+            ],
+          },
+          { key: "customer", label: "Customer ID", maxLength: 80 },
+        ]}
+        apply={(next) => {
+          setParams(next);
+        }}
+      />
+      <p className="quiet">
+        Search matches the subject or a full reference. Message text isn’t
+        searched.
+      </p>
+      <DataTable<Conversation>
+        id="admin-conversations"
+        label="Conversations"
+        columns={columns}
+        rows={resource.data?.conversations ?? null}
+        loading={resource.loading}
+        error={
+          resource.error
+            ? `Your filters are kept. ${errorMessage(resource.error)}`
+            : null
+        }
+        onRetry={resource.reload}
+        rowKey={(thread) => thread.id}
+        rowName={(thread) => `conversation ${thread.subject}`}
+        rowData={(thread) => ({
+          "data-conversation-id": thread.id,
+          ...(thread.unread ? { "data-unread": "" } : {}),
+        })}
+        rowLink={(thread) => ({
+          to: `${base}/${thread.id}`,
+          state,
+          label: thread.subject,
+        })}
+        rowActions={(thread) => {
+          const reference = threadReference(thread);
+          return [
+            {
+              label: "Open conversation",
+              to: `${base}/${thread.id}`,
+              state,
+            },
+            ...(reference
+              ? [
+                  {
+                    label: reference.to.startsWith("/admin/orders/")
+                      ? "Open linked order"
+                      : "Open linked submission",
+                    to: reference.to,
+                  },
+                ]
+              : []),
+          ];
+        }}
+        toolbar={
+          <>
+            <SavedViews
+              label="Saved conversation views"
+              views={staffViews.map((view) => ({
+                label: view.label,
+                to:
+                  base +
+                  (Object.keys(view.query).length
+                    ? `?${new URLSearchParams(view.query).toString()}`
+                    : ""),
+                current: currentView === view,
+              }))}
+            />
+            <button
+              type="button"
+              className="btn"
+              data-variant="secondary"
+              disabled={resource.loading}
+              onClick={resource.reload}
+            >
+              {resource.loading ? "Refreshing inbox…" : "Refresh inbox"}
+            </button>
+          </>
+        }
+        empty={
+          filtered
+            ? {
+                title: "No conversations match these filters",
+                description:
+                  "Clear or change the filters to see more conversations.",
+                action: (
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="secondary"
+                    onClick={() => {
+                      setParams({});
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                ),
+              }
+            : after
+              ? {
+                  title: "No more conversations",
+                  description: "This page is past the last conversation.",
+                  action: (
+                    <Link to={firstPage}>Back to the first conversations</Link>
+                  ),
+                }
+              : {
+                  title: "No conversations yet",
+                  description:
+                    "Customer, seller and order conversations appear here.",
+                }
+        }
+      />
+      {resource.data && resource.data.conversations.length > 0 && (
+        <TablePagination
+          count={resource.data.conversations.length}
+          next={resource.data.next}
+          noun={["conversation", "conversations"]}
+          label="Conversation pages"
+        />
       )}
+      <Disclosure summary="Notification delivery history">
+        <Deliveries />
+      </Disclosure>
     </section>
   );
 }

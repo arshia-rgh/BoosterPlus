@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { FieldValidation, focusValidationTarget } from "../ui/form-validation";
 import { Action, Ordering, Text, move } from "./controls";
 import type { Configuration } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 
 type FAQ = Configuration["faqs"][number];
 type Row = { id: string; initial: FAQ; added: boolean };
@@ -28,7 +29,7 @@ function FAQRow({
   reorder: (direction: number) => void;
   remove: () => void;
 }) {
-  const details = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(entry.added);
   const validation = useContext(FieldValidation);
   const prefix = `faqs.${String(index)}`;
@@ -44,30 +45,34 @@ function FAQRow({
     value.answer !== entry.initial.answer;
   useEffect(() => {
     if (entry.added)
-      focusValidationTarget(details.current?.querySelector("input") ?? null);
+      focusValidationTarget(
+        trigger.current
+          ?.closest(".disclosure")
+          ?.querySelector<HTMLElement>(".disclosure-panel input") ?? null,
+      );
   }, [entry.added]);
   return (
-    <details
-      ref={details}
+    <Disclosure
+      triggerRef={trigger}
       data-faq-key={entry.id}
       className="catalog-disclosure catalog-faq-row"
       open={open}
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-      }}
+      onToggle={setOpen}
+      summary={
+        <>
+          <strong>
+            {index + 1}. {value.question.trim() || "New question"}
+          </strong>
+          <span className="quiet">
+            {invalid
+              ? "Needs attention"
+              : edited
+                ? "Unsaved edit"
+                : "Question and answer"}
+          </span>
+        </>
+      }
     >
-      <summary>
-        <strong>
-          {index + 1}. {value.question.trim() || "New question"}
-        </strong>
-        <span className="quiet">
-          {invalid
-            ? "Needs attention"
-            : edited
-              ? "Unsaved edit"
-              : "Question and answer"}
-        </span>
-      </summary>
       <div className="catalog-disclosure-body">
         <fieldset className="catalog-faq-fields">
           <legend className="sr-only">FAQ {index + 1}</legend>
@@ -96,7 +101,7 @@ function FAQRow({
           />
         </fieldset>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -120,7 +125,7 @@ export default function FAQEditor({
     pendingFocus.current = null;
     const target =
       root.current?.querySelector<HTMLElement>(
-        `[data-faq-key="${key}"] > summary`,
+        `[data-faq-key="${key}"] > .disclosure-trigger`,
       ) ??
       root.current?.querySelector<HTMLButtonElement>(".catalog-faq-add button");
     target?.focus();

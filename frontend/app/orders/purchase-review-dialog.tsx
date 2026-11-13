@@ -12,6 +12,7 @@ import {
   type DialogConfirmCopy,
 } from "../support/forms/dialog";
 import "../support/forms/forms.css";
+import { PriceLines, type PriceLine } from "../ui/price";
 import "./purchase-review-dialog.css";
 
 export type ReviewFact = {
@@ -78,6 +79,35 @@ function ReviewSection({
   );
 }
 
+/**
+ * The summary list (04 §9.1): Subtotal, any Discount or Coupon lines, then the
+ * Total. Every figure comes from the server; nothing is computed here. With no
+ * reduction there is only the total, which the footer already shows.
+ */
+export function ReviewSummary({
+  currency,
+  lines,
+  total,
+  totalLabel = "Total",
+}: {
+  currency: string;
+  lines: readonly PriceLine[];
+  total: string;
+  totalLabel?: string;
+}) {
+  if (!lines.length) return null;
+  return (
+    <div className="purchase-review-summary">
+      <PriceLines
+        currency={currency}
+        lines={[...lines]}
+        totalLabel={totalLabel}
+        total={total}
+      />
+    </div>
+  );
+}
+
 // useFormGuard reports to the dialog through context, so it must render inside.
 function ReviewGuard({
   busy,
@@ -122,8 +152,10 @@ function ReviewScrollCue() {
  * The one purchase review shell. Each flow passes content only and keeps its
  * own request keys, price binding, consent and retry logic.
  *
- * The footer takes `total` and then `children`, which are the consent, any
- * errors and the single primary action, in that order.
+ * The body ends with `summary` (the price lines), the details used and the
+ * `consent` (DESIGN §6.9 ConsentCheckbox, its terms box directly above the
+ * checkbox). The footer is the step's action bar: `total` and then `children`,
+ * which are any errors and the single primary action.
  */
 export function PurchaseReviewDialog({
   item,
@@ -131,17 +163,20 @@ export function PurchaseReviewDialog({
   buyingTitle = "What you’re buying",
   stepper,
   close,
+  back,
   busy = false,
   uncertain = false,
   uncertainCopy,
   suspended = false,
   buying,
   buyingAction,
+  summary,
   details,
   detailsAction,
   steps,
   nextStep,
   terms,
+  consent,
   total,
   children,
 }: {
@@ -152,6 +187,12 @@ export function PurchaseReviewDialog({
   /** Progress through this purchase or quote request. */
   stepper?: ReactNode;
   close: () => void;
+  /**
+   * Returns to the step before this review with the draft kept (04 §9.1
+   * "[Continue to payment] [Back]"). Omitted while the order is sending or
+   * its result is uncertain.
+   */
+  back?: (() => void) | undefined;
   busy?: boolean;
   uncertain?: boolean;
   uncertainCopy?: DialogConfirmCopy;
@@ -159,9 +200,14 @@ export function PurchaseReviewDialog({
   suspended?: boolean;
   buying: ReactNode;
   buyingAction?: ReactNode;
+  /** Price lines from the server (Subtotal, Discount, Coupon, Total). */
+  summary?: ReactNode;
   details?: ReactNode;
   detailsAction?: ReactNode;
+  /** Facts about the terms that are not themselves accepted. */
   terms?: ReactNode;
+  /** The ConsentCheckbox, with the accepted terms in its box. */
+  consent?: ReactNode;
   total?: ReactNode;
   children: ReactNode;
 } & (
@@ -218,6 +264,15 @@ export function PurchaseReviewDialog({
             <div className="purchase-review-foot">
               {total && <div className="purchase-review-total">{total}</div>}
               {children}
+              {back && (
+                <button
+                  type="button"
+                  className="button secondary purchase-review-back"
+                  onClick={back}
+                >
+                  Back
+                </button>
+              )}
             </div>
           }
         >
@@ -225,6 +280,7 @@ export function PurchaseReviewDialog({
           <ReviewScrollCue />
           <ReviewSection title={buyingTitle} action={buyingAction}>
             {buying}
+            {summary}
           </ReviewSection>
           {details && (
             <ReviewSection title="Your details" action={detailsAction}>
@@ -242,7 +298,12 @@ export function PurchaseReviewDialog({
               <p>{nextStep}</p>
             )}
           </ReviewSection>
-          {terms && <ReviewSection title="Terms">{terms}</ReviewSection>}
+          {(terms || consent) && (
+            <ReviewSection title="Terms">
+              {terms}
+              {consent}
+            </ReviewSection>
+          )}
         </FormDialog>
       )}
     </>

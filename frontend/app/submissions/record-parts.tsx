@@ -1,4 +1,5 @@
 import { ActionFields, requireText } from "../ui/action-fields";
+import { LocalTime } from "../ui/local-time";
 import { useState } from "react";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { post } from "../identity/api";
@@ -9,6 +10,7 @@ import {
   actionLabel,
   type Submission,
 } from "./model";
+import { Disclosure } from "../ui/primitives/disclosure";
 export function History({ id, admin }: { id: string; admin: boolean }) {
   const [after, setAfter] = useState(0),
     resource = useResource(
@@ -26,7 +28,7 @@ export function History({ id, admin }: { id: string; admin: boolean }) {
               <li key={event.version}>
                 <p>
                   {actionLabel(event.action)} · {event.actor_role} ·{" "}
-                  {new Date(event.created_at).toLocaleString()}
+                  <LocalTime value={event.created_at} />
                 </p>
                 <p>{event.message}</p>
               </li>
@@ -141,8 +143,7 @@ export function ReviewActions({
             </p>
           </>
         ) : (
-          <details>
-            <summary>Submission options</summary>
+          <Disclosure summary="Submission options">
             <p>
               You may withdraw this submission before accepting any commercial
               agreement.
@@ -179,7 +180,7 @@ export function ReviewActions({
                 </Action>
               </fieldset>
             )}
-          </details>
+          </Disclosure>
         )}
       </section>
     </ActionFields>

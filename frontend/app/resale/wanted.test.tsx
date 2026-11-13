@@ -62,7 +62,7 @@ it("renders staff text literally with one sell action", async () => {
   );
   expect(
     screen.getByRole("heading", {
-      level: 4,
+      level: 3,
       name: "<b>Mythical Glory</b> account",
     }),
   ).toBeVisible();

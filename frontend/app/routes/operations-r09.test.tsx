@@ -38,11 +38,11 @@ vi.mock("../admin/directories", () => ({
 vi.mock("../admin/administration", () => ({ Customers: () => null }));
 afterEach(cleanup);
 for (const [Page, title] of [
-  [Content, "Content and policies admin"],
-  [PrivacyAdmin, "Privacy requests owner"],
+  [Content, "Site content admin"],
+  [PrivacyAdmin, "Privacy owner"],
   [Privacy, "Your data and privacy account"],
-  [Media, "Media directory admin"],
-  [Alerts, "Availability alerts admin"],
+  [Media, "Media admin"],
+  [Alerts, "Alerts admin"],
   [Customers, "Customers admin"],
 ] as const) {
   it("guards " + title, () => {

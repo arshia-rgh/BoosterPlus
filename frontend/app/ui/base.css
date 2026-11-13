@@ -1,0 +1,234 @@
+/* PLAYORA Direction C — reset, base elements and utilities (DESIGN.md §2,
+   §3.1, §5.4, §9, §14). Element selectors live only here. */
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  /* Heading and paragraph margins stay at browser defaults until every
+     legacy page family is rebuilt (plan M13); new components set their own. */
+  body {
+    margin: 0;
+  }
+  img,
+  video {
+    max-inline-size: 100%;
+    vertical-align: middle;
+  }
+  img {
+    block-size: auto;
+  }
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer base {
+  /* §6.4: while a modal dialog is open the page behind it does not scroll. */
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+
+  /* stylelint-disable playora/token-values -- predates the M13 lint; flatten with this family */
+  html {
+    background: var(--canvas);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    font-synthesis: style;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-h) + var(--gamebar-h) + 8px);
+    scroll-padding-bottom: var(--actionbar-h);
+    interpolate-size: allow-keywords;
+  }
+  /* stylelint-enable playora/token-values */
+  body {
+    min-block-size: 100svh;
+    background: var(--canvas);
+    color: var(--text);
+    font-size: var(--fs-body);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--text);
+    font-weight: 560;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  h1 {
+    font-size: var(--fs-h1);
+    font-stretch: 112%;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  h2 {
+    font-size: var(--fs-h2);
+    font-stretch: 106%;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  h3 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  h4 {
+    font-size: var(--fs-body);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  small {
+    font-size: var(--fs-small);
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* Running-text links are always underlined in the action colour. */
+  :is(p, dd, td, label, legend) > a:not([class]) {
+    color: var(--action);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  hr {
+    border: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  input,
+  select,
+  textarea,
+  button {
+    touch-action: manipulation;
+  }
+  /* stylelint-disable playora/token-values -- predates the M13 lint; flatten with this family */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+  /* stylelint-enable playora/token-values */
+  [hidden] {
+    display: none;
+  }
+  /* Logo default; header, footer and drawers size it in their own layer. */
+  .brand-logo {
+    display: block;
+    inline-size: 176px;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+  /* Legacy: older workspace navigation relied on a global flex <nav>.
+     Remove with the last legacy nav (plan M13). */
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+}
+
+/* Utilities — the only layer allowed !important (§14). */
+@layer overrides {
+  .wrap {
+    inline-size: min(100% - 2 * var(--wrap-margin), var(--wrap-max));
+    margin-inline: auto;
+  }
+  .visually-hidden,
+  .sr-only {
+    position: absolute !important;
+    inline-size: 1px !important;
+    block-size: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+  .money {
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* stylelint-disable playora/token-values -- predates the M13 lint; flatten with this family */
+  .skip-link {
+    position: fixed;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    z-index: calc(var(--z-toast) + 1);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--action);
+    color: var(--on-action);
+    font-weight: 500;
+    transform: translateY(-200%);
+  }
+  /* stylelint-enable playora/token-values */
+  .skip-link:focus-visible {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media print {
+  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
+  html,
+  body {
+    background: var(--print-paper);
+    color: var(--print-ink);
+  }
+  /* stylelint-enable playora/selector-element-outside-base */
+  .site-header,
+  .site-footer,
+  .game-bar,
+  .action-bar,
+  .skip-link,
+  [data-print="hide"] {
+    display: none;
+  }
+}

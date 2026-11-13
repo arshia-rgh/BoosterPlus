@@ -190,8 +190,10 @@ test(
       html += decoder.decode(chunk.value, { stream: true });
       assert.ok(html.length < 500000);
     }
-    assert.match(html, /game-stage/);
-    assert.match(html, /fetchPriority="high"|fetchpriority="high"/);
+    // Sub-pages stream the game bar and their h1 before products; the
+    // repeated hero (and its priority image) is gone (DESIGN §7.3).
+    assert.match(html, /class="game-bar"/);
+    assert.match(html, /class="game-section-title"/);
     assert.doesNotMatch(html, /Synthetic streamed product/);
     await productsRequested;
     assert.equal(productReads, 1);
@@ -381,8 +383,11 @@ test(
       new URL("../build/storefront/client/assets/", import.meta.url),
     );
     for (const pattern of [
-      /^ascension-1536-.+\.jpg$/,
-      /^boost-v1-1200-.+\.webp$/,
+      // The home's "Sell your account" scene (04 §2.5); the hero shows the
+      // live game's catalog art, served from its own public path.
+      /^accounts-v1-800-.+\.webp$/,
+      // Game-hub service scenes (the home service explorer was retired).
+      /^boost-v1-960-.+\.jpg$/,
     ]) {
       const name = built.find((file) => pattern.test(file));
       assert.ok(name, "missing content-hashed build copy " + pattern);
@@ -440,9 +445,10 @@ test(
       new URL("../build/storefront/client/assets/" + css[0], import.meta.url),
       "utf8",
     );
-    assert.match(shared, /\/assets\/ascension-1536-[^)"]+\.jpg/);
-    assert.match(shared, /\/assets\/ascension-768-[^)"]+\.jpg/);
+    // The shared sheet no longer carries a hero background (art lives in
+    // apertures, DESIGN §5.5); it must never point at an uncached original.
     assert.doesNotMatch(shared, /\/artwork\/ascension-/);
+    assert.match(shared, /\/assets\/playora-sans-latin-[^)"]+\.woff2/);
     const first = await fetch(url + "/login");
     const second = await fetch(url + "/login");
     assert.notEqual(
@@ -798,14 +804,15 @@ for (const application of ["storefront", "admin", "both"]) {
         assert.equal(response.headers.get("cache-control"), "no-store");
         if (hasAdmin) {
           const html = await response.text();
-          assert.match(html, /Admin workspace/);
           assert.match(html, /data-portal="admin"/);
           assert.doesNotMatch(
             html,
             /class="service-explorer"|class="home-hero"/,
           );
           if (route === "/admin/login") {
-            assert.match(html, /class="sign-in-story"/);
+            // Direction C: the gate art in one aperture, no slogan block.
+            assert.match(html, /data-layout="gate"/);
+            assert.doesNotMatch(html, /class="sign-in-story"/);
             assert.match(
               html,
               /src="\/artwork\/sign-in-gate-carved-1672\.jpg"/,
@@ -831,13 +838,13 @@ for (const application of ["storefront", "admin", "both"]) {
       assert.equal(games.status, application === "admin" ? 404 : 200);
       if (application !== "admin") {
         const html = await games.text();
-        assert.match(html, /Find your game\./);
+        assert.match(html, /<h1[^>]*>Games<\/h1>/);
         assert.match(html, /The lineup is being prepared/);
         assert.match(
           html,
           /Published games and their available services will appear here\./,
         );
-        assert.doesNotMatch(html, /Admin workspace/);
+        assert.doesNotMatch(html, /data-portal="admin"/);
       }
       for (const route of [
         "/booster/login",

@@ -1,9 +1,13 @@
+import { PurchaseSteps } from "../orders/purchase-steps";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { termsPage } from "../orders/consent-terms";
 import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
 import { ShopDetailIntro } from "./detail-intro";
 import { maskedRecipient } from "./recipient-summary";
 import {
   PurchaseReviewDialog,
   ReviewFacts,
+  ReviewSummary,
   namedByItem,
 } from "../orders/purchase-review-dialog";
 import { PublishedPrice } from "./published-price";
@@ -13,6 +17,7 @@ import { instantDeliveryNames, productDeliveryLabel } from "./delivery-method";
 import { Loading } from "../ui/loading";
 import "../catalog/service-tiles.css";
 import ShopArtwork from "./artwork";
+import { TitleText } from "../ui/title-text";
 import { Suspense, useEffect, useState, useRef } from "react";
 import type { ShopSeed } from "./loaders.server";
 import {
@@ -29,7 +34,7 @@ import {
 } from "../portal-router";
 import type { Release } from "../catalog/model";
 import { serviceAvailable } from "../catalog/public-discovery";
-import { Action, Check, ErrorNotice, Text } from "../catalog/controls";
+import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
 import { APIError, post, sessionSchema } from "../identity/api";
 import { useResource, type ResourceSeed } from "../orders/resource";
@@ -40,7 +45,13 @@ import {
   quantityPriceSchema,
   type PublicProduct,
 } from "./model";
-import { DiscountedPrice, PriceLines, discountOptionLabel } from "../ui/price";
+import {
+  DiscountedPrice,
+  PriceLines,
+  discountOptionLabel,
+  money,
+} from "../ui/price";
+import { MobileActionBar } from "../ui/mobile-action-bar";
 import { sessionEventMatches } from "../identity/portal";
 import { z } from "../validation";
 import {
@@ -51,6 +62,7 @@ import {
 } from "../ui/form-validation";
 import "./shop.css";
 import "../ui/immersive-card.css";
+import "./shop-direction.css";
 
 export function GameShop({ detail = false }: { detail?: boolean }) {
   const release = useLoaderData<
@@ -113,8 +125,9 @@ function ShopBrowse({
   const { region, category } = filterValues;
   return (
     <>
-      <p className="eyebrow">Game shop</p>
-      <h2>Choose your next upgrade.</h2>
+      {/* The game shell's h1 ("{Game} shop") names the page (04 §6.1);
+          this h2 keeps the product cards' h3s in order. */}
+      <h2 className="sr-only">Products</h2>
       <ListFilters
         title="Shop filters"
         values={filterValues}
@@ -255,9 +268,10 @@ function ShopResults({
               <div className="shop-grid service-tiles">
                 {resource.data.items.map((p, index) => (
                   <article key={p.id} className="shop-card immersive-card">
-                    <div className="immersive-media">
+                    <div className="immersive-media aperture" data-size="card">
                       <ShopArtwork
                         placement="card"
+                        amountTile={p.definition.title}
                         source={p.definition.asset}
                         regions={p.definition.variants
                           .filter((v) => v.enabled)
@@ -267,7 +281,9 @@ function ShopResults({
                       />
                     </div>
                     <div className="immersive-copy">
-                      <h3 className="immersive-title">{p.definition.title}</h3>
+                      <h3 className="immersive-title">
+                        <TitleText text={p.definition.title} />
+                      </h3>
                       <PublishedPrice product={p} />
                       <div className="shop-card-meta immersive-meta">
                         <span>{productDeliveryLabel(p.definition)}</span>
@@ -366,7 +382,7 @@ function ShopProduct({
         <Link
           to={`/games/${slug}/shop${source.success ? "?" + new URLSearchParams(source.data.shopSearch).toString() : ""}`}
         >
-          Back to shop
+          Shop
         </Link>
       </DetailBreadcrumb>
       {!product && !!resource.error && <h1>Product details unavailable</h1>}
@@ -442,7 +458,7 @@ function ProductFlow({
       setRecipientIssues((old) => old.filter((issue) => issue.path !== name));
     },
     undefined,
-    step === "recipient" && !busy,
+    (step === "recipient" || step === "review") && !busy,
   );
   const [key, setKey] = useState(() => crypto.randomUUID());
   const stepHeading = useRef<HTMLHeadingElement>(null);
@@ -641,11 +657,22 @@ function ProductFlow({
       (!pending && unavailable) ||
       session.loading ||
       session.error ||
-      (!pending && (!variant || !valid || !quoted || !accepted)) ||
+      (!pending && (!variant || !valid || !quoted)) ||
       !signedIn ||
       !session.data
     )
       return;
+    // The confirm button stays enabled; missing consent is named on the
+    // checkbox and focus moves there (DESIGN §6.9, audit invariant 16).
+    if (!pending && !accepted) {
+      setRecipientIssues([
+        {
+          path: "accept_terms",
+          message: "Tick the box to accept these terms before you continue.",
+        },
+      ]);
+      return;
+    }
     if (!pending && !variant) return;
     if (!pending) {
       const issues = checkRecipient();
@@ -717,14 +744,16 @@ function ProductFlow({
     >
       {conflict ? (
         <p role="alert">
-          We couldn’t reserve this product with the details you reviewed. Check
-          its current price and availability before confirming again.
+          We couldn’t confirm your order yet. Check again to see the current
+          price and availability before you confirm.
         </p>
       ) : (
         <ErrorNotice error={error} />
       )}
       {!pending && (
-        <Action onClick={refreshOffer}>Reload price and availability</Action>
+        <Action onClick={refreshOffer}>
+          {conflict ? "Check again" : "Reload price and availability"}
+        </Action>
       )}
       {pending && (
         <div role="alert">
@@ -745,212 +774,276 @@ function ProductFlow({
       )}
     </section>
   );
+  // Completed steps go back with options and recipient kept (§6.5); not
+  // while a reservation is sending or its result is uncertain.
+  const stepBack =
+    busy || pending
+      ? undefined
+      : {
+          choose: {
+            onClick: () => {
+              setStep("options");
+            },
+          },
+          details: {
+            onClick: () => {
+              setStep("recipient");
+            },
+          },
+        };
   const policy = product.definition.policy;
+  const barQuote = quoted ?? lastQuoted;
   const reviewItem = [product.definition.title, variant?.label]
     .filter(Boolean)
     .join(" · ");
   return (
     <FieldValidation value={validation}>
       <div className="shop-purchase">
-        <ShopDetailIntro product={product} />
-        <ol className="shop-steps" aria-label="Purchase steps">
-          {["options", "recipient", "review"].map((value, index) => (
-            <li key={value} aria-current={step === value ? "step" : undefined}>
-              {index + 1}. {value}
-            </li>
-          ))}
-        </ol>
-        {step !== "review" && sessionProblem}
-        {step !== "review" && recovery}
-        {changedTerms && (
-          <p role="alert">
-            The published product changed. Your draft is retained; review the
-            current options, recipient fields and terms before accepting again.
-          </p>
-        )}
-        {blocker.state === "blocked" && (
-          <section role="alert" ref={leave} tabIndex={-1}>
-            <h3>Keep this purchase draft?</h3>
-            <p>Leaving clears private recipient details.</p>
-            <div className="catalog-actions">
-              <Action
-                onClick={() => {
-                  blocker.reset();
-                }}
+        <ShopDetailIntro
+          product={product}
+          buy={
+            // Steps, options, details and the step primary sit in the buy
+            // panel (04 §6.2).
+            <div className="shop-buy">
+              <PurchaseSteps
+                current={
+                  step === "options"
+                    ? "choose"
+                    : step === "recipient"
+                      ? "details"
+                      : "review"
+                }
+                back={stepBack}
+              />
+              {step !== "review" && sessionProblem}
+              {step !== "review" && recovery}
+              {changedTerms && (
+                <p role="alert">
+                  The published product changed. Your draft is retained; review
+                  the current options, recipient fields and terms before
+                  accepting again.
+                </p>
+              )}
+              {blocker.state === "blocked" && (
+                <section role="alert" ref={leave} tabIndex={-1}>
+                  <h3>Keep this purchase draft?</h3>
+                  <p>Leaving clears private recipient details.</p>
+                  <div className="catalog-actions">
+                    <Action
+                      onClick={() => {
+                        blocker.reset();
+                      }}
+                    >
+                      Stay with purchase
+                    </Action>
+                    <Action
+                      disabled={busy}
+                      onClick={() => {
+                        blocker.proceed();
+                      }}
+                    >
+                      Discard draft and leave
+                    </Action>
+                  </div>
+                </section>
+              )}
+              <fieldset
+                id="shop-purchase-form"
+                disabled={
+                  busy ||
+                  !!pending ||
+                  unavailable ||
+                  session.loading ||
+                  !!session.error
+                }
               >
-                Stay with purchase
-              </Action>
-              <Action
-                disabled={busy}
-                onClick={() => {
-                  blocker.proceed();
-                }}
-              >
-                Discard draft and leave
-              </Action>
-            </div>
-          </section>
-        )}
-        <fieldset
-          disabled={
-            busy ||
-            !!pending ||
-            unavailable ||
-            session.loading ||
-            !!session.error
-          }
-        >
-          <legend className="ui-visually-hidden">Shop purchase</legend>
-          {step === "options" && (
-            <>
-              <h3 ref={stepHeading} tabIndex={-1}>
-                Choose your options
-              </h3>
-              <div className="catalog-label">
-                <label htmlFor="shop-variant">Variant</label>
-                <select
-                  id="shop-variant"
-                  aria-describedby={
-                    variant ? "shop-variant-meta" : "shop-quantity-guidance"
-                  }
-                  value={variant?.key ?? ""}
-                  onChange={(e) => {
-                    const next = variants.find((v) => v.key === e.target.value);
-                    options(e.target.value, String(next?.min_quantity ?? 1));
-                  }}
-                >
-                  {!variant && (
-                    <option value="">Choose an available variant</option>
-                  )}
-                  {variants.map((v) => {
-                    const shown = product.prices?.[v.key];
-                    return (
-                      <option key={v.key} value={v.key}>
-                        {shown
-                          ? discountOptionLabel(v.label, shown)
-                          : `${v.label} · ${v.currency} ${minorDisplay(v.unit_amount_minor)}`}
-                      </option>
-                    );
-                  })}
-                </select>
-                {variant ? (
-                  <p className="quiet" id="shop-variant-meta">
-                    {variant.region} · {variant.platform} · {variant.server}
-                  </p>
-                ) : (
-                  <p id="shop-quantity-guidance" className="quiet">
-                    Choose an available variant.
-                  </p>
+                <legend className="ui-visually-hidden">Shop purchase</legend>
+                {step === "options" && (
+                  <>
+                    <h2 ref={stepHeading} tabIndex={-1}>
+                      Choose your options
+                    </h2>
+                    <div className="catalog-label">
+                      <label htmlFor="shop-variant">Variant</label>
+                      <select
+                        id="shop-variant"
+                        aria-describedby={
+                          variant
+                            ? "shop-variant-meta"
+                            : "shop-quantity-guidance"
+                        }
+                        value={variant?.key ?? ""}
+                        onChange={(e) => {
+                          const next = variants.find(
+                            (v) => v.key === e.target.value,
+                          );
+                          options(
+                            e.target.value,
+                            String(next?.min_quantity ?? 1),
+                          );
+                        }}
+                      >
+                        {!variant && (
+                          <option value="">Choose an available variant</option>
+                        )}
+                        {variants.map((v) => {
+                          const shown = product.prices?.[v.key];
+                          return (
+                            <option key={v.key} value={v.key}>
+                              {shown
+                                ? discountOptionLabel(v.label, shown)
+                                : `${v.label} · ${v.currency} ${minorDisplay(v.unit_amount_minor)}`}
+                            </option>
+                          );
+                        })}
+                      </select>
+                      {variant ? (
+                        <p className="quiet" id="shop-variant-meta">
+                          {variant.region} · {variant.platform} ·{" "}
+                          {variant.server}
+                        </p>
+                      ) : (
+                        <p id="shop-quantity-guidance" className="quiet">
+                          Choose an available variant.
+                        </p>
+                      )}
+                    </div>
+                    {variant && (
+                      <div className="catalog-label">
+                        <label htmlFor="shop-quantity">Quantity</label>
+                        <input
+                          id="shop-quantity"
+                          type="number"
+                          min={variant.min_quantity}
+                          max={maximum}
+                          step="1"
+                          aria-invalid={!valid}
+                          aria-describedby="shop-quantity-guidance"
+                          value={quantityInput}
+                          onChange={(e) => {
+                            options(variantKey, e.target.value);
+                          }}
+                        />
+                        <p id="shop-quantity-guidance" className="quiet">
+                          {quantityIssue ||
+                            `${range} units · ${String(stock)} in stock`}
+                        </p>
+                      </div>
+                    )}
+                    {signedIn ? (
+                      <Action
+                        size="lg"
+                        disabled={!valid}
+                        onClick={() => {
+                          setStep("recipient");
+                        }}
+                      >
+                        Continue
+                      </Action>
+                    ) : session.loading ? (
+                      <Loading compact label="Checking sign-in…" />
+                    ) : (
+                      <>
+                        <p>
+                          Sign in to add recipient details. Your options are
+                          kept.
+                        </p>
+                        <Link
+                          className="button"
+                          to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`}
+                        >
+                          Sign in to continue
+                        </Link>
+                      </>
+                    )}
+                  </>
                 )}
-              </div>
-              {variant && (
-                <div className="catalog-label">
-                  <label htmlFor="shop-quantity">Quantity</label>
-                  <input
-                    id="shop-quantity"
-                    type="number"
-                    min={variant.min_quantity}
-                    max={maximum}
-                    step="1"
-                    aria-invalid={!valid}
-                    aria-describedby="shop-quantity-guidance"
-                    value={quantityInput}
-                    onChange={(e) => {
-                      options(variantKey, e.target.value);
-                    }}
-                  />
-                  <p id="shop-quantity-guidance" className="quiet">
-                    {quantityIssue ||
-                      `${range} units · ${String(stock)} in stock`}
-                  </p>
-                </div>
-              )}
-              {signedIn ? (
-                <Action
-                  disabled={!valid}
-                  onClick={() => {
-                    setStep("recipient");
-                  }}
-                >
-                  Continue to recipient
-                </Action>
-              ) : session.loading ? (
-                <Loading compact label="Checking sign-in…" />
-              ) : (
-                <>
-                  <p>
-                    Sign in to add recipient details. Your options are kept.
-                  </p>
-                  <Link
-                    className="button"
-                    to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`}
-                  >
-                    Sign in to continue
-                  </Link>
-                </>
-              )}
-            </>
-          )}
-          {step !== "options" && !session.error && !session.loading && (
-            <>
-              <h3 ref={stepHeading} tabIndex={-1}>
-                Where should we deliver?
-              </h3>
-              <p>Enter only the requested game IDs — never a password.</p>
-              {product.definition.recipient.map((field) => (
-                <Text
-                  key={field.key}
-                  name={`recipient.${field.key}`}
-                  label={`${field.label}${field.required ? " (required)" : " (optional)"}`}
-                  help={`${field.help} Maximum ${String(field.max_length)} characters.`}
-                  value={
-                    Object.entries(recipient).find(
-                      ([name]) => name === field.key,
-                    )?.[1] ?? ""
-                  }
-                  change={(value) => {
-                    setRecipient((old) => ({ ...old, [field.key]: value }));
-                    setAcceptedReview("");
-                    setKey(crypto.randomUUID());
-                  }}
+                {step !== "options" && !session.error && !session.loading && (
+                  <>
+                    <h2 ref={stepHeading} tabIndex={-1}>
+                      Where should we deliver?
+                    </h2>
+                    <p>Enter only the requested game IDs — never a password.</p>
+                    {product.definition.recipient.map((field) => (
+                      <Text
+                        key={field.key}
+                        name={`recipient.${field.key}`}
+                        label={`${field.label}${field.required ? " (required)" : " (optional)"}`}
+                        help={`${field.help} Maximum ${String(field.max_length)} characters.`}
+                        value={
+                          Object.entries(recipient).find(
+                            ([name]) => name === field.key,
+                          )?.[1] ?? ""
+                        }
+                        change={(value) => {
+                          setRecipient((old) => ({
+                            ...old,
+                            [field.key]: value,
+                          }));
+                          setAcceptedReview("");
+                          setKey(crypto.randomUUID());
+                        }}
+                      />
+                    ))}
+                    <Action
+                      onClick={() => {
+                        setStep("options");
+                      }}
+                    >
+                      Back to options
+                    </Action>
+                    <Action
+                      size="lg"
+                      disabled={!valid}
+                      onClick={() => {
+                        const issues = checkRecipient();
+                        setRecipientIssues(issues);
+                        if (!issues.length) setStep("review");
+                      }}
+                    >
+                      Review order
+                    </Action>
+                  </>
+                )}
+              </fieldset>
+              <aside className="shop-summary" aria-label="Purchase total">
+                <ShopTotal
+                  quoted={quoted}
+                  last={lastQuoted}
+                  state={priceState}
+                  quantityIssue={quantityIssue}
+                  retry={priced.reload}
                 />
-              ))}
-              <Action
-                onClick={() => {
-                  setStep("options");
-                }}
-              >
-                Back to options
-              </Action>
-              <Action
-                disabled={!valid}
-                onClick={() => {
-                  const issues = checkRecipient();
-                  setRecipientIssues(issues);
-                  if (!issues.length) setStep("review");
-                }}
-              >
-                Review purchase
-              </Action>
-            </>
-          )}
-        </fieldset>
-        <aside className="shop-summary" aria-label="Purchase total">
-          <ShopTotal
-            quoted={quoted}
-            last={lastQuoted}
-            state={priceState}
-            quantityIssue={quantityIssue}
-            retry={priced.reload}
+                <p>Pay from your PLAYORA wallet.</p>
+              </aside>
+            </div>
+          }
+        />
+        {step !== "review" && !unavailable && (
+          // Phones and tablets: price and the step's primary, which goes to
+          // the purchase form (§7.5, 04 §6.2).
+          <MobileActionBar
+            key={step}
+            price={
+              barQuote ? (
+                money(barQuote.price.currency, barQuote.price.amount_minor)
+              ) : (
+                <PublishedPrice product={product} />
+              )
+            }
+            label="Continue"
+            target="shop-purchase-form"
+            watch={["#shop-purchase-form > .button"]}
           />
-          <p>Pay from your PLAYORA wallet.</p>
-        </aside>
+        )}
         {step === "review" && (
           <PurchaseReviewDialog
             item={reviewItem}
+            stepper={<PurchaseSteps current="review" back={stepBack} />}
             close={() => {
               setStep("recipient");
             }}
+            back={stepBack?.details.onClick}
             busy={busy}
             uncertain={!!pending}
             uncertainCopy={{
@@ -1015,23 +1108,59 @@ function ProductFlow({
                     },
                   ]}
                 />
-                <details>
-                  <summary>Delivery terms</summary>
-                  <p className="payment-policy">{policy.delivery_terms}</p>
-                </details>
-                <details>
-                  <summary>Cancellation</summary>
-                  <p className="payment-policy">{policy.cancellation_terms}</p>
-                </details>
-                <details>
-                  <summary>Refunds</summary>
-                  <p className="payment-policy">{policy.refund_terms}</p>
-                </details>
-                <details>
-                  <summary>Fees</summary>
-                  <p className="payment-policy">{policy.fees}</p>
-                </details>
               </>
+            }
+            summary={
+              quoted?.price.original_minor && quoted.price.discount ? (
+                <ReviewSummary
+                  currency={quoted.price.currency}
+                  lines={[
+                    {
+                      key: "subtotal",
+                      label: "Subtotal",
+                      amount_minor: quoted.price.original_minor,
+                    },
+                    {
+                      key: "discount",
+                      label: `Discount (−${String(quoted.price.discount.percent_off)}%)`,
+                      amount_minor:
+                        "-" + quoted.price.discount.amount_off_minor,
+                    },
+                  ]}
+                  total={quoted.price.amount_minor}
+                />
+              ) : undefined
+            }
+            consent={
+              // The product terms being accepted, never in disclosures (§6.9).
+              <ConsentCheckbox
+                name="accept_terms"
+                label="I confirm the recipient, compatibility, price and delivery terms"
+                terms={
+                  <>
+                    <h3>Delivery terms</h3>
+                    <p className="payment-policy">{policy.delivery_terms}</p>
+                    <h3>Cancellation</h3>
+                    <p className="payment-policy">
+                      {policy.cancellation_terms}
+                    </p>
+                    <h3>Refunds</h3>
+                    <p className="payment-policy">{policy.refund_terms}</p>
+                    <h3>Fees</h3>
+                    <p className="payment-policy">{policy.fees}</p>
+                  </>
+                }
+                termsTitle="Delivery, cancellation, refund and fee terms"
+                version={session.data?.terms_version}
+                termsUrl={termsPage(session.data?.terms_version)}
+                binding={reviewKey}
+                checked={accepted}
+                disabled={!quoted || locked}
+                onChange={(checked) => {
+                  setAcceptedReview(checked ? reviewKey : "");
+                  if (checked && conflict) setError(null);
+                }}
+              />
             }
             total={
               <div className="shop-review-total">
@@ -1045,23 +1174,14 @@ function ProductFlow({
               </div>
             }
           >
-            <Check
-              label="I confirm the recipient, compatibility, price and delivery terms"
-              value={accepted}
-              disabled={!quoted || locked}
-              change={(checked) => {
-                setAcceptedReview(checked ? reviewKey : "");
-                if (checked && conflict) setError(null);
-              }}
-            />
             {sessionProblem}
             {recovery}
             {!(pending && error) && (
               <Action
-                disabled={!valid || !accepted || !signedIn || !quoted || locked}
+                disabled={!valid || !signedIn || !quoted || locked}
                 onClick={() => void reserve()}
               >
-                {busy ? "Reserving…" : "Reserve and continue to payment"}
+                {busy ? "Placing order…" : "Continue to payment"}
               </Action>
             )}
           </PurchaseReviewDialog>

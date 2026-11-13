@@ -1,4 +1,4 @@
-import type { MetaArgs } from "react-router";
+import type { MetaArgs } from "../portal-router";
 import { publicPageMetadata } from "../brand/public-metadata";
 import { GameAccounts } from "../catalog/game-accounts";
 import { loadAccountProduct } from "../catalog/product-loader.server";

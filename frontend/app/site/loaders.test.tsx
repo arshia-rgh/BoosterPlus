@@ -38,6 +38,7 @@ it("renders published content and fails closed for unavailable legal terms", asy
     sections: [],
     preview: false,
     version: "approved-v2",
+    date: "2026-01-01T00:00:00Z",
   });
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
   expect(await loadHome()).toEqual(defaultHome);

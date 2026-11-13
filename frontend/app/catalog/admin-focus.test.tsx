@@ -305,9 +305,9 @@ it("retains exact saved-preview publish guards and keeps maintenance separate", 
   expect(
     screen.queryByRole("button", { name: "Save draft" }),
   ).not.toBeInTheDocument();
-  const maintenance = screen.getByText("Maintenance").closest("details");
-  if (!maintenance) throw new Error("Expected catalog maintenance disclosure.");
-  expect(maintenance.open).toBe(false);
+  const maintenance = screen.getByRole("button", { name: /^Maintenance/ });
+  expect(maintenance.closest(".catalog-maintenance")).not.toBeNull();
+  expect(maintenance).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByText(/Ordering paused/, { selector: "p" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Preview saved draft" }));
   await waitFor(() =>

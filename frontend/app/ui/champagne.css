@@ -1,11 +1,4 @@
-/* Additive accents only. Keep green surfaces, artwork, primary actions and
-   semantic states. Feature-specific accents load with their own page styles. */
-html {
-  --champagne-detail: #e7c78a;
-}
-html :is(.page-heading .eyebrow, .context-back) {
-  color: var(--champagne-detail);
-}
-html .context-back:hover {
-  color: #f4deb4;
+/* Direction C reserves champagne for money figures only (DESIGN.md §3.5).
+   The earlier decorative champagne accents were removed. */
+@layer legacy {
 }
