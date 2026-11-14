@@ -8,7 +8,7 @@ Local implementation and preview only. Nothing here is authorized for publicatio
 
 | Asset | Path | Kind | Dimensions | Bytes | Source and rights status | Used by | Fallback |
 |---|---|---|---|---|---|---|---|
-| MLBB key art, Full | `/catalog-assets/game-mlbb-1536.avif` | raster | 1536 × 1024 | 137,417 | The accepted atlas art already served as the hero image (same URL, so usually from the HTTP cache); publication rights open | valley plate (Full): hero, hub, story | key-art poster |
+| MLBB key art, Full | `/catalog-assets/game-mlbb-1536.avif` | raster | 1536 × 1024 | 135,672 | The accepted atlas art already served as the hero image (same URL, so usually from the HTTP cache); publication rights open | valley plate (Full): hero, hub, story | key-art poster |
 | MLBB plate, Light | `/artwork/scenes/plate-mlbb-960.avif` | raster | 960 × 640 | 51,502 | `sips` derivative of the same art; publication rights open | valley plate (Light); moment valley | key-art / moment poster |
 | MLBB plate 480 | `/artwork/scenes/plate-mlbb-480.avif` | raster | 480 × 320 | 17,335 | as above | not loaded since the valley revision (registered only) | — |
 | MLBB depth map | `app/home/world-depth/mlbb-depth-768.jpg` (bundled) | depth map | 768 × 512 | 16,752 | In-house; D-3D-1 approval bound to SHA-256 `8f07e0fc930ced1c68a6624560adb093f59727e4598d5e24fc442c3c206f705a`, re-hashed at runtime (flat plate on mismatch). It is the depth of **this** key art only and is never paired with other artwork. Preview only. | valley layers (Full) | flat plate |
@@ -59,7 +59,7 @@ The seven Pinterest reposts (M6, B1, S1, A2, N1, C2, H1; `PINTEREST_CANDIDATES_2
 
 ## Posters (re-rendered from the upscaled generated pictures, 14 November 2026)
 
-Rendered by `scripts/render-scene-posters.mjs` (headless Chromium, ANGLE Metal) from each stage's rest or final frame; AVIF/JPEG via `sips`, WebP via Chromium canvas. Story and chapter AVIF quality steps down until each poster meets its target (35 KB at 768 w, 60 KB at 1200 w). 537 files plus the token atlas in `preview-public/artwork/scenes/posters.json`; a page loads only the size its `srcset` selects.
+Rendered by `scripts/render-scene-posters.mjs` (headless Chromium, ANGLE Metal) from each stage's rest or final frame; JPEG via `sips`, AVIF via libavif `avifenc`, WebP via Chromium canvas. Never write AVIF with `sips`: macOS writes larger pictures as tiled (grid) AVIF, which Firefox cannot decode, and Firefox does not fall back to the WebP or JPEG source. On 14 November 2026 the 57 tiled files (51 posters, the five 1536 w catalog game images and `app/home/artwork/portal-1264.avif`) were re-encoded with `avifenc` at no more than their previous byte size. Story and chapter AVIF quality steps down until each poster meets its target (35 KB at 768 w, 60 KB at 1200 w). 537 files plus the token atlas in `preview-public/artwork/scenes/posters.json`; a page loads only the size its `srcset` selects.
 
 | Group | Names | Widths | Use |
 |---|---|---|---|

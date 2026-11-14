@@ -2,8 +2,15 @@
 //
 // Renders each stage's rest frame from the finished scenes in headless
 // Chromium (the repository's Playwright), so posters match the live canvas,
-// then writes AVIF/JPEG (sips) and WebP (Chromium canvas) at 480/768/1200/
-// 1680 w. The token atlas comes from scripts/build-token-atlas.mjs.
+// then writes JPEG (sips), AVIF (libavif's avifenc) and WebP (Chromium
+// canvas) at 480/768/1200/1680 w. The token atlas comes from
+// scripts/build-token-atlas.mjs.
+//
+// AVIF must not come from sips: macOS writes larger pictures as tiled (grid)
+// AVIF, which Firefox cannot decode. Firefox then shows no
+// picture at all, because it never falls back from an AVIF <source> it
+// claims to support. avifenc writes a single plain image. Install it with
+// `brew install libavif`.
 //
 // Usage: node scripts/render-scene-posters.mjs http://127.0.0.1:5210 [section…]
 // The target must be a dev server or a VITE_3D_PREVIEW=1 build. Optional
@@ -77,8 +84,8 @@ async function encode(png, name, sizes = widths) {
   const sourceHeight = Number(meta?.[2] ?? 0);
   for (const width of sizes) {
     if (width > sourceWidth) continue;
-    // Even dimensions: sips writes AVIF files with an odd height that
-    // Chromium decodes as fully transparent.
+    // Even dimensions: 4:2:0 AVIF needs them (an odd height once decoded as
+    // fully transparent in Chromium).
     const height = 2 * Math.round((sourceHeight * width) / sourceWidth / 2);
     // Story and chapter posters have byte targets (check-scene-budget.mjs:
     // 35 KB at 768 w, 60 KB at 1200 w); busy pictures step the AVIF
@@ -88,26 +95,55 @@ async function encode(png, name, sizes = widths) {
         ? 34_000
         : 58_000
       : Infinity;
+    const resized = join(work, `${name}-${width}.png`);
+    execFileSync("sips", [
+      "-s",
+      "format",
+      "png",
+      "-z",
+      String(height),
+      String(width),
+      png,
+      "--out",
+      resized,
+    ]);
     for (const [format, ext, start] of [
-      ["avif", "avif", 52],
+      ["avif", "avif", 60],
       ["jpeg", "jpg", 74],
     ]) {
       const target = join(posters, `${name}-${width}.${ext}`);
       for (let quality = start; ; quality -= 4) {
-        execFileSync("sips", [
-          "-s",
-          "format",
-          format,
-          "-s",
-          "formatOptions",
-          String(quality),
-          "-z",
-          String(height),
-          String(width),
-          png,
-          "--out",
-          target,
-        ]);
+        if (format === "avif") {
+          // Plain 8-bit 4:2:0 AVIF; no metadata. See the note at the top.
+          execFileSync("avifenc", [
+            "--speed",
+            "4",
+            "--yuv",
+            "420",
+            "--depth",
+            "8",
+            "--qcolor",
+            String(quality),
+            "--ignore-exif",
+            "--ignore-xmp",
+            resized,
+            target,
+          ]);
+        } else
+          execFileSync("sips", [
+            "-s",
+            "format",
+            format,
+            "-s",
+            "formatOptions",
+            String(quality),
+            "-z",
+            String(height),
+            String(width),
+            png,
+            "--out",
+            target,
+          ]);
         if (
           format !== "avif" ||
           quality <= 24 ||

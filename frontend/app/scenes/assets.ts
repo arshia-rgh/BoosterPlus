@@ -135,7 +135,7 @@ export const sceneAssets = {
     kind: "raster",
     width: 1536,
     height: 1024,
-    bytes: 137417,
+    bytes: 135672,
     rights:
       "Accepted MLBB atlas art, already served as the hero image; publication rights are a final-launch checkpoint",
     scenes: ["valley plate (Full): hero, hub, story"],

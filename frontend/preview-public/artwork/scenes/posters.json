@@ -9,7 +9,7 @@
     "file": "posters/chapter-accounts-1200.avif",
     "width": 1200,
     "height": 628,
-    "bytes": 44483
+    "bytes": 41427
   },
   {
     "file": "posters/chapter-accounts-1200.jpg",
@@ -63,7 +63,7 @@
     "file": "posters/chapter-boost-1200.avif",
     "width": 1200,
     "height": 628,
-    "bytes": 47403
+    "bytes": 45034
   },
   {
     "file": "posters/chapter-boost-1200.jpg",
@@ -117,7 +117,7 @@
     "file": "posters/chapter-buying-1200.avif",
     "width": 1200,
     "height": 628,
-    "bytes": 51126
+    "bytes": 50747
   },
   {
     "file": "posters/chapter-buying-1200.jpg",
@@ -171,7 +171,7 @@
     "file": "posters/chapter-climb-1200.avif",
     "width": 1200,
     "height": 628,
-    "bytes": 46339
+    "bytes": 43276
   },
   {
     "file": "posters/chapter-climb-1200.jpg",
@@ -225,7 +225,7 @@
     "file": "posters/chapter-news-1200.avif",
     "width": 1200,
     "height": 628,
-    "bytes": 52749
+    "bytes": 51925
   },
   {
     "file": "posters/chapter-news-1200.jpg",
@@ -279,7 +279,7 @@
     "file": "posters/chapter-shop-1200.avif",
     "width": 1200,
     "height": 628,
-    "bytes": 27129
+    "bytes": 26632
   },
   {
     "file": "posters/chapter-shop-1200.jpg",
@@ -333,7 +333,7 @@
     "file": "posters/hero-mlbb-1200.avif",
     "width": 1200,
     "height": 1774,
-    "bytes": 52812
+    "bytes": 52238
   },
   {
     "file": "posters/hero-mlbb-1200.jpg",
@@ -369,7 +369,7 @@
     "file": "posters/hero-mlbb-768.avif",
     "width": 768,
     "height": 1136,
-    "bytes": 33933
+    "bytes": 32092
   },
   {
     "file": "posters/hero-mlbb-768.jpg",
@@ -387,7 +387,7 @@
     "file": "posters/hub-mlbb-1200.avif",
     "width": 1200,
     "height": 516,
-    "bytes": 26102
+    "bytes": 25121
   },
   {
     "file": "posters/hub-mlbb-1200.jpg",
@@ -405,7 +405,7 @@
     "file": "posters/hub-mlbb-1680.avif",
     "width": 1680,
     "height": 722,
-    "bytes": 37137
+    "bytes": 36997
   },
   {
     "file": "posters/hub-mlbb-1680.jpg",
@@ -495,7 +495,7 @@
     "file": "posters/moment-completed-mlbb-empty-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 51562
+    "bytes": 50173
   },
   {
     "file": "posters/moment-completed-mlbb-empty-wide-1200.jpg",
@@ -567,7 +567,7 @@
     "file": "posters/moment-completed-mlbb-path-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 51991
+    "bytes": 50509
   },
   {
     "file": "posters/moment-completed-mlbb-path-wide-1200.jpg",
@@ -639,7 +639,7 @@
     "file": "posters/moment-completed-mlbb-token-elite-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52320
+    "bytes": 50636
   },
   {
     "file": "posters/moment-completed-mlbb-token-elite-wide-1200.jpg",
@@ -711,7 +711,7 @@
     "file": "posters/moment-completed-mlbb-token-epic-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52596
+    "bytes": 50933
   },
   {
     "file": "posters/moment-completed-mlbb-token-epic-wide-1200.jpg",
@@ -783,7 +783,7 @@
     "file": "posters/moment-completed-mlbb-token-glory-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52608
+    "bytes": 50810
   },
   {
     "file": "posters/moment-completed-mlbb-token-glory-wide-1200.jpg",
@@ -855,7 +855,7 @@
     "file": "posters/moment-completed-mlbb-token-grandmaster-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52495
+    "bytes": 52448
   },
   {
     "file": "posters/moment-completed-mlbb-token-grandmaster-wide-1200.jpg",
@@ -927,7 +927,7 @@
     "file": "posters/moment-completed-mlbb-token-honor-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52596
+    "bytes": 52578
   },
   {
     "file": "posters/moment-completed-mlbb-token-honor-wide-1200.jpg",
@@ -999,7 +999,7 @@
     "file": "posters/moment-completed-mlbb-token-immortal-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52624
+    "bytes": 52612
   },
   {
     "file": "posters/moment-completed-mlbb-token-immortal-wide-1200.jpg",
@@ -1071,7 +1071,7 @@
     "file": "posters/moment-completed-mlbb-token-legend-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52658
+    "bytes": 50870
   },
   {
     "file": "posters/moment-completed-mlbb-token-legend-wide-1200.jpg",
@@ -1143,7 +1143,7 @@
     "file": "posters/moment-completed-mlbb-token-master-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52533
+    "bytes": 52485
   },
   {
     "file": "posters/moment-completed-mlbb-token-master-wide-1200.jpg",
@@ -1215,7 +1215,7 @@
     "file": "posters/moment-completed-mlbb-token-mythic-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52607
+    "bytes": 52561
   },
   {
     "file": "posters/moment-completed-mlbb-token-mythic-wide-1200.jpg",
@@ -1287,7 +1287,7 @@
     "file": "posters/moment-completed-mlbb-token-warrior-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52236
+    "bytes": 50613
   },
   {
     "file": "posters/moment-completed-mlbb-token-warrior-wide-1200.jpg",
@@ -1359,7 +1359,7 @@
     "file": "posters/moment-completed-neutral-empty-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 2224
+    "bytes": 1658
   },
   {
     "file": "posters/moment-completed-neutral-empty-wide-1200.jpg",
@@ -1431,7 +1431,7 @@
     "file": "posters/moment-completed-neutral-path-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 2224
+    "bytes": 1658
   },
   {
     "file": "posters/moment-completed-neutral-path-wide-1200.jpg",
@@ -1503,7 +1503,7 @@
     "file": "posters/moment-payment-mlbb-empty-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 51562
+    "bytes": 50173
   },
   {
     "file": "posters/moment-payment-mlbb-empty-wide-1200.jpg",
@@ -1575,7 +1575,7 @@
     "file": "posters/moment-payment-mlbb-frame-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 51268
+    "bytes": 49930
   },
   {
     "file": "posters/moment-payment-mlbb-frame-wide-1200.jpg",
@@ -1647,7 +1647,7 @@
     "file": "posters/moment-payment-mlbb-path-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 51562
+    "bytes": 50173
   },
   {
     "file": "posters/moment-payment-mlbb-path-wide-1200.jpg",
@@ -1719,7 +1719,7 @@
     "file": "posters/moment-payment-mlbb-token-elite-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 51982
+    "bytes": 50571
   },
   {
     "file": "posters/moment-payment-mlbb-token-elite-wide-1200.jpg",
@@ -1791,7 +1791,7 @@
     "file": "posters/moment-payment-mlbb-token-epic-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52260
+    "bytes": 50674
   },
   {
     "file": "posters/moment-payment-mlbb-token-epic-wide-1200.jpg",
@@ -1863,7 +1863,7 @@
     "file": "posters/moment-payment-mlbb-token-glory-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52253
+    "bytes": 50527
   },
   {
     "file": "posters/moment-payment-mlbb-token-glory-wide-1200.jpg",
@@ -1935,7 +1935,7 @@
     "file": "posters/moment-payment-mlbb-token-grandmaster-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52154
+    "bytes": 50433
   },
   {
     "file": "posters/moment-payment-mlbb-token-grandmaster-wide-1200.jpg",
@@ -2007,7 +2007,7 @@
     "file": "posters/moment-payment-mlbb-token-honor-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52248
+    "bytes": 50670
   },
   {
     "file": "posters/moment-payment-mlbb-token-honor-wide-1200.jpg",
@@ -2079,7 +2079,7 @@
     "file": "posters/moment-payment-mlbb-token-immortal-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52264
+    "bytes": 50539
   },
   {
     "file": "posters/moment-payment-mlbb-token-immortal-wide-1200.jpg",
@@ -2151,7 +2151,7 @@
     "file": "posters/moment-payment-mlbb-token-legend-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52336
+    "bytes": 50726
   },
   {
     "file": "posters/moment-payment-mlbb-token-legend-wide-1200.jpg",
@@ -2223,7 +2223,7 @@
     "file": "posters/moment-payment-mlbb-token-master-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52136
+    "bytes": 50546
   },
   {
     "file": "posters/moment-payment-mlbb-token-master-wide-1200.jpg",
@@ -2295,7 +2295,7 @@
     "file": "posters/moment-payment-mlbb-token-mythic-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 52267
+    "bytes": 50680
   },
   {
     "file": "posters/moment-payment-mlbb-token-mythic-wide-1200.jpg",
@@ -2367,7 +2367,7 @@
     "file": "posters/moment-payment-mlbb-token-warrior-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 51894
+    "bytes": 50411
   },
   {
     "file": "posters/moment-payment-mlbb-token-warrior-wide-1200.jpg",
@@ -2439,7 +2439,7 @@
     "file": "posters/moment-payment-neutral-empty-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 2224
+    "bytes": 1658
   },
   {
     "file": "posters/moment-payment-neutral-empty-wide-1200.jpg",
@@ -2511,7 +2511,7 @@
     "file": "posters/moment-payment-neutral-frame-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 2641
+    "bytes": 2545
   },
   {
     "file": "posters/moment-payment-neutral-frame-wide-1200.jpg",
@@ -2583,7 +2583,7 @@
     "file": "posters/moment-payment-neutral-path-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 2224
+    "bytes": 1658
   },
   {
     "file": "posters/moment-payment-neutral-path-wide-1200.jpg",
@@ -2655,7 +2655,7 @@
     "file": "posters/moment-request-wide-1200.avif",
     "width": 1200,
     "height": 514,
-    "bytes": 2224
+    "bytes": 1658
   },
   {
     "file": "posters/moment-request-wide-1200.jpg",
@@ -2691,7 +2691,7 @@
     "file": "posters/story-accounts-1200.avif",
     "width": 1200,
     "height": 1268,
-    "bytes": 52789
+    "bytes": 52683
   },
   {
     "file": "posters/story-accounts-1200.jpg",
@@ -2745,7 +2745,7 @@
     "file": "posters/story-boost-1200.avif",
     "width": 1200,
     "height": 1268,
-    "bytes": 52291
+    "bytes": 51146
   },
   {
     "file": "posters/story-boost-1200.jpg",
@@ -2799,7 +2799,7 @@
     "file": "posters/story-buying-1200.avif",
     "width": 1200,
     "height": 1268,
-    "bytes": 56718
+    "bytes": 55228
   },
   {
     "file": "posters/story-buying-1200.jpg",
@@ -2853,7 +2853,7 @@
     "file": "posters/story-climb-1200.avif",
     "width": 1200,
     "height": 1268,
-    "bytes": 51697
+    "bytes": 51656
   },
   {
     "file": "posters/story-climb-1200.jpg",
@@ -2907,7 +2907,7 @@
     "file": "posters/story-news-1200.avif",
     "width": 1200,
     "height": 1268,
-    "bytes": 56306
+    "bytes": 55494
   },
   {
     "file": "posters/story-news-1200.jpg",
@@ -2961,7 +2961,7 @@
     "file": "posters/story-shop-1200.avif",
     "width": 1200,
     "height": 1268,
-    "bytes": 48402
+    "bytes": 48339
   },
   {
     "file": "posters/story-shop-1200.jpg",
@@ -3051,7 +3051,7 @@
     "file": "posters/item-crystals-1-1200.avif",
     "width": 1200,
     "height": 750,
-    "bytes": 3590
+    "bytes": 3586
   },
   {
     "file": "posters/item-crystals-1-1200.jpg",
@@ -3105,7 +3105,7 @@
     "file": "posters/item-crystals-3-1200.avif",
     "width": 1200,
     "height": 750,
-    "bytes": 5393
+    "bytes": 5355
   },
   {
     "file": "posters/item-crystals-3-1200.jpg",
@@ -3159,7 +3159,7 @@
     "file": "posters/item-crystals-5-1200.avif",
     "width": 1200,
     "height": 750,
-    "bytes": 5515
+    "bytes": 5232
   },
   {
     "file": "posters/item-crystals-5-1200.jpg",
@@ -3213,7 +3213,7 @@
     "file": "posters/item-crystals-7-1200.avif",
     "width": 1200,
     "height": 750,
-    "bytes": 6076
+    "bytes": 5749
   },
   {
     "file": "posters/item-crystals-7-1200.jpg",
