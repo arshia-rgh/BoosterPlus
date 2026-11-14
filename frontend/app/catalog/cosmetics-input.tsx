@@ -62,8 +62,8 @@ export default function CosmeticsInput({
         <FlaggedLabel text={label} />
       </legend>
       <p>
-        Group skins by category. Enter the quantity and name each skin or its
-        associated hero on a separate line. Your names must match the quantity.{" "}
+        Group skins by category. Enter how many, then name each skin or its hero
+        on its own line. The number of names must match the quantity.{" "}
         {publicReview
           ? "These reviewed details will be public after publication."
           : "This is private review information."}
@@ -129,7 +129,7 @@ export default function CosmeticsInput({
             change={(names) => {
               update(i, { names: names.split("\n") });
             }}
-            help="One item per line; up to 120 characters each. Use the skin name or its associated character so staff can verify the collection."
+            help="One per line, up to 120 characters each. Use the skin or hero name so our team can check the collection."
           />
           <Action
             onClick={() => {

@@ -455,7 +455,7 @@ export default function SubmitOrder({
                 setSessionAttempt((attempt) => attempt + 1);
               }}
             >
-              Retry sign-in check
+              Check sign-in again
             </Action>
           </>
         ) : (

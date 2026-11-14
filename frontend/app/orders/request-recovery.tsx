@@ -113,8 +113,8 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
               {current.order
                 ? "Your saved order is ready in My account. Its original choices are unchanged."
                 : current.authenticated
-                  ? "No saved order was found for this reference yet. Review and submit below with the same reference. If another tab is still submitting, check again before changing your choices."
-                  : "Sign in to recover a saved order. Private answers and acceptance have not been stored."}
+                  ? "We haven’t found a saved order for this reference yet. Review and submit below; it keeps the same reference. If another tab is still submitting, check again before you change anything."
+                  : "Sign in to recover a saved order. Private answers and your acceptance were not saved."}
             </p>
           )}
           <div className="configuration-actions">

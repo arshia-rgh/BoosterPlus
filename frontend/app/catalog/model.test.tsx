@@ -107,7 +107,7 @@ describe("declarative catalog evaluation", () => {
     );
   });
   it("keeps minor-unit money exact and never invents a draft price", () => {
-    expect(price(emptyVariant("x"))).toBe("Price pending review");
+    expect(price(emptyVariant("x"))).toBe("Price awaiting review");
     expect(
       price({
         ...emptyVariant("x"),

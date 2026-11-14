@@ -410,12 +410,12 @@ export function GameContentError() {
     >
       <meta name="robots" content="noindex,nofollow" />
       <Title id="game-content-error-title">
-        {missing ? "This option is unavailable" : "This section could not load"}
+        {missing ? "This option is unavailable" : "This section didn’t load"}
       </Title>
       <p>
         {missing
-          ? "It may have been changed or removed. Your game's other published services are still available."
-          : "Please try again. No order or payment has been created by opening this page."}
+          ? "It may have changed or been removed. This game’s other services are still available."
+          : "Try again. Opening this page did not create an order or payment."}
       </p>
       {!missing && (
         <button
@@ -455,14 +455,14 @@ export function GameUnavailable() {
       <meta name="robots" content="noindex,nofollow" />
       <title>
         {missing
-          ? "Game unavailable | PLAYORA"
-          : "Game temporarily unavailable | PLAYORA"}
+          ? "Game unavailable — PLAYORA"
+          : "Game temporarily unavailable — PLAYORA"}
       </title>
       <h1>{missing ? "Game unavailable" : "We couldn't load this game"}</h1>
       <p>
         {missing
           ? "This game may have been removed or is not published yet."
-          : "Please try again shortly. Your existing orders remain available in My account."}
+          : "Try again shortly. Your existing orders are still in My account."}
       </p>
       <Link className="btn" data-variant="primary" to="/games">
         Choose another game

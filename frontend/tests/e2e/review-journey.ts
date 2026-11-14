@@ -16,7 +16,7 @@ export async function reviewJourney(
     .fill("Communication needs improvement. This is my honest experience.");
   await buyer.getByLabel("I accept this review publication policy").check();
   await buyer
-    .getByRole("button", { name: "Submit review for moderation", exact: true })
+    .getByRole("button", { name: "Submit review", exact: true })
     .click();
   await expect(
     buyer.getByText("Pending moderation · 1/5", { exact: true }),
@@ -130,7 +130,7 @@ export async function reviewJourney(
     .fill("Updated honest feedback after the response.");
   await buyer.getByLabel("I accept this review publication policy").check();
   await buyer
-    .getByRole("button", { name: "Submit review for moderation", exact: true })
+    .getByRole("button", { name: "Submit review", exact: true })
     .click();
   await expect(
     buyer.getByText("Pending moderation · 1/5", { exact: true }),

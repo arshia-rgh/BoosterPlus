@@ -630,7 +630,7 @@ function ConfigurationForm({
   const [choiceNotice, setChoiceNotice] = useState(() =>
     initialAutomaticParents === undefined &&
     restoredAutomaticParents(service, initialAnswers).size
-      ? "Saved categories match your choices. All choices remain available; use the limit button to narrow them."
+      ? "Your saved categories match these choices. Every option is still shown; use the limit button to narrow the list."
       : "",
   );
   useEffect(() => {
@@ -941,9 +941,7 @@ function ConfigurationForm({
         noValidate
       >
         {!hydrated && <p role="status">Preparing your form…</p>}
-        <noscript>
-          JavaScript is needed to configure and submit an order.
-        </noscript>
+        <noscript>Turn on JavaScript to set up and submit an order.</noscript>
         <div className="configuration-layout">
           <fieldset disabled={!hydrated || busy || unavailable}>
             <legend className="sr-only">
@@ -1270,16 +1268,15 @@ function ConfigurationForm({
                 summary="How your information is shared"
               >
                 <p>
-                  After payment, your assigned booster can see these selected
-                  fields:{" "}
+                  After payment, your assigned booster can see these fields:{" "}
                   {service.fields
                     .filter((field) =>
                       service.fulfillment?.share_fields.includes(field.key),
                     )
                     .map((field) => field.label)
                     .join(", ") || "none"}
-                  . Temporary game access is collected separately only for
-                  play-on-account work.
+                  . Game access is requested separately, and only when the
+                  booster plays on your account.
                 </p>
               </Disclosure>
             )}
@@ -1318,7 +1315,7 @@ function ConfigurationForm({
                   ? shownEstimate?.outcome === "estimated"
                     ? `${shownEstimate.currency} ${minorDisplay(shownEstimate.amount_minor)}`
                     : shownEstimate?.outcome === "manual_review"
-                      ? "Staff will quote"
+                      ? "Our team will quote"
                       : "No estimate yet"
                   : undefined
               }
@@ -1515,7 +1512,7 @@ function ConfigurationForm({
             />
           ))}
         {unavailable && (
-          <p role="status">This offering is currently unavailable.</p>
+          <p role="status">This isn’t available to order right now.</p>
         )}
       </form>
     </FieldValidation>

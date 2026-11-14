@@ -53,7 +53,7 @@ const copy: Record<ServiceView, { title: string; body: string; link: string }> =
     },
     accounts: {
       title: "Accounts",
-      body: "Accounts listed with their own screenshots and video, so you see exactly what you buy.",
+      body: "Each account is listed with its own screenshots and video.",
       link: "Browse accounts",
     },
     news: {
@@ -621,8 +621,8 @@ export function HomeStory({
           >
             <h2 id="home-climb">See a climb before you build it</h2>
             <p>
-              Pick where you are and where you want to be. The real price comes
-              from the custom boost form.
+              Pick where you are and where you want to be. The custom boost form
+              gives the actual price.
             </p>
             {/* No live WebGL here (skill decisions, 13 November 2026): the
                 phone Climb is a poster; at ≥ 1024 the story stage shows it

@@ -752,7 +752,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     await customer.getByLabel("Lower win rate (%)", { exact: true }).fill("50");
     await expect(
       customer.getByRole("complementary", { name: "Selection summary" }),
-    ).toContainText("Between 50–60%");
+    ).toContainText("Between 50% and 60%");
     await customer.getByLabel("Single hero").selectOption("true");
     await expect(customer.getByLabel("Hero (required)")).toBeVisible();
     await customer
@@ -806,7 +806,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       .getByText("Price breakdown", { exact: true })
       .click();
     await expect(
-      customer.getByText(/Coupon checks do not reserve a use/),
+      customer.getByText(/Checking a coupon doesn’t use it/),
     ).toBeVisible();
     await priceDetailsDialog
       .getByRole("button", { name: "Close details", exact: true })

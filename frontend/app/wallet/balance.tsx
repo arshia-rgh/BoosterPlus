@@ -224,7 +224,7 @@ export function WalletOverviewCard({
               </div>
               <div>
                 <dt>
-                  Spending credit <small>Cannot be withdrawn</small>
+                  Spending credit <small>Can’t be withdrawn</small>
                 </dt>
                 <dd>{usd(data.promo_available_minor)}</dd>
               </div>
@@ -264,7 +264,7 @@ export function WalletOverviewCard({
         ) : (
           <p role="status">
             {error
-              ? "Wallet information is unavailable. Refresh before reviewing available funds."
+              ? "We couldn’t load your wallet. Refresh to see your balance."
               : "Loading wallet balance…"}
           </p>
         )

@@ -41,7 +41,7 @@ test("missing-page recovery preserves workspace and responds to connection chang
   context,
 }) => {
   for (const [path, label, destination] of [
-    ["/missing", "Go to home", "/"],
+    ["/missing", "Go to homepage", "/"],
     ["/booster/missing", "Return to Booster workspace", "/booster"],
     ["/admin/missing", "Return to Administration", "/admin"],
   ] as const) {

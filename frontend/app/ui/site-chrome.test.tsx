@@ -120,7 +120,7 @@ it("gives the public footer four labelled groups with functional help", () => {
       within(footer).getByRole("navigation", { name }),
     ).toBeInTheDocument();
   expect(
-    within(footer).getByRole("link", { name: "Contact us & support" }),
+    within(footer).getByRole("link", { name: "Contact and support" }),
   ).toHaveAttribute("href", "/contact");
   expect(footer).toHaveTextContent("Operated by the PLAYORA team.");
 });

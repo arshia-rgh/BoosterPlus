@@ -346,7 +346,7 @@ export default function AccountOverview({
                   </ul>
                   {data.more_active && (
                     <p className="overview-more">
-                      More active orders are available in your order list.
+                      More active orders are in your order list.
                     </p>
                   )}
                 </section>

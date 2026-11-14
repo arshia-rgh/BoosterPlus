@@ -134,7 +134,7 @@ it("keeps safe post-verification guidance after blur while refusing to reveal", 
   await act(async () => {
     reject(
       new Error(
-        "Identity confirmed. Select Reveal again to view this information safely.",
+        "You’re verified. Select Reveal again to see this information.",
       ),
     );
     await Promise.resolve();

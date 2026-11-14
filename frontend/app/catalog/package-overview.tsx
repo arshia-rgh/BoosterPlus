@@ -228,8 +228,8 @@ export function PackageBuyDetails({
           {variant.delivery_min_hours}–{variant.delivery_max_hours} hours
         </strong>
         <small>
-          Elapsed calendar hours from verified payment and ready delivery
-          information and access.
+          Calendar hours, counted from verified payment once your delivery
+          details and access are ready.
         </small>
       </div>
       <div className="package-buy-action" id="package-buy-action">
@@ -244,7 +244,7 @@ export function PackageBuyDetails({
             </a>
           ))}
       </div>
-      <small>{availability.text} Availability is not a reservation.</small>
+      <small>{availability.text} This does not reserve a place.</small>
       {after}
     </>
   );

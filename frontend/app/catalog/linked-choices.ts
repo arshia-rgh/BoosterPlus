@@ -150,7 +150,7 @@ export function changeLinkedChoice(
           notice =
             rule.link_mode === "shared_parent"
               ? "Matched from your selections. You can now choose across categories."
-              : "Matched from your selection. Clear the child choice to remove its category.";
+              : "Matched from your selection. Clear that selection to remove its category.";
         }
         continue;
       }
@@ -193,7 +193,7 @@ export function changeLinkedChoice(
         inferred.delete(rule.from);
         notice =
           children.length && parents.length === 0
-            ? "Your selections span different roles. The role restriction is unavailable until they share a role."
+            ? "Your selections are in different roles, so you can’t limit them to one role."
             : "Choose a shared role if you want to restrict your selections.";
       }
     }

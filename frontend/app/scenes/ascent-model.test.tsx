@@ -198,7 +198,7 @@ describe("climb handoff (spec §6.6)", () => {
   it("resolves through the rank cards' rule", () => {
     expect(climbHandoff({ ...base, state, hasDraft: false })).toEqual({
       answers: { from_rank: key("Epic V"), to_rank: key("Legend V") },
-      notice: "We started from Epic V to Legend V. Change anything below.",
+      notice: "We filled in Epic V to Legend V. Change anything below.",
     });
   });
 });
@@ -239,7 +239,7 @@ describe("configurator applies the handoff (spec §6.6)", () => {
     const router = setup({ climbPreview: { from: "epic", to: "legend" } });
     expect(
       await screen.findByText(
-        "We started from Epic V to Legend V. Change anything below.",
+        "We filled in Epic V to Legend V. Change anything below.",
       ),
     ).toBeVisible();
     await waitFor(() => {
@@ -268,7 +268,7 @@ describe("configurator applies the handoff (spec §6.6)", () => {
     expect(
       await screen.findByText(/We restored your last choices/),
     ).toBeVisible();
-    expect(screen.queryByText(/We started from/)).toBeNull();
+    expect(screen.queryByText(/We filled in/)).toBeNull();
     await waitFor(() => {
       expect(router.state.location.state).toBeNull();
     });

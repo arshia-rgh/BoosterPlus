@@ -1,15 +1,13 @@
 import type { HomeContent } from "./model";
 export const defaultHome: HomeContent = {
-  headline: "Your next level.",
-  accent: "Closer than ever.",
-  description:
-    "Boost your progress. Find your next account.\nDiscover more of the games you love.",
-  notice:
-    "Review the scope and terms of each published offering before checkout.",
+  headline: "Boosting, accounts and top-ups",
+  accent: "for your games",
+  description: "Rank up, buy or sell an account, and top up in-game items.",
+  notice: "Check the scope and terms of each item before checkout.",
   start_rank: "Warrior",
   end_rank: "Mythical Glory",
   scene_description:
-    "Every climb starts somewhere. Choose where yours goes next—with a boost shaped around your goals.",
+    "Choose your current rank and your target. The custom boost form gives you an estimate.",
   artwork: "ascension",
   show_scene: true,
   show_pathways: true,
@@ -21,27 +19,27 @@ export const defaultHome: HomeContent = {
     {
       question: "How does custom boosting work?",
       answer:
-        "Choose a published game and tell us your starting rank, target and preferred options. The form provides an estimate; an admin reviews the request and sends a final quote for you to accept before payment.",
+        "Pick your game, then enter your current rank, your target and any options. The form shows an estimate. Our team reviews the request and sends a final quote, which you accept before you pay.",
     },
     {
       question: "Can I play alongside my booster?",
       answer:
-        "Both playing together and playing on your account are supported. Available modes and requirements are shown on each published service or package.",
+        "Both are possible: you can play together with your booster, or the booster can play on your account. Each service or package shows which modes it offers and what it needs.",
     },
     {
-      question: "What is different about fixed packages?",
+      question: "How are fixed packages different?",
       answer:
-        "Published fixed packages have a defined scope and price. They do not need a separate admin quote. Payment is required before fulfillment.",
+        "A fixed package has a set scope and price, so there is no quote step. You pay before work starts.",
     },
     {
       question: "How will I follow my order?",
       answer:
-        "Your account brings together order history, private conversations, agreed scope, status updates, scheduling and shared photo proof.",
+        "Everything is in your account: order history, private messages, the agreed scope, status updates, scheduling and photo proof.",
     },
     {
       question: "Can I sell a game account?",
       answer:
-        "Submit your account privately for review. A sale requires your acceptance of an explicit offer with its price, timing, fees and ownership terms.",
+        "Yes. Send it to our team privately for review. Nothing is sold until you accept an offer that states the price, timing, fees and ownership terms.",
     },
   ],
 };

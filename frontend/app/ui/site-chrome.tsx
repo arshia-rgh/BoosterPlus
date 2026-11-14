@@ -671,7 +671,7 @@ export function SiteFooter({
       <div className="wrap site-footer-grid">
         <div className="footer-brand">
           <BrandLogo />
-          <p>Boosting, accounts and top-ups, run by the PLAYORA team.</p>
+          <p>Boosting, accounts and in-game top-ups.</p>
         </div>
         <FooterGroup title="Services">
           <li>
@@ -685,7 +685,7 @@ export function SiteFooter({
         </FooterGroup>
         <FooterGroup title="Help" label="Help and policies">
           <li>
-            <Link to="/contact">Contact us & support</Link>
+            <Link to="/contact">Contact and support</Link>
           </li>
           <li>
             <Link to="/how-it-works">How PLAYORA works</Link>

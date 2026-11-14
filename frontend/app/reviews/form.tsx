@@ -88,7 +88,7 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
     if (!body.trim() || Array.from(body).length > 4000 || body.includes("\0"))
       invalid.push({
         path: "body",
-        message: "Write your feedback using 1–4,000 characters.",
+        message: "Write your feedback (up to 4,000 characters).",
       });
     if (!accepted)
       invalid.push({
@@ -160,11 +160,11 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
             change={setRating}
             options={[
               ["", "Choose your rating"],
-              ["5", "5 — Excellent"],
-              ["4", "4 — Good"],
-              ["3", "3 — Average"],
-              ["2", "2 — Poor"],
-              ["1", "1 — Very poor"],
+              ["5", "5 · Excellent"],
+              ["4", "4 · Good"],
+              ["3", "3 · Average"],
+              ["2", "2 · Poor"],
+              ["1", "1 · Very poor"],
             ]}
           />
           <Text
@@ -173,7 +173,7 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
             multiline
             value={body}
             change={setBody}
-            help="Up to 4,000 characters. Staff may add a labeled reply."
+            help="Up to 4,000 characters. PLAYORA may post a reply, marked as ours."
           />
           {service.fields
             .filter((field) =>
@@ -221,7 +221,7 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
               void save();
             }}
           >
-            Submit review for moderation
+            Submit review
           </Action>
         </fieldset>
       </section>
@@ -379,8 +379,8 @@ export default function PurchaseReview({
             />
           ) : (
             <p>
-              New feedback is not currently available for this purchase. You can
-              still view or withdraw your existing review.
+              You can’t add new feedback for this purchase right now. You can
+              still view or withdraw your review.
             </p>
           )}
         </fieldset>

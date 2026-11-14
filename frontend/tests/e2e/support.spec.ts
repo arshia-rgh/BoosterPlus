@@ -78,7 +78,7 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
     await buyer
       .getByRole("button", { name: "Upload image", exact: true })
       .click();
-    await expect(buyer.getByText(/Image upload failed/)).toBeVisible();
+    await expect(buyer.getByText(/The image didn’t upload/)).toBeVisible();
     await buyer
       .getByRole("button", { name: "Upload image", exact: true })
       .click();

@@ -170,7 +170,7 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   await expect(recoveryHeading).toBeFocused();
   await expect(recoveryHeading).toBeInViewport();
   await expect(recovery.getByRole("alert")).toHaveText(
-    "Order access needs to be checked. Private details and unsent drafts have been cleared. Check access again or sign in to your customer account.",
+    "We need to check your access to this order. For safety, private details and unsent drafts were cleared. Check access again, or sign in to your account.",
   );
   await expect(
     recovery.getByRole("link", { name: "Customer sign-in", exact: true }),

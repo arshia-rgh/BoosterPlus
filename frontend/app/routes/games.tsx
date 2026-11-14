@@ -10,8 +10,7 @@ export function meta(args: PublicMetaArgs = {}) {
     { title: "Games — PLAYORA" },
     {
       name: "description",
-      content:
-        "Browse published games, custom boosting services and fixed packages.",
+      content: "Browse PLAYORA games, custom boosts and fixed rank packages.",
     },
   ];
 }

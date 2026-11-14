@@ -47,7 +47,7 @@ const serviceCopy: Record<
   accounts: {
     label: "Accounts",
     icon: "user-square",
-    line: () => "Reviewed, fully detailed.",
+    line: () => "Reviewed by our team.",
   },
   news: {
     label: "News",
@@ -386,7 +386,7 @@ export function HomePage({
               <ol className="home-sell-steps">
                 <li>Submit it with screenshots and a skins video.</li>
                 <li>Get an offer with the price, timing and fees.</li>
-                <li>Get paid when it sells.</li>
+                <li>Get paid on the terms in your offer.</li>
               </ol>
               <Link
                 className="btn"

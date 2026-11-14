@@ -172,7 +172,7 @@ export function ChatFormCard({
             {resource.error
               ? denied(resource.error)
                 ? "This form is not available to your account."
-                : "Unable to load this form. Please retry."
+                : "We couldn’t load this form. Try again."
               : "Loading form…"}
           </span>
           {!!resource.error && (
@@ -320,7 +320,8 @@ function FormContent({
       </p>
       {unknown && (
         <p role="alert">
-          Delivery is uncertain. Retry this same action to check it safely.
+          We couldn’t confirm this was sent. Retry to check without sending it
+          twice.
           <button
             type="button"
             className="chat-text-button"

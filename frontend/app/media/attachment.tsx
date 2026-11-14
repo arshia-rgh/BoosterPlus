@@ -158,9 +158,7 @@ export function UploadImage({
         file.size > 4 * 1024 * 1024 ||
         !["image/png", "image/jpeg", "image/webp"].includes(file.type)
       )
-        throw new APIError(
-          "Choose a JPEG, PNG, or WebP image no larger than 4 MB (4,194,304 bytes).",
-        );
+        throw new APIError("Choose a JPEG, PNG or WebP image up to 4 MB.");
       const bytes = await file.arrayBuffer();
       const digest = await crypto.subtle.digest("SHA-256", bytes);
       const checksum = Array.from(new Uint8Array(digest), (v) =>
@@ -204,7 +202,7 @@ export function UploadImage({
           },
         ).catch(() => {
           throw new APIError(
-            "Image upload failed. Retry the same image when your connection recovers.",
+            "The image didn’t upload. Try the same image again when your connection is back.",
           );
         });
         if (!response.ok) throw uploadError(response.status);
@@ -346,8 +344,8 @@ export function UploadImage({
       <div ref={outcomeRef} tabIndex={-1}>
         {removalPending && !busy && (
           <p role="status">
-            Removal is not confirmed. Retry Remove attachment before sending
-            these screenshots or leaving this draft.
+            We couldn’t confirm the image was removed. Select Remove attachment
+            again before you send these screenshots or leave this draft.
           </p>
         )}
         {item && !removalPending && (
@@ -357,9 +355,9 @@ export function UploadImage({
               : item.state === "queued"
                 ? "Checking image safety…"
                 : item.state === "rejected"
-                  ? "This image could not be accepted. Remove this attachment, then choose a different JPEG, PNG, or WebP."
+                  ? "This image wasn’t accepted. Remove it, then choose a different JPEG, PNG or WebP."
                   : item.state === "scan_failed"
-                    ? "Safety checks are unavailable. Retry when the service recovers."
+                    ? "The safety check is unavailable right now. Try again in a few minutes."
                     : "Upload not yet ready."}
           </p>
         )}

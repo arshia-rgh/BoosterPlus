@@ -46,7 +46,7 @@ test("public contact stays available before sign-in and preserves the private-su
       .click();
   }
   await expect(page).toHaveURL(/\/contact$/);
-  await page.getByRole("link", { name: "Contact us & support" }).click();
+  await page.getByRole("link", { name: "Contact and support" }).click();
   await expect(page).toHaveURL(/\/contact$/);
   await page.getByRole("link", { name: "Go to your messages" }).click();
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fsupport$/);

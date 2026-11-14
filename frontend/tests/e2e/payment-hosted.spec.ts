@@ -235,7 +235,7 @@ for (const width of [390, 1440]) {
         ).toBeVisible();
       } else if (mode === "paused")
         await expect(
-          page.getByText("Payments are paused right now.", { exact: false }),
+          page.getByText("Payments are paused.", { exact: false }),
         ).toBeVisible();
       else {
         await expect(

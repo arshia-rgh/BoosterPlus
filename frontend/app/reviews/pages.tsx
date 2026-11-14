@@ -272,7 +272,7 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
       <p>
         {admin
           ? "Moderate documented content-policy violations. A low rating alone is not a reason to hide feedback."
-          : "Reviews belong to completed paid purchases. You can edit or withdraw your own feedback from its order."}
+          : "You can review a purchase once it is paid and complete. Edit or withdraw your feedback from that order."}
       </p>
       <Select
         label="Review status"

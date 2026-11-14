@@ -72,7 +72,7 @@ for (const mode of [
     await page.keyboard.press("Enter");
     if (mode === "repeat") {
       await expect(
-        page.getByRole("heading", { name: "This section could not load" }),
+        page.getByRole("heading", { name: "This section didn’t load" }),
       ).toBeFocused();
       await retry.focus();
       await page.keyboard.press("Enter");
@@ -95,9 +95,7 @@ for (const mode of [
     }
     const recovered = page.getByRole("heading", {
       name:
-        mode === "render-error"
-          ? "This section could not load"
-          : "Game reviews",
+        mode === "render-error" ? "This section didn’t load" : "Game reviews",
       exact: true,
     });
     await expect(recovered).toBeFocused();

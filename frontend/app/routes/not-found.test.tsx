@@ -36,7 +36,7 @@ it.each(["customer", "admin", "booster"] as const)(
             ? "Return to Administration"
             : portal === "booster"
               ? "Return to Booster workspace"
-              : "Go to home",
+              : "Go to homepage",
       }),
     ).toHaveAttribute("href", "/");
   },

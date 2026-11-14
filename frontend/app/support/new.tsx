@@ -152,7 +152,7 @@ function StartConversation({
         : [
             {
               path: "subject",
-              message: "Enter a conversation subject of 1–160 characters.",
+              message: "Enter a subject of up to 160 characters.",
             },
           ],
     );
@@ -206,8 +206,8 @@ function StartConversation({
         </fieldset>
         {unknown && (
           <p role="status">
-            Creation was not confirmed. Keep this request unchanged and retry to
-            open the same conversation.
+            We couldn’t confirm the conversation was created. Retry without
+            changing anything to open the same one.
           </p>
         )}
         <div className="form-actions">

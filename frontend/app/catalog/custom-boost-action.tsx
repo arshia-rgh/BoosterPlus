@@ -117,7 +117,7 @@ export default function CustomBoostAction({ release }: { release: Release }) {
       data-choices-flow={inFlow}
     >
       <div className="custom-boost-action-inner">
-        <span className="custom-boost-prompt">Your goal, your boost.</span>
+        <span className="custom-boost-prompt">Set your own rank goal.</span>
         {services.length === 1 && first ? (
           <Link
             className="button"
@@ -154,7 +154,7 @@ export default function CustomBoostAction({ release }: { release: Release }) {
                   revealChoice(event.currentTarget, event.target);
                 }}
               >
-                <h2>Choose your custom service</h2>
+                <h2>Choose a custom boost</h2>
                 {services.map((service) => (
                   <Link
                     key={service.key}

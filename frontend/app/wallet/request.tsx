@@ -162,7 +162,7 @@ export function WalletRequest({
       if (!unknown) track(false);
       setIssue(
         unknown
-          ? "We could not confirm the result. Check wallet activity or check this same request again."
+          ? "We couldn’t confirm whether this went through. Check your wallet activity, or check this same request again."
           : cause instanceof APIError && cause.code === "wallet_insufficient"
             ? "Your available balance changed. Review the amount and try again."
             : errorMessage(cause),
@@ -206,14 +206,14 @@ export function WalletRequest({
       </h3>
       {stale && (
         <p role="alert">
-          The owner updated the wallet settings. Close this form and start again
-          to review the current terms.
+          PLAYORA updated the wallet terms. Close this form and start again to
+          see the current terms.
         </p>
       )}
       {withdraw && (!route || wallet.frozen) && (
         <p role="alert">
           {wallet.frozen
-            ? "Withdrawals are paused while Finance reviews your wallet."
+            ? "Withdrawals are paused while our team reviews your wallet."
             : "Withdrawals are unavailable. Try again later."}
         </p>
       )}
@@ -383,9 +383,9 @@ export function WalletRequest({
               </div>
             </dl>
             <p>
-              Staff review and send this withdrawal manually. The held amount is
-              unavailable until this request is completed or released. If the
-              request fails, it returns to your available funds.
+              Our team reviews and sends this withdrawal by hand. Until it is
+              sent or released, the amount is held and you can’t spend it. If
+              the withdrawal fails, the amount goes back to your available cash.
             </p>
             <div className="wallet-actions">
               <Action

@@ -506,7 +506,7 @@ export async function resaleJourney(
     await buyer.getByLabel("I accept this review publication policy").check();
     await buyer
       .getByRole("button", {
-        name: "Submit review for moderation",
+        name: "Submit review",
         exact: true,
       })
       .click();

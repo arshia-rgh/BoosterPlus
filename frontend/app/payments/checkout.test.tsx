@@ -350,7 +350,7 @@ it("clears the tick when the check expires and offers to check again", () => {
     funding: () => fundingFor("2000", { expires_at: "2000-01-01T00:00:00Z" }),
   });
   show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
-  expect(screen.getByText("This check expired.")).toBeVisible();
+  expect(screen.getByText("This wallet check expired.")).toBeVisible();
   expect(screen.getByRole("checkbox")).toBeDisabled();
   expect(screen.getByRole("checkbox")).not.toBeChecked();
   expect(screen.getByRole("button", { name: "Pay USD 12.34" })).toBeDisabled();
@@ -406,7 +406,7 @@ it("pauses checkout under a legacy agreement and denies staff a purchase control
   const v = show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
   expect(
     screen.getByText(
-      "Payments are paused right now. Your order is saved; come back later.",
+      "Payments are paused. Your order is saved, so you can pay when they resume.",
     ),
   ).toBeVisible();
   expect(screen.queryByRole("checkbox")).toBeNull();
@@ -584,7 +584,7 @@ it("maps earlier crypto checkout states and never prints a raw one", () => {
     /awaiting_payment|review required/,
   );
   expect(
-    screen.getAllByText(/Please do not send another payment for this order\./),
+    screen.getAllByText(/Don’t send another payment for this order\./),
   ).toHaveLength(2);
 });
 it("gives staff the same paid card with a link to the customer's wallet", () => {

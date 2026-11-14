@@ -117,7 +117,7 @@ export function ItemStage({
         <div
           className="shop-item-inspect"
           role="group"
-          aria-label="Turn the item picture"
+          aria-label="Rotate the item"
           onKeyDown={keys}
         >
           <button

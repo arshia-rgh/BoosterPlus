@@ -171,7 +171,7 @@ export function saleNextStep(
   if (p.listing_state === "reserved")
     return step(
       "A buyer is checking out",
-      "The account is reserved while their payment is completed.",
+      "The account is reserved while they pay.",
       "agreement",
       "View sale agreement",
       "Buyer",
@@ -180,7 +180,7 @@ export function saleNextStep(
   if (p.listing_state === "published")
     return step(
       "Live in Accounts",
-      "The published listing is available for buyers.",
+      "Buyers can find and buy it now.",
       "listing",
       "View listing",
       "Buyers",
@@ -188,8 +188,8 @@ export function saleNextStep(
     );
   if (p.listing_state === "unavailable")
     return step(
-      "Listing paused with this game",
-      "The listing is published, but account sales for this game are unavailable.",
+      "Listing paused for this game",
+      "The listing is still published, but account sales for this game are unavailable right now.",
       admin ? "catalog" : "messages",
       admin ? "Open game settings" : "Contact support",
       admin ? "Admin" : "PLAYORA",

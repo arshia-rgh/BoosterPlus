@@ -79,7 +79,7 @@ export function formatWinRate(value: string): string {
     case "any":
       return "No win-rate preference";
     case "range":
-      return `Between ${preference.lower}–${preference.upper}%`;
+      return `Between ${preference.lower}% and ${preference.upper}%`;
     case "below":
       return `Below ${preference.percent}%`;
     case "above":

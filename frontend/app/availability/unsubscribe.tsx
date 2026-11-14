@@ -66,9 +66,8 @@ function UnsubscribeLink({ fragment }: { fragment: string }) {
       {input && state === "current" && (
         <>
           <p>
-            Confirm to stop emails for the package subscription attached to this
-            link. Your order update preferences stay as configured in your
-            account.
+            Confirm to stop availability emails for the package in this link.
+            Your order update emails aren’t affected.
           </p>
           <Action disabled={busy} onClick={() => void confirm()}>
             Stop these availability emails
@@ -82,7 +81,7 @@ function UnsubscribeLink({ fragment }: { fragment: string }) {
         </p>
       )}
       {(!input || state === "invalid") && (
-        <p>This link is no longer current or has already been used.</p>
+        <p>This link has expired or has already been used.</p>
       )}
       <ErrorNotice error={error} />
       <div className="catalog-actions">

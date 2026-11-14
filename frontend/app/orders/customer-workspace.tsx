@@ -261,7 +261,7 @@ export default function CustomerWorkspace({
       await navigator.clipboard.writeText(detail.order.id);
       setCopied("Reference copied.");
     } catch {
-      setCopied("Copy unavailable. Select the reference above.");
+      setCopied("Couldn’t copy. Select the reference above and copy it.");
     }
   }
   return (
@@ -376,7 +376,7 @@ export default function CustomerWorkspace({
                       {detail.estimate.outcome === "estimated"
                         ? `Original estimate: ${detail.estimate.currency} ${minorDisplay(detail.estimate.amount_minor)}. `
                         : ""}
-                      Final pricing follows staff review.
+                      Our team confirms the final price.
                       {detail.estimate.discount_lock &&
                         new Date(detail.estimate.discount_lock.until) >
                           new Date() && (
@@ -558,8 +558,8 @@ export default function CustomerWorkspace({
                   <section className="catalog-section">
                     <h2>No payment due</h2>
                     <p>
-                      This request needs an accepted final quote before
-                      checkout. Submitting it does not charge you.
+                      You pay only after you accept a final quote. Sending this
+                      request doesn’t charge you.
                     </p>
                     {localLink("overview", "Review your request")}
                   </section>
@@ -579,7 +579,7 @@ export default function CustomerWorkspace({
                   ) : (
                     <section className="catalog-section">
                       <h2>Help</h2>
-                      <p>Ask a question: chat with us about this order.</p>
+                      <p>Questions about this order? Chat with us.</p>
                       {localLink("messages", "Open messages")}
                     </section>
                   )}

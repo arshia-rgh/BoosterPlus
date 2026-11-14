@@ -12,7 +12,7 @@ const sections = [
     lead: "Every purchase follows the same four steps: Choose, Details, Review, Pay.",
     points: [
       "Choose a game, then a boost, shop item, package or account.",
-      "Add the details the order needs. Custom boosts get an estimate, then a staff-reviewed quote you accept.",
+      "Add the details the order needs. A custom boost shows an estimate first, then our team sends a quote for you to accept.",
       "Review the price and terms before you continue to payment.",
       "Your order keeps its terms, progress, messages and proof together.",
     ],
@@ -40,10 +40,10 @@ const sections = [
   {
     id: "selling",
     title: "Selling",
-    lead: "Sell an account through a private review with PLAYORA staff.",
+    lead: "Selling an account starts with a private review by the PLAYORA team.",
     points: [
       "Submit the account privately with the details and media we ask for.",
-      "Staff review it and send an offer with the price, fees and payment timing.",
+      "Our team reviews it and sends an offer with the price, fees and payment timing.",
       "Accept the offer only when its terms work for you.",
     ],
   },
@@ -52,12 +52,12 @@ const sections = [
 export default function HowItWorks({ content }: { content: HomeContent }) {
   return (
     <main id="main" className="page public-info" data-register="ledger">
-      <title>How PLAYORA works | PLAYORA</title>
+      <title>How it works — PLAYORA</title>
       <header className="info-header">
         <h1>How PLAYORA works</h1>
         <p className="reading-lead">
-          Choose your game, review the details and keep every decision with your
-          order. Services and their terms are shown before you commit.
+          Each service shows its terms before you commit. Here’s what happens
+          when you buy, pay or sell.
         </p>
       </header>
       {sections.map((section) => (

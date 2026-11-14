@@ -19,7 +19,7 @@ it("provides public email and account-access help without checking authenticatio
       <Page />
     </MemoryRouter>,
   );
-  expect(meta()[0]).toEqual({ title: "Contact PLAYORA | PLAYORA" });
+  expect(meta()[0]).toEqual({ title: "Contact us — PLAYORA" });
   expect(
     screen.getByRole("heading", { level: 1, name: "Contact PLAYORA" }),
   ).toBeVisible();
@@ -151,7 +151,7 @@ it("routes public header and footer discovery to contact while leaving chat behi
     }),
   ).toHaveAttribute("href", "/contact");
   expect(
-    screen.getByRole("link", { name: "Contact us & support" }),
+    screen.getByRole("link", { name: "Contact and support" }),
   ).toHaveAttribute("href", "/contact");
   fireEvent.click(screen.getByRole("link", { name: "Go to your messages" }));
   await screen.findByText("Sign-in entry fixture");

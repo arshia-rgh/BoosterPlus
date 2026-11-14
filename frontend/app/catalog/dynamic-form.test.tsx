@@ -121,7 +121,7 @@ it("keeps server-rendered choices disabled until handlers can retain input", () 
     "Preparing your form",
   );
   expect(document.querySelector("noscript")?.textContent).toContain(
-    "JavaScript is needed",
+    "Turn on JavaScript",
   );
   render(form);
   expect(screen.getByLabelText("One hero")).toBeEnabled();

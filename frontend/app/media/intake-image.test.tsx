@@ -190,7 +190,7 @@ it("removes rejected drafts without making them ready or submitting their refere
     target: { files: [image()] },
   });
   fireEvent.click(screen.getByRole("button", { name: "Upload image" }));
-  await screen.findByText(/This image could not be accepted/);
+  await screen.findByText(/This image wasn’t accepted/);
   expect(change).not.toHaveBeenCalledWith(id);
   expect(pending).toHaveBeenLastCalledWith(true);
   fireEvent.click(screen.getByRole("button", { name: "Remove attachment" }));
@@ -224,7 +224,7 @@ it("restores the chooser when removal starts before upload passive effects", asy
     useLayoutEffect(() => {
       // Exercise an action after the DOM commit but before passive effects,
       // when an older upload effect must not consume the new removal request.
-      if (screen.queryByText(/This image could not be accepted/))
+      if (screen.queryByText(/This image wasn’t accepted/))
         screen.getByRole("button", { name: "Remove attachment" }).click();
     }, [revision]);
     return (
@@ -293,7 +293,7 @@ it("does not claim bytes were uploaded after only reserving a file intent", asyn
     target: { files: [image()] },
   });
   fireEvent.click(screen.getByRole("button", { name: "Upload image" }));
-  await screen.findByText(/Image upload failed/);
+  await screen.findByText(/The image didn’t upload/);
   expect(
     await screen.findByText("Local preview · upload not yet confirmed"),
   ).toBeVisible();

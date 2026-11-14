@@ -528,7 +528,7 @@ export function price(
   variant: Pick<Variant, "amount_minor" | "currency">,
 ): string {
   if (!/^[1-9][0-9]{0,11}$/.test(variant.amount_minor))
-    return "Price pending review";
+    return "Price awaiting review";
   const amount = BigInt(variant.amount_minor);
   return `${variant.currency} ${String(amount / 100n)}.${(amount % 100n).toString().padStart(2, "0")}`;
 }

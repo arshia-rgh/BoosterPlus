@@ -75,7 +75,7 @@ export default function Notifications() {
     <section>
       <p>
         <Link to={`${root}/account/preferences`}>Manage email preferences</Link>
-        . Updates stay here when email is disabled.
+        . Updates still appear here when email is off.
       </p>
       <Action
         variant="secondary"
@@ -89,7 +89,7 @@ export default function Notifications() {
         <p role="status">
           {resource.loading
             ? "Loading activity…"
-            : "Could not load activity. Use Refresh activity to try again."}
+            : "We couldn’t load your activity. Select Refresh activity to try again."}
         </p>
       ) : (
         <>

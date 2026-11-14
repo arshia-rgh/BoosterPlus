@@ -107,7 +107,7 @@ it("locks an ambiguous send and retries exactly the same payload without duplica
   expect(
     screen.getByRole("button", { name: "Retry same message" }),
   ).toHaveAccessibleDescription(
-    /Send not confirmed.*Retry checks the same send/,
+    /couldn’t confirm your message was sent.*won’t be sent twice/,
   );
   expect(post).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText("Message", { exact: true })).toHaveValue(
@@ -225,7 +225,7 @@ it("shows message and proof errors beside their controls and never sends an inco
   await waitFor(() => expect(input).toHaveFocus());
   expect(input).toHaveAttribute("aria-invalid", "true");
   expect(input).toHaveAccessibleDescription(
-    expect.stringContaining("Write a message of 1–4,000 characters."),
+    expect.stringContaining("Write a message of up to 4,000 characters."),
   );
   fireEvent.change(input, { target: { value: "Proof description retained" } });
   fireEvent.change(screen.getByLabelText("Message type"), {

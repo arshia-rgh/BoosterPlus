@@ -54,7 +54,7 @@ it("offers home and all games for a missing storefront page (04 §11)", () => {
   expect(
     screen.getByRole("heading", { level: 1, name: "We can’t find that page" }),
   ).toBeVisible();
-  expect(screen.getByRole("link", { name: "Go to home" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Go to homepage" })).toHaveAttribute(
     "href",
     "/",
   );

@@ -529,7 +529,7 @@ it("retries the sign-in check in the open review without submitting", async () =
     </MemoryRouter>,
   );
   fireEvent.click(
-    await screen.findByRole("button", { name: "Retry sign-in check" }),
+    await screen.findByRole("button", { name: "Check sign-in again" }),
   );
   expect(await screen.findByRole("checkbox")).not.toBeChecked();
   expect(post).not.toHaveBeenCalled();

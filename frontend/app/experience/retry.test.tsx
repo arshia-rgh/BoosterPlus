@@ -25,7 +25,9 @@ for (const [Component, label, response] of [
       </MemoryRouter>,
     );
     await screen.findByText("Temporarily unavailable");
-    expect(screen.getByRole("status")).toHaveTextContent("Could not load");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "We couldn’t load your",
+    );
     fireEvent.click(screen.getByRole("button", { name: `Refresh ${label}` }));
     await screen.findByText(/No .*yet/);
     expect(get).toHaveBeenCalledTimes(2);

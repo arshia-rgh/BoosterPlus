@@ -111,7 +111,7 @@ function OrderSession() {
     const recovery = verification
       ? Object.assign(
           new APIError(
-            "Verify your identity again, then return to this order. Private details and unsent drafts have been cleared; access will be checked again before they can be shown.",
+            "Confirm it’s you, then come back to this order. For safety, private details and unsent drafts were cleared. We check your access again before showing them.",
           ),
           { code: verification, status: 403 },
         )
@@ -127,7 +127,7 @@ function OrderSession() {
         <p role="alert">
           {recovery
             ? recovery.message
-            : "Order access needs to be checked. Private details and unsent drafts have been cleared. Check access again or sign in to your customer account."}
+            : "We need to check your access to this order. For safety, private details and unsent drafts were cleared. Check access again, or sign in to your account."}
         </p>
         <div className="catalog-actions">
           {recovery ? (

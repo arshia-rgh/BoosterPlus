@@ -117,7 +117,7 @@ export function GameCatalog() {
         />
       ) : (
         <section className="games-directory-empty">
-          <h2>The lineup is being prepared</h2>
+          <h2>No games yet</h2>
           <p>Published games and their available services will appear here.</p>
         </section>
       )}
@@ -144,7 +144,7 @@ export function GamePage() {
             <h2>{serviceLabel(selected)} is currently unavailable</h2>
             <p>
               {policy?.reason ||
-                "This service is not accepting new requests. Your existing orders remain available in My account."}
+                "This service isn’t taking new requests. Your existing orders are still in My account."}
             </p>
           </section>
         ) : selected === "accounts" ? (
@@ -258,12 +258,12 @@ function ServiceChooser({
                 <p>
                   {item.description ||
                     (item.service === "boost"
-                      ? "Explore fixed packages and custom goals with clear scope and private updates."
+                      ? "Fixed packages, or a custom boost to the rank you want."
                       : item.service === "news"
-                        ? "Read staff-written updates, patch notes and guides."
+                        ? "Patch notes, updates and guides from the PLAYORA team."
                         : item.service === "shop"
-                          ? "Choose diamonds, passes and more for your next game."
-                          : "Browse reviewed accounts or submit your own for review.")}
+                          ? "Diamonds, passes and other in-game items."
+                          : "Browse reviewed accounts, or submit yours to sell.")}
                 </p>
                 {item.state === "paused" ? (
                   <p className="status">
@@ -398,7 +398,7 @@ export function BoostingPage() {
         <h2>Boosting is currently unavailable</h2>
         <p>
           {policy?.reason ||
-            "This service is not accepting new requests. Your existing orders remain available in My account."}
+            "This service isn’t taking new requests. Your existing orders are still in My account."}
         </p>
       </section>
     );
@@ -612,7 +612,7 @@ export function Offerings({
         <section>
           <h2>Custom boosting</h2>
           {config.services.length === 0 && (
-            <p>No custom boosting services are published yet.</p>
+            <p>No custom boosts are available yet.</p>
           )}
           <div className="catalog-cards">
             {config.services.map((service) => (

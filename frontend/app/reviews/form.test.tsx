@@ -43,7 +43,7 @@ it("requires an explicit rating and policy acceptance and submits the bound rele
   const reload = setup();
   vi.mocked(post).mockResolvedValue({});
   const submit = screen.getByRole("button", {
-    name: "Submit review for moderation",
+    name: "Submit review",
   });
   expect(screen.getByLabelText("Purchase rating")).toHaveValue("");
   fireEvent.click(submit);
@@ -100,9 +100,7 @@ it("retains customer wording and focuses the local notice after a stale-version 
   fireEvent.click(
     screen.getByLabelText("I accept this review publication policy"),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Submit review for moderation" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
   await waitFor(() =>
     expect(screen.getByRole("alert")).toHaveTextContent("The review changed."),
   );
@@ -150,9 +148,7 @@ it("keeps focus in the last corrected field after a server validation error", as
   fireEvent.click(
     screen.getByLabelText("I accept this review publication policy"),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Submit review for moderation" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
   await waitFor(() => {
     expect(body).toHaveAttribute("aria-invalid", "true");
   });

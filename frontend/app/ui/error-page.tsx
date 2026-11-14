@@ -63,7 +63,7 @@ export default function ErrorPage({
       : "My account";
   const home: Destination = staff
     ? { label: `Return to ${workspace}`, to: admin ? "/admin" : "/booster" }
-    : { label: "Go to home", to: "/" };
+    : { label: "Go to homepage", to: "/" };
   const account: Destination = {
     label: status === 401 ? `Sign in · ${workspace}` : `Return to ${workspace}`,
     to: admin ? "/admin" : booster ? "/booster" : "/account",
@@ -77,7 +77,7 @@ export default function ErrorPage({
         : status === 403
           ? "This page isn’t available to you"
           : status === 429
-            ? "Please wait a moment"
+            ? "Wait a moment"
             : status === 503
               ? "This part of PLAYORA is unavailable for a moment"
               : "We couldn’t open this page";
@@ -94,8 +94,8 @@ export default function ErrorPage({
               ? "Too many requests. Wait before trying again."
               : `Too many requests. You can try again after ${retryLabel(retryAt)}.`
             : status === 503
-              ? "Please try again shortly."
-              : "If an earlier action was interrupted, check its record before repeating it.";
+              ? "Try again shortly."
+              : "If something you started was interrupted, check its record before you repeat it.";
   const canRetry = !online || ![401, 403, 404].includes(status);
   // One primary action per page; anything else is a quiet link (§8.5).
   const secondary: Destination[] = !online
@@ -109,7 +109,7 @@ export default function ErrorPage({
         : [staff ? account : { label: "All games", to: "/games" }];
   return (
     <main id="main" className="page system-error-page" data-register="ledger">
-      <title>{`${title} | PLAYORA`}</title>
+      <title>{`${title} — PLAYORA`}</title>
       <meta name="robots" content="noindex,nofollow" />
       {/* Staff portals name their workspace; the storefront header already
           says PLAYORA. */}

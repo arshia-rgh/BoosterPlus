@@ -33,8 +33,8 @@ export function GameAccounts({ detail = false }: { detail?: boolean }) {
           )}
           <Title>Accounts are currently unavailable</Title>
           <p>
-            This game is not accepting new account purchases. Existing purchases
-            remain available in My account.
+            This game isn’t taking new account purchases. Your existing
+            purchases are still in My account.
           </p>
         </>
       )}

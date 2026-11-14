@@ -30,13 +30,13 @@ function deliverySummary(
   if (!paid)
     return [
       "Account access unavailable",
-      "Payment must be verified and holds resolved before access is available.",
+      "Access opens after your payment is verified and any hold is resolved.",
     ];
   switch (state) {
     case "pending":
       return [
         "Preparing account access",
-        "The team is preparing protected account access. You can return here when it is ready.",
+        "Our team is preparing your protected account access. Check back here when it’s ready.",
       ];
     case "acknowledged":
       return [

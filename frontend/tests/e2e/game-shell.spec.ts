@@ -86,7 +86,7 @@ test("an unavailable parent game retains an accessible recovery title", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Game unavailable",
   );
-  await expect(page).toHaveTitle("Game unavailable | PLAYORA");
+  await expect(page).toHaveTitle("Game unavailable — PLAYORA");
   await expect(
     page.getByRole("link", { name: "Choose another game" }),
   ).toHaveAttribute("href", "/games");

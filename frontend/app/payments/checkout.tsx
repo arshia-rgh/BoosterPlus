@@ -471,7 +471,7 @@ function PayFromWallet({
       </dl>
       {expired && (
         <div className="order-pay-expired">
-          <p role="status">This check expired.</p>
+          <p role="status">This wallet check expired.</p>
           <Action variant="secondary" onClick={check}>
             Check again
           </Action>
@@ -597,8 +597,8 @@ function LegacyAttempt({ attempt }: { attempt: Attempt }) {
       </p>
       {attempt.state !== "settled" && (
         <p>
-          Support can check the original payment. Please do not send another
-          payment for this order.
+          Don’t send another payment for this order. Support can check the
+          original one.
         </p>
       )}
       <PaymentTerms policy={attempt.policy.data} />
@@ -750,7 +750,8 @@ export default function Checkout({
           />
         ) : (
           <p role="status">
-            Payments are paused right now. Your order is saved; come back later.
+            Payments are paused. Your order is saved, so you can pay when they
+            resume.
           </p>
         )}
       </PayCard>

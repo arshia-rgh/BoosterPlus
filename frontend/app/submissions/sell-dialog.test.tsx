@@ -311,7 +311,9 @@ it("retains the identical create request after an uncertain response", async () 
     name: "Check the same submission request",
   });
   expect(screen.getByLabelText("Account title (required)")).toBeDisabled();
-  expect(screen.getByText(/Creation was not confirmed/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/We couldn’t confirm your submission was saved/),
+  ).toBeInTheDocument();
   expect(screen.getByText("Not saved ·")).toBeInTheDocument();
   fireEvent.click(retry);
   await waitFor(() => {

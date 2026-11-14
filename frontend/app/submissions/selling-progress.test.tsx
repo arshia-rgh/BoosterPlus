@@ -80,7 +80,7 @@ it("does not block publication on missing or expired credentials, and does not l
   ).toBe("PLAYORA is preparing your listing");
   expect(
     saleNextStep({ ...base, listing_state: "unavailable" }, false, false).title,
-  ).toBe("Listing paused with this game");
+  ).toBe("Listing paused for this game");
 });
 it("preserves return context for an existing listing and keeps customer blockers read-only", () => {
   const router = createMemoryRouter(

@@ -111,12 +111,12 @@ it.each([404, 503])(
       name:
         status === 404
           ? "This option is unavailable"
-          : "This section could not load",
+          : "This section didn’t load",
     });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       status === 404
         ? "This option is unavailable"
-        : "This section could not load",
+        : "This section didn’t load",
     );
     expect(
       screen.getByRole("link", { name: "Back to game services" }),
@@ -207,7 +207,7 @@ it.each(["immediate", "delayed"])(
     if (speed === "delayed") {
       await waitFor(() => expect(retry).toBeDisabled());
       expect(
-        screen.getByRole("heading", { name: "This section could not load" }),
+        screen.getByRole("heading", { name: "This section didn’t load" }),
       ).not.toHaveFocus();
       await act(async () => {
         finish();

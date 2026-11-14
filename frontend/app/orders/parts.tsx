@@ -143,8 +143,8 @@ export function Agreement({
           Coupon {price.discount.code} · policy version {price.discount.version}
           .{" "}
           {price.discount.indicative
-            ? "Eligibility is rechecked on acceptance."
-            : "Reserved for this contract."}
+            ? "We check eligibility again when you accept."
+            : "Reserved for this quote."}
         </p>
       )}
     </div>
@@ -370,10 +370,7 @@ export function Decisions({
                 </p>
               )}
               <Disclosure summary="Decline this quote">
-                <p>
-                  This returns the request for review without accepting a
-                  contract.
-                </p>
+                <p>Your request goes back for review. Nothing is accepted.</p>
                 <Action onClick={() => void act("decline")}>
                   Decline quote
                 </Action>
@@ -421,7 +418,7 @@ export function Decisions({
               {detail.contract.payment_state === "settled"
                 ? "Payment is verified. Follow the updates above."
                 : detail.contract.payment_state === "retired"
-                  ? "This unpaid contract was retired."
+                  ? "This unpaid price was replaced."
                   : "No payment has been verified for this order. See payment details below."}
             </p>
           )}
@@ -443,7 +440,7 @@ function ReorderForm({ draft }: { draft: Reorder }) {
   return (
     <section className="catalog-section">
       <h2>New order from current catalog</h2>
-      <p>Text fields and coupons aren’t copied — enter them again.</p>
+      <p>Text answers and coupons aren’t copied, so enter them again.</p>
       <Issues issues={draft.issues} />
       <DynamicForm
         key={draft.offer.id}
@@ -519,7 +516,7 @@ export function RequestDetails({
         <h2 id="order-request" tabIndex={-1}>
           Requested selections
         </h2>
-        <p>Catalog release {detail.offer.version}</p>
+        <p>Catalog version {detail.offer.version}</p>
         <dl>
           {Object.entries(detail.answers).map(([key, value]) => (
             <div key={key}>
@@ -599,8 +596,8 @@ export function RequestDetails({
               </p>
             )}
             <p>
-              Saving revised choices withdraws the existing quote and returns
-              this request for review.
+              Saving your changes withdraws the current quote and sends the
+              request back for review.
             </p>
             <DynamicForm
               config={detail.offer.configuration}

@@ -72,7 +72,7 @@ export default function PriceEstimate({
         ) : (
           <p>
             {state === "unavailable" ? (
-              "This offering is currently unavailable."
+              "This isn’t available to order right now."
             ) : state === "checking" ? (
               // 04 §5.2 states: a two-line skeleton holds the figure's place.
               <>
@@ -85,7 +85,7 @@ export default function PriceEstimate({
             ) : state === "invalid" ? (
               "Check your selections to update the estimate."
             ) : state === "error" ? (
-              "We couldn’t calculate an estimate. You can still continue; staff will quote."
+              "We couldn’t calculate an estimate. You can still continue, and our team will send a quote."
             ) : state === "expired" ? (
               "This estimate has expired. Refresh it for the current price."
             ) : (
@@ -102,7 +102,7 @@ export default function PriceEstimate({
       <p className="configuration-price-note">
         {fixed
           ? "Package discount is provisional until checkout."
-          : "Staff confirm the final price."}
+          : "Our team confirms the final price."}
         {!fixed &&
           estimate?.sale &&
           " Request your quote while this discount runs and we keep it on any quote we send within 30 days."}
@@ -158,9 +158,8 @@ export default function PriceEstimate({
           </p>
           {estimate.discount && (
             <p>
-              Coupon checks do not reserve a use. Personal limits apply when
-              signed in; eligibility is checked again when the order becomes
-              payable.
+              Checking a coupon doesn’t use it. Personal limits apply when
+              you’re signed in, and eligibility is checked again before you pay.
             </p>
           )}
         </Disclosure>

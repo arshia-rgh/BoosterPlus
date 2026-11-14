@@ -160,7 +160,7 @@ export async function availabilityJourney(
       fullPage: true,
     });
     await page.reload();
-    await expect(page.getByText(/link is no longer current/)).toBeVisible();
+    await expect(page.getByText(/link has expired/)).toBeVisible();
   } finally {
     await anonymous.close();
   }

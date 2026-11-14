@@ -94,8 +94,8 @@ export function GameShop({ detail = false }: { detail?: boolean }) {
               <Link to={`/games/${release.slug}/shop`}>Shop</Link>
             </DetailBreadcrumb>
           )}
-          <Title>Shop is currently unavailable</Title>
-          <p>Existing purchases remain available in My account.</p>
+          <Title>The shop is unavailable right now</Title>
+          <p>Your earlier purchases are still in your account.</p>
         </>
       )}
     </section>
@@ -256,12 +256,12 @@ function ShopResults({
                 <h3>
                   {query || region || category || method
                     ? "No matching products"
-                    : "No products available yet"}
+                    : "No products yet"}
                 </h3>
                 <p>
                   {query || region || category || method
                     ? "Try a different filter or clear your search."
-                    : "Check back when staff publish products for this game."}
+                    : "There are no products for this game yet. Check back later."}
                 </p>
               </div>
             ) : (
@@ -316,7 +316,7 @@ function ShopResults({
                         <p className="shop-card-availability">
                           {p.definition.supplier
                             ? "Ordering temporarily unavailable"
-                            : "Currently sold out"}
+                            : "Sold out"}
                         </p>
                       )}
                       <Link
@@ -554,16 +554,16 @@ function ProductFlow({
     ? `${String(variant.min_quantity)}–${String(maximum)}`
     : "";
   const quantityIssue = !variant
-    ? "Choose an available variant."
+    ? "Choose an available option."
     : stock === 0
-      ? "This variant is sold out."
+      ? "This option is sold out."
       : stock < variant.min_quantity
-        ? `Only ${String(stock)} in stock. This variant requires at least ${String(variant.min_quantity)}.`
+        ? `Only ${String(stock)} left, below this option’s minimum of ${String(variant.min_quantity)}.`
         : !/^[0-9]+$/.test(quantityInput) ||
             !Number.isSafeInteger(quantity) ||
             quantity < variant.min_quantity ||
             quantity > maximum
-          ? `Enter a whole quantity in the range ${range}.`
+          ? `Enter a whole number from ${String(variant.min_quantity)} to ${String(maximum)}.`
           : "";
   const valid = !quantityIssue;
   // The server prices each quantity, including any discount; the browser
@@ -631,7 +631,7 @@ function ProductFlow({
           ? `Enter ${field.label}.`
           : // The API bounds Unicode code points (Go runes), not UTF-16 units.
             Array.from(value).length > field.max_length
-            ? `Use ${String(field.max_length)} characters or fewer for ${field.label}. Your entered value has been kept.`
+            ? `Shorten ${field.label} to ${String(field.max_length)} characters or fewer.`
             : value.includes("\0")
               ? `Remove the unsupported character from ${field.label}.`
               : "";
@@ -734,7 +734,7 @@ function ProductFlow({
   const sessionProblem = !!session.error && (
     <>
       <ErrorNotice error={session.error} />
-      <Action onClick={refreshSession}>Retry sign-in check</Action>
+      <Action onClick={refreshSession}>Check sign-in again</Action>
     </>
   );
   const recovery = !!error && (
@@ -760,8 +760,9 @@ function ProductFlow({
       {pending && (
         <div role="alert">
           <p>
-            The reservation result is uncertain. Your exact selection is locked
-            until it is recovered; retrying cannot create a second order.
+            We don’t know yet whether your reservation went through. Your
+            selection is locked until we find out, and retrying won’t create a
+            second order.
           </p>
           <div className="catalog-actions">
             <Action
@@ -821,9 +822,9 @@ function ProductFlow({
               {step !== "review" && recovery}
               {changedTerms && (
                 <p role="alert">
-                  The published product changed. Your draft is retained; review
-                  the current options, recipient fields and terms before
-                  accepting again.
+                  This product changed while you were ordering. Your entries are
+                  kept. Check the options, recipient details and terms, then
+                  accept again.
                 </p>
               )}
               {blocker.state === "blocked" && (
@@ -866,7 +867,7 @@ function ProductFlow({
                       Choose your options
                     </h2>
                     <div className="catalog-label">
-                      <label htmlFor="shop-variant">Variant</label>
+                      <label htmlFor="shop-variant">Option</label>
                       <select
                         id="shop-variant"
                         aria-describedby={
@@ -886,7 +887,7 @@ function ProductFlow({
                         }}
                       >
                         {!variant && (
-                          <option value="">Choose an available variant</option>
+                          <option value="">Choose an available option</option>
                         )}
                         {variants.map((v) => {
                           const shown = product.prices?.[v.key];
@@ -906,7 +907,7 @@ function ProductFlow({
                         </p>
                       ) : (
                         <p id="shop-quantity-guidance" className="quiet">
-                          Choose an available variant.
+                          Choose an available option.
                         </p>
                       )}
                     </div>
@@ -965,7 +966,10 @@ function ProductFlow({
                     <h2 ref={stepHeading} tabIndex={-1}>
                       Where should we deliver?
                     </h2>
-                    <p>Enter only the requested game IDs — never a password.</p>
+                    <p>
+                      Enter only the game IDs asked for here. Never enter a
+                      password.
+                    </p>
                     {product.definition.recipient.map((field) => (
                       <Text
                         key={field.key}
@@ -1049,8 +1053,8 @@ function ProductFlow({
             busy={busy}
             uncertain={!!pending}
             uncertainCopy={{
-              title: "Your reservation result is uncertain",
-              body: "It may already have been saved. Return to retry the same request safely, or close and check My orders. Closing does not cancel a saved reservation.",
+              title: "We couldn’t confirm your reservation",
+              body: "It may already be saved. Go back to retry safely, or close this and check your orders. Closing doesn’t cancel a saved reservation.",
               stay: "Return to review",
               leave: "Close",
             }}
@@ -1093,7 +1097,7 @@ function ProductFlow({
             }
             steps={[
               `We reserve this product for ${String(policy.reservation_minutes)} minutes and create your order.`,
-              "You pay from your PLAYORA wallet on the next page, before the reservation ends. You are not charged until you pay. Add funds first if your balance is low.",
+              "You pay from your PLAYORA wallet on the next page, before the reservation ends. Nothing is charged until you pay. Top up first if your balance is low.",
               "After your payment is verified, our team delivers the product. You can follow it on your order page.",
             ]}
             terms={

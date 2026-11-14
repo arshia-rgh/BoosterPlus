@@ -81,7 +81,7 @@ function SellerSubmissionList() {
           Refresh submissions
         </Action>
       )}
-      {resource.loading && <p role="status">Loading private submissions…</p>}
+      {resource.loading && <p role="status">Loading your submissions…</p>}
       {!resource.error && resource.data && (
         <>
           <ul className="submission-list">
@@ -149,11 +149,13 @@ function ReleaseLoader({
     ) : (
       <section className="catalog-section">
         <ErrorNotice error={resource.error} />
-        <Action onClick={resource.reload}>Retry account intake</Action>
+        <Action onClick={resource.reload}>Try again</Action>
       </section>
     );
   if (!resource.data)
-    return resource.loading ? <p role="status">Loading intake form…</p> : null;
+    return resource.loading ? (
+      <p role="status">Loading the sell form…</p>
+    ) : null;
   if (resource.data.paused || !resource.data.configuration.intake)
     return <p>This game is not accepting new submissions right now.</p>;
   return children(resource.data);
@@ -189,7 +191,9 @@ function DraftLoader({
       </section>
     );
   if (!value)
-    return resource.loading ? <p role="status">Loading intake form…</p> : null;
+    return resource.loading ? (
+      <p role="status">Loading the sell form…</p>
+    ) : null;
   return editable ? children(value, resource.requestedAt) : null;
 }
 

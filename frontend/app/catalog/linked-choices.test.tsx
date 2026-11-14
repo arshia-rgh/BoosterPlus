@@ -402,7 +402,9 @@ it("restores server answers without silently turning their matched role into an 
   );
   fireEvent.click(screen.getByRole("button", { name: /Lane & heroes/ }));
   expect(screen.getByLabelText("Tank")).toBeVisible();
-  expect(screen.getByText(/Saved categories match your choices/)).toBeVisible();
+  expect(
+    screen.getByText(/Your saved categories match these choices/),
+  ).toBeVisible();
   fireEvent.click(
     screen.getByRole("button", { name: "Limit Heroes to Mid lane" }),
   );

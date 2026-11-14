@@ -178,7 +178,7 @@ export default function SelectionSummary({
       )}
       <p className="selection-guidance">
         {state === "unavailable"
-          ? "This offering is unavailable. You can review the options, but cannot request an order."
+          ? "This isn’t available to order right now. You can still look through the choices."
           : state === "checking"
             ? "Checking your current selections…"
             : state === "error"
@@ -191,10 +191,10 @@ export default function SelectionSummary({
                     ? "These selections need a manual price review. Continue to request a quote from our team."
                     : state === "estimated"
                       ? fixed
-                        ? "Your provisional package discount is shown here. Eligibility is checked again at checkout."
+                        ? "This package discount is provisional. Eligibility is checked again at checkout."
                         : "Your provisional estimate is shown here. Our team confirms the final quote before you pay."
                       : state === "valid"
-                        ? "Selections checked. Review and consent below to submit."
+                        ? "Selections checked. Review and accept the terms below to submit."
                         : fixed
                           ? "Add your details, then continue."
                           : "Choose your goal to see an estimate."}

@@ -110,7 +110,7 @@ export function DataExport({ booster = false }: { booster?: boolean }) {
     >
       <p>
         Download your data one category at a time (up to 100 records each).
-        Exports contain personal information — store them privately.
+        Exports contain personal information, so store them privately.
       </p>
       <label>
         Data category

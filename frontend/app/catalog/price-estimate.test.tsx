@@ -87,7 +87,7 @@ it("labels the figure Estimate and says staff confirm the final price (§6.8)", 
   expect(
     screen.getByRole("heading", { name: "Estimate USD 23.75" }),
   ).toBeVisible();
-  expect(screen.getByText("Staff confirm the final price.")).toBeVisible();
+  expect(screen.getByText("Our team confirms the final price.")).toBeVisible();
 });
 
 it("keeps the figure's place with a skeleton while loading and explains a failure", () => {
@@ -100,7 +100,7 @@ it("keeps the figure's place with a skeleton while loading and explains a failur
   rerender(<PriceEstimate state="error" retry={retry} />);
   expect(
     screen.getByText(
-      "We couldn’t calculate an estimate. You can still continue; staff will quote.",
+      "We couldn’t calculate an estimate. You can still continue, and our team will send a quote.",
     ),
   ).toBeVisible();
   screen.getByRole("button", { name: "Try again" }).click();

@@ -789,7 +789,7 @@ export function SellAccountDialog({
           onClose(current);
         }}
       >
-        <p>The pinned intake form is unavailable; contact support.</p>
+        <p>This sell form is unavailable. Contact support.</p>
       </FormDialog>
     );
   const config = offer.configuration;
@@ -1249,7 +1249,7 @@ export function SellAccountDialog({
           },
         }),
         uncertain: {
-          title: "Creation was not confirmed",
+          title: "Submission not confirmed",
           body: "Keep this page open and retry to recover the same submission.",
           stay: "Return to form",
           leave: "Close anyway",
@@ -1381,9 +1381,9 @@ export function SellAccountDialog({
           </fieldset>
           {unknown && (
             <p role="status">
-              Creation was not confirmed. Keep this page open and retry to
-              recover the same submission. Game selection is locked until the
-              request is recovered.
+              We couldn’t confirm your submission was saved. Keep this page open
+              and retry to recover the same submission. You can’t change the
+              game until then.
             </p>
           )}
           {blockedCreate && release?.paused && (

@@ -117,7 +117,7 @@ it("retains the same reply after uncertain delivery and preserves its draft when
   );
   vi.mocked(post).mockRejectedValueOnce(new Error("Connection lost"));
   fireEvent.click(screen.getByRole("button", { name: "Send response" }));
-  await screen.findByText(/Delivery is uncertain/);
+  await screen.findByText(/couldn’t confirm this was sent/);
   const first = vi.mocked(post).mock.calls[0]?.[1];
   expect(screen.getByRole("textbox", { name: /Access notes/ })).toBeDisabled();
   vi.mocked(post).mockResolvedValue({
@@ -182,7 +182,7 @@ it("distinguishes a temporary read failure from removed permission", async () =>
       />
     </MemoryRouter>,
   );
-  await screen.findByText("Unable to load this form. Please retry.");
+  await screen.findByText("We couldn’t load this form. Try again.");
   vi.mocked(get).mockRejectedValue(
     Object.assign(new APIError("Forbidden"), { status: 403 }),
   );

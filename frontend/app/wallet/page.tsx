@@ -42,17 +42,17 @@ export const topupStatus: Record<string, string> = {
   awaiting_payment: "Awaiting payment",
   confirming: "Verifying payment",
   settled: "Credited to wallet",
-  review: "Finance review",
-  terms_review: "Finance review of invoice terms",
+  review: "Under review",
+  terms_review: "Invoice terms under review",
   uncertain: "Checking invoice with NOWPayments",
   failed: "Failed",
   expired: "Expired",
 };
 export const withdrawalStatus: Record<string, string> = {
   pending: "Held for review",
-  processing: "Staff handling withdrawal",
+  processing: "With our team",
   completed: "Withdrawal completed",
-  failed: "Failed · hold released",
+  failed: "Failed · funds returned",
 };
 function TopupRow({ item }: { item: Topup }) {
   const canPay = item.state === "awaiting_payment" && !!item.checkout_url;
@@ -348,8 +348,8 @@ export default function WalletPage() {
         {data && <SpendingCreditSummary balance={data} />}
         {data?.frozen && (
           <p role="alert">
-            Spending and withdrawals are paused while Finance reviews a payment.{" "}
-            <Link to="/support">Contact support</Link>
+            Spending and withdrawals are paused while our team reviews a
+            payment. <Link to="/support">Contact support</Link>
           </p>
         )}
         <WalletActions user={user} frozen={data?.frozen} unknown={!data} />
@@ -413,7 +413,7 @@ export default function WalletPage() {
             <p role="status">
               {wallet.loading
                 ? "Checking the request…"
-                : "This request could not be found in your wallet. Contact support with its reference."}
+                : "We can’t find this request in your wallet. Contact support and include its reference."}
             </p>
           )}
         </WorkspaceDialog>

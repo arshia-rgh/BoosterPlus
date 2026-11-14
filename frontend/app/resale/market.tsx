@@ -139,7 +139,7 @@ function MarketResults({
     >
       <div className="market-browse-heading">
         {/* Inside a game the shell's h1 names the list (04 §7.1). */}
-        {!gameSlug && <Heading>Find your next account</Heading>}
+        {!gameSlug && <Heading>Accounts for sale</Heading>}
         <p className="market-sell-links">
           <Link
             to={
@@ -167,9 +167,7 @@ function MarketResults({
       />
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading available accounts…</p>}
-      {!!resource.error && (
-        <Action onClick={resource.reload}>Try accounts again</Action>
-      )}
+      {!!resource.error && <Action onClick={resource.reload}>Try again</Action>}
       {resource.data && !resource.error && (
         <>
           {/* Card titles are h3 under a section h2 (§2.3), like the
@@ -407,7 +405,7 @@ function Purchase({
       >
         <AccountPrice listing={listing} />
         <p role="status">
-          This account is {listing.state}. It cannot be reserved right now.
+          This account is {listing.state} and can’t be reserved right now.
         </p>
         <Link preventScrollReset to={base}>
           Browse available accounts

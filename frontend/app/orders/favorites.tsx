@@ -138,7 +138,7 @@ export default function Favorites() {
       <h2 ref={headingRef} tabIndex={-1}>
         Your saved offers
       </h2>
-      <p>Saved items do not reserve availability or prices.</p>
+      <p>Saving an item doesn’t hold it or its price.</p>
       {resource.data && (
         <Action
           variant="secondary"

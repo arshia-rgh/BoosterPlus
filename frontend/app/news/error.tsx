@@ -27,8 +27,8 @@ export function NewsError() {
       </Title>
       <p>
         {missing
-          ? "It may no longer be published. Your game and news filters are preserved."
-          : "Your reading context is preserved. Retry when the connection is available."}
+          ? "It may have been taken down. Your game and news filters are kept."
+          : "Your place is kept. Try again when you’re back online."}
       </p>
       <div className="news-more">
         <button

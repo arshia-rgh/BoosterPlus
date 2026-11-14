@@ -64,7 +64,7 @@ function closedRow(order: ClarityOrder, state: string): Clarity | null {
       return row(
         "Closed",
         "This order was cancelled.",
-        sentences(reasonLine(order.note), "Refund news is under Help."),
+        sentences(reasonLine(order.note), "Refund updates are under Help."),
         openHelp,
       );
     case "rejected":

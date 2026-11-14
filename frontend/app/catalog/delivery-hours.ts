@@ -51,7 +51,7 @@ export function withDeliveryHours(service: Service): Partial<Service> {
 }
 
 export const agreedDeliveryClock =
-  "Elapsed calendar hours after payment is verified and the required delivery information and access are ready.";
+  "Calendar hours, counted once payment is verified and the required delivery details and access are ready.";
 export function requestedDelivery(
   service: Service | undefined,
   answers: Answers,

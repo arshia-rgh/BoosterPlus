@@ -116,7 +116,7 @@ function SubscriptionCard({
         </h3>
         <p>
           {item.available
-            ? "Capacity is currently available; check the offer before ordering."
+            ? "Places are available now. Check the offer before you order."
             : "Currently unavailable."}
         </p>
         <p>
@@ -173,7 +173,7 @@ export function Subscriptions() {
         <p role="status">
           {resource.loading
             ? "Loading availability alerts…"
-            : "Could not load availability alerts. Use Refresh alerts to try again."}
+            : "We couldn’t load your alerts. Select Refresh alerts to try again."}
         </p>
       ) : (
         <>
@@ -188,7 +188,7 @@ export function Subscriptions() {
           </ul>
           {resource.data.subscriptions.length === 0 && (
             <p>
-              No subscriptions yet. <Link to="/games">Explore games</Link>.
+              No alerts yet. <Link to="/games">Explore games</Link>.
             </p>
           )}
           {resource.data.next && (

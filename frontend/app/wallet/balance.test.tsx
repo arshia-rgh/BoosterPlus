@@ -29,7 +29,7 @@ it("keeps separate profile balances and actions visible while complete shared-cr
   expect(screen.getByText("USD 80.00")).toBeVisible();
   expect(screen.getByText("USD 15.00")).toBeVisible();
   expect(screen.getByText("USD 5.00", { exact: true })).toBeVisible();
-  expect(screen.getByText("Cannot be withdrawn")).toBeVisible();
+  expect(screen.getByText("Can’t be withdrawn")).toBeVisible();
   expect(
     screen.getByText(
       "Categories may share the same credit. These limits are not separate balances.",
@@ -80,7 +80,7 @@ it("does not invent available funds during a failed balance load and keeps refre
     </MemoryRouter>,
   );
   expect(screen.getByRole("status")).toHaveTextContent(
-    "Wallet information is unavailable",
+    "We couldn’t load your wallet",
   );
   expect(screen.queryByText(/USD/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Refresh balance" }));

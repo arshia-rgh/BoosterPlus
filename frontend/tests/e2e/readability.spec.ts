@@ -200,9 +200,7 @@ test("forms keep guidance and focus during validation and protected editing", as
   await expect(
     page.getByLabel("Conversation subject", { exact: true }),
   ).toBeFocused();
-  await page
-    .getByRole("button", { name: "Submit review for moderation" })
-    .click();
+  await page.getByRole("button", { name: "Submit review" }).click();
   const rating = page.getByLabel("Purchase rating", { exact: true });
   await expect(rating).toBeFocused();
   const reviewWidth = await page.locator("#purchase-review").boundingBox();

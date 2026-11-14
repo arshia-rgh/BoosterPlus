@@ -171,7 +171,7 @@ export default function Composer({
     if (!body.trim() || body.length > 4000 || body.includes("\0"))
       invalid.push({
         path: "body",
-        message: "Write a message of 1–4,000 characters.",
+        message: "Write a message of up to 4,000 characters.",
       });
     if (
       purpose === "proof" &&
@@ -470,8 +470,8 @@ export default function Composer({
         <div id={failureID}>
           {unknown && (
             <p role="status">
-              Send not confirmed. Your message is kept unchanged. Retry checks
-              the same send without creating a duplicate.
+              We couldn’t confirm your message was sent. It’s still here. Retry
+              to check; it won’t be sent twice.
             </p>
           )}
           <ErrorNotice error={error} hideIssues />

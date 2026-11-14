@@ -245,7 +245,7 @@ export function resolveClimbPreview(
   if (!fromKey || !toKey || !fromLabel || !toLabel) return;
   return {
     answers: { [pair.from.key]: fromKey, [pair.to.key]: toKey } as Answers,
-    notice: `We started from ${fromLabel} to ${toLabel}. Change anything below.`,
+    notice: `We filled in ${fromLabel} to ${toLabel}. Change anything below.`,
   };
 }
 

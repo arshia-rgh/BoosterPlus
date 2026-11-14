@@ -375,7 +375,7 @@ test("progress states remain truthful and recoverable", async ({
     ["published", "Live in Accounts"],
     ["reserved", "A buyer is checking out"],
     ["sold", "Your account has sold"],
-    ["unavailable", "Listing paused with this game"],
+    ["unavailable", "Listing paused for this game"],
     ["error", "Sale progress unavailable"],
   ] as const) {
     await page.goto(`${origin}/sell/${id}?stage=${stage}`);
@@ -752,12 +752,14 @@ for (const width of [320, 1280] as const) {
       }),
     ).toBeVisible();
     await expect(
-      dialog.getByText(/Creation was not confirmed\. Keep this page open/),
+      dialog.getByText(
+        /We couldn’t confirm your submission was saved\. Keep this page open/,
+      ),
     ).toBeVisible();
     await capture(page, info, "sell-creation-uncertain", width);
     await dialog.getByRole("button", { name: "Close form" }).click();
     await expect(
-      dialog.getByRole("heading", { name: "Creation was not confirmed" }),
+      dialog.getByRole("heading", { name: "Submission not confirmed" }),
     ).toBeFocused();
     await expect(
       dialog.getByRole("button", { name: "Return to form" }),

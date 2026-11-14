@@ -478,7 +478,7 @@ const normalStates: Case[] = [
     row: [
       "Closed",
       "This order was cancelled.",
-      "Reason: Too slow. Refund news is under Help.",
+      "Reason: Too slow. Refund updates are under Help.",
       "Open Help",
     ],
   },

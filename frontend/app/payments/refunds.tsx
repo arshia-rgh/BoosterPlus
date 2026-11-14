@@ -1154,9 +1154,8 @@ export default function Refunds({
     <div className="order-refund-summary">
       {pending > 0 && (
         <p role="status">
-          {pending} refund {pending === 1 ? "record needs" : "records need"}{" "}
-          review. Open refund history for the current status and any proposed
-          wallet credit.
+          {pending} refund {pending === 1 ? "is" : "are"} still open. Open
+          Refund history for the status and any wallet credit offered to you.
         </p>
       )}
       {!!resource.error && <ErrorNotice error={resource.error} />}

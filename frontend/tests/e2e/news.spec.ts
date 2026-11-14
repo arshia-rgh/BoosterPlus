@@ -232,7 +232,9 @@ test("staff article draft, exact preview, publication, game reading, correction 
   ).toBeVisible();
   await expect(page.locator(".featured-offer .featured-price")).toHaveCount(0);
   await capture(page, "featured-public", info.project.name === "desktop");
-  await page.getByRole("link", { name: /News.*Read staff-written/ }).click();
+  await page
+    .getByRole("link", { name: /News.*Patch notes, updates and guides/ })
+    .click();
   await page
     .getByLabel("Search news and guides", { exact: true })
     .fill("Synthetic reader");

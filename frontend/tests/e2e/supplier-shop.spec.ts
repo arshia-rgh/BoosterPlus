@@ -1007,9 +1007,7 @@ for (const width of [320, 768, 1440]) {
     const qty = page.getByLabel("Quantity", { exact: true });
     const total = page.getByRole("complementary", { name: "Purchase total" });
     await qty.fill("4");
-    await expect(total).toContainText(
-      "Enter a whole quantity in the range 1–3.",
-    );
+    await expect(total).toContainText("Enter a whole number from 1 to 3.");
     await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
     await qty.fill("1");
     await expect(total).toContainText("USD 5.25");

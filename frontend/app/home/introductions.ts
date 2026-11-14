@@ -19,80 +19,77 @@ export const introductions: Record<
 > = {
   boost: {
     label: "Boost services",
-    title: "A bigger goal. A clearer way there.",
+    title: "Rank up with a package or a custom boost",
     description:
-      "A ready-made package or a plan built around you. Find the right way forward in your game.",
-    caption: "Your climb, your choice",
+      "Pick a fixed package with a published price, or set your own goal and get a quote.",
+    caption: "Two ways to rank up",
     features: [
-      [
-        "Fixed packages",
-        "A defined scope and a published price, without a separate staff quote.",
-      ],
+      ["Fixed packages", "A set scope and a published price. No quote needed."],
       [
         "Custom boosts",
-        "Set your goal and preferences. Accept the final staff quote before paying.",
+        "Set your goal and preferences. You accept our final quote before you pay.",
       ],
       [
         "Limited offers",
-        "Available only when published, with real expiry and capacity details.",
+        "Shown only while they run, with their end time or how many are left.",
       ],
     ],
   },
   accounts: {
     label: "Accounts",
-    title: "Your next chapter. Or someone else’s.",
+    title: "Buy an account, or sell yours",
     description:
-      "Find an account for your next adventure, or submit yours for staff review. Keep the conversation and handover together.",
-    caption: "From discovery to handover",
+      "Buy a listed account, or send yours to our team for review. Messages and handover stay with the order.",
+    caption: "From listing to handover",
     features: [
       [
-        "Find your fit",
-        "Compare details, region and ownership-transfer terms before you buy.",
+        "Compare before you buy",
+        "Check the details, region and ownership-transfer terms.",
       ],
       [
-        "Agree before you sell",
+        "Agree to an offer before you sell",
         "Review the price, arrangement, fees and payout terms in your individual offer.",
       ],
       [
-        "Follow every step",
-        "Private updates and support stay connected to your purchase or sale.",
+        "Updates in one place",
+        "Private updates and support stay with your purchase or sale.",
       ],
     ],
   },
   shop: {
     label: "In-game shops",
-    title: "A little more for your next adventure.",
+    title: "Diamonds, passes and other in-game items",
     description:
-      "Explore approved in-game goods when your game’s shop is available. Products, regions and delivery details are shown before checkout.",
+      "When your game has a shop, each item shows its region and delivery details before checkout.",
     caption: "Know what you’re buying",
     features: [
       [
-        "Game-specific goods",
-        "Choose only products and options published for your game.",
+        "Items for your game",
+        "Only products and options published for your game.",
       ],
       [
-        "Clear delivery details",
-        "Check the recipient requirements and agreed delivery terms.",
+        "Delivery details",
+        "Check what the recipient needs and how the item is delivered.",
       ],
       [
-        "Staff fulfillment",
-        "After verified payment, PLAYORA staff handle the approved delivery.",
+        "Delivery after payment",
+        "Delivery starts once your payment is confirmed. Each item says how it is delivered.",
       ],
     ],
   },
   payment: {
     label: "Crypto payment",
-    title: "One clear payment. Every step visible.",
+    title: "Pay from your wallet, top up with crypto",
     description:
-      "Add funds with crypto, then pay for orders from your PLAYORA wallet. Your profile shows your available balance and payment history.",
-    caption: "From checkout to confirmation",
+      "Top up your PLAYORA wallet with crypto, then pay for orders from it. Your profile shows your balance and payment history.",
+    caption: "From top-up to payment",
     features: [
       [
-        "Review the instructions",
+        "Check the invoice",
         "Check the amount, supported asset and exact network for your invoice.",
       ],
       [
-        "Follow verification",
+        "Wait for confirmation",
         "Your top-up appears in your wallet once the provider confirms the payment.",
       ],
       [
@@ -103,23 +100,14 @@ export const introductions: Record<
   },
   news: {
     label: "News and guides",
-    title: "Stay in the game. Ahead of the changes.",
+    title: "Patch notes, updates and guides",
     description:
-      "Catch up on staff-published updates, patches and guides when they are available for your game.",
-    caption: "Your game, in the loop",
+      "Updates, patch notes and guides from the PLAYORA team, when your game has them.",
+    caption: "News for your game",
     features: [
-      [
-        "Game updates",
-        "See the changes that matter, with publication dates and sources.",
-      ],
-      [
-        "Patch notes",
-        "Explore the latest published changes for your chosen game.",
-      ],
-      [
-        "Practical guides",
-        "Learn at your own pace, from first steps to finer details.",
-      ],
+      ["Game updates", "What changed, with publication dates and sources."],
+      ["Patch notes", "The latest published changes for your game."],
+      ["Practical guides", "From the basics to advanced play."],
     ],
   },
 };

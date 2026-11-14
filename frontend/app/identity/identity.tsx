@@ -938,10 +938,9 @@ function Security({
           <p>
             {session.portal === "customer" ? (
               <>
-                If you have no remaining codes, recovery requires a PLAYORA
-                support review. Consult the{" "}
-                <Link to="/terms">public account terms</Link> or your existing
-                PLAYORA correspondence for recovery assistance.
+                If you have no codes left, PLAYORA support must review your
+                recovery. See the <Link to="/terms">account terms</Link>, or
+                reply to an earlier email from PLAYORA, for help.
               </>
             ) : (
               "If you have no remaining codes, contact your PLAYORA administrator through your established staff contact channel for an access review."
@@ -1059,7 +1058,7 @@ function SessionList({
         <>
           {resource.data.sessions.length === 0 && (
             <p role="status">
-              No active sessions were returned. Refresh to check your sign-in.
+              No active sessions found. Refresh to check your sign-in.
             </p>
           )}
           {resource.data.sessions.map((item) => (
@@ -1371,7 +1370,7 @@ function PortalIdentity({
   const Frame = useContext(IdentityFrame);
   const [search] = useSearchParams();
   const googleError = new Map([
-    ["verification", "Google verification failed. Start again or use email."],
+    ["verification", "Google sign-in didn’t finish. Try again or use email."],
     [
       "staff_access",
       `${portal === "booster" ? "Booster" : "Admin"} access is not available for this Google account. Ask the owner to add or restore your account in this workspace.`,
@@ -1536,7 +1535,7 @@ function PortalIdentity({
             }}
           />
         )}
-        <title>{`${entry ? title : (documentTitle ?? title)} | PLAYORA`}</title>
+        <title>{`${entry ? title : (documentTitle ?? title)} — PLAYORA`}</title>
         <SignInLayout enabled={entry} portal={portal}>
           <PageHeader
             title={title}

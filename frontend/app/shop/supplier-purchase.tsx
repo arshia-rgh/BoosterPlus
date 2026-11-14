@@ -274,9 +274,7 @@ export function SupplierPurchase({
           result.quantity !== quantity ||
           !Number.isFinite(Date.parse(result.expires_at))
         ) {
-          throw new Error(
-            "The price response could not be confirmed. Check the current price again.",
-          );
+          throw new Error("We couldn’t confirm the price. Check it again.");
         }
         setNow(Date.now());
         setQuote(result);
@@ -564,7 +562,7 @@ export function SupplierPurchase({
                     }
                     steps={[
                       "We create your order at this price.",
-                      "You pay from your PLAYORA wallet on the next page, before the deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
+                      "You pay from your PLAYORA wallet on the next page, before the deadline shown there. Nothing is charged until you pay. Top up first if your balance is low.",
                       source.method === "code"
                         ? "Delivery starts after payment is verified, and your code appears on your order page. If availability changes, support will review your order; you will not be charged extra."
                         : "Delivery starts after payment is verified. If availability changes, support will review your order; you will not be charged extra.",
@@ -692,14 +690,14 @@ export function SupplierPurchase({
       >
         {!currentProduct.supplier_available && (
           <p role="status">
-            Ordering is temporarily unavailable. Existing orders remain in My
-            account.
+            Ordering is unavailable right now. Your existing orders are still in
+            your account.
           </p>
         )}
         {session.loading && <Loading compact label="Loading checkout…" />}
         <ErrorNotice error={session.error} />
         {!!session.error && (
-          <Action onClick={session.reload}>Retry sign-in check</Action>
+          <Action onClick={session.reload}>Check sign-in again</Action>
         )}
         {currentProduct.supplier_available &&
           !unavailable &&
@@ -742,7 +740,7 @@ export function SupplierPurchase({
           <h3>Keep this purchase draft?</h3>
           <p>
             {pending
-              ? "The saved-order result is still being checked. Check this order before starting a new purchase."
+              ? "We’re still checking whether your order was saved. Check this order before you start a new purchase."
               : "Leaving clears private delivery details."}
           </p>
           <Action

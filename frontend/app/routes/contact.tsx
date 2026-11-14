@@ -12,7 +12,7 @@ export const loader = loadHome;
 export function meta(args: PublicMetaArgs = {}) {
   return [
     ...publicPageMetadata(args),
-    { title: "Contact PLAYORA | PLAYORA" },
+    { title: "Contact us — PLAYORA" },
     {
       name: "description",
       content:

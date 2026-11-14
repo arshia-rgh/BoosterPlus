@@ -46,7 +46,7 @@ export default function MarketFilters({
           key: "currency",
           label: "Listing currency",
           maxLength: 3,
-          help: "e.g. USD — needed for price filters.",
+          help: "For example, USD. Needed to filter by price.",
         },
         {
           key: "max_price",

@@ -61,7 +61,7 @@ const defaults: Record<"dirty" | "uncertain", DialogConfirmCopy> = {
   },
   uncertain: {
     title: "Delivery is still uncertain",
-    body: "The form may already have been saved. Return to retry the same request safely; closing does not cancel a saved form.",
+    body: "The form may already be saved. Go back to retry it safely. Closing doesn’t cancel a saved form.",
     stay: "Return to form",
     leave: "Close and check conversation",
   },

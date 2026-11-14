@@ -27,7 +27,7 @@ export function RecordDraftBoundary({
   children,
   record = "order",
   description = "Order sections keep unsent messages and delivery updates. Leaving this order discards them.",
-  pendingDescription = "An action is still pending. Stay here to wait for its result or follow its recovery instructions before leaving.",
+  pendingDescription = "An action is still running. Stay here until it finishes, or follow its recovery steps before you leave.",
   queryKeys = [],
   scope,
 }: {
