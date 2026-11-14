@@ -125,9 +125,10 @@
     object-position: var(--artwork-x, 50%) var(--artwork-y, 50%);
   }
   .artwork-warning {
-    border-left: 3px solid var(--warning);
-    padding-left: 0.75rem;
+    border: 1px solid var(--warning);
+    padding: var(--space-3) var(--space-4);
     color: var(--warning);
+    border-radius: var(--radius-md);
   }
 
   .artwork-upload[data-purpose="cover"] .artwork-crop.wide {

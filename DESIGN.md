@@ -1,7 +1,7 @@
 ---
 version: 1.0
 name: PLAYORA — Direction C "Portal"
-description: "A dark green-black storefront for competitive-game services with two registers under one brand. The World (discovery pages) shows full-colour game art only inside portal apertures — rounded frames with a fine jade rim, derived from the segmented O of the PLAYORA logo. The Ledger (purchase, wallet, orders, workspaces, admin) has no art at all: exact text, tabular figures and calm controls on the same ground. Jade #5BE3A0 means 'you can act'. Champagne #E8C98A means 'money'. Neither is ever decoration. Surfaces separate by tone, not shadow. Type is Mona Sans (one variable family, width axis for display) with a Geist Mono subset for identifiers."
+description: "A dark green-black storefront for competitive-game services with two registers under one brand. The World (discovery pages) shows full-colour game art only through portals — rounded 2D apertures with a fine jade rim, or the PLAYORA O built as a 3D portal on bounded Three.js stages (docs/redesign/threejs-experience-spec.md). The Ledger (purchase, wallet, orders, workspaces, admin) has no art at all: exact text, tabular figures and calm controls on the same ground. Jade #5BE3A0 means 'you can act'. Champagne #E8C98A means 'money'. Neither is ever decoration. Surfaces separate by tone, not shadow. Type is Playora Sans, a Latin subset of Mona Sans (one variable family, width axis for display) with a Geist Mono subset for identifiers."
 
 colors:
   # Ground and surfaces (green-black ladder)
@@ -32,63 +32,64 @@ colors:
   line-control: "#6B8B79"
   line-hover: "#86A094"
   focus: "#B8F5D3"
+  selection: "#3A5647"
   scrim: "rgb(3 10 7 / 0.72)"
 
 typography:
   display:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontSize: "clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem)"
     fontWeight: 560
     fontStretch: 118%
     lineHeight: 1.02
     letterSpacing: -0.045em
   h1:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontSize: "clamp(2rem, 1.4rem + 2.4vw, 3rem)"
     fontWeight: 560
     fontStretch: 112%
     lineHeight: 1.08
     letterSpacing: -0.03em
   h2:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontSize: "clamp(1.5rem, 1.25rem + 1vw, 2rem)"
     fontWeight: 560
     fontStretch: 106%
     lineHeight: 1.15
     letterSpacing: -0.015em
   h3:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontSize: 1.25rem
     fontWeight: 600
     fontStretch: 100%
     lineHeight: 1.3
     letterSpacing: 0
   lead:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontSize: 1.125rem
     fontWeight: 400
     lineHeight: 1.6
     letterSpacing: 0
   body:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.55
     letterSpacing: 0
   small:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: 0
   micro:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontSize: 0.8125rem
     fontWeight: 500
     lineHeight: 1.4
     letterSpacing: 0
   money:
-    fontFamily: Mona Sans
+    fontFamily: Playora Sans
     fontWeight: 600
     fontFeature: tnum
   mono:
@@ -184,6 +185,7 @@ components:
 2. The audit's **non-negotiable invariants**, [docs/redesign/00-audit.md](docs/redesign/00-audit.md) §5. A visual rule never overrides a behaviour invariant.
 3. The approved specifications: [02-design-system.md](docs/redesign/02-design-system.md) (tokens and components), [03-ux-architecture.md](docs/redesign/03-ux-architecture.md) (structure, URLs, journeys, states) and [04-page-specifications.md](docs/redesign/04-page-specifications.md) (pages).
 4. This file. It consolidates 01–04 into one place, adds the measured contrast matrix, concrete CSS, component anatomy and anti-patterns. It introduces **no new product feature, business rule or owner-decision release**.
+5. **3D, scenes and scene motion:** [docs/redesign/threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md) (owner instruction of 13 November 2026, §15.4). It governs every Three.js stage, scene, scene transition, ambient motion and confirmation moment; §5.6, §10 and §11 here summarize it. On any 3D or scene-motion point it prevails over this file and 01–04; on everything else this file prevails.
 
 Where 01–04 disagree with each other, §15 lists the conflict and its resolution. Items in §15.1 were approved by the owner on 12 November 2026 and supersede the conflicting lines in 01–04. Items in §15.2 are still open; this file applies a **provisional rule** for each (always the one that keeps the Direction C principles in 01 §4 and the WCAG rules). Older design documents in `docs/redesign/` (`DESIGN_SYSTEM.md`, `DESIGN_DIRECTION.md`, the DI-stage files) and `docs/ux/` are historical; where they conflict with Direction C, Direction C wins.
 
@@ -199,10 +201,10 @@ The PLAYORA logo's **O is a segmented portal** that separates PLAY from ORA. The
 
 | Register | Where | Feels like | Art | Density |
 |---|---|---|---|---|
-| **World** | Home, games, game hub, product lists and product media, news, sign-in (left half) | Looking through a portal into the game | Full-colour game art, **only inside apertures** | Generous: 64–120 px between sections |
-| **Ledger** | Purchase review, payment, wallet, orders, messages, selling, settings, booster portal, admin | A calm, exact receipt | **None.** No apertures, no decorative imagery | Compact: 24–40 px between sections |
+| **World** | Home, games, game hub, product lists and product media, news, sign-in (left half) | Looking through a portal into the game | Full-colour game art, **only through a portal**: a 2D aperture, or the opening of the 3D portal on a stage (§5.6) | Generous: 64–120 px between sections |
+| **Ledger** | Purchase review, payment, wallet, orders, messages, selling, settings, booster portal, admin | A calm, exact receipt | **None.** No apertures, no decorative imagery — except the post-confirmation moment regions (§11.2) | Compact: 24–40 px between sections |
 
-Between them is the **passage**: a game card's aperture expands into the hub header (View Transition), and stepping into review leaves the art behind. You step into the world to choose; you step out of it to pay.
+Between them is the **passage**: a game card's aperture expands into the hub header (View Transition), and stepping into review leaves the art behind. You step into the world to choose; you step out of it to pay. On the homepage this passage is told in 3D: the story steps back out through the portal, which flattens into the O, before the payment explanation (§11).
 
 ### 1.2 Personality
 
@@ -220,9 +222,9 @@ Voice: plain sentence-case English. Headings name things ("Mobile Legends accoun
 
 1. **Task first, atmosphere second.** The primary action of home and the game hub is inside the first screen at 390 × 844 and 1440 × 900.
 2. **Jade means "you can act"; champagne means "money".** No other use of either colour. Not for headlines, not for decoration.
-3. **Art lives only in apertures.** One aperture style. No art behind text, no art on Ledger pages. The single exception is the NewsCard overlay (D5).
+3. **Game art is seen only through a portal.** One 2D aperture style; on stages, the 3D portal's opening (§5.6). No art behind text, no art on Ledger pages except the confirmation moments (§11.2). The NewsCard overlay (D5) remains the one words-over-art exception.
 4. **Tone, not shadow.** Surfaces separate by the surface ladder. Exactly one shadow exists, for floating layers.
-5. **Motion explains change.** No idle loops, no ambient drift, no scroll-reveal of content. At most one "dealt" effect per page.
+5. **Motion explains change.** No scroll-reveal of content, no text motion, no full-page ambient drift. Scene motion follows the spec: one live renderer per document, ambient only inside hero/hub stages with a Pause control, every scene settles to a still (§10.2, §11).
 6. **One pattern per job.** One stepper, one consent, one filter bar, one pager, one money formatter, one dialog.
 7. **Honest emptiness.** Empty and unavailable content takes the least space possible; absent sections are removed, not filled.
 8. **Always know who acts next.** Every order, sale and conversation shows whose move it is in words and an icon.
@@ -247,23 +249,23 @@ The Awesome Design MD library was studied for principles, not looks. Nothing bel
 
 | Token | Family | Axes / subset | File | Use |
 |---|---|---|---|---|
-| `--font-sans` | **Mona Sans** variable (SIL OFL) | `wght` 200–900, `wdth` 75–125; Latin subset | `mona-sans-latin.woff2` (~50 KB, preloaded); italic file loaded on demand | Everything: display, headings, body, UI, money |
+| `--font-sans` | **Playora Sans**: a Latin subset of Mona Sans variable (SIL OFL), renamed because subsetting modifies a font with the Reserved Font Name "Mona" | `wght` 400–600, `wdth` 100–118 (every weight and width this system uses); `tnum` kept | `playora-sans-latin.woff2` (preloaded); no italic file | Everything: display, headings, body, UI, money |
 | `--font-mono` | **Geist Mono** (SIL OFL) | Default: 0–9, A–F, a–f, x, `- _ : . / #`. Full printable ASCII on demand (§15.1 item 4) | `geist-mono-subset.woff2` (< 10 KB, default); `geist-mono-ascii.woff2` loaded only on pages that reveal protected values or recovery codes | Order IDs, MLBB ID and Zone ID, wallet addresses, transaction hashes, OTP digits, recovery codes |
 | Fallback | `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | — | — | With a metric-adjusted `@font-face` fallback (`size-adjust`, `ascent-override`) to limit layout shift |
 
-Both families are **self-hosted** (CSP has no font CDN), `font-display: swap`, licence files shipped beside the fonts. The width axis gives the display voice without a second family.
+Both families are **self-hosted** (CSP has no font CDN), `font-display: swap`, licence files shipped beside the fonts. The width axis gives the display voice without a second family. Elsewhere in this file "Mona Sans" names the source design; the shipped family is Playora Sans (owner decision, 14 November 2026, `docs/redesign/07-design-review.md` §6).
 
 ```css
 @layer tokens {
   @font-face {
-    font-family: "Mona Sans";
-    src: url("/fonts/mona-sans-latin.woff2") format("woff2-variations");
-    font-weight: 200 900;
-    font-stretch: 75% 125%;
+    font-family: "Playora Sans";
+    src: url("./fonts/playora-sans-latin.woff2") format("woff2-variations");
+    font-weight: 400 600;
+    font-stretch: 100% 118%;
     font-display: swap;
   }
   :root {
-    --font-sans: "Mona Sans", "Mona Sans Fallback", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Playora Sans", "Playora Sans Fallback", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   }
 }
@@ -370,6 +372,7 @@ PLAYORA is **dark only** (`color-scheme: dark`) across all three portals; the ow
 | `--line-control` | `--green-500` | Boundaries that identify a control (inputs, checkboxes, secondary buttons) |
 | `--line-hover` | `--green-300` | Input hover border |
 | `--focus` | `--jade-100` | Focus ring |
+| `--selection` | `--green-600` | Text selection background only (never jade or champagne) |
 | `--scrim` | `rgb(3 10 7 / 0.72)` | Behind dialogs and sheets only |
 
 ### 3.4 Measured contrast (WCAG 2.x relative luminance, computed for this file)
@@ -388,7 +391,7 @@ PLAYORA is **dark only** (`color-scheme: dark`) across all three portals; the ow
 | `--focus` | 15.58 | 14.51 | 13.15 | 11.39 | 16.22 | Focus ring (≥ 3:1) |
 | `--line` | 1.77 | 1.65 | 1.49 | 1.29 | 1.84 | Decoration only, by design |
 
-Other measured pairs: `--on-action` on `--action` **11.65:1** (hover 13.02, pressed 9.10). Status colours on their own tint over canvas: success 9.42, warning 8.37, danger 7.02, info 8.59; `--text` on any tint ≥ 13.18. Aperture rim (jade 60% over canvas) 4.84:1 — the rim is decorative, the card's link has its own focus ring.
+Other measured pairs: `--on-action` on `--action` **11.65:1** (hover 13.02, pressed 9.10). Status colours on their own tint over canvas: success 9.42, warning 8.37, danger 7.02, info 8.59; `--text` on any tint ≥ 13.18. Aperture rim (jade 60% over canvas) 4.84:1 — the rim is decorative, the card's link has its own focus ring. Selection: `--text` on `--selection` **7.17:1** (`--text-muted` 4.07:1, so selected text is set to `--text`); `--selection` against canvas 2.38:1 and surface-2 2.01:1, visible on every surface of the ladder.
 
 **Rule:** a new foreground/background pair may ship only if it appears in this matrix or is measured and added here. Text on art is never measured against "typical" art — it sits on a solid box (§5.5).
 
@@ -397,7 +400,7 @@ Other measured pairs: `--on-action` on `--action` **11.65:1** (hover 13.02, pres
 - **Jade** is used for: primary button fill, inline and standalone links, selected indicators (radio card border, tab underline, current nav underline), checkbox fill, aperture rim, success status. Never for headings, body emphasis, backgrounds of sections or illustrations.
 - **Champagne** is used for: prices, balances, totals, fee lines, struck-price context, discount badge text, the wallet chip figures, the "Money settles" animation. Never for buttons, icons that are not money, borders or decoration.
 - **Violet/lavender is banned** everywhere in PLAYORA's own UI (the old "PLAYORA's move" violet becomes sky).
-- **No gradients on UI.** The only gradients: inside game art, the NewsCard overlay (D5), and one radial light inside the optional World depth effect.
+- **No gradients on UI.** The only gradients: inside game art, the NewsCard overlay (D5), and lighting, fog and shading inside 3D stages (spec §5.2). Scene materials use token primitives only; jade appears in scenes only on the portal's inner edge, selections and the lit climb path; champagne never appears in a scene.
 - Colour never carries meaning alone: every status has an icon and a word.
 
 ### 3.6 Status pills — "whose move"
@@ -592,10 +595,21 @@ html {
 - **One style.** No overlays on the rim, no glass, no blur, no second rim colour (§15.1 item 1).
 - **Focus position** comes from generated classes (`catalog/artwork-framing.css`), never inline styles.
 - **Loading:** `--surface-2` with the ratio reserved; the image fades in over `--dur-base` once decoded.
-- **Failure / no art:** `--surface-2` with the PLAYORA O symbol at 30% opacity; no "Artwork unavailable" text. The parent card keeps its title.
+- **Failure / no art:** `--surface-2` with the PLAYORA symbol (the "P" monogram tile from the logo, `ui/primitives/playora-symbol.svg`) at 30% opacity; no "Artwork unavailable" text. The parent card keeps its title. Error pages show the same symbol at 90% as their subject.
 - **Words on art** sit in a solid `--canvas` box with the aperture radius on the calm side of the picture — never on a scrim. Exception: NewsCard (D5).
 - **Alt:** descriptive for content art (an account screenshot); `alt=""` for decorative key art next to a visible title.
 - **Ledger pages contain no apertures.** Order-row and review-line thumbnails (32–48 px) are plain `--radius-xs` images, not apertures.
+
+### 5.6 The stage (3D surfaces)
+
+A **stage** is the only place a Three.js scene renders ([threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md) §4). It is a bounded layout region with reserved dimensions and an SSR **poster** (the scene's rest frame) that is the complete static experience. It has no frame and no rim: the scene fogs into `--canvas`, so the stage reads as depth in the page. Inside it, the PLAYORA O stands as a 3D portal and game art is visible only through its opening; original procedural objects (plinths, rank tokens, the climb path, item illustrations) may stand on its terrace.
+
+- **Where:** home hero and story chapters, game hub header, boosting list Climb preview (≥ 1024), configurator (Goal and Details steps, never sticky), package detail media, shop item media for shared-art diamond items only, and the confirmation moment regions. Nowhere else.
+- **Layout is chosen by width in CSS, never by tier**, so a tier change never shifts layout.
+- **One renderer per document, one live stage at a time**; other stages show their posters.
+- **No text on a stage.** The only overlaid element is one stage control (Pause / Skip) on a solid `--surface-1` button, a sibling of the canvas and poster; `aria-hidden` goes on the canvas and poster only.
+- **Tiers:** Static (posters, CSS RankStage), Light, Full — chosen by capability and preference (spec §4.2).
+- The 2D aperture (§5.5) stays the treatment for cards, thumbnails, the game bar, sign-in and product media without a stage.
 
 ---
 
@@ -794,8 +808,9 @@ Shared: the whole card is one link (an `<a>` on the title with a `::after` click
 
 | Template | Layout at 1440 (12 cols) | At 390 |
 |---|---|---|
-| **Home hero** | Text box 5 cols (h1 display, fact line, actions, four service rows) · aperture 7 cols | Aperture 46svh · h1 · fact · 2 × 2 service tiles (88 px) · "Sell your account" |
-| **Game hub header** | Aperture 7 cols · text box 5 cols, ≈ 40% of first screen | Aperture 40svh · h1 · services as 96 px rows |
+| **Home hero** | Text box 6 cols (h1 display, fact line, actions, four service rows) · hero stage 6 cols (§15.2 item 12; spec §6.5) | Stage poster 46svh · h1 · fact · 2 × 2 service tiles (88 px) · "Sell your account" |
+| **Home story** (≥ 1024) | Chapter text 6 cols · sticky story stage 6 cols (spec §6.3) | Chapter posters inline; Climb chapter live |
+| **Game hub header** | Stage 7 cols · text box 5 cols, ≈ 40% of first screen | Stage poster 40svh · h1 · services as 96 px rows |
 | **Product list** | h1 · ListFilters · grid (container queries: 3–4 cols) · Load more | 1 col (accounts, packages) or 2 (shop, games) |
 | **Product detail** | Media 7 cols · sticky buy panel 5 cols | Single column + mobile action bar |
 | **Purchase review** | Dialog 760 px | Full-page step |
@@ -911,12 +926,12 @@ Ledger feedback stays within 90–200 ms; World transitions use 240–420 ms.
 ### 10.2 Rules
 
 1. Animate **`transform` and `opacity` only** (colour/border transitions allowed for hover). No layout shift.
-2. **Motion explains a change.** No idle loops, ambient drift, attention pulses, shimmer, scroll-reveal of content, parallax on text or tilt.
+2. **Motion explains a change.** No attention pulses, shimmer, scroll-reveal of content, parallax or motion of text, or tilt of cards and UI. Idle loops and ambient drift are banned **outside stages**; inside the hero and hub stages, the spec's bounded ambient (§12.3: Full tier only, stops after 20 s idle, visible Pause) is the only allowed idle motion.
 3. Interruptible: a new state cancels the old animation and sets the final state explicitly; correctness never depends on `animationend`.
-4. **Reduced motion — one mechanism** in the `tokens` layer: `@media (prefers-reduced-motion: reduce)` and `html[data-motion="reduce"]` (SSR default until hydration) set every duration to `0.01ms`, disable view transitions and scroll-driven animation, and show final states. Nothing stays hidden.
+4. **Reduced motion — one mechanism** in the `tokens` layer: `@media (prefers-reduced-motion: reduce)` and `html[data-motion="reduce"]` (SSR default until hydration) set every duration to `0.01ms`, disable view transitions and scroll-driven animation, and show final states. Nothing stays hidden. The same signal selects the Static scene tier (posters) unless the visitor sets "Animated scenes: On" in the footer (spec §4.4).
 5. Lists stagger 30 ms per item, maximum 8 items.
-6. **One dealt effect per page at most:** World depth (home), Rank stage (custom boost), none elsewhere. Portal passage is navigation, not a dealt effect.
-7. No motion near money except "Money settles" and button feedback.
+6. **Scenes:** one live renderer per document and one live stage at a time (spec §4.3). Scroll may drive a scene's camera only on the home story, through native scrolling (spec §6.4); it never drives text or content. Portal passage is navigation.
+7. No motion near money except "Money settles" and button feedback. No stage in review, consent, payment, wallet or any price figure's region.
 
 ```css
 @layer tokens {
@@ -946,44 +961,56 @@ Ledger feedback stays within 90–200 ms; World transitions use 240–420 ms.
 | Tab switch | Crossfade, `--dur-base` |
 | Disclosure | Height via `interpolate-size: allow-keywords` where supported, else instant |
 | Page navigation | None in the same register; aperture morph between World pages with a shared aperture |
-| Home hero entry (once) | Aperture opens (clip inset 8% → 0, `--dur-world`); text box rises 12 px + fades, 120 ms later |
+| Home hero entry (once) | Text box rises 12 px + fades (`--dur-world`); on a live stage the portal's arcs turn into place, 900 ms, once per session (spec §6.5). Without a stage poster yet, the aperture opens (clip inset 8% → 0) as before |
 | Money settles | Changed figure counts to its value in 300 ms in `--money`, then rests; instant under reduced motion |
 
 ---
 
 ## 11. 3D visual principles and performance constraints
 
+The complete design is [docs/redesign/threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md) ("Through the Portal", owner instruction of 13 November 2026, §15.4). This section summarizes it; the spec prevails on any 3D point.
+
 ### 11.1 Principles
 
-- **3D must explain something.** Depth is allowed only where it carries meaning (rank distance, entering a world). Never spectacle, never on Ledger pages, never near payment.
-- **Progressive enhancement islands.** The page is complete and correct without the effect; the effect loads after first paint.
-- **One effect per page.** No pointer tilt anywhere (tilt is excluded).
-- **Still is the default state.** Effects settle and stop. Nothing loops; any future loop > 5 s requires a Pause button.
+- **The O is a portal you look through, step through and return through.** One world and one object family (portal, terrace, plinths, rank tokens, climb path, item illustrations) across every scene; no unrelated floating objects, particles or generic effects.
+- **The scene shows the state the HTML states.** Scenes illustrate the page's text and real form state; they never hold prices, decisions or order state.
+- **World to choose, Ledger to pay.** Stages only on the surfaces in §5.6. Review, consent, payment, wallet, workspaces, booster and admin stay art-free, except the confirmation moments (§11.2).
+- **Still is a finished state.** Every stage has an SSR poster that is the complete static experience; scenes settle and stop rendering.
+- **Progressive enhancement:** Static, Light and Full tiers (spec §4.2); one renderer per document; demand rendering; posters on any failure.
+- **Input:** bounded camera look on hero and hub stages (fine pointer, Full tier), inspect rotation with button and key equivalents on product stages, plinth selection on the configurator through the same handlers as the HTML controls. No tilt of cards or UI.
 
-### 11.2 The three moments
+### 11.2 The moments
 
-| Moment | Where | Technique | Spec |
-|---|---|---|---|
-| **Portal passage** | GameCard → hub; ListingCard → listing | View Transitions API via React Router `viewTransition` | Shared `view-transition-name` on the source and destination aperture; `--dur-world`, `--ease-enter`; silently falls back to normal navigation; disabled under reduced motion |
-| **Rank stage** | Custom boost configurator | CSS 3D only | `perspective: 900px`; current emblem plate at `translateZ(0)` left, target at `translateZ(60px)` right; a lit path between them whose length reflects the step count (visually capped). On target change the plate moves along Z/X (`--dur-world`, `--ease-enter`), the path grows/shrinks, the estimate settles. Stage is `aria-hidden`; the radio groups and a hidden live summary carry the information ("From Mythic III, 2 stars to Mythic Glory. Estimate USD 23.75."). Emblems: the ten existing MLBB rank images (AVIF/WebP, neutral fallback). Height 180 px on phones. Path: solid `--action` stroke drawn as segmented dashes, one per rank step — never a gradient (§15.1 item 2) |
-| **World depth** (optional, D4) | Home hero, live game only | Small WebGL island (OGL or raw WebGL) with a depth map | Lazily loaded after first paint; skipped under reduced motion, Save-Data, or low `navigator.deviceMemory`; static image fallback is the LCP image; settles once and stops (no loop → no pause button); offscreen and hidden-tab pause; one radial light allowed |
+| Moment | Where | Spec |
+|---|---|---|
+| **Portal stage** | Home hero, game hub header | §6.5, §7: the 3D O with the game's world through its opening; service rows and cards change the view (420 ms dissolve); bounded ambient with Pause in Full |
+| **Home story** | Home, Paths → Climb → How buying works | §6: one sticky stage (≥ 1024) driven by native scroll; posters below 1024; ends by stepping out of the portal and flattening it into the O. Chapters `min-block-size: 60svh`, text centred, chapter switch at 60% of the viewport (owner, 14 November 2026). Climb chapter: below 1024 the stairway poster sits above its selects; at ≥ 1024 on the Static and Light tiers the sticky stage shows the stairway and the text column shows only the compact current → target emblem pair that follows the selects (never a second stairway picture) |
+| **Rank Ascent** | Custom boost (Goal, Details) | §8: ten plinths with division notches, tokens with star pips, a solid jade path one segment per rank level crossed (§15.1 item 2), a loadout tray for chosen options; derived from the real form state; the CSS RankStage is the static tier |
+| **Climb preview / package stage** | Boosting list (≥ 1024); package detail | §9.1–9.2: published endpoints only; the list preview follows the hovered or focused package; the package stage frames once and stays still |
+| **Item stage** | Shop item, shared-art diamond items only | §9.3: crystal cluster sized by a tier of the amount the card already displays; inspect with buttons and arrow keys; amount, region and price stay HTML |
+| **Confirmation moments** | Request confirmation, payment success block, completion block | §10: request received (portal drawn, closed), payment confirmed (portal opens; MLBB lobby-entry variant; camera still; nothing played yet), completed (shop; boost only with a customer-visible refund indicator). Gated on server state — payment: `settled` **and** still `queued`, no assignment, no shop delivery or refund — first observation only, the most advanced state only, removed if the state moves on, fail closed without storage, Skip, text first, no sound, no replay |
+| **Portal passage** | GameCard → hub; ListingCard → listing | View Transitions, unchanged |
 
 ### 11.3 Budgets and performance rules
 
-| Item | Budget |
-|---|---|
-| Home JS | 12 KiB gz (World depth **outside** it) |
-| World depth island | 60–90 KB gz, own budget, loaded only when allowed |
-| Home CSS | 8 KiB gz |
-| Root CSS | 6 KiB gz; may rise to 9 KiB **only** if measurement shows the token layer needs it (D7); further increases need the owner |
-| Fonts | Mona Sans Latin ~45–60 KB WOFF2 (preload upright only); Geist Mono subset < 10 KB; full-ASCII Geist Mono on demand only, size measured at R1 |
-| Icons | One sprite < 25 KB, cached |
-| Home transfer | Under 1 MiB (today ~1.59 MB desktop) — image modernisation must pay for richer visuals |
-| Hero image | Largest file < 180 KB AVIF; `fetchpriority="high"`, `loading="eager"` on the first-screen image only |
-| Images | AVIF → WebP → JPEG via `<picture>`; widths 480/768/1200/1680; no PNG for photographic art; `width`/`height` or `aspect-ratio` always |
-| Web vitals | LCP ≤ 2.5 s (mid-range phone), CLS < 0.1, no new layout shift |
+Targets until measured (spec §15). The 60–90 KB World depth allowance and the "home under 1 MiB" figure are superseded by these categories.
 
-CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after hydration or generated classes), no font/script/style CDNs, scripts by nonce only.
+| Item | Target |
+|---|---|
+| Home route JS (incl. scene gate ≤ 2 KiB) | 12 KiB gz (unchanged) |
+| Home CSS / root CSS | 8 KiB gz / 9 KiB gz (unchanged, D7) |
+| Hero poster | ≤ 110 KB AVIF at 1680 w; ≤ 45 KB at 768 w |
+| Shared runtime (`three` + scene host) | ≤ 150 KB gz, counted once per session |
+| World family; each scene module | ≤ 25 KB gz; ≤ 20 KB gz |
+| Automatic deferred code per route | Home Full and Light ≥ 1024 ≤ 235 KB gz; home 768–1023 ≤ 215 KB gz; home phone, configurator, hub, package, item, moment ≤ 195 KB gz |
+| Automatic deferred bytes (code + textures + posters) over each route's measured baseline | Home: Full ≥ 1024 ≤ 635 KB; Light ≥ 1024 ≤ 585 KB; Light 768–1023 ≤ 490 KB; phone ≤ 440 KB; Static ≤ 360 KB (≥ 1024) / 180 KB (< 1024). Configurator and shop item ≤ 220 KB; package ≤ 265 KB; hub ≤ 300 KB; moment ≤ 325 KB (spec §15.1 table, from real file sizes) |
+| Frames | During continuous animation: Full CPU+GPU p95 ≤ 12 ms and rAF p95 ≤ 16.7 ms (desktop reference); Light rAF p95 ≤ 33 ms (phone reference) |
+| Fonts, icons, images | As before: Mona Sans ~45–60 KB; Geist Mono subset < 10 KB; icon sprite < 25 KB; AVIF → WebP → JPEG |
+| Web vitals | LCP ≤ 2.5 s (mid-range phone), CLS < 0.1, INP ≤ 200 ms |
+
+Deferred bytes are reported separately and never hidden in shared chunks; localhost desktop figures are never presented as phone performance; a missed target follows the spec's simplification order (§15.4) and, if still missed, becomes an owner decision. Booster and admin builds contain no 3D code.
+
+CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after hydration or generated classes), no font/script/style CDNs, scripts by nonce only; the 3D release uses no workers, WASM or blob URLs.
 
 ---
 
@@ -992,7 +1019,7 @@ CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after h
 | Element | xs–sm (< 768) | md (768–1023) | lg–xl (≥ 1024) |
 |---|---|---|---|
 | Header | Logo · compact wallet chip · Menu sheet | Same + Help | Full links |
-| Home hero | Aperture 46svh, text below, 2 × 2 service tiles | Aperture 50% beside text | Text 5 cols · aperture 7 cols |
+| Home hero | Stage poster 46svh (static), text below, 2 × 2 service tiles | Live stage (Light) 50% beside text | Text 6 cols · stage 6 cols (Full) |
 | Game hub header | Aperture 40svh, services as rows | Aperture 50% beside text | Aperture 7 · text 5, ≈ 40% screen |
 | Game bar | Scrollable links | All visible | All visible |
 | Grids | 1 col (accounts, packages) / 2 (shop, games) | 2–3 | 3–4 (container queries decide) |
@@ -1004,7 +1031,7 @@ CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after h
 | Tables | Stacked cards | Scrolling region | Full table |
 | Dialogs | Full-height sheets (< 480) | Centred | Centred |
 | Aperture radius | 20 | 20 | 28 |
-| Home sections | Hero per template; others natural height | Hero per template; others natural height | Hero `min-block-size: 100svh`; others natural height (§15.1 item 3) |
+| Home sections | Hero per template; others natural height; story chapters show posters, Climb live | As phones, two-column where it fits | Hero `min-block-size: 100svh`; story chapters `min-block-size: 50–60svh` beside the sticky stage (spec §6.3); others natural height (§15.1 item 3) |
 
 Also: landscape phones cap aperture heights at 60svh; `touch-action: manipulation` on controls; hover never carries information; the action bar hides with the keyboard.
 
@@ -1017,8 +1044,9 @@ Also: landscape phones cap aperture heights at 60svh; `touch-action: manipulatio
 - Glass panels, `backdrop-filter` blur, translucent overlays over art, scrims behind hero text.
 - Mint/jade headline text; champagne buttons, borders or decoration; violet or lavender anywhere; neon, HUD, terminal or glitch styling.
 - Uppercase letter-spaced kickers or labels; `text-transform: uppercase`.
-- Art on Ledger pages; art outside an aperture (NewsCard excepted); more than one aperture style; ambient full-page backgrounds.
-- Carousels (reviews, games, offers), auto-advancing galleries, captions under pictures, tilt, parallax on text, scroll-fade-in cards, shimmer skeletons, attention pulses, confetti.
+- Art on Ledger pages (confirmation moment regions excepted, spec §10); game art outside a portal (2D aperture or 3D portal opening; NewsCard excepted); more than one 2D aperture style; ambient full-page backgrounds; a stage on any surface not listed in §5.6.
+- In scenes: particles, fireflies, sparkles, bokeh, volumetric beams, bloom or other full-screen post-processing, gold or brass materials, champagne, violet, text, spinning objects, idle bobbing, forced camera travel outside the moments, scroll interception, more than one live renderer.
+- Carousels (reviews, games, offers), auto-advancing galleries, captions under pictures, tilt of cards or UI, parallax or any motion of text, scroll-fade-in cards, shimmer skeletons, attention pulses, confetti, flashing.
 - Gradients on UI surfaces or buttons.
 - More than one shadow value; shadows on cards.
 - Pill-shaped buttons; radius above 12 px outside apertures.
@@ -1050,7 +1078,7 @@ Also: landscape phones cap aperture heights at 60svh; `touch-action: manipulatio
 - One primary button per region; labels match §8.4.
 - Status shown with icon + word + colour from §3.6.
 - Spacing values come from §4.1; section gaps from the register rhythm.
-- **"Today, tidied up" check:** a screen that keeps glass, mint headlines, kickers, ambient drift or a full-height hero on a sub-page fails review (01 §4.10).
+- **"Today, tidied up" check:** a screen that keeps glass, mint headlines, kickers, full-page ambient drift or a full-height hero on a sub-page fails review (01 §4.10).
 
 ---
 
@@ -1072,7 +1100,7 @@ Also: landscape phones cap aperture heights at 60svh; `touch-action: manipulatio
 
 Markup hooks: `<main data-register="world|ledger">`, `<body data-portal="customer|booster|admin">` (portal identity is shown by name and symbol, never colour), `data-density="compact|comfortable"` on admin tables.
 
-Before implementation (R1): confirm `tnum` in the shipped Mona Sans build; licence files; `appearance: base-select` and anchor-positioning support with the specified fallbacks; measure `--scrim` against real backgrounds; measure NewsCard text per card; measure the World depth island against its budget.
+Before implementation (R1): confirm `tnum` in the shipped Mona Sans build; licence files; `appearance: base-select` and anchor-positioning support with the specified fallbacks; measure `--scrim` against real backgrounds; measure NewsCard text per card; measure the 3D experience against spec §15 (S1 slice first).
 
 ---
 
@@ -1098,11 +1126,11 @@ Each has a **provisional rule** this file applies until the owner answers.
 
 | # | Decision | Gap | Provisional rule | Recommendation |
 |---|---|---|---|---|
-| 5 | **World depth source asset** | D4 approves the WebGL hero effect, but it needs a depth map for the MLBB key art; who produces it and its rights review are not specified. | Hero ships with the static image; the effect is added only when a reviewed depth map exists. | Decide the source (generated in-house vs commissioned) under the existing rights review. |
+| 5 | **World depth source asset** | D4 approves the WebGL hero effect, but it needs a depth map for the MLBB key art; who produces it and its rights review are not specified. | Hero ships with the static image; the effect is added only when a reviewed depth map exists. | Decide the source (generated in-house vs commissioned) under the existing rights review. **Answered 13 Nov 2026 for the preview:** use the existing in-house map for the local implementation and preview only; the key art's publication-rights check stays open (spec §20.1 D-3D-1). |
 | 7 | **Header search** | 02 §6.2 shows "[search?]" in the header; 04 §3 says no search until the API searches all games; no corpus is defined. | No header search. | Decide the corpus (games only, or products and news) before adding it. |
 | 8 | **Placeholder game pages indexing** | 04 §4 leaves open whether placeholder game hubs stay indexed. | Unchanged from today (published, indexed). | Decide index / noindex. |
 | 12 | **Home hero proportions at ≥ 1024** | §7.4 sets text 5 cols · aperture 7 and 04 §2.2 orders actions before the four service rows. At `--fs-display` the 5-col h1 wraps to 5–6 lines, pushing the service rows (the page's primary action, §1.3 principle 1) below the first screen at 1024×768 and 1280×800; §2.2 allows no ninth size to shrink it. | Text 6 cols · aperture 6 from 1024; the four service rows come before "Sell your account"; one-line service descriptions from 1280 (working copy short enough never to be cut). Measured last-row bottom: 638/707/753 px (one live game) and 702/793/814 px (two) at 1024×768/1280×800/1440×900. | Accept 6/6, or keep 5/7 and allow the service rows below the first screen at 1024–1280. |
-| 9 | **Final copy** | 04 §16: headlines and labels are working text. | Working text from 03 §8 and 04. | Owner copy review before the rendered preview is accepted. |
+| 9 | **Final copy** | 04 §16: headlines and labels are working text. | Working text from 03 §8 and 04. | Owner copy review before the rendered preview is accepted. **13 Nov 2026:** working copy for the 3D preview, reviewed by the owner on screen; amounts, states and promises always from real data (spec §20.1 D-3D-3). |
 
 ### 15.3 Owner instruction: the design decides (12 November 2026)
 
@@ -1114,7 +1142,44 @@ The owner replied: "do exactly whatever the design saying, dont care about my ea
 | 11 | The 12 November multi-game homepage (generic h1, every-game card section). | 04 §2: h1 names the live game ("…for Mobile Legends", "…and more" with several live games); aperture shows the first live game's key art; one "More games coming" line [D9]. |
 | — | Confirmed: after a preview with a second live game (Dota 2), the owner replied "Its ok, continue with the design spec". | Item 11 stands; the homepage stays built around the first live game. |
 
-Verification items (not owner decisions; resolved by measurement at R1): Mona Sans `tnum`; root CSS within 6 KiB or measured need for D7's 9 KiB; scrim contrast; NewsCard per-card contrast; World depth size against 60–90 KB; browser support for `base-select`, anchor positioning, `interpolate-size` and View Transitions with the specified fallbacks.
+### 15.4 Owner instruction: the Three.js experience (13 November 2026)
+
+The owner asked for a much richer Three.js experience — interactive 3D hero, product and service visualizations, dimensional environments, scroll-driven storytelling, input-responsive objects, custom materials and shaders, sophisticated transitions and subtle background depth — and explicitly authorized revising the earlier visual restrictions that prevent it, keeping the recognizable Direction C identity. The permission covers presentation and interaction only; business, financial, security, privacy, authentication and API rules and the audit §5 invariants are unchanged (`AGENTS.md`, THREEJS239). The design is [threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md). Approval of the specification does not authorize implementation; the owner sends the aligned prompt for that.
+
+| # | Earlier rule | Rule now in force |
+|---|---|---|
+| 13 | WebGL only for the one-shot home World depth effect (D4; old §11.2) | Three.js on the stage surfaces of §5.6, one shared renderer, Static/Light/Full tiers (spec §4) |
+| 14 | Rank stage is CSS 3D only (old §11.2; 04 §5.2) | Rank Ascent scene (spec §8); the CSS RankStage is the static tier and fallback |
+| 15 | One dealt effect per page (old §10.2 rule 6, §11.1) | One live renderer per document, one live stage at a time (spec §4.3) |
+| 16 | No pointer tilt or pointer-driven objects (old §11.1) | Bounded camera look, inspect and plinth selection with HTML equivalents; no tilt of cards or UI (spec §12.2) |
+| 17 | No idle loops, no ambient drift anywhere (old §1.3 rule 5, §10.2 rule 2) | Ambient only in hero and hub stages, Full tier, stops after 20 s idle, visible Pause (spec §12.3); still banned outside stages |
+| 18 | No scroll-driven animation for 3D (old §10.2; 06 §2 item 6) | Native-scroll-driven scene camera on the home story only; text and content never scroll-driven (spec §6.4) |
+| 19 | Art only inside apertures (old §1.3 rule 3, §5.5) | Game art only through a portal: 2D aperture or the 3D portal opening; procedural objects may stand on the stage terrace (§5.6) |
+| 20 | No art on Ledger pages | Unchanged except the confirmation moment regions, gated on server-confirmed state (spec §10) |
+| 21 | World depth budget 60–90 KB gz; home under 1 MiB (old §11.3, D4) | Budget categories of §11.3 (spec §15), targets until measured |
+| 22 | Home hero art in an aperture | Hero and hub become portal stages with SSR posters; the aperture stays until posters exist (spec §6.5, §16.3) |
+
+**Owner decisions on the specification (13 November 2026, spec §20.1):** the existing in-house depth map may be used for the local implementation and preview only (publication rights still open); featured offers stay after the story; working copy for the preview, with every amount, state, queue and notification statement taken from real data; the boost completion moment only where existing data reliably establishes eligibility including refunds, with no backend or API change; posters, the emblem atlas and the baseline measurement proceed as specified; emulation is reported separately from physical-device results. The owner then instructed that these decisions be recorded only — **implementation has not started.**
+
+**Revision (13 November 2026, owner's revised creative brief):** the dominant portal composition (ring, opening, terrace) is replaced by "Your next rank, made tangible": the game's key art as a layered 2.5D valley the camera moves through, services as places along its path, rank markers as basalt monoliths rising toward the citadel, and moments as an arrival in the valley. Spec §R records the superseded rules; the storyboard is `docs/redesign/threejs-storyboard-2026-11-13.md`. Identity, colour semantics, motion limits and every non-visual rule are unchanged. Local preview only; nothing is committed, published or deployed. The owner then replaced the MLBB key art and the frame objects with seven chosen Pinterest pictures (unlicensed; preview only) and ranks laid onto the paths those pictures paint (spec §R, "Owner art selection"). On 13–14 November the ui-ux-pro-max, design-taste-frontend and Three.js skills set the direction (layered dioramas in hard-edged apertures, one continuous camera flight, current/target emblems only, bounded effects, no live WebGL in the phone story), and the Pinterest pictures were replaced by original generated images, which the owner approved for publication on 14 November (they ship with the 3D experience; its release is still open) (spec §R, "Skill decisions and generated pictures").
+
+**Retained** (spec §2.2): dark only; token palette; jade = action/selection, champagne = money and never in scenes; no violet; no glass, scrims or words on art (D5 excepted); no carousels, card tilt, text motion, scroll-reveal, shimmer, confetti or flashing; no full-page ambient backgrounds; no motion near money; staff panels plain and free of 3D code (invariant 21); natural-height sections other than the hero and the home story's scroll-distance minimums.
+
+Verification items (not owner decisions; resolved by measurement at R1): Mona Sans `tnum`; root CSS within 6 KiB or measured need for D7's 9 KiB; scrim contrast; NewsCard per-card contrast; the 3D budget categories of §11.3 (spec §15); browser support for `base-select`, anchor positioning, `interpolate-size` and View Transitions with the specified fallbacks.
+
+
+### 15.5 Approved after the independent design review (14 November 2026)
+
+From [07-design-review.md](docs/redesign/07-design-review.md) §6. The owner replied "Yes, use 50–60svh" and then "Accept all four DESIGN.md changes, fix remainings".
+
+| # | Decision | Rule now in force |
+|---|---|---|
+| 23 | Home story chapter height | Chapters at ≥ 1024 take `min-block-size: 60svh` with centred text; the chapter switch line is 60% of the viewport. Replaces the one-screen chapters of the 13 November skill decisions (§11.2, §12). |
+| 24 | Font name and axes | The shipped family is Playora Sans, a renamed Latin subset of Mona Sans, `wght` 400–600, `wdth` 100–118 (§2.1). |
+| 25 | Selection colour | `--selection` → `--green-600`, `--text` on it 7.17:1 (§3.3, §3.4). |
+| 26 | Failure mark | Missing or failed art shows the PLAYORA "P" symbol at 30% (§5.5). |
+| 27 | Climb text column at ≥ 1024 without a live scene | Compact emblem pair only; the stairway stays on the sticky stage (§11.2). |
+| 28 | Rank stage composition | The unused part of the 10-step track is split on both sides, so the current → target pair and its lit path sit centred in the stage (transform only). Refines §15.1 item 2, which is otherwise unchanged. |
 
 ---
 

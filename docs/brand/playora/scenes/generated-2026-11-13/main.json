@@ -1,0 +1,58 @@
+{
+  "asset": "main",
+  "generator": "OpenAI built-in image_gen.imagegen",
+  "model_version": "not exposed",
+  "requested_dimensions": [
+    3200,
+    1800
+  ],
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "upscaled": false,
+  "prompt_files": [
+    "prompts/main.txt",
+    "prompts/main-framing-edit.txt",
+    "prompts/main-subject.txt",
+    "prompts/main-background.txt"
+  ],
+  "generation_input": "text only; subsequent edits use own generated artwork",
+  "files": [
+    {
+      "path": "main.png",
+      "source_path": "/Users/arshia/.codex/generated_images/01a1d68e-427e-73f3-8362-1a456c99eae2/exec-fbc73970-2e1e-467f-9159-6f25d8eac080.png",
+      "width": 1672,
+      "height": 941,
+      "png_color_type": 2,
+      "sha256": "daf7a4c2c2c82805caddb25126cd11df312e80a471492d6e6b660da1fd0c2757"
+    },
+    {
+      "path": "layers/main-subject.png",
+      "source_path": "/Users/arshia/.codex/generated_images/01a1d68e-427e-73f3-8362-1a456c99eae2/exec-4060d4bb-6484-4510-a6f3-14b83324f5a7.png",
+      "width": 1672,
+      "height": 941,
+      "png_color_type": 6,
+      "sha256": "5722bc9185c55a56d01b83c28d86d9c8b59a3a4e04738d5c26cf463f2e3e204b"
+    },
+    {
+      "path": "layers/main-background.png",
+      "source_path": "/Users/arshia/.codex/generated_images/01a1d68e-427e-73f3-8362-1a456c99eae2/exec-d923d29e-25cb-432a-b602-a75c61b13df2.png",
+      "width": 1672,
+      "height": 941,
+      "png_color_type": 2,
+      "sha256": "6c2ed1212d0d7378a09d5b22fb59ad7c7aacda7c8e90a2005d088ca4b14f9075"
+    }
+  ],
+  "terms_file": "TERMS.md",
+  "terms_urls": [
+    "https://openai.com/policies/row-terms-of-use/",
+    "https://openai.com/policies/service-terms/"
+  ],
+  "notes": [
+    "Initial framing with clipped wings retained at drafts/main-initial.png; selected image has full wings and lower clouds.",
+    "Native image dimensions fall short of the brief.",
+    "Requested sRGB, tool returned untagged PNG without embedded ICC or sRGB chunk.",
+    "Optional layers are generative edits, not mathematically lossless masks; edge fringe and subpixel alignment should be reviewed before compositing."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "asset": "shop",
+  "generator": "OpenAI built-in image_gen",
+  "model_version": "not exposed",
+  "mode": "generate, then framing edit",
+  "prompt": "Use case: precise-object-edit. Edit the supplied shop scene only to correct framing for website crops.\nPreserve the exact original chest design, cyan diamonds, open lid, metal materials, cool palette, painterly key-art finish, camera angle and vault architecture style. Keep one ornate dark-steel chest with all its loose gems together as one subject group.\nReframe the scene by pulling the camera back so the entire chest plus all spilled gems fits within x=23% to x=68% of the image, and y=25% to y=75%. The chest center is x=45%, y=50%; the open mouth remains clearly visible around x=45%, y=40%. Do not enlarge or separate any gem outside this subject footprint. Make the entire group considerably smaller than in the input image. Preserve the chest's proportions and perspective.\nExtend the dim, softly blurred vault and stone floor behind and around the smaller subject. Quiet blue-teal haze and dark arches around the frame; background detail must not compete with the chest. Keep floor in lower 20%, no foreground props. The chest and all gems must remain complete in a centered square crop and 21:9 crop.\nOutput one landscape 16:9 PNG at the input canvas size; no upscaling, no border. No text, letters, numbers, symbols, logos, watermark, coins, currency signs, purple or gold areas. This is a framing correction, not a redesign.",
+  "prompt_path": "prompts/shop-framing.txt",
+  "requested_dimensions": [
+    3200,
+    1800
+  ],
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "upscaled": false,
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-954e-7e53-ab9c-1cacb11e37a9/exec-967a0e96-f86d-4f0e-8e61-e1ff1469d8cf.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/shop.png",
+  "sha256": "e579bb707180013ccdc96ac62f7ddc3ddc85458e43f48f69fcd86f547332e49b",
+  "notes": [
+    "Native delivered resolution is below requested size and the brief minimum. No resampling applied.",
+    "Framing correction puts complete chest and all spilled gems within the central crop-safe region, with clear open mouth.",
+    "The chest alone is ~33% wide, while chest plus spilled gems span ~40%; slightly smaller than the 45% brief."
+  ],
+  "initial_prompt_path": "prompts/shop.txt",
+  "initial_draft": "drafts/shop-initial.png",
+  "color_space": "untagged RGB; no embedded sRGB/ICC profile verified",
+  "terms_record": "TERMS.md"
+}

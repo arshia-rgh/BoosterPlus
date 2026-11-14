@@ -1,0 +1,35 @@
+{
+  "asset": "climb-background",
+  "mode": "built-in image_gen edit",
+  "model": "not exposed",
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-6738-7bc1-aef4-4c576bd6b829/exec-0bc26901-6197-45eb-b4e0-806e9169f30b.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/climb-background.png",
+  "reference_image": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/climb.png",
+  "prompt_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/prompts/climb-background.txt",
+  "prompt": "Use case: precise-object-edit. The attached square fantasy mountain staircase image is the exact edit target. Create the background plate by removing ONLY the closest foreground layer: the lower stairway treads and low walls from roughly y60% to the bottom edge, the closest ridge rocks and vegetation at both lower sides, and the large wind-bent tree on the left including its trunk, roots, foliage and near rocky base. Paint the vacated areas with matching receding mist-filled valley and mountain rock so they form a plausible background behind those removed objects. Preserve the remaining upper staircase, its source geometry and centerline, the summit ridge, gateway, distant trees, storm sky, lightning, waterfalls, lighting, painterly style and cool teal/slate palette. The upper staircase may disappear naturally into mist around y60% where the foreground layer will cover it. Maintain the FULL 1254 by 1254 source canvas and EXACT original camera/framing, no crop, scale, zoom, recentering or recomposition. This is the registered clean distant-depth plate for the exact source scene. No people, no text, logos, frames or new hero objects. Output an opaque PNG at source dimensions.\n",
+  "actual_dimensions": [
+    1254,
+    1254
+  ],
+  "resized": false,
+  "sha256": "5a72c6295f449cb3b962c8076910d444762cddb65346e1964fd4fcdf6a74f1f5",
+  "png_mode": "RGB",
+  "alpha_range": null,
+  "fully_transparent_pixels": 0,
+  "partly_transparent_pixels": 0,
+  "fully_opaque_pixels": 1572516,
+  "color_profile": {
+    "requested": "sRGB",
+    "embedded_profile": "none; output untagged"
+  },
+  "png_chunks": [
+    "IHDR",
+    "caBX",
+    "IDAT",
+    "IEND"
+  ],
+  "registration_notes": [
+    "Native canvas dimensions and major object positions match the base visually; generative repainting means pixel-perfect registration is not established.",
+    "Near ridge and tree removed and replaced with misty mountains; upper stairs end in a mist transition near y63%. This pair needs seam review before parallax integration."
+  ]
+}

@@ -1,0 +1,18 @@
+Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish An ornate dark-steel treasure chest with its lid open, overflowing with large faceted glowing blue-cyan crystal diamonds, a few diamonds spilling onto a dark stone floor, cool cyan inner glow lighting the chest from inside, faint magical motes rising from the gems, dim vault interior behind with soft arches and haze, reflective highlights on the steel, close three-quarter view, low camera, shallow depth of field on the background
+
+Use case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.
+Output: 3200 × 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.
+
+Composition.
+- The chest is centred at about 45% x, 50% y and fills about 45% of the width.
+- The open mouth of the chest, at about 45% x, 40% y, is clearly visible and unobstructed (3D diamonds will rise from there).
+- Floor in the lower 20%; dark, soft background.
+- No locks with symbols, no coins with marks, no currency signs.
+
+Depth. Chest and spilled gems in front, the vault blurred behind.
+
+
+Composition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.
+Colour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.
+Originality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.
+Avoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.

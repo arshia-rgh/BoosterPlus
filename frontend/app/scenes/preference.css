@@ -1,0 +1,46 @@
+/* Footer "Animated scenes" preference (threejs-experience-spec §4.4). */
+@layer features {
+  .scene-preference {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+  .scene-preference-label {
+    color: var(--text-muted);
+  }
+  /* SegmentedControl (DESIGN §6.3), as in the admin shell: joined
+     options, the selected one --surface-3 with --text. */
+  .scene-preference .segmented-control {
+    display: inline-flex;
+    justify-self: start;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+  .scene-preference .segmented-control > button {
+    min-block-size: 44px;
+    margin: 0;
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-small);
+    cursor: pointer;
+  }
+  .scene-preference button[aria-pressed="true"] {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .scene-preference button:hover {
+      color: var(--text);
+    }
+  }
+  @media (forced-colors: active) {
+    .scene-preference button[aria-pressed="true"] {
+      outline: 2px solid ButtonText;
+    }
+  }
+}

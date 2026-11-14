@@ -1,0 +1,274 @@
+/* Home story (threejs-experience-spec §6.3): layout chosen by width only,
+   never by tier, so the server layout is final. ≥ 1024: text in columns 1–6,
+   one sticky stage in 7–12. Below: a poster above each chapter. */
+@layer features {
+  .home-story {
+    display: block;
+  }
+  .story-chapter {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+  .story-paths {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .story-paths > h2 {
+    margin-block-end: 0;
+  }
+  .story-skip {
+    justify-self: start;
+  }
+  .story-progress {
+    display: none;
+  }
+  .story-chapter p {
+    max-inline-size: 52ch;
+    color: var(--text-muted);
+  }
+  .story-chapter > .standalone-link,
+  .story-climb > .btn {
+    justify-self: start;
+  }
+  /* Edge-less like the stage (§4.1): no box behind the poster. */
+  .story-chapter-poster {
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+  }
+  .story-chapter-poster img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+  .story-flat-o {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: var(--text);
+  }
+  .story-handoff .story-chapter-poster {
+    background: transparent;
+  }
+
+  /* Climb demo (§6.6). */
+  .story-climb-stage {
+    aspect-ratio: 16 / 10;
+  }
+  /* The phone Climb poster: square stairway picture with the trail and
+     emblems in one SVG on the painted points (skill decisions). */
+  .story-climb-stage:has(.story-climb-picture) {
+    aspect-ratio: auto;
+  }
+  .story-climb-picture {
+    position: relative;
+    overflow: hidden;
+    max-inline-size: 520px;
+    margin-inline: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-aperture);
+    aspect-ratio: 1;
+  }
+  .story-climb-picture > picture > img,
+  .story-climb-overlay {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .story-climb-picture > picture > img {
+    object-fit: cover;
+  }
+  .story-climb-trail {
+    fill: none;
+    stroke: var(--action);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    stroke-dasharray: 1.6 1.4;
+  }
+  .story-climb-tick {
+    fill: var(--green-200);
+    opacity: 0.6;
+  }
+  .story-climb-poster {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    block-size: 100%;
+  }
+  .story-climb-controls {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .story-climb-controls label {
+    display: grid;
+    gap: var(--space-1);
+    font-weight: 560;
+  }
+  .story-climb-controls select {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+  }
+  .story-climb-controls output {
+    color: var(--text-muted);
+  }
+  .home-story-stage {
+    display: none;
+  }
+  .story-keyframe {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-standard);
+  }
+  .story-keyframe[data-active] {
+    opacity: 1;
+  }
+  .story-keyframe img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .story-keyframes {
+    position: absolute;
+    inset: 0;
+  }
+  /* Full: the arrival still stands in for the live story; the chapter
+     keyframes (deferred, without sources) are not shown. */
+  .story-arrival {
+    position: absolute;
+    inset: 0;
+  }
+  .story-arrival img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .home-story[data-tier="full"] .story-keyframe {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .story-chapter-poster,
+    .story-climb-stage {
+      aspect-ratio: 16 / 9;
+    }
+    .story-climb-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .story-climb-controls output {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .home-story {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+    .home-story-text {
+      grid-column: 1 / span 6;
+      grid-row: 1;
+    }
+    .home-story-stage {
+      display: block;
+      grid-column: 7 / span 6;
+      grid-row: 1;
+    }
+    .story-stage {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + 24px);
+      block-size: min(680px, calc(100svh - var(--header-h) - 48px));
+      margin-block-start: var(--space-section);
+    }
+    /* Chapters are a scroll distance for the scene, 60svh (DESIGN §12, spec
+       §6.3); the owner replaced the one-screen chapters of the 13 November
+       skill decisions on 14 November 2026 (07 design review). Headings stay
+       at display size beside the stage. */
+    .story-paths .story-chapter,
+    .story-climb {
+      min-block-size: 60svh;
+      align-content: center;
+    }
+    /* The chapter indicator rides with the reading column. */
+    .story-progress {
+      position: sticky;
+      inset-block-start: var(--header-h);
+      z-index: var(--z-raised);
+      display: block;
+      margin-block-start: var(--space-4);
+      padding-block: var(--space-3);
+      border-block-end: 1px solid var(--line);
+      background: var(--canvas);
+    }
+    .story-progress ol {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .story-progress a {
+      display: inline-flex;
+      gap: 0.35em;
+      align-items: center;
+      min-block-size: 24px;
+      color: var(--text-subtle);
+      font-size: var(--fs-small);
+      text-decoration: none;
+    }
+    .story-progress a:hover {
+      color: var(--text-muted);
+    }
+    /* Not by colour alone (WCAG 1.4.1): the current chapter is also
+       heavier, with its label (not the number) underlined. */
+    .story-progress a[aria-current="step"] {
+      color: var(--jade-400);
+      font-weight: 600;
+    }
+    [aria-current="step"] > .story-progress-label {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .story-paths .story-chapter h3,
+    .story-climb > h2,
+    .story-handoff > h2 {
+      font-size: var(--fs-h1);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .story-handoff {
+      min-block-size: 50svh;
+    }
+    /* Six columns hold the four steps two by two (the full-width home
+       section used four). */
+    .story-handoff .home-steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .story-chapter-poster {
+      display: none;
+    }
+    /* Without the live story (Static and Light) the climb poster shows in
+       the text column. */
+    .story-climb-stage {
+      display: none;
+      aspect-ratio: auto;
+      block-size: 180px;
+    }
+    .home-story:not([data-tier="full"]) .story-climb-stage {
+      display: block;
+    }
+  }
+  @media (min-width: 1280px) {
+    .story-progress ol {
+      column-gap: var(--space-3);
+    }
+  }
+}

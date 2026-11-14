@@ -1,0 +1,19 @@
+Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A lone armoured guardian-champion soaring above a vast sea of clouds at dawn, original character design, sleek angular plate armour in dark steel and pale silver with thin emerald-jade light lines along the seams, large layered mechanical-feathered wings spread wide, one gauntlet raised holding a glowing jade ring of light, determined expression partially hidden by a crested helmet, three-quarter view flying toward the viewer and slightly left, dynamic diagonal pose, rim light from a low sun behind the clouds, distant floating island spires on the horizon at both sides, layers of cumulus clouds below in cool blue-grey, soft haze, light rays breaking through the clouds
+
+Use case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.
+Output: 3200 × 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.
+
+Composition.
+- Guardian centred at about 50% of the width and 44% of the height.
+- Wings within 20%–80% of the width.
+- Head in the upper third, never cut off.
+- Clouds and sky extend to all edges.
+- Lower 25%: soft clouds only, nothing important.
+
+Depth. Guardian sharp in front, clouds in two or three soft layers behind, distant spires faint.
+
+
+Composition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.
+Colour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.
+Originality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.
+Avoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.

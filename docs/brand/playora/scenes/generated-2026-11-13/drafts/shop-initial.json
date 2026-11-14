@@ -1,0 +1,24 @@
+{
+  "asset": "shop",
+  "generator": "OpenAI built-in image_gen",
+  "model_version": "not exposed",
+  "mode": "generate",
+  "prompt": "Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish An ornate dark-steel treasure chest with its lid open, overflowing with large faceted glowing blue-cyan crystal diamonds, a few diamonds spilling onto a dark stone floor, cool cyan inner glow lighting the chest from inside, faint magical motes rising from the gems, dim vault interior behind with soft arches and haze, reflective highlights on the steel, close three-quarter view, low camera, shallow depth of field on the background\n\nUse case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.\nOutput: 3200 \u00d7 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.\n\nComposition.\n- The chest is centred at about 45% x, 50% y and fills about 45% of the width.\n- The open mouth of the chest, at about 45% x, 40% y, is clearly visible and unobstructed (3D diamonds will rise from there).\n- Floor in the lower 20%; dark, soft background.\n- No locks with symbols, no coins with marks, no currency signs.\n\nDepth. Chest and spilled gems in front, the vault blurred behind.\n\n\nComposition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.\nColour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.\nOriginality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.\nAvoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.",
+  "prompt_path": "prompts/shop.txt",
+  "requested_dimensions": [
+    3200,
+    1800
+  ],
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "upscaled": false,
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-954e-7e53-ab9c-1cacb11e37a9/exec-e0460998-09b0-4895-a3b6-da2d68452281.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/shop.png",
+  "sha256": "4f0b1cdfdf2486f4f002a1b51bca3247c72d27409ae22f00ad6411dd16e81bc7",
+  "notes": [
+    "Native delivered resolution is below requested size and the brief minimum. No resampling applied.",
+    "Chest is larger than specified 45% image width; near-square crops may trim lid/chest sides."
+  ]
+}

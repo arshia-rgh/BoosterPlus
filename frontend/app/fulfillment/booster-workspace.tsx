@@ -1,6 +1,6 @@
 import { Loading } from "../ui/loading";
 import { LocalTime } from "../ui/local-time";
-import { FilterDisclosure } from "../ui/filter-disclosure";
+import { ListFilters } from "../ui/list-filters";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -10,7 +10,7 @@ import {
   type Location,
 } from "../portal-router";
 import { z } from "../validation";
-import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
+import { Action, ErrorNotice } from "../catalog/controls";
 import {
   sessionEventMatches,
   sessionVerificationReason,
@@ -49,20 +49,18 @@ const sections = [
   { id: "messages", label: "Messages & proof" },
   { id: "sessions", label: "Sessions" },
 ];
+const assignmentStates = [
+  ["", "All statuses"],
+  ["active", "Active"],
+  ["queued", "Queued"],
+  ["in_progress", "In progress"],
+  ["on_hold", "On hold"],
+  ["review", "Awaiting completion review"],
+  ["completed", "Completed"],
+] as const;
+
 export function BoosterQueue() {
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState(params.get("search") ?? "");
-  const [state, setState] = useState(params.get("state") ?? "");
-  const appliedFilters = JSON.stringify([
-    params.get("search"),
-    params.get("state"),
-  ]);
-  const [previousFilters, setPreviousFilters] = useState(appliedFilters);
-  if (previousFilters !== appliedFilters) {
-    setPreviousFilters(appliedFilters);
-    setSearch(params.get("search") ?? "");
-    setState(params.get("state") ?? "");
-  }
   const query = new URLSearchParams({
     after: params.get("after") ?? "",
     search: params.get("search") ?? "",
@@ -78,50 +76,27 @@ export function BoosterQueue() {
         Only your assigned work appears here. Each assignment keeps its
         instructions, progress, messages and sessions together.
       </p>
-      <FilterDisclosure
-        search={
-          <Text
-            label="Search game or full order ID"
-            value={search}
-            change={setSearch}
-          />
-        }
-        searchLabel="Filter assignments"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setParams({ search, state });
+      {/* One filter pattern for every list (DESIGN §6.9 ListFilters):
+          search stays visible, status is a draft until Apply, applied
+          values are removable chips, and applying resets pagination. */}
+      <ListFilters
+        title="Filter assignments"
+        values={{
+          search: params.get("search") ?? "",
+          state: params.get("state") ?? "",
         }}
-        count={params.get("state") ? 1 : 0}
-        applied={[
-          ...(params.get("search")
-            ? [`Search: ${params.get("search") ?? ""}`]
-            : []),
-          ...(params.get("state")
-            ? [
-                `Status: ${params.get("state") === "review" ? "Awaiting completion review" : (params.get("state") ?? "").replaceAll("_", " ")}`,
-              ]
-            : []),
+        search={{ key: "search", label: "Search game or full order ID" }}
+        fields={[
+          {
+            key: "state",
+            label: "Assignment status",
+            options: assignmentStates,
+          },
         ]}
-        dirty={
-          search !== (params.get("search") ?? "") ||
-          state !== (params.get("state") ?? "")
-        }
-      >
-        <Select
-          label="Assignment status"
-          value={state}
-          change={setState}
-          options={[
-            ["", "All statuses"],
-            ["active", "Active"],
-            ["queued", "Queued"],
-            ["in_progress", "In progress"],
-            ["on_hold", "On hold"],
-            ["review", "Awaiting completion review"],
-            ["completed", "Completed"],
-          ]}
-        />
-      </FilterDisclosure>
+        apply={(next) => {
+          setParams(next);
+        }}
+      />
       <div className="catalog-actions compact-list-utilities">
         <Action
           variant="secondary"
@@ -131,17 +106,6 @@ export function BoosterQueue() {
           Refresh queue
         </Action>
         <Link to="/booster/calendar">My availability</Link>
-        {!!params.toString() && (
-          <Action
-            onClick={() => {
-              setSearch("");
-              setState("");
-              setParams({});
-            }}
-          >
-            Clear filters
-          </Action>
-        )}
       </div>
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading assigned work…</p>}

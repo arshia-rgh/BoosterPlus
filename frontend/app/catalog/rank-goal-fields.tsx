@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ServiceIcon } from "../ui/service-icon";
 import { Icon } from "../ui/icon";
 import {
@@ -12,6 +12,7 @@ import {
 import { rankUnitsError, rankUnitsField } from "./rank-units";
 import "./rank-goal-fields.css";
 import "./rank-stage.css";
+import { AscentStageSlot as AscentStage } from "./ascent-slot";
 
 // One decoded sheet keeps switching ranks independent of the network.
 export const rankSprite = "/artwork/mlbb-ranks/ranks-176-v1.webp";
@@ -28,6 +29,8 @@ const rankFamilies = [
   "immortal",
 ] as const;
 type RankFamily = (typeof rankFamilies)[number];
+/** The sprite's cell order, left to right (one 176 px cell per family). */
+export const rankSpriteOrder: readonly RankFamily[] = rankFamilies;
 
 /** Labels, not opaque catalog keys, identify art. Unknown games/ranks stay neutral. */
 export function rankArtwork(
@@ -315,6 +318,31 @@ export type FieldPresentation =
 const belowCurrent = "Pick a rank above your current one";
 
 /**
+ * A target family card is unavailable when every one of its entries is
+ * below the current rank (`floor`, the current option's catalog index).
+ */
+export function familyBelow(group: RankFamilyGroup, floor: number | undefined) {
+  const last = group.entries.at(-1);
+  return floor !== undefined && !!last && last.index < floor;
+}
+
+/**
+ * "Choose this family" (§8.5): the option a family card selects, the lowest
+ * entry at or above `floor`. The radio cards and the Rank Ascent's plinths
+ * share this one rule; the scene never re-implements it.
+ */
+export function chooseFamily(
+  group: RankFamilyGroup,
+  floor: number | undefined,
+) {
+  const pick =
+    group.entries.find(
+      (candidate) => floor === undefined || candidate.index >= floor,
+    ) ?? group.entries[0];
+  return pick?.option.key;
+}
+
+/**
  * Rank picker (04 §5.2 "Rank inputs"; DESIGN §6.3 radio card): one native
  * radio card per rank family with its emblem, then a division stepper when
  * the family has divisions. Arrow keys move between cards; the answer is
@@ -344,10 +372,7 @@ export function RankPicker({
   floor?: number | undefined;
 }) {
   const groups = rankFamilyGroups(options);
-  const isBelow = (item: RankFamilyGroup) => {
-    const last = item.entries.at(-1);
-    return floor !== undefined && !!last && last.index < floor;
-  };
+  const isBelow = (item: RankFamilyGroup) => familyBelow(item, floor);
   const selectedGroup = groups.findIndex((group) =>
     group.entries.some((entry) => entry.option.key === value),
   );
@@ -432,12 +457,7 @@ export function RankPicker({
                 aria-describedby={describedBy}
                 onChange={() => {
                   if (checked) return;
-                  const pick =
-                    item.entries.find(
-                      (candidate) =>
-                        floor === undefined || candidate.index >= floor,
-                    ) ?? item.entries[0];
-                  change(pick?.option.key);
+                  change(chooseFamily(item, floor));
                 }}
               />
               <RankEmblem
@@ -681,55 +701,129 @@ export default function RankGoalFields({
       {pairs.length > 0 && slug === "mobile-legends" && (
         <link rel="preload" as="image" href={rankSprite} />
       )}
-      {pairs.map((pair) => {
-        const chosen = (rank: Field | undefined) => {
-          if (!rank) return undefined;
-          const options = optionsFor(rank, config);
-          const index = options.findIndex(
-            (option) => option.key === values[rank.key],
-          );
-          const option = index >= 0 ? options.at(index) : undefined;
-          return option ? { label: option.label, index } : undefined;
-        };
-        const from = chosen(pair.current[0]);
-        return (
-          <Fragment key={pair.key}>
-            <RankStage slug={slug} from={from} to={chosen(pair.target[0])} />
-            <div className="rank-goal-pair">
-              {[pair.current, pair.target].map((side, index) => {
-                const rank = side[0];
-                if (!rank) return null;
-                const title = index === 0 ? "Current rank" : "Target rank";
-                return (
-                  <section
-                    key={rank.key}
-                    className="rank-goal-card"
-                    data-side={index === 0 ? "current" : "target"}
-                    aria-label={title}
-                  >
-                    <div className="configuration-fields rank-goal-controls">
-                      {side.map((field) =>
-                        field === rank
-                          ? renderField(field, {
-                              kind: "rank-cards",
-                              slug,
-                              floor: index === 1 ? from?.index : undefined,
-                            })
-                          : renderField(field, { kind: "stepper" }),
-                      )}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          </Fragment>
-        );
-      })}
+      {pairs.map((pair) => (
+        <RankGoalPair
+          key={pair.key}
+          pair={pair}
+          service={service}
+          config={config}
+          values={values}
+          slug={slug}
+          renderField={renderField}
+        />
+      ))}
       {other.length > 0 && (
         <div className="configuration-fields">
           {other.map((field) => renderField(field))}
         </div>
       )}
+    </>
+  );
+}
+
+type GoalPair = { key: string; current: Field[]; target: Field[] };
+
+/**
+ * One progression pair (04 §5.2): the Rank Ascent stage (CSS RankStage as
+ * its poster and static tier, threejs-experience-spec §8), then the current
+ * and target rank cards.
+ */
+function RankGoalPair({
+  pair,
+  service,
+  config,
+  values,
+  slug,
+  renderField,
+}: {
+  pair: GoalPair;
+  service: Service;
+  config: Configuration;
+  values: Answers;
+  slug: string;
+  renderField: (field: Field, presentation?: FieldPresentation) => ReactNode;
+}) {
+  const cards = useRef<HTMLDivElement>(null);
+  const chosen = (rank: Field | undefined) => {
+    if (!rank) return undefined;
+    const options = optionsFor(rank, config);
+    const index = options.findIndex(
+      (option) => option.key === values[rank.key],
+    );
+    const option = index >= 0 ? options.at(index) : undefined;
+    return option ? { label: option.label, index } : undefined;
+  };
+  const from = chosen(pair.current[0]);
+  const to = chosen(pair.target[0]);
+  // The plinth for `family` is its target rank card (§8.5).
+  const targetCard = (family: string) => {
+    const rank = pair.target[0];
+    if (!rank) return null;
+    const index = rankFamilyGroups(optionsFor(rank, config)).findIndex(
+      (group) =>
+        rankArtwork(slug, group.entries[0]?.option.label ?? "") === family,
+    );
+    return (
+      cards.current?.querySelector<HTMLInputElement>(
+        `[data-side="target"] input.rank-card-input[value="${String(index)}"]`,
+      ) ?? null
+    );
+  };
+  return (
+    <>
+      <AscentStage
+        slug={slug}
+        service={service}
+        config={config}
+        values={values}
+        mode="configure"
+        atlas={rankSprite}
+        poster={<RankStage slug={slug} from={from} to={to} />}
+        // A click on a plinth is a click on its card: the same handler, and
+        // nothing happens when the card is disabled or already chosen.
+        pick={(family) => {
+          const input = targetCard(family);
+          if (input && !input.disabled && !input.checked) input.click();
+        }}
+        hover={(family) => {
+          cards.current
+            ?.querySelectorAll("[data-scene-hover]")
+            .forEach((element) => {
+              element.removeAttribute("data-scene-hover");
+            });
+          if (family)
+            targetCard(family)
+              ?.closest(".rank-card")
+              ?.setAttribute("data-scene-hover", "");
+        }}
+      />
+      <div className="rank-goal-pair" ref={cards}>
+        {[pair.current, pair.target].map((side, index) => {
+          const rank = side[0];
+          if (!rank) return null;
+          const title = index === 0 ? "Current rank" : "Target rank";
+          return (
+            <section
+              key={rank.key}
+              className="rank-goal-card"
+              data-side={index === 0 ? "current" : "target"}
+              aria-label={title}
+            >
+              <div className="configuration-fields rank-goal-controls">
+                {side.map((field) =>
+                  field === rank
+                    ? renderField(field, {
+                        kind: "rank-cards",
+                        slug,
+                        floor: index === 1 ? from?.index : undefined,
+                      })
+                    : renderField(field, { kind: "stepper" }),
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </>
   );
 }

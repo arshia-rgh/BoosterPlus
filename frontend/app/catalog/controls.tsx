@@ -377,7 +377,12 @@ export function ErrorNotice({
       {issues.length > 0 ? (
         <Issues issues={issues} message={text} />
       ) : (
-        <p role="alert">{text}</p>
+        // Icon + words, never colour alone (§3.5, §6.6): the same mark as
+        // a region error (07 design review).
+        <p role="alert" className="error-notice">
+          <Icon name="warning-circle" />
+          {text}
+        </p>
       )}
       <VerificationLink error={error} />
     </>

@@ -37,6 +37,7 @@ import type { z } from "../validation";
 import { transfersSchema } from "./cases-model";
 import { useOnScreenKeyboard } from "../experience/on-screen-keyboard";
 import { CustomerRefunds } from "./refund-rows";
+import { receiptPaid } from "./receipt-state";
 import "./workspace.css";
 import "./checkout.css";
 
@@ -510,9 +511,6 @@ const attemptState = new Map([
   ["awaiting_payment", "Waiting for payment"],
   ["expired", "Expired"],
 ]);
-/** Receipts read as paid once allocated; anything else is still being checked. */
-const receiptPaid = (receipt: Receipt) =>
-  ["allocated", "settled", "confirmed"].includes(receipt.state);
 
 /** The next step after payment, by what was bought (04 §9.2). */
 function nextStep(detail: Detail) {
@@ -691,18 +689,36 @@ function focusBanner() {
   document.getElementById("order-banner")?.focus({ preventScroll: false });
 }
 
+/** The payment history as this component loaded it (no second fetch). */
+export type PaymentHistoryState = {
+  data: z.infer<typeof historySchema> | null;
+  error: unknown;
+};
+
 export default function Checkout({
   detail,
   admin,
   changed,
+  onHistory,
 }: {
   detail: Detail;
   admin: boolean;
   changed: () => void;
+  /** Customer confirmation moments read the receipts shown here (§10.1). */
+  onHistory?: ((state: PaymentHistoryState | null) => void) | undefined;
 }) {
   const base = (admin ? "/admin/orders/" : "/orders/") + detail.order.id;
   const resource = useResource(base + "/payments", historySchema);
   const data = resource.data;
+  useEffect(() => {
+    onHistory?.({ data: resource.data, error: resource.error });
+  }, [onHistory, resource.data, resource.error]);
+  useEffect(
+    () => () => {
+      onHistory?.(null);
+    },
+    [onHistory],
+  );
   const pending = detail.order.state === "awaiting_payment";
   const paidHere = useRef(false);
   useEffect(() => {

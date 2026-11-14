@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import ShopArtwork from "./artwork";
+import ShopArtwork, { itemAmount, sharedGameArt } from "./artwork";
+import { validArtwork } from "../artwork/model";
+import { ItemStage, diamondTier } from "../scenes/item-stage";
 import { TitleText } from "../ui/title-text";
 import { Icon } from "../ui/icon";
 import type { PublicProduct } from "./model";
@@ -68,18 +70,33 @@ export function ShopDetailIntro({
     source?.fields
       .filter((field) => field.required)
       .map((field) => field.label) ?? [];
+  const art = (
+    <div className="shop-detail-art aperture" data-size="card">
+      <ShopArtwork
+        source={definition.asset}
+        regions={regions}
+        alt={definition.asset_alt}
+        amountTile={definition.title}
+      />
+    </div>
+  );
+  // The tier comes from the title only, with the card's own tests (§9.3).
+  const crystals = diamondTier(
+    sharedGameArt(definition.asset) || !validArtwork(definition.asset),
+    itemAmount(definition.title),
+  );
   return (
     <div className="shop-product-intro detail-shop-intro">
       {/* The art in the card aperture (§5.5); shared game art shows the
           amount tile like the list card (§6.7). */}
-      <div className="shop-detail-art aperture" data-size="card">
-        <ShopArtwork
-          source={definition.asset}
-          regions={regions}
-          alt={definition.asset_alt}
-          amountTile={definition.title}
-        />
-      </div>
+      {crystals ? (
+        // §9.3: shared-art diamond items only, with the scene's own poster.
+        <div className="shop-detail-art">
+          <ItemStage crystals={crystals} />
+        </div>
+      ) : (
+        art
+      )}
       {/* The buy panel holds the h1 (DESIGN §7.4 product detail, 04 §6.2). */}
       <section className="shop-detail-summary" aria-label="Product summary">
         <header className="shop-detail-title">

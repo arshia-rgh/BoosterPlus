@@ -12,7 +12,7 @@ export function GameArtSources({
   variant,
 }: {
   source: string;
-  variant: "hero" | "card";
+  variant: "hero" | "card" | "phone";
 }) {
   const game = builtInGame(source);
   if (!game) return null;
@@ -28,6 +28,16 @@ export function GameArtSources({
       </>
     );
   const phone = "(max-width: 767px)";
+  if (variant === "phone")
+    return (
+      <>
+        {avif && (
+          <source media={phone} type="image/avif" srcSet={`${base}-640.avif`} />
+        )}
+        <source media={phone} type="image/webp" srcSet={`${base}-640.webp`} />
+        <source media={phone} srcSet={`${base}-640.${game.extension}`} />
+      </>
+    );
   return (
     <>
       {avif && (

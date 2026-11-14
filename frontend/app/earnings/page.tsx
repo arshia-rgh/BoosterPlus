@@ -62,13 +62,19 @@ function EarningsListView({ admin }: { admin: boolean }) {
   };
   return (
     <section className="catalog-section wallet-admin">
-      <h2>{admin ? "Booster earnings" : "Your earnings"}</h2>
+      {/* The booster page h1 is already "Your earnings"; the section names
+          what it lists instead of repeating it (07 review R13). */}
+      <h2>{admin ? "Booster earnings" : "Pay agreements"}</h2>
       <p>
         Each agreement records the net USD for{" "}
         {admin ? "the booster’s" : "your"} share of the work. Approved
         completion and wallet release are separate steps.
       </p>
-      {!admin && <Link to="/booster/wallet">Open earnings wallet</Link>}
+      {!admin && (
+        <Link className="standalone-link" to="/booster/wallet">
+          Open earnings wallet
+        </Link>
+      )}
       {admin && !order && (
         // ListFilters (§6.9): booster ID search and status filter.
         <ListFilters

@@ -98,6 +98,54 @@
     }
   }
 
+  /* Hero portal stage (threejs-experience-spec §6.5): the stage takes the
+     art's place; the key-art aperture is its poster and keeps the opening
+     entrance. The canvas fades in over it after a valid frame. */
+  .home-hero-art.stage {
+    /* After the text in DOM (its Pause control follows the content, §4.4);
+       first on screen below 768. */
+    order: -1;
+    animation: none;
+  }
+  /* 768–1023: the stage stays in the right column beside the text. */
+  @media (min-width: 768px) {
+    .home-hero-art.stage {
+      order: 2;
+    }
+  }
+  .home-hero-art > .stage-poster > .aperture {
+    animation: home-open var(--dur-world) var(--ease-enter) both;
+  }
+
+  /* World depth (§11.2, 06-3d-plan §3): a WebGL canvas the island adds
+     after hydration inside the hero aperture, under its rim (the rim is the
+     aperture's ::after). It appears and leaves on a frame identical to the
+     still image, so the fades only hide filtering differences. */
+  .world-depth {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-standard),
+      scale var(--dur-slow) var(--ease-standard);
+  }
+  .world-depth[data-state="on"] {
+    opacity: 1;
+  }
+  .world-depth[data-state="leaving"] {
+    transition-duration: var(--dur-base), var(--dur-slow);
+  }
+  /* Follows the art's hover zoom (aperture.css) so the swap stays seamless. */
+  @media (hover: hover) {
+    .aperture:has(+ * :where(a):hover) > .world-depth {
+      scale: 1.03;
+    }
+  }
+
   /* Service links: 2 × 2 tiles of 88 px below 1024, rows from 1024. */
   .home-services {
     display: block;
@@ -240,7 +288,11 @@
       grid-column: 7 / span 6;
       grid-row: 1;
       aspect-ratio: auto;
-      block-size: min(calc(100svh - var(--header-h) - var(--space-20)), 760px);
+      /* The aperture fills the hero's height (skill decisions). */
+      block-size: max(
+        480px,
+        calc(100svh - var(--header-h) - var(--space-4) - var(--space-8))
+      );
     }
     .home-hero-actions {
       display: none;
@@ -269,10 +321,37 @@
     .home-service-go {
       display: block;
     }
+    /* Skill decisions (13 November 2026): each row shows that it is
+       live on hover and on keyboard focus; the picture follows both. */
+    .home-service {
+      padding-inline: var(--space-2);
+      transition:
+        border-color var(--dur-fast) var(--ease-standard),
+        background-color var(--dur-fast) var(--ease-standard);
+    }
+    .home-service:focus-visible {
+      border-block-end-color: var(--action);
+      background: var(--surface-1);
+    }
+    .home-service:focus-visible .home-service-go {
+      color: var(--action);
+    }
     @media (hover: hover) {
       .home-service:hover {
+        border-block-end-color: var(--action);
+        background: var(--surface-1);
         translate: none;
       }
+    }
+  }
+  /* ≥ 1280: text 7 cols · aperture 5, so the display heading stays within
+     four lines beside the aperture (skill decisions, 13 November 2026). */
+  @media (min-width: 1280px) {
+    .home-hero-text {
+      grid-column: 1 / span 7;
+    }
+    .home-hero-art {
+      grid-column: 8 / span 5;
     }
   }
   /* The one-line description (04 §2.2) joins the rows once the columns
@@ -598,4 +677,17 @@
       grid-column: 6 / span 7;
     }
   }
+}
+
+/* The story's closing step when no featured offer is active. */
+.home-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.story-end:focus {
+  outline: none;
 }

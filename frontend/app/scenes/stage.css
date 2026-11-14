@@ -1,0 +1,156 @@
+/* Stage (threejs-experience-spec §4.1, §4.4). A bounded, edge-less region:
+   the poster is the complete still; the host's canvas fades in over an
+   identical frame and fades out to it. Sizes come from the surface's own
+   rules (aspect-ratio or block-size), never from the tier. */
+@layer features {
+  /* Zero specificity: a surface that positions its stage (the sticky story
+     stage) wins regardless of stylesheet order in the production build. */
+  :where(.stage) {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    min-inline-size: 0;
+  }
+  .stage-poster {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  /* The canvas is transparent where nothing is drawn, so the poster leaves
+     once the canvas has faded in, and returns at once when it goes. */
+  .stage[data-ready] > .stage-poster {
+    opacity: 0;
+    transition: opacity var(--dur-instant) linear var(--dur-base);
+  }
+  .stage-poster > :is(picture, img, .aperture, .rank-stage) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .stage-poster img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .stage-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease-standard);
+  }
+  .stage[data-ready] > .stage-canvas {
+    opacity: 1;
+  }
+  /* Edge-less ground (§4.1): the scene dissolves into --canvas at the
+     stage's lower and side edges instead of ending in a box. */
+  .stage > .stage-canvas {
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent,
+        var(--canvas) 5%,
+        var(--canvas) 72%,
+        transparent
+      ),
+      linear-gradient(
+        to right,
+        transparent,
+        var(--canvas) 8%,
+        var(--canvas) 92%,
+        transparent
+      );
+    mask-composite: intersect;
+  }
+  /* Skill decisions of 13 November 2026: the picture stages are hard-edged
+     apertures (DESIGN §5.5), never a feathered box — rounded corners and
+     the aperture's fine rim, no edge mask. The configurator and package
+     stages take it only while their live scene shows (their CSS posters
+     keep their own look). :where keeps the specificity of a plain .stage. */
+  .stage:where(
+    [data-kind="hero"],
+    [data-kind="hub"],
+    [data-kind="story"],
+    [data-kind="ascent"][data-ready],
+    [data-kind="package"][data-ready],
+    [data-kind="moment"][data-ready]
+  ) {
+    overflow: clip;
+    border-radius: var(--radius-aperture);
+    background: var(--surface-2);
+  }
+  .stage:where(
+      [data-kind="hero"],
+      [data-kind="hub"],
+      [data-kind="story"],
+      [data-kind="ascent"][data-ready],
+      [data-kind="package"][data-ready],
+      [data-kind="moment"][data-ready]
+    )
+    > .stage-canvas {
+    mask-image: none;
+  }
+  .stage:where(
+      [data-kind="hero"],
+      [data-kind="hub"],
+      [data-kind="story"],
+      [data-kind="ascent"][data-ready],
+      [data-kind="package"][data-ready],
+      [data-kind="moment"][data-ready]
+    )::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-base);
+    border-radius: inherit;
+    box-shadow:
+      inset 0 0 0 1px var(--rim-outer),
+      inset 0 0 0 3px var(--rim-inner);
+    pointer-events: none;
+  }
+  /* Selection and inspect input lives on the stage element (§12.2); touch
+     never captures vertical scrolling. */
+  .stage[data-live] {
+    touch-action: pan-y;
+  }
+  .stage[data-pointer="pick"] {
+    cursor: pointer;
+  }
+  .stage[data-pointer="blocked"] {
+    cursor: not-allowed;
+  }
+  .stage[data-pointer="grab"] {
+    cursor: grab;
+  }
+  /* The stage control: one solid chip, bottom-right, 44 px (§4.4, §13). */
+  .stage-control {
+    position: absolute;
+    z-index: var(--z-raised);
+    inset-block-end: var(--space-3);
+    inset-inline-end: var(--space-3);
+    min-block-size: 44px;
+    background: var(--surface-1);
+  }
+  .stage-control[data-place="skip"] {
+    inset-block: auto var(--space-3);
+  }
+  @media (forced-colors: active) {
+    .stage-control {
+      background: ButtonFace;
+      color: ButtonText;
+      border: 1px solid ButtonText;
+    }
+    .stage-canvas {
+      display: none;
+    }
+  }
+  @media print {
+    .stage-canvas,
+    .stage-control {
+      display: none;
+    }
+  }
+}

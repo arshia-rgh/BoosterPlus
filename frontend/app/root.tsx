@@ -30,6 +30,9 @@ import "./ui/champagne.css";
 import { routingContext } from "./portal/routing.server";
 import { configuredMediaOrigin } from "./media/origin.server";
 import { MediaOriginContext } from "./media/origin";
+import { ScenePreferenceControl } from "./scenes/preference";
+import { AscentStageContext } from "./catalog/ascent-slot";
+import { MomentRegionsContext } from "./orders/moment-slot";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const routing = routingContext(request);
@@ -45,6 +48,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export function shouldRevalidate() {
   return false;
 }
+
+/**
+ * Storefront-only scene slots (threejs-experience-spec §15.5): shared
+ * components load the scene wiring through these, so the admin and booster
+ * builds never contain it and the root carries only two import() thunks.
+ */
+const loadAscentStage = () => import("./catalog/ascent-stage");
+const loadMoments = () => import("./orders/moment-wiring");
 
 export function Layout({ children }: { children: ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
@@ -83,21 +94,28 @@ export function Layout({ children }: { children: ReactNode }) {
       <body className="storefront-app" data-portal={data?.routing?.portal}>
         <PortalRoutingProvider routing={data?.routing ?? null}>
           <MediaOriginContext.Provider value={data?.mediaOrigin ?? null}>
-            <a className="skip-link" href="#main">
-              Skip to content
-            </a>
-            <MotionRoot />
-            <RouteFocus />
-            <SiteHeader games={data?.navigation} />
-            {children}
-            <SiteFooter games={data?.navigation} />
-            <ActionVerificationDialog />
-            <ToastRegion />
-            {!workspace && data?.routing?.portal !== "booster" && (
-              <CustomerActivity />
-            )}
-            <ScrollRestoration nonce={data?.nonce} />
-            <Scripts nonce={data?.nonce} />
+            <AscentStageContext.Provider value={loadAscentStage}>
+              <MomentRegionsContext.Provider value={loadMoments}>
+                <a className="skip-link" href="#main">
+                  Skip to content
+                </a>
+                <MotionRoot />
+                <RouteFocus />
+                <SiteHeader games={data?.navigation} />
+                {children}
+                <SiteFooter
+                  games={data?.navigation}
+                  scenes={<ScenePreferenceControl />}
+                />
+                <ActionVerificationDialog />
+                <ToastRegion />
+                {!workspace && data?.routing?.portal !== "booster" && (
+                  <CustomerActivity />
+                )}
+                <ScrollRestoration nonce={data?.nonce} />
+                <Scripts nonce={data?.nonce} />
+              </MomentRegionsContext.Provider>
+            </AscentStageContext.Provider>
           </MediaOriginContext.Provider>
         </PortalRoutingProvider>
       </body>

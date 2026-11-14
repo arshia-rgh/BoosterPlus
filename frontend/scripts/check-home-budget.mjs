@@ -22,6 +22,18 @@ for (const [pattern, limit, label] of [
   if (size > limit) throw new Error(`${label}: ${size} bytes exceeds ${limit}`);
   console.log(`${label}: ${size}/${limit} bytes`);
 }
+// The World depth island (D4) is superseded by the shared scene stage
+// (threejs-experience-spec §17.1): its hook is removed, so no island chunk is
+// built. Scene chunks, posters and textures are checked by
+// check-scene-budget.mjs. The depth map keeps its own ceiling here.
+{
+  const maps = files.filter((name) => /^mlbb-depth-768-.*\.jpg$/.test(name));
+  if (maps.length !== 1) throw new Error("Expected one built depth map");
+  const { size: mapSize } = await stat(new URL(maps[0], assets));
+  if (mapSize > 40 * 1024)
+    throw new Error(`World depth map: ${mapSize} bytes exceeds ${40 * 1024}`);
+  console.log(`World depth map: ${mapSize}/${40 * 1024} bytes`);
+}
 // §11.3: the delivered hero (AVIF, then WebP) stays under 180 KB; the JPEG
 // fallback keeps its own ceiling. The hero shows the live game's bundled art
 // (04 §2.2), served by GameArtSources.

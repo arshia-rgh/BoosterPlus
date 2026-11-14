@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-11-12T01:20:03.053Z",
+        "reason": "Owner decision D10 (12 Nov 2026, AGENTS.md): self-host Mona Sans and Geist Mono; DESIGN.md §2.1 assigns Geist Mono to identifiers only"
+      }
+    ]
+  }
+}

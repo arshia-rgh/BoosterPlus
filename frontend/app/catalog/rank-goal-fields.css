@@ -235,3 +235,67 @@
     color: var(--text-subtle);
   }
 }
+
+/* Rank Ascent stage (threejs-experience-spec §8.4): in normal flow, never
+   sticky, so it can never cover a focused field. Heights are by width only;
+   the CSS RankStage is its poster and static tier. */
+@layer features {
+  .ascent-stage {
+    block-size: 200px;
+    margin-block: var(--space-2);
+  }
+  .ascent-stage > .stage-poster {
+    display: grid;
+    align-items: center;
+  }
+  .ascent-stage .rank-stage {
+    block-size: 100%;
+    margin-block: 0;
+  }
+  @media (min-width: 768px) {
+    .ascent-stage {
+      block-size: 260px;
+    }
+  }
+  /* Details step: below 1024 the stage shrinks to a strip (§8.3). */
+  .ascent-stage.ascent-stage-details {
+    block-size: 120px;
+  }
+  @media (min-width: 1024px) {
+    .ascent-stage,
+    .ascent-stage.ascent-stage-details {
+      block-size: 300px;
+    }
+    /* 3D builds: the stairway needs height on a wide layout. */
+    .ascent-stage.ascent-stage-tall {
+      block-size: 440px;
+    }
+    /* The CSS RankStage (Static tier, and the poster before a scene runs)
+       fills the 300–440 px stage instead of floating as two small emblems
+       in its corner (07 review R10). */
+    .ascent-stage[data-kind="ascent"] .rank-stage,
+    .ascent-stage[data-kind="package"] .rank-stage {
+      --plate: 136px;
+      --emblem: 112px;
+      --stage-gap: var(--space-6);
+    }
+  }
+  /* Review is Ledger: the stage leaves while the review dialog is open. */
+  .ascent-stage {
+    transition: opacity var(--dur-fast) var(--ease-standard);
+  }
+  body:has(dialog[open]) .ascent-stage {
+    opacity: 0;
+  }
+  /* Sprite emblems inside a stage poster keep their own sizing (the
+     stage's poster rule covers photographic posters). */
+  .stage-poster .rank-goal-emblem img {
+    inline-size: 1000%;
+    block-size: 100%;
+    object-fit: fill;
+  }
+  /* A hovered plinth shows its rank card's hover style (§8.5). */
+  .rank-card[data-scene-hover]:not([data-disabled], [data-checked]) {
+    border-color: var(--line-hover);
+  }
+}

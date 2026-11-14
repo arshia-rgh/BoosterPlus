@@ -15,6 +15,10 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { Icon, type IconName } from "../ui/icon";
 import { HomeFeatured } from "./featured";
 import { HomeReviews } from "./reviews";
+import { HomeStory } from "./story";
+import { Stage } from "../scenes/stage";
+import { hasPoster, previewPosters, ScenePoster } from "../scenes/poster";
+import { usePortalModel, useServiceView } from "../scenes/models";
 import "../catalog/artwork-framing.css";
 import "./home.css";
 // The accounts service scene for "Sell your account" (04 §2.5), shown from
@@ -118,6 +122,27 @@ export function HomePage({
   // The hero art is the first live game's key art, unless the owner turns
   // hero artwork off in site content.
   const art = content.artwork !== "none" && lead?.asset ? lead : undefined;
+  // The hero portal stage (threejs-experience-spec §6.5) replaces the World
+  // depth island (§17.1); the key-art aperture stays as its poster.
+  const { view, bind } = useServiceView();
+  const heroGame = art ? (builtInGame(art.asset)?.id ?? null) : null;
+  const heroPosterName = heroGame ? `hero-${heroGame}` : "";
+  // Decided at build time, so the server renders it and it is the page's
+  // first picture (no swap after hydration that would delay LCP).
+  const heroPoster =
+    previewPosters && hasPoster(heroPosterName) ? heroPosterName : null;
+  const portal = usePortalModel({
+    surface: "home",
+    game: art ? (builtInGame(art.asset)?.id ?? null) : null,
+    services,
+    view,
+    focus: art
+      ? [
+          (art.hero_layout ?? defaultHeroLayout).desktop_x / 100,
+          (art.hero_layout ?? defaultHeroLayout).desktop_y / 100,
+        ]
+      : undefined,
+  });
   const sell = (
     <Link className="btn" data-variant="secondary" to="/sell/new">
       Sell your account
@@ -131,24 +156,6 @@ export function HomePage({
         data-art={art ? undefined : "none"}
       >
         <div className="wrap home-hero-grid">
-          {art && (
-            <Aperture
-              className="home-hero-art"
-              size="hero"
-              src={art.asset}
-              sources={
-                builtInGame(art.asset) ? (
-                  <GameArtSources source={art.asset} variant="hero" />
-                ) : undefined
-              }
-              alt=""
-              width={1536}
-              height={864}
-              priority
-              framing={art.hero_layout ?? defaultHeroLayout}
-              transitionName={`game-${art.slug}`}
-            />
-          )}
           <div className="home-hero-text">
             <h1 id="home-title" className="display">
               Boosting, accounts and{" "}
@@ -193,6 +200,7 @@ export function HomePage({
                           <Link
                             className="home-service"
                             to={serviceHref(lead.slug, service)}
+                            {...bind(service)}
                           >
                             <Icon name={copy.icon} size="lg" />
                             <span className="home-service-text">
@@ -251,64 +259,146 @@ export function HomePage({
               </p>
             )}
           </div>
+          {art && (
+            <Stage
+              kind="hero"
+              minWidth={768}
+              className="home-hero-art"
+              model={portal.model}
+              onStatus={portal.onStatus}
+              // Normal builds keep the key-art aperture (the hero-art
+              // regression pins it). With live scenes (preview only) the
+              // poster is the rendered still of the same scene, so the
+              // canvas never replaces one picture with another.
+              poster={
+                heroPoster ? (
+                  <ScenePoster
+                    name={heroPoster}
+                    sizes="(min-width: 1024px) 46vw, 100vw"
+                    priority
+                  />
+                ) : (
+                  <Aperture
+                    size="hero"
+                    src={art.asset}
+                    sources={
+                      builtInGame(art.asset) ? (
+                        <GameArtSources source={art.asset} variant="hero" />
+                      ) : undefined
+                    }
+                    alt=""
+                    width={1536}
+                    height={864}
+                    priority
+                    framing={art.hero_layout ?? defaultHeroLayout}
+                    transitionName={`game-${art.slug}`}
+                  />
+                )
+              }
+            />
+          )}
         </div>
       </section>
 
       {figures && band && <CatalogSnapshot figures={figures} />}
 
-      {lead && <HomeFeatured slug={lead.slug} game={lead.name} />}
-
-      {/* 04 §2.1: "How buying works" is always shown. */}
-      <section className="home-section" aria-labelledby="home-buying">
-        <div className="wrap">
-          <h2 id="home-buying">How buying works</h2>
-          <ol className="home-steps">
-            <li>
-              <span className="home-step-number" aria-hidden="true">
-                1
-              </span>
-              <h3>Choose</h3>
-              <p>Pick a package, an item, an account or a custom climb.</p>
-            </li>
-            <li>
-              <span className="home-step-number" aria-hidden="true">
-                2
-              </span>
-              <h3>Details</h3>
-              <p>Add your game ID and the choices that shape the order.</p>
-            </li>
-            <li>
-              <span className="home-step-number" aria-hidden="true">
-                3
-              </span>
-              <h3>Review</h3>
-              <p>See the exact price and terms before anything is charged.</p>
-            </li>
-            <li>
-              <span className="home-step-number" aria-hidden="true">
-                4
-              </span>
-              <h3>Pay</h3>
-              <p>Pay from your PLAYORA wallet and follow the order live.</p>
-            </li>
-          </ol>
-          <div className="home-payment" data-register="ledger">
-            <p>
-              Pay from your PLAYORA wallet. Top up with crypto on
-              NOWPayments&rsquo; secure page. Withdrawals are paid in USDT on
-              BNB Smart Chain.
-            </p>
-            <p className="home-payment-links">
-              <Link className="standalone-link" to="/terms">
-                Payment terms
-              </Link>
-              <Link className="standalone-link" to="/how-it-works">
-                How PLAYORA works
-              </Link>
-            </p>
+      {lead ? (
+        <HomeStory
+          slug={lead.slug}
+          game={lead.name}
+          services={services}
+          artGame={art ? (builtInGame(art.asset)?.id ?? null) : null}
+          focus={portal.focus}
+        />
+      ) : (
+        <section className="home-section" aria-labelledby="home-buying">
+          <div className="wrap">
+            <h2 id="home-buying">How buying works</h2>
+            <ol className="home-steps">
+              <li>
+                <span className="home-step-number" aria-hidden="true">
+                  1
+                </span>
+                <h3>Choose</h3>
+                <p>Pick a package, an item, an account or a custom climb.</p>
+              </li>
+              <li>
+                <span className="home-step-number" aria-hidden="true">
+                  2
+                </span>
+                <h3>Details</h3>
+                <p>Add your game ID and the choices that shape the order.</p>
+              </li>
+              <li>
+                <span className="home-step-number" aria-hidden="true">
+                  3
+                </span>
+                <h3>Review</h3>
+                <p>See the exact price and terms before anything is charged.</p>
+              </li>
+              <li>
+                <span className="home-step-number" aria-hidden="true">
+                  4
+                </span>
+                <h3>Pay</h3>
+                <p>Pay from your PLAYORA wallet and follow the order live.</p>
+              </li>
+            </ol>
+            <div className="home-payment" data-register="ledger">
+              <p>
+                Pay from your PLAYORA wallet. Top up with crypto on
+                NOWPayments&rsquo; secure page. Withdrawals are paid in USDT on
+                BNB Smart Chain.
+              </p>
+              <p className="home-payment-links">
+                <Link className="standalone-link" to="/terms">
+                  Payment terms
+                </Link>
+                <Link className="standalone-link" to="/how-it-works">
+                  How PLAYORA works
+                </Link>
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {/* §6.2: featured offers follow the story (D-3D-2). */}
+      {/* "Skip the story" lands here: a named point screen readers announce. */}
+      <div
+        id="story-end"
+        className="story-end"
+        tabIndex={-1}
+        role="region"
+        aria-label="After the story"
+      />
+      {lead && (
+        <HomeFeatured
+          slug={lead.slug}
+          game={lead.name}
+          fallback={
+            <section className="home-section" aria-labelledby="home-next">
+              <div className="wrap">
+                <h2 id="home-next">Where to next</h2>
+                <ul className="home-next">
+                  {services.map((service) => (
+                    <li key={service}>
+                      <Link
+                        className="standalone-link"
+                        to={serviceHref(lead.slug, service)}
+                      >
+                        {/* eslint-disable-next-line security/detect-object-injection -- Closed ServiceKind union. */}
+                        {serviceCopy[service].label}{" "}
+                        <Icon name="arrow-right" size="sm" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          }
+        />
+      )}
 
       {accountsOpen && (
         <section className="home-section" aria-labelledby="home-sell">

@@ -54,7 +54,7 @@ export default function HowItWorks({ content }: { content: HomeContent }) {
     <main id="main" className="page public-info" data-register="ledger">
       <title>How PLAYORA works | PLAYORA</title>
       <header className="info-header">
-        <h1>How PLAYORA works.</h1>
+        <h1>How PLAYORA works</h1>
         <p className="reading-lead">
           Choose your game, review the details and keep every decision with your
           order. Services and their terms are shown before you commit.

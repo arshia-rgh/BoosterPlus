@@ -1,5 +1,46 @@
 # Implementation progress
 
+## THREEJS242 smoother story, Retina pictures, scroll-video evaluation, local (14 November 2026)
+
+- **Request:** "make it smoother, the storyline has lags and dont have good quality", and check scroll-based video for the story.
+- **Cause:** frame times were fine (p99 16.8 ms); each flight fired on one wheel notch (10% of a screen) and crossed an empty dark stage. Pictures were half-resolution on Retina, and 768–1023 px screens got 770 px posters.
+- **Changes:** flights follow the heading over 40% of a screen as a push-in dissolve with dioramas 4.5 units apart. Layers upload ahead of use. Retina desktops get 2560 px cuts and DPR-2 rendering (owner: "Raise it for Retina", Retina only). A hidden hero releases its main picture. Narrow screens get 1200 px chapter posters.
+- **Measured:** home scene bytes 611 K DPR 1 (≤ 635 K), 871 K Retina; GPU peak 94.6 MB Retina / 83.8 MB DPR 1; reading-pace rAF p99 16.8 ms. Scroll-scrubbed video measured at 1.6–39 MB for clean quality, so it was not adopted.
+- **Checks:** typecheck, lint, formatting, 2,494 unit tests, 26 server tests, budgets and boundary, lifecycle and money checks (DPR 1 and 2) passed.
+- **Review:** independent rendered motion review FAIL in rounds 1–2 (empty stage after a jump, rim bars, empty entry box, then Climb seams), PASS in round 3. Flights are a flat zoom-and-crossfade with no parallax during travel; the owner chose "Keep it as is".
+- **Record:** `docs/redesign/reviews/THREEJS_SMOOTH_2026-11-14.md`.
+
+## THREEJS241 skill decisions, generated pictures and review, local (14 November 2026)
+
+- **Scope:** dioramas and one continuous story flight per the three skills' decisions; the owner's generated pictures (approved for publication) upscaled ×2 and cut into AVIF depth layers; bounded effects; phone story as posters; configurator, package and moments on the painted pictures. Uncommitted, undeployed; no backend, schema or API change; no live transactions.
+- **Preview:** dev server or `VITE_3D_PREVIEW=1` build, any page with `?3d=preview`. Normal builds stay on still posters and carry none of the pictures.
+- **Reviews:** rendered design, engineering and performance/accessibility each PASS in round 3; failed rounds 1–2 kept.
+- **Measured:** home desktop scene bytes 607 K (≤ 635 K), hub 226 K, configurator 214 K (≤ 220 K), phone home +380 K (≤ 440 K); GPU peak 87.9 MB Full / 37.8 MB Light; no stage motion once the payment text is visible (`scripts/check-scene-money.mjs`).
+- **Checks:** typecheck, lint, formatting, 2,494 unit tests, 26 server tests, budgets and boundary, lifecycle and money checks passed; full suite not run. No physical device, WebKit or Firefox.
+- **Records:** `docs/redesign/reviews/THREEJS_IMPL_2026-11-13.md`, `THREEJS_MEASURE_2026-11-13.md`, `THREEJS_REVIEWS_2026-11-13.md`, `docs/brand/playora/scenes/MANIFEST.md`.
+
+## THREEJS240 Three.js implementation, local (13 November 2026)
+
+- **Scope:** the full "Through the Portal" specification, implemented locally in `frontend/app/scenes/` and the storefront routes. Uncommitted, undeployed; no backend, schema or API change; no live transactions.
+- **Preview:** dev server or `VITE_3D_PREVIEW=1` build, any page with `?3d=preview`. Normal builds stay on still posters.
+- **Reviews:** engineering PASS (round 3), rendered design PASS (round 3), performance/accessibility PASS (round 2); failed rounds kept.
+- **Checks:** typecheck, lint, 2,472 unit tests, 26 server tests, budgets, admin/booster boundary and lifecycle check passed; full suite not run.
+- **Records:** `docs/redesign/reviews/THREEJS_IMPL_2026-11-13.md`, `THREEJS_MEASURE_2026-11-13.md`, `THREEJS_REVIEWS_2026-11-13.md`.
+
+## 3D plan and World depth preview (13 November 2026)
+
+[06-3d-plan.md](redesign/06-3d-plan.md) ranks twelve 3D opportunities against DESIGN.md §10–§11; only World depth, the rank stage and the portal passage are allowed. The rank stage and portal passage already existed and were re-verified on the production build.
+
+World depth is now built as a raw WebGL 2 island:
+- **Size:** 2.8 KB gz. Three.js r187 measured 133.6 KB gz for the same quad, over the 60–90 KB budget.
+- **Depth map:** an in-house candidate derived from the existing MLBB key art.
+- **Behaviour:** after the hero entrance, the archer holds still while the world behind her settles once. The canvas then releases its GL context and leaves the still image.
+- **Activation:** off in normal production builds until the owner decides DESIGN §15.2 item 5. Preview with `?world-depth=preview` on the dev server or in a `VITE_WORLD_DEPTH_PREVIEW=1` build.
+
+Design gate: rounds 1–2 FAIL (four findings fixed); round 3 PASS frame by frame and in the code, BLOCKED for real-speed viewing because the browser pane was hidden ([record](redesign/reviews/WORLDDEPTH_3D_2026-11-13.md)).
+
+Checks: full frontend unit suite (2,355), typecheck, lint, storefront build and budgets. Chromium only. Not committed or deployed.
+
 ## RANKCSP237 delivered (12 November 2026)
 
 Signed `ca30a47` (four-file rank sprite CSP fix on top of the live combined release `e1d6281`) is deployed and verified at schema 60. The owner approved it as "Yes, deploy ca30a47". The first storefront pull stopped at the disk floor; only unused Docker build cache was cleared before the pull resumed. The live fixed-package page now shows the Epic II and Mythic emblems correctly. The sealed post-activation runner, backup repair and restore remain open. See [rank CSP delivery](rank-csp-delivery-2026-11-12.md).

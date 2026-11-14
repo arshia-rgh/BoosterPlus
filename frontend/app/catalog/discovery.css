@@ -141,7 +141,7 @@
     padding: 0.7rem;
   }
   .configuration-resumed {
-    border-left: 3px solid var(--action-hover);
+    border: 1px solid var(--line);
     padding: 1rem;
     background: var(--surface-3);
     color: var(--text);

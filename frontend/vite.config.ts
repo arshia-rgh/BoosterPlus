@@ -1,5 +1,56 @@
 import { reactRouter } from "@react-router/dev/vite";
-import { defineConfig, loadEnv } from "vite";
+import { readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+
+/**
+ * Serves the 3D experience's scene files (preview-public/: the generated
+ * scene pictures, their layers and the posters rendered from them) on the
+ * storefront dev server.
+ * Builds get them only through scripts/copy-preview-assets.mjs, and only
+ * when VITE_3D_PREVIEW=1.
+ */
+function previewAssets(): Plugin {
+  const root = resolve("preview-public");
+  const types: Record<string, string> = {
+    ".avif": "image/avif",
+    ".webp": "image/webp",
+    ".jpg": "image/jpeg",
+    ".json": "application/json",
+  };
+  return {
+    name: "playora-preview-assets",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = (request.url ?? "").split("?")[0] ?? "";
+        if (
+          !path.startsWith("/artwork/scenes/preview/") &&
+          !path.startsWith("/artwork/scenes/posters/") &&
+          path !== "/artwork/scenes/posters.json"
+        ) {
+          next();
+          return;
+        }
+        const file = resolve(root, `.${decodeURIComponent(path)}`);
+        const type = types[extname(file)];
+        if (!file.startsWith(root + sep) || !type) {
+          next();
+          return;
+        }
+        readFile(file).then(
+          (body) => {
+            response.setHeader("Content-Type", type);
+            response.end(body);
+          },
+          () => {
+            next();
+          },
+        );
+      });
+    },
+  };
+}
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const api =
@@ -15,7 +66,7 @@ export default defineConfig(({ mode }) => {
       : booster
         ? "node_modules/.vite-booster"
         : "node_modules/.vite-storefront",
-    plugins: [reactRouter()],
+    plugins: [reactRouter(), ...(admin || booster ? [] : [previewAssets()])],
     server: {
       host: "127.0.0.1",
       port: admin ? 5174 : booster ? 5175 : 5173,

@@ -1,0 +1,23 @@
+{
+  "asset": "accounts",
+  "layer": "subject",
+  "generator": "OpenAI built-in image_gen.imagegen",
+  "model_version": "not exposed",
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68e-427e-73f3-8362-1a456c99eae2/exec-eb8990fd-adda-41a5-84c6-5c855fbec22b.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/accounts-subject.png",
+  "edit_target": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/accounts.png",
+  "prompt_file": "prompts/accounts-subject-final.txt",
+  "prompt": "Use case: background-extraction. Image 1 is the exact geometry and artwork reference. Return ONLY its FIVE existing complete heroes with their weapons, clothes and magic wisps on an actually transparent RGBA canvas. Preserve the input canvas 1672\u00d7941 and EXACT pixel positions and scale. Do NOT enlarge or recenter the lineup. Keep all heroes and weapons within x=263 to x=1419, y=260 to y=665. Crown tip x=835,y=260; all feet and hammer at y=655. Ranger center x=390, sorceress x=590, knight x=835, duelist x=1060, hammer guardian x=1270. Large transparent space above, below and on sides. Preserve identities, poses, faces, costumes, all props, lighting, colors, fine transparent magic wisps and brushwork. Remove hall, dais, windows, floor, reflection, statues and background completely. No new shadow, no text, no logos, no watermark, no painted checkerboard. Output PNG with real alpha. Scene reference is a finished original generated work; do not reinterpret or redraw.\n",
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "sha256": "3b278de51627fe991484b2d6014cc40b66eb85d590f537c82edc3af1082a9b6b",
+  "color_space": "untagged RGB/RGBA; no embedded ICC or sRGB profile",
+  "upscaled": false,
+  "terms_record": "../TERMS.md",
+  "notes": [
+    "Generative edit, not a pixel-exact mask. Small edge color artifacts and painted-detail differences remain.",
+    "Initial oversized cutout is preserved at drafts/accounts-subject-first.png. The attempted alignment correction by a helper did not complete; no output is claimed for prompts/accounts-subject-alignment.txt."
+  ]
+}

@@ -33,6 +33,13 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { FavoriteButton } from "../orders/favorites";
 import { defaultHeroLayout, type Release } from "./model";
 import "./game-shell.css";
+import { Stage } from "../scenes/stage";
+import { hasPoster, previewPosters, ScenePoster } from "../scenes/poster";
+import {
+  ServiceViewContext,
+  usePortalModel,
+  useServiceView,
+} from "../scenes/models";
 import "./artwork-framing.css";
 
 const RetryFocus = createContext<() => void>(() => {});
@@ -115,6 +122,21 @@ export function GameShell({
   // (DESIGN §7.3, 03 §2.3), so the hero never repeats.
   const selected = selectedService(pathname, query);
   const hub = /^\/games\/[^/]+\/?$/.test(pathname) && !selected;
+  // Hub portal stage (threejs-experience-spec §7): the header aperture is
+  // its poster; ServiceCards drive the portal view on hover or focus.
+  const hubPoster = source ? `hub-${builtInGame(source)?.id ?? ""}` : "";
+  // Scene posters are preview-only: normal builds keep the aperture.
+  const hubScenePoster = previewPosters && hasPoster(hubPoster);
+  const { view, bind } = useServiceView();
+  const portal = usePortalModel({
+    surface: `hub:${release.slug}`,
+    game: source ? (builtInGame(source)?.id ?? null) : null,
+    services: capabilitiesFor(release)
+      .filter((item) => item.state === "active")
+      .map((item) => item.service),
+    view,
+    focus: [hero.desktop_x / 100, hero.desktop_y / 100],
+  });
   const faq = release.configuration.faqs.length > 0 && (
     <section className="game-faq" aria-labelledby="game-faq-title">
       <h2 id="game-faq-title">Questions about {release.configuration.name}</h2>
@@ -165,7 +187,7 @@ export function GameShell({
     );
   }
   return (
-    <>
+    <ServiceViewContext.Provider value={hub ? bind : null}>
       {!hub && <GameBar release={release} />}
       <main
         id="main"
@@ -175,24 +197,6 @@ export function GameShell({
       >
         {hub && (
           <header className="wrap game-hub-header">
-            {hasArt && (
-              <Aperture
-                className="game-hub-art"
-                size="hero"
-                src={source}
-                sources={
-                  builtInGame(source) ? (
-                    <GameArtSources source={source} variant="hero" />
-                  ) : undefined
-                }
-                alt=""
-                width={1536}
-                height={864}
-                priority
-                framing={hero}
-                transitionName={`game-${release.slug}`}
-              ></Aperture>
-            )}
             <div className="game-hub-text">
               <h1 className="display">{release.configuration.name}</h1>
               {firstSentence(release.configuration.description) && (
@@ -208,6 +212,59 @@ export function GameShell({
                 gameLabel
               />
             </div>
+            {hasArt && (
+              <Stage
+                // A new game is a new scene: plates and entrance follow it.
+                key={release.slug}
+                kind="hub"
+                minWidth={768}
+                transitionName={
+                  hubScenePoster ? `game-${release.slug}` : undefined
+                }
+                className="game-hub-stage"
+                model={portal.model}
+                onStatus={portal.onStatus}
+                poster={
+                  hubScenePoster ? (
+                    // The game's published phone framing positions its key
+                    // art in the tall phone stage, as the aperture did.
+                    <div
+                      className="game-hub-poster"
+                      data-art-mobile-x={hero.mobile_x}
+                      data-art-mobile-y={hero.mobile_y}
+                    >
+                      <ScenePoster
+                        name={hubPoster}
+                        // Phones keep the game's own key art: the wide 3D
+                        // still would be upscaled and cropped there.
+                        phone={
+                          <GameArtSources source={source} variant="phone" />
+                        }
+                        sizes="(min-width: 1024px) 58vw, 100vw"
+                        priority
+                      />
+                    </div>
+                  ) : (
+                    <Aperture
+                      className="game-hub-art"
+                      size="hero"
+                      src={source}
+                      sources={
+                        builtInGame(source) ? (
+                          <GameArtSources source={source} variant="hero" />
+                        ) : undefined
+                      }
+                      alt=""
+                      width={1536}
+                      height={864}
+                      priority
+                      framing={hero}
+                      transitionName={`game-${release.slug}`}
+                    />
+                  )
+                }
+              />
+            )}
           </header>
         )}
         <div className="wrap">
@@ -230,7 +287,7 @@ export function GameShell({
           </GameDiscovery>
         </div>
       </main>
-    </>
+    </ServiceViewContext.Provider>
   );
 }
 

@@ -5,6 +5,8 @@ import {
   climbWords,
   NumberStepper,
   RankPicker,
+  RankStage,
+  rankSprite,
   rankUnitsMessage,
   type FieldPresentation,
 } from "./rank-goal-fields";
@@ -13,6 +15,8 @@ import { useLiveEstimate } from "./live-estimate";
 export { minorDisplay } from "./price-estimate";
 import { minorDisplay } from "./price-estimate";
 import { rankUnitsField, rankUnitsError, isRankGoalField } from "./rank-units";
+import { AscentStageSlot as AscentStage } from "./ascent-slot";
+import { stageEnds } from "./ascent-ends";
 import CosmeticsInput from "./cosmetics-input";
 import {
   packageAnswers,
@@ -948,6 +952,26 @@ function ConfigurationForm({
                 : `${service.name} selections`}
             </legend>
             {choiceNotice && <p role="status">{choiceNotice}</p>}
+            {journey && stage === "order" && !variant && !previewPath && (
+              // threejs-experience-spec §8.3: the Rank Ascent stays at the top
+              // of the Details step (a strip below 1024), never sticky.
+              <AscentStage
+                slug={slug}
+                service={service}
+                config={config}
+                values={estimateAnswers}
+                mode="configure"
+                step="details"
+                atlas={rankSprite}
+                className="ascent-stage-details"
+                poster={
+                  <RankStage
+                    slug={slug}
+                    {...stageEnds(service, config, estimateAnswers)}
+                  />
+                }
+              />
+            )}
             {[
               {
                 title: "Your goal",

@@ -286,7 +286,9 @@ function ShopResults({
                       </h3>
                       <PublishedPrice product={p} />
                       <div className="shop-card-meta immersive-meta">
-                        <span>{productDeliveryLabel(p.definition)}</span>
+                        <span>
+                          Delivery: {productDeliveryLabel(p.definition)}
+                        </span>
                         {Array.from(
                           new Set(
                             p.definition.variants

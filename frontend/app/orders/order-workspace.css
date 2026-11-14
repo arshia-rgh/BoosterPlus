@@ -312,8 +312,9 @@
     border-radius: var(--radius-md);
     overflow-wrap: anywhere;
   }
+  /* Blocked: the whole edge in warning (no thick side tab, 07 review R7). */
   .order-status-banner[data-blocked] {
-    border-left: 4px solid var(--warning);
+    border: 1px solid var(--warning);
   }
   .order-status-banner > * {
     margin: 0;
@@ -426,11 +427,12 @@
     color: var(--text);
   }
   .latest-update-note {
-    padding-left: 0.75rem;
-    border-left: 3px solid var(--line-control);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
     font-size: 1rem;
     line-height: 1.6;
     max-width: 70ch;
+    border-radius: var(--radius-md);
   }
   .latest-update-by {
     color: var(--text-muted);
@@ -613,8 +615,9 @@
   }
   .order-changed-notice {
     margin-block: 0.75rem;
-    padding-left: 0.75rem;
-    border-left: 3px solid var(--warning);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-md);
   }
   .order-changed-notice > p {
     margin-block: 0 0.5rem;

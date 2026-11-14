@@ -140,11 +140,13 @@
     list-style: none;
     scrollbar-width: none;
     /* Edge fade hints that more links scroll in (phones). */
+    /* 32 px: wide enough that a clipped link reads as "more", not as a
+       broken word beside the game name (07 review R9). */
     mask-image: linear-gradient(
       to right,
       transparent,
-      var(--mask-solid) var(--space-4),
-      var(--mask-solid) calc(100% - var(--space-4)),
+      var(--mask-solid) var(--space-8),
+      var(--mask-solid) calc(100% - var(--space-8)),
       transparent
     );
   }
@@ -334,8 +336,19 @@
       display: block;
       overflow: visible;
     }
+    /* Cards in a row share one action line, however long each description
+       is (07 review R11): the copy fills the card and the action sits last. */
+    .game-service-card {
+      grid-template-rows: auto 1fr;
+    }
+    .game-service-copy {
+      grid-template-rows: auto auto 1fr;
+      align-self: stretch;
+    }
     .service-card-action {
       display: inline-flex;
+      align-self: end;
+      justify-self: start;
       gap: var(--space-1);
       margin-block-start: var(--space-2);
       color: var(--action);
@@ -475,5 +488,46 @@
   .game-content-error p,
   .game-unavailable p {
     color: var(--text-muted);
+  }
+}
+
+/* Hub portal stage (threejs-experience-spec §7): the stage takes the
+   header art's place and size; its aperture poster fills it. */
+@layer features {
+  .game-hub-stage {
+    /* After the text in DOM (§4.4 control order); first on screen. */
+    order: -1;
+    block-size: 40svh;
+    min-block-size: 200px;
+  }
+  .game-hub-stage > .stage-poster > .aperture {
+    --aperture-ratio: auto;
+  }
+  .game-hub-poster {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .game-hub-poster img {
+    object-position: var(--art-mobile-x, 50%) var(--art-mobile-y, 30%);
+  }
+  @media (min-width: 768px) {
+    /* The rendered wide still is composed for its stage: no reframing. */
+    .game-hub-poster img {
+      object-position: 50% 50%;
+    }
+  }
+  @media (min-width: 768px) {
+    .game-hub-stage {
+      block-size: auto;
+      aspect-ratio: 4 / 3;
+    }
+  }
+  @media (min-width: 1024px) {
+    .game-hub-stage {
+      grid-column: 1 / span 7;
+      aspect-ratio: auto;
+      block-size: min(36svh, 360px);
+    }
   }
 }

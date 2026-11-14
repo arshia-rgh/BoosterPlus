@@ -1,0 +1,19 @@
+Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A long ancient stone stairway climbing from the viewer's feet up a steep mountain ridge into a dramatic storm sky, the stairway winding gently left and right as it rises, low stone walls along both sides, wind-bent trees and rocks beside it, the summit at the top crowned by a glowing gateway of jade light breaking through dark storm clouds, lightning branches in the clouds, rain-swept mist in the valleys on both sides, strong sense of height and ascent, camera low at the bottom of the stairs looking up
+
+Use case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.
+Output: 2048 × 2048 pixels, square, PNG, sRGB. Produce at this native resolution if supported.
+
+Composition.
+- The centre line of the stairway must be continuous and unobstructed from 47% x, 98% y (wide, near the viewer) up to 50% x, 12% y (narrow, at the summit gate).
+- It may wind gently, staying within 40%–60% of the width.
+- It is about 30% of the width wide at the bottom and 6% at the top.
+- No figures on the stairs.
+- The summit gate is at about 50% x, 8%–14% y.
+
+Depth. Bottom steps very close, the stairway receding strongly, the summit far away.
+
+
+Composition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.
+Colour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.
+Originality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.
+Avoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.

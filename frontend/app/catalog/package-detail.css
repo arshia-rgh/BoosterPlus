@@ -268,3 +268,32 @@
     max-block-size: none;
   }
 }
+
+/* Package stage (threejs-experience-spec §9.2): the rank pair aperture is
+   its poster at the same 16:10 size. The endpoints line stays in the
+   accessibility tree always and is shown once the scene covers the poster's
+   names. */
+@layer features {
+  .ascent-stage.package-stage {
+    block-size: auto;
+    margin: 0;
+    aspect-ratio: 16 / 10;
+  }
+  .package-stage .fixed-visual,
+  .package-stage .fixed-aperture {
+    block-size: 100%;
+  }
+  .package-stage-line {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .package-stage:not([data-ready]) + .package-stage-line {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

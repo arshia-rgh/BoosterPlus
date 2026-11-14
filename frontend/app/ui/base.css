@@ -113,8 +113,17 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--surface-3);
+    background: var(--selection);
     color: var(--text);
+  }
+  /* Browser surfaces carry the palette too (07 review R8): scrollbars on
+     the green-black ground and a jade caret in fields. */
+  :root {
+    scrollbar-color: var(--line-control) var(--canvas);
+  }
+  input,
+  textarea {
+    caret-color: var(--action);
   }
   code,
   kbd,

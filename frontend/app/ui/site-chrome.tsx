@@ -645,7 +645,13 @@ function FooterGroup({
   );
 }
 
-export function SiteFooter({ games: data }: ChromeProps = {}) {
+export function SiteFooter({
+  games: data,
+  scenes,
+}: ChromeProps & {
+  /** Storefront only: the "Animated scenes" preference (scenes spec §4.4). */
+  scenes?: ReactNode;
+} = {}) {
   const { pathname } = useLocation();
   const games = data ?? [];
   if (isLoginPage(pathname)) return null;
@@ -688,7 +694,14 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
             <Link to="/support">Your messages</Link>
           </li>
           <li>
-            <a href={`mailto:${contactEmail}`}>Email {contactEmail}</a>
+            {/* The address alone fits one line in the footer column; the
+                link's name keeps "Email …" and contains the visible text. */}
+            <a
+              href={`mailto:${contactEmail}`}
+              aria-label={`Email ${contactEmail}`}
+            >
+              {contactEmail}
+            </a>
           </li>
           {channels.map((channel) => (
             <li key={channel.label}>
@@ -714,6 +727,8 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
           <li>
             <Link to="/account">Your account</Link>
           </li>
+          {/* Renders its own list item, or nothing. */}
+          {scenes}
         </FooterGroup>
       </div>
       <div className="wrap site-footer-bar">

@@ -1,0 +1,114 @@
+/* 3D preview only (06-3d-plan §7). Loaded only when the preview is on; the
+   approved Direction C rules do not apply to this experiment. */
+@layer features {
+  /* Hero scene: a canvas host over the still image, under the aperture rim. */
+  .preview3d-hero {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--dur-slow) var(--ease-standard);
+  }
+  .preview3d-hero[data-ready] {
+    opacity: 1;
+  }
+  .preview3d-canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .preview3d-pause {
+    position: absolute;
+    inset-block-end: var(--space-3);
+    inset-inline-end: var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    padding-inline: var(--space-4);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text);
+    font: 500 var(--fs-small) / 1 var(--font-sans);
+  }
+  .preview3d-pause:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Rank stage: the WebGL coins replace the flat emblems and dash path. */
+  .rank-stage[data-preview3d] {
+    position: relative;
+  }
+  .preview3d-rank {
+    position: absolute;
+    inset: calc(var(--space-6) * -1) 0;
+    pointer-events: none;
+  }
+  .rank-stage[data-preview3d] :where(.rank-goal-emblem) :is(img, .icon),
+  .rank-stage[data-preview3d] .rank-stage-path {
+    visibility: hidden;
+  }
+  .rank-stage[data-preview3d] .rank-stage-name {
+    position: relative;
+  }
+
+  /* Card tilt and sheen. */
+  [data-preview3d]
+    :is(
+      .game-card,
+      .discovery-game-card,
+      .home-offer,
+      .review-card,
+      .game-service-card,
+      .home-service,
+      .featured-offer,
+      .shop-card,
+      .account-card,
+      .news-card,
+      .package-card
+    ) {
+    transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg));
+    transition: transform var(--dur-slow) var(--ease-enter);
+    will-change: transform;
+  }
+  [data-preview3d] [data-tilting] {
+    transition-duration: var(--dur-fast);
+  }
+  .preview3d-sheen {
+    position: absolute;
+    z-index: var(--z-raised);
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+      rgb(255 255 255 / 0.16),
+      transparent 55%
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease-standard);
+  }
+  [data-tilting] > .preview3d-sheen {
+    opacity: 1;
+  }
+
+  /* The preview badge, so the owner always knows the mode is on. */
+  .preview3d-badge {
+    position: fixed;
+    z-index: var(--z-toast);
+    /* Under the header, clear of the mobile action bar at the bottom. */
+    inset-block-start: calc(var(--header-h) + var(--space-2));
+    inset-inline-end: var(--space-4);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: var(--fs-small);
+    box-shadow: var(--shadow-float);
+  }
+}

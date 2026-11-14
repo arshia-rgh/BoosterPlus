@@ -1,0 +1,38 @@
+{
+  "asset": "accounts",
+  "generator": "OpenAI built-in image_gen",
+  "model_version": "not exposed",
+  "mode": "generate, then framing edit",
+  "prompt": "Use case: precise-object-edit. Edit the supplied accounts scene only to correct framing for website crops.\nPreserve all five original hero identities, costumes, faces, poses, weapons, cool palette and painterly high-end key-art finish. Preserve the order: ranger, sorceress, crowned knight, masked duelist, giant hammer guardian. Do not add characters. Preserve the hall, windows, lighting and dais style.\nPull the camera back and gently adjust spacing so all five complete heroes including every weapon are inside x=15% to x=85% of the image. Keep the crowned knight centered at x=50%. The highest point of the center crown must be at y=25%, not near the upper edge. All feet rest on the dais at y=75%. Keep all other heads in the y=25% to y=45% band. The entire three central heroes including clothes and weapons must fit inside the central square-crop band x=22% to x=78%; maintain readable separation. No cropping of body, crown, bow, sword or hammer.\nFill the additional surrounding space with the same cool hazy hall and polished floor. Remove the crest-like ornaments from the rear banners; make banners plain dark teal. Keep the sorceress's light wisps nonlinguistic, with no runes or glyphs. No text, letters, numbers, watermark, signature, logo, currency, UI, borders, purple or gold areas.\nOutput one landscape 16:9 PNG at the input canvas size; no upscaling. This is a framing correction, not a redesign.",
+  "prompt_path": "prompts/accounts-framing.txt",
+  "requested_dimensions": [
+    3200,
+    1800
+  ],
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "upscaled": false,
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-954e-7e53-ab9c-1cacb11e37a9/exec-3fbef740-13e5-4ffd-8677-55b2a5d7cf46.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/accounts.png",
+  "sha256": "264100a66a35b61394ec154603604515d570947daed870022ad10a48b2bc9c90",
+  "notes": [
+    "Native delivered resolution is below requested size and the brief minimum. No resampling applied.",
+    "Framing correction puts five complete heroes and all props inside x=16\u201385%; central trio fits square crop.",
+    "Crown starts near 28% height; feet rest near 70% rather than requested 75%.",
+    "Background banners are plain; no legible text, logos or currency signs observed."
+  ],
+  "initial_prompt_path": "prompts/accounts.txt",
+  "initial_draft": "drafts/accounts-initial.png",
+  "color_space": "untagged RGB; no embedded sRGB/ICC profile verified",
+  "terms_record": "TERMS.md",
+  "layers": [
+    "layers/accounts-subject.png",
+    "layers/accounts-background.png"
+  ],
+  "layer_provenance": [
+    "layers/accounts-subject.json",
+    "layers/accounts-background.json"
+  ]
+}

@@ -382,7 +382,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
   await publish(page, version, info.project.name);
   await page.goto("/how-it-works");
   await expect(
-    page.getByRole("heading", { name: "How PLAYORA works.", exact: true }),
+    page.getByRole("heading", { name: "How PLAYORA works", exact: true }),
   ).toBeVisible();
   await secondaryCapture(page, "how-it-works", info.project.name);
   await page.goto("/terms?version=" + version);

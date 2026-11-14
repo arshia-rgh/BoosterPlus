@@ -30,6 +30,15 @@
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
+  /* Inside the purchase card the card edge and the delivery note's own
+     rule already frame the breakdown: no second hairline beside either. */
+  .account-purchase > .account-price-details:first-child {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .account-price-details:has(+ .account-delivery-note) {
+    border-block-end: 0;
+  }
 }
 
 /* A failed or missing image shows the PLAYORA O at 30% and no visible

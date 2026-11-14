@@ -1,0 +1,35 @@
+{
+  "asset": "boost-background",
+  "mode": "built-in image_gen edit",
+  "model": "not exposed",
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-6738-7bc1-aef4-4c576bd6b829/exec-64dfc920-cd31-4528-8f99-f3cf05885cd4.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/boost-background.png",
+  "reference_image": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/boost.png",
+  "prompt_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/prompts/boost-background.txt",
+  "prompt": "Use case: precise-object-edit. The attached original fantasy arena image is the exact edit target. Remove ONLY the four fantasy champions and all their weapons, shields, capes and cast shadows. Seamlessly paint in matching arena pavement, dust, haze or stone behind those four silhouettes. Preserve the source image's FULL 1672 by 941 canvas and its exact framing, camera, staircase geometry, pillars, banners, sky, distant throne gate, illumination, palette, materials and painterly style. Keep all scenery outside the four removal areas unchanged. This is the registered clean background plate for the source image; do not zoom, recenter, crop, resize or recompose. No people remain. Keep the central stairs clear and continuous. No new props, no text, no logos, no border. Output an opaque PNG at the exact source dimensions.\n",
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "resized": false,
+  "sha256": "00e358c4fc8b64a9379a3a0e14b5a44ce307d6b02f71a49011153bac75f9edfd",
+  "png_mode": "RGB",
+  "alpha_range": null,
+  "fully_transparent_pixels": 0,
+  "partly_transparent_pixels": 0,
+  "fully_opaque_pixels": 1573352,
+  "color_profile": {
+    "requested": "sRGB",
+    "embedded_profile": "none; output untagged"
+  },
+  "png_chunks": [
+    "IHDR",
+    "caBX",
+    "IDAT",
+    "IEND"
+  ],
+  "registration_notes": [
+    "Native canvas dimensions and major object positions match the base visually; generative repainting means pixel-perfect registration is not established.",
+    "All four champions removed; stairs and arena retained, but stone texture and nearby haze are repainted."
+  ]
+}

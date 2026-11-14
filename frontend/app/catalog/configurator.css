@@ -17,21 +17,28 @@
     color: var(--text-muted);
   }
   /* stylelint-enable selector-max-specificity */
+  /* Title and lead first, then Save: below 768 Save sits under the lead,
+     from 768 beside the title block (07 design review). */
   .configurator-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-3) var(--space-4);
+    margin-block-end: var(--space-2);
+  }
+  .configurator-title {
+    flex: 1 1 32rem;
+    min-inline-size: 0;
   }
   .configurator-head h1 {
     margin-block-end: var(--space-2);
   }
   .configurator-intro {
-    margin-block: 0 var(--space-2);
+    margin-block: 0;
   }
   .detail-shell .disclosure:has(+ .boost-request-steps),
-  .detail-shell .configurator-intro + .disclosure {
+  .detail-shell .configurator-pricing {
     max-inline-size: 65ch;
     margin-block-end: var(--space-4);
   }

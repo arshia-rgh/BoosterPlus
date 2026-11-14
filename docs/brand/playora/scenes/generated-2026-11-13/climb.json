@@ -1,0 +1,41 @@
+{
+  "asset": "climb",
+  "mode": "built-in image_gen",
+  "model": "not exposed",
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-6738-7bc1-aef4-4c576bd6b829/exec-11f05331-6972-4d72-956e-4260aa0d45cf.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/climb.png",
+  "prompt_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/prompts/climb.txt",
+  "prompt": "Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A long ancient stone stairway climbing from the viewer's feet up a steep mountain ridge into a dramatic storm sky, the stairway winding gently left and right as it rises, low stone walls along both sides, wind-bent trees and rocks beside it, the summit at the top crowned by a glowing gateway of jade light breaking through dark storm clouds, lightning branches in the clouds, rain-swept mist in the valleys on both sides, strong sense of height and ascent, camera low at the bottom of the stairs looking up\n\nUse case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.\nOutput: 2048 \u00d7 2048 pixels, square, PNG, sRGB. Produce at this native resolution if supported.\n\nComposition.\n- The centre line of the stairway must be continuous and unobstructed from 47% x, 98% y (wide, near the viewer) up to 50% x, 12% y (narrow, at the summit gate).\n- It may wind gently, staying within 40%\u201360% of the width.\n- It is about 30% of the width wide at the bottom and 6% at the top.\n- No figures on the stairs.\n- The summit gate is at about 50% x, 8%\u201314% y.\n\nDepth. Bottom steps very close, the stairway receding strongly, the summit far away.\n\n\nComposition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.\nColour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.\nOriginality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.\nAvoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.\n",
+  "requested_dimensions": [
+    2048,
+    2048
+  ],
+  "actual_dimensions": [
+    1254,
+    1254
+  ],
+  "resized": false,
+  "sha256": "953489f01a38f642a035220fb15fd150bb9c0f3c1dedf911b09167e30383d8a7",
+  "visual_notes": [
+    "Continuous clear gently winding staircase with no figures; gate centered high in storm sky.",
+    "Corrected foreground width is approximately 40% at the very bottom versus requested about 30%; original was roughly 75%.",
+    "Gate base is approximately y17%, slightly below requested y12%."
+  ],
+  "layers": {
+    "status": "generated_and_alpha_verified",
+    "subject": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/climb-subject.png",
+    "background": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/climb-background.png",
+    "metadata": [
+      "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/climb-subject.json",
+      "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/climb-background.json"
+    ],
+    "registration": "Major positions and native canvas preserved visually; fine texture and silhouette drift possible; not pixel-perfect."
+  },
+  "correction_prompt_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/prompts/climb-correction.txt",
+  "correction_prompt": "Use case: precise-object-edit. Edit the supplied original fantasy mountain stairway painting. Preserve the same square canvas, camera direction, painterly style, cool teal/slate palette, storm sky, lightning, distant mountain mass, jade summit gate and its location at x50%, y8\u201314%. Make only one composition correction: narrow the staircase and its flanking walls in the foreground and lower midground so the walkable stair treads are about 30% of total image width at the very bottom (left tread edge x32%, right tread edge x62%, center x47%). At the top of the stairs they are 6% of total image width. The unobstructed stair centerline stays continuous from x47% y98% to x50% y12% and winds gently only inside x40\u201360%. Replace the excess foreground stair width at both sides with natural ridge rocks, low vegetation and mist-filled valley, using existing matching materials. Preserve the existing trees on the sides. No people, no new objects on the stair treads. Keep a strong upward perspective and depth. Do not add text, logos, numbers, UI, frame, gold, purple or magenta. Output PNG at native source dimensions; do not scale or crop the image.\n",
+  "color_profile": {
+    "requested": "sRGB",
+    "embedded_profile": "none; output untagged"
+  },
+  "initial_output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/drafts/climb-initial.png"
+}

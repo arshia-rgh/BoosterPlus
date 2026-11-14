@@ -1,0 +1,38 @@
+{
+  "asset": "climb-subject",
+  "mode": "built-in image_gen edit",
+  "model": "not exposed",
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-6738-7bc1-aef4-4c576bd6b829/exec-a607e9c7-f1eb-4fc7-ae56-5e147d14adab.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/climb-subject.png",
+  "reference_image": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/climb.png",
+  "prompt_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/prompts/climb-subject.txt",
+  "prompt": "Use case: background-extraction. The attached square fantasy mountain staircase image is the exact edit target. Make a genuinely transparent foreground PNG layer of ONLY the closest foreground objects: the lower stairway treads and low walls from roughly y60% to the bottom edge, the closest ridge rocks and vegetation on both lower sides, and the large wind-bent tree on the left including its trunk, roots, foliage and its near rocky base. Preserve their EXACT original positions, scale, shape, silhouette, lighting and material texture. Keep the FULL 1254 by 1254 source canvas and framing, no crop, trim, movement, scaling, recentering or recomposition. Remove the entire storm sky, distant mountains, mist, summit gateway, upper stairway, distant waterfalls and all other background to actual alpha=0 transparency. At the boundary around y60%, end the foreground stairs along a natural tread edge, with no invented new ends. This is a registered near-depth compositing layer, not a new scene. No painted checkerboard, no solid background, no text or logos.\n",
+  "actual_dimensions": [
+    1254,
+    1254
+  ],
+  "resized": false,
+  "sha256": "927e31a08b6342cf7f59b0c649bd8cf5c716f8417d46a6ecc273f98e5866f668",
+  "png_mode": "RGBA",
+  "alpha_range": [
+    0,
+    255
+  ],
+  "fully_transparent_pixels": 825723,
+  "partly_transparent_pixels": 746415,
+  "fully_opaque_pixels": 378,
+  "color_profile": {
+    "requested": "sRGB",
+    "embedded_profile": "none; output untagged"
+  },
+  "png_chunks": [
+    "IHDR",
+    "caBX",
+    "IDAT",
+    "IEND"
+  ],
+  "registration_notes": [
+    "Native canvas dimensions and major object positions match the base visually; generative repainting means pixel-perfect registration is not established.",
+    "Lower stairs, closest rocks and left tree isolated; cut boundary at the top stair tread around y61% is hard, and leaf/branch edges have visible fringe."
+  ]
+}

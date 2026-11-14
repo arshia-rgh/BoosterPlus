@@ -114,6 +114,9 @@
     --google-surface: #fff;
     --qr-quiet-zone: #fff;
     --mask-solid: #000;
+    /* Text selection: visible on every surface of the ladder (text on it
+       ≥ 7:1), never jade or champagne (07 review R8). */
+    --selection: var(--green-600);
 
     /* Type (§2) */
     --font-sans:

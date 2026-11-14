@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import {
@@ -33,9 +34,19 @@ function offerHref(slug: string, offer: Offer) {
  * game's published, active offers. Standard card with a neutral "Featured"
  * badge, champagne only on the price, "N remaining" and "Ends in …" as muted
  * metadata, no shine. Nothing renders while loading, on failure or when no
- * offer is active (§1.3 principle 7).
+ * offer is active (§1.3 principle 7). The story closes here (skill
+ * decisions, 13 November 2026), so once loading ends without an active offer
+ * the caller's `fallback` (the services) stands in.
  */
-export function HomeFeatured({ slug, game }: { slug: string; game: string }) {
+export function HomeFeatured({
+  slug,
+  game,
+  fallback = null,
+}: {
+  slug: string;
+  game: string;
+  fallback?: ReactNode;
+}) {
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(slug)}/discovery?metrics=off`,
     discoveryViewSchema,
@@ -59,7 +70,7 @@ export function HomeFeatured({ slug, game }: { slug: string; game: string }) {
         item.remaining !== 0,
     )
     .slice(0, 4);
-  if (!offers.length) return null;
+  if (!offers.length) return resource.loading ? null : fallback;
   return (
     <section className="home-section" aria-labelledby="home-featured">
       <div className="wrap">

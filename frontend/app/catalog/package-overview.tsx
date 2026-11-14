@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { MobileActionBar } from "../ui/mobile-action-bar";
 import { Aperture } from "../ui/primitives/aperture";
 import { DiscountedPrice, money, type PriceView } from "../ui/price";
@@ -147,6 +147,32 @@ export function PackageVisual({
  * The buy panel's body (04 §5.3), after its name and variants: price block,
  * time, the step's action, then favourite and availability alerts.
  */
+/**
+ * True while the delivery details form is on screen. The buy panel's
+ * "Continue" then steps down to secondary, so the form's "Review order" is
+ * the only primary in view (§6.1; 07 design review).
+ */
+function useDetailsInView(id: string) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    // The id names the section's heading; watch the whole section.
+    const heading = document.getElementById(id);
+    const target = heading?.closest("section") ?? heading;
+    if (!target || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInView(entry?.isIntersecting ?? false);
+      },
+      { rootMargin: "0px 0px -25% 0px" },
+    );
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+    };
+  }, [id]);
+  return inView;
+}
+
 export function PackageBuyDetails({
   release,
   pack,
@@ -183,6 +209,7 @@ export function PackageBuyDetails({
         )?.label
       : undefined;
   const availability = packageAvailability(variant, service, active);
+  const detailsInView = useDetailsInView("package-delivery-details");
   return (
     <>
       <h2 className="fixed-receipt-title">Price</h2>
@@ -210,7 +237,7 @@ export function PackageBuyDetails({
           (availability.orderable && (
             <a
               className="btn fixed-jump"
-              data-variant="primary"
+              data-variant={detailsInView ? "secondary" : "primary"}
               href="#package-delivery-details"
             >
               Continue

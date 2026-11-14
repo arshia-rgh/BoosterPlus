@@ -1,0 +1,19 @@
+Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A majestic fortress-citadel on a snowy mountain at dusk, tall spires with warm lit windows, its great main gate glowing with a calm emerald-jade light, a long stone bridge with arches leading from the lower left across a frozen gorge straight to the glowing gate, light snowfall, cold blue mountains and glaciers in the background, a few distant ships frozen in the ice of a bay at the lower right, peaceful arrival mood, the destination at the end of a journey
+
+Use case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.
+Output: 3200 × 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.
+
+Composition.
+- The gate is at about 42% x, 55% y and is the brightest point in the image.
+- The bridge deck is a clear, empty path from about 22% x, 75% y (start, lower left) to the gate.
+- The citadel's spires rise in 35%–75% x, 5%–45% y.
+- Nothing in the top-left corner but sky and mountains.
+- No people on the bridge.
+
+Depth. Bridge and gorge in front, the citadel in the midground, mountains far back.
+
+
+Composition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.
+Colour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.
+Originality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.
+Avoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.

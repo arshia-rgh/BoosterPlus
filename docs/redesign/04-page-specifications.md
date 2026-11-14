@@ -72,6 +72,8 @@ The next-step banner is the single most important element of every record page (
 
 At ≥ 1024 each section fills exactly one screen (`height: 100svh`, content top-aligned, one h2), following Taste Skill's one-section-per-screen rule. Below 1024 sections take their natural height, except the hero, so the phone page stays short (the audit measured 6.7 screens today; the target is under 4.5).
 
+> **Superseded.** Heights: only the hero is `min-block-size: 100svh`; other sections take natural height (DESIGN §15.1 item 3). **Order and story (13 November 2026, DESIGN §15.4):** the home is now Hero → **Paths** → **Climb** → How buying works (the Handoff) → Featured offers → Sell your account → Reviews → Questions, with one shared 3D story stage across Paths, Climb and How buying works at ≥ 1024 and posters below. The full storyboard, conditions and layouts are in [threejs-experience-spec.md](threejs-experience-spec.md) §6; the table below is the 12 November record.
+
 | # | Section | Shown when |
 |---|---|---|
 | 1 | Hero | Always |
@@ -105,15 +107,20 @@ At ≥ 1024 each section fills exactly one screen (`height: 100svh`, content top
 - **390**: aperture first (46svh, under the header), then h1 (3 lines max), fact line, the four services as a 2 × 2 grid of 88 px tiles, then "Sell your account" as a full-width secondary button. All of it within ~1.3 screens.
 - **768**: aperture 50% width beside the text; services 2 × 2.
 - **Motion**: the hero enters once on load: the aperture opens (clip-path inset 8% → 0, `--dur-world`), the text box rises 12 px and fades in 120 ms later. With World depth [D4], the key art settles from a slight depth offset and then stays still; no loop, so no pause button is needed. Reduced motion: final state at once.
+- **Revised 13 November 2026:** the aperture becomes the **hero stage** — the PLAYORA O as a 3D portal with the game's world through its opening, an SSR poster as the LCP image, the service rows changing the portal's view on hover and focus, bounded camera look and ambient with a visible Pause in the Full tier, a static poster on phones and under reduced motion. Layout is text 6 · stage 6 (DESIGN §15.2 item 12). World depth is replaced. See [threejs-experience-spec.md](threejs-experience-spec.md) §6.5.
 - **Keep**: count rules (7); no invented claims; Illidan band appears only while customer activity is published (STATS234).
 
 ### 2.3 Featured offers
+
+> **Position revised 13 November 2026:** fifth, after the story (Paths, Climb, How buying works); [threejs-experience-spec.md](threejs-experience-spec.md) §6.2 gives the reason and the owner's alternative.
 
 h2 "Featured offers". Up to 4 cards in one row at 1440 (2 × 2 at 768, a vertical list at 390). Each card is the product's own card type (PackageCard, ShopItemCard, ListingCard) with the featured treatment: a 1 px champagne rim on the aperture and, where set, "N remaining" (FEATURED207) and relative end time ("Ends in 2 days"). No shine animation (the earlier shine is decorative motion; removed). "All offers →" link per game.
 
 ### 2.4 How buying works
 
 h2 "How buying works". Four numbered steps in a row (Choose, Details, Review, Pay) with one sentence each, then a compact **payment panel**: "Pay from your PLAYORA wallet. Top up with crypto on NOWPayments' secure page. Withdrawals are paid in USDT on BNB Smart Chain." with the real NOWPayments, USDT and BNB Smart Chain marks, each beside its text, and links to the payment policy and how-it-works. Ledger styling inside a World page, as a preview of what checkout feels like. This is the page's type moment: the step numbers set at `--fs-display` in `--text-subtle`.
+
+**Handoff (13 November 2026):** at ≥ 1024 the story stage beside this section steps back out through the portal and flattens it into the PLAYORA O, then stops before the payment panel enters the viewport; below 1024 a still poster of the flat O. Nothing moves near the payment panel. See [threejs-experience-spec.md](threejs-experience-spec.md) §6.7.
 
 ### 2.5 Sell your account
 
@@ -157,6 +164,7 @@ Questions (game FAQ)
 - **ServiceCard** link goes to the service path. "24/7 support →" link sits beside the chooser's h2 when published terms allow (STATS234).
 - **States**: all services off → one PanelState "Nothing is available for Mobile Legends yet" with "See all games". Unavailable game (placeholder) → the same, and the page stays `index` only if the owner wants placeholder pages indexed (today it is published).
 - **Motion**: Portal passage on arrival from a GameCard.
+- **Revised 13 November 2026:** the header aperture becomes a portal stage (same composition as the home hero, hub proportions); hovering or focusing a ServiceCard changes the portal's view; poster at 40svh on phones; placeholder games show an empty portal. See [threejs-experience-spec.md](threejs-experience-spec.md) §7.
 - **Keep**: GAMES185 ordering and badges; per-service count rules; featured purchase limits.
 
 ---
@@ -173,6 +181,7 @@ Questions (game FAQ)
 - h2 "Packages": PackageCards in a grid (3 columns at 1440, 2 at 768, 1 at 390). Each card shows the from → to rank emblems, so packages are visually distinct (audit §7.1, item 6).
 - Filters only when more than 9 packages: rank range, mode.
 - Empty: "No packages right now. Build a custom boost instead." with the custom action.
+- **Revised 13 November 2026 (≥ 1024):** left 8 columns hold h1, the Custom boost panel (no stage inside it) and the packages grid at 2 columns; the right 4 columns hold a sticky **Climb preview** stage with a text line "Preview: Epic V to Legend V" that shows the hovered or focused package's published endpoints, defaulting to the representative custom climb. Below 1024 there is no preview stage and every card keeps its emblem pair. See [threejs-experience-spec.md](threejs-experience-spec.md) §9.1.
 
 ### 5.2 Custom boost configurator `/games/:slug/boosting/custom`
 
@@ -194,6 +203,9 @@ Stepper: Goal · Details · Review
 ```
 
 **Rank stage**
+
+> **Revised 13 November 2026:** in the Light and Full tiers the stage renders the Three.js **Rank Ascent** — ten plinths with division notches, current and target tokens with star pips, a solid jade path one segment per rank level crossed, and a loadout tray for chosen options (no win-rate visual) — derived from the real form state, never computing a price; clicking a plinth sets the target through the target card's own handler. It stays at the top of Goal and Details and is never sticky (a 120 px strip below 1024 on Details), and is removed on Review. The CSS stage specified below is the static tier and fallback. See [threejs-experience-spec.md](threejs-experience-spec.md) §8.
+
 - Two emblem plates on a 3D stage: `perspective: 900px`; current emblem at `translateZ(0)` left, target at `translateZ(60px)` right; a lit path (an SVG line with a jade gradient stroke) between them whose length reflects the number of steps between the ranks (capped visually).
 - **On change** of the target: the target plate moves along Z and X to its new place (`--dur-world`, `--ease-enter`), the path grows or shrinks, and the summary estimate counts to its new value ("Money settles", 300 ms). No pointer tilt, no idle motion.
 - Reduced motion: emblems and path update instantly.
@@ -228,6 +240,7 @@ Stepper: Goal · Details · Review
 - Price block per 02 (discounts struck, badge, new price; ranges without "From").
 - Availability alerts: "Notify me when available" when a variant is out (existing availability feature).
 - Steps 2–3 per 03 §4.1. On phones, Details and Review are full pages within the stepper; at `lg` Review opens as a Dialog over the detail.
+- **Revised 13 November 2026:** the media aperture becomes a **package stage**: the Rank Ascent in fixed mode with exactly the package's published endpoints and the path lit; it frames once and stays still (no inspect). Inclusions, price and time stay in the buy panel. See [threejs-experience-spec.md](threejs-experience-spec.md) §9.2.
 
 ---
 
@@ -256,6 +269,7 @@ Stepper: Goal · Details · Review
 - Steps: Choose (options, quantity) → Details (recipient: MLBB ID + Zone ID, or code delivery as configured) → Review (from `/quote`; terms; consent; "Continue to payment").
 - Quantity errors from the server shown on the field.
 - **Keep**: leave guard; consent with the button **enabled**; the shop's checkbox gets a `name` (audit a11y item 5); restrictions notice only on items that carry it (FAZER206).
+- **Revised 13 November 2026:** shared-art items whose existing amount tile resolves to Diamonds get an **item stage** in the media column: a crystal cluster sized by a fixed tier of that same amount (a scale cue, never a count), with "Turn left", "Turn right" and "Reset view" buttons. Every other item keeps its image or amount tile. Amount, region, restrictions, delivery and price stay HTML. See [threejs-experience-spec.md](threejs-experience-spec.md) §9.3.
 
 ---
 
@@ -280,7 +294,7 @@ Below: Skin collections (closed disclosures by category) · Delivery and protect
 390:  gallery (swipe with visible prev/next buttons) · h1 · facts · price breakdown · collections · terms · action bar
 ```
 
-- MediaGallery and Viewer per 02.
+- MediaGallery and Viewer per 02. **No 3D** on listings (13 November 2026): the screenshots and video are the evidence ([threejs-experience-spec.md](threejs-experience-spec.md) §9.4).
 - States: reserved by another buyer → "Someone is completing this purchase. Check back soon." with the action replaced; sold → 404 handling as today (missing = 404).
 - **Keep**: account fee presentation (8); skin totals never summed from groups for display (TOTAL228); protected delivery in chat only (12).
 
@@ -345,6 +359,7 @@ After payment   USD 7.08 cash
 - Insufficient funds: the shortfall is stated and the primary becomes "Top up USD 4.90", which opens the top-up dialog prefilled with the shortfall (respecting the minimum top-up from policy; if the minimum is higher, the dialog says so).
 - Blocked states, each with its reason and no button: checkout paused; wallet frozen; quote and contract mismatch ("This order's price changed. Review it again." with a link); currency not USD.
 - Success: the section turns into a confirmation: check icon, "Paid USD 22.92 from your wallet", and the next step ("PLAYORA is assigning a booster" or delivery status). Not a toast only.
+- **Confirmation moment (13 November 2026):** when `contract.payment_state === "settled"`, the order is still `queued` with no assignment (and, for shop, no delivery result or refund yet), the success block's last child is a short **Portal opens** moment (MLBB: lobby-entry variant; 1.6 s; the ordered target or item seen beyond the portal, nothing shown as played or assigned), on first observation in this browser only, with a visible "Skip animation" button, no sound and no replay on polling, refresh or Back. The text and next action above it are complete without it. See [threejs-experience-spec.md](threejs-experience-spec.md) §10.
 - **Keep**: wallet pay guards and double-submit ref (3).
 
 ---
@@ -421,6 +436,7 @@ Record shell (§1.4).
 | Help | Report a problem (FLOW231 steps), case status, refund decision with the outcome before acceptance |
 
 - Next-step banner examples: "Pay USD 22.92 to start" [Pay]; "PLAYORA sent a quote" [Review quote]; "Confirm you received the account" [Confirm receipt]; none when PLAYORA is acting.
+- **Moments (13 November 2026):** a custom request in state `submitted` shows the **Request received** moment (the portal drawn, closed and dark) after the existing "No payment is due" text; a completed shop order (no refund) shows the **Completed** moment in its Delivery completion block, and a completed boost only if a customer-visible refund indicator exists to rule out a refund. No moment for order creation, payment checking, quote acceptance, assignment, accounts completion, or any ended or refunded order. Exact conditions: [threejs-experience-spec.md](threejs-experience-spec.md) §10.2.
 - **Keep**: drafts across sections (15) with `RecordDraftBoundary` now mounted in this tree (audit §6.1); one session read and grouped polling (03 §9); customers never see pay state of boosters (FLOW230).
 
 ### 12.4 Wallet `/account/wallet`
@@ -562,4 +578,4 @@ Every route in the audit's §4 has a spec.
 - **Copy.** Headlines and button labels here are working text that follows the rules in 03 §8. Final wording needs the owner's copy review.
 - **Art.** New service scenes and rank-pair compositions for PackageCards use existing assets where they exist. Any new generated art needs the existing rights review.
 - **Rendered preview.** Static specifications cannot prove the look. After approval, a rendered preview of the homepage, game hub, custom boost and purchase review at 390, 768 and 1440 is the next deliverable, reviewed under the senior design gate.
-- **Unverified technical points**, to confirm in R1: tabular figures in the shipped Mona Sans build; `appearance: base-select` and anchor positioning support across the browser matrix (fallbacks are specified); the World depth effect's measured size against its proposed budget.
+- **Unverified technical points**, to confirm in R1: tabular figures in the shipped Mona Sans build; `appearance: base-select` and anchor positioning support across the browser matrix (fallbacks are specified); the 3D experience's measured cost against the budget categories of [threejs-experience-spec.md](threejs-experience-spec.md) §15 (the World depth budget is superseded).

@@ -766,19 +766,20 @@
   }
   /* stylelint-enable selector-max-specificity */
   /* Edge fade hints where more views scroll in (§7.3, like the game bar);
-     set by useViewNav from the scroll position. */
+     set by useViewNav from the scroll position. 32 px, like the game bar,
+     so a clipped label reads as "more" (07 design review). */
   .admin-app .admin-view-nav[data-more-start] {
     mask-image: linear-gradient(
       to right,
       transparent,
-      var(--mask-solid) var(--space-6)
+      var(--mask-solid) var(--space-8)
     );
   }
   .admin-app .admin-view-nav[data-more-end] {
     mask-image: linear-gradient(
       to left,
       transparent,
-      var(--mask-solid) var(--space-6)
+      var(--mask-solid) var(--space-8)
     );
   }
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
@@ -786,8 +787,8 @@
     mask-image: linear-gradient(
       to right,
       transparent,
-      var(--mask-solid) var(--space-6),
-      var(--mask-solid) calc(100% - var(--space-6)),
+      var(--mask-solid) var(--space-8),
+      var(--mask-solid) calc(100% - var(--space-8)),
       transparent
     );
   }

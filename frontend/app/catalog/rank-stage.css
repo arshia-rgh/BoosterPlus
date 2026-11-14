@@ -64,15 +64,26 @@
       opacity var(--dur-world) var(--ease-enter);
   }
   /* The target rides the path end: the track spans the stage between both
-     plates, so a climb of n of 10 steps leaves (10 - n) tenths unused. */
+     plates, so a climb of n of 10 steps leaves (10 - n) tenths unused. The
+     unused length is split on both sides, so the pair and its lit path sit
+     centred in the stage instead of hugging its left edge (07 design review,
+     §15.5). Transform only (§10.2). */
+  .rank-stage-plate,
+  .rank-stage-path {
+    --unused: calc(
+      (10 - var(--steps, 3)) / 10 *
+        (100cqi - 2 * var(--plate) - 2 * var(--stage-gap))
+    );
+  }
+  .rank-stage-plate[data-side="current"],
+  .rank-stage-path {
+    transform: translateX(calc(var(--unused) / 2));
+  }
+  .rank-stage-path {
+    transition: transform var(--dur-world) var(--ease-enter);
+  }
   .rank-stage-plate[data-side="target"] {
-    transform: translateX(
-        calc(
-          (var(--steps, 3) - 10) / 10 *
-            (100cqi - 2 * var(--plate) - 2 * var(--stage-gap))
-        )
-      )
-      translateZ(60px);
+    transform: translateX(calc(var(--unused) / -2)) translateZ(60px);
   }
   /* Before a target is chosen only the emblem dims; the name keeps its
      contrast (axe checks it even though the stage is aria-hidden). */
@@ -80,9 +91,9 @@
     opacity: 0.45;
   }
   .rank-stage-plate .rank-goal-emblem {
-    inline-size: 72px;
-    block-size: 72px;
-    flex-basis: 72px;
+    inline-size: var(--emblem, 72px);
+    block-size: var(--emblem, 72px);
+    flex-basis: var(--emblem, 72px);
     background: none;
   }
   .rank-stage-name {
@@ -117,7 +128,8 @@
      inside the panel. A container query, so only the stage that is
      actually narrow changes (§4.3). */
   @container (width < 15rem) {
-    .rank-stage-plate {
+    .rank-stage-plate,
+    .rank-stage-path {
       --plate: 80px;
       --stage-gap: var(--space-3);
     }
@@ -129,9 +141,9 @@
       block-size: 220px;
     }
     .rank-stage-plate .rank-goal-emblem {
-      inline-size: 96px;
-      block-size: 96px;
-      flex-basis: 96px;
+      inline-size: var(--emblem, 96px);
+      block-size: var(--emblem, 96px);
+      flex-basis: var(--emblem, 96px);
     }
   }
 }

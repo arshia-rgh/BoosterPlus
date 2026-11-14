@@ -27,8 +27,8 @@
     font-size: 0.8rem;
     color: var(--text-muted);
   }
+  /* Unread rows read by tone and their unread label, not a jade side tab. */
   .activity-list > li[data-unread="true"] {
-    border-left: 3px solid var(--action);
     background: var(--surface-3);
   }
   .activity-state {

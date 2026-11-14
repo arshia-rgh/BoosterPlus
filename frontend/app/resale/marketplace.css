@@ -210,10 +210,11 @@
     grid-column: 1/-1;
   }
   .seller-next-step {
-    border-left: 3px solid var(--action);
+    border: 1px solid var(--line);
     padding: 0.9rem 1rem;
     background: var(--surface-3);
     line-height: 1.6;
+    border-radius: var(--radius-md);
   }
   .seller-term-list {
     max-width: 75ch;

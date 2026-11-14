@@ -19,3 +19,8 @@ backend/bin/
 
 __pycache__/
 production/secrets/
+
+# Local tool state (07 design review housekeeping)
+.vite/
+.claude/settings.local.json
+frontend/.impeccable/hook.cache.json

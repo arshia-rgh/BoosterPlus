@@ -111,8 +111,9 @@
     margin: 1rem 0;
   }
   .catalog-editor .catalog-service-statuses > div {
-    border-left: 3px solid var(--text-muted);
-    padding-left: 0.75rem;
+    border: 1px solid var(--line);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
   }
   .catalog-editor .catalog-service-statuses dt {
     font-weight: 700;

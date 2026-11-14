@@ -222,7 +222,8 @@ export function SupplierPurchase({
           ? [
               {
                 path: `recipient.${field.id}`,
-                message: `Enter ${field.label}.`,
+                // A select is chosen, not typed (07-design-review R5).
+                message: `${field.kind === "select" ? "Choose" : "Enter"} ${field.label}.`,
               },
             ]
           : value.length > 4096

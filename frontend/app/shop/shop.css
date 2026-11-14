@@ -215,8 +215,7 @@
   }
   .shop-editor .price-checks[data-prominent="true"] {
     padding: 1.25rem;
-    border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent);
-    border-left: 4px solid var(--warning);
+    border: 1px solid var(--warning);
     border-radius: var(--radius-md);
   }
   .shop-editor .price-checks h2:focus,
@@ -540,9 +539,10 @@
   }
   .shop-detail-summary .shop-compatibility {
     padding: 0.75rem 1rem;
-    border-left: 3px solid var(--warning);
+    border: 1px solid var(--warning);
     background: var(--surface-3);
     color: var(--money-soft);
+    border-radius: var(--radius-md);
   }
   .detail-shop-intro .shop-compatibility p,
   .detail-shop-intro .shop-recipient-note {

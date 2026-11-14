@@ -40,6 +40,8 @@ import PurchaseReview from "../reviews/form";
 import { readSection, sectionLocation } from "../ui/record-section";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { FollowingDisclosure } from "./following-disclosure";
+import { summarizeReceipts, useMomentRegions } from "./moment-slot";
+import type { PaymentHistoryState } from "../payments/checkout";
 
 function QuoteComparison({ detail }: { detail: Detail }) {
   const resource = useResource(
@@ -189,6 +191,16 @@ export default function CustomerWorkspace({
   });
   const work = workState.work;
   const step = orderStep(detail);
+  // Confirmation moments (threejs-experience-spec §10): the storefront
+  // root provides the scene wiring; other builds render none (§15.5).
+  const [paymentHistory, setPaymentHistory] =
+    useState<PaymentHistoryState | null>(null);
+  const momentRegion = useMomentRegions({
+    detail,
+    events: activity.loading || activity.error ? null : activity.events,
+    boostCompleted: paid && !account && !shop && state === "completed",
+    receipts: summarizeReceipts(paymentHistory),
+  });
   // An open help request decides the banner's turn, as on the Help tab.
   const caseState = useActiveCaseState(
     detail.order.id,
@@ -324,7 +336,12 @@ export default function CustomerWorkspace({
                     </Action>
                     <span role="status">{copied}</span>
                   </div>
-                  <RequestConfirmation detail={detail} />
+                  <RequestConfirmation
+                    detail={detail}
+                    moment={momentRegion("request", () =>
+                      document.querySelector(".request-confirmation > p"),
+                    )}
+                  />
                   <div id="order-shop-outcome" tabIndex={-1}>
                     <ShopOutcome order={detail.order} />
                   </div>
@@ -459,21 +476,26 @@ export default function CustomerWorkspace({
               )}
               {section === "progress" && (
                 <>
-                  <h2>Progress & sessions</h2>
+                  <h2 id="order-progress-title">Progress & sessions</h2>
                   <p>
                     Your booster and PLAYORA post updates here. Progress is
                     their estimate, not a live reading from the game.
                   </p>
                   {paid ? (
-                    <FulfillmentPanel
-                      detail={detail}
-                      admin={false}
-                      reload={reload}
-                      visible={visible && !suspended}
-                      disabled={refreshing}
-                      localCoordination
-                      state={workState}
-                    />
+                    <>
+                      <FulfillmentPanel
+                        detail={detail}
+                        admin={false}
+                        reload={reload}
+                        visible={visible && !suspended}
+                        disabled={refreshing}
+                        localCoordination
+                        state={workState}
+                      />
+                      {momentRegion("completed", () =>
+                        document.getElementById("order-progress-title"),
+                      )}
+                    </>
                   ) : (
                     <p>
                       Progress and scheduling become available after your
@@ -488,13 +510,18 @@ export default function CustomerWorkspace({
               )}
               {section === "delivery" && (
                 <>
-                  {shop && <h2>Item delivery</h2>}
+                  {shop && <h2 id="order-delivery-title">Item delivery</h2>}
                   {shop ? (
-                    <ShopDeliveryPanel
-                      id={detail.order.id}
-                      visible={visible && !suspended && !refreshing}
-                      changed={reload}
-                    />
+                    <>
+                      <ShopDeliveryPanel
+                        id={detail.order.id}
+                        visible={visible && !suspended && !refreshing}
+                        changed={reload}
+                      />
+                      {momentRegion("completed", () =>
+                        document.getElementById("order-delivery-title"),
+                      )}
+                    </>
                   ) : (
                     <AccountDelivery
                       visible={visible && !suspended && !refreshing}
@@ -516,7 +543,17 @@ export default function CustomerWorkspace({
               {section === "payment" &&
                 !suspended &&
                 (contract ? (
-                  <Checkout detail={detail} admin={false} changed={reload} />
+                  <>
+                    <Checkout
+                      detail={detail}
+                      admin={false}
+                      changed={reload}
+                      onHistory={setPaymentHistory}
+                    />
+                    {momentRegion("payment", () =>
+                      document.querySelector(".order-paid-line"),
+                    )}
+                  </>
                 ) : (
                   <section className="catalog-section">
                     <h2>No payment due</h2>

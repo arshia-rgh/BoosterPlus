@@ -103,3 +103,54 @@
     -webkit-line-clamp: 2;
   }
 }
+
+/* Climb preview (threejs-experience-spec §9.1): from 1024 the list takes 8
+   columns and a sticky preview stage the other 4; below 1024 there is no
+   preview stage and every PackageCard keeps its emblem pair. */
+@layer features {
+  .boosting-main {
+    display: grid;
+    gap: var(--space-12);
+    min-inline-size: 0;
+  }
+  .boost-preview {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .boosting-list {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: start;
+      column-gap: var(--space-6);
+    }
+    .boosting-main {
+      grid-column: 1 / span 8;
+    }
+    .boost-custom-panel .rank-stage {
+      display: none;
+    }
+    .boost-preview {
+      position: sticky;
+      /* Clears the header and the game bar, like the package buy panel. */
+      inset-block-start: calc(
+        var(--header-h) + var(--gamebar-h) + var(--space-6)
+      );
+      display: grid;
+      grid-column: 9 / span 4;
+      gap: var(--space-2);
+    }
+    /* A static emblem pair (no live scene): sized to the pair so its
+       caption sits directly under it. */
+    .boost-preview .ascent-stage {
+      block-size: 220px;
+      margin: 0;
+    }
+    .boost-preview-line {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--fs-small);
+    }
+    .boosting-main .package-tiles.service-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}

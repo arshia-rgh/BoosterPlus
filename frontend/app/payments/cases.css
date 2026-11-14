@@ -29,7 +29,8 @@
   .case-support-message {
     margin: 0.75rem 0;
     padding: 0.25rem 0 0.25rem 1rem;
-    border-left: 3px solid var(--warning);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-md);
   }
   .case-support-message p {
     margin: 0 0 0.35rem;

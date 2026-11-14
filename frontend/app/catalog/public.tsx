@@ -8,11 +8,16 @@ import {
   PackageVisual,
 } from "./package-overview";
 import {
+  chooseFamily,
   previewClimb,
   RankEmblem,
   rankArtwork,
   RankStage,
 } from "./rank-goal-fields";
+import { AscentStage, stageEnds } from "./ascent-stage";
+import { climbHandoff } from "../scenes/ascent-model";
+import { tokenAtlas } from "../scenes/assets";
+import { draftSnapshot, restoreConfiguration } from "./configuration-draft";
 import { Icon } from "../ui/icon";
 import { Aperture } from "../ui/primitives/aperture";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -39,11 +44,12 @@ import {
 } from "./public-discovery";
 import { AccountMarket } from "../resale/market";
 import { Subscribe } from "../availability/pages";
-import { useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import {
   Link,
   useLoaderData,
   useLocation,
+  useNavigate,
   useParams,
   useRevalidator,
   useSearchParams,
@@ -51,12 +57,15 @@ import {
 import { FavoriteButton } from "../orders/favorites";
 import DynamicForm from "./dynamic-form";
 import { BoostRequestSteps } from "../orders/purchase-steps";
+import { ServiceViewContext } from "../scenes/models";
 import RequestJourney from "../orders/request-recovery";
 import "./discovery.css";
 import "./boosting-list.css";
 import "./configurator.css";
 import {
+  optionsFor,
   price,
+  type Answers,
   type Listing,
   type Release,
   type Package,
@@ -205,6 +214,7 @@ function ServiceChooser({
   offered,
   figures,
 }: ChooserProps & { figures: LiveFigures | null }) {
+  const bindView = useContext(ServiceViewContext);
   return (
     <section
       className="game-panel game-services"
@@ -276,6 +286,7 @@ function ServiceChooser({
               className="game-service-card"
               key={item.service}
               to={serviceHref(release.slug, item.service)}
+              {...(bindView?.(item.service) ?? {})}
             >
               {body}
             </Link>
@@ -313,22 +324,13 @@ function ServiceSale({
  * the catalog's pricing detail moves into a disclosure so the rank stage is
  * reachable on the first phone screen. Pricing rules are not consent terms.
  */
-function ServiceIntro({ text }: { text: string }) {
+/** The service description's first sentence leads; the rest is "How pricing
+ * works". Split so the head can keep title and lead together (07 review). */
+function splitIntro(text: string) {
   const trimmed = text.trim();
   const match = /^.*?[.!?](?=\s|$)/s.exec(trimmed);
   const first = (match ? match[0] : trimmed).trim();
-  const rest = trimmed.slice(first.length).trim();
-  if (!first) return null;
-  return (
-    <>
-      <p className="configurator-intro">{first}</p>
-      {rest && (
-        <Disclosure summary="How pricing works" headingLevel={2}>
-          <p>{rest}</p>
-        </Disclosure>
-      )}
-    </>
-  );
+  return { first, rest: trimmed.slice(first.length).trim() };
 }
 
 /**
@@ -389,10 +391,7 @@ export function BoostingPage() {
     (item) => item.service === "boost",
   );
   const services = release.configuration.services;
-  // A still rank stage: the catalog's lowest and highest ranks (04 §5.1).
-  const climb = services[0]
-    ? previewClimb(services[0], release.configuration)
-    : undefined;
+  const preview = useClimbPreview(release);
   if (policy?.state !== "active")
     return (
       <section className="game-panel game-service-unavailable">
@@ -405,61 +404,166 @@ export function BoostingPage() {
     );
   return (
     <section className="game-panel boosting-list">
-      {services.length > 0 && (
-        <section
-          className="boost-custom-panel"
-          aria-labelledby="boost-custom-title"
-        >
-          <h2 id="boost-custom-title">Custom boost</h2>
-          {climb && (
-            <RankStage
-              slug={release.slug}
-              from={climb.from}
-              to={climb.to}
-              preview
-            />
-          )}
-          <p>
-            Pick your current and target rank. See an estimate as you choose.
-          </p>
-          {services.map((service) => (
-            <ServiceSale
-              key={service.key}
-              release={release}
-              service={service}
-            />
-          ))}
-          <ul className="boost-custom-actions">
+      <div className="boosting-main">
+        {services.length > 0 && (
+          <section
+            className="boost-custom-panel"
+            aria-labelledby="boost-custom-title"
+          >
+            <h2 id="boost-custom-title">Custom boost</h2>
+            {/* Below 1024 the panel keeps its still CSS preview; from 1024
+                the sticky Climb preview stage replaces it (§9.1). */}
+            {preview.still && (
+              <RankStage
+                slug={release.slug}
+                from={preview.still.from}
+                to={preview.still.to}
+                preview
+              />
+            )}
+            <p>
+              Pick your current and target rank. See an estimate as you choose.
+            </p>
             {services.map((service) => (
-              <li key={service.key}>
-                {/* One primary per region (§6.1): the first service leads. */}
-                <Link
-                  className="btn"
-                  data-variant={
-                    service === services[0] ? "primary" : "secondary"
-                  }
-                  data-size="lg"
-                  to={customBoostPath(release.slug, service.key, services)}
-                >
-                  {services.length === 1
-                    ? "Build a custom boost"
-                    : `Build a ${service.name}`}
-                </Link>
-              </li>
+              <ServiceSale
+                key={service.key}
+                release={release}
+                service={service}
+              />
             ))}
-          </ul>
-        </section>
+            <ul className="boost-custom-actions">
+              {services.map((service) => (
+                <li key={service.key}>
+                  {/* One primary per region (§6.1): the first service leads. */}
+                  <Link
+                    className="btn"
+                    data-variant={
+                      service === services[0] ? "primary" : "secondary"
+                    }
+                    data-size="lg"
+                    to={customBoostPath(release.slug, service.key, services)}
+                  >
+                    {services.length === 1
+                      ? "Build a custom boost"
+                      : `Build a ${service.name}`}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <Offerings release={release} path="packages" cardProps={preview.bind} />
+      </div>
+      {preview.shown && (
+        // §9.1: a sticky Climb preview beside the list from 1024 only; its
+        // visible line is the text equivalent. A 2D emblem pair, never a
+        // live scene (skill decisions, 13 November 2026).
+        <aside className="boost-preview" aria-label="Climb preview">
+          <div className="stage ascent-stage" data-kind="preview">
+            <div className="stage-poster" aria-hidden="true">
+              <RankStage
+                slug={release.slug}
+                from={preview.shown.ends.from}
+                to={preview.shown.ends.to}
+                preview
+              />
+            </div>
+          </div>
+          <p className="boost-preview-line">
+            Preview: {preview.shown.ends.from?.label} to{" "}
+            {preview.shown.ends.to?.label}
+          </p>
+        </aside>
       )}
-      <Offerings release={release} path="packages" />
     </section>
   );
 }
+
+/**
+ * §9.1 Climb preview state: the representative custom climb by default; a
+ * PackageCard's published endpoints while it is hovered (120 ms intent) or
+ * focused, returning to the default 600 ms after it is left.
+ */
+function useClimbPreview(release: Release) {
+  const config = release.configuration;
+  const [pack, setPack] = useState<string | null>(null);
+  const timer = useRef(0);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+    },
+    [],
+  );
+  const later = (next: string | null, delay: number) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      setPack(next);
+    }, delay);
+  };
+  const bind = (item: Package) => ({
+    onPointerEnter: (event: { pointerType: string }) => {
+      if (event.pointerType === "mouse") later(item.key, 120);
+    },
+    onPointerLeave: () => {
+      later(null, 600);
+    },
+    onFocus: () => {
+      window.clearTimeout(timer.current);
+      setPack(item.key);
+    },
+    onBlur: () => {
+      later(null, 600);
+    },
+  });
+  const chosen = pack
+    ? config.packages.find((item) => item.key === pack)
+    : undefined;
+  const packService = chosen
+    ? config.services.find((item) => item.key === chosen.service)
+    : undefined;
+  const packAnswers = chosen?.variants[0]?.preset_answers;
+  let shown:
+    | {
+        service: Service;
+        answers: Answers;
+        ends: ReturnType<typeof stageEnds>;
+      }
+    | undefined;
+  if (packService && packAnswers) {
+    const ends = stageEnds(packService, config, packAnswers);
+    if (ends.from && ends.to)
+      shown = { service: packService, answers: packAnswers, ends };
+  }
+  const first = config.services[0];
+  if (!shown && first) {
+    const climb = previewClimb(first, config);
+    const rule = first.rules.find((item) => item.kind === "progression");
+    const field = first.fields.find((item) => item.key === rule?.from);
+    const options = field ? optionsFor(field, config) : [];
+    const from = options.at(climb?.from.index ?? -1);
+    const to = options.at(climb?.to.index ?? -1);
+    if (rule && from && to) {
+      const answers = { [rule.from]: from.key, [rule.to]: to.key };
+      shown = {
+        service: first,
+        answers,
+        ends: stageEnds(first, config, answers),
+      };
+    }
+  }
+  const still = first ? previewClimb(first, config) : undefined;
+  return { shown, bind, still };
+}
+
 export function Offerings({
   release,
   path = "all",
+  cardProps,
 }: {
   release: Release;
   path?: string;
+  /** Hover/focus handlers for the boosting list's Climb preview (§9.1). */
+  cardProps?: ((pack: Package) => Record<string, unknown>) | undefined;
 }) {
   const config = release.configuration;
   return (
@@ -475,7 +579,11 @@ export function Offerings({
           )}
           <div className="catalog-cards service-tiles package-tiles">
             {config.packages.map((pack) => (
-              <article className="package-card immersive-card" key={pack.key}>
+              <article
+                className="package-card immersive-card"
+                key={pack.key}
+                {...cardProps?.(pack)}
+              >
                 <PackageCardMedia release={release} pack={pack} />
                 <div className="immersive-copy">
                   <h3 className="immersive-title">{pack.name}</h3>
@@ -564,6 +672,49 @@ function ServiceDetails({
     } else params.delete("step");
     setQuery(params, { preventScrollReset: true });
   }
+  // §6.6: the home Climb demo's choice arrives as navigation state. It
+  // applies only without a saved draft, as unsaved initial choices, and is
+  // cleared at once so refresh and Back never re-apply it.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [handoff] = useState(() =>
+    typeof window === "undefined"
+      ? undefined
+      : climbHandoff({
+          state: location.state,
+          hasDraft: !!restoreConfiguration(
+            draftSnapshot(),
+            release.id,
+            service,
+            release.configuration,
+            "",
+            "",
+          ),
+          slug: release.slug,
+          service,
+          config: release.configuration,
+          choose: chooseFamily,
+        }),
+  );
+  const carriesClimb =
+    !!location.state &&
+    typeof location.state === "object" &&
+    "climbPreview" in location.state;
+  useEffect(() => {
+    if (!carriesClimb) return;
+    void navigate(`${location.pathname}${location.search}${location.hash}`, {
+      replace: true,
+      state: null,
+      preventScrollReset: true,
+    });
+  }, [
+    carriesClimb,
+    navigate,
+    location.pathname,
+    location.search,
+    location.hash,
+  ]);
+  const intro = splitIntro(service.description);
   const stepTitle = useRef<HTMLHeadingElement>(null);
   const previousStage = useRef(stage);
   useEffect(() => {
@@ -579,15 +730,28 @@ function ServiceDetails({
           Boosting
         </Link>
       </DetailBreadcrumb>
+      {/* Title and lead read together; Save follows them in DOM and visual
+          order (beside them from 768, below them on phones). */}
       <div className="configurator-head">
-        <h1>{service.name}</h1>
+        <div className="configurator-title">
+          <h1>{service.name}</h1>
+          {intro.first && <p className="configurator-intro">{intro.first}</p>}
+        </div>
         <FavoriteButton
           kind="service"
           slug={release.slug}
           service={service.key}
         />
       </div>
-      <ServiceIntro text={service.description} />
+      {intro.rest && (
+        <Disclosure
+          className="configurator-pricing"
+          summary="How pricing works"
+          headingLevel={2}
+        >
+          <p>{intro.rest}</p>
+        </Disclosure>
+      )}
       <BoostRequestSteps
         current={stage === "estimate" ? "Goal" : "Details"}
         back={{
@@ -599,6 +763,11 @@ function ServiceDetails({
           },
         }}
       />
+      {handoff && stage === "estimate" && (
+        <p role="status" className="configuration-handoff">
+          {handoff.notice}
+        </p>
+      )}
       {query.get("step") === "review" && !reviewed && (
         <p role="status">
           Check your restored choices. Private details and consent need to be
@@ -620,6 +789,7 @@ function ServiceDetails({
           slug={release.slug}
           releaseID={release.id}
           stage={stage}
+          {...(handoff ? { initialAnswers: handoff.answers } : {})}
           initialCoupon={query.get("coupon")?.slice(0, 40) ?? ""}
           salePercent={release.service_sales?.[service.key]?.percent_off}
           journey={{
@@ -742,12 +912,46 @@ function PackageDetails({
     >
       {variant && (
         <div className="package-media">
-          <PackageVisual
-            release={release}
-            pack={pack}
-            variant={variant}
-            climb={climb}
-          />
+          {climb && service && variant.preset_answers ? (
+            // §9.2: the package stage shows exactly the published endpoints,
+            // frames once and is then still. The rank pair is its poster;
+            // the line under it keeps the endpoints in text once the scene
+            // covers the poster.
+            <>
+              <AscentStage
+                slug={release.slug}
+                service={service}
+                config={release.configuration}
+                values={variant.preset_answers}
+                mode="fixed"
+                atlas={tokenAtlas()}
+                className="package-stage"
+                poster={
+                  <PackageVisual
+                    release={release}
+                    pack={pack}
+                    variant={variant}
+                    climb={climb}
+                  />
+                }
+              />
+              <p className="package-stage-line">
+                {climb
+                  .map(
+                    (end, index) =>
+                      `${index === 0 ? "Starting rank" : "Target rank"} ${end.rank}${end.units ? `, ${end.units}` : ""}`,
+                  )
+                  .join(" · ")}
+              </p>
+            </>
+          ) : (
+            <PackageVisual
+              release={release}
+              pack={pack}
+              variant={variant}
+              climb={climb}
+            />
+          )}
         </div>
       )}
       <div className="fixed-receipt package-buy">

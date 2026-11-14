@@ -87,7 +87,7 @@ it("explains current service flows and shows contact details only when configure
   const data = await infoLoader();
   const view = render(<Information loaderData={data} />);
   expect(
-    screen.getByRole("heading", { name: "How PLAYORA works." }),
+    screen.getByRole("heading", { name: "How PLAYORA works" }),
   ).toBeVisible();
   expect(screen.queryByText(/Support hours:/)).not.toBeInTheDocument();
   view.rerender(

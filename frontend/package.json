@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "npm run build:storefront && npm run build:admin && npm run build:booster",
+    "build": "npm run build:storefront && npm run build:admin && npm run build:booster && npm run budget:scenes -- --boundary",
     "start": "node --env-file-if-exists=.env server.mjs",
     "typecheck": "FRONTEND_APP=storefront react-router typegen && FRONTEND_APP=admin react-router typegen && FRONTEND_APP=booster react-router typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0 && npm run lint:css",
@@ -26,8 +26,8 @@
     "budget:home": "node scripts/check-home-budget.mjs",
     "dev:storefront": "FRONTEND_APP=storefront react-router dev --host 127.0.0.1",
     "dev:admin": "FRONTEND_APP=admin react-router dev --host 127.0.0.1",
-    "postbuild:storefront": "node scripts/precompress.mjs build/storefront/client/assets",
-    "build:storefront": "FRONTEND_APP=storefront react-router build && npm run budget:home && npm run budget:experience",
+    "postbuild:storefront": "node scripts/copy-preview-assets.mjs && node scripts/precompress.mjs build/storefront/client/assets",
+    "build:storefront": "FRONTEND_APP=storefront react-router build && npm run budget:home && npm run budget:experience && npm run budget:scenes",
     "postbuild:admin": "node scripts/precompress.mjs build/admin/client/assets",
     "build:admin": "FRONTEND_APP=admin react-router build",
     "start:storefront": "FRONTEND_APP=storefront node --env-file-if-exists=.env server.mjs",
@@ -35,7 +35,9 @@
     "budget:experience": "node scripts/check-experience-budget.mjs",
     "postbuild:booster": "node scripts/precompress.mjs build/booster/client/assets",
     "build:booster": "FRONTEND_APP=booster react-router build",
-    "test:portals": "node --test tests/portals/browser.test.mjs"
+    "test:portals": "node --test tests/portals/browser.test.mjs",
+    "budget:scenes": "node scripts/check-scene-budget.mjs",
+    "posters:scenes": "node scripts/render-scene-posters.mjs"
   },
   "dependencies": {
     "@react-router/express": "8.3.1",
@@ -50,6 +52,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-router": "8.3.1",
+    "three": "0.187.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
@@ -61,6 +64,7 @@
     "@types/node": "26.5.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
+    "@types/three": "0.187.0",
     "@vitest/coverage-v8": "5.0.3",
     "eslint": "9.39.5",
     "eslint-plugin-jsx-a11y": "6.10.2",

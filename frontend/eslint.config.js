@@ -88,6 +88,33 @@ export default tseslint.config(
     },
   },
   {
+    // Scene modules import no order, payment, wallet, identity or API
+    // module (threejs-experience-spec §14.6); they receive view models only.
+    files: ["app/scenes/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          ...routerImports,
+          patterns: [
+            {
+              group: [
+                "**/orders/**",
+                "**/payments/**",
+                "**/wallet/**",
+                "**/identity/**",
+                "**/api/**",
+              ],
+              message:
+                "Scene code receives view models only (threejs-experience-spec §14.6).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The shared dialog primitive is the one owner of showModal() (§6.4).
     files: ["app/ui/primitives/dialog.tsx"],
     rules: { "no-restricted-syntax": ["error", ...markupRules] },

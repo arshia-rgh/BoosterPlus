@@ -1,0 +1,26 @@
+{
+  "asset": "accounts",
+  "generator": "OpenAI built-in image_gen",
+  "model_version": "not exposed",
+  "mode": "generate",
+  "prompt": "Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A grand hall of champions, five original fantasy heroes posed together as a showcase lineup on a raised stone dais, each in a distinct, richly detailed costume (a crowned knight in dark steel, a sorceress in flowing teal robes with floating runes, a ranger with a long bow and cloak, a masked duelist with twin blades, a giant guardian with a stone hammer), dramatic spotlight beams from above onto each hero, polished floor reflections, tall arched windows with cool light behind, dust in the light beams, heroic confident poses facing the viewer\n\nUse case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.\nOutput: 3200 \u00d7 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.\n\nComposition.\n- The heroes are spread across 15%\u201385% of the width, with the most striking hero in the centre (about 50% x).\n- Heads in the upper 25%\u201345% of the height.\n- Everyone fully inside the frame, feet visible on the dais (about 75% y).\n- Even spacing, so a centre square crop still shows three complete heroes.\n\nDepth. Dais and heroes in front, hall and windows behind in haze.\n\n\nComposition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.\nColour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.\nOriginality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.\nThe sorceress floating runes must be nonlinguistic abstract light wisps, never letters, symbols, numbers or glyphs.\nAvoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.",
+  "prompt_path": "prompts/accounts.txt",
+  "requested_dimensions": [
+    3200,
+    1800
+  ],
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "upscaled": false,
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-954e-7e53-ab9c-1cacb11e37a9/exec-52850e66-0662-41b1-81ee-14f37e2b78b5.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/accounts.png",
+  "sha256": "f2f9ff5e002166fdfedbe72aa69e14c1d64eb9a670a722e3fd079a0d313dfe6a",
+  "notes": [
+    "Native delivered resolution is below requested size and the brief minimum. No resampling applied.",
+    "Five distinct fully visible heroes with weapons and nonlinguistic wisps; central trio fits near-square crop.",
+    "Central crown sits around 14% height, above requested 25\u201345% head band; wide 21:9 crop may trim crown.",
+    "Decorative background banners contain abstract crest-like ornaments; no legible text."
+  ]
+}
