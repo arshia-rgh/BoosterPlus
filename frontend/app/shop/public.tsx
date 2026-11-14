@@ -205,7 +205,7 @@ function ShopBrowse({
       {initialShop ? (
         <Suspense
           key={`${slug}?${params.toString()}`}
-          fallback={<p role="status">Loading available products…</p>}
+          fallback={<ShopGridSkeleton />}
         >
           <Await
             resolve={initialShop}
@@ -223,6 +223,21 @@ function ShopBrowse({
   );
 }
 
+/**
+ * Empty cards in the real grid while the first products load, so the grid
+ * that replaces them does not push the FAQ and footer down (CLS; DESIGN
+ * §15.6 item 31: skeletons where the final layout is known).
+ */
+function ShopGridSkeleton() {
+  return (
+    <div className="shop-grid service-tiles shop-grid-skeleton" role="status">
+      <span className="ui-visually-hidden">Loading available products…</span>
+      {[0, 1, 2, 3].map((index) => (
+        <div key={index} className="immersive-card" aria-hidden="true" />
+      ))}
+    </div>
+  );
+}
 function ShopResults({
   slug,
   initial,
@@ -247,7 +262,7 @@ function ShopResults({
       <ErrorNotice error={resource.error} />
       {resource.error && <Action onClick={resource.reload}>Retry shop</Action>}
       {resource.loading ? (
-        <p role="status">Loading available products…</p>
+        <ShopGridSkeleton />
       ) : (
         resource.data && (
           <>

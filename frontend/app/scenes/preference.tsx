@@ -3,7 +3,7 @@ import { SegmentedControl } from "../ui/primitives/segmented-control";
 import "./preference.css";
 import {
   onSceneState,
-  previewEnabled,
+  scenesEnabled,
   readPreference,
   setPreference,
   type ScenePreference,
@@ -26,14 +26,13 @@ export function ScenePreferenceControl() {
     readPreference,
     () => "auto",
   );
-  // During the preview period (§17.2) scenes run only in a preview build with
-  // `?3d=preview`; elsewhere the control would change nothing, so it is absent.
-  const preview = useSyncExternalStore(
+  // Absent during SSR and the first render, so hydration matches.
+  const enabled = useSyncExternalStore(
     onSceneState,
-    previewEnabled,
+    scenesEnabled,
     () => false,
   );
-  if (!preview) return null;
+  if (!enabled) return null;
   return (
     <li className="footer-scenes scene-preference">
       <span className="scene-preference-label" aria-hidden="true">

@@ -49,8 +49,12 @@
     margin-block: var(--space-2);
     /* Long names ("Mythical Immortal") keep clear of the panel edge. */
     padding-inline: var(--space-4);
+    /* The centring translate below moves the track's unlit tail past the
+       target plate; clip it so the page never scrolls sideways (WCAG
+       1.4.10). The plates are the stage's direct children, so they keep the
+       parent perspective, and the padding holds the lifted target. */
+    overflow-x: clip;
     perspective: 900px;
-    transform-style: preserve-3d;
   }
   .rank-stage-plate {
     display: grid;

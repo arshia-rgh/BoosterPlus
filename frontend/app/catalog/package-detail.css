@@ -288,12 +288,10 @@
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
+  /* Until the scene covers the poster the line is transparent but keeps its
+     box, so its arrival never moves the buy panel (no motion near money,
+     §10.2 rule 7; CLS). Screen readers read it either way. */
   .package-stage:not([data-ready]) + .package-stage-line {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    opacity: 0;
   }
 }

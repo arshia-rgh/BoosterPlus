@@ -3,7 +3,7 @@
 // routes leaves at most one canvas, releases every WebGL context after the
 // keep-alive, does not grow renderer.info geometries/textures/programs
 // across cycles, and routes without stages request no scene chunk. Runs
-// against a VITE_3D_PREVIEW=1 build (memory comes from window.__playoraScenes).
+// against a production build (memory comes from window.__playoraScenes).
 //
 // Usage: node scripts/check-scene-lifecycle.mjs http://127.0.0.1:5211
 import { chromium } from "@playwright/test";
@@ -30,7 +30,7 @@ try {
       )
         requested.push(request.url().split("/").pop());
     });
-    await page.goto(`${origin}/terms?3d=preview`, { waitUntil: "load" });
+    await page.goto(`${origin}/terms`, { waitUntil: "load" });
     await page.waitForTimeout(5000);
     if (requested.length)
       failures.push(`/terms requested scene chunks: ${requested.join(", ")}`);
@@ -41,7 +41,7 @@ try {
   // shortcuts): each hop waits for the route's URL and h1. Evidence beyond
   // canvas counts: WebGL contexts created vs. released (getContext and
   // WEBGL_lose_context are wrapped), and the host's renderer.info memory
-  // (window.__playoraScenes.memory, preview builds) per stage route per
+  // (window.__playoraScenes.memory) per stage route per
   // round, which must not grow across cycles.
   {
     const context = await browser.newContext({
@@ -99,7 +99,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`${origin}/?3d=preview`, { waitUntil: "load" });
+    await page.goto(`${origin}/`, { waitUntil: "load" });
     await page.waitForSelector("h1");
 
     /** Clicks a visible in-app link to `path` and waits for the route. */

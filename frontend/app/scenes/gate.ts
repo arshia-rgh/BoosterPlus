@@ -12,7 +12,7 @@ export type Tier = "static" | "light" | "full";
 export type ScenePreference = "auto" | "on" | "off";
 
 export type SceneEnvironment = {
-  /** The implementation preview is open (§17.2: `?3d=preview` in a preview build). */
+  /** Scenes can run in this document (always true in a browser since the release). */
   enabled: boolean;
   preference: ScenePreference;
   reducedMotion: boolean;
@@ -59,9 +59,6 @@ export function selectTier(env: SceneEnvironment): TierChoice {
 const preferenceKey = "playora.scenes";
 const pausedKey = "playora.scenes.paused";
 const capKey = "playora.scenes.cap";
-const previewKey = "playora.preview-3d";
-const previewBuild =
-  import.meta.env.DEV || import.meta.env.VITE_3D_PREVIEW === "1";
 
 function storage(kind: "local" | "session") {
   try {
@@ -96,13 +93,14 @@ function write(kind: "local" | "session", key: string, value: string | null) {
   }
 }
 
-/** The preview switch (§17.2), compatible with the preview3d experiment. */
-export function previewEnabled() {
-  if (!previewBuild || typeof window === "undefined") return false;
-  const value = new URLSearchParams(window.location.search).get("3d");
-  if (value === "preview") write("session", previewKey, "1");
-  if (value === "off") write("session", previewKey, null);
-  return read("session", previewKey) === "1" || value === "preview";
+/**
+ * Scenes are released (owner decision, 14 November 2026: one production build
+ * with the 3D experience, no `?3d=preview` switch). The tier still decides
+ * what runs: reduced motion, Save-Data, forced colours, low memory, no WebGL 2
+ * and the footer's "Animated scenes: Off" keep the Static posters.
+ */
+export function scenesEnabled() {
+  return typeof window !== "undefined";
 }
 
 export function readPreference(): ScenePreference {
@@ -150,7 +148,7 @@ let firstWidth: number | undefined;
 export function readEnvironment(): SceneEnvironment {
   const hints = navigator as NavigatorHints;
   firstWidth ??= window.innerWidth;
-  const enabled = previewEnabled();
+  const enabled = scenesEnabled();
   const cap = read("session", capKey);
   return {
     enabled,

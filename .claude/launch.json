@@ -126,6 +126,24 @@
         "cd /private/tmp/claude-501/-Users-arshia--claude-spares-spare-yj9ucC/8f5b2c67-498b-49ec-ab28-5836729041b0/scratchpad/baseline/frontend && FRONTEND_APP=storefront API_ORIGIN=http://127.0.0.1:8091 PORT=5212 NODE_ENV=production node server.mjs"
       ],
       "port": 5212
+    },
+    {
+      "name": "review-storefront",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8093 FRONTEND_APP=storefront npx react-router dev --host 127.0.0.1 --port 5221 --strictPort"
+      ],
+      "port": 5221
+    },
+    {
+      "name": "review-admin",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8093 FRONTEND_APP=admin npx react-router dev --host 127.0.0.1 --port 5222 --strictPort"
+      ],
+      "port": 5222
     }
   ]
 }

@@ -77,8 +77,10 @@ type Stats = {
     held: string[];
   };
 };
-const exposeStats =
-  import.meta.env.DEV || import.meta.env.VITE_3D_PREVIEW === "1";
+// The scene instance itself is exposed for debugging on the dev server only.
+// The read-only frame and GPU counters (__playoraScenes) are exposed in every
+// build: the lifecycle and measurement checks run against the production build.
+const exposeInstance = import.meta.env.DEV;
 
 const keepAfterLastStage = 10_000;
 const ambientIdle = 20_000;
@@ -230,9 +232,8 @@ class Host {
         held: this.cache.held(),
       }),
     };
-    if (exposeStats)
-      (window as unknown as { __playoraScenes?: Stats }).__playoraScenes =
-        this.stats;
+    (window as unknown as { __playoraScenes?: Stats }).__playoraScenes =
+      this.stats;
     this.unsubscribe = onSceneState(() => {
       this.invalidate();
     });
@@ -524,7 +525,7 @@ class Host {
     instance.frame(0, performance.now(), false);
     renderer.render(instance.scene, instance.camera);
     this.stats.startup.firstFrame = performance.now() - t0;
-    if (exposeStats)
+    if (exposeInstance)
       (
         window as unknown as { __playoraInstance?: SceneInstance }
       ).__playoraInstance = instance;
@@ -730,7 +731,7 @@ class Host {
 
   /** §4.2 runtime downgrade over the first continuous animation. */
   private sample(cpu: number, raf: number) {
-    if (exposeStats && this.stats.frames.length < 2000)
+    if (this.stats.frames.length < 2000)
       this.stats.frames.push({ cpu, gpu: null, raf });
     const measure = this.measure;
     if (measure.done) return;

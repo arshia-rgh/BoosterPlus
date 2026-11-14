@@ -491,18 +491,30 @@
     .admin-shell[data-collapsed] {
       grid-template-columns: 64px minmax(0, 1fr);
     }
+    /* The links scroll inside the nav and the collapse bar sits below it, so
+       the bar never covers a link (WCAG 2.4.11 focus not obscured, 2.5.8
+       target size). The 4 px inset keeps focus rings inside the scroll area;
+       collapsed-rail tooltips are anchor-positioned and escape it. */
     .admin-collapse-bar {
       display: block;
-      position: sticky;
-      inset-block-end: 0;
+      flex: none;
       margin-block-start: auto;
       padding-block: var(--space-2);
       background: var(--surface-1);
       border-block-start: 1px solid var(--line);
     }
     .admin-sidebar {
+      overflow-y: hidden;
       padding-inline: var(--space-3);
       padding-block-end: 0;
+    }
+    .admin-sidebar .admin-rail-nav {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: calc(-1 * var(--space-1));
+      padding: var(--space-1);
     }
     .admin-shell[data-collapsed] .admin-sidebar {
       padding-inline: var(--space-2);

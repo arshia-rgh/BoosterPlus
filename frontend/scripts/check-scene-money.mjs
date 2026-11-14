@@ -3,7 +3,7 @@
 // story stage must be completely still. Scrolls the home page at a reading
 // pace until `.home-payment` enters the viewport, stops, then compares a
 // second of stage captures; any changed frame fails. Runs at 1024 and 1440
-// px against a dev server or a VITE_3D_PREVIEW=1 build.
+// px against a dev server or a production build.
 //
 // Usage: node scripts/check-scene-money.mjs http://127.0.0.1:5211
 import { chromium } from "@playwright/test";
@@ -24,7 +24,7 @@ for (const width of [1024, 1440]) {
     sessionStorage.setItem("playora.scenes.entrance.home", "1");
   });
   const tab = await context.newPage();
-  await tab.goto(`${origin}/?3d=preview`, { waitUntil: "load" });
+  await tab.goto(`${origin}/`, { waitUntil: "load" });
   await tab.waitForTimeout(2000);
   // Reading pace: 90 px every 50 ms until the payment text is on screen.
   for (let step = 0; step < 400; step += 1) {
@@ -70,7 +70,7 @@ for (const width of [1024, 1440]) {
     sessionStorage.setItem("playora.scenes.entrance.home", "1");
   });
   const tab = await context.newPage();
-  await tab.goto(`${origin}/?3d=preview`, { waitUntil: "load" });
+  await tab.goto(`${origin}/`, { waitUntil: "load" });
   await tab.waitForTimeout(2000);
   // Place the payment text just inside the bottom edge.
   for (let step = 0; step < 400; step += 1) {

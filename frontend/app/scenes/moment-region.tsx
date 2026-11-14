@@ -109,8 +109,8 @@ export function MomentRegion({
   const skipFocused = useRef(false);
   const key = `${orderId}:${kind}`;
   const active = decision?.kind === kind && !gone;
-  // Moment posters ship with the 3D experience (preview builds only until
-  // its release is approved).
+  // Moment posters ship with the 3D experience in every build (released
+  // 15 November 2026); only the unit test runner has none.
   const poster = previewPosters ? momentPosterName(kind, scene) : null;
   const showable = tier !== "static" || poster !== null;
 

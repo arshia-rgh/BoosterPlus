@@ -9,8 +9,8 @@ vi.mock("./gate", () => ({
   useSceneState: () => ({ tier: scenes.tier, minimal: false, paused: false }),
   setPaused: () => undefined,
 }));
-// These tests run as a preview build (scene posters exist); the release
-// behaviour (no preview posters) is covered in moment-region.release.test.
+// These tests run with scene posters, as every build does; the poster-free
+// path of the unit test runner is covered in moment-region.release.test.
 vi.mock("./poster", async (load) => ({
   ...(await load<typeof import("./poster")>()),
   previewPosters: true,

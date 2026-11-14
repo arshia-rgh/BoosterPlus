@@ -255,8 +255,8 @@ function ClimbPoster({
  * upscaled on high-density screens (owner, 14 November 2026).
  */
 function ChapterPoster({ chapter }: { chapter: Chapter }) {
-  // Scene posters ship with the 3D experience (preview builds only until
-  // its release is approved).
+  // Scene posters ship with the 3D experience in every build (released
+  // 15 November 2026); only the unit test runner has none.
   if (!previewPosters) return null;
   return (
     <div className="story-chapter-poster" aria-hidden="true">

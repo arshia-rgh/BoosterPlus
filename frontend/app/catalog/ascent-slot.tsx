@@ -27,14 +27,12 @@ export const AscentStageContext = createContext<
  * markup the Stage renders for its Static tier, so nothing shifts.
  */
 /**
- * 3D builds (dev server, VITE_3D_PREVIEW=1) give the configurator a taller
- * stage on desktop, decided at build time so the shell and the live stage
- * match and nothing shifts. Inlined: this file is shared with the admin
+ * The configurator gets a taller stage on desktop, decided at build time so
+ * the shell and the live stage match and nothing shifts (the unit test
+ * runner keeps the short one). Inlined: this file is shared with the admin
  * build and must not import scene code.
  */
-export const tallConfigurator =
-  (import.meta.env.DEV && import.meta.env.MODE !== "test") ||
-  import.meta.env.VITE_3D_PREVIEW === "1";
+export const tallConfigurator = import.meta.env.MODE !== "test";
 
 function AscentShell(props: AscentStageProps) {
   const kind =

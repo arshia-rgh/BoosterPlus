@@ -25,15 +25,12 @@ for (const [pattern, limit, label] of [
 // The World depth island (D4) is superseded by the shared scene stage
 // (threejs-experience-spec §17.1): its hook is removed, so no island chunk is
 // built. Scene chunks, posters and textures are checked by
-// check-scene-budget.mjs. The depth map keeps its own ceiling here.
-{
-  const maps = files.filter((name) => /^mlbb-depth-768-.*\.jpg$/.test(name));
-  if (maps.length !== 1) throw new Error("Expected one built depth map");
-  const { size: mapSize } = await stat(new URL(maps[0], assets));
-  if (mapSize > 40 * 1024)
-    throw new Error(`World depth map: ${mapSize} bytes exceeds ${40 * 1024}`);
-  console.log(`World depth map: ${mapSize}/${40 * 1024} bytes`);
-}
+// check-scene-budget.mjs.
+// D-3D-1: the MLBB depth map is approved for local work and preview only,
+// and the released scenes do not use it, so no build may publish it.
+if (files.some((name) => /^mlbb-depth-768-.*\.jpg$/.test(name)))
+  throw new Error("Build contains the preview-only MLBB depth map");
+console.log("MLBB depth map: not published");
 // §11.3: the delivered hero (AVIF, then WebP) stays under 180 KB; the JPEG
 // fallback keeps its own ceiling. The hero shows the live game's bundled art
 // (04 §2.2), served by GameArtSources.

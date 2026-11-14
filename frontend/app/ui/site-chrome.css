@@ -620,6 +620,10 @@
     display: inline-flex;
     align-items: center;
     min-block-size: var(--control-h-md);
+    /* The support address is one long word: at 200% text in a half-width
+       column it must break instead of widening the page (WCAG 1.4.10). */
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     color: var(--text-muted);
     text-decoration: none;
     transition: color var(--dur-fast) var(--ease-standard);

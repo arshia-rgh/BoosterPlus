@@ -1193,6 +1193,15 @@ From [08-unslop-review.md](docs/redesign/08-unslop-review.md) §6. The owner rep
 | 31 | Page loader | Skeletons where the final layout is known; the single-ring loader elsewhere, one loop only (§6.6). |
 | 32 | Card hover | No lift on any card; border or link underline, with the art zoom kept inside the aperture (§6.7, §10.3). |
 
+### 15.7 Owner decision: one build with the 3D experience (15 November 2026)
+
+During the release-readiness review ([10-release-readiness.md](docs/redesign/10-release-readiness.md)) the owner said "I want the final 3d version that has new images, not different builds and versions" and chose "Yes, make 3D the only build".
+
+| # | Decision | Rule now in force |
+|---|---|---|
+| 33 | 3D release and the preview switch | Every storefront build serves the 3D experience with the generated pictures (`preview-public/`) and the posters rendered from it. The `VITE_3D_PREVIEW` build flag and the `?3d=preview` switch no longer gate it. The tier still decides what runs: reduced motion, Save-Data, forced colours, low memory, no WebGL 2 or "Animated scenes: Off" keep the Static posters (§10.2 rule 4). Supersedes the "preview only / release still open" lines in §15.4, and resolves the THREEJS240–241 open decisions on releasing the layout, adopting the rendered hero poster and shipping the posters. |
+| 34 | MLBB depth map | Still preview-only (D-3D-1). The released scenes do not use it, and no build publishes it (`vite.config.ts`, `check-home-budget.mjs`). |
+
 ---
 
 ## Appendix — sources

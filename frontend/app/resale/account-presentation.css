@@ -533,3 +533,12 @@
     border-radius: 0;
   }
 }
+
+/* Loading placeholder for the account grid: the real card's 16:10 picture
+   frame plus a text block of a typical card's height (release readiness,
+   CLS). */
+@layer features {
+  .account-card-skeleton > .account-card-body {
+    min-block-size: 14rem;
+  }
+}

@@ -80,6 +80,41 @@ it("opens a focused service page and restores the game introduction on return", 
     screen.getByRole("heading", { level: 1, name: "Example game boosting" }),
   ).toBeVisible();
 });
+// Release readiness R-11 (10-release-readiness.md): the detail branch used a
+// different root element, so opening an item rebuilt the game bar and <main>.
+it("keeps the game bar and main mounted when a detail page opens", async () => {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug",
+        element: (
+          <GameShell release={release}>
+            <Outlet />
+          </GameShell>
+        ),
+        children: [
+          {
+            index: true,
+            element: <Link to="services/boost">Configure boost</Link>,
+          },
+          { path: "services/:service", element: <h1>Configure your goal</h1> },
+        ],
+      },
+    ],
+    { initialEntries: ["/games/example?path=custom"] },
+  );
+  const { container } = render(<RouterProvider router={router} />);
+  const main = container.querySelector("main");
+  const bar = screen.getByRole("navigation", { name: "Example game sections" });
+  expect(main).not.toHaveClass("detail-shell");
+  fireEvent.click(screen.getByRole("link", { name: "Configure boost" }));
+  await screen.findByRole("heading", { level: 1, name: "Configure your goal" });
+  expect(container.querySelector("main")).toBe(main);
+  expect(main).toHaveClass("detail-shell");
+  expect(
+    screen.getByRole("navigation", { name: "Example game sections" }),
+  ).toBe(bar);
+});
 it.each([404, 503])(
   "retains game context when a child section fails (%s)",
   async (status) => {

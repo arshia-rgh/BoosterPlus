@@ -168,9 +168,11 @@ export function GameShell({
     </p>
   );
   if (detail) {
-    // The game bar sits between the header and main (DESIGN §7.1).
+    // The game bar sits between the header and main (DESIGN §7.1). Same tree
+    // shape as the list branch below (Provider → GameBar, main), so opening
+    // an item keeps the shell and the bar mounted instead of rebuilding them.
     return (
-      <>
+      <ServiceViewContext.Provider value={null}>
         <GameBar release={release} />
         <main
           id="main"
@@ -183,7 +185,7 @@ export function GameShell({
             {(path === "packages" || path === "custom") && faq}
           </div>
         </main>
-      </>
+      </ServiceViewContext.Provider>
     );
   }
   return (

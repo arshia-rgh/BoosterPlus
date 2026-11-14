@@ -166,7 +166,27 @@ function MarketResults({
         }}
       />
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading available accounts…</p>}
+      {resource.loading && (
+        // The count line and one card in the real grid, so the listings that
+        // replace them do not push the page down (CLS; DESIGN §15.6 item 31).
+        <div role="status">
+          <span className="ui-visually-hidden">
+            Loading available accounts…
+          </span>
+          <p className="market-result-count" aria-hidden="true">
+            &nbsp;
+          </p>
+          <div className="account-card-grid" aria-hidden="true">
+            <div className="account-card immersive-card account-card-skeleton">
+              <div
+                className="account-card-media immersive-media aperture"
+                data-size="card"
+              />
+              <div className="account-card-body immersive-copy" />
+            </div>
+          </div>
+        </div>
+      )}
       {!!resource.error && <Action onClick={resource.reload}>Try again</Action>}
       {resource.data && !resource.error && (
         <>

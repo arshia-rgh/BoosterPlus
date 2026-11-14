@@ -67,13 +67,11 @@ export const momentCrops = {
 export type PosterName = keyof typeof posterWidths;
 
 /**
- * Preview builds (the dev server and VITE_3D_PREVIEW=1, never the test
- * runner or a normal build) show the rendered stills of the preview scenes
- * in place of the published key art.
+ * Every build shows the rendered stills of the scenes in place of the
+ * published key art (3D release, owner decision of 14 November 2026). The
+ * unit test runner keeps the key art so its fixtures stay independent.
  */
-export const previewPosters =
-  (import.meta.env.DEV && import.meta.env.MODE !== "test") ||
-  import.meta.env.VITE_3D_PREVIEW === "1";
+export const previewPosters = import.meta.env.MODE !== "test";
 
 export function hasPoster(name: string): name is PosterName {
   return Object.hasOwn(posterWidths, name);

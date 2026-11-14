@@ -130,16 +130,17 @@ for (const name of await readdir(new URL("preview/layers/", preview)))
       60 * 1000,
     );
 
-// The 3D experience's pictures and posters stay out of normal builds until
-// its release is approved (AGENTS.md THREEJS240; MANIFEST.md).
-const previewBuild = process.env.VITE_3D_PREVIEW === "1";
-for (const app of ["storefront", "admin", "booster"]) {
-  if (app === "storefront" && previewBuild) continue;
+// The 3D experience ships in the storefront only (owner decision of
+// 14 November 2026); the staff builds never carry its pictures or posters.
+for (const app of ["admin", "booster"]) {
   for (const dir of ["artwork/scenes/preview", "artwork/scenes/posters"]) {
     if (existsSync(new URL(`${app}/client/${dir}/`, root)))
-      failures.push(`${app} build contains preview-only ${dir}`);
+      failures.push(`${app} build contains scene pictures ${dir}`);
   }
 }
+for (const dir of ["artwork/scenes/preview", "artwork/scenes/posters"])
+  if (!existsSync(new URL(`storefront/client/${dir}/`, root)))
+    failures.push(`storefront build is missing ${dir}`);
 
 // §15.5: no Three.js and no app/scenes module in the booster or admin builds.
 // `--boundary` (after all three builds) requires fresh admin and booster

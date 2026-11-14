@@ -1,8 +1,8 @@
 import { act, render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
-// A normal (non-preview) build: the Static tier, and no scene posters,
-// because the posters ship only with the 3D experience (preview builds).
+// The Static tier without scene posters (`previewPosters` is false only in
+// the unit test runner; every build ships the posters since the 3D release).
 vi.mock("./gate", () => ({
   useSceneState: () => ({ tier: "static", minimal: false, paused: false }),
   setPaused: () => undefined,
@@ -13,7 +13,7 @@ vi.mock("./stage", () => ({
 
 const { MomentRegion } = await import("./moment-region");
 
-it("a normal build renders no moment region and no preview poster", async () => {
+it("without scene posters, the Static tier renders no moment region", async () => {
   const view = render(
     <section>
       <p className="text">Paid.</p>
