@@ -176,9 +176,7 @@
     border-radius: var(--radius-md);
     background: var(--surface-1);
     color: var(--text);
-    transition:
-      border-color var(--dur-fast) var(--ease-standard),
-      translate var(--dur-fast) var(--ease-standard);
+    transition: border-color var(--dur-fast) var(--ease-standard);
   }
   .home-service > .icon:first-child {
     color: var(--action);
@@ -205,7 +203,6 @@
   @media (hover: hover) {
     .home-service:hover {
       border-color: var(--line-control);
-      translate: 0 -2px;
     }
     .home-service:hover .home-service-go {
       color: var(--action);
@@ -431,9 +428,7 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     background: var(--surface-1);
-    transition:
-      border-color var(--dur-fast) var(--ease-standard),
-      translate var(--dur-fast) var(--ease-standard);
+    transition: border-color var(--dur-fast) var(--ease-standard);
   }
   .home-offer h3 {
     font-size: var(--fs-h3);
@@ -459,7 +454,6 @@
   @media (hover: hover) {
     .home-offer:has(.home-offer-link:hover) {
       border-color: var(--line-control);
-      translate: 0 -2px;
     }
   }
   .home-offer-price {
@@ -492,38 +486,59 @@
     }
   }
 
-  /* How buying works: the page's type moment is the step numbers. */
+  /* How buying works: the four steps drawn as the purchase stepper the
+     buyer meets in review (DESIGN §6.5, orders/purchase-steps.css): 24 px
+     numbered nodes joined by one hairline, not oversized numerals. */
   .home-steps {
     display: grid;
-    gap: var(--space-5);
+    max-inline-size: 40rem;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
-  /* Phones: the numeral sits beside its heading to keep the page short. */
   .home-steps li {
+    position: relative;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 24px minmax(0, 1fr);
     column-gap: var(--space-4);
     row-gap: var(--space-1);
-    align-items: baseline;
+    padding-block-end: var(--space-6);
+  }
+  .home-steps li:last-child {
+    padding-block-end: 0;
+  }
+  .home-steps li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset-block: 32px var(--space-2);
+    inset-inline-start: 12px;
+    inline-size: 1px;
+    background: var(--line-control);
   }
   .home-steps li > :not(.home-step-number) {
     grid-column: 2;
   }
-  .home-steps .home-step-number {
-    grid-row: span 2;
-    font-size: var(--fs-h1);
+  .home-steps h3 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    line-height: 24px;
   }
   .home-step-number {
-    color: var(--text-subtle);
-    font-size: var(--fs-display);
-    font-weight: 560;
-    font-stretch: 118%;
+    grid-row: span 2;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border: 1px solid var(--line-control);
+    border-radius: 50%;
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    font-weight: 500;
     line-height: 1;
-    letter-spacing: -0.045em;
     font-variant-numeric: tabular-nums;
   }
   .home-steps p {
+    margin: 0;
     color: var(--text-muted);
   }
   .home-payment {
@@ -539,26 +554,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-6);
-  }
-  @media (min-width: 768px) {
-    .home-steps {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .home-steps li {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .home-steps li > :not(.home-step-number) {
-      grid-column: 1;
-    }
-    .home-steps .home-step-number {
-      grid-row: auto;
-      font-size: var(--fs-display);
-    }
-  }
-  @media (min-width: 1024px) {
-    .home-steps {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
   }
 
   /* Sell your account (04 §2.5): the accounts scene only from 1024. */
@@ -679,15 +674,6 @@
   }
 }
 
-/* The story's closing step when no featured offer is active. */
-.home-next {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .story-end:focus {
   outline: none;
 }

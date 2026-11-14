@@ -572,9 +572,7 @@ export function HomeStory({
                   href={`#${chapterAnchor(chapter)}`}
                   aria-current={index === readingChapter ? "step" : undefined}
                 >
-                  <span aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>{" "}
+                  <span aria-hidden="true">{index + 1}</span>{" "}
                   <span className="story-progress-label">
                     {chapterLabel(chapter)}
                   </span>

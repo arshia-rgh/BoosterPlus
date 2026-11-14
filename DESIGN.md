@@ -703,7 +703,7 @@ Help text                    ← persistent, --text-muted, --fs-small, aria-desc
 - **Tabs:** in-page panels only (product Overview/Terms). Arrow keys with automatic activation; panel crossfade `--dur-base`; selected = 2 px `--action` underline + `--text`; others `--text-muted`. Record sections are **links with URLs**, styled like tabs.
 - **Disclosure:** `<button aria-expanded>` + region (replaces raw `<details>`). Chevron rotates 180°. Used for FAQ, "What's included", optional groups and long non-consent terms. **Terms the user consents to are never hidden in a disclosure.**
 - **Breadcrumbs:** depth ≥ 3; last item `aria-current="page"`, not a link; phones show only "← Parent".
-- **Stepper (purchase):** Choose → Details → Review → Pay. Ordered list; `aria-current="step"`; completed steps link back with drafts kept. Phones: "Step 2 of 4 · Details" + thin progress bar. One stepper for shop, boosting, packages and accounts.
+- **Stepper (purchase):** Choose → Details → Review → Pay. Ordered list; `aria-current="step"`; completed steps link back with drafts kept. Phones: "Step 2 of 4 · Details" + thin progress bar. One stepper for shop, boosting, packages and accounts. The homepage's "How buying works" draws the same four steps in the stepper's node style: 24 px numbered nodes (1 px `--line-control` ring, `--fs-micro`, tabular) joined by one 1 px `--line-control` hairline, vertical at every width, step title `--fs-h3` beside its node, one muted sentence below — never oversized numerals (§15.6 item 29).
 - **Pagination:** "Load more" for public grids (keeps scroll place, focuses first new item); numbered Previous/Next for admin tables. Count line is truthful ("Showing 50 of 212").
 
 ### 6.6 Badges, pills, feedback
@@ -715,11 +715,12 @@ Help text                    ← persistent, --text-muted, --fs-small, aria-desc
 | **Toast region** | One polite `role="status"` and one assertive `role="alert"` region in the root layout. Bottom-right (desktop) or above the action bar (phones); auto-dismiss 5 s, paused on hover/focus; close button; never takes focus; undo keeps it open. **Field errors and payment outcomes never use toasts.** |
 | **Skeleton** | Static `--surface-2` blocks shaped like final content for loads > 300 ms. **No shimmer.** Exact space reserved (CLS < 0.1). |
 | **Spinner** | 16/20/24, `--ease-linear`, inside buttons and small inline loads only. No full-page spinners. |
+| **Page loader** | Where the final layout is known, a Skeleton (above), never a loader. Where it is not (checkout preparation, access checks, a region whose shape depends on the answer): the PLAYORA symbol inside one rotating `--action` ring, `role="status"` with a visually hidden label, shown only for loads over 300 ms; compact variant inline. One loop only — no pulsing bars, dots or trails; the ring stops under reduced motion (§15.6 item 31). |
 | **PanelState** | Empty (24 px `--text-subtle` icon, one sentence, one real next action, small) · Error (`warning-circle`, plain words, "Try again", support link on repeat) · Offline ("You're offline. We'll refresh when you're back.", auto-retry) · Stale (quiet "Updated 3 min ago" only where timing matters). |
 
 ### 6.7 Cards
 
-Shared: the whole card is one link (an `<a>` on the title with a `::after` click area), so there is one tab stop and text stays selectable. Hover (pointer only): `translateY(-2px)` + border `--line-control`, `--dur-fast`; art inside its aperture `scale(1.03)`, `--dur-slow`.
+Shared: the whole card is one link (an `<a>` on the title with a `::after` click area), so there is one tab stop and text stays selectable. Hover (pointer only): **no lift** — the border goes to `--line-control` (framed cards) or the card's link draws its underline (product cards on the page ground), `--dur-fast`; art inside its aperture `scale(1.03)`, `--dur-slow` (§15.6 item 32).
 
 | Card | Register | Content order | Notes |
 |---|---|---|---|
@@ -953,7 +954,7 @@ Ledger feedback stays within 90–200 ms; World transitions use 240–420 ms.
 | Interaction | Behaviour |
 |---|---|
 | Button hover / press | Background to hover token (`--dur-fast`) / `scale(.98)` (`--dur-instant`) |
-| Linked card hover | `translateY(-2px)` + border `--line-control`, `--dur-fast` |
+| Linked card hover | Border `--line-control` or link underline, `--dur-fast`; no lift (§15.6 item 32) |
 | Art in aperture hover | `scale(1.03)` inside the clip, `--dur-slow` |
 | Text link hover | Underline draws 0 → 100%, `--dur-fast` |
 | Dialog / sheet entry | `@starting-style` from `opacity: 0; translate: 0 12px` / `translate: 0 100%`, `--dur-slow`, `--ease-enter` |
@@ -1180,6 +1181,17 @@ From [07-design-review.md](docs/redesign/07-design-review.md) §6. The owner rep
 | 26 | Failure mark | Missing or failed art shows the PLAYORA "P" symbol at 30% (§5.5). |
 | 27 | Climb text column at ≥ 1024 without a live scene | Compact emblem pair only; the stairway stays on the sticky stage (§11.2). |
 | 28 | Rank stage composition | The unused part of the 10-step track is split on both sides, so the current → target pair and its lit path sit centred in the stage (transform only). Refines §15.1 item 2, which is otherwise unchanged. |
+
+### 15.6 Approved after the unslop review (14 November 2026)
+
+From [08-unslop-review.md](docs/redesign/08-unslop-review.md) §6. The owner replied "Apply all four".
+
+| # | Decision | Rule now in force |
+|---|---|---|
+| 29 | "How buying works" | Drawn as the purchase stepper's node track, not oversized numerals (§6.5). |
+| 30 | Home story close | When no featured offer is active, nothing follows the story but the next home section: the "Where to next" fallback (four service links already linked by the header, hero rows and story) is removed under §1.3 rule 7. Supersedes the 13 November ui-ux skill decision that the story falls back to the service links (`docs/redesign/reviews/THREEJS_SKILL_DECISIONS_2026-11-13.md`). "Skip the story" still lands on `#story-end`. |
+| 31 | Page loader | Skeletons where the final layout is known; the single-ring loader elsewhere, one loop only (§6.6). |
+| 32 | Card hover | No lift on any card; border or link underline, with the art zoom kept inside the aperture (§6.7, §10.3). |
 
 ---
 

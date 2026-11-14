@@ -73,7 +73,6 @@
     html .news-card.immersive-card:hover {
       border-color: var(--line-control);
       box-shadow: none;
-      translate: 0 -2px;
     }
     /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
     /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
@@ -85,9 +84,7 @@
   }
   /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
   html .news-card.immersive-card {
-    transition:
-      translate var(--dur-fast) var(--ease-standard),
-      border-color var(--dur-fast) var(--ease-standard);
+    transition: border-color var(--dur-fast) var(--ease-standard);
   }
   /* stylelint-enable playora/selector-element-outside-base */
 

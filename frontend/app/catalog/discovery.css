@@ -263,8 +263,7 @@
       padding: 0.75rem 1rem;
       max-height: none;
       overflow: visible;
-      box-shadow: 0 8px 24px
-        color-mix(in srgb, var(--surface-1) 33%, transparent);
+      box-shadow: var(--shadow-float);
     }
     .experience .configuration-layout:has(.selection-summary-live) > fieldset {
       grid-row: 2;

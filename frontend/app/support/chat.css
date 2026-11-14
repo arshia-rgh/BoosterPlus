@@ -1,5 +1,5 @@
 /* Quiet, shared conversation surfaces for the independent storefront/admin builds. */
-/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
   .chat-workspace {
     display: grid;
@@ -149,7 +149,7 @@
     border: 1px solid var(--line-control);
     border-radius: var(--radius-md);
     padding: 1rem;
-    box-shadow: 0 12px 36px #0008;
+    box-shadow: var(--shadow-float);
   }
   .chat-details-panel p {
     font-size: 0.875rem;
@@ -974,7 +974,7 @@
     }
   }
 }
-/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
 
 @layer features {
   /* Chat details (Disclosure, DESIGN §6.5): a compact header control whose

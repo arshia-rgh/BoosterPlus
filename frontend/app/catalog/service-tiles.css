@@ -1,4 +1,4 @@
-/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 /* Shared released-product tiles. Square media never forces text to clip. */
 @layer legacy {
   .service-tiles.service-tiles,
@@ -44,7 +44,7 @@
     background: color-mix(in srgb, var(--surface-2) 96%, transparent);
     border-block: 1px solid
       color-mix(in srgb, var(--line-control) 31%, transparent);
-    box-shadow: 0 0.5rem 1.5rem #0002;
+    box-shadow: var(--shadow-float);
   }
   .custom-boost-action-inner {
     position: relative;
@@ -87,7 +87,7 @@
     background: var(--surface-3);
     border: 1px solid var(--line-control);
     border-radius: 0 0 1rem 1rem;
-    box-shadow: 0 1rem 2rem #0005;
+    box-shadow: var(--shadow-float);
   }
   .custom-boost-choices h2 {
     font-size: var(--fs-lead);

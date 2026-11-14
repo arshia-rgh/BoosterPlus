@@ -1,6 +1,6 @@
 /* Account browsing has its own rhythm; service tiles and hero prices must not
    enlarge cards or squeeze their supporting text. */
-/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
   .account-card-grid {
     display: grid;
@@ -41,7 +41,6 @@
     border: 1px solid color-mix(in srgb, var(--line-control) 44%, transparent);
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--surface-2) 80%, transparent);
-    box-shadow: 0 2px 8px #0003;
     color: var(--text);
     font-size: var(--fs-small);
     font-weight: 650;
@@ -506,7 +505,7 @@
     color: var(--text);
   }
 }
-/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity */
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity */
 
 /* Skin collection and buyer-term disclosures (§6.5 Disclosure). */
 @layer features {

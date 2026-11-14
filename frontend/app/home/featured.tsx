@@ -34,9 +34,9 @@ function offerHref(slug: string, offer: Offer) {
  * game's published, active offers. Standard card with a neutral "Featured"
  * badge, champagne only on the price, "N remaining" and "Ends in …" as muted
  * metadata, no shine. Nothing renders while loading, on failure or when no
- * offer is active (§1.3 principle 7). The story closes here (skill
- * decisions, 13 November 2026), so once loading ends without an active offer
- * the caller's `fallback` (the services) stands in.
+ * offer is active (§1.3 principle 7). The home page passes no `fallback`
+ * (08 unslop review): the header, hero rows and story already link every
+ * service, so an absent offer leaves no section behind.
  */
 export function HomeFeatured({
   slug,

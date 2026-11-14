@@ -235,9 +235,7 @@
     border-radius: var(--radius-md);
     background: var(--surface-1);
     color: var(--text);
-    transition:
-      border-color var(--dur-fast) var(--ease-standard),
-      translate var(--dur-fast) var(--ease-standard);
+    transition: border-color var(--dur-fast) var(--ease-standard);
   }
   .game-service-card.is-paused {
     opacity: 0.6;
@@ -296,7 +294,6 @@
     /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
     a.game-service-card:hover {
       box-shadow: inset 0 0 0 1px var(--line-control);
-      translate: 0 -2px;
     }
     /* stylelint-enable playora/selector-element-outside-base */
     /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */

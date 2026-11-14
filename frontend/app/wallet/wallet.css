@@ -66,7 +66,7 @@
     min-width: 0;
   }
   .wallet-overview {
-    background: linear-gradient(110deg, var(--surface-3), var(--surface-2));
+    background: var(--surface-2);
   }
   .wallet-overview .wallet-caption {
     color: var(--muted);

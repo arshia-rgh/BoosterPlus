@@ -1,4 +1,4 @@
-/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
   .list-filter-bar {
     margin-block: 1.25rem;
@@ -84,7 +84,7 @@
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
-    box-shadow: 0 1.5rem 6rem #0008;
+    box-shadow: var(--shadow-float);
     overflow: auto;
   }
   .list-filter-dialog form {
@@ -249,7 +249,7 @@
     }
   }
 }
-/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
 
 /* Direction C controls (DESIGN §6.1, §6.3, §6.9): Search and Filters are
    secondary buttons and the search field is one 44 px control, so the

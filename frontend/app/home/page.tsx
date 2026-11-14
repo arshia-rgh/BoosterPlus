@@ -373,31 +373,9 @@ export function HomePage({
         aria-label="After the story"
       />
       {lead && (
-        <HomeFeatured
-          slug={lead.slug}
-          game={lead.name}
-          fallback={
-            <section className="home-section" aria-labelledby="home-next">
-              <div className="wrap">
-                <h2 id="home-next">Where to next</h2>
-                <ul className="home-next">
-                  {services.map((service) => (
-                    <li key={service}>
-                      <Link
-                        className="standalone-link"
-                        to={serviceHref(lead.slug, service)}
-                      >
-                        {/* eslint-disable-next-line security/detect-object-injection -- Closed ServiceKind union. */}
-                        {serviceCopy[service].label}{" "}
-                        <Icon name="arrow-right" size="sm" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
-          }
-        />
+        // No active offer: the section is absent, not filled with a fourth
+        // copy of the service links (DESIGN §1.3 rule 7).
+        <HomeFeatured slug={lead.slug} game={lead.name} />
       )}
 
       {accountsOpen && (

@@ -88,17 +88,11 @@
     font-weight: 560;
   }
   @media (hover: hover) {
-    .discovery-game-card:not([data-paused]):hover {
-      translate: 0 -2px;
-    }
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
     .discovery-game-card:not([data-paused]):hover .aperture img {
       scale: 1.03;
     }
     /* stylelint-enable selector-max-specificity */
-  }
-  .discovery-game-card {
-    transition: translate var(--dur-fast) var(--ease-standard);
   }
 
   /* Coming later: smaller, art at 40% greyscale, not links. */
