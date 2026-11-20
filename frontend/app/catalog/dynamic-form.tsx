@@ -875,6 +875,7 @@ function ConfigurationForm({
   const priceView = (liveSummary || estimate) && (
     <PriceEstimate
       estimate={shownEstimate}
+      hasSurcharges={!!service.pricing?.surcharges?.length}
       fixed={!!variant}
       compact={liveSummary}
       context={climbWords(service, config, values, t)}
@@ -1440,6 +1441,7 @@ function ConfigurationForm({
                 liveSummary && (
                   <PriceEstimate
                     estimate={shownEstimate}
+                    hasSurcharges={!!service.pricing?.surcharges?.length}
                     state={priceState}
                     message={live.message}
                     retry={retryEstimate}

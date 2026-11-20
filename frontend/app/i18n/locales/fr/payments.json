@@ -439,7 +439,6 @@
     "appealed_one": "Vous avez fait appel {{count, number}} fois.",
     "appealed_other": "Vous avez fait appel {{count, number}} fois.",
     "writeAtLeastCharacters": "Écrivez au moins {{count, number}} caractères.",
-    "keepUnderCharacters": "Limitez ce texte à moins de {{count, number}} caractères.",
     "appealed_many": "Vous avez fait appel {{count, number}} fois."
   },
   "states": {

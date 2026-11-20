@@ -1,11 +1,11 @@
 {
   "policyRoutes": {
     "clearSearch": "Hapus pencarian",
-    "sellerPayoutAssetsAndNetworks": "Aset dan jaringan pembayaran penjual",
+    "sellerPayoutAssetsAndNetworks": "Aset dan jaringan untuk pembayaran kepada penjual",
     "chooseTheNetworksStaffCanUseFor": "Pilih jaringan yang dapat digunakan staf untuk pembayaran manual kepada penjual. Pilihan ini tidak membatasi koin pembayaran pelanggan. Perjanjian yang ada tetap menggunakan aset dan jaringan aslinya.",
     "findACoinOrNetwork": "Cari koin atau jaringan",
     "selectedOnly": "Hanya yang dipilih",
-    "sellerPayoutAssetsAndNetworksList": "Daftar aset dan jaringan pembayaran penjual",
+    "sellerPayoutAssetsAndNetworksList": "Daftar aset dan jaringan untuk pembayaran kepada penjual",
     "reviewTheSavedOptionBelow": "Tinjau opsi tersimpan di bawah.",
     "noMatchingCoinOrNetwork": "Tidak ada koin atau jaringan yang cocok.",
     "savedOptionsNeedingReview": "Opsi tersimpan yang perlu ditinjau",
@@ -179,7 +179,7 @@
     "proposeAnotherRefund": "Usulkan pengembalian dana lain",
     "refundUSD": "Pengembalian dana · USD {{value}}",
     "wallet": "Dompet {{beneficiaryId}}",
-    "acceptedWalletAmountUSDReviewedSettlement": "Jumlah dompet yang diterima: USD {{amount}}. Penyelesaian yang ditinjau: USD {{amount1}} {{value}}",
+    "acceptedWalletAmountUSDReviewedSettlement": "Jumlah yang disepakati untuk dompet: USD {{amount}}. Penyelesaian yang ditinjau: USD {{amount1}} {{value}}",
     "creditedToWalletUSD": "Dikreditkan ke dompet · USD {{credit}}",
     "cashRestoredUSDRestrictedSpendingCredit": "Tunai dipulihkan: USD {{amount}} · Kredit belanja terbatas dipulihkan: USD {{amount1}}. Kredit belanja mempertahankan batasan kategori aslinya.",
     "proposedWalletCreditUSD2": "Kredit dompet yang diusulkan · USD {{amount}}",
@@ -436,8 +436,7 @@
     "waitingForAppealDeadline": "Keputusan dikirim; menunggu pelanggan atau berakhirnya batas waktu banding pada {{deadline}}.",
     "appealed_one": "Anda telah mengajukan banding {{count, number}} kali.",
     "appealed_other": "Anda telah mengajukan banding {{count, number}} kali.",
-    "writeAtLeastCharacters": "Tulis minimal {{count, number}} karakter.",
-    "keepUnderCharacters": "Batasi teks di bawah {{count, number}} karakter."
+    "writeAtLeastCharacters": "Tulis minimal {{count, number}} karakter."
   },
   "states": {
     "awaiting_payment": "Menunggu pembayaran",
@@ -756,7 +755,7 @@
     "chooseAFixedOrFloatingExchangeRate": "Pilih kurs tetap atau mengambang.",
     "enterAWholeNumberFrom15To": "Masukkan bilangan bulat dari 15 hingga 1.440 menit.",
     "chooseAtLeastOneSupportedPricingCurrency": "Pilih minimal satu mata uang harga yang didukung, tanpa duplikat.",
-    "chooseUpTo40SellerPayoutCoin": "Pilih hingga 40 kombinasi koin dan jaringan pembayaran penjual.",
+    "chooseUpTo40SellerPayoutCoin": "Pilih hingga 40 kombinasi koin dan jaringan untuk pembayaran kepada penjual.",
     "chooseTheMatchingCoinAndNetworkFrom": "Pilih koin dan jaringan yang sesuai dari daftar.",
     "removeTheInvalidOrDuplicateSavedOption": "Hapus opsi tersimpan yang tidak valid atau duplikat, lalu pilih penggantinya dari daftar.",
     "removeTheSavedOptionWithAnInvalid": "Hapus opsi tersimpan dengan label tidak valid, lalu pilih penggantinya dari daftar.",

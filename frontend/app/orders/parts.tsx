@@ -1,6 +1,8 @@
 import { OwnedTerm } from "../i18n/owned-term";
 import { useI18n } from "../i18n/provider";
 import { DiscountedPrice, PriceLines } from "../ui/price";
+import { priceLineLabels } from "../ui/price-line-label";
+import { PriceLineText } from "../ui/price-line-text";
 import { LocalTime } from "../ui/local-time";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { supplierContractDelivery } from "../shop/delivery-method";
@@ -64,15 +66,23 @@ export function Agreement({
   data,
   accepted = false,
   staff = false,
+  fixedShop = false,
+  quoteLinesAuthored,
 }: {
   data: Commercial;
   /** Contracts are accepted prices; quotes are only offered. */
   accepted?: boolean;
   staff?: boolean;
+  fixedShop?: boolean;
+  quoteLinesAuthored?: boolean;
 }) {
-  const { t, i18n, formatMoney, formatNumber } = useI18n("orders");
+  const { t, i18n, locale, formatMoney, formatNumber } = useI18n("orders");
   // Parsing here also protects shared displays when a future caller adds a source.
   const price = commercialSchema.parse(data);
+  const lineLabel = priceLineLabels(price, t, locale, {
+    fixedShop,
+    quoteLinesAuthored,
+  });
   const supplierDelivery = supplierContractDelivery(price.delivery_basis, t);
   return (
     <div className="order-agreement">
@@ -98,6 +108,7 @@ export function Agreement({
           <PriceLines
             currency={price.currency}
             lines={price.lines}
+            lineLabel={lineLabel}
             totalLabel={
               accepted
                 ? t("parts.agreedPrice", { defaultValue: "Agreed price" })
@@ -133,8 +144,9 @@ export function Agreement({
           <ul>
             {price.lines.map((line) => (
               <li key={line.key}>
-                <bdi>{line.label}</bdi>:{" "}
-                {formatMoney(line.amount_minor, price.currency)}
+                <PriceLineText value={lineLabel(line)}>
+                  : {formatMoney(line.amount_minor, price.currency)}
+                </PriceLineText>
               </li>
             ))}
           </ul>

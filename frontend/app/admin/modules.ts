@@ -73,7 +73,7 @@ function moduleGroups(t: Translator): AdminGroup[] {
       ],
     },
     {
-      label: t("admin:copy.people", { defaultValue: "People" }),
+      label: t("ui:workspaceNavigation.people", { defaultValue: "People" }),
       modules: [
         {
           href: "/admin/customers",
@@ -82,7 +82,9 @@ function moduleGroups(t: Translator): AdminGroup[] {
         },
         {
           href: "/admin/team/boosters",
-          label: t("admin:copy.boosters", { defaultValue: "Boosters" }),
+          label: t("ui:workspaceNavigation.boosters", {
+            defaultValue: "Boosters",
+          }),
           icon: "user-gear",
           keywords:
             "team" +
@@ -91,7 +93,7 @@ function moduleGroups(t: Translator): AdminGroup[] {
         },
         {
           href: "/admin/team/staff",
-          label: t("admin:copy.staff", { defaultValue: "Staff" }),
+          label: t("ui:workspaceNavigation.staff", { defaultValue: "Staff" }),
           icon: "identification-badge",
           keywords:
             "team staff access administrators" +

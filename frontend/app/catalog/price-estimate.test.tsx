@@ -1,5 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import PriceEstimate, { SettlingAmount } from "./price-estimate";
 
 afterEach(() => {
@@ -21,6 +23,43 @@ function frames() {
     });
   };
 }
+
+it("translates evaluator labels and preserves a rule's independently authored description", async () => {
+  const { container } = render(
+    <I18nProvider
+      locale="fr"
+      resources={await loadResources("fr", ["catalog", "ui"])}
+    >
+      <PriceEstimate
+        estimate={{
+          release_id: "r",
+          version: 1,
+          evaluator: "pricing-v1",
+          outcome: "estimated",
+          currency: "GBP",
+          amount_minor: "1200",
+          expires_at: "2099-01-01T00:00:00Z",
+          answers: {},
+          issues: [],
+          lines: [
+            { key: "base", label: "Base price", amount_minor: "1000" },
+            { key: "custom_rule", label: "Base price", amount_minor: "500" },
+            {
+              key: "bounds",
+              label: "Configured price bounds",
+              amount_minor: "-300",
+            },
+          ],
+        }}
+      />
+    </I18nProvider>,
+  );
+  expect(container.querySelector("ul")).toHaveTextContent("Prix de base");
+  expect(container.querySelector("ul")).toHaveTextContent("Base price");
+  expect(container.querySelector("ul")).toHaveTextContent(
+    "Limites de prix configurées",
+  );
+});
 
 it("counts a changed amount to its new value in 300 ms, then rests (DESIGN §10.3)", () => {
   const run = frames();

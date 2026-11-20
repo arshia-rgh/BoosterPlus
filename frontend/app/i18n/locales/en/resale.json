@@ -457,7 +457,8 @@
     "priceHighToLow": "Price: high to low",
     "enterAPositivePriceWithAtMost": "Enter a positive price with at most two decimal places.",
     "enterAThreeLetterListingCurrencySuchAs": "Enter a three-letter listing currency, such as USD.",
-    "enterAListingCurrencyToComparePrices": "Enter a listing currency to compare prices."
+    "enterAListingCurrencyToComparePrices": "Enter a listing currency to compare prices.",
+    "currencyHelp": "e.g. USD — needed for price filters."
   },
   "accountPresentation": {
     "rank": "Rank",

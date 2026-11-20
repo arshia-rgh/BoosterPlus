@@ -719,6 +719,31 @@ it("links completed steps back to the form with the draft kept (§6.5)", async (
   expect(onClose).toHaveBeenCalledOnce();
 });
 
+it("shows the below-one-percent unit and exact cent saving on the price review", async () => {
+  signedIn();
+  render(
+    <MemoryRouter>
+      <SubmitOrder
+        {...packageProps}
+        variant={variant}
+        variantPrice={{
+          currency: "GBP",
+          amount_minor: "1000",
+          original_minor: "1001",
+          discount: { percent_off: 0, amount_off_minor: "1", token: "tiny" },
+        }}
+      />
+    </MemoryRouter>,
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Review your order",
+  });
+  expect(
+    within(dialog).getByText("Discount (<1%)").closest("div"),
+  ).toHaveTextContent("−GBP 0.01");
+  expect(dialog).not.toHaveTextContent("−0%");
+});
+
 it("sends a custom request back to its goal step", async () => {
   signedIn();
   const onClose = vi.fn(),

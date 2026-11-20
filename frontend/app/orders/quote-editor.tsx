@@ -498,7 +498,11 @@ export default function QuoteEditor({
                 <Agreement data={detail.quote.data} staff />
               </Disclosure>
             )}
-            <Agreement data={review.preview.data} staff />
+            <Agreement
+              data={review.preview.data}
+              quoteLinesAuthored={review.input.lines.length > 0}
+              staff
+            />
             {stale && (
               <p role="alert">
                 {t("quoteEditor.thisOrderChangedPreviewAgainBeforeIssuing", {

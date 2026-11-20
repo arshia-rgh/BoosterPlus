@@ -2021,7 +2021,7 @@ function PortalIdentity({
                         })
                       : t("identity.staffSignInInstructions", {
                           defaultValue:
-                            "Use your invited {{portal}} account. Email or Google verification is followed by your authenticator.",
+                            "Use the account the owner added to the {{portal}} workspace. After email or Google verification, confirm your identity with your authenticator.",
                           portal: t(`portal.${portal}`, {
                             defaultValue: portal,
                           }),
@@ -2062,14 +2062,17 @@ function PortalIdentity({
                       <p>
                         {t("identity.askWorkspaceAccess", {
                           defaultValue:
-                            "Ask the owner to add your email through Team → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
+                            "Ask the owner to add your email through {{group}} → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
+                          group: t("ui:workspaceNavigation.people", {
+                            defaultValue: "People",
+                          }),
                           section:
                             portal === "booster"
-                              ? t("identity.boosters", {
+                              ? t("ui:workspaceNavigation.boosters", {
                                   defaultValue: "Boosters",
                                 })
-                              : t("identity.staffAccess", {
-                                  defaultValue: "Staff access",
+                              : t("ui:workspaceNavigation.staff", {
+                                  defaultValue: "Staff",
                                 }),
                           portal:
                             portal === "booster"

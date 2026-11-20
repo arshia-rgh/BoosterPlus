@@ -645,7 +645,13 @@ export default function CustomerWorkspace({
                               defaultValue: "Accepted agreement",
                             })}
                           </h2>
-                          <Agreement data={contract.data} accepted />
+                          <Agreement
+                            data={contract.data}
+                            accepted
+                            fixedShop={
+                              detail.estimate.evaluator === "fixed_shop_price"
+                            }
+                          />
                         </section>
                       </Disclosure>
                     </section>

@@ -211,8 +211,7 @@
     "iAcceptTheOrderTermsAndAskFor": "أوافق على شروط الطلب وأطلب سعرًا.",
     "orderTerms": "شروط الطلب",
     "weCouldnTConfirmYourOrderYetCheckAgain": "لم نتمكن من تأكيد طلبك بعد. تحقق مجددًا للاطلاع على السعر والتوفر الحاليين.",
-    "savedChoices": "تبقى خياراتك في هذا التبويب لمدة 15 دقيقة. لا تُحفظ التفاصيل الخاصة.",
-    "discount": "الخصم (−{{percent}})"
+    "savedChoices": "تبقى خياراتك في هذا التبويب لمدة 15 دقيقة. لا تُحفظ التفاصيل الخاصة."
   },
   "purchaseReviewDialog": {
     "back": "رجوع",
@@ -290,28 +289,6 @@
     "lockedDiscount": "يُحفظ خصمك البالغ {{percent}} لأي عرض سعر نرسله قبل <time/>.",
     "progressAfterPayment": "يتاح التقدم والجدولة بعد التحقق من دفعتك.",
     "agreedClock": "الساعات التقويمية المنقضية بعد التحقق من الدفع وتوفر معلومات التسليم وصلاحية الوصول المطلوبة."
-  },
-  "favorites": {
-    "exploreGames": "استكشف الألعاب",
-    "remove": "إزالة",
-    "favoriteCouldNotBeSaved": "تعذر حفظ المفضلة",
-    "viewFavorites": "عرض المفضلة",
-    "yourSavedOffers": "عروضك المحفوظة",
-    "savedItemsDoNotReserveAvailabilityOr": "العناصر المحفوظة لا تحجز التوفر أو الأسعار.",
-    "refreshSavedItems": "تحديث العناصر المحفوظة",
-    "savedItemsCouldNotBeUpdated": "تعذر تحديث العناصر المحفوظة",
-    "loadingSavedItems": "جارٍ تحميل العناصر المحفوظة…",
-    "nextFavorites": "المفضلة التالية",
-    "newestFavorites": "أحدث المفضلة",
-    "gameSavedToFavorites": "تم حفظ اللعبة في المفضلة",
-    "savedToFavorites": "تم الحفظ في المفضلة",
-    "saveGameToFavorites": "حفظ اللعبة في المفضلة",
-    "saveToFavorites": "حفظ في المفضلة",
-    "weCouldnTRefreshYourSavedItems": "تعذر تحديث عناصرك المحفوظة.",
-    "weCouldnTLoadYourSavedItems": "تعذر تحميل عناصرك المحفوظة.",
-    "noSavedOffers": "لا توجد عروض محفوظة بعد.",
-    "unavailableNamed": "{{name}} · غير متاح حاليًا",
-    "removeNamed": "إزالة {{name}}"
   },
   "orderStatusBanner": {
     "inProgress": "قيد التنفيذ",

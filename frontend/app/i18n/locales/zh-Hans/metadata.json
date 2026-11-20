@@ -285,5 +285,8 @@
     "recovery": "恢复码",
     "preferences": "您的偏好设置",
     "account": "您的账号"
+  },
+  "games": {
+    "description": "浏览已发布的游戏、自定义代练服务和固定套餐。"
   }
 }

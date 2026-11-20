@@ -26,26 +26,22 @@ export const LOCALE_NAMES: Readonly<Record<Locale, string>> = {
 export function normalizeLocale(
   value: string | null | undefined,
 ): Locale | null {
-  if (!value || value.length > 64) return null;
-  const parts = value.toLowerCase().split("-");
-  const language = parts[0];
-  if (
-    !language ||
-    !/^[a-z]{2,3}$/.test(language) ||
-    parts.slice(1).some((part) => !/^[a-z0-9]{2,8}$/.test(part))
-  )
+  if (!value || value.length > 100) return null;
+  let tag: Intl.Locale;
+  try {
+    tag = new Intl.Locale(value);
+  } catch {
     return null;
-  if (language === "zh") {
+  }
+  if (tag.language === "zh") {
     if (
-      parts.includes("hant") ||
-      parts.includes("tw") ||
-      parts.includes("hk") ||
-      parts.includes("mo")
+      (tag.script && tag.script !== "Hans") ||
+      ["TW", "HK", "MO"].includes(tag.region ?? "")
     )
       return null;
     return "zh-Hans";
   }
-  return SUPPORTED_LOCALES.find((locale) => locale === language) ?? null;
+  return SUPPORTED_LOCALES.find((locale) => locale === tag.language) ?? null;
 }
 
 export function localeDirection(locale: Locale): "ltr" | "rtl" {
@@ -58,10 +54,7 @@ export function explicitLocale(search: URLSearchParams): Locale | null {
   return tag ? (normalizeLocale(tag) ?? DEFAULT_LOCALE) : null;
 }
 
-/** Explicit route selection, then host-only preference, then browser negotiation. */
-export function resolveLocale(request: Request): Locale {
-  const explicit = explicitLocale(new URL(request.url).searchParams);
-  if (explicit) return explicit;
+export function savedLocale(request: Request): Locale | null {
   const cookie = request.headers
     .get("cookie")
     ?.split(";")
@@ -77,6 +70,14 @@ export function resolveLocale(request: Request): Locale {
       return DEFAULT_LOCALE;
     }
   }
+  return null;
+}
+
+/** Explicit route selection, then host-only preference, then browser negotiation. */
+export function resolveLocale(request: Request): Locale {
+  const selected =
+    explicitLocale(new URL(request.url).searchParams) ?? savedLocale(request);
+  if (selected) return selected;
   const preferred = (request.headers.get("accept-language") ?? "")
     .split(",")
     .map((entry, index) => {
@@ -97,6 +98,8 @@ export function resolveLocale(request: Request): Locale {
 }
 
 /** Keep opaque query bytes (including order request keys) untouched when adding a locale. */
+export function localizeDestination(to: string, locale: Locale | null): string;
+export function localizeDestination(to: To, locale: Locale | null): To;
 export function localizeDestination(to: To, locale: Locale | null): To {
   if (!locale) return to;
   const path = typeof to === "string" ? to : (to.pathname ?? "");

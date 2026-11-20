@@ -2,6 +2,8 @@ import { useI18n } from "../i18n/provider";
 import { DiscountedPrice, PriceLines, SettlingAmount } from "../ui/price";
 import type { Estimate } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { priceLineLabels } from "../ui/price-line-label";
+import { PriceLineText } from "../ui/price-line-text";
 
 // "Money settles" lives with the price unit so a discounted estimate can
 // settle too (DESIGN §10.3); these names stay importable from here.
@@ -10,6 +12,7 @@ export { minorDisplay, SettlingAmount } from "../ui/price";
 export default function PriceEstimate({
   estimate,
   fixed = false,
+  hasSurcharges = false,
   state,
   retry,
   compact = false,
@@ -17,6 +20,7 @@ export default function PriceEstimate({
 }: {
   estimate?: Estimate | null | undefined;
   fixed?: boolean;
+  hasSurcharges?: boolean;
   state?: string;
   message?: string | undefined;
   retry?: (() => void) | undefined;
@@ -24,7 +28,9 @@ export default function PriceEstimate({
   /** Read before the price in the live region ("From X to Y."). */
   context?: string;
 }) {
-  const { t, formatMoney, formatDate } = useI18n("catalog");
+  const { t, locale, formatMoney, formatDate } = useI18n("catalog");
+  const lineLabel =
+    estimate && priceLineLabels(estimate, t, locale, { hasSurcharges });
   return (
     <section
       className="configuration-price"
@@ -158,7 +164,7 @@ export default function PriceEstimate({
           {t("priceEstimate.tryAgain", { defaultValue: "Try again" })}
         </button>
       )}
-      {!compact && estimate?.outcome === "estimated" && (
+      {!compact && estimate?.outcome === "estimated" && lineLabel && (
         <Disclosure
           className="configuration-price-details"
           summary={t("priceEstimate.priceBreakdown", {
@@ -169,7 +175,10 @@ export default function PriceEstimate({
             <PriceLines
               currency={estimate.currency}
               lines={[
-                ...estimate.lines.filter((line) => line.key !== "discount"),
+                ...estimate.lines.slice(
+                  0,
+                  estimate.lines.at(-1)?.key === "discount" ? -1 : undefined,
+                ),
                 {
                   key: "subtotal",
                   label: t("priceEstimate.subtotal", {
@@ -177,8 +186,11 @@ export default function PriceEstimate({
                   }),
                   amount_minor: estimate.original_minor,
                 },
-                ...estimate.lines.filter((line) => line.key === "discount"),
+                ...estimate.lines
+                  .slice(-1)
+                  .filter((line) => line.key === "discount"),
               ]}
+              lineLabel={lineLabel}
               totalLabel={t("priceEstimate.estimatedPrice", {
                 defaultValue: "Estimated price",
               })}
@@ -189,7 +201,7 @@ export default function PriceEstimate({
             <ul>
               {estimate.lines.map((line) => (
                 <li key={line.key}>
-                  {line.label}:{" "}
+                  <PriceLineText value={lineLabel(line)} />:{" "}
                   {formatMoney(line.amount_minor, estimate.currency)}
                 </li>
               ))}

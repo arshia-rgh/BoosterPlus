@@ -20,7 +20,7 @@ export function FavoriteButton({
   pack?: string;
   gameLabel?: boolean;
 }) {
-  const { t } = useI18n("orders");
+  const { t } = useI18n("catalog");
   const [saved, setSaved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
@@ -104,7 +104,7 @@ function destination(item: Favorite) {
       : base;
 }
 export default function Favorites() {
-  const { t } = useI18n("orders");
+  const { t } = useI18n("catalog");
   const [params] = useSearchParams();
   const resource = useResource(
       `/me/favorites?after=${encodeURIComponent(params.get("after") ?? "")}`,

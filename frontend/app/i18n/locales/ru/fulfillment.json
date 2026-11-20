@@ -196,7 +196,7 @@
   },
   "readiness": {
     "beforeWorkCanStart": "Перед началом работы",
-    "sendThisAfterTheBoosterAcceptsPay": "Отправьте это после принятия оплаты бустером.",
+    "sendThisAfterTheBoosterAcceptsPay": "Отправьте это после того, как бустер согласится на предложенную оплату.",
     "checkAgain": "Проверить снова",
     "progressUpdatesAreClosedForThisJob": "Обновления прогресса для этой работы закрыты. Обзор остаётся доступен."
   },
@@ -283,8 +283,6 @@
     "chooseABooster": "Выберите бустера.",
     "enterAnAmountAboveUSD000": "Введите сумму больше 0,00 USD.",
     "writeAtLeast10Characters": "Введите не менее 10 символов.",
-    "keepThisUnder4000Characters": "Используйте менее 4 000 символов.",
-    "keepThisUnder2000Characters": "Используйте менее 2 000 символов.",
     "writeAShortMessageForTheCustomer": "Напишите короткое сообщение клиенту.",
     "tickThisToConfirmTheBoosterAndPay": "Отметьте для подтверждения бустера и оплаты.",
     "changeBooster": "Сменить бустера",
@@ -312,12 +310,12 @@
     "confirmSendBack": "Подтвердить возврат",
     "saveProgress": "Сохранить прогресс",
     "theBoosterHasnTAcceptedTheLatestPayYet": "Бустер ещё не принял последнее предложение оплаты.",
-    "acceptYourPayFirst": "Сначала примите оплату.",
+    "acceptYourPayFirst": "Сначала согласитесь на предложенную оплату.",
     "startWork": "Начать работу",
     "resumeWork": "Возобновить работу",
     "putOnHold": "Приостановить",
     "submitCompletionForReview": "Отправить завершение на проверку",
-    "theBoosterHasnTAcceptedThePayYet": "Бустер ещё не принял оплату.",
+    "theBoosterHasnTAcceptedThePayYet": "Бустер ещё не согласился на предложенную оплату.",
     "noCustomerVisibleUpdateEnteredYet": "Обновление для клиента ещё не введено.",
     "updateDeliveryEstimate": "Обновить прогноз завершения",
     "saveDeliveryEstimate": "Сохранить прогноз завершения",
@@ -443,7 +441,7 @@
     "awaitingApproval": "Ожидает одобрения"
   },
   "sentences": {
-    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "Теперь бустер — {{value}}. Заказ приостановлен до принятия оплаты.",
+    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "Теперь бустер — {{value}}. Заказ приостановлен, пока бустер не согласится на предложенную оплату.",
     "isAssignedTheyLlSeeThePayOfferNow": "Назначен {{value}}. Теперь ему видно предложение оплаты.",
     "canTTakeOrdersRightNowChooseAnotherBooster": "{{value}} сейчас не может принимать заказы. Выберите другого бустера.",
     "theCustomerSeesThisOnTheirOrderForExampleWillPlayYourOrder": "Клиент видит это в заказе, например «{{value}} будет выполнять ваш заказ».",

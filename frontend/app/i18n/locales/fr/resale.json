@@ -233,9 +233,9 @@
     "checkingPayoutObligations": "Vérification des obligations de versement…",
     "refreshPayoutQueue": "Actualiser la file des versements",
     "yourPayoutDraftsAreKeptRefreshThe": "Vos brouillons de versement sont conservés. Actualisez la file avant d’enregistrer une décision ou de verser les produits.",
-    "noOutstandingSellerObligations": "Aucune obligation vendeur en attente.",
-    "moreSellerObligations": "Plus d’obligations vendeur",
-    "firstSellerObligations": "Premières obligations vendeur",
+    "noOutstandingSellerObligations": "Aucune obligation de paiement envers les vendeurs en attente.",
+    "moreSellerObligations": "Autres obligations de paiement envers les vendeurs",
+    "firstSellerObligations": "Premières obligations de paiement envers les vendeurs",
     "eachAmountBelongsToAnAcceptedSeller": "Chaque montant correspond à une offre vendeur acceptée. Les offres d’achat préalable exigent un accès au compte demandé de manière sécurisée dans le chat. Le dépôt-vente exige aussi un paiement acheteur réglé, une livraison reconnue et une inspection terminée. Les litiges actifs ou remboursements non résolus suspendent les versements de dépôt-vente pour examen. Les remboursements acheteur confirmés exigent une décision de règlement vendeur distincte. Le personnel verse ensuite les produits examinés quand toutes les conditions de livraison sont remplies.",
     "settlementReviewNeeded": "Examen du règlement nécessaire",
     "currentlyEligibleForAuthorization": "Actuellement admissible à l’autorisation",
@@ -350,7 +350,8 @@
     "priceHighToLow": "Prix décroissant",
     "enterAPositivePriceWithAtMost": "Saisissez un prix positif avec deux décimales au maximum.",
     "enterAThreeLetterListingCurrencySuchAs": "Saisissez une devise à trois lettres, comme USD.",
-    "enterAListingCurrencyToComparePrices": "Saisissez une devise d’annonce pour comparer les prix."
+    "enterAListingCurrencyToComparePrices": "Saisissez une devise d’annonce pour comparer les prix.",
+    "currencyHelp": "Par exemple, USD. La devise est nécessaire pour filtrer par prix."
   },
   "accountPresentation": {
     "region": "Région",
@@ -456,7 +457,7 @@
     "onSale": "À la vente",
     "buyerPays": "L’acheteur paie",
     "inventoryUpdated": "Inventaire actualisé.",
-    "noMoreListings": "Plus d’annonces",
+    "noMoreListings": "Aucune autre annonce",
     "nothingInThisView": "Rien dans cette vue",
     "characteristic": "Caractéristique {{value}}",
     "removeCharacteristic": "Supprimer la caractéristique {{value}}",

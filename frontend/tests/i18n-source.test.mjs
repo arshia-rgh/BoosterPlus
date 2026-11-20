@@ -31,3 +31,16 @@ test("permits named translations, brand names, authored data and wire identifier
     '<form action="/orders" method="post"><input name="buyer_id"/><p>{t("heading", {defaultValue: "Order"})}</p><Trans>Contact support</Trans><span>{user.note}</span><b>PLAYORA</b></form>';
   assert.deepEqual(auditSource("sample.tsx", source), []);
 });
+
+test("checks route descriptions and inline filter text while preserving authored metadata", () => {
+  const source = `const meta = [
+    {name: "description", content: "Browse the catalog"},
+    {property: "og:description", content: article.summary},
+    {name: "robots", content: "noindex,follow"}
+  ];
+  const fields = <Filters fields={[{key:"currency", label:t("currency"), help:"Enter the currency"}]}/>;`;
+  assert.deepEqual(
+    auditSource("routes.tsx", source).map(({ value }) => value),
+    ["Browse the catalog", "Enter the currency"],
+  );
+});

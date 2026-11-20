@@ -11,6 +11,66 @@ vi.mock("../identity/api", async (original) => ({
   post: vi.fn(),
 }));
 afterEach(() => vi.resetAllMocks());
+it("keeps invalid assignment drafts and accepts 4,000 pay-term and 2,000 customer-message code points", async () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: { staff: [{ id: "booster", alias: "Mina", role: "booster" }] },
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  render(
+    <MemoryRouter>
+      <Assignment id="order" orderVersion={1} work={null} reload={vi.fn()} />
+    </MemoryRouter>,
+  );
+  const terms = screen.getByLabelText("Work and pay terms");
+  const reason = screen.getByLabelText("Message to the customer");
+  const confirm = screen.getByRole("checkbox", { name: /checked the booster/ });
+  const save = screen.getByRole("button", { name: "Assign booster" });
+  fireEvent.change(screen.getByLabelText("Booster"), {
+    target: { value: "booster" },
+  });
+  fireEvent.change(screen.getByLabelText("Booster's pay (USD)"), {
+    target: { value: "10.00" },
+  });
+  fireEvent.change(terms, { target: { value: "🎮".repeat(9) + "\u0085" } });
+  fireEvent.change(reason, { target: { value: "message\0" } });
+  fireEvent.click(confirm);
+  fireEvent.click(save);
+  expect(terms).toHaveAccessibleDescription(/Write at least 10 characters/);
+  expect(reason).toHaveAttribute("aria-invalid", "true");
+
+  const payTerms = "🎮".repeat(4000);
+  const customerMessage = "🎮".repeat(2000);
+  fireEvent.change(terms, { target: { value: payTerms + " " } });
+  fireEvent.change(reason, { target: { value: customerMessage + " " } });
+  fireEvent.click(confirm);
+  fireEvent.click(save);
+  expect(terms).toHaveAccessibleDescription(/Use 4,000 characters or fewer/);
+  expect(reason).toHaveAccessibleDescription(/Use 2,000 characters or fewer/);
+  expect(terms).toHaveValue(payTerms + " ");
+  expect(reason).toHaveValue(customerMessage + " ");
+  expect(terms).not.toHaveAttribute("maxlength");
+  expect(reason).not.toHaveAttribute("maxlength");
+  expect(post).not.toHaveBeenCalled();
+
+  fireEvent.change(terms, { target: { value: payTerms } });
+  fireEvent.change(reason, { target: { value: customerMessage } });
+  fireEvent.click(confirm);
+  fireEvent.click(save);
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/admin/fulfillment/order/assign",
+      expect.objectContaining({
+        pay_terms: payTerms,
+        reason: customerMessage,
+        pay_net_minor: "1000",
+      }),
+      expect.anything(),
+    );
+  });
+});
+
 it("explains the enrollment prerequisite and names every wrong field on save", async () => {
   const reload = vi.fn();
   vi.mocked(useResource).mockReturnValue({

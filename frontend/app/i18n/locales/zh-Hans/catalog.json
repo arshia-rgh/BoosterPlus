@@ -464,5 +464,27 @@
     "previousRequest": "之前的请求：{{percent}}。请重新选择偏好以描述当前请求。",
     "upperError": "请输入0至100的胜率上限，最多一位小数。",
     "upperLabel": "胜率上限（%）"
+  },
+  "favorites": {
+    "exploreGames": "探索游戏",
+    "remove": "移除",
+    "favoriteCouldNotBeSaved": "无法保存收藏",
+    "viewFavorites": "查看收藏",
+    "yourSavedOffers": "您收藏的项目",
+    "savedItemsDoNotReserveAvailabilityOr": "保存项目不会预留库存或锁定价格。",
+    "refreshSavedItems": "刷新已保存项目",
+    "savedItemsCouldNotBeUpdated": "无法更新已保存项目",
+    "loadingSavedItems": "正在加载已保存项目…",
+    "nextFavorites": "下一页收藏",
+    "newestFavorites": "最新收藏",
+    "gameSavedToFavorites": "游戏已加入收藏",
+    "savedToFavorites": "已加入收藏",
+    "saveGameToFavorites": "收藏游戏",
+    "saveToFavorites": "加入收藏",
+    "weCouldnTRefreshYourSavedItems": "未能刷新您保存的项目。",
+    "weCouldnTLoadYourSavedItems": "未能加载您保存的项目。",
+    "noSavedOffers": "暂无收藏项目。",
+    "unavailableNamed": "{{name}} · 当前不可用",
+    "removeNamed": "移除{{name}}"
   }
 }

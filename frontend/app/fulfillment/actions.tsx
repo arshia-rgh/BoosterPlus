@@ -19,6 +19,7 @@ import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { active, staffSchema, workSchema, type Work } from "./model";
 import { focusValidationTarget } from "../ui/form-validation";
+import { textLimitIssues } from "../ui/text-limits";
 import MoneyInput from "../catalog/money-input";
 import { Link } from "../portal-router";
 import { ClarityLink } from "../orders/clarity-link";
@@ -112,46 +113,20 @@ export function Assignment({
                 },
               ]
             : []),
-          ...(newAgreement && payTerms.trim().length < 10
-            ? [
-                {
-                  path: "pay_terms",
-                  message: t("fulfillment:copy.writeAtLeast10Characters", {
-                    defaultValue: "Write at least 10 characters.",
-                  }),
-                },
-              ]
+          ...(newAgreement
+            ? textLimitIssues("pay_terms", payTerms, 4000, t, {
+                count: 10,
+                message: t("fulfillment:copy.writeAtLeast10Characters", {
+                  defaultValue: "Write at least 10 characters.",
+                }),
+              })
             : []),
-          ...(newAgreement && payTerms.length > 4000
-            ? [
-                {
-                  path: "pay_terms",
-                  message: t("fulfillment:copy.keepThisUnder4000Characters", {
-                    defaultValue: "Keep this under 4,000 characters.",
-                  }),
-                },
-              ]
-            : []),
-          ...(reason.trim()
-            ? reason.length > 2000
-              ? [
-                  {
-                    path: "reason",
-                    message: t("fulfillment:copy.keepThisUnder2000Characters", {
-                      defaultValue: "Keep this under 2,000 characters.",
-                    }),
-                  },
-                ]
-              : []
-            : [
-                {
-                  path: "reason",
-                  message: t(
-                    "fulfillment:copy.writeAShortMessageForTheCustomer",
-                    { defaultValue: "Write a short message for the customer." },
-                  ),
-                },
-              ]),
+          ...textLimitIssues("reason", reason, 2000, t, {
+            count: 1,
+            message: t("fulfillment:copy.writeAShortMessageForTheCustomer", {
+              defaultValue: "Write a short message for the customer.",
+            }),
+          }),
           ...(newAgreement && !accepted
             ? [
                 {
@@ -358,7 +333,6 @@ export function Assignment({
                     setPayTerms(value);
                     setAccepted(false);
                   }}
-                  maxLength={4000}
                 />
               </>
             )}

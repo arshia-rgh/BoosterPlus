@@ -154,6 +154,34 @@ export function auditSource(path, text) {
       visibleExpression(node.expression);
   };
   const walk = (node) => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const properties = node.properties.filter(ts.isPropertyAssignment);
+      const description = properties.some(
+        ({ name, initializer }) =>
+          ts.isStringLiteral(initializer) &&
+          ((name.getText(source) === "name" &&
+            initializer.text === "description") ||
+            (name.getText(source) === "property" &&
+              initializer.text === "og:description")),
+      );
+      if (description) {
+        const content = properties.find(
+          ({ name }) => name.getText(source) === "content",
+        );
+        if (content) visibleExpression(content.initializer);
+      }
+      const array = node.parent;
+      if (
+        ts.isArrayLiteralExpression(array) &&
+        ts.isJsxExpression(array.parent) &&
+        ts.isJsxAttribute(array.parent.parent) &&
+        array.parent.parent.name.getText(source) === "fields"
+      ) {
+        for (const { name, initializer } of properties)
+          if (attributes.has(name.getText(source)))
+            visibleExpression(initializer);
+      }
+    }
     if (ts.isJsxText(node)) add(node, "jsx-text", node.text);
     if (
       ts.isJsxAttribute(node) &&

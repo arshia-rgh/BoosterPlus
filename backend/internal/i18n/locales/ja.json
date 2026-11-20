@@ -8,7 +8,7 @@
   "portal.admin": "管理者",
   "portal.booster": "ブースター",
   "purpose.login": "ログイン",
-  "purpose.reauth": "本人確認の更新",
+  "purpose.reauth": "再認証",
   "purpose.email_change": "メールアドレス変更",
   "purpose.recovery": "アカウント復旧",
   "security.subject": "PLAYORAアカウントのメールアドレスが変更されました",

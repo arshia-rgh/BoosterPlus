@@ -189,8 +189,6 @@
     "retryConnection": "重试连接",
     "signInOrCreateYourAccount": "登录或创建账户",
     "needAccessToThisWorkspace": "需要访问此工作区？",
-    "boosters": "代练员",
-    "staffAccess": "员工访问",
     "saveYourRecoveryCodesToFinishSigning": "请保存恢复代码以完成登录。",
     "openingYourWorkspace": "正在打开您的工作区…",
     "requestCompleted": "请求已完成。",
@@ -213,9 +211,9 @@
     "emailDoesNotRemoveMfa": "仅通过电子邮件验证不会取消第二重验证。切勿发送设置密钥、密码或恢复代码。",
     "verified": "已验证",
     "emailOrderUpdates": "通过电子邮件接收订单更新",
-    "googleWorkspaceUnavailable": "此 Google 账户无法访问 {{portal}}。请让所有者在此工作区中添加或恢复您的账户。",
-    "staffSignInInstructions": "请使用受邀的 {{portal}} 账户。电子邮件或 Google 验证后，还需通过身份验证器验证。",
-    "askWorkspaceAccess": "请让所有者通过“团队 → {{section}}”添加您的电子邮件地址，并选择 {{portal}} 工作区。其他工作区的账户不具备此处的访问权限。",
+    "googleWorkspaceUnavailable": "此 Google 账户无法访问{{portal}}工作区。请让所有者在此工作区中添加或恢复您的账户。",
+    "staffSignInInstructions": "请使用所有者添加到{{portal}}工作区的账户。通过电子邮件或 Google 验证后，请使用身份验证器确认身份。",
+    "askWorkspaceAccess": "请让所有者在“{{group}} → {{section}}”中选择{{portal}}工作区并添加您的电子邮件地址。其他工作区的账户无法访问此处。",
     "boosterDestinations": "打开您的<orders>已分配订单工作区</orders>或<calendar>可用时间日历</calendar>。"
   },
   "mfaSetup": {
@@ -363,7 +361,7 @@
     "update_your_email_address": "更新您的电子邮件地址",
     "update_your_google_connection": "更新您的 Google 关联",
     "view_protected_account_information": "查看受保护的账户信息",
-    "record_this_completed_external_seller_payout": "记录此已完成的外部卖家付款",
+    "record_this_completed_external_seller_payout": "记录这笔已在平台外付给卖家的款项",
     "continue_this_privacy_request": "继续此隐私请求",
     "update_this_game_article": "更新此游戏文章",
     "update_this_game_catalog": "更新此游戏目录",
@@ -387,10 +385,10 @@
     "verify_this_refund_transfer": "核实此退款转账",
     "cancel_this_refund": "取消此退款",
     "update_this_refund": "更新此退款",
-    "approve_this_seller_payout": "批准此卖家付款",
-    "verify_this_seller_payout_transfer": "核实此卖家付款转账",
-    "cancel_this_seller_payout": "取消此卖家付款",
-    "update_this_seller_payout": "更新此卖家付款",
+    "approve_this_seller_payout": "批准向卖家支付这笔款项",
+    "verify_this_seller_payout_transfer": "核实这笔向卖家的转账",
+    "cancel_this_seller_payout": "取消向卖家支付这笔款项",
+    "update_this_seller_payout": "更新这笔付给卖家的款项",
     "continue_viewing_protected_information": "继续查看受保护信息"
   }
 }

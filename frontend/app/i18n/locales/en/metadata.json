@@ -285,5 +285,8 @@
     "recovery": "Recovery codes",
     "preferences": "Your preferences",
     "account": "Your account"
+  },
+  "games": {
+    "description": "Browse published games, custom boosting services and fixed packages."
   }
 }

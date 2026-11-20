@@ -23,6 +23,8 @@ import { ActionFields } from "../ui/action-fields";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { Icon } from "../ui/icon";
 import { DiscountedPrice, type PriceView } from "../ui/price";
+import { priceLineLabels } from "../ui/price-line-label";
+import { PriceLineText } from "../ui/price-line-text";
 import { Skeleton } from "../ui/primitives";
 import {
   balanceSchema,
@@ -194,7 +196,7 @@ function refusalMessage(error: unknown, t?: Translator): string | undefined {
 
 /** "Total", with the struck price and badge when the agreed price was reduced. */
 function PayTotal({ detail }: { detail: Detail }) {
-  const { t, formatMoney } = useI18n("payments");
+  const { t, locale, formatMoney } = useI18n("payments");
   const data = detail.contract?.data;
   if (!data) return null;
   const adjustment = data.price_adjustment;
@@ -220,6 +222,11 @@ function PayTotal({ detail }: { detail: Detail }) {
   // One amount only; its parts show when there is more than the amount to say.
   // They are part of what is paid for, so they stay visible (§6.9).
   const lines = data.lines;
+  const lineLabel = priceLineLabels(data, t, locale, {
+    fixedShop:
+      detail.order.kind === "shop" &&
+      detail.estimate.evaluator === "fixed_shop_price",
+  });
   const details =
     lines.length > 1 ||
     (lines.length === 1 && lines[0]?.amount_minor !== data.amount_minor);
@@ -234,7 +241,9 @@ function PayTotal({ detail }: { detail: Detail }) {
         >
           {lines.map((line) => (
             <div key={line.key}>
-              <dt>{line.label}</dt>
+              <dt>
+                <PriceLineText value={lineLabel(line)} />
+              </dt>
               <dd>{formatMoney(line.amount_minor, data.currency)}</dd>
             </div>
           ))}

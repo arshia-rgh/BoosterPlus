@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
+import { AccountMarket } from "./market";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
 import MarketFilters from "./market-filters";
@@ -59,6 +60,28 @@ function mount(query = "", global = false) {
   fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
   return apply;
 }
+it("preserves the explicit language when applying marketplace search without forwarding it to the catalog API", async () => {
+  vi.mocked(get).mockResolvedValue({ items: [], games: [], next: "" });
+  const router = createMemoryRouter(
+    [{ path: "/accounts", element: <AccountMarket /> }],
+    { initialEntries: ["/accounts?lang=fr"] },
+  );
+  render(<RouterProvider router={router} />);
+  const search = screen.getByRole("textbox", { name: "Search accounts" });
+  fireEvent.change(search, { target: { value: "abcd" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  await waitFor(() => {
+    expect(
+      new URLSearchParams(router.state.location.search).get("search"),
+    ).toBe("abcd");
+  });
+  expect(new URLSearchParams(router.state.location.search).get("lang")).toBe(
+    "fr",
+  );
+  expect(
+    vi.mocked(get).mock.calls.some(([path]) => path.includes("lang=")),
+  ).toBe(false);
+});
 it("keeps search outside and discards unsubmitted filters when closed", () => {
   const apply = mount("currency=USD&max_minor=1000");
   fireEvent.change(screen.getByLabelText("Search accounts"), {

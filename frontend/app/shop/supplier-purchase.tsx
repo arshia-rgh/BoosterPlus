@@ -6,6 +6,7 @@ import { quantityHint, formatQuantity } from "./price-format";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { DiscountedPrice } from "../ui/price";
+import { reviewDiscountLabel } from "../ui/price-line-label";
 import { maskedRecipient } from "./recipient-summary";
 import {
   PurchaseReviewDialog,
@@ -693,12 +694,11 @@ export function SupplierPurchase({
                             },
                             {
                               key: "discount",
-                              label: t("supplierPurchase.discountPercent", {
-                                defaultValue: "Discount (\u2212{{percent}}%)",
-                                percent: formatNumber(
-                                  quote.discount.percent_off,
-                                ),
-                              }),
+                              label: reviewDiscountLabel(
+                                quote.discount,
+                                t,
+                                locale,
+                              ),
                               amount_minor:
                                 "-" + quote.discount.amount_off_minor,
                             },

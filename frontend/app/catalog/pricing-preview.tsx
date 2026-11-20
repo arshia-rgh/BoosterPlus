@@ -1,4 +1,6 @@
 import type { FieldIssue } from "../ui/form-validation";
+import { priceLineLabels } from "../ui/price-line-label";
+import { PriceLineText } from "../ui/price-line-text";
 import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { post, APIError } from "../identity/api";
@@ -31,7 +33,7 @@ export default function PricingPreview({
   path?: string;
   onIssues?: ((issues: FieldIssue[]) => void) | undefined;
 }) {
-  const { t, formatMoney } = useI18n("catalogAdmin");
+  const { t, locale, formatMoney } = useI18n("catalogAdmin");
   const fingerprint = JSON.stringify([context, config, service.key, example]);
   const [receipt, setReceipt] = useState<{
     fingerprint: string;
@@ -42,6 +44,11 @@ export default function PricingPreview({
   const pending = useRef(false);
   const current = receipt?.fingerprint === fingerprint ? receipt : null;
   const result = current?.result;
+  const lineLabel =
+    result &&
+    priceLineLabels(result, t, locale, {
+      hasSurcharges: !!service.pricing?.surcharges?.length,
+    });
   useEffect(() => {
     if (!current || !onIssues) return;
     if (current.error instanceof APIError) onIssues(current.error.issues);
@@ -180,11 +187,11 @@ export default function PricingPreview({
                           "Does not match your expected result. Review the rules or your independently calculated expectation.",
                       })}
                 </p>
-                {result.lines.length > 0 && (
+                {result.lines.length > 0 && lineLabel && (
                   <ul>
                     {result.lines.map((line) => (
                       <li key={line.key}>
-                        {line.label}:{" "}
+                        <PriceLineText value={lineLabel(line)} />:{" "}
                         {formatMoney(line.amount_minor, result.currency)}
                       </li>
                     ))}

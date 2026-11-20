@@ -2,7 +2,7 @@
   "verification.subject": "Votre code de vérification PLAYORA",
   "verification.heading": "Vérifiez votre demande",
   "verification.preview": "Votre code expire dans 10 minutes. Utilisez-le uniquement pour la demande que vous avez initiée.",
-  "verification.body": "Saisissez le code sur l’écran de vérification de votre demande.\n\n%[1]s\n\nIl expire dans 10 minutes. Utilisez-le uniquement pour votre demande de %[3]s sur le portail %[2]s. Si vous n’avez pas demandé ce code, ignorez cet e-mail. Ne communiquez jamais ce code au support ni à une autre personne.",
+  "verification.body": "Saisissez le code sur l’écran de vérification de votre demande.\n\n%[1]s\n\nIl expire dans 10 minutes. Utilisez-le uniquement pour la demande que vous avez vous-même effectuée (portail : %[2]s, opération : %[3]s). Si vous n’avez pas demandé ce code, ignorez cet e-mail. Ne communiquez jamais ce code au support ni à une autre personne.",
   "verification.acknowledgement": "Si cette demande est admissible, un code de vérification vous parviendra sous peu.",
   "portal.customer": "client",
   "portal.admin": "administration",

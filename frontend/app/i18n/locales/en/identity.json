@@ -189,8 +189,6 @@
     "retryConnection": "Retry connection",
     "signInOrCreateYourAccount": "Sign in or create your account",
     "needAccessToThisWorkspace": "Need access to this workspace?",
-    "boosters": "Boosters",
-    "staffAccess": "Staff access",
     "saveYourRecoveryCodesToFinishSigning": "Save your recovery codes to finish signing in.",
     "openingYourWorkspace": "Opening your workspace…",
     "requestCompleted": "Request completed.",
@@ -214,8 +212,8 @@
     "verified": "Verified",
     "emailOrderUpdates": "Email me order updates",
     "googleWorkspaceUnavailable": "{{portal}} access is not available for this Google account. Ask the owner to add or restore your account in this workspace.",
-    "staffSignInInstructions": "Use your invited {{portal}} account. Email or Google verification is followed by your authenticator.",
-    "askWorkspaceAccess": "Ask the owner to add your email through Team → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
+    "staffSignInInstructions": "Use the account the owner added to the {{portal}} workspace. After email or Google verification, confirm your identity with your authenticator.",
+    "askWorkspaceAccess": "Ask the owner to add your email through {{group}} → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
     "boosterDestinations": "Open your <orders>assigned-order workspace</orders> or your <calendar>availability calendar</calendar>."
   },
   "mfaSetup": {

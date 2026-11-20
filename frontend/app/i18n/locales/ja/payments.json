@@ -436,8 +436,7 @@
     "waitingForAppealDeadline": "判断を送信済みです。購入者の返答または{{deadline}}の異議申立期間終了を待っています。",
     "appealed_one": "異議申立てを{{count, number}}回行いました。",
     "appealed_other": "異議申立てを{{count, number}}回行いました。",
-    "writeAtLeastCharacters": "{{count, number}}文字以上入力してください。",
-    "keepUnderCharacters": "{{count, number}}文字未満にしてください。"
+    "writeAtLeastCharacters": "{{count, number}}文字以上入力してください。"
   },
   "states": {
     "awaiting_payment": "支払い待ち",

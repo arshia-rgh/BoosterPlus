@@ -2,6 +2,7 @@ import { OwnedTerm } from "../i18n/owned-term";
 import type { FieldIssue } from "../ui/form-validation";
 import { useI18n } from "../i18n/provider";
 import { CurrencyAmount, DiscountedPrice, type PriceView } from "../ui/price";
+import { reviewDiscountLabel } from "../ui/price-line-label";
 import {
   PurchaseReviewDialog,
   ReviewFacts,
@@ -91,7 +92,7 @@ export default function SubmitOrder({
   /** Custom requests: back to the Goal step, keeping the draft. */
   onEditGoal?: (() => void) | undefined;
 }) {
-  const { t, formatNumber } = useI18n("orders");
+  const { t, locale } = useI18n("orders");
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -445,13 +446,7 @@ export default function SubmitOrder({
               },
               {
                 key: "discount",
-                label: t("submit.discount", {
-                  defaultValue: "Discount (−{{percent}})",
-                  percent: formatNumber(shownPrice.discount.percent_off / 100, {
-                    style: "percent",
-                    maximumFractionDigits: 2,
-                  }),
-                }),
+                label: reviewDiscountLabel(shownPrice.discount, t, locale),
                 amount_minor: "-" + shownPrice.discount.amount_off_minor,
               },
             ]}

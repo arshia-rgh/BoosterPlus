@@ -146,7 +146,7 @@
     "imageDescriptionLength": "Décrivez cette image en 1 à 300 caractères.",
     "videoDescriptionLength": "Décrivez cette vidéo en 1 à 300 caractères.",
     "expiredPromotion": "Désactivez cette promotion expirée ou vérifiez une nouvelle période avant publication.",
-    "ownerDiscountThreshold": "Les remises supérieures à 50 % nécessitent le propriétaire.",
+    "ownerDiscountThreshold": "Seul le propriétaire peut fixer une remise supérieure à 50 %.",
     "disjointFieldTypes": "Les règles d’exclusion mutuelle nécessitent deux champs à sélection multiple du même catalogue de référence.",
     "mappedParentOptions": "Chaque parent associé doit être une option disponible et unique avec au moins un enfant.",
     "singleSupplierOfferToPublish": "Chaque produit possède une seule offre fournisseur. Conservez-en une et retirez les autres avant publication.",

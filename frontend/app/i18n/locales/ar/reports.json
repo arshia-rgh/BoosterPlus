@@ -130,7 +130,7 @@
     "staff": "الموظفون",
     "audits": "أحداث التدقيق (المالك)",
     "previewCount_zero": "المعاينة: {{countLabel}} سجل",
-    "previewCount_two": "المعاينة: {{countLabel}} سجلان",
+    "previewCount_two": "عدد السجلات في المعاينة: {{countLabel}}",
     "previewCount_few": "المعاينة: {{countLabel}} سجلات",
     "previewCount_many": "المعاينة: {{countLabel}} سجل"
   }

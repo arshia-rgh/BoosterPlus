@@ -139,6 +139,41 @@ it("opens a case with the chosen kind and says where replies come", async () => 
   ).toBeInTheDocument();
 });
 
+it("keeps an invalid case report and sends all 2,000 Unicode characters after correction", async () => {
+  serve({ "/cases": { cases: [] }, "/refunds": { transfers: [] } });
+  vi.mocked(post).mockResolvedValue({ ...base, state: "open" });
+  render(
+    wrap(
+      <Cases detail={detail} admin={false} owner={false} changed={vi.fn()} />,
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Report a problem" }));
+  fireEvent.change(screen.getByLabelText("What's wrong?"), {
+    target: { value: "dispute" },
+  });
+  const note = screen.getByLabelText("Tell us what happened");
+  const send = screen.getByRole("button", { name: "Send" });
+  const limit = "🎮".repeat(2000);
+  fireEvent.change(note, { target: { value: "\u0085" + "🎮".repeat(9) } });
+  fireEvent.click(send);
+  expect(note).toHaveAccessibleDescription(/Write at least 10 characters/);
+  fireEvent.change(note, { target: { value: limit + " " } });
+  fireEvent.click(send);
+  expect(note).toHaveAccessibleDescription(/Use 2,000 characters or fewer/);
+  expect(note).toHaveValue(limit + " ");
+  expect(note).not.toHaveAttribute("maxlength");
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.change(note, { target: { value: limit } });
+  fireEvent.click(send);
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/orders/order-0123456789/cases",
+      expect.objectContaining({ note: limit, kind: "dispute" }),
+      expect.anything(),
+    );
+  });
+});
+
 it("prioritizes an active case, shows support's latest message and retains its reply draft across close", () => {
   serve({
     "/cases/case-one": {

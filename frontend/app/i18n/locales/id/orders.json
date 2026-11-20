@@ -211,8 +211,7 @@
     "iAcceptTheOrderTermsAndAskFor": "Saya menerima ketentuan pesanan dan meminta harga.",
     "orderTerms": "Ketentuan pesanan",
     "weCouldnTConfirmYourOrderYetCheckAgain": "Pesanan Anda belum dapat dikonfirmasi. Periksa lagi untuk melihat harga dan ketersediaan saat ini.",
-    "savedChoices": "Pilihan Anda tetap di tab ini selama 15 menit. Detail pribadi tidak disimpan.",
-    "discount": "Diskon (−{{percent}})"
+    "savedChoices": "Pilihan Anda tetap di tab ini selama 15 menit. Detail pribadi tidak disimpan."
   },
   "purchaseReviewDialog": {
     "back": "Kembali",
@@ -290,28 +289,6 @@
     "lockedDiscount": "Diskon {{percent}} Anda tetap berlaku untuk penawaran yang kami kirim sebelum <time/>.",
     "progressAfterPayment": "Progres dan penjadwalan tersedia setelah pembayaran Anda diverifikasi.",
     "agreedClock": "Jam kalender yang berlalu setelah pembayaran diverifikasi serta informasi pengiriman dan akses yang diperlukan siap."
-  },
-  "favorites": {
-    "exploreGames": "Jelajahi game",
-    "remove": "Hapus",
-    "favoriteCouldNotBeSaved": "Favorit tidak dapat disimpan",
-    "viewFavorites": "Lihat favorit",
-    "yourSavedOffers": "Penawaran tersimpan Anda",
-    "savedItemsDoNotReserveAvailabilityOr": "Item tersimpan tidak menjamin ketersediaan atau harga.",
-    "refreshSavedItems": "Muat ulang item tersimpan",
-    "savedItemsCouldNotBeUpdated": "Item tersimpan tidak dapat diperbarui",
-    "loadingSavedItems": "Memuat item tersimpan…",
-    "nextFavorites": "Favorit berikutnya",
-    "newestFavorites": "Favorit terbaru",
-    "gameSavedToFavorites": "Game disimpan ke favorit",
-    "savedToFavorites": "Disimpan ke favorit",
-    "saveGameToFavorites": "Simpan game ke favorit",
-    "saveToFavorites": "Simpan ke favorit",
-    "weCouldnTRefreshYourSavedItems": "Kami tidak dapat memuat ulang item tersimpan Anda.",
-    "weCouldnTLoadYourSavedItems": "Kami tidak dapat memuat item tersimpan Anda.",
-    "noSavedOffers": "Belum ada penawaran tersimpan.",
-    "unavailableNamed": "{{name}} · Saat ini tidak tersedia",
-    "removeNamed": "Hapus {{name}}"
   },
   "orderStatusBanner": {
     "inProgress": "Sedang dikerjakan",
@@ -688,7 +665,7 @@
       "session_attended": "Sesi dihadiri",
       "session_no_show": "Sesi terlewat",
       "payment_verified": "Pembayaran diverifikasi",
-      "payment_reversed": "Pembayaran dibatalkan",
+      "payment_reversed": "Pembayaran dibalik",
       "checkout_expired": "Checkout kedaluwarsa",
       "supplier_checkout_expired": "Checkout kedaluwarsa",
       "supplier_routing_checkout_expired": "Checkout kedaluwarsa",

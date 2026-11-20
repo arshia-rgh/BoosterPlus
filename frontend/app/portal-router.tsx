@@ -15,6 +15,12 @@ import {
   useNavigate as useRouterNavigate,
   useNavigation as useRouterNavigation,
   useInRouterContext,
+  createSearchParams,
+  useSearchParams as useRouterSearchParams,
+  useBlocker as useRouterBlocker,
+  type SetURLSearchParams,
+  type URLSearchParamsInit,
+  type BlockerFunction,
   type LinkProps,
   type NavLinkProps,
   type NavigateProps,
@@ -31,6 +37,57 @@ import {
 import { explicitLocale, localizeDestination } from "./i18n/locale";
 
 export * from "react-router";
+
+/** Replacing filters or a pagination cursor must preserve an explicit language. */
+export function useSearchParams(
+  defaultInit?: URLSearchParamsInit,
+): ReturnType<typeof useRouterSearchParams> {
+  const [params, setParams] = useRouterSearchParams(defaultInit);
+  const update = useCallback<SetURLSearchParams>(
+    (next, options) => {
+      setParams((previous) => {
+        const language = previous.get("lang");
+        const result = createSearchParams(
+          typeof next === "function" ? next(previous) : next,
+        );
+        if (language && !result.has("lang")) result.set("lang", language);
+        return result;
+      }, options);
+    },
+    [setParams],
+  );
+  return [params, update];
+}
+
+/** A language change leaves the same record and its unsaved form mounted. */
+export function useBlocker(shouldBlock: boolean | BlockerFunction) {
+  return useRouterBlocker(
+    useCallback<BlockerFunction>(
+      (transition) => {
+        if (
+          !(typeof shouldBlock === "function"
+            ? shouldBlock(transition)
+            : shouldBlock)
+        )
+          return false;
+        const { currentLocation: current, nextLocation: next } = transition;
+        if (
+          current.pathname !== next.pathname ||
+          current.hash !== next.hash ||
+          current.state !== next.state
+        )
+          return true;
+        const before = new URLSearchParams(current.search),
+          after = new URLSearchParams(next.search);
+        if (before.get("lang") === after.get("lang")) return true;
+        before.delete("lang");
+        after.delete("lang");
+        return before.toString() !== after.toString();
+      },
+      [shouldBlock],
+    ),
+  );
+}
 const RoutingContext = createContext<PortalRouting | null>(null);
 export function PortalRoutingProvider({
   routing,

@@ -187,7 +187,18 @@
     "optionDiscount": "{{label}} · {{now}} ({{discount}}, было {{original}})",
     "youSave": "Вы экономите {{amount}}",
     "discountEnds": "Скидка заканчивается",
-    "discountSmall": "Скидка (<1%)"
+    "discountSmall": "Скидка (меньше {{threshold}})",
+    "lineDiscount": "Скидка",
+    "lineDiscountPercent": "Скидка ({{percent}})",
+    "reviewDiscount": "Скидка (−{{percent}})",
+    "lineCoupon": "Промокод {{code}}",
+    "lineScope": "Услуги, включённые в предложение",
+    "originalWording": "Исходная формулировка",
+    "lineBase": "Базовая цена",
+    "lineBounds": "Заданные пределы цены",
+    "lineMinimumBase": "Минимальная базовая оценка",
+    "lineAccountBase": "Базовая цена аккаунта",
+    "lineBuyerCommission": "Комиссия покупателя ({{percent}})"
   },
   "toast": {
     "dismiss": "Закрыть"
@@ -215,5 +226,13 @@
   },
   "format": {
     "atLeast": "Не менее {{value}}"
+  },
+  "validation": {
+    "maximumCharacters": "Введите не более {{maximum, number}} символов."
+  },
+  "workspaceNavigation": {
+    "people": "Люди",
+    "boosters": "Бустеры",
+    "staff": "Сотрудники"
   }
 }

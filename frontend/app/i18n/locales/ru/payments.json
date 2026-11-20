@@ -441,7 +441,6 @@
     "appealed_one": "Вы обжаловали решение {{count, number}} раз.",
     "appealed_other": "Вы обжаловали решение {{count, number}} раз.",
     "writeAtLeastCharacters": "Введите не менее {{count, number}} символов.",
-    "keepUnderCharacters": "Используйте менее {{count, number}} символов.",
     "appealed_few": "Вы обжаловали решение {{count, number}} раза.",
     "appealed_many": "Вы обжаловали решение {{count, number}} раз."
   },
@@ -507,7 +506,7 @@
   },
   "reconciliation": {
     "inspectAndReconcileProviderEvidence": "Проверка и сверка данных провайдера",
-    "aFreshCheckReadsAuthoritativeProviderEvidence": "Новая проверка считывает достоверные данные провайдера. Она не может одобрить перевод или вручную оплатить заказ. Для постановки проверки в очередь требуется недавнее подтверждение личности сотрудника.",
+    "aFreshCheckReadsAuthoritativeProviderEvidence": "При новой проверке сверяются официальные данные платёжного провайдера. С её помощью нельзя одобрить перевод или вручную отметить заказ как оплаченный. Чтобы поставить проверку в очередь, сотрудник должен недавно подтвердить свою личность.",
     "findProviderRecord": "Найти запись провайдера",
     "transferDirection": "Направление перевода",
     "providerPaymentID": "ID платежа у провайдера",

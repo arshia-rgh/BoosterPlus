@@ -1,10 +1,12 @@
 import type { To } from "../portal-router";
 import { portalFromPath, type Portal } from "../identity/portal";
+import { localizeDestination, type Locale } from "../i18n/locale";
 
 /** Public routing context supplied by the validated frontend host, never a role grant. */
 export interface PortalRouting {
   portal: Portal;
   origins: Record<Portal, string>;
+  savedLocale?: Locale;
 }
 
 export function canonicalPath(
@@ -36,16 +38,18 @@ export function portalDestination(to: To, routing: PortalRouting | null): To {
       : portal === "admin"
         ? routing.origins.admin
         : routing.origins.booster;
-  const destination =
-    portal === routing.portal ? normalized : origin + normalized;
-  if (typeof to === "string") return destination;
-  if (portal !== routing.portal)
-    return (
-      destination +
-      (to.search ? `?${to.search.replace(/^\?/, "")}` : "") +
-      (to.hash ? `#${to.hash.replace(/^#/, "")}` : "")
-    );
-  return { ...to, pathname: destination };
+  if (portal === routing.portal)
+    return typeof to === "string"
+      ? normalized
+      : { ...to, pathname: normalized };
+  const relative =
+    typeof to === "string"
+      ? normalized
+      : normalized +
+        (to.search ? `?${to.search.replace(/^\?/, "")}` : "") +
+        (to.hash ? `#${to.hash.replace(/^#/, "")}` : "");
+  // A saved preference is host-only. An explicit destination or source query already wins.
+  return origin + localizeDestination(relative, routing.savedLocale ?? null);
 }
 
 export function externalDestination(to: To): to is string {

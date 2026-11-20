@@ -445,7 +445,6 @@
     "appealed_one": "قدمت استئنافاً واحداً.",
     "appealed_other": "قدمت {{count, number}} استئناف.",
     "writeAtLeastCharacters": "اكتب {{count, number}} حرفاً على الأقل.",
-    "keepUnderCharacters": "اجعل النص أقل من {{count, number}} حرفاً.",
     "appealed_zero": "لم تقدم استئنافاً بعد.",
     "appealed_two": "قدمت استئنافين.",
     "appealed_few": "قدمت {{count, number}} استئنافات.",

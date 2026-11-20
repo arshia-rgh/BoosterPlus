@@ -12,6 +12,8 @@ import (
 func TestRequestLocalePrecedenceAndUnsupportedChinese(t *testing.T) {
 	for _, tc := range []struct{ query, cookie, accept, want string }{
 		{"fr", "ar", "ja", "fr"}, {"", "ar", "fr", "ar"}, {"", "", "id-ID;q=0.5,ru-RU;q=0.9", "ru"},
+		{"fr-FR-u-nu-latn", "", "", "fr"}, {"", "ja-JP-u-ca-japanese", "", "ja"},
+		{"", "", "zh-Latn,fr;q=0.8", "fr"}, {"zh-Latn", "ar", "fr", "en"},
 		{"zh", "", "", "zh-Hans"}, {"zh-CN", "", "", "zh-Hans"}, {"zh-SG", "", "", "zh-Hans"},
 		{"zh-Hans", "", "", "zh-Hans"}, {"zh-Hant", "fr", "ar", "en"}, {"zh-TW", "", "zh-CN", "en"},
 		{"zh-HK", "", "", "en"}, {"zh-Hans-TW", "", "", "en"}, {"", "", "zh-TW,fr;q=0.8", "fr"},

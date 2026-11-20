@@ -138,7 +138,7 @@
     "none": "なし",
     "outdatedRevision": "元の下書きリビジョンが古くなっています。最新の保存済み下書きと比較し、新しい変更を統合してからインポートを再準備してください。",
     "preparedSummary": "下書きリビジョン{{revision}}から準備済み。参照カタログ：{{references}}、サービス：{{services}}、パッケージ：{{packages}}、FAQ：{{faqs}}。",
-    "prepareRevision": "/{{slug}}の下書きリビジョン{{revision}}からインポートを準備します。game_slugとbase_revisionが一致する必要があります。古い設定をインポートする前に新しい変更を確認・統合してください。",
+    "prepareRevision": "/{{slug}}の下書きリビジョン{{revision}}をもとにインポートを準備してください。game_slugはこのゲームのスラッグ、base_revisionはこの下書きのリビジョンとそれぞれ一致する必要があります。古い設定をインポートする前に、新しい変更を確認して統合してください。",
     "replaceNamedDraft": "{{name}}の下書き設定を置き換える",
     "reviewImport": "インポートを確認",
     "saveYourCurrentEditsBeforePreparingAnother": "別のインポートを準備する前に現在の編集内容を保存してください。",

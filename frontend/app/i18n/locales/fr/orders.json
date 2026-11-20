@@ -211,8 +211,7 @@
     "iAcceptTheOrderTermsAndAskFor": "J’accepte les conditions de la commande et demande un prix.",
     "orderTerms": "Conditions de la commande",
     "weCouldnTConfirmYourOrderYetCheckAgain": "Nous n’avons pas encore pu confirmer votre commande. Vérifiez à nouveau le prix et la disponibilité actuels.",
-    "savedChoices": "Vos choix restent dans cet onglet pendant 15 minutes. Les données privées ne sont pas enregistrées.",
-    "discount": "Remise (−{{percent}})"
+    "savedChoices": "Vos choix restent dans cet onglet pendant 15 minutes. Les données privées ne sont pas enregistrées."
   },
   "purchaseReviewDialog": {
     "back": "Retour",
@@ -290,28 +289,6 @@
     "lockedDiscount": "Votre remise de {{percent}} est conservée sur tout devis envoyé avant le <time/>.",
     "progressAfterPayment": "La progression et la planification seront disponibles après vérification de votre paiement.",
     "agreedClock": "Heures calendaires écoulées après vérification du paiement et mise à disposition des informations et accès nécessaires à la livraison."
-  },
-  "favorites": {
-    "exploreGames": "Explorer les jeux",
-    "remove": "Retirer",
-    "favoriteCouldNotBeSaved": "Impossible d’enregistrer le favori",
-    "viewFavorites": "Voir les favoris",
-    "yourSavedOffers": "Vos offres enregistrées",
-    "savedItemsDoNotReserveAvailabilityOr": "Les éléments enregistrés ne réservent ni disponibilité ni prix.",
-    "refreshSavedItems": "Actualiser les éléments enregistrés",
-    "savedItemsCouldNotBeUpdated": "Impossible de mettre à jour les éléments enregistrés",
-    "loadingSavedItems": "Chargement des éléments enregistrés…",
-    "nextFavorites": "Favoris suivants",
-    "newestFavorites": "Favoris les plus récents",
-    "gameSavedToFavorites": "Jeu ajouté aux favoris",
-    "savedToFavorites": "Ajouté aux favoris",
-    "saveGameToFavorites": "Ajouter le jeu aux favoris",
-    "saveToFavorites": "Ajouter aux favoris",
-    "weCouldnTRefreshYourSavedItems": "Impossible d’actualiser vos éléments enregistrés.",
-    "weCouldnTLoadYourSavedItems": "Impossible de charger vos éléments enregistrés.",
-    "noSavedOffers": "Aucune offre enregistrée pour le moment.",
-    "unavailableNamed": "{{name}} · Actuellement indisponible",
-    "removeNamed": "Retirer {{name}}"
   },
   "orderStatusBanner": {
     "inProgress": "En cours",

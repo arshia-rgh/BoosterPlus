@@ -28,9 +28,10 @@ English is the source and fallback. Arabic copy is Modern Standard Arabic.
 **Chinese means Simplified Chinese (`zh-Hans`)**, not Traditional Chinese.
 Supported regional variants such as `en-GB`, `fr-CA`, `ar-EG`, `id-ID`, `ja-JP`
 and `ru-RU` normalize to their base catalog. `zh`, `zh-CN`, `zh-SG`, and
-`zh-Hans-*` select `zh-Hans`. `zh-Hant`, `zh-TW`, `zh-HK`, and `zh-MO` do not
-silently select another writing system. They are unsupported until a separate
-Traditional Chinese catalog is added.
+Simplified Chinese tags select `zh-Hans`. Both runtimes recognize language
+tags with Unicode extensions, such as `fr-FR-u-nu-latn`. Explicit Chinese
+scripts other than `Hans` and the regions TW, HK and MO fall back to English
+for an explicit selection. Browser negotiation skips those candidates.
 
 ## Locations and ownership
 
@@ -81,7 +82,14 @@ The selector writes a one-year, `SameSite=Lax`, path `/` cookie, with `Secure` o
 HTTPS. It replaces the current URL's language query while retaining the path,
 other query parameters, hash and navigation state, and avoids scrolling to the
 top. It is available in signed-out and signed-in navigation. Cookies are scoped
-to each host; links carry the locale between the existing portal destinations.
+to each host. Links to another configured portal carry an explicit URL
+language or the source host's saved preference, including English. A language
+already present on the destination link takes precedence. If the source has
+only a browser preference, the destination can honor its own saved preference.
+Filter and pagination updates through the portal router retain an explicit
+language. An unsaved-edit guard permits a change to the language alone while
+continuing to protect changes of record, filter, hash or navigation state
+that the editor normally guards.
 
 Use the existing `Link`, `Anchor` and routing wrappers, not bespoke locale URL
 concatenation. Internal destinations retain the current locale; external links,
@@ -115,6 +123,12 @@ content, and does not translate authored article/game names.
    messages.
 7. Run catalog, source, behavioral and layout checks. Update this guide if the
    architecture or conventions change.
+
+When help points to a menu, use the menu's own translated labels. The staff
+sign-in help and owner navigation both read `ui:workspaceNavigation` for
+People, Staff and Boosters. Read interpolated sentences with each real role
+name, since a standalone menu label can need a different grammatical case
+in running text.
 
 Examples use the actual APIs:
 
@@ -188,6 +202,12 @@ Known application-owned server errors are mapped at the client presentation
 boundary. Preserve field paths, validation limits, request bodies, permissions,
 server outcomes and unknown/third-party text. Never translate JSON keys, enum
 values, IDs, addresses, canonical form numbers, tokens or clipboard contents.
+For a maximum character count, use the shared `ui:validation.maximumCharacters`
+message and pass its numeric `maximum`. Match the server's inclusive limit and
+its Unicode counting rules when validating text entered in the browser. For
+final pay, assignment and payment cases, use `ui/text-limits.ts`. It counts
+code points, includes outer whitespace in the maximum and trims it for the
+minimum. An HTML `maxLength` counts UTF-16 units and can block valid input.
 Raw audit evidence and user/staff notes remain exact. Published CMS/policy copy,
 article bodies, catalog labels and submitted content are authored data; their
 surrounding application controls are localized. Do not rewrite accepted terms
@@ -217,6 +237,13 @@ currency-free display. `formatDecimal` formats arbitrary decimal strings without
 losing historical crypto precision or trailing zeros; its default is ungrouped.
 Use canonical original values for submission and copying. Percent helpers in
 `ui/price.tsx` format the server's percentage; they never calculate a discount.
+Use `ui/price-line-label.ts` and `PriceLineText` to display saved price lines.
+The helper recognizes generated labels from their pricing context and keeps
+authored quote lines, product titles and coupon codes as entered. A historical
+single-line quote can exactly match the default “Quoted scope” row. In that
+case, the translated view includes a disclosure with the original English
+wording. A positive saving recorded at zero whole percent displays as below
+1%; the amount and currency still come from the saved record.
 
 `formatDate` defaults to the established UTC display; pass an explicit timezone
 where the existing feature requires one. Calendar availability keeps its chosen
@@ -276,8 +303,9 @@ node --test tests/i18n-rtl-layout.test.mjs
 The catalog check verifies missing/extra keys, nonempty strings, interpolation
 syntax/placeholders, balanced compatible rich tags and each locale's plural
 categories. It runs in `frontend/Makefile`'s staged checks and the existing npm
-validation workflow. `i18n:audit` finds direct JSX/attribute copy and visible
-or accessible text in CSS `content` declarations. Supply translated labels
+validation workflow. `i18n:audit` checks directly rendered JSX, attributes,
+inline filter field labels and hints, route descriptions, and visible or
+accessible text in CSS `content` declarations. Supply translated labels
 through markup or a translated data attribute such as `content: attr(data-label)`.
 The audit has a narrow allowlist for exact brands and technical units. It cannot prove that every
 computed string or pure helper is localized: also review dynamic templates,
@@ -303,6 +331,11 @@ payment, assignment, refund, notification promise or support guarantee. All six
 additional languages still need native-speaker editorial review, especially
 financial/legal copy, gaming terminology and Arabic grammatical flow. Automated
 catalog checks and rendered checks do not establish native-speaker approval.
+For a language review, compare financial, identity and consent messages with
+their English source and rendered context. Check who pays whom, whether an
+action was agreed or completed, and the exact amounts, deadlines and
+placeholders. Return corrections to the original reviewer and record the
+languages, surfaces, reviewer type and verification scope.
 
 For each future feature, check: all owned and accessible copy translated; all
 seven catalogs updated; correct plurals and exact formatting; authored/protocol

@@ -184,7 +184,18 @@
     "optionDiscount": "{{label}} · {{now}}（{{discount}}，原价{{original}}）",
     "youSave": "节省{{amount}}",
     "discountEnds": "折扣结束时间",
-    "discountSmall": "折扣（小于1%）"
+    "discountSmall": "折扣（减免不足 {{threshold}}）",
+    "lineDiscount": "折扣",
+    "lineDiscountPercent": "折扣（减免 {{percent}}）",
+    "reviewDiscount": "折扣（−{{percent}}）",
+    "lineCoupon": "优惠码 {{code}}",
+    "lineScope": "报价范围",
+    "originalWording": "原文",
+    "lineBase": "基础价格",
+    "lineBounds": "设定的价格上下限",
+    "lineMinimumBase": "最低基础估价",
+    "lineAccountBase": "账号基础价格",
+    "lineBuyerCommission": "买家佣金（{{percent}}）"
   },
   "toast": {
     "dismiss": "关闭"
@@ -212,5 +223,13 @@
   },
   "format": {
     "atLeast": "至少{{value}}"
+  },
+  "validation": {
+    "maximumCharacters": "最多可输入 {{maximum, number}} 个字符。"
+  },
+  "workspaceNavigation": {
+    "people": "人员",
+    "boosters": "代练",
+    "staff": "员工"
   }
 }

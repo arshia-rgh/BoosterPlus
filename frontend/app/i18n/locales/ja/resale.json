@@ -231,9 +231,9 @@
     "checkingPayoutObligations": "支払義務を確認中…",
     "refreshPayoutQueue": "支払いキューを更新",
     "yourPayoutDraftsAreKeptRefreshThe": "支払いの下書きは保持されています。判断の記録や売上金の支払い前にキューを更新してください。",
-    "noOutstandingSellerObligations": "未払いの販売者支払義務はありません。",
-    "moreSellerObligations": "その他の販売者支払義務",
-    "firstSellerObligations": "最初の販売者支払義務",
+    "noOutstandingSellerObligations": "販売者への未払い金はありません。",
+    "moreSellerObligations": "販売者への支払義務をさらに表示",
+    "firstSellerObligations": "販売者への支払義務の一覧の先頭へ",
     "eachAmountBelongsToAnAcceptedSeller": "各金額は承諾済み販売者オファーに紐づきます。買い取り方式ではチャットで安全にアカウントアクセスを依頼する必要があります。委託販売では購入者の入金確定、受取確認、検収完了も必要です。未解決の紛争や返金がある場合、委託販売の支払いは確認のため保留されます。確定した購入者返金には、別途販売者精算の判断が必要です。その後、すべての受け渡し条件を満たした時点でスタッフが確認済み売上金を支払います。",
     "settlementReviewNeeded": "精算の確認が必要",
     "currentlyEligibleForAuthorization": "現在承認可能",
@@ -348,7 +348,8 @@
     "priceHighToLow": "価格：高い順",
     "enterAPositivePriceWithAtMost": "正の価格を小数点以下2桁以内で入力してください。",
     "enterAThreeLetterListingCurrencySuchAs": "USDなどの3文字の出品通貨を入力してください。",
-    "enterAListingCurrencyToComparePrices": "価格を比較するには出品通貨を入力してください。"
+    "enterAListingCurrencyToComparePrices": "価格を比較するには出品通貨を入力してください。",
+    "currencyHelp": "例：USD。価格で絞り込むには通貨の指定が必要です。"
   },
   "accountPresentation": {
     "region": "地域",

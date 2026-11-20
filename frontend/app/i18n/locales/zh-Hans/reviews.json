@@ -103,7 +103,7 @@
     "internalNote": "内部审核备注：{{note}}",
     "acceptedPolicyContent": "已接受的发布政策：{{policy}}",
     "laterRevisions": "后续修订",
-    "firstRevisions": "最早修订",
+    "firstRevisions": "返回修订记录首页",
     "reviewAndConfirmThePublicationPolicy": "请查看并确认发布政策。",
     "chooseTheDocumentedContentPolicyViolation": "请选择有据可查的内容政策违规项。",
     "theCustomerWithdrewThisReviewStaffCannot": "客户已撤回此评价。工作人员无法重新发布。",

@@ -58,7 +58,7 @@ it.each(["customer", "admin", "booster"])(
     } else {
       expect(
         screen.getByText(
-          `Use your invited ${portal} account. Email or Google verification is followed by your authenticator.`,
+          `Use the account the owner added to the ${portal} workspace. After email or Google verification, confirm your identity with your authenticator.`,
         ),
       ).toBeVisible();
     }

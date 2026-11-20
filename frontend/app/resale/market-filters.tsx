@@ -69,7 +69,9 @@ export default function MarketFilters({
             defaultValue: "Listing currency",
           }),
           maxLength: 3,
-          help: "e.g. USD — needed for price filters.",
+          help: t("marketFilters.currencyHelp", {
+            defaultValue: "e.g. USD — needed for price filters.",
+          }),
         },
         {
           key: "max_price",

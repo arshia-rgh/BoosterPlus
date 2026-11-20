@@ -12,7 +12,7 @@
     "newsControls": "Le champ « {{label}} » contient des caractères non pris en charge. Retirez les caractères de contrôle masqués et réessayez.",
     "newsLength": "Le champ « {{label}} » doit contenir au maximum {{maximum}} caractères (actuellement {{current}}).",
     "newsRequired": "Renseignez le champ « {{label}} » avant publication.",
-    "discountOwner": "Les remises supérieures à {{maximum}} % nécessitent le propriétaire. Saisissez {{maximum}} ou moins.",
+    "discountOwner": "Seul le propriétaire peut fixer une remise supérieure à {{maximum}} %. Saisissez {{maximum}} ou moins.",
     "chooseItems": "Choisissez au maximum {{maximum}} articles.",
     "excludeItems": "Excluez au maximum {{maximum}} articles.",
     "chooseGames": "Choisissez au maximum {{maximum}} jeux.",

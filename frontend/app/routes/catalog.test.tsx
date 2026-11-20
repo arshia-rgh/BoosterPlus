@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { loadCatalog, loadGame, loadOffering } from "../catalog/loaders.server";
 import { loader as gamesLoader, meta as gamesMeta } from "./games";
+import { loadRequestI18n } from "../i18n/request.server";
 import Game, { loader as gameLoader, meta as gameMeta } from "./game";
 import Service, {
   loader as serviceLoader,
@@ -46,6 +47,22 @@ const oneService = {
   slug: "test",
   configuration: { services: [{ key: "rank" }], packages: [] },
 };
+
+it("renders the games description in the negotiated document language", async () => {
+  const loaderData = await loadRequestI18n(
+    new Request("https://playora.test/games", {
+      headers: { "accept-language": "fr-CA" },
+    }),
+  );
+  const matches = [
+    { id: "root", pathname: "/", params: {}, meta: [], loaderData },
+  ];
+  expect(gamesMeta({ matches })).toContainEqual({
+    name: "description",
+    content:
+      "Parcourez les jeux publiés, les services de boosting sur mesure et les forfaits prédéfinis.",
+  });
+});
 const twoServices = {
   slug: "test",
   configuration: {

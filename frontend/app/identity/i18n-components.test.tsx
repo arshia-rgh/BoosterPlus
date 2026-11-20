@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n/provider";
-import { createTranslator } from "../i18n/runtime";
+import { createTranslator, loadResources } from "../i18n/runtime";
+import { visibleGroups } from "../admin/modules";
 import type { Locale } from "../i18n/locale";
 import en from "../i18n/locales/en/identity.json";
 import ar from "../i18n/locales/ar/identity.json";
@@ -37,6 +38,71 @@ for (const [language, catalog] of Object.entries(catalogs)) {
   const locale = language as Locale;
   const resources = { [locale]: { identity: catalog } };
   describe(`${locale} identity presentation`, () => {
+    it.each([
+      {
+        portal: "admin",
+        href: "/admin/team/staff",
+        signInRole: catalog.portal.admin,
+        workspace: catalog.identity.admin,
+      },
+      {
+        portal: "booster",
+        href: "/admin/team/boosters",
+        signInRole: catalog.portal.booster,
+        workspace: catalog.identity.booster,
+      },
+    ])(
+      "names the owner’s current menu path on the $portal sign-in page",
+      async ({ portal, href, signInRole, workspace }) => {
+        const loginResources = await loadResources(locale, ["identity", "ui"]);
+        const ownerResources = await loadResources(locale, ["admin", "ui"]);
+        const groups = visibleGroups(
+          true,
+          createTranslator(locale, ownerResources),
+        );
+        const group = groups.find((entry) =>
+          entry.modules.some((module) => module.href === href),
+        );
+        const section = group?.modules.find((module) => module.href === href);
+        if (!group || !section)
+          throw new Error(`Owner menu is missing ${href}`);
+
+        vi.stubGlobal(
+          "fetch",
+          vi.fn().mockResolvedValue(Response.json({ ...session, portal })),
+        );
+        render(
+          <I18nProvider locale={locale} resources={loginResources}>
+            <MemoryRouter initialEntries={[`/${portal}/login`]}>
+              <Identity title="PLAYORA" />
+            </MemoryRouter>
+          </I18nProvider>,
+        );
+        expect(
+          await screen.findByText(
+            catalog.identity.staffSignInInstructions.replace(
+              "{{portal}}",
+              signInRole,
+            ),
+          ),
+        ).toBeVisible();
+        fireEvent.click(
+          screen.getByRole("button", {
+            name: catalog.identity.needAccessToThisWorkspace,
+          }),
+        );
+        const help = screen.getByText(
+          catalog.identity.askWorkspaceAccess
+            .replace("{{group}}", group.label)
+            .replace("{{section}}", section.label)
+            .replace("{{portal}}", workspace),
+        );
+        expect(help).toBeVisible();
+        expect(help).toHaveTextContent(group.label);
+        expect(help).toHaveTextContent(section.label);
+      },
+    );
+
     it("renders sign-in controls and the full terms sentence in the selected language", async () => {
       vi.stubGlobal(
         "fetch",

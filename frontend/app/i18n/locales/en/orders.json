@@ -56,28 +56,6 @@
     "retired": "Closed without payment",
     "checking": "Being checked"
   },
-  "favorites": {
-    "favoriteCouldNotBeSaved": "Favorite could not be saved",
-    "viewFavorites": "View favorites",
-    "yourSavedOffers": "Your saved offers",
-    "savedItemsDoNotReserveAvailabilityOr": "Saved items do not reserve availability or prices.",
-    "refreshSavedItems": "Refresh saved items",
-    "savedItemsCouldNotBeUpdated": "Saved items could not be updated",
-    "loadingSavedItems": "Loading saved items…",
-    "exploreGames": "Explore games",
-    "remove": "Remove",
-    "nextFavorites": "Next favorites",
-    "newestFavorites": "Newest favorites",
-    "gameSavedToFavorites": "Game saved to favorites",
-    "savedToFavorites": "Saved to favorites",
-    "saveGameToFavorites": "Save game to favorites",
-    "saveToFavorites": "Save to favorites",
-    "weCouldnTRefreshYourSavedItems": "We couldn’t refresh your saved items.",
-    "weCouldnTLoadYourSavedItems": "We couldn’t load your saved items.",
-    "noSavedOffers": "No saved offers yet.",
-    "unavailableNamed": "{{name}} · Currently unavailable",
-    "removeNamed": "Remove {{name}}"
-  },
   "detail": {
     "orderAccessUnavailable": "Order access unavailable",
     "customerSignIn": "Customer sign-in",
@@ -262,8 +240,7 @@
     "weCouldnTConfirmYourOrderYetCheckAgain": "We couldn’t confirm your order yet. Check again to see the current price and availability.",
     "subtotal": "Subtotal",
     "savedChoices": "Your choices stay in this tab for 15 minutes. Private details are not saved.",
-    "estimate": "Estimate",
-    "discount": "Discount (−{{percent}})"
+    "estimate": "Estimate"
   },
   "latestUpdate": {
     "latestUpdate": "Latest update",

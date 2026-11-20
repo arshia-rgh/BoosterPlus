@@ -464,5 +464,27 @@
     "previousRequest": "Previous request: {{percent}}. Choose a preference again to describe your current request.",
     "upperError": "Enter an upper win rate from 0 to 100, with at most one decimal place.",
     "upperLabel": "Upper win rate (%)"
+  },
+  "favorites": {
+    "favoriteCouldNotBeSaved": "Favorite could not be saved",
+    "viewFavorites": "View favorites",
+    "yourSavedOffers": "Your saved offers",
+    "savedItemsDoNotReserveAvailabilityOr": "Saved items do not reserve availability or prices.",
+    "refreshSavedItems": "Refresh saved items",
+    "savedItemsCouldNotBeUpdated": "Saved items could not be updated",
+    "loadingSavedItems": "Loading saved items…",
+    "exploreGames": "Explore games",
+    "remove": "Remove",
+    "nextFavorites": "Next favorites",
+    "newestFavorites": "Newest favorites",
+    "gameSavedToFavorites": "Game saved to favorites",
+    "savedToFavorites": "Saved to favorites",
+    "saveGameToFavorites": "Save game to favorites",
+    "saveToFavorites": "Save to favorites",
+    "weCouldnTRefreshYourSavedItems": "We couldn’t refresh your saved items.",
+    "weCouldnTLoadYourSavedItems": "We couldn’t load your saved items.",
+    "noSavedOffers": "No saved offers yet.",
+    "unavailableNamed": "{{name}} · Currently unavailable",
+    "removeNamed": "Remove {{name}}"
   }
 }

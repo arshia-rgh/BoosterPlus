@@ -281,8 +281,6 @@
     "chooseABooster": "ブースターを選んでください。",
     "enterAnAmountAboveUSD000": "USD 0.00より大きい金額を入力してください。",
     "writeAtLeast10Characters": "10文字以上で入力してください。",
-    "keepThisUnder4000Characters": "4,000文字未満にしてください。",
-    "keepThisUnder2000Characters": "2,000文字未満にしてください。",
     "writeAShortMessageForTheCustomer": "お客様への短いメッセージを入力してください。",
     "tickThisToConfirmTheBoosterAndPay": "ブースターと報酬を確認したらチェックしてください。",
     "changeBooster": "ブースターを変更",

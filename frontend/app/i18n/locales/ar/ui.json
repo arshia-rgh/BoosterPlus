@@ -189,7 +189,18 @@
     "optionDiscount": "{{label}} · {{now}} ({{discount}}، سابقًا {{original}})",
     "youSave": "توفر {{amount}}",
     "discountEnds": "ينتهي الخصم",
-    "discountSmall": "خصم (<1%)"
+    "discountSmall": "خصم (أقل من {{threshold}})",
+    "lineDiscount": "خصم",
+    "lineDiscountPercent": "خصم ({{percent}})",
+    "reviewDiscount": "الخصم (\u2066−{{percent}}\u2069)",
+    "lineCoupon": "قسيمة الخصم {{code}}",
+    "lineScope": "نطاق العمل المشمول بعرض السعر",
+    "originalWording": "النص الأصلي",
+    "lineBase": "السعر الأساسي",
+    "lineBounds": "حدود السعر المحددة",
+    "lineMinimumBase": "الحد الأدنى للتقدير الأساسي",
+    "lineAccountBase": "السعر الأساسي للحساب",
+    "lineBuyerCommission": "عمولة المشتري ({{percent}})"
   },
   "toast": {
     "dismiss": "إغلاق"
@@ -217,5 +228,13 @@
   },
   "format": {
     "atLeast": "على الأقل {{value}}"
+  },
+  "validation": {
+    "maximumCharacters": "استخدم {{maximum, number}} حرفًا كحد أقصى."
+  },
+  "workspaceNavigation": {
+    "people": "الأشخاص",
+    "boosters": "المعزّزون",
+    "staff": "الموظفون"
   }
 }

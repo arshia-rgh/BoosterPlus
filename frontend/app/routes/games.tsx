@@ -1,22 +1,25 @@
-import { metadataTranslator } from "../brand/public-metadata";
 import {
+  metadataTranslator,
   publicPageMetadata,
   type PublicMetaArgs,
 } from "../brand/public-metadata";
 import { loadCatalog } from "../catalog/loaders.server";
 import { GameCatalog } from "../catalog/public";
 export function meta(args: PublicMetaArgs = {}) {
+  const t = metadataTranslator(args);
   return [
     ...publicPageMetadata(args),
     {
-      title: metadataTranslator(args)("pages.games", {
+      title: t("pages.games", {
         defaultValue: "Games — PLAYORA",
       }),
     },
     {
       name: "description",
-      content:
-        "Browse published games, custom boosting services and fixed packages.",
+      content: t("games.description", {
+        defaultValue:
+          "Browse published games, custom boosting services and fixed packages.",
+      }),
     },
   ];
 }

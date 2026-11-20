@@ -186,7 +186,18 @@
     "optionDiscount": "{{label}} · {{now}} ({{discount}}, au lieu de {{original}})",
     "youSave": "Vous économisez {{amount}}",
     "discountEnds": "Fin de la réduction",
-    "discountSmall": "Réduction (<1 %)"
+    "discountSmall": "Réduction (<{{threshold}})",
+    "lineDiscount": "Réduction",
+    "lineDiscountPercent": "Réduction ({{percent}})",
+    "reviewDiscount": "Réduction (−{{percent}})",
+    "lineCoupon": "Code promo {{code}}",
+    "lineScope": "Prestation prévue au devis",
+    "originalWording": "Libellé d’origine",
+    "lineBase": "Prix de base",
+    "lineBounds": "Limites de prix configurées",
+    "lineMinimumBase": "Estimation de base minimale",
+    "lineAccountBase": "Prix de base du compte",
+    "lineBuyerCommission": "Commission à la charge de l’acheteur ({{percent}})"
   },
   "toast": {
     "dismiss": "Fermer"
@@ -214,5 +225,13 @@
   },
   "format": {
     "atLeast": "Au moins {{value}}"
+  },
+  "validation": {
+    "maximumCharacters": "Utilisez {{maximum, number}} caractères au maximum."
+  },
+  "workspaceNavigation": {
+    "people": "Personnes",
+    "boosters": "Boosters",
+    "staff": "Personnel"
   }
 }

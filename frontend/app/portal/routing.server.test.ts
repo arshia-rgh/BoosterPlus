@@ -42,3 +42,17 @@ it("fails closed when split SSR lacks trusted role context or API authority", ()
   vi.stubEnv("PROXY_SHARED_KEY", "");
   expect(publicAPIHeaders).toThrow("API authority");
 });
+
+it("carries only the saved language out of the host cookie", () => {
+  split();
+  const ctx = routingContext(
+    new Request("https://admin.playora.example/orders", {
+      headers: {
+        "X-Playora-Frontend-Portal": "admin",
+        cookie: "private_session=example; playora_locale=ar-SA",
+      },
+    }),
+  );
+  expect(ctx?.savedLocale).toBe("ar");
+  expect(JSON.stringify(ctx)).not.toContain("private_session");
+});

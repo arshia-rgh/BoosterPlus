@@ -1,4 +1,5 @@
 import type { PortalRouting } from "./routing";
+import { savedLocale } from "../i18n/locale";
 
 export function routingContext(request: Request): PortalRouting | null {
   const admin = process.env.ADMIN_PUBLIC_ORIGIN;
@@ -15,9 +16,11 @@ export function routingContext(request: Request): PortalRouting | null {
     throw new Error("Portal routing context is unavailable");
   // The Node entrypoint validates the three configured origins and overwrites
   // this header after exact host routing. None of these values are credentials.
+  const locale = savedLocale(request);
   return {
     portal: portal as PortalRouting["portal"],
     origins: { customer, admin, booster },
+    ...(locale ? { savedLocale: locale } : {}),
   };
 }
 

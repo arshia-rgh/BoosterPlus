@@ -329,8 +329,10 @@ function DirectoryView({
           audience === "customer"
             ? t("admin:copy.customers", { defaultValue: "Customers" })
             : audience === "booster"
-              ? t("admin:copy.boosters", { defaultValue: "Boosters" })
-              : t("admin:copy.staff", { defaultValue: "Staff" })
+              ? t("ui:workspaceNavigation.boosters", {
+                  defaultValue: "Boosters",
+                })
+              : t("ui:workspaceNavigation.staff", { defaultValue: "Staff" })
         }
         columns={columns}
         rows={users}

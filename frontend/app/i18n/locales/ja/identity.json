@@ -189,8 +189,6 @@
     "retryConnection": "接続を再試行",
     "signInOrCreateYourAccount": "ログインまたはアカウント作成",
     "needAccessToThisWorkspace": "このワークスペースへのアクセスが必要ですか？",
-    "boosters": "ブースター",
-    "staffAccess": "スタッフアクセス",
     "saveYourRecoveryCodesToFinishSigning": "ログインを完了するには、復旧コードを保存してください。",
     "openingYourWorkspace": "ワークスペースを開いています…",
     "requestCompleted": "リクエストが完了しました。",
@@ -213,9 +211,9 @@
     "emailDoesNotRemoveMfa": "メール認証だけでは第2の認証要素を解除できません。設定キー、パスワード、復旧コードは絶対に送らないでください。",
     "verified": "確認済み",
     "emailOrderUpdates": "注文の更新をメールで受け取る",
-    "googleWorkspaceUnavailable": "このGoogleアカウントでは{{portal}}にアクセスできません。オーナーに、このワークスペースへのアカウントの追加または復元を依頼してください。",
-    "staffSignInInstructions": "招待された{{portal}}アカウントを使用してください。メールまたはGoogleの認証後に、認証アプリでの確認が必要です。",
-    "askWorkspaceAccess": "オーナーに、チーム → {{section}}で{{portal}}ワークスペースを選び、メールアドレスを追加するよう依頼してください。別のワークスペースのアカウントではアクセスできません。",
+    "googleWorkspaceUnavailable": "このGoogleアカウントでは{{portal}}用ワークスペースにアクセスできません。オーナーに、このワークスペースへのアカウントの追加または復元を依頼してください。",
+    "staffSignInInstructions": "オーナーが{{portal}}用ワークスペースに追加したアカウントを使用してください。メールまたはGoogleでの認証後、認証アプリで本人確認を行ってください。",
+    "askWorkspaceAccess": "オーナーに、「{{group}} → {{section}}」で{{portal}}用ワークスペースを選択し、あなたのメールアドレスを追加するよう依頼してください。別のワークスペースのアカウントではアクセスできません。",
     "boosterDestinations": "<orders>割り当て済み注文のワークスペース</orders>または<calendar>空き時間カレンダー</calendar>を開きます。"
   },
   "mfaSetup": {

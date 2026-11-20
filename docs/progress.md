@@ -1,5 +1,48 @@
 # Implementation progress
 
+## Independent localization review (21 November 2026)
+
+The owner chose independent AI language review for this pass on the isolated
+`feat/playora-i18n` branch. The review started at `2a046a3c`. Two linguistic
+reviewers screened all 35 frontend namespaces and the Go mail catalogs across
+Arabic, French, Indonesian, Japanese, Simplified Chinese and Russian. They
+read financial, security and privacy messages, plural forms and samples from
+other surfaces in context. A separate reviewer compared all 47 agreement,
+policy, consent, display-label and email entries per language with English
+(282 translated entries) and checked 72 code-email substitutions. The three
+reports led to corrections in 216 distinct translation entries before the
+final checkout-label review. Corrections included the direction of seller
+payouts, agreement versus receipt of booster pay, the buyer commission,
+protected refunds, hidden defects and verification-code expiry. Human
+native-speaker editorial approval remains open.
+
+The engineering review reproduced language loss between portal hosts and on
+marketplace searches, a blocked language change in a dirty coupon form,
+missing favorites and search-description translations, inconsistent handling
+of language tags and English price lines in translated checkout. Regression
+coverage exercises these paths with synthetic records. The changes preserve
+saved price evidence, original agreement wording and wire values. A historical
+quote line identical to the system default now makes the exact original label
+available alongside its translation. The review also corrected the display of
+fractional and sub-one-percent savings, the sign position in Arabic, and the
+2,000- and 4,000-code-point limits in financial forms. The independent
+engineering reviewer closed all findings with 35 independent scenarios, 133
+repository tests and three Go packages under the race detector. The final
+catalog check covers 35 namespaces in seven languages and 10,274 English
+messages. The direct-copy audit found zero candidates in 683 source files.
+The browser review also found that Russian staff sign-in instructions used
+the wrong grammatical case and the access help referred to an old menu.
+The sign-in help now uses the same translated People, Staff and Boosters
+labels as the owner menu and explains how the owner grants access. The
+original language reviewers passed the corrected financial and workspace
+messages. The engineering reviewer also passed 35 route/locale combinations
+for the help and 85 associated repository tests. Each of Chromium and WebKit
+passed five portal checks plus two layout checks. Eight additional rendered
+cases verified the Russian instructions and the actual owner menu path for
+both roles at 390 and 1440 pixels. A first run observed the original tab
+instead of the new terms tab. The corrected test checks both tabs.
+See [the localization guide](internationalization.md) for the conventions.
+
 ## Seven-language localization (20 November 2026, local feature branch)
 
 The isolated `feat/playora-i18n` branch starts at committed local main

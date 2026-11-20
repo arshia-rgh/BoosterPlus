@@ -189,8 +189,6 @@
     "retryConnection": "Coba hubungkan lagi",
     "signInOrCreateYourAccount": "Masuk atau buat akun Anda",
     "needAccessToThisWorkspace": "Perlu akses ke ruang kerja ini?",
-    "boosters": "Booster",
-    "staffAccess": "Akses staf",
     "saveYourRecoveryCodesToFinishSigning": "Simpan kode pemulihan Anda untuk menyelesaikan proses masuk.",
     "openingYourWorkspace": "Membuka ruang kerja Anda…",
     "requestCompleted": "Permintaan selesai.",
@@ -214,8 +212,8 @@
     "verified": "Terverifikasi",
     "emailOrderUpdates": "Kirim pembaruan pesanan melalui email",
     "googleWorkspaceUnavailable": "Akses {{portal}} tidak tersedia untuk akun Google ini. Minta pemilik menambahkan atau memulihkan akun Anda di ruang kerja ini.",
-    "staffSignInInstructions": "Gunakan akun {{portal}} yang telah diundang. Verifikasi email atau Google dilanjutkan dengan autentikator Anda.",
-    "askWorkspaceAccess": "Minta pemilik menambahkan email Anda melalui Tim → {{section}}, dengan memilih ruang kerja {{portal}}. Akun di ruang kerja lain tidak memberi akses ke sini.",
+    "staffSignInInstructions": "Gunakan akun yang telah ditambahkan oleh pemilik ke ruang kerja {{portal}}. Setelah verifikasi melalui email atau Google, konfirmasikan identitas Anda dengan aplikasi autentikator.",
+    "askWorkspaceAccess": "Minta pemilik menambahkan email Anda melalui {{group}} → {{section}}, lalu memilih ruang kerja {{portal}}. Akun di ruang kerja lain tidak memberikan akses ke sini.",
     "boosterDestinations": "Buka <orders>ruang kerja pesanan yang ditugaskan</orders> atau <calendar>kalender ketersediaan</calendar> Anda."
   },
   "mfaSetup": {
@@ -363,7 +361,7 @@
     "update_your_email_address": "Perbarui alamat email Anda",
     "update_your_google_connection": "Perbarui koneksi Google Anda",
     "view_protected_account_information": "Lihat informasi akun yang dilindungi",
-    "record_this_completed_external_seller_payout": "Catat pembayaran penjual eksternal yang selesai ini",
+    "record_this_completed_external_seller_payout": "Catat pembayaran eksternal kepada penjual yang telah selesai ini",
     "continue_this_privacy_request": "Lanjutkan permintaan privasi ini",
     "update_this_game_article": "Perbarui artikel game ini",
     "update_this_game_catalog": "Perbarui katalog game ini",
@@ -387,10 +385,10 @@
     "verify_this_refund_transfer": "Verifikasi transfer pengembalian dana ini",
     "cancel_this_refund": "Batalkan pengembalian dana ini",
     "update_this_refund": "Perbarui pengembalian dana ini",
-    "approve_this_seller_payout": "Setujui pembayaran penjual ini",
-    "verify_this_seller_payout_transfer": "Verifikasi transfer pembayaran penjual ini",
-    "cancel_this_seller_payout": "Batalkan pembayaran penjual ini",
-    "update_this_seller_payout": "Perbarui pembayaran penjual ini",
+    "approve_this_seller_payout": "Setujui pembayaran ini kepada penjual",
+    "verify_this_seller_payout_transfer": "Verifikasi transfer ini kepada penjual",
+    "cancel_this_seller_payout": "Batalkan pembayaran ini kepada penjual",
+    "update_this_seller_payout": "Perbarui pembayaran ini kepada penjual",
     "continue_viewing_protected_information": "Lanjutkan melihat informasi yang dilindungi"
   }
 }

@@ -479,5 +479,27 @@
     "previousRequest": "Demande précédente : {{percent}}. Choisissez à nouveau une préférence pour décrire votre demande actuelle.",
     "upperError": "Saisissez un taux de victoire supérieur de 0 à 100, avec une décimale maximum.",
     "upperLabel": "Taux de victoire supérieur (%)"
+  },
+  "favorites": {
+    "exploreGames": "Explorer les jeux",
+    "remove": "Retirer",
+    "favoriteCouldNotBeSaved": "Impossible d’enregistrer le favori",
+    "viewFavorites": "Voir les favoris",
+    "yourSavedOffers": "Vos offres enregistrées",
+    "savedItemsDoNotReserveAvailabilityOr": "Les éléments enregistrés ne réservent ni disponibilité ni prix.",
+    "refreshSavedItems": "Actualiser les éléments enregistrés",
+    "savedItemsCouldNotBeUpdated": "Impossible de mettre à jour les éléments enregistrés",
+    "loadingSavedItems": "Chargement des éléments enregistrés…",
+    "nextFavorites": "Favoris suivants",
+    "newestFavorites": "Favoris les plus récents",
+    "gameSavedToFavorites": "Jeu ajouté aux favoris",
+    "savedToFavorites": "Ajouté aux favoris",
+    "saveGameToFavorites": "Ajouter le jeu aux favoris",
+    "saveToFavorites": "Ajouter aux favoris",
+    "weCouldnTRefreshYourSavedItems": "Impossible d’actualiser vos éléments enregistrés.",
+    "weCouldnTLoadYourSavedItems": "Impossible de charger vos éléments enregistrés.",
+    "noSavedOffers": "Aucune offre enregistrée pour le moment.",
+    "unavailableNamed": "{{name}} · Actuellement indisponible",
+    "removeNamed": "Retirer {{name}}"
   }
 }

@@ -327,7 +327,7 @@
     "bodyBlock": "كتلة المحتوى {{number}}",
     "articleDetails": "تفاصيل المقال",
     "showingArticles_zero": "عرض {{countLabel}} مقالًا",
-    "showingArticles_two": "عرض {{countLabel}} مقالين",
+    "showingArticles_two": "عدد المقالات المعروضة: {{countLabel}}",
     "showingArticles_few": "عرض {{countLabel}} مقالات",
     "showingArticles_many": "عرض {{countLabel}} مقالًا"
   }

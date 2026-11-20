@@ -184,7 +184,18 @@
     "optionDiscount": "{{label}} · {{now}}（{{discount}}、通常{{original}}）",
     "youSave": "{{amount}}お得",
     "discountEnds": "割引終了",
-    "discountSmall": "割引（1%未満）"
+    "discountSmall": "割引（{{threshold}}未満）",
+    "lineDiscount": "割引",
+    "lineDiscountPercent": "割引（{{percent}}）",
+    "reviewDiscount": "割引（−{{percent}}）",
+    "lineCoupon": "クーポン {{code}}",
+    "lineScope": "見積もりの対象範囲",
+    "originalWording": "元の表記",
+    "lineBase": "基本料金",
+    "lineBounds": "設定された価格の上下限",
+    "lineMinimumBase": "最低基本見積額",
+    "lineAccountBase": "アカウントの基本価格",
+    "lineBuyerCommission": "購入者手数料（{{percent}}）"
   },
   "toast": {
     "dismiss": "閉じる"
@@ -212,5 +223,13 @@
   },
   "format": {
     "atLeast": "{{value}}以上"
+  },
+  "validation": {
+    "maximumCharacters": "{{maximum, number}}文字以内で入力してください。"
+  },
+  "workspaceNavigation": {
+    "people": "ユーザー",
+    "boosters": "ブースター",
+    "staff": "スタッフ"
   }
 }

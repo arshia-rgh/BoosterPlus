@@ -240,8 +240,8 @@
     "refreshPayoutQueue": "تحديث قائمة المدفوعات",
     "yourPayoutDraftsAreKeptRefreshThe": "مسودات المدفوعات محفوظة. حدّث القائمة قبل تسجيل قرار أو صرف العائدات.",
     "noOutstandingSellerObligations": "لا توجد التزامات معلّقة للبائعين.",
-    "moreSellerObligations": "المزيد من التزامات البائعين",
-    "firstSellerObligations": "أولى التزامات البائعين",
+    "moreSellerObligations": "المزيد من الالتزامات بالدفع للبائعين",
+    "firstSellerObligations": "أولى الالتزامات بالدفع للبائعين",
     "eachAmountBelongsToAnAcceptedSeller": "كل مبلغ مرتبط بعرض بائع مقبول. تتطلب عروض الشراء المسبق طلب الوصول إلى الحساب بأمان في الدردشة. ويتطلب البيع بالعمولة أيضًا تسوية دفع المشتري وتأكيد التسليم وإتمام الفحص. توقف النزاعات النشطة أو الاستردادات غير المحسومة مدفوعات البيع بالعمولة للمراجعة. تتطلب استردادات المشتري المؤكدة قرار تسوية منفصلًا للبائع. بعد ذلك يصرف الموظفون العائدات المُراجعة عند استيفاء جميع شروط التسليم.",
     "settlementReviewNeeded": "مراجعة التسوية مطلوبة",
     "currentlyEligibleForAuthorization": "مؤهل حاليًا للتفويض",
@@ -356,7 +356,8 @@
     "priceHighToLow": "السعر: من الأعلى إلى الأقل",
     "enterAPositivePriceWithAtMost": "أدخل سعرًا موجبًا بمنزلتين عشريتين كحد أقصى.",
     "enterAThreeLetterListingCurrencySuchAs": "أدخل عملة الإعلان بثلاثة أحرف، مثل USD.",
-    "enterAListingCurrencyToComparePrices": "أدخل عملة الإعلان لمقارنة الأسعار."
+    "enterAListingCurrencyToComparePrices": "أدخل عملة الإعلان لمقارنة الأسعار.",
+    "currencyHelp": "مثال: USD. يلزم تحديد العملة لتصفية النتائج حسب السعر."
   },
   "accountPresentation": {
     "region": "المنطقة",

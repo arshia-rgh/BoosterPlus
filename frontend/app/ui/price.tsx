@@ -7,8 +7,16 @@ import "./primitives.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { minorAmount } from "./money";
 import { LocalTime } from "./local-time";
+import { PriceLineText } from "./price-line-text";
+import {
+  discountLineLabel,
+  percentLabel,
+  type PriceLine,
+  type PriceLineDisplay,
+} from "./price-line-label";
 
 export { minorAmount, money } from "./money";
+export { percentLabel, type PriceLine } from "./price-line-label";
 
 /** Server price unit. Amounts are whole minor-unit strings computed by the API. */
 export type PublicDiscount = {
@@ -157,17 +165,6 @@ export function SettlingAmount({
   );
 }
 
-/** A positive saving may be below the server's whole-percent precision. */
-export function percentLabel(percent: number, locale: Locale = "en"): string {
-  if (locale !== "en") {
-    const formatted = new Intl.NumberFormat(locale, {
-      style: "percent",
-      maximumFractionDigits: 15,
-    }).format((percent === 0 ? 1 : percent) / 100);
-    return percent === 0 ? `<${formatted}` : formatted;
-  }
-  return percent === 0 ? "<1%" : `${String(percent)}%`;
-}
 /** Called only for an authoritative positive saving or configured service offer. */
 export function offLabel(
   percent: number,
@@ -299,16 +296,11 @@ export function OfferTag({ children }: { children: ReactNode }) {
   return <span className="ui-offer-tag">{children}</span>;
 }
 
-export type PriceLine = {
-  key: string;
-  label: string;
-  amount_minor: string;
-};
-
 /** Breakdown lines with a final total row; discount lines use the offer tone. */
 export function PriceLines({
   currency,
   lines,
+  lineLabel,
   totalLabel,
   total,
   struck,
@@ -316,6 +308,7 @@ export function PriceLines({
 }: {
   currency: string;
   lines: PriceLine[];
+  lineLabel?: (line: PriceLine) => PriceLineDisplay;
   totalLabel: string;
   total: string;
   struck?: string | undefined;
@@ -331,12 +324,13 @@ export function PriceLines({
           data-kind={line.key === "discount" ? "discount" : undefined}
         >
           <dt>
-            {line.key === "discount" &&
-            (line.label === "Discount (0%)" ||
-              (percent === 0 && line.label === "Discount")) &&
-            BigInt(line.amount_minor) < 0n
-              ? t("ui:price.discountSmall", { defaultValue: "Discount (<1%)" })
-              : line.label}
+            <PriceLineText
+              value={
+                lineLabel
+                  ? lineLabel(line)
+                  : discountLineLabel(line, percent, t, locale)
+              }
+            />
           </dt>
           <dd>
             <span className="ui-money">

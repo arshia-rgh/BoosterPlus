@@ -1,4 +1,6 @@
 import { useI18n } from "../i18n/provider";
+import { priceLineLabels } from "../ui/price-line-label";
+import { PriceLineText } from "../ui/price-line-text";
 import { Icon } from "../ui/icon";
 import { Loading } from "../ui/loading";
 import { mediaReturn } from "../admin/directory-filters";
@@ -56,9 +58,15 @@ const sectionDefinitions = [
   { id: "history", label: "Activity" },
 ];
 function CustomerEstimate({ detail }: { detail: Detail }) {
-  const { t, formatMoney } = useI18n("orders");
+  const { t, locale, formatMoney } = useI18n("orders");
   if (detail.order.kind !== "custom") return null;
   const estimate = detail.estimate;
+  const service = detail.offer.configuration.services.find(
+    (service) => service.key === detail.order.service,
+  );
+  const lineLabel = priceLineLabels(estimate, t, locale, {
+    hasSurcharges: !!service?.pricing?.surcharges?.length,
+  });
   return (
     <section
       className="admin-customer-estimate"
@@ -91,7 +99,9 @@ function CustomerEstimate({ detail }: { detail: Detail }) {
               <dl>
                 {estimate.lines.map((line) => (
                   <div key={line.key}>
-                    <dt>{line.label}</dt>
+                    <dt>
+                      <PriceLineText value={lineLabel(line)} />
+                    </dt>
                     <dd>{formatMoney(line.amount_minor, estimate.currency)}</dd>
                   </div>
                 ))}
@@ -394,6 +404,9 @@ function Workspace({
                       </h4>
                       <Agreement
                         data={agreement}
+                        fixedShop={
+                          detail.estimate.evaluator === "fixed_shop_price"
+                        }
                         accepted={!!detail.contract}
                         staff
                       />

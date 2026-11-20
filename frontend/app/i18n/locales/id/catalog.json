@@ -464,5 +464,27 @@
     "previousRequest": "Permintaan sebelumnya: {{percent}}. Pilih preferensi lagi untuk menjelaskan permintaan saat ini.",
     "upperError": "Masukkan batas atas win rate dari 0 hingga 100, maksimal satu angka desimal.",
     "upperLabel": "Batas atas win rate (%)"
+  },
+  "favorites": {
+    "exploreGames": "Jelajahi game",
+    "remove": "Hapus",
+    "favoriteCouldNotBeSaved": "Favorit tidak dapat disimpan",
+    "viewFavorites": "Lihat favorit",
+    "yourSavedOffers": "Penawaran tersimpan Anda",
+    "savedItemsDoNotReserveAvailabilityOr": "Item tersimpan tidak menjamin ketersediaan atau harga.",
+    "refreshSavedItems": "Muat ulang item tersimpan",
+    "savedItemsCouldNotBeUpdated": "Item tersimpan tidak dapat diperbarui",
+    "loadingSavedItems": "Memuat item tersimpan…",
+    "nextFavorites": "Favorit berikutnya",
+    "newestFavorites": "Favorit terbaru",
+    "gameSavedToFavorites": "Game disimpan ke favorit",
+    "savedToFavorites": "Disimpan ke favorit",
+    "saveGameToFavorites": "Simpan game ke favorit",
+    "saveToFavorites": "Simpan ke favorit",
+    "weCouldnTRefreshYourSavedItems": "Kami tidak dapat memuat ulang item tersimpan Anda.",
+    "weCouldnTLoadYourSavedItems": "Kami tidak dapat memuat item tersimpan Anda.",
+    "noSavedOffers": "Belum ada penawaran tersimpan.",
+    "unavailableNamed": "{{name}} · Saat ini tidak tersedia",
+    "removeNamed": "Hapus {{name}}"
   }
 }

@@ -523,10 +523,10 @@
   },
   "descriptions": {
     "recorded": "Pergerakan dompet tercatat.",
-    "historicalRefund": "Pengembalian dana historis yang disetujui staf dikreditkan dalam jumlah USD yang Anda terima.",
+    "historicalRefund": "Pengembalian dana terdahulu yang disetujui staf telah dikreditkan sebesar jumlah USD yang Anda setujui.",
     "refund": "Pengembalian dana pesanan yang disetujui dipulihkan ke sumber tunai dan kredit belanja aslinya.",
     "purchase": "Pesanan dibayar dari jumlah tunai dan kredit belanja yang ditinjau.",
-    "seller": "Pembayaran disetujui staf atas kewajiban penjual yang Anda terima.",
+    "seller": "Pembayaran yang disetujui staf atas jumlah yang disepakati untuk dibayarkan kepada Anda sebagai penjual.",
     "booster": "Pendapatan disepakati dilepas setelah keputusan staf terpisah.",
     "topup": "Pendanaan terverifikasi dikreditkan ke tunai tersedia.",
     "held": "Tunai dicadangkan untuk penarikan; tidak dapat dibelanjakan selama ditahan.",

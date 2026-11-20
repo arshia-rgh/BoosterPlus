@@ -293,8 +293,8 @@
     "contentsTitle": "المحتويات",
     "jumpToAPolicySection": "الانتقال إلى قسم من السياسة",
     "contents_zero": "المحتويات · لا أقسام ({{countLabel}})",
-    "contents_one": "المحتويات · قسم واحد ({{countLabel}})",
-    "contents_two": "المحتويات · قسمان ({{countLabel}})",
+    "contents_one": "المحتويات · عدد الأقسام: {{countLabel}}",
+    "contents_two": "المحتويات · عدد الأقسام: {{countLabel}}",
     "contents_few": "المحتويات · {{countLabel}} أقسام",
     "contents_many": "المحتويات · {{countLabel}} قسمًا",
     "contents_other": "المحتويات · {{countLabel}} قسم"

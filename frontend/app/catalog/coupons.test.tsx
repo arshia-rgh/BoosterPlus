@@ -3,11 +3,50 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
 import { get, post, APIError } from "../identity/api";
 import Coupons from "./coupons";
+import { LanguageSelector } from "../i18n/selector";
+import { Link } from "../portal-router";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
   post: vi.fn(),
 }));
+
+it("keeps a coupon draft through language selection and guards a real departure", async () => {
+  vi.mocked(get).mockResolvedValue({ coupons: [], next: "" });
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/coupons",
+        element: (
+          <>
+            <LanguageSelector />
+            <Coupons />
+            <Link to="/admin">Leave</Link>
+          </>
+        ),
+      },
+      { path: "/admin", element: <main /> },
+    ],
+    { initialEntries: ["/admin/coupons?lang=en"] },
+  );
+  render(<RouterProvider router={router} />);
+  await screen.findByText("No coupons have been configured.");
+  fireEvent.click(screen.getByRole("button", { name: "New coupon" }));
+  fireEvent.change(screen.getByLabelText("Coupon name"), {
+    target: { value: "Unsaved coupon" },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
+    target: { value: "fr" },
+  });
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?lang=fr");
+  });
+  expect(screen.getByLabelText("Coupon name")).toHaveValue("Unsaved coupon");
+  fireEvent.click(screen.getByRole("link", { name: "Leave" }));
+  await screen.findByRole("alert");
+  expect(router.state.location.pathname).toBe("/admin/coupons");
+  document.cookie = "playora_locale=; Max-Age=0; Path=/";
+});
 it("distinguishes load failure from empty and resets visible scope only on explicit current-revision load", async () => {
   const definition = {
     code: "FIXTURE",

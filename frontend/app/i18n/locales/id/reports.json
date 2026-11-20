@@ -73,7 +73,7 @@
     "orders": "Pesanan",
     "paymentReceipts": "Tanda terima pembayaran",
     "refundObligations": "Kewajiban pengembalian dana",
-    "sellerPayouts": "Pembayaran penjual",
+    "sellerPayouts": "Pembayaran kepada penjual",
     "catalog": "Katalog",
     "staff": "Staf",
     "auditEventsOwner": "Peristiwa audit (pemilik)",
@@ -125,7 +125,7 @@
     "orders": "Pesanan",
     "receipts": "Tanda terima pembayaran",
     "refunds": "Kewajiban pengembalian dana",
-    "payouts": "Pembayaran penjual",
+    "payouts": "Pembayaran kepada penjual",
     "catalog": "Katalog",
     "staff": "Staf",
     "audits": "Peristiwa audit (pemilik)"

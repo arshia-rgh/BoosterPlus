@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, post, unknownErrorMessage } from "../identity/api";
@@ -284,6 +286,44 @@ it("keeps a struck price and badge and shows several lines in place", () => {
   expect(lines).toHaveTextContent("Epic to Legend");
   expect(lines).toHaveTextContent("−USD 2.66");
   expect(lines).toHaveTextContent("Epic to LegendUSD 15.00");
+});
+it("translates the generated quote and coupon rows while keeping the saved code and amounts", async () => {
+  setup("2000");
+  const quoted = {
+    ...detail,
+    contract: {
+      ...detail.contract,
+      data: {
+        currency: "EUR",
+        subtotal_minor: "1300",
+        amount_minor: "1234",
+        discount: { code: "SAVE-01", amount_minor: "66" },
+        lines: [
+          { key: "scope", label: "Quoted scope", amount_minor: "1300" },
+          { key: "coupon", label: "Coupon SAVE-01", amount_minor: "-66" },
+        ],
+      },
+    },
+  } as unknown as Detail;
+  show(
+    <I18nProvider
+      locale="fr"
+      resources={await loadResources("fr", ["payments", "ui"])}
+    >
+      <Checkout detail={quoted} admin={false} changed={vi.fn()} />
+    </I18nProvider>,
+  );
+  const lines = document.querySelector(".order-pay-lines");
+  expect(lines).toHaveTextContent("Prestation prévue au devis");
+  expect(lines).toHaveTextContent("Code promo SAVE-01");
+  expect(lines).toHaveTextContent("13,00 EUR");
+  expect(lines).toHaveTextContent("-0,66 EUR");
+  const original = screen.getByRole("button", { name: "Libellé d’origine" });
+  expect(original).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(original);
+  expect(screen.getByText("Quoted scope")).toBeVisible();
+  expect(screen.getByText("Quoted scope")).toHaveAttribute("lang", "en");
+  expect(post).not.toHaveBeenCalled();
 });
 it("keeps consent unavailable until the funding review has loaded", () => {
   setup("2000", "wallet", false);

@@ -464,5 +464,27 @@
     "previousRequest": "以前のリクエスト：{{percent}}。今回のご希望を改めて選択してください。",
     "upperError": "勝率の上限を0～100、小数点以下1桁までで入力してください。",
     "upperLabel": "勝率の上限（%）"
+  },
+  "favorites": {
+    "exploreGames": "ゲームを見る",
+    "remove": "削除",
+    "favoriteCouldNotBeSaved": "お気に入りを保存できませんでした",
+    "viewFavorites": "お気に入りを表示",
+    "yourSavedOffers": "保存したオファー",
+    "savedItemsDoNotReserveAvailabilityOr": "保存しても、在庫や価格は確保されません。",
+    "refreshSavedItems": "保存した項目を更新",
+    "savedItemsCouldNotBeUpdated": "保存した項目を更新できませんでした",
+    "loadingSavedItems": "保存した項目を読み込み中…",
+    "nextFavorites": "次のお気に入り",
+    "newestFavorites": "新しいお気に入り",
+    "gameSavedToFavorites": "ゲームをお気に入りに保存しました",
+    "savedToFavorites": "お気に入りに保存しました",
+    "saveGameToFavorites": "ゲームをお気に入りに保存",
+    "saveToFavorites": "お気に入りに保存",
+    "weCouldnTRefreshYourSavedItems": "保存した項目を更新できませんでした。",
+    "weCouldnTLoadYourSavedItems": "保存した項目を読み込めませんでした。",
+    "noSavedOffers": "保存したオファーはまだありません。",
+    "unavailableNamed": "{{name}} · 現在利用不可",
+    "removeNamed": "{{name}}を削除"
   }
 }

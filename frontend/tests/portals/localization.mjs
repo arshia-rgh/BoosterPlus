@@ -145,6 +145,25 @@ export async function localizationJourney(
       assert.match(await persisted.text(), /<html[^>]+lang="ru"[^>]+dir="ltr"/);
       await expect(selector).toHaveValue("ru");
       if (portal !== "customer") {
+        // Only the source host has the saved Russian preference.
+        await context.addCookies([
+          { name: "playora_locale", value: "en", url: origins.customer },
+        ]);
+        const terms = page
+          .locator(`a[href^="${origins.customer}/terms"]`)
+          .first();
+        await expect(terms).toHaveAttribute(
+          "href",
+          origins.customer + "/terms?lang=ru",
+        );
+        const [termsPage] = await Promise.all([
+          context.waitForEvent("page"),
+          terms.click(),
+        ]);
+        await expect(termsPage).toHaveURL(origins.customer + "/terms?lang=ru");
+        await expect(termsPage.locator("html")).toHaveAttribute("lang", "ru");
+        await termsPage.close();
+        await expect(page).toHaveURL(origin + "/login");
         await context.addCookies([
           {
             name: cookieName(portal),

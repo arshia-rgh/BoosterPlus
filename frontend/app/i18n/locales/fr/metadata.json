@@ -285,5 +285,8 @@
     "recovery": "Codes de récupération",
     "preferences": "Vos préférences",
     "account": "Votre compte"
+  },
+  "games": {
+    "description": "Parcourez les jeux publiés, les services de boosting sur mesure et les forfaits prédéfinis."
   }
 }

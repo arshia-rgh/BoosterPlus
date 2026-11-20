@@ -430,7 +430,7 @@
     "customerSellerAndOrderConversationsAppearHere": "Здесь появятся чаты клиентов, продавцов и заказов.",
     "forAnExistingOrderUseItsMessagesTab": "Для существующего заказа используйте его вкладку «Сообщения».",
     "anOrderNeedsYourReview": "Заказ требует вашей проверки",
-    "boosterAcceptedThePay": "Бустер принял оплату",
+    "boosterAcceptedThePay": "Бустер согласился на предложенную оплату",
     "boosterDeclinedThePay": "Бустер отклонил оплату",
     "boosterPutAnOrderOnHold": "Бустер приостановил заказ",
     "customerAnsweredTheSignInForm": "Клиент ответил на форму входа",
@@ -481,7 +481,7 @@
   "notices": {
     "label0": "Заявка аккаунта обновлена",
     "label1": "Заказ требует вашей проверки",
-    "label2": "Бустер принял оплату",
+    "label2": "Бустер согласился на предложенную оплату",
     "label3": "Бустер отклонил оплату",
     "label4": "Бустер приостановил заказ",
     "label5": "Клиент ответил на форму входа",

@@ -41,6 +41,44 @@ function Location() {
   );
 }
 
+it.each(["ar", "en"] as const)(
+  "carries saved %s across portal hosts on an unprefixed visit",
+  (locale) => {
+    render(
+      <MemoryRouter initialEntries={["/orders"]}>
+        <PortalRoutingProvider routing={{ ...admin, savedLocale: locale }}>
+          <Link
+            to={{ pathname: "/terms", search: "?version=v1", hash: "#details" }}
+          >
+            Terms
+          </Link>
+          <Anchor href="/terms?lang=ja">Japanese terms</Anchor>
+          <Link to="/admin/account">Account</Link>
+          <Anchor href="/api/v1/export">Export</Anchor>
+          <Anchor href="https://example.test/help">Help</Anchor>
+        </PortalRoutingProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Terms")).toHaveAttribute(
+      "href",
+      origins.customer + "/terms?version=v1&lang=" + locale + "#details",
+    );
+    expect(screen.getByText("Japanese terms")).toHaveAttribute(
+      "href",
+      origins.customer + "/terms?lang=ja",
+    );
+    expect(screen.getByText("Account")).toHaveAttribute("href", "/account");
+    expect(screen.getByText("Export")).toHaveAttribute(
+      "href",
+      "/api/v1/export",
+    );
+    expect(screen.getByText("Help")).toHaveAttribute(
+      "href",
+      "https://example.test/help",
+    );
+  },
+);
+
 it("uses clean portal URLs while keeping record context and query-only section transitions", async () => {
   function Content() {
     const navigate = useNavigate();

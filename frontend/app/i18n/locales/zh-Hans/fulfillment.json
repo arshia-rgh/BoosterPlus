@@ -281,8 +281,6 @@
     "chooseABooster": "请选择代练。",
     "enterAnAmountAboveUSD000": "请输入大于 USD 0.00 的金额。",
     "writeAtLeast10Characters": "请输入至少10个字符。",
-    "keepThisUnder4000Characters": "请控制在4,000个字符以内。",
-    "keepThisUnder2000Characters": "请控制在2,000个字符以内。",
     "writeAShortMessageForTheCustomer": "请给客户写一条简短消息。",
     "tickThisToConfirmTheBoosterAndPay": "请勾选以确认代练及报酬。",
     "changeBooster": "更换代练",

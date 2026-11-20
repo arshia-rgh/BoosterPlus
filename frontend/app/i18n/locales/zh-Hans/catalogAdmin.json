@@ -138,7 +138,7 @@
     "none": "无",
     "outdatedRevision": "源草稿修订版本已过期。请与最新保存的草稿比较并合并较新的更改，然后重新准备导入。",
     "preparedSummary": "基于草稿修订版本{{revision}}准备。参考目录：{{references}}；服务：{{services}}；套餐：{{packages}}；常见问题：{{faqs}}。",
-    "prepareRevision": "请基于/{{slug}}的草稿修订版本{{revision}}准备导入。game_slug与base_revision必须一致；导入旧配置前，请审核并合并较新的更改。",
+    "prepareRevision": "请基于 /{{slug}} 的草稿版本 {{revision}} 准备导入文件。game_slug 须与该游戏的网址标识一致，base_revision 须与该草稿的版本一致。导入旧配置前，请核对并合并较新的更改。",
     "replaceNamedDraft": "替换{{name}}的草稿配置",
     "reviewImport": "审核导入",
     "saveYourCurrentEditsBeforePreparingAnother": "准备其他导入前，请保存当前更改。",

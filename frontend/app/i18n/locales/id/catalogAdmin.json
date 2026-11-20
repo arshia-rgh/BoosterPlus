@@ -138,7 +138,7 @@
     "none": "Tidak ada",
     "outdatedRevision": "Revisi draf sumber sudah usang. Bandingkan dengan draf tersimpan terbaru dan gabungkan perubahan baru sebelum menyiapkan ulang impor.",
     "preparedSummary": "Disiapkan dari revisi draf {{revision}}. Katalog referensi: {{references}}; layanan: {{services}}; paket: {{packages}}; FAQ: {{faqs}}.",
-    "prepareRevision": "Siapkan impor dari /{{slug}}, revisi draf {{revision}}. game_slug dan base_revision harus cocok; tinjau dan gabungkan perubahan baru sebelum mengimpor konfigurasi lama.",
+    "prepareRevision": "Siapkan impor dari /{{slug}}, revisi draf {{revision}}. Nilai game_slug harus sesuai dengan slug game dan base_revision harus sesuai dengan revisi draf. Tinjau dan gabungkan perubahan terbaru sebelum mengimpor konfigurasi lama.",
     "replaceNamedDraft": "Ganti konfigurasi draf untuk {{name}}",
     "reviewImport": "Tinjau impor",
     "saveYourCurrentEditsBeforePreparingAnother": "Simpan perubahan saat ini sebelum menyiapkan impor lain.",

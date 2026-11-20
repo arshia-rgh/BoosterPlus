@@ -211,8 +211,7 @@
     "iAcceptTheOrderTermsAndAskFor": "Я принимаю условия заказа и запрашиваю цену.",
     "orderTerms": "Условия заказа",
     "weCouldnTConfirmYourOrderYetCheckAgain": "Пока не удалось подтвердить заказ. Проверьте снова, чтобы увидеть текущую цену и доступность.",
-    "savedChoices": "Ваши параметры сохраняются в этой вкладке на 15 минут. Закрытые сведения не сохраняются.",
-    "discount": "Скидка (−{{percent}})"
+    "savedChoices": "Ваши параметры сохраняются в этой вкладке на 15 минут. Закрытые сведения не сохраняются."
   },
   "purchaseReviewDialog": {
     "back": "Назад",
@@ -290,28 +289,6 @@
     "lockedDiscount": "Ваша скидка {{percent}} сохранится для любого предложения, которое мы отправим до <time/>.",
     "progressAfterPayment": "Прогресс и расписание станут доступны после подтверждения оплаты.",
     "agreedClock": "Календарные часы после подтверждения оплаты и получения необходимых для выполнения данных и доступа."
-  },
-  "favorites": {
-    "exploreGames": "Посмотреть игры",
-    "remove": "Удалить",
-    "favoriteCouldNotBeSaved": "Не удалось сохранить в избранное",
-    "viewFavorites": "Посмотреть избранное",
-    "yourSavedOffers": "Ваши сохранённые предложения",
-    "savedItemsDoNotReserveAvailabilityOr": "Сохранение не резервирует наличие и цену.",
-    "refreshSavedItems": "Обновить сохранённые предложения",
-    "savedItemsCouldNotBeUpdated": "Не удалось обновить сохранённые предложения",
-    "loadingSavedItems": "Загрузка сохранённых предложений…",
-    "nextFavorites": "Следующие избранные",
-    "newestFavorites": "Новое в избранном",
-    "gameSavedToFavorites": "Игра добавлена в избранное",
-    "savedToFavorites": "Добавлено в избранное",
-    "saveGameToFavorites": "Добавить игру в избранное",
-    "saveToFavorites": "Добавить в избранное",
-    "weCouldnTRefreshYourSavedItems": "Не удалось обновить ваши сохранённые предложения.",
-    "weCouldnTLoadYourSavedItems": "Не удалось загрузить ваши сохранённые предложения.",
-    "noSavedOffers": "Сохранённых предложений пока нет.",
-    "unavailableNamed": "{{name}} · Сейчас недоступно",
-    "removeNamed": "Удалить {{name}}"
   },
   "orderStatusBanner": {
     "inProgress": "В работе",

@@ -211,8 +211,7 @@
     "iAcceptTheOrderTermsAndAskFor": "我接受订单条款并申请报价。",
     "orderTerms": "订单条款",
     "weCouldnTConfirmYourOrderYetCheckAgain": "暂时无法确认您的订单。请重新检查当前价格和可用性。",
-    "savedChoices": "您的选择会在此标签页保留15分钟。私密信息不会保存。",
-    "discount": "折扣（−{{percent}}）"
+    "savedChoices": "您的选择会在此标签页保留15分钟。私密信息不会保存。"
   },
   "purchaseReviewDialog": {
     "back": "返回",
@@ -290,28 +289,6 @@
     "lockedDiscount": "我们在<time/>之前发送的任何报价都会保留您的{{percent}}折扣。",
     "progressAfterPayment": "付款核实后即可查看进度并安排时间。",
     "agreedClock": "付款核实且交付所需信息和访问权限准备就绪后经过的自然小时数。"
-  },
-  "favorites": {
-    "exploreGames": "探索游戏",
-    "remove": "移除",
-    "favoriteCouldNotBeSaved": "无法保存收藏",
-    "viewFavorites": "查看收藏",
-    "yourSavedOffers": "您保存的服务",
-    "savedItemsDoNotReserveAvailabilityOr": "保存项目不会预留库存或锁定价格。",
-    "refreshSavedItems": "刷新已保存项目",
-    "savedItemsCouldNotBeUpdated": "无法更新已保存项目",
-    "loadingSavedItems": "正在加载已保存项目…",
-    "nextFavorites": "下一页收藏",
-    "newestFavorites": "最新收藏",
-    "gameSavedToFavorites": "游戏已加入收藏",
-    "savedToFavorites": "已加入收藏",
-    "saveGameToFavorites": "收藏游戏",
-    "saveToFavorites": "加入收藏",
-    "weCouldnTRefreshYourSavedItems": "未能刷新您保存的项目。",
-    "weCouldnTLoadYourSavedItems": "未能加载您保存的项目。",
-    "noSavedOffers": "暂无已保存的服务。",
-    "unavailableNamed": "{{name}} · 当前不可用",
-    "removeNamed": "移除{{name}}"
   },
   "orderStatusBanner": {
     "inProgress": "进行中",

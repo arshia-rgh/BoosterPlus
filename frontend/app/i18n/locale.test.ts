@@ -11,6 +11,12 @@ describe("locale resolution", () => {
   it.each([
     ["ar-SA", "ar"],
     ["fr-CA", "fr"],
+    ["fr-FR-u-nu-latn", "fr"],
+    ["ja-JP-u-ca-japanese", "ja"],
+    ["zh-Hans-CN-u-nu-hanidec", "zh-Hans"],
+    ["zh-Latn", null],
+    ["zh-Hans-TW", null],
+    ["fr-US-CA", null],
     ["id-ID", "id"],
     ["ja-JP", "ja"],
     ["ru-RU", "ru"],
@@ -57,6 +63,18 @@ describe("locale resolution", () => {
         }),
       ),
     ).toBe("ru");
+  });
+  it("matches supported extended browser tags and skips unsupported Chinese scripts", () => {
+    for (const request of [
+      new Request("https://playora.test/?lang=fr-FR-u-nu-latn"),
+      new Request("https://playora.test/", {
+        headers: { cookie: "playora_locale=fr-FR-u-nu-latn" },
+      }),
+      new Request("https://playora.test/", {
+        headers: { "accept-language": "zh-Latn, fr-FR-u-nu-latn;q=0.8" },
+      }),
+    ])
+      expect(resolveLocale(request)).toBe("fr");
   });
   it("ignores malformed cookies and explicitly unsupported traditional Chinese", () => {
     expect(

@@ -54,6 +54,19 @@ it("loads full transaction and staff contexts only on their routes", () => {
     "admin",
   );
 });
+it.each(["/games/test", "/favorites"])(
+  "loads the translated favorites actions for %s",
+  async (path) => {
+    const data = await loadRequestI18n(
+      new Request("https://playora.test" + path + "?lang=fr"),
+    );
+    const t = createTranslator("fr", data.resources, "catalog");
+    expect(t("favorites.saveGameToFavorites")).toBe(
+      "Ajouter le jeu aux favoris",
+    );
+    expect(data.resources.fr).not.toHaveProperty("orders");
+  },
+);
 it("revalidates resources on route and language changes, preserving record query changes", () => {
   const currentUrl = new URL("https://playora.test/games?lang=fr");
   expect(

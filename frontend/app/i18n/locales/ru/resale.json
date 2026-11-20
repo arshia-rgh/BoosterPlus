@@ -352,7 +352,8 @@
     "priceHighToLow": "Цена: по убыванию",
     "enterAPositivePriceWithAtMost": "Введите положительную цену, не более двух знаков после запятой.",
     "enterAThreeLetterListingCurrencySuchAs": "Введите трёхбуквенную валюту объявления, например USD.",
-    "enterAListingCurrencyToComparePrices": "Введите валюту объявления для сравнения цен."
+    "enterAListingCurrencyToComparePrices": "Введите валюту объявления для сравнения цен.",
+    "currencyHelp": "Например, USD. Для фильтрации по цене нужно указать валюту."
   },
   "accountPresentation": {
     "region": "Регион",

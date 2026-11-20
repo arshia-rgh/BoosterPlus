@@ -658,8 +658,7 @@
     "waitingForAppealDeadline": "Decision sent; waiting for the customer or the appeal window to end on {{deadline}}.",
     "appealed_one": "You've appealed {{count, number}} time.",
     "appealed_other": "You've appealed {{count, number}} times.",
-    "writeAtLeastCharacters": "Write at least {{count, number}} characters.",
-    "keepUnderCharacters": "Keep this under {{count, number}} characters."
+    "writeAtLeastCharacters": "Write at least {{count, number}} characters."
   },
   "policyValidation": {
     "enterAPolicyTitleOf1120Characters": "Enter a policy title of 1–120 characters.",

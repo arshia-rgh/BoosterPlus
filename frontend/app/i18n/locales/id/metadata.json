@@ -285,5 +285,8 @@
     "recovery": "Kode pemulihan",
     "preferences": "Preferensi Anda",
     "account": "Akun Anda"
+  },
+  "games": {
+    "description": "Jelajahi game yang sudah diterbitkan, layanan boosting sesuai kebutuhan, dan paket tetap."
   }
 }

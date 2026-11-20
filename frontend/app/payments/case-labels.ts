@@ -1,5 +1,6 @@
 import type { Locale } from "../i18n/locale";
-import type { Translator } from "../i18n/runtime";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { textLimitIssues } from "../ui/text-limits";
 const copy = (t: Translator | undefined, key: string, value: string) =>
   t ? t(key, { defaultValue: value }) : value;
 // Plain words for service cases, shared by the customer Help tab and the admin
@@ -324,31 +325,13 @@ export function textIssues(
   value: string,
   min: number,
   max: number,
-  t?: Translator,
+  t: Translator = createTranslator("en"),
 ) {
-  if (value.includes("\0") || Array.from(value.trim()).length < min)
-    return [
-      {
-        path,
-        message: t
-          ? t("payments:caseLabels.writeAtLeastCharacters", {
-              defaultValue: "Write at least {{count, number}} characters.",
-              count: min,
-            })
-          : `Write at least ${String(min)} characters.`,
-      },
-    ];
-  if (Array.from(value).length > max)
-    return [
-      {
-        path,
-        message: t
-          ? t("payments:caseLabels.keepUnderCharacters", {
-              defaultValue: "Keep this under {{count, number}} characters.",
-              count: max,
-            })
-          : `Keep this under ${max.toLocaleString("en-US")} characters.`,
-      },
-    ];
-  return [];
+  return textLimitIssues(path, value, max, t, {
+    count: min,
+    message: t("payments:caseLabels.writeAtLeastCharacters", {
+      defaultValue: "Write at least {{count, number}} characters.",
+      count: min,
+    }),
+  });
 }

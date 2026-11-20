@@ -1,4 +1,5 @@
 import { OwnedTerm } from "../i18n/owned-term";
+import { priceLineLabels, reviewDiscountLabel } from "../ui/price-line-label";
 import { Icon } from "../ui/icon";
 import { makeMessage } from "./messages";
 import { useI18n } from "../i18n/provider";
@@ -542,7 +543,7 @@ function ProductFlow({
   product: PublicProduct;
   reload: () => void;
 }) {
-  const { t, formatNumber, formatMoney } = useI18n("shop");
+  const { t, locale, formatNumber, formatMoney } = useI18n("shop");
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -1408,12 +1409,11 @@ function ProductFlow({
                     },
                     {
                       key: "discount",
-                      label: t("public.discountPercent", {
-                        defaultValue: "Discount (\u2212{{percent}}%)",
-                        percent: formatNumber(
-                          quoted.price.discount.percent_off,
-                        ),
-                      }),
+                      label: reviewDiscountLabel(
+                        quoted.price.discount,
+                        t,
+                        locale,
+                      ),
                       amount_minor:
                         "-" + quoted.price.discount.amount_off_minor,
                     },
@@ -1522,7 +1522,7 @@ function ShopTotal({
   state: string;
   retry: () => void;
 }) {
-  const { t } = useI18n("shop");
+  const { t, locale } = useI18n("shop");
   if (quantityIssue) return <p role="status">{quantityIssue}</p>;
   const shown = quoted ?? last;
   if (!shown)
@@ -1556,6 +1556,16 @@ function ShopTotal({
         <PriceLines
           currency={shown.price.currency}
           lines={shown.lines}
+          lineLabel={priceLineLabels(
+            {
+              lines: shown.lines,
+              currency: shown.price.currency,
+              sale: shown.price.discount,
+            },
+            t,
+            locale,
+            { fixedShop: true },
+          )}
           totalLabel={t("public.total", { defaultValue: "Total" })}
           total={shown.price.amount_minor}
           percent={shown.price.discount?.percent_off}

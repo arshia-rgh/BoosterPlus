@@ -10,6 +10,7 @@ import { Link } from "../portal-router";
 import { FormDialog } from "../support/forms/dialog";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import { FieldValidation, fieldError } from "../ui/form-validation";
+import { textLimitIssues } from "../ui/text-limits";
 import { refreshWallet } from "../wallet/model";
 import { earningsSchema, type Earnings } from "./model";
 
@@ -189,26 +190,13 @@ export function FinalPayPanel({
                   },
                 ]
               : []),
-        ...(reason.trim().length < 10
-          ? [
-              {
-                path: "reason",
-                message: t("earnings:copy.writeAtLeast10Characters", {
-                  defaultValue: "Write at least 10 characters.",
-                }),
-              },
-            ]
-          : []),
-        ...(note.length > 2000
-          ? [
-              {
-                path: "evidence",
-                message: t("earnings:copy.keepThisUnder2000Characters", {
-                  defaultValue: "Keep this under 2,000 characters.",
-                }),
-              },
-            ]
-          : []),
+        ...textLimitIssues("reason", reason, 2000, t, {
+          count: 10,
+          message: t("earnings:copy.writeAtLeast10Characters", {
+            defaultValue: "Write at least 10 characters.",
+          }),
+        }),
+        ...textLimitIssues("evidence", note, 2000, t),
       ],
       t,
     );
@@ -371,7 +359,6 @@ export function FinalPayPanel({
               help={t("finalPay.atLeast10Characters", {
                 defaultValue: "At least 10 characters.",
               })}
-              maxLength={2000}
             />
             <Text
               name="evidence"

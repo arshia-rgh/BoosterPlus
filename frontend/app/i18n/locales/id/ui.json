@@ -184,7 +184,18 @@
     "optionDiscount": "{{label}} · {{now}} ({{discount}}, sebelumnya {{original}})",
     "youSave": "Anda hemat {{amount}}",
     "discountEnds": "Diskon berakhir",
-    "discountSmall": "Diskon (<1%)"
+    "discountSmall": "Diskon (kurang dari {{threshold}})",
+    "lineDiscount": "Diskon",
+    "lineDiscountPercent": "Diskon ({{percent}})",
+    "reviewDiscount": "Diskon (−{{percent}})",
+    "lineCoupon": "Kupon {{code}}",
+    "lineScope": "Lingkup pekerjaan dalam penawaran",
+    "originalWording": "Teks asli",
+    "lineBase": "Harga dasar",
+    "lineBounds": "Batas harga yang ditetapkan",
+    "lineMinimumBase": "Estimasi dasar minimum",
+    "lineAccountBase": "Harga dasar akun",
+    "lineBuyerCommission": "Komisi pembeli ({{percent}})"
   },
   "toast": {
     "dismiss": "Tutup"
@@ -212,5 +223,13 @@
   },
   "format": {
     "atLeast": "Setidaknya {{value}}"
+  },
+  "validation": {
+    "maximumCharacters": "Gunakan paling banyak {{maximum, number}} karakter."
+  },
+  "workspaceNavigation": {
+    "people": "Orang",
+    "boosters": "Booster",
+    "staff": "Staf"
   }
 }

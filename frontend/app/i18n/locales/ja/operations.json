@@ -103,7 +103,7 @@
     "privateUploadsQueuedForAntivirusAndSanitization": "ウイルス検査と無害化処理を待つ非公開アップロードです。",
     "purchaseReviewsToModerate": "モデレーション待ちの購入レビュー",
     "queuedAndActiveOrders": "待機中・進行中の注文",
-    "refundAndSellerPayoutObligationsNotYetConfirmedOrCancelled": "まだ確認も取消もされていない返金・販売者支払い債務です。",
+    "refundAndSellerPayoutObligationsNotYetConfirmedOrCancelled": "まだ確定も取り消しもされていない、返金または販売者への支払いの債務です。",
     "requestsToReview": "審査待ちの申請",
     "reviewedSubmissionsWithNoFinalizedResaleAgreement": "審査済みで再販契約が未確定の申請です。",
     "revokedPrivateFilesWhoseObjectCleanupIsStillPending": "アクセスを取り消し、オブジェクト削除を待っている非公開ファイルです。",

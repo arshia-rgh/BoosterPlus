@@ -132,6 +132,50 @@ it("lets staff pay part of the agreed pay after a cancellation, naming every wro
   });
 });
 
+it("keeps invalid final-pay drafts and submits exactly 2,000 Unicode characters per field", async () => {
+  view(base);
+  vi.mocked(post).mockResolvedValue(earningsSchema.parse(base));
+  fireEvent.click(screen.getByLabelText("Full, USD 15.00"));
+  const reason = screen.getByLabelText("Why (the booster sees this)");
+  const note = screen.getByLabelText("Staff note (optional)");
+  const review = screen.getByRole("button", { name: "Pay USD 15.00" });
+  const limit = "🎮".repeat(2000);
+  fireEvent.change(reason, { target: { value: " " + "🎮".repeat(9) } });
+  fireEvent.change(note, { target: { value: "staff\0note" } });
+  fireEvent.click(review);
+  expect(reason).toHaveAccessibleDescription(/Write at least 10 characters/);
+  expect(note).toHaveAttribute("aria-invalid", "true");
+
+  for (const field of [reason, note])
+    fireEvent.change(field, { target: { value: limit + " " } });
+  fireEvent.click(review);
+  for (const field of [reason, note]) {
+    expect(field).toHaveAccessibleDescription(/Use 2,000 characters or fewer/);
+    expect(field).toHaveValue(limit + " ");
+    expect(field).not.toHaveAttribute("maxlength");
+  }
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+
+  for (const field of [reason, note])
+    fireEvent.change(field, { target: { value: limit } });
+  fireEvent.click(review);
+  fireEvent.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: "Pay now",
+    }),
+  );
+  expect(post).toHaveBeenCalledWith(
+    "/admin/finance/booster-earnings/assignment/final",
+    expect.objectContaining({
+      reason: limit,
+      evidence: limit,
+      net_minor: "1500",
+    }),
+    expect.anything(),
+  );
+});
+
 it("closes the pay with nothing after a confirmation", async () => {
   view(base);
   fireEvent.click(screen.getByLabelText("None, USD 0.00"));
