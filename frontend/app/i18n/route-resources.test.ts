@@ -28,6 +28,18 @@ it("keeps public discovery free of unrelated staff and financial catalogs", asyn
     "shop",
   );
 });
+it.each([
+  ["/", "/_.data"],
+  ["/account/", "/account/_.data"],
+  ["/games/mlbb/", "/games/mlbb/_.data"],
+])(
+  "keeps the %s catalogs when switching languages",
+  (documentPath, dataPath) => {
+    expect(routeNamespaces(dataPath, "customer")).toEqual(
+      routeNamespaces(documentPath, "customer"),
+    );
+  },
+);
 it("loads full transaction and staff contexts only on their routes", () => {
   expect(routeNamespaces("/account", "customer")).toEqual(
     expect.arrayContaining(["orders", "wallet", "payments", "submissions"]),

@@ -23,7 +23,8 @@ const transaction = [
 
 /** Explicit route families keep unrelated catalogs out of initial HTML and hydration. */
 export function routeNamespaces(pathname: string, portal: Portal): string[] {
-  let path = pathname.replace(/\.data$/, "").replace(/\/$/, "") || "/";
+  // React Router appends _.data to trailing slashes and .data to other paths.
+  let path = pathname.replace(/(?:\/_)?\.data$/, "").replace(/\/$/, "") || "/";
   if (path === "/_root") path = "/";
   const mirroredBooster =
     portal === "customer" && /^\/booster(?:\/|$)/.test(path);
