@@ -1,8 +1,4 @@
 {
-  "artwork": {
-    "artworkUnavailable": "Artwork unavailable",
-    "unavailableAlt": "{{alt}} — artwork unavailable"
-  },
   "automationStatus": {
     "availabilityCheckPending": "Availability check pending",
     "lastSuccessAt": "Last successful check: <time>{{time}}</time>.",

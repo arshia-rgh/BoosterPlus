@@ -128,7 +128,8 @@ describe("request-scoped translations", () => {
         initialEntries: [
           {
             pathname: "/orders/record",
-            search: "?lang=en&request_key=abc&section=messages",
+            search:
+              "?%6cang=en&request_key=a%2fb~c&section=buyer%20messages&flag&lang=fr",
             hash: "#draft",
             state: { draftToken: "record-token" },
           },
@@ -152,7 +153,7 @@ describe("request-scoped translations", () => {
       '{"draftToken":"record-token"}',
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "/orders/record?lang=ar&request_key=abc&section=messages#draft",
+      "/orders/record?lang=ar&request_key=a%2fb~c&section=buyer%20messages&flag#draft",
     );
     expect(document.cookie).toContain("playora_locale=ar");
     router.dispose();

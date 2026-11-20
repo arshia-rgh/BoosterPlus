@@ -60,10 +60,12 @@ export function savedLocale(request: Request): Locale | null {
     ?.split(";")
     .find((part) => part.trim().startsWith(`${LOCALE_COOKIE}=`));
   if (cookie) {
+    let value = cookie.trim().slice(LOCALE_COOKIE.length + 1);
+    if (value.startsWith('"') && value.endsWith('"'))
+      value = value.slice(1, -1);
+    if (!value) return null;
     try {
-      const selected = normalizeLocale(
-        decodeURIComponent(cookie.trim().slice(LOCALE_COOKIE.length + 1)),
-      );
+      const selected = normalizeLocale(decodeURIComponent(value));
       return selected ?? DEFAULT_LOCALE;
     } catch {
       /* A malformed preference must not break the document request. */
@@ -73,28 +75,36 @@ export function savedLocale(request: Request): Locale | null {
   return null;
 }
 
+// Match one range so an unrecognized tag or invalid quality cannot discard its neighbors.
+const languageWeight = /^q=(0|1|0\.[0-9]{0,3}|1\.0{0,3})$/i;
+
 /** Explicit route selection, then host-only preference, then browser negotiation. */
 export function resolveLocale(request: Request): Locale {
   const selected =
     explicitLocale(new URL(request.url).searchParams) ?? savedLocale(request);
   if (selected) return selected;
-  const preferred = (request.headers.get("accept-language") ?? "")
-    .split(",")
-    .map((entry, index) => {
-      const [tag, ...parameters] = entry.trim().split(";");
-      const quality = parameters
-        .find((parameter) => parameter.trim().startsWith("q="))
-        ?.trim()
-        .slice(2);
-      const weight = quality === undefined ? 1 : Number(quality);
-      return { locale: normalizeLocale(tag), weight, index };
-    })
-    .filter(
-      ({ locale, weight }) =>
-        locale && Number.isFinite(weight) && weight > 0 && weight <= 1,
-    )
-    .sort((a, b) => b.weight - a.weight || a.index - b.index);
-  return preferred[0]?.locale ?? DEFAULT_LOCALE;
+  const header = request.headers.get("accept-language") ?? "";
+  if (header.length > 4096) return DEFAULT_LOCALE;
+  let best: Locale = DEFAULT_LOCALE;
+  let highest = 0;
+  for (const entry of header.split(",")) {
+    const [tag, quality, extra] = entry.split(";");
+    if (extra !== undefined) continue;
+    let weight = 1;
+    if (quality !== undefined) {
+      const match = languageWeight.exec(quality.trim());
+      if (!match) continue;
+      weight = Number(match[1]);
+    }
+    if (weight > highest) {
+      const locale = normalizeLocale(tag?.trim());
+      if (locale) {
+        best = locale;
+        highest = weight;
+      }
+    }
+  }
+  return best;
 }
 
 /** Keep opaque query bytes (including order request keys) untouched when adding a locale. */

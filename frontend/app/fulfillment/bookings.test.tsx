@@ -10,7 +10,10 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { APIError, get, post } from "../identity/api";
 import type { Work } from "./model";
-import Bookings from "./bookings";
+import Bookings, { bookingStateLabel } from "./bookings";
+import { I18nProvider } from "../i18n/provider";
+import { createTranslator, loadResources } from "../i18n/runtime";
+import { calendarRange } from "./calendar-range";
 import type { Booking } from "./calendar-model";
 import "../../tests/dialog";
 vi.mock("../identity/api", async (original) => ({
@@ -614,4 +617,44 @@ describe("a refused replacement keeps what the customer typed", () => {
     });
     expect(sent(0).previous_version).toBe(confirmed.version);
   });
+});
+
+it("updates the confirmation state and session range if the language changes after saving", async () => {
+  const resources = await loadResources("ja", ["fulfillment"]);
+  const t = createTranslator("ja", resources, "fulfillment");
+  const viewFor = (locale: "en" | "ja") => (
+    <I18nProvider resources={resources} locale={locale}>
+      {bookingView("admin")}
+    </I18nProvider>
+  );
+  const proposed = { ...firstSession, timezone: "Asia/Tokyo" };
+  const confirmed = { ...proposed, state: "confirmed" as const };
+  sessions([proposed]);
+  vi.mocked(post).mockResolvedValue(confirmed);
+  const view = render(viewFor("en"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^Review proposed session:/ }),
+  );
+  fireEvent.change(screen.getByLabelText("Session action reason"), {
+    target: { value: "Record the agreed session time" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Review confirmation" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm session" }));
+  await screen.findByText(/^Session confirmed:/i);
+  view.rerender(viewFor("ja"));
+  const time = calendarRange(
+    confirmed.starts_at,
+    confirmed.ends_at,
+    confirmed.timezone,
+    "ja",
+  );
+  expect(
+    screen.getByText(
+      t("sentences.session", {
+        value: bookingStateLabel(confirmed.state, t),
+        time,
+      }),
+    ),
+  ).toBeVisible();
+  expect(post).toHaveBeenCalledOnce();
 });

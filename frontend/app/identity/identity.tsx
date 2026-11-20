@@ -76,6 +76,7 @@ import {
   get,
   post,
   command,
+  apiProblemText,
   errorMessage,
   APIError,
   sessionSchema,
@@ -317,7 +318,7 @@ export function Form({
           returnedIssues.length === 0 &&
           error instanceof APIError &&
           error.status === 400
-          ? [{ path: failureField, message: errorMessage(error, t, locale) }]
+          ? [{ path: failureField, message: apiProblemText(error) }]
           : returnedIssues,
       );
     } finally {

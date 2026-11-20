@@ -167,7 +167,8 @@
     "resultCountMore": "结果：{{value}} · 下一页还有更多"
   },
   "loadingImage": {
-    "artworkUnavailable": "图片暂不可用"
+    "artworkUnavailable": "图片暂不可用",
+    "unavailableAlt": "{{alt}} — 图片不可用"
   },
   "priceRange": {
     "discountVariesByOption": "折扣因选项而异",
@@ -231,5 +232,21 @@
     "people": "人员",
     "boosters": "代练",
     "staff": "员工"
-  }
+  },
+  "moneyInput": {
+    "chooseCurrency": "选择货币",
+    "currencyLabel": "{{label}}（{{currency}}）",
+    "enterAnAmountSuchAs1250": "请输入金额，例如12.50。",
+    "enterAnAmountSuchAs1250Extra": "请输入金额，例如12.50。额外小数位将被保留，以便精确计算价格。",
+    "invalidPrecision": "请输入最多{{precision}}位小数的非负金额，不含货币符号或逗号。"
+  },
+  "roles": {
+    "customer": "客户",
+    "booster": "代练员",
+    "administrator": "管理员",
+    "owner": "所有者",
+    "support": "支持",
+    "media": "媒体"
+  },
+  "unknown": "未知"
 }

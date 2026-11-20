@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import type { FieldIssue } from "../ui/form-validation";
 import { useI18n } from "../i18n/provider";
@@ -207,10 +208,10 @@ export default function SubmitOrder({
         consentIssue(
           "accept_terms",
           variant
-            ? t("submit.tickThisToAcceptTheOrderTermsAnd", {
+            ? localizedText("orders:submit.tickThisToAcceptTheOrderTermsAnd", {
                 defaultValue: "Tick this to accept the order terms and price.",
               })
-            : t("submit.tickThisToAcceptTheOrderTermsAnd2", {
+            : localizedText("orders:submit.tickThisToAcceptTheOrderTermsAnd2", {
                 defaultValue:
                   "Tick this to accept the order terms and request a quote.",
               }),

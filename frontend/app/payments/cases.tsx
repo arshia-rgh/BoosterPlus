@@ -274,9 +274,9 @@ function CaseConversation({
     const accept = action === "accept";
     if (
       !fields.check([
-        ...(accept ? [] : textIssues("note", note, 10, 2000, t)),
+        ...(accept ? [] : textIssues("note", note, 10, 2000)),
         ...(admin && (action === "decide" || rationale !== "")
-          ? textIssues("internal_rationale", rationale, 10, 2000, t)
+          ? textIssues("internal_rationale", rationale, 10, 2000)
           : []),
       ])
     )
@@ -1149,12 +1149,12 @@ export default function Cases({
           : [
               {
                 path: "kind",
-                message: t("cases.chooseWhatSWrong", {
+                message: localizedText("payments:cases.chooseWhatSWrong", {
                   defaultValue: "Choose what's wrong.",
                 }),
               },
             ]),
-        ...textIssues("note", note, 10, 2000, t),
+        ...textIssues("note", note, 10, 2000),
       ])
     )
       return;

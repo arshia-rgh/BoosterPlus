@@ -137,7 +137,7 @@ export function WalletRequest({
       setConsentMissing(
         consentIssue(
           "accept_funding",
-          t("request.tickThisToAcceptTheFundingTerms", {
+          localizedText("wallet:request.tickThisToAcceptTheFundingTerms", {
             defaultValue:
               "Tick this to accept the funding terms before you continue.",
           }),

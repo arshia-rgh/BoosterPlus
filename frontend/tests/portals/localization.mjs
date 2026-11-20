@@ -184,6 +184,23 @@ export async function localizationJourney(
         );
       }
     }
+    const contact = await page.goto(
+      origins.customer +
+        "/%63ONTACT?ticket=a%2fb~c&ref=order%20history&lang=fr#main",
+    );
+    assert.equal(contact.status(), 200);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("Contacter PLAYORA");
+    await page
+      .locator('select[name="language"]:visible')
+      .first()
+      .selectOption("ja");
+    await expect(heading).toHaveText("PLAYORAに問い合わせる");
+    assert.equal(
+      new URL(page.url()).search,
+      "?ticket=a%2fb~c&ref=order%20history&lang=ja",
+    );
+    assert.equal(new URL(page.url()).hash, "#main");
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

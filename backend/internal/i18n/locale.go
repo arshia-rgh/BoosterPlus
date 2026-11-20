@@ -4,6 +4,9 @@ package i18n
 import (
 	"context"
 	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"golang.org/x/text/language"
@@ -22,7 +25,7 @@ func Normalize(value string) string {
 }
 
 func supported(value string) (string, bool) {
-	if len(value) > 100 || strings.TrimSpace(value) == "" {
+	if len(value) > 100 || strings.TrimSpace(value) == "" || strings.Contains(value, "_") {
 		return "", false
 	}
 	tag, err := language.Parse(value)
@@ -53,22 +56,45 @@ func Request(r *http.Request) string {
 		return Normalize(values[0])
 	}
 	if cookie, err := r.Cookie("playora_locale"); err == nil && cookie.Value != "" {
-		return Normalize(cookie.Value)
+		value, err := url.PathUnescape(cookie.Value)
+		if err != nil {
+			return "en"
+		}
+		return Normalize(value)
 	}
-	header := r.Header.Get("Accept-Language")
+	header := strings.Join(r.Header.Values("Accept-Language"), ",")
+	return browserLocale(header)
+}
+
+// Match one range so an unrecognized tag or invalid quality cannot discard its neighbors.
+var languageWeight = regexp.MustCompile(`^[qQ]=(0|1|0\.[0-9]{0,3}|1\.0{0,3})$`)
+
+func browserLocale(header string) string {
 	if len(header) > 4096 {
 		return "en"
 	}
-	tags, _, err := language.ParseAcceptLanguage(header)
-	if err != nil {
-		return "en"
-	}
-	for _, tag := range tags {
-		if locale, ok := supported(tag.String()); ok {
-			return locale
+	best, highest := "en", 0.0
+	for entry := range strings.SplitSeq(header, ",") {
+		tag, quality, hasWeight := strings.Cut(entry, ";")
+		weight := 1.0
+		if hasWeight {
+			match := languageWeight.FindStringSubmatch(strings.TrimSpace(quality))
+			if match == nil {
+				continue
+			}
+			var err error
+			weight, err = strconv.ParseFloat(match[1], 64)
+			if err != nil {
+				continue
+			}
+		}
+		if weight > highest {
+			if locale, ok := supported(strings.TrimSpace(tag)); ok {
+				best, highest = locale, weight
+			}
 		}
 	}
-	return "en"
+	return best
 }
 
 // WithLocale carries presentation language within this request only.

@@ -1,4 +1,4 @@
-import { createTranslator, type Translator } from "../../i18n/runtime";
+import { localizedText, type ValidationCopy } from "../../i18n/message";
 import { z } from "../../validation";
 export const formFieldSchema = z.object({
   key: z.string(),
@@ -59,7 +59,7 @@ export const secureAnswersSchema = z.record(z.string(), z.string());
 export function answerIssues(
   fields: FormField[],
   answers: Record<string, string>,
-  t: Translator = createTranslator("en"),
+  copy: ValidationCopy = localizedText,
 ) {
   return fields.flatMap((field) => {
     const value = answers[field.key] ?? "";
@@ -74,13 +74,16 @@ export function answerIssues(
             path: `answers.${field.key}`,
             message:
               field.kind === "select"
-                ? t("support:copy.chooseOneOfTheListedOptions", {
+                ? copy("support:copy.chooseOneOfTheListedOptions", {
                     defaultValue: "Choose one of the listed options.",
                   })
-                : t("support:copy.completeThisFieldUsingAtMost2000Characters", {
-                    defaultValue:
-                      "Complete this field using at most 2,000 characters.",
-                  }),
+                : copy(
+                    "support:copy.completeThisFieldUsingAtMost2000Characters",
+                    {
+                      defaultValue:
+                        "Complete this field using at most 2,000 characters.",
+                    },
+                  ),
           },
         ];
   });

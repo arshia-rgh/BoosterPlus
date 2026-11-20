@@ -1,9 +1,9 @@
-import { createTranslator, type Translator } from "../i18n/runtime";
+import { localizedText, type ValidationCopy } from "../i18n/message";
 import type { FieldIssue } from "../ui/form-validation";
 import type { LocalTime, CalendarProfile } from "./calendar-model";
 export function profileIssues(
   profile: CalendarProfile,
-  t: Translator = createTranslator("en"),
+  copy: ValidationCopy = localizedText,
 ): FieldIssue[] {
   const issues: FieldIssue[] = [];
   if (
@@ -13,7 +13,7 @@ export function profileIssues(
   )
     issues.push({
       path: "timezone",
-      message: t(
+      message: copy(
         "fulfillment:copy.enterAnIANATimeZoneSuchAsUTCEuropeLondonOrAsiaTehran",
         {
           defaultValue:
@@ -38,7 +38,7 @@ export function profileIssues(
     )
       issues.push({
         path,
-        message: t(
+        message: copy(
           "fulfillment:copy.useUpTo12DifferentTagsEach148CharactersLong",
           {
             defaultValue:
@@ -61,7 +61,7 @@ export function localTimeIssues(
   value: LocalTime,
   path: string,
   split = false,
-  t: Translator = createTranslator("en"),
+  copy: ValidationCopy = localizedText,
 ): FieldIssue[] {
   const issues: FieldIssue[] = [];
   const [date = "", time = ""] = value.local.split("T");
@@ -73,7 +73,7 @@ export function localTimeIssues(
   )
     issues.push({
       path: `${path}.${split ? "date" : "local"}`,
-      message: t("fulfillment:copy.chooseAValidCalendarDate", {
+      message: copy("fulfillment:copy.chooseAValidCalendarDate", {
         defaultValue: "Choose a valid calendar date.",
       }),
     });
@@ -84,7 +84,7 @@ export function localTimeIssues(
   )
     issues.push({
       path: `${path}.${split ? "time" : "local"}`,
-      message: t("fulfillment:copy.chooseAValidLocalTime", {
+      message: copy("fulfillment:copy.chooseAValidLocalTime", {
         defaultValue: "Choose a valid local time.",
       }),
     });
@@ -96,11 +96,11 @@ export function windowIssues(
   end: LocalTime,
   prefix = "",
   split = false,
-  t: Translator = createTranslator("en"),
+  copy: ValidationCopy = localizedText,
 ): FieldIssue[] {
   const issues = [
-    ...localTimeIssues(start, `${prefix}start`, split, t),
-    ...localTimeIssues(end, `${prefix}end`, split, t),
+    ...localTimeIssues(start, `${prefix}start`, split, copy),
+    ...localTimeIssues(end, `${prefix}end`, split, copy),
   ];
   if (!issues.length && start.zone === "UTC" && end.zone === "UTC") {
     const duration =
@@ -108,7 +108,7 @@ export function windowIssues(
     if (duration < 15 * 60 * 1000 || duration > 12 * 60 * 60 * 1000)
       issues.push({
         path: `${prefix}end.${split ? "time" : "local"}`,
-        message: t(
+        message: copy(
           "fulfillment:copy.endTheWindow15MinutesTo12HoursAfterItsStart",
           {
             defaultValue:
@@ -122,7 +122,7 @@ export function windowIssues(
 export function noteIssues(
   note: string,
   path = "note",
-  t: Translator = createTranslator("en"),
+  copy: ValidationCopy = localizedText,
 ): FieldIssue[] {
   return note.trim().length > 0 &&
     Array.from(note).length <= 2000 &&
@@ -131,7 +131,7 @@ export function noteIssues(
     : [
         {
           path,
-          message: t(
+          message: copy(
             "fulfillment:copy.enterAReasonOf12000CharactersWithoutAccountCredentials",
             {
               defaultValue:

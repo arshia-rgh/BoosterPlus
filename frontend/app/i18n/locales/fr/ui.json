@@ -169,7 +169,8 @@
     "resultCountMore": "Résultats : {{value}} · suite à la page suivante"
   },
   "loadingImage": {
-    "artworkUnavailable": "Illustration indisponible"
+    "artworkUnavailable": "Illustration indisponible",
+    "unavailableAlt": "{{alt}} — illustration indisponible"
   },
   "priceRange": {
     "discountVariesByOption": "La réduction varie selon l’option",
@@ -233,5 +234,21 @@
     "people": "Personnes",
     "boosters": "Boosters",
     "staff": "Personnel"
-  }
+  },
+  "moneyInput": {
+    "chooseCurrency": "choisir une devise",
+    "currencyLabel": "{{label}} ({{currency}})",
+    "enterAnAmountSuchAs1250": "Saisissez un montant tel que 12.50.",
+    "enterAnAmountSuchAs1250Extra": "Saisissez un montant tel que 12.50. Les décimales supplémentaires sont conservées pour des calculs tarifaires exacts.",
+    "invalidPrecision": "Saisissez un montant non négatif avec au plus {{precision}} décimales, sans symbole de devise ni virgules."
+  },
+  "roles": {
+    "customer": "client",
+    "booster": "booster",
+    "administrator": "administrateur",
+    "owner": "propriétaire",
+    "support": "assistance",
+    "media": "médias"
+  },
+  "unknown": "Inconnu"
 }

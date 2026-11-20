@@ -131,9 +131,6 @@
     "enterDollarsForExample10000TheBuyer": "ドル額を100.00のように入力してください。購入者は5%上乗せした額を支払います。委託販売の基本価格は合意済みの販売者契約と一致する必要があります。",
     "enterDollarsForExample10000TheBuyer2": "ドル額を100.00のように入力してください。購入者は5%上乗せした額を支払います。",
     "pLAYORAUSDWallet": "PLAYORAのUSDウォレット",
-    "uSD": "USD {{amount}}",
-    "uSD2": "{{value}}USD {{amount}}",
-    "uSD3": "− USD {{amount}}",
     "conversionPerUSDSourceQuoted": "換算：1 USDあたり{{rate}} {{value}}。出典：{{rateSource}}。見積時刻 <time/>。"
   },
   "offers": {

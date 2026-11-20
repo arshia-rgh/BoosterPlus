@@ -1,5 +1,5 @@
 import { I18nProvider } from "../i18n/provider";
-import { loadResources } from "../i18n/runtime";
+import { createTranslator, loadResources } from "../i18n/runtime";
 import { SUPPORTED_LOCALES } from "../i18n/locale";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -167,3 +167,43 @@ it.each(SUPPORTED_LOCALES)(
     );
   },
 );
+
+it("retranslates existing date errors without changing the report draft", async () => {
+  const [fr, ja] = await Promise.all(
+    (["fr", "ja"] as const).map((locale) =>
+      loadResources(locale, ["reports", "ui"]),
+    ),
+  );
+  const resources = { ...fr, ...ja };
+  const french = createTranslator("fr", resources, "reports");
+  const japanese = createTranslator("ja", resources, "reports");
+  const view = render(
+    <I18nProvider locale="fr" resources={resources}>
+      <Reports />
+    </I18nProvider>,
+  );
+  const start = screen.getByLabelText(french("pages.fromDateUTCInclusive"));
+  const end = screen.getByLabelText(french("pages.untilDateUTCExclusive"));
+  fireEvent.change(start, { target: { value: "2026-10-02" } });
+  fireEvent.change(end, { target: { value: "2026-10-01" } });
+  fireEvent.click(
+    screen.getByRole("button", { name: french("pages.previewReport") }),
+  );
+  expect(
+    await screen.findAllByText(french("copy.chooseAnEndDateAfterTheStart")),
+  ).not.toHaveLength(0);
+  view.rerender(
+    <I18nProvider locale="ja" resources={resources}>
+      <Reports />
+    </I18nProvider>,
+  );
+  expect(
+    screen.getAllByText(japanese("copy.chooseAnEndDateAfterTheStart")),
+  ).not.toHaveLength(0);
+  expect(
+    screen.queryByText(french("copy.chooseAnEndDateAfterTheStart")),
+  ).toBeNull();
+  expect(start).toHaveValue("2026-10-02");
+  expect(end).toHaveValue("2026-10-01");
+  expect(post).not.toHaveBeenCalled();
+});

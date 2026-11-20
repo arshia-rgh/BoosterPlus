@@ -1,3 +1,4 @@
+import { localizedText } from "../../i18n/message";
 import { type Translator } from "../../i18n/runtime";
 import { useI18n } from "../../i18n/provider";
 import { useEffect, useId, useRef, useState } from "react";
@@ -362,16 +363,19 @@ function FormEditor({
     if (!title.trim() || title.length > 120)
       issues.push({
         path: "title",
-        message: t("support:copy.enterATitleUpTo120Characters", {
+        message: localizedText("support:copy.enterATitleUpTo120Characters", {
           defaultValue: "Enter a title (up to 120 characters).",
         }),
       });
     if (description.length > 500)
       issues.push({
         path: "description",
-        message: t("support:copy.keepTheIntroductionWithin500Characters", {
-          defaultValue: "Keep the introduction within 500 characters.",
-        }),
+        message: localizedText(
+          "support:copy.keepTheIntroductionWithin500Characters",
+          {
+            defaultValue: "Keep the introduction within 500 characters.",
+          },
+        ),
       });
     if (
       !Number.isInteger(Number(hours)) ||
@@ -380,17 +384,17 @@ function FormEditor({
     )
       issues.push({
         path: "hours",
-        message: t("support:create.chooseHours", {
+        message: localizedText("support:create.chooseHours", {
           defaultValue: "Choose {{min}}–{{max}} hours.",
-          min: formatNumber(min),
-          max: formatNumber(max),
+          min,
+          max,
         }),
       });
     fields.forEach((f, i) => {
       if (!f.label.trim())
         issues.push({
           path: `fields.${String(i)}.label`,
-          message: t("support:copy.nameThisField", {
+          message: localizedText("support:copy.nameThisField", {
             defaultValue: "Name this field.",
           }),
         });
@@ -402,19 +406,22 @@ function FormEditor({
       )
         issues.push({
           path: `fields.${String(i)}.options`,
-          message: t("support:copy.enter220DifferentChoicesOnePerLine", {
-            defaultValue: "Enter 2–20 different choices, one per line.",
-          }),
+          message: localizedText(
+            "support:copy.enter220DifferentChoicesOnePerLine",
+            {
+              defaultValue: "Enter 2–20 different choices, one per line.",
+            },
+          ),
         });
     });
     if (purpose !== "information" && !fields.some((f) => f.secure))
       issues.push({
         path: "fields.0.label",
-        message: t("support:copy.accessFormsNeedAProtectedField", {
+        message: localizedText("support:copy.accessFormsNeedAProtectedField", {
           defaultValue: "Access forms need a protected field.",
         }),
       });
-    if (mode === "share") issues.push(...answerIssues(fields, answers, t));
+    if (mode === "share") issues.push(...answerIssues(fields, answers));
     const valid = validation.check(issues);
     // Opens "More options" first when the wrong field is inside it.
     if (!valid)

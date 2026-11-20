@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { AccountTerm } from "./owned-terms";
 import { resaleState } from "./labels";
 import { Trans } from "react-i18next";
@@ -16,7 +17,6 @@ import { boundedTextIssue } from "../ui/editor-validation";
 import { useActionValidation } from "../ui/action-validation";
 import { sellerIssues } from "./validation";
 import { Button } from "../ui/primitives";
-import { money } from "../ui/price";
 import { useEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import { Link, useLocation, type Location } from "../portal-router";
@@ -177,14 +177,17 @@ function Proposal({
     setKey(crypto.randomUUID());
   }
   async function propose() {
-    const issues = sellerIssues(terms, expires, undefined, t);
+    const issues = sellerIssues(terms, expires, undefined, localizedText);
     if (!arrangementReviewed)
       issues.unshift({
         path: "arrangement_reviewed",
-        message: t("offers.reviewTheEditedWordingForThisArrangement", {
-          defaultValue:
-            "Review the edited wording for this arrangement, or apply its approved terms.",
-        }),
+        message: localizedText(
+          "resale:offers.reviewTheEditedWordingForThisArrangement",
+          {
+            defaultValue:
+              "Review the edited wording for this arrangement, or apply its approved terms.",
+          },
+        ),
       });
     if (busy || !validation.check(issues)) return;
     setBusy(true);
@@ -475,7 +478,8 @@ function OfferRecord({
   owner: boolean;
   changed: () => void;
 }) {
-  const { t, i18n, formatNumber } = useI18n("resale");
+  const { t, i18n, formatNumber, formatMoney, formatDecimal } =
+    useI18n("resale");
   const [note, setNote] = useState(""),
     [accept, setAccept] = useState(false),
     [error, setError] = useState<unknown>(null),
@@ -542,11 +546,11 @@ function OfferRecord({
         (Date.now() >= deadline || expired || !walletOffer))
     )
       return;
-    const issues = boundedTextIssue("note", note, 10, 2000, t);
+    const issues = boundedTextIssue("note", note, 10, 2000, localizedText);
     if (!accept) {
       issues.push({
         path: "accept",
-        message: t("offers.confirmTheTermsAndYourDecision", {
+        message: localizedText("resale:offers.confirmTheTermsAndYourDecision", {
           defaultValue: "Confirm the terms and your decision.",
         }),
       });
@@ -628,10 +632,10 @@ function OfferRecord({
               ? admin
                 ? t("offers.walletProceeds", {
                     defaultValue: "Wallet proceeds · {{value}}",
-                    value: money("USD", offer.terms.commission.net_minor),
+                    value: formatMoney(offer.terms.commission.net_minor, "USD"),
                   })
-                : `${walletHeading} · ${money("USD", offer.terms.commission.net_minor)}`
-              : `${offer.terms.amount} ${offer.terms.currency.toUpperCase()} · ${offer.terms.network}`}
+                : `${walletHeading} · ${formatMoney(offer.terms.commission.net_minor, "USD")}`
+              : `${formatDecimal(offer.terms.amount)} ${offer.terms.currency.toUpperCase()} · ${offer.terms.network}`}
           </p>
           {offer.terms.commission && (
             <SellerBreakdown
@@ -868,7 +872,7 @@ export default function SellerOffers({
   admin: boolean;
   changed: () => void;
 }) {
-  const { t, i18n } = useI18n("resale");
+  const { t, i18n, formatMoney, formatDecimal } = useI18n("resale");
   const location: Location<unknown> = useLocation();
   const resource = useResource(
       `${admin ? "/admin" : ""}/submissions/${id}/offers`,
@@ -1106,8 +1110,11 @@ export default function SellerOffers({
                         <td>
                           {offer.terms.network === "wallet" &&
                           offer.terms.commission
-                            ? money("USD", offer.terms.commission.net_minor)
-                            : `${offer.terms.amount} ${offer.terms.currency.toUpperCase()}`}
+                            ? formatMoney(
+                                offer.terms.commission.net_minor,
+                                "USD",
+                              )
+                            : `${formatDecimal(offer.terms.amount)} ${offer.terms.currency.toUpperCase()}`}
                         </td>
                         <td>
                           {offer.terms.network === "wallet"

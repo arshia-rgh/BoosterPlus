@@ -287,16 +287,7 @@
     "accountSuspended": "Compte suspendu.",
     "customerID": "Identifiant du client"
   },
-  "roles": {
-    "customer": "client",
-    "booster": "booster",
-    "administrator": "administrateur",
-    "owner": "propriétaire",
-    "support": "assistance",
-    "media": "médias"
-  },
   "labels": {
-    "unknown": "Inconnu",
     "identityChanged": "Identité du compte modifiée",
     "staffReview": "Examen par le personnel",
     "privacyErasure": "Effacement des données personnelles"

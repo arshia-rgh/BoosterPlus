@@ -85,7 +85,7 @@ function ProfileEditor({
         .filter(Boolean),
     };
     setError(null);
-    if (!validation.check(profileIssues(input, t))) return;
+    if (!validation.check(profileIssues(input))) return;
     const restoreFocus =
       editor.current?.contains(document.activeElement) ?? false;
     lock.current = true;

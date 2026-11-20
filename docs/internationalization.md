@@ -63,7 +63,9 @@ staff/finance catalogs. Transaction routes load the namespaces needed by their
 kept-mounted sections and dialogs. Route or language changes revalidate this
 root data; ordinary filter/section query changes do not. The exact same resources
 initialize SSR and hydration. When adding a route or embedding another product
-area, update `routeNamespaces` and its coverage tests.
+area, update `routeNamespaces` and its coverage tests. Check nested dialogs,
+permission-dependent panels, image failures and order history. Shared controls
+such as money inputs and image fallbacks read from `ui` on every route.
 
 ## Detection, persistence and URLs
 
@@ -191,12 +193,18 @@ setNotice(localizedText("discounts:editor.draftSaved", {
 `LocalizedText` also accepts a string for authored or unknown external text.
 Descriptors can contain nested messages. Numeric display values are formatted
 at resolution; the special `count` retains its numeric plural-selection value.
-Keep opaque identifiers as strings. `FieldIssue.message` supports descriptors;
+Use `moneyValue(minor, currency)` inside a retained message so changing
+languages also updates the display of its exact amount. Keep opaque identifiers
+as strings. `FieldIssue.message` supports descriptors;
 custom field renderers must call `fieldError(validation, name, t, locale)`.
+Shared validators can accept a `ValidationCopy` function. Pass
+`localizedText` when the form will keep the result in state.
 `APIError.presentation` holds optional owned presentation text without changing
 wire error codes or response schemas. Store asynchronous errors and resolve
 them at display, rather than reissuing an upload/payment/request after a language
-change.
+change. For idempotent actions, retain the original request key and payload
+through retries, including any generated subject. Use the current language
+when navigating after the response arrives.
 
 Known application-owned server errors are mapped at the client presentation
 boundary. Preserve field paths, validation limits, request bodies, permissions,

@@ -1,13 +1,13 @@
 import { useI18n } from "../i18n/provider";
 import type { Location } from "../portal-router";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, post, sessionSchema } from "../identity/api";
 import type { Detail } from "../orders/model";
 import { useResource } from "../orders/resource";
 import { workSchema } from "../fulfillment/model";
-import { conversationSchema } from "./model";
+import { conversationSchema, orderConversationRequest } from "./model";
 import Thread from "./thread";
 import { deliverySchema } from "../shop/model";
 function ShopProofThread({
@@ -70,25 +70,26 @@ function PrivateOrderThread({
   const [id, setID] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<unknown>(null);
-  const [key] = useState(() => crypto.randomUUID());
+  const request = useRef<ReturnType<typeof orderConversationRequest> | null>(
+    null,
+  );
   const order = detail.order;
+  const openThread = useEffectEvent(() => {
+    request.current ??= orderConversationRequest(
+      order.id,
+      order.game_name.slice(0, 120),
+      t,
+    );
+    return post(
+      (admin ? "/admin" : "") + "/conversations",
+      request.current,
+      conversationSchema,
+    );
+  });
   useEffect(() => {
     if (!visible || id) return;
     let active = true;
-    void post(
-      (admin ? "/admin" : "") + "/conversations",
-      {
-        request_key: key,
-        kind: "order",
-        order_id: order.id,
-        subject: t("support:new.orderSubject", {
-          defaultValue: "{{name}} order support",
-          name: order.game_name.slice(0, 120),
-        }),
-        slug: "",
-      },
-      conversationSchema,
-    )
+    void openThread()
       .then((thread) => {
         if (active) setID(thread.id);
       })
@@ -98,7 +99,7 @@ function PrivateOrderThread({
     return () => {
       active = false;
     };
-  }, [visible, id, attempt, key, order.id, order.game_name, admin, t]);
+  }, [visible, id, attempt]);
   return (
     <>
       <p className="chat-audience-line">
@@ -310,6 +311,7 @@ export default function OrderMessages({
       {visited.support && (
         <div hidden={shared}>
           <PrivateOrderThread
+            key={`${admin ? "admin" : "customer"}:${detail.order.id}`}
             detail={detail}
             admin={admin}
             visible={visible && !shared}

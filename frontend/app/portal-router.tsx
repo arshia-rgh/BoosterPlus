@@ -3,6 +3,8 @@ import {
   useContext,
   useCallback,
   useEffect,
+  useLayoutEffect,
+  useRef,
   forwardRef,
   type AnchorHTMLAttributes,
   type ReactNode,
@@ -194,10 +196,15 @@ export function useNavigation() {
 export function useNavigate(): NavigateFunction {
   const navigate = useRouterNavigate();
   const destination = usePortalDestination();
+  const currentDestination = useRef(destination);
+  // A pending action may finish after the user has selected another language.
+  useLayoutEffect(() => {
+    currentDestination.current = destination;
+  }, [destination]);
   return useCallback(
     (to: To | number, options?: NavigateOptions) => {
       if (typeof to === "number") return navigate(to);
-      const target = destination(to);
+      const target = currentDestination.current(to);
       if (externalDestination(target)) {
         if (options?.replace) window.location.replace(target);
         else window.location.assign(target);
@@ -205,7 +212,7 @@ export function useNavigate(): NavigateFunction {
       }
       return navigate(target, options);
     },
-    [destination, navigate],
+    [navigate],
   );
 }
 export function Navigate({ to, ...props }: NavigateProps) {

@@ -172,7 +172,8 @@
     "resultCountMore": "النتائج: {{value}} · المزيد في الصفحة التالية"
   },
   "loadingImage": {
-    "artworkUnavailable": "الصورة غير متاحة"
+    "artworkUnavailable": "الصورة غير متاحة",
+    "unavailableAlt": "{{alt}} — الرسم غير متاح"
   },
   "priceRange": {
     "discountVariesByOption": "يختلف الخصم حسب الخيار",
@@ -236,5 +237,21 @@
     "people": "الأشخاص",
     "boosters": "المعزّزون",
     "staff": "الموظفون"
-  }
+  },
+  "moneyInput": {
+    "chooseCurrency": "اختر العملة",
+    "currencyLabel": "{{label}} ({{currency}})",
+    "enterAnAmountSuchAs1250": "أدخل مبلغًا مثل 12.50.",
+    "enterAnAmountSuchAs1250Extra": "أدخل مبلغًا مثل 12.50. تُحفظ المنازل العشرية الإضافية لحسابات تسعير دقيقة.",
+    "invalidPrecision": "أدخل مبلغًا غير سالب بما يصل إلى {{precision}} منازل عشرية، دون رمز عملة أو فواصل."
+  },
+  "roles": {
+    "customer": "العميل",
+    "booster": "المعزّز",
+    "administrator": "مسؤول",
+    "owner": "مالك",
+    "support": "الدعم",
+    "media": "وسائط"
+  },
+  "unknown": "غير معروف"
 }

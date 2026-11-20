@@ -29,7 +29,7 @@ export function BuyerBreakdown({
   /** The public listing; its server breakdown adds any discount line. */
   listing?: PublicListing | undefined;
 }) {
-  const { t, formatMinor } = useI18n("resale");
+  const { t, formatMoney, locale } = useI18n("resale");
   const discount = listing?.price?.discount;
   const sale = discount ? listing.price_breakdown : undefined;
   const adjusted = discountedBuyerAmounts(listing);
@@ -61,14 +61,11 @@ export function BuyerBreakdown({
                     defaultValue: "Original base",
                   })}{" "}
                 </span>
-                USD {formatMinor(price.base_minor)}
+                {formatMoney(price.base_minor, "USD")}
               </s>{" "}
             </>
           )}
-          {t("commissionFields.uSD", {
-            defaultValue: "USD {{amount}}",
-            amount: formatMinor(adjusted?.base ?? price.base_minor),
-          })}
+          {formatMoney(adjusted?.base ?? price.base_minor)}
         </dd>
       </div>
       <div>
@@ -81,12 +78,7 @@ export function BuyerBreakdown({
                 defaultValue: "PLAYORA fee (5%)",
               })}
         </dt>
-        <dd>
-          {t("commissionFields.uSD", {
-            defaultValue: "USD {{amount}}",
-            amount: formatMinor(adjusted?.fee ?? price.fee_minor),
-          })}
-        </dd>
+        <dd>{formatMoney(adjusted?.fee ?? price.fee_minor)}</dd>
       </div>
       {saving && discount && (
         <div className="account-discount-line">
@@ -98,15 +90,11 @@ export function BuyerBreakdown({
               : t("commissionFields.discount", {
                   defaultValue: "Discount",
                 })}{" "}
-            ({percentLabel(discount.percent_off)})
+            ({percentLabel(discount.percent_off, locale)})
           </dt>
           <dd>
             <span className="account-money">
-              {t("commissionFields.uSD2", {
-                defaultValue: "{{value}}USD {{amount}}",
-                value: adjusted ? "" : "−",
-                amount: formatMinor(saving),
-              })}
+              {formatMoney(adjusted ? saving : "-" + saving)}
             </span>
           </dd>
         </div>
@@ -123,23 +111,17 @@ export function BuyerBreakdown({
                   })}{" "}
                 </span>
                 <span className="account-money">
-                  {t("commissionFields.uSD", {
-                    defaultValue: "USD {{amount}}",
-                    amount: formatMinor(originalTotal),
-                  })}
+                  {formatMoney(originalTotal)}
                 </span>
               </s>{" "}
             </>
           )}
           <strong className="account-money">
-            {t("commissionFields.uSD", {
-              defaultValue: "USD {{amount}}",
-              amount: formatMinor(
-                listing?.price?.amount_minor ??
-                  sale?.total_minor ??
-                  price.total_minor,
-              ),
-            })}
+            {formatMoney(
+              listing?.price?.amount_minor ??
+                sale?.total_minor ??
+                price.total_minor,
+            )}
           </strong>
         </dd>
       </div>
@@ -157,7 +139,7 @@ export function SellerBreakdown({
   /** The offer heading already shows the net wallet proceeds. */
   showNet?: boolean;
 }) {
-  const { t, i18n, formatMinor, formatDecimal } = useI18n("resale");
+  const { t, i18n, formatMoney, formatDecimal, locale } = useI18n("resale");
   return (
     <section
       aria-label={t("commissionFields.sellerPriceBreakdown", {
@@ -171,12 +153,7 @@ export function SellerBreakdown({
               defaultValue: "Account base price",
             })}
           </dt>
-          <dd>
-            {t("commissionFields.uSD", {
-              defaultValue: "USD {{amount}}",
-              amount: formatMinor(price.base_minor),
-            })}
-          </dd>
+          <dd>{formatMoney(price.base_minor)}</dd>
         </div>
         <div>
           <dt>
@@ -185,10 +162,9 @@ export function SellerBreakdown({
             })}
           </dt>
           <dd>
-            {t("commissionFields.uSD3", {
-              defaultValue: "− USD {{amount}}",
-              amount: formatMinor(price.fee_minor),
-            })}
+            {locale === "en"
+              ? "− " + formatMoney(price.fee_minor)
+              : formatMoney("-" + price.fee_minor)}
           </dd>
         </div>
         {showNet && (
@@ -198,12 +174,7 @@ export function SellerBreakdown({
                 defaultValue: "Your net proceeds",
               })}
             </dt>
-            <dd>
-              {t("commissionFields.uSD", {
-                defaultValue: "USD {{amount}}",
-                amount: formatMinor(price.net_minor),
-              })}
-            </dd>
+            <dd>{formatMoney(price.net_minor)}</dd>
           </div>
         )}
         {asset !== "usd" && (

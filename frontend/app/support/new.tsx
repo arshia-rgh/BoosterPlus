@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import {
@@ -11,45 +12,47 @@ import { useLocation, useNavigate, useSearchParams } from "../portal-router";
 import { z } from "../validation";
 import { APIError, post } from "../identity/api";
 import { Action, ErrorNotice, Issues, Text } from "../catalog/controls";
-import { conversationSchema } from "./model";
+import { conversationSchema, orderConversationRequest } from "./model";
 import { releaseSchema } from "../catalog/model";
 import { useResource } from "../orders/resource";
-export function OrderSupport({
-  id,
-  name,
-  admin = false,
-}: {
-  id: string;
-  name: string;
-  admin?: boolean;
-}) {
+type OrderSupportProps = { id: string; name: string; admin?: boolean };
+
+export function OrderSupport(props: OrderSupportProps) {
+  return (
+    <OrderSupportButton
+      key={`${props.admin ? "admin" : "customer"}:${props.id}`}
+      {...props}
+    />
+  );
+}
+
+function OrderSupportButton({ id, name, admin = false }: OrderSupportProps) {
   const { t } = useI18n("support");
   const location = useLocation();
   const source = z
     .object({ orderListSearch: z.string().max(2048) })
     .safeParse(location.state);
   const navigate = useNavigate(),
-    [key] = useState(() => crypto.randomUUID()),
+    request = useRef<ReturnType<typeof orderConversationRequest> | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
+  useEffect(
+    () => () => {
+      request.current = null;
+    },
+    [],
+  );
   async function open() {
+    const body = (request.current ??= orderConversationRequest(id, name, t));
     setBusy(true);
     setError(null);
     try {
       const thread = await post(
         (admin ? "/admin" : "") + "/conversations",
-        {
-          request_key: key,
-          kind: "order",
-          order_id: id,
-          subject: t("support:new.orderSubject", {
-            defaultValue: "{{name}} order support",
-            name: name,
-          }),
-          slug: "",
-        },
+        body,
         conversationSchema,
       );
+      if (request.current !== body) return;
       await navigate((admin ? "/admin" : "") + "/support/" + thread.id, {
         state: source.success ? source.data : null,
       });
@@ -177,7 +180,7 @@ function StartConversation({
         : [
             {
               path: "subject",
-              message: t(
+              message: localizedText(
                 "support:copy.enterAConversationSubjectOf1160Characters",
                 {
                   defaultValue:

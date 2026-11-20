@@ -167,7 +167,8 @@
     "resultCountMore": "結果：{{value}} · 続きは次のページ"
   },
   "loadingImage": {
-    "artworkUnavailable": "画像を表示できません"
+    "artworkUnavailable": "画像を表示できません",
+    "unavailableAlt": "{{alt}} — アートワークを利用できません"
   },
   "priceRange": {
     "discountVariesByOption": "割引はオプションによって異なります",
@@ -231,5 +232,21 @@
     "people": "ユーザー",
     "boosters": "ブースター",
     "staff": "スタッフ"
-  }
+  },
+  "moneyInput": {
+    "chooseCurrency": "通貨を選択",
+    "currencyLabel": "{{label}}（{{currency}}）",
+    "enterAnAmountSuchAs1250": "12.50のように金額を入力してください。",
+    "enterAnAmountSuchAs1250Extra": "12.50のように金額を入力してください。追加の小数桁は正確な料金計算のために保持されます。",
+    "invalidPrecision": "通貨記号やカンマを使わず、小数点以下{{precision}}桁までの非負金額を入力してください。"
+  },
+  "roles": {
+    "customer": "お客様",
+    "booster": "ブースター",
+    "administrator": "管理者",
+    "owner": "所有者",
+    "support": "サポート",
+    "media": "メディア"
+  },
+  "unknown": "不明"
 }

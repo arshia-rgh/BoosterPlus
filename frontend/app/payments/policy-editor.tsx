@@ -162,7 +162,7 @@ export default function PaymentPolicyEditor({
   }
   const remedies = data.remedies ?? emptyRemedies;
   const invalidPaths = new Set(
-    policyIssues(data, t).map((issue) => issue.path),
+    policyIssues(data, localizedText).map((issue) => issue.path),
   );
   const summary = (label: string, paths: readonly string[]) => {
     const matches = (path: string) =>
@@ -193,7 +193,7 @@ export default function PaymentPolicyEditor({
       (action === "publish" && (dirty || !preview || !reviewed))
     )
       return;
-    const invalid = policyIssues(data, t);
+    const invalid = policyIssues(data, localizedText);
     setIssues(invalid);
     if (invalid.length) return;
     lock.current = true;

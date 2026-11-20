@@ -1,8 +1,4 @@
 {
-  "artwork": {
-    "artworkUnavailable": "Gambar tidak tersedia",
-    "unavailableAlt": "{{alt}} — ilustrasi tidak tersedia"
-  },
   "automationStatus": {
     "availabilityCheckPending": "Pemeriksaan ketersediaan tertunda",
     "lastSuccessAt": "Pemeriksaan terakhir yang berhasil: <time>{{time}}</time>.",

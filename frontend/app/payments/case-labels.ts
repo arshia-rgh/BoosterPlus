@@ -1,5 +1,6 @@
+import { type ValidationCopy, localizedText } from "../i18n/message";
 import type { Locale } from "../i18n/locale";
-import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Translator } from "../i18n/runtime";
 import { textLimitIssues } from "../ui/text-limits";
 const copy = (t: Translator | undefined, key: string, value: string) =>
   t ? t(key, { defaultValue: value }) : value;
@@ -325,11 +326,11 @@ export function textIssues(
   value: string,
   min: number,
   max: number,
-  t: Translator = createTranslator("en"),
+  copy: ValidationCopy = localizedText,
 ) {
-  return textLimitIssues(path, value, max, t, {
+  return textLimitIssues(path, value, max, copy, {
     count: min,
-    message: t("payments:caseLabels.writeAtLeastCharacters", {
+    message: copy("payments:caseLabels.writeAtLeastCharacters", {
       defaultValue: "Write at least {{count, number}} characters.",
       count: min,
     }),

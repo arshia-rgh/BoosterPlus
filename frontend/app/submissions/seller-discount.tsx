@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { sellerConsentText } from "../resale/owned-terms";
 import { makeMessage, resolveMessage, type Message } from "../shop/messages";
 import { useI18n } from "../i18n/provider";
@@ -683,9 +684,12 @@ function DiscountPanel({
       setConsentError(
         consentIssue(
           "consent",
-          t("sellerDiscount.confirmTheUpdatedPayoutBeforeSending", {
-            defaultValue: "Confirm the updated payout before sending.",
-          }),
+          localizedText(
+            "submissions:sellerDiscount.confirmTheUpdatedPayoutBeforeSending",
+            {
+              defaultValue: "Confirm the updated payout before sending.",
+            },
+          ),
         ),
       );
       return;

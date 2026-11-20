@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
@@ -99,16 +100,19 @@ export default function AvailabilityEditor({
   function review() {
     setError(null);
     setSuccess("");
-    const issues = windowIssues(start, end, "", true, t);
+    const issues = windowIssues(start, end, "", true);
     if (
       weekly &&
       (!/^\d+$/.test(count) || Number(count) < 1 || Number(count) > 12)
     )
       issues.push({
         path: "count",
-        message: t("fulfillment:copy.chooseBetween1And12WeeklyDates", {
-          defaultValue: "Choose between 1 and 12 weekly dates.",
-        }),
+        message: localizedText(
+          "fulfillment:copy.chooseBetween1And12WeeklyDates",
+          {
+            defaultValue: "Choose between 1 and 12 weekly dates.",
+          },
+        ),
       });
     if (!validation.check(issues)) return;
     try {
@@ -135,7 +139,6 @@ export default function AvailabilityEditor({
             entry.end,
             `windows.${String(index)}.`,
             true,
-            t,
           ),
         ),
       )

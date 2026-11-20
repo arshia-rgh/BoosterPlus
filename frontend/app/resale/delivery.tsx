@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { AccountTerm } from "./owned-terms";
 import { resaleState } from "./labels";
 import type { Translator } from "../i18n/runtime";
@@ -217,14 +218,23 @@ export default function AccountDelivery({
         (!admin || !owner || resource.data.version <= 0))
     )
       return;
-    const issues = boundedTextIssue("instructions", note, 10, 4000, t);
+    const issues = boundedTextIssue(
+      "instructions",
+      note,
+      10,
+      4000,
+      localizedText,
+    );
     if (!admin && !accept) {
       issues.push({
         path: "accept",
-        message: t("delivery.confirmYouReceivedAndTestedAccessBefore", {
-          defaultValue:
-            "Confirm you received and tested access before acknowledging receipt.",
-        }),
+        message: localizedText(
+          "resale:delivery.confirmYouReceivedAndTestedAccessBefore",
+          {
+            defaultValue:
+              "Confirm you received and tested access before acknowledging receipt.",
+          },
+        ),
       });
     }
     if (!fields.check(issues)) return;

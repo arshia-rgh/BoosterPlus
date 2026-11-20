@@ -285,16 +285,7 @@
     "accountSuspended": "账户已停用。",
     "customerID": "客户 ID"
   },
-  "roles": {
-    "customer": "客户",
-    "booster": "代练员",
-    "administrator": "管理员",
-    "owner": "所有者",
-    "support": "支持",
-    "media": "媒体"
-  },
   "labels": {
-    "unknown": "未知",
     "identityChanged": "账户身份已更改",
     "staffReview": "员工审核",
     "privacyErasure": "隐私数据删除"

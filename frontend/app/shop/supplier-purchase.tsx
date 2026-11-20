@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import { makeMessage, resolveMessage, type Message } from "./messages";
 import type { Locale } from "../i18n/locale";
@@ -279,8 +280,8 @@ export function SupplierPurchase({
           ? [
               {
                 path: "quantity",
-                message: t(
-                  "supplierPurchase.enterTheSupportedQuantityShownBelow",
+                message: localizedText(
+                  "shop:supplierPurchase.enterTheSupportedQuantityShownBelow",
                   { defaultValue: "Enter the supported quantity shown below." },
                 ),
               },
@@ -334,7 +335,7 @@ export function SupplierPurchase({
       setConsentMissing(
         consentIssue(
           "accept_terms",
-          t("supplierPurchase.tickTheBoxToAcceptTheseTerms", {
+          localizedText("shop:supplierPurchase.tickTheBoxToAcceptTheseTerms", {
             defaultValue:
               "Tick the box to accept these terms before you continue.",
           }),

@@ -285,16 +285,7 @@
     "accountSuspended": "Account suspended.",
     "customerID": "Customer ID"
   },
-  "roles": {
-    "customer": "customer",
-    "booster": "booster",
-    "administrator": "administrator",
-    "owner": "owner",
-    "support": "support",
-    "media": "media"
-  },
   "labels": {
-    "unknown": "Unknown",
     "identityChanged": "Account identity changed",
     "staffReview": "Staff review",
     "privacyErasure": "Privacy erasure"

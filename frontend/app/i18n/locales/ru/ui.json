@@ -170,7 +170,8 @@
     "resultCountMore": "Результаты: {{value}} · продолжение на следующей странице"
   },
   "loadingImage": {
-    "artworkUnavailable": "Изображение недоступно"
+    "artworkUnavailable": "Изображение недоступно",
+    "unavailableAlt": "{{alt}} — изображение недоступно"
   },
   "priceRange": {
     "discountVariesByOption": "Скидка зависит от варианта",
@@ -234,5 +235,21 @@
     "people": "Люди",
     "boosters": "Бустеры",
     "staff": "Сотрудники"
-  }
+  },
+  "moneyInput": {
+    "chooseCurrency": "выберите валюту",
+    "currencyLabel": "{{label}} ({{currency}})",
+    "enterAnAmountSuchAs1250": "Введите сумму, например 12.50.",
+    "enterAnAmountSuchAs1250Extra": "Введите сумму, например 12.50. Дополнительные десятичные знаки сохраняются для точного расчёта цены.",
+    "invalidPrecision": "Введите неотрицательную сумму с числом десятичных знаков до {{precision}}, без символа валюты и запятых."
+  },
+  "roles": {
+    "customer": "клиент",
+    "booster": "бустер",
+    "administrator": "администратор",
+    "owner": "владелец",
+    "support": "поддержка",
+    "media": "медиа"
+  },
+  "unknown": "Неизвестно"
 }

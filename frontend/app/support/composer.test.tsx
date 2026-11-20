@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
 import Composer from "./composer";
+import { I18nProvider } from "../i18n/provider";
+import { createTranslator, loadResources } from "../i18n/runtime";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -301,4 +303,33 @@ it("keeps new shop proof internal while preserving public fulfillment proof", as
   expect(
     screen.getByRole("option", { name: "Proof images" }),
   ).toBeInTheDocument();
+});
+
+it("updates the confirmation language after sending and keeps the original message", async () => {
+  const resources = await loadResources("ja", ["support"]);
+  const t = createTranslator("ja", resources, "support");
+  const composer = (locale: "en" | "ja") => (
+    <I18nProvider locale={locale} resources={resources}>
+      <Composer
+        base="/conversations/thread"
+        admin={false}
+        proofAllowed={false}
+        unavailable={false}
+        done={done}
+        fail={fail}
+      />
+    </I18nProvider>
+  );
+  const view = render(composer("en"));
+  fireEvent.change(screen.getByLabelText("Message", { exact: true }), {
+    target: { value: "Help with order 12 — 質問" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  await screen.findByText("Message sent.");
+  view.rerender(composer("ja"));
+  expect(screen.getByText(t("copy.messageSent"))).toBeVisible();
+  expect(post).toHaveBeenCalledOnce();
+  expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
+    body: "Help with order 12 — 質問",
+  });
 });

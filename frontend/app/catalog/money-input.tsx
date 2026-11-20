@@ -91,7 +91,7 @@ export default function MoneyInput({
   precision?: number;
   help?: string | undefined;
 }) {
-  const { t } = useI18n("catalogAdmin");
+  const { t } = useI18n("ui");
   const [draft, setDraft] = useState({ value, text: minorToMajor(value) });
   if (value !== draft.value) setDraft({ value, text: minorToMajor(value) });
   const invalid =

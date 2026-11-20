@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { financeViewPath } from "../payments/finance-views";
@@ -97,7 +98,7 @@ export function Assignment({
             : [
                 {
                   path: "assigned_id",
-                  message: t("fulfillment:copy.chooseABooster", {
+                  message: localizedText("fulfillment:copy.chooseABooster", {
                     defaultValue: "Choose a booster.",
                   }),
                 },
@@ -107,31 +108,40 @@ export function Assignment({
             ? [
                 {
                   path: "pay_net_minor",
-                  message: t("fulfillment:copy.enterAnAmountAboveUSD000", {
-                    defaultValue: "Enter an amount above USD 0.00.",
-                  }),
+                  message: localizedText(
+                    "fulfillment:copy.enterAnAmountAboveUSD000",
+                    {
+                      defaultValue: "Enter an amount above USD 0.00.",
+                    },
+                  ),
                 },
               ]
             : []),
           ...(newAgreement
-            ? textLimitIssues("pay_terms", payTerms, 4000, t, {
+            ? textLimitIssues("pay_terms", payTerms, 4000, localizedText, {
                 count: 10,
-                message: t("fulfillment:copy.writeAtLeast10Characters", {
-                  defaultValue: "Write at least 10 characters.",
-                }),
+                message: localizedText(
+                  "fulfillment:copy.writeAtLeast10Characters",
+                  {
+                    defaultValue: "Write at least 10 characters.",
+                  },
+                ),
               })
             : []),
-          ...textLimitIssues("reason", reason, 2000, t, {
+          ...textLimitIssues("reason", reason, 2000, localizedText, {
             count: 1,
-            message: t("fulfillment:copy.writeAShortMessageForTheCustomer", {
-              defaultValue: "Write a short message for the customer.",
-            }),
+            message: localizedText(
+              "fulfillment:copy.writeAShortMessageForTheCustomer",
+              {
+                defaultValue: "Write a short message for the customer.",
+              },
+            ),
           }),
           ...(newAgreement && !accepted
             ? [
                 {
                   path: "confirm_pay",
-                  message: t(
+                  message: localizedText(
                     "fulfillment:copy.tickThisToConfirmTheBoosterAndPay",
                     {
                       defaultValue: "Tick this to confirm the booster and pay.",
@@ -192,12 +202,16 @@ export function Assignment({
         cause.issues = [
           {
             path: "assigned_id",
-            message: t(
+            message: localizedText(
               "fulfillment:sentences.canTTakeOrdersRightNowChooseAnotherBooster",
               {
                 defaultValue:
                   "{{value}} can't take orders right now. Choose another booster.",
-                value: nameOf(assigned),
+                value:
+                  boosters.find((person) => person.id === assigned)?.alias ??
+                  localizedText("fulfillment:copy.thisBooster", {
+                    defaultValue: "This booster",
+                  }),
               },
             ),
           },
@@ -534,9 +548,12 @@ export function ExecutionActions({
             ? [
                 {
                   path: "progress",
-                  message: t("fulfillment:copy.enterAWholeNumberFrom0To99", {
-                    defaultValue: "Enter a whole number from 0 to 99.",
-                  }),
+                  message: localizedText(
+                    "fulfillment:copy.enterAWholeNumberFrom0To99",
+                    {
+                      defaultValue: "Enter a whole number from 0 to 99.",
+                    },
+                  ),
                 },
               ]
             : []),
@@ -544,9 +561,12 @@ export function ExecutionActions({
             ? [
                 {
                   path: "estimated_start",
-                  message: t("fulfillment:copy.chooseAValidStartDateAndTime", {
-                    defaultValue: "Choose a valid start date and time.",
-                  }),
+                  message: localizedText(
+                    "fulfillment:copy.chooseAValidStartDateAndTime",
+                    {
+                      defaultValue: "Choose a valid start date and time.",
+                    },
+                  ),
                 },
               ]
             : []),
@@ -556,9 +576,12 @@ export function ExecutionActions({
             ? [
                 {
                   path: "estimated_finish",
-                  message: t("fulfillment:copy.chooseAFinishAfterTheStart", {
-                    defaultValue: "Choose a finish after the start.",
-                  }),
+                  message: localizedText(
+                    "fulfillment:copy.chooseAFinishAfterTheStart",
+                    {
+                      defaultValue: "Choose a finish after the start.",
+                    },
+                  ),
                 },
               ]
             : []),

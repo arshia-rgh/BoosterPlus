@@ -520,13 +520,6 @@
     "newVariant": "Nouvelle variante",
     "purchaseFeedback": "Avis d’achat"
   },
-  "moneyInput": {
-    "chooseCurrency": "choisir une devise",
-    "currencyLabel": "{{label}} ({{currency}})",
-    "enterAnAmountSuchAs1250": "Saisissez un montant tel que 12.50.",
-    "enterAnAmountSuchAs1250Extra": "Saisissez un montant tel que 12.50. Les décimales supplémentaires sont conservées pour des calculs tarifaires exacts.",
-    "invalidPrecision": "Saisissez un montant non négatif avec au plus {{precision}} décimales, sans symbole de devise ni virgules."
-  },
   "pricingEditor": {
     "addAmount": "Ajouter {{amount}}",
     "addPerUnit": "Ajouter {{amount}} par unité de {{field}}",

@@ -1,4 +1,4 @@
-import type { Translator } from "../i18n/runtime";
+import type { LocalizedText, ValidationCopy } from "../i18n/message";
 
 const nonSpace = (character: string) => /\P{White_Space}/u.test(character);
 
@@ -7,14 +7,14 @@ export function textLimitIssues(
   path: string,
   value: string,
   maximum: number,
-  t: Translator,
-  minimum?: { count: number; message: string },
+  copy: ValidationCopy,
+  minimum?: { count: number; message: LocalizedText },
 ) {
   if (value.includes("\0"))
     return [
       {
         path,
-        message: t("ui:formValidation.validValue", {
+        message: copy("ui:formValidation.validValue", {
           defaultValue: "Enter a valid value.",
         }),
       },
@@ -24,7 +24,7 @@ export function textLimitIssues(
     return [
       {
         path,
-        message: t("ui:validation.maximumCharacters", {
+        message: copy("ui:validation.maximumCharacters", {
           defaultValue: "Use {{maximum, number}} characters or fewer.",
           maximum,
         }),

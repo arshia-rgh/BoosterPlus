@@ -1,4 +1,23 @@
+import type { Translator } from "../i18n/runtime";
 import { z } from "../validation";
+/** Capture the generated subject and idempotency key together on the first attempt. */
+export function orderConversationRequest(
+  id: string,
+  name: string,
+  t: Translator,
+) {
+  return {
+    request_key: crypto.randomUUID(),
+    kind: "order",
+    order_id: id,
+    subject: t("support:new.orderSubject", {
+      defaultValue: "{{name}} order support",
+      name,
+    }),
+    slug: "",
+  };
+}
+
 export const conversationSchema = z.object({
   id: z.string(),
   booster_shared: z.boolean(),

@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { useI18n } from "../i18n/provider";
 import { Trans } from "react-i18next";
 import { LocalTime } from "../ui/local-time";
@@ -101,7 +102,7 @@ export default function QuoteEditor({
         delivery_max_hours: maximum,
         expiry_hours: hours,
       },
-      t,
+      localizedText,
     );
     setIssues(invalid);
     if (invalid.length) {

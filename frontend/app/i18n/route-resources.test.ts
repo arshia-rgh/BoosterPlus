@@ -100,3 +100,39 @@ it("revalidates resources on route and language changes, preserving record query
     }),
   ).toBe(false);
 });
+
+it.each([
+  ["customer", "/CoNtACT/_.data", "/contact"],
+  ["customer", "/%63ontact", "/contact"],
+  ["customer", "/%62OOSTER/waLLet", "/booster/wallet"],
+  ["admin", "/%61dmin/CoNTENT.data", "/content"],
+  ["booster", "/BoOsTeR/CalenDar", "/calendar"],
+] as const)(
+  "loads the same catalogs for equivalent %s routes %s and %s",
+  (portal, path, canonical) => {
+    expect(routeNamespaces(path, portal)).toEqual(
+      routeNamespaces(canonical, portal),
+    );
+  },
+);
+it.each([
+  ["admin", "/admin", ["operations"]],
+  ["admin", "/content", ["catalogAdmin"]],
+  ["admin", "/finance/seller-payouts", ["resale"]],
+  ["admin", "/submissions/record", ["support", "payments", "experience"]],
+  ["admin", "/shop/product", ["resale"]],
+  ["admin", "/catalog", ["resale", "experience"]],
+  ["customer", "/support/record", ["resale"]],
+  ["admin", "/support/record", ["resale"]],
+  ["booster", "/wallet", ["privacy"]],
+  ["customer", "/booster/wallet", ["privacy"]],
+  ["booster", "/orders/record", ["resale", "experience"]],
+  ["customer", "/sell/record", ["experience"]],
+] as const)(
+  "includes the translations used by embedded %s components on %s",
+  (portal, path, expected) => {
+    expect(routeNamespaces(path, portal)).toEqual(
+      expect.arrayContaining([...expected]),
+    );
+  },
+);

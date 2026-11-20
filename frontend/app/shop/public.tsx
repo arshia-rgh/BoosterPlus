@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import { priceLineLabels, reviewDiscountLabel } from "../ui/price-line-label";
 import { Icon } from "../ui/icon";
@@ -50,12 +51,7 @@ import {
   quantityPriceSchema,
   type PublicProduct,
 } from "./model";
-import {
-  DiscountedPrice,
-  PriceLines,
-  discountOptionLabel,
-  money,
-} from "../ui/price";
+import { DiscountedPrice, PriceLines, discountOptionLabel } from "../ui/price";
 import { MobileActionBar } from "../ui/mobile-action-bar";
 import { sessionEventMatches } from "../identity/portal";
 import { z } from "../validation";
@@ -813,7 +809,7 @@ function ProductFlow({
       setRecipientIssues([
         {
           path: "accept_terms",
-          message: t("public.tickTheBoxToAcceptTheseTerms", {
+          message: localizedText("shop:public.tickTheBoxToAcceptTheseTerms", {
             defaultValue:
               "Tick the box to accept these terms before you continue.",
           }),
@@ -1266,7 +1262,10 @@ function ProductFlow({
             key={step}
             price={
               barQuote ? (
-                money(barQuote.price.currency, barQuote.price.amount_minor)
+                formatMoney(
+                  barQuote.price.amount_minor,
+                  barQuote.price.currency,
+                )
               ) : (
                 <PublishedPrice product={product} />
               )

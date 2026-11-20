@@ -1,8 +1,4 @@
 {
-  "artwork": {
-    "artworkUnavailable": "الصورة غير متاحة",
-    "unavailableAlt": "{{alt}} — الرسم غير متاح"
-  },
   "automationStatus": {
     "availabilityCheckPending": "التحقق من التوفر معلق",
     "lastSuccessAt": "آخر تحقق ناجح: <time>{{time}}</time>.",

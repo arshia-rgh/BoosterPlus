@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { eventNote } from "../i18n/event-note";
 import { Icon } from "../ui/icon";
 import { createFormatters } from "../i18n/format";
@@ -551,9 +552,12 @@ function ReleaseDialog({
           ? [
               {
                 path: "reason",
-                message: t("earnings:copy.writeAtLeast10Characters", {
-                  defaultValue: "Write at least 10 characters.",
-                }),
+                message: localizedText(
+                  "earnings:copy.writeAtLeast10Characters",
+                  {
+                    defaultValue: "Write at least 10 characters.",
+                  },
+                ),
               },
             ]
           : [],
@@ -654,7 +658,7 @@ function AgreementActions({
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState("");
+  const [saved, setSaved] = useState(false);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const lock = useRef(false);
   const [version] = useState(item.version);
@@ -663,7 +667,7 @@ function AgreementActions({
   function select(value: string) {
     setMode(value);
     setError(null);
-    setNotice("");
+    setSaved(false);
   }
   async function submit() {
     if (lock.current || stale) return;
@@ -675,9 +679,12 @@ function AgreementActions({
             ? [
                 {
                   path: "confirm_pay",
-                  message: t("earnings:copy.tickThisToAcceptThePay", {
-                    defaultValue: "Tick this to accept the pay.",
-                  }),
+                  message: localizedText(
+                    "earnings:copy.tickThisToAcceptThePay",
+                    {
+                      defaultValue: "Tick this to accept the pay.",
+                    },
+                  ),
                 },
               ]
             : []),
@@ -685,9 +692,12 @@ function AgreementActions({
             ? [
                 {
                   path: "net_minor",
-                  message: t("earnings:copy.enterAnAmountSuchAs1250", {
-                    defaultValue: "Enter an amount, such as 12.50.",
-                  }),
+                  message: localizedText(
+                    "earnings:copy.enterAnAmountSuchAs1250",
+                    {
+                      defaultValue: "Enter an amount, such as 12.50.",
+                    },
+                  ),
                 },
               ]
             : []),
@@ -695,9 +705,12 @@ function AgreementActions({
             ? [
                 {
                   path: "terms",
-                  message: t("earnings:copy.writeAtLeast10Characters", {
-                    defaultValue: "Write at least 10 characters.",
-                  }),
+                  message: localizedText(
+                    "earnings:copy.writeAtLeast10Characters",
+                    {
+                      defaultValue: "Write at least 10 characters.",
+                    },
+                  ),
                 },
               ]
             : []),
@@ -705,9 +718,12 @@ function AgreementActions({
             ? [
                 {
                   path: "reason",
-                  message: t("earnings:copy.writeAtLeast10Characters", {
-                    defaultValue: "Write at least 10 characters.",
-                  }),
+                  message: localizedText(
+                    "earnings:copy.writeAtLeast10Characters",
+                    {
+                      defaultValue: "Write at least 10 characters.",
+                    },
+                  ),
                 },
               ]
             : []),
@@ -717,9 +733,12 @@ function AgreementActions({
             ? [
                 {
                   path: "evidence",
-                  message: t("earnings:copy.writeAtLeast10Characters", {
-                    defaultValue: "Write at least 10 characters.",
-                  }),
+                  message: localizedText(
+                    "earnings:copy.writeAtLeast10Characters",
+                    {
+                      defaultValue: "Write at least 10 characters.",
+                    },
+                  ),
                 },
               ]
             : []),
@@ -733,7 +752,7 @@ function AgreementActions({
     lock.current = true;
     setBusy(true);
     setError(null);
-    setNotice("");
+    setSaved(false);
     try {
       await post(
         prefix(admin) + "/" + item.id + "/" + mode,
@@ -759,7 +778,7 @@ function AgreementActions({
       setReason("");
       setEvidence("");
       setRequestKey(crypto.randomUUID());
-      setNotice(t("earnings:copy.saved", { defaultValue: "Saved." }));
+      setSaved(true);
       refreshWallet();
       reload();
     } catch (cause) {
@@ -836,7 +855,11 @@ function AgreementActions({
       className="wallet-admin"
       aria-label={t("page.payActions", { defaultValue: "Pay actions" })}
     >
-      {notice && <p role="status">{notice}</p>}
+      {saved && (
+        <p role="status">
+          {t("earnings:copy.saved", { defaultValue: "Saved." })}
+        </p>
+      )}
       {stale && (
         <p role="alert">
           {t("page.thisPayChangedRefreshToSeeThe", {

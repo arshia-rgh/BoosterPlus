@@ -82,10 +82,13 @@ export default function Reconciliation({
           : [
               {
                 path: "payment_id",
-                message: t("reconciliation.enterTheProviderPaymentOrPayoutID", {
-                  defaultValue:
-                    "Enter the provider payment or payout ID using 1–32 digits, starting with a non-zero digit.",
-                }),
+                message: localizedText(
+                  "payments:reconciliation.enterTheProviderPaymentOrPayoutID",
+                  {
+                    defaultValue:
+                      "Enter the provider payment or payout ID using 1–32 digits, starting with a non-zero digit.",
+                  },
+                ),
               },
             ],
       )
@@ -103,7 +106,10 @@ export default function Reconciliation({
       selected.direction !== direction
     )
       return;
-    if (!fields.check(boundedTextIssue("reason", reason, 10, 2000, t))) return;
+    if (
+      !fields.check(boundedTextIssue("reason", reason, 10, 2000, localizedText))
+    )
+      return;
     lock.current = true;
     setBusy(true);
     setError(null);

@@ -1,3 +1,4 @@
+import { moneyValue, localizedText } from "../i18n/message";
 import { Trans } from "react-i18next";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
@@ -155,7 +156,7 @@ export function FinalPayPanel({
           : [
               {
                 path: "final_choice",
-                message: t("earnings:copy.chooseFullPartOrNone", {
+                message: localizedText("earnings:copy.chooseFullPartOrNone", {
                   defaultValue: "Choose Full, Part or None.",
                 }),
               },
@@ -164,7 +165,7 @@ export function FinalPayPanel({
           ? [
               {
                 path: "net_minor",
-                message: t("earnings:copy.enterAnAmountSuchAs850", {
+                message: localizedText("earnings:copy.enterAnAmountSuchAs850", {
                   defaultValue: "Enter an amount, such as 8.50.",
                 }),
               },
@@ -173,7 +174,7 @@ export function FinalPayPanel({
             ? [
                 {
                   path: "net_minor",
-                  message: t("earnings:copy.forNoPayChooseNone", {
+                  message: localizedText("earnings:copy.forNoPayChooseNone", {
                     defaultValue: "For no pay, choose None.",
                   }),
                 },
@@ -182,21 +183,24 @@ export function FinalPayPanel({
               ? [
                   {
                     path: "net_minor",
-                    message: t("earnings:sentences.enterLessThanOrChooseFull", {
-                      defaultValue:
-                        "Enter less than {{amount}}, or choose Full.",
-                      amount: formatMoney(agreed),
-                    }),
+                    message: localizedText(
+                      "earnings:sentences.enterLessThanOrChooseFull",
+                      {
+                        defaultValue:
+                          "Enter less than {{amount}}, or choose Full.",
+                        amount: moneyValue(agreed),
+                      },
+                    ),
                   },
                 ]
               : []),
-        ...textLimitIssues("reason", reason, 2000, t, {
+        ...textLimitIssues("reason", reason, 2000, localizedText, {
           count: 10,
-          message: t("earnings:copy.writeAtLeast10Characters", {
+          message: localizedText("earnings:copy.writeAtLeast10Characters", {
             defaultValue: "Write at least 10 characters.",
           }),
         }),
-        ...textLimitIssues("evidence", note, 2000, t),
+        ...textLimitIssues("evidence", note, 2000, localizedText),
       ],
       t,
     );

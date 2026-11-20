@@ -2,11 +2,15 @@ import {
   localizedText,
   resolveLocalizedText,
   type LocalizedText,
+  type LocalizedMessage,
+  type ValidationCopy,
 } from "../i18n/message";
 import type { Locale } from "../i18n/locale";
-import type { Translator } from "../i18n/runtime";
-const copy = (t: Translator | undefined, key: string, value: string) =>
-  t ? t(key, { defaultValue: value }) : value;
+const copy = (
+  t: ValidationCopy | undefined,
+  key: LocalizedMessage["key"],
+  value: string,
+) => (t ? t(key, { defaultValue: value }) : value);
 import { useI18n } from "../i18n/provider";
 import { formatDate, useTimeZone } from "../ui/format";
 import { useEditorLock } from "../admin/editor-lock";
@@ -45,7 +49,7 @@ type Entry = z.infer<typeof entrySchema>;
 type List = z.infer<typeof listSchema>;
 type Draft = { title: string; description: string; visible: boolean };
 
-export function wantedIssues(draft: Draft, t?: Translator): FieldIssue[] {
+export function wantedIssues(draft: Draft, t?: ValidationCopy): FieldIssue[] {
   const issues: FieldIssue[] = [];
   const title = draft.title.trim();
   if (!title || Array.from(title).length > 80 || /[\r\n]/.test(title))
@@ -112,7 +116,7 @@ function WantedForm({
     setBusy(true);
     setError(null);
     try {
-      rejectInvalidFields(wantedIssues(draft, t));
+      rejectInvalidFields(wantedIssues(draft, localizedText));
       await save(draft);
     } catch (cause) {
       setError(cause);

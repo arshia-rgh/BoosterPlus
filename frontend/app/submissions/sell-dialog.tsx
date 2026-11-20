@@ -1,5 +1,5 @@
 import { ownError, makeMessage, resolveMessage } from "../shop/messages";
-import type { LocalizedText } from "../i18n/message";
+import { localizedText, type LocalizedText } from "../i18n/message";
 import { useI18n } from "../i18n/provider";
 import { Trans } from "react-i18next";
 import type { Translator } from "../i18n/runtime";
@@ -131,12 +131,12 @@ export function draftStep(value: Submission): SellStep {
 
 const REQUIRED = "This field is required.";
 type RequiredMediaKey = "profile" | "video";
-function requiredMediaMessage(key: RequiredMediaKey, t: Translator) {
+function requiredMediaMessage(key: RequiredMediaKey) {
   return key === "profile"
-    ? t("sellDialog.addProfilePicture", {
+    ? localizedText("submissions:sellDialog.addProfilePicture", {
         defaultValue: "Add a profile picture.",
       })
-    : t("sellDialog.addSkinsVideo", {
+    : localizedText("submissions:sellDialog.addSkinsVideo", {
         defaultValue: "Add a video of your Elite and higher skins.",
       });
 }
@@ -808,15 +808,18 @@ export function SellAccountDialog({
     ? [
         ...missingMedia.map(({ key }) => ({
           path: `media.${key}`,
-          message: requiredMediaMessage(key, t),
+          message: requiredMediaMessage(key),
         })),
         ...(uploadsPending
           ? [
               {
                 path: "media.uploads",
-                message: t("sellDialog.waitForUploadsToFinish", {
-                  defaultValue: "Wait for uploads to finish.",
-                }),
+                message: localizedText(
+                  "submissions:sellDialog.waitForUploadsToFinish",
+                  {
+                    defaultValue: "Wait for uploads to finish.",
+                  },
+                ),
               },
             ]
           : []),
@@ -824,8 +827,8 @@ export function SellAccountDialog({
           ? [
               {
                 path: "media.files",
-                message: t(
-                  "sellDialog.removeOrReplaceFilesThatWerenTAccepted",
+                message: localizedText(
+                  "submissions:sellDialog.removeOrReplaceFilesThatWerenTAccepted",
                   {
                     defaultValue:
                       "Remove or replace files that weren’t accepted.",
@@ -838,9 +841,12 @@ export function SellAccountDialog({
           ? [
               {
                 path: "ownership_declared",
-                message: t("sellDialog.confirmYouControlThisAccount", {
-                  defaultValue: "Confirm you control this account.",
-                }),
+                message: localizedText(
+                  "submissions:sellDialog.confirmYouControlThisAccount",
+                  {
+                    defaultValue: "Confirm you control this account.",
+                  },
+                ),
               },
             ]
           : []),
@@ -868,7 +874,7 @@ export function SellAccountDialog({
       return undefined;
     return (mediaAsked || attempted) &&
       missingMedia.some((item) => item.key === key)
-      ? requiredMediaMessage(key, t)
+      ? fieldIssueMessage(requiredMediaMessage(key), t, locale)
       : fieldIssueMessage(
           extra.find((issue) => issue.path === `media.${key}`)?.message ?? "",
           t,
@@ -1125,7 +1131,7 @@ export function SellAccountDialog({
           local.map((issue) => {
             const key = requiredMediaKey(issue.path);
             return key
-              ? { path: issue.path, message: requiredMediaMessage(key, t) }
+              ? { path: issue.path, message: requiredMediaMessage(key) }
               : issue;
           }),
         );

@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -118,22 +119,28 @@ export function TransferRecord({
             reason,
             action === "offer" ? 20 : 10,
             2000,
-            t,
+            localizedText,
           );
     if (action === "offer" && (!amount || amount === "0"))
       issues.push({
         path: "usd",
-        message: t("refunds.enterAPositiveUSDAmountWithUp", {
-          defaultValue:
-            "Enter a positive USD amount with up to two decimal places.",
-        }),
+        message: localizedText(
+          "payments:refunds.enterAPositiveUSDAmountWithUp",
+          {
+            defaultValue:
+              "Enter a positive USD amount with up to two decimal places.",
+          },
+        ),
       });
     if ((action === "accept" || action === "approve") && !reviewed)
       issues.push({
         path: "accept",
-        message: t("refunds.reviewAndConfirmTheAmountFirst", {
-          defaultValue: "Review and confirm the amount first.",
-        }),
+        message: localizedText(
+          "payments:refunds.reviewAndConfirmTheAmountFirst",
+          {
+            defaultValue: "Review and confirm the amount first.",
+          },
+        ),
       });
     if (!validation.check(issues)) return;
     lock.current = true;
@@ -641,14 +648,17 @@ function WalletRefundApproval({
       accessDenied
     )
       return;
-    const issues = boundedTextIssue("reason", reason, 10, 2000, t);
+    const issues = boundedTextIssue("reason", reason, 10, 2000, localizedText);
     if (action === "approve" && (!quote?.eligible || stale || !confirmed))
       issues.push({
         path: "accept",
-        message: t("refunds.refreshAndReviewTheExactCashAnd", {
-          defaultValue:
-            "Refresh and review the exact cash and spending-credit restoration first.",
-        }),
+        message: localizedText(
+          "payments:refunds.refreshAndReviewTheExactCashAnd",
+          {
+            defaultValue:
+              "Refresh and review the exact cash and spending-credit restoration first.",
+          },
+        ),
       });
     if (!validation.check(issues)) return;
     lock.current = true;
@@ -1056,7 +1066,7 @@ function Proposal({
           ),
           amount,
           terms,
-          t,
+          localizedText,
         ),
       )
     )

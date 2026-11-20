@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { connectionLabel, deliveryMethodLabel } from "./model";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -119,10 +120,13 @@ export function OfferEditor({
           ? [
               {
                 path: "markup",
-                message: t("editor.enter01000WithAtMostTwoDecimal", {
-                  defaultValue:
-                    "Enter 0–1,000%, with at most two decimal places.",
-                }),
+                message: localizedText(
+                  "suppliers:editor.enter01000WithAtMostTwoDecimal",
+                  {
+                    defaultValue:
+                      "Enter 0–1,000%, with at most two decimal places.",
+                  },
+                ),
               },
             ]
           : []),
@@ -130,10 +134,13 @@ export function OfferEditor({
           ? [
               {
                 path: "amount",
-                message: t("editor.enterAPositiveUSDPriceWithAt", {
-                  defaultValue:
-                    "Enter a positive USD price with at most two decimal places.",
-                }),
+                message: localizedText(
+                  "suppliers:editor.enterAPositiveUSDPriceWithAt",
+                  {
+                    defaultValue:
+                      "Enter a positive USD price with at most two decimal places.",
+                  },
+                ),
               },
             ]
           : []),
@@ -141,10 +148,13 @@ export function OfferEditor({
           ? [
               {
                 path: "region",
-                message: t("editor.useAShortRegionLabelUpTo", {
-                  defaultValue:
-                    "Use a short region label, up to 80 characters.",
-                }),
+                message: localizedText(
+                  "suppliers:editor.useAShortRegionLabelUpTo",
+                  {
+                    defaultValue:
+                      "Use a short region label, up to 80 characters.",
+                  },
+                ),
               },
             ]
           : []),

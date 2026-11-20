@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState } from "react";
@@ -383,10 +384,16 @@ function DecisionForm({
   async function submit() {
     if (lock.current || disabled) return;
     const issues = [
-      ...boundedTextIssue("reason", reason, 10, 2000, t),
-      ...boundedTextIssue("basis", basis, 10, 2000, t),
-      ...boundedTextIssue("evidence", evidence, 10, 2000, t),
-      ...boundedTextIssue("seller_response", sellerResponse, 10, 2000, t),
+      ...boundedTextIssue("reason", reason, 10, 2000, localizedText),
+      ...boundedTextIssue("basis", basis, 10, 2000, localizedText),
+      ...boundedTextIssue("evidence", evidence, 10, 2000, localizedText),
+      ...boundedTextIssue(
+        "seller_response",
+        sellerResponse,
+        10,
+        2000,
+        localizedText,
+      ),
     ];
     if (
       !payable ||
@@ -395,17 +402,23 @@ function DecisionForm({
     )
       issues.push({
         path: "amount",
-        message: t("sellerSettlement.enterAPositiveAmountBelowTheOriginal", {
-          defaultValue:
-            "Enter a positive amount below the original accepted net, with up to two decimal places.",
-        }),
+        message: localizedText(
+          "resale:sellerSettlement.enterAPositiveAmountBelowTheOriginal",
+          {
+            defaultValue:
+              "Enter a positive amount below the original accepted net, with up to two decimal places.",
+          },
+        ),
       });
     if (!confirmed)
       issues.push({
         path: "confirm",
-        message: t("sellerSettlement.reviewTheExactDecisionAndAmountFirst", {
-          defaultValue: "Review the exact decision and amount first.",
-        }),
+        message: localizedText(
+          "resale:sellerSettlement.reviewTheExactDecisionAndAmountFirst",
+          {
+            defaultValue: "Review the exact decision and amount first.",
+          },
+        ),
       });
     if (!validation.check(issues)) return;
     const input = {

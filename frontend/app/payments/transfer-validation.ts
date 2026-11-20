@@ -1,13 +1,16 @@
-import type { Translator } from "../i18n/runtime";
-const copy = (t: Translator | undefined, key: string, value: string) =>
-  t ? t(key, { defaultValue: value }) : value;
+import type { LocalizedMessage, ValidationCopy } from "../i18n/message";
+const copy = (
+  t: ValidationCopy | undefined,
+  key: LocalizedMessage["key"],
+  value: string,
+) => (t ? t(key, { defaultValue: value }) : value);
 import type { FieldIssue } from "../ui/form-validation";
 import { boundedTextIssue } from "../ui/editor-validation";
 
 export function recipientIssues(
   address: string,
   memo: string,
-  t?: Translator,
+  t?: ValidationCopy,
 ): FieldIssue[] {
   const size = (value: string) => new TextEncoder().encode(value).length;
   const issues: FieldIssue[] = [];
@@ -36,7 +39,7 @@ export function refundProposalIssues(
   receipt: boolean,
   amount: string,
   terms: string,
-  t?: Translator,
+  t?: ValidationCopy,
 ): FieldIssue[] {
   const issues = boundedTextIssue("terms", terms, 20, 2000, t);
   if (!receipt)

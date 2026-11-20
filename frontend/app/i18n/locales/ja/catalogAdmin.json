@@ -519,13 +519,6 @@
     "newVariant": "新しいバリエーション",
     "purchaseFeedback": "購入のフィードバック"
   },
-  "moneyInput": {
-    "chooseCurrency": "通貨を選択",
-    "currencyLabel": "{{label}}（{{currency}}）",
-    "enterAnAmountSuchAs1250": "12.50のように金額を入力してください。",
-    "enterAnAmountSuchAs1250Extra": "12.50のように金額を入力してください。追加の小数桁は正確な料金計算のために保持されます。",
-    "invalidPrecision": "通貨記号やカンマを使わず、小数点以下{{precision}}桁までの非負金額を入力してください。"
-  },
   "pricingEditor": {
     "addAmount": "{{amount}}を加算",
     "addPerUnit": "{{field}}の1単位ごとに{{amount}}を加算",

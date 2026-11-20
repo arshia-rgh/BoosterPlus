@@ -5,16 +5,16 @@ export function roleLabel(
 ) {
   return (
     new Map([
-      ["customer", t("admin:roles.customer", { defaultValue: "customer" })],
-      ["booster", t("admin:roles.booster", { defaultValue: "booster" })],
+      ["customer", t("ui:roles.customer", { defaultValue: "customer" })],
+      ["booster", t("ui:roles.booster", { defaultValue: "booster" })],
       [
         "administrator",
-        t("admin:roles.administrator", { defaultValue: "administrator" }),
+        t("ui:roles.administrator", { defaultValue: "administrator" }),
       ],
-      ["owner", t("admin:roles.owner", { defaultValue: "owner" })],
-      ["support", t("admin:roles.support", { defaultValue: "support" })],
-      ["media", t("admin:roles.media", { defaultValue: "media" })],
-    ]).get(value) ?? t("admin:labels.unknown", { defaultValue: "Unknown" })
+      ["owner", t("ui:roles.owner", { defaultValue: "owner" })],
+      ["support", t("ui:roles.support", { defaultValue: "support" })],
+      ["media", t("ui:roles.media", { defaultValue: "media" })],
+    ]).get(value) ?? t("ui:unknown", { defaultValue: "Unknown" })
   );
 }
 export function portalLabel(
@@ -26,7 +26,7 @@ export function portalLabel(
       ["customer", t("admin:portals.customer", { defaultValue: "customer" })],
       ["booster", t("admin:portals.booster", { defaultValue: "booster" })],
       ["admin", t("admin:portals.admin", { defaultValue: "admin" })],
-    ]).get(value) ?? t("admin:labels.unknown", { defaultValue: "Unknown" })
+    ]).get(value) ?? t("ui:unknown", { defaultValue: "Unknown" })
   );
 }
 export function directoryState(
@@ -58,7 +58,7 @@ export function directoryState(
       ["cancelled", t("admin:states.cancelled", { defaultValue: "cancelled" })],
       ["delivered", t("admin:states.delivered", { defaultValue: "delivered" })],
       ["retrying", t("admin:states.retrying", { defaultValue: "retrying" })],
-    ]).get(value) ?? t("admin:labels.unknown", { defaultValue: "Unknown" });
+    ]).get(value) ?? t("ui:unknown", { defaultValue: "Unknown" });
   return titleCase ? label.charAt(0).toUpperCase() + label.slice(1) : label;
 }
 
@@ -77,5 +77,5 @@ export function suppressionReason(
     });
   if (value === "staff_review")
     return t("admin:labels.staffReview", { defaultValue: "Staff review" });
-  return t("admin:labels.unknown", { defaultValue: "Unknown" });
+  return t("ui:unknown", { defaultValue: "Unknown" });
 }

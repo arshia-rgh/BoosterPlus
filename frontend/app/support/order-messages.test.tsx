@@ -5,6 +5,8 @@ import { emptyConfiguration } from "../catalog/model";
 import { APIError, get, post } from "../identity/api";
 import { detailSchema, type Commercial, type Detail } from "../orders/model";
 import OrderMessages from "./order-messages";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -158,4 +160,56 @@ it("retains a shared draft through visibility checks and transient failure, but 
     ).not.toBeInTheDocument(),
   );
   view.unmount();
+});
+
+it("keeps the first private conversation request through a language switch and retries it for the same order", async () => {
+  const order = detail();
+  const resources = await loadResources("fr", ["support"]);
+  let reject!: (error: Error) => void;
+  vi.mocked(post)
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, fail) => {
+          reject = fail;
+        }),
+    )
+    .mockResolvedValueOnce({ id: "first" })
+    .mockResolvedValueOnce({ id: "second" });
+  const section = (locale: "en" | "fr", record: Detail, visible = true) => (
+    <MemoryRouter>
+      <I18nProvider locale={locale} resources={resources}>
+        <OrderMessages detail={record} visible={visible} />
+      </I18nProvider>
+    </MemoryRouter>
+  );
+  const view = render(section("en", order, false));
+  expect(post).not.toHaveBeenCalled();
+  view.rerender(section("fr", order));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+  const original = vi.mocked(post).mock.calls[0];
+  expect(original?.[1]).toMatchObject({
+    order_id: order.order.id,
+    subject: "Assistance pour la commande A very long game name",
+  });
+  view.rerender(section("en", order));
+  expect(post).toHaveBeenCalledTimes(1);
+  reject(new Error("Connection interrupted"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Retry order support" }),
+  );
+  await screen.findByLabelText("first draft");
+  expect(vi.mocked(post).mock.calls[1]).toEqual(original);
+  const next = { ...order, order: { ...order.order, id: "second-order" } };
+  view.rerender(section("en", next));
+  await screen.findByLabelText("second draft");
+  const second = vi.mocked(post).mock.calls[2]?.[1];
+  expect(second).toMatchObject({
+    order_id: "second-order",
+    subject: "A very long game name order support",
+  });
+  expect(second).not.toMatchObject({
+    request_key: (original?.[1] as { request_key: string }).request_key,
+  });
 });

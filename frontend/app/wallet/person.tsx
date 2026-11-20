@@ -3,7 +3,6 @@ import {
   resolveLocalizedText,
   type LocalizedText,
 } from "../i18n/message";
-import type { Translator } from "../i18n/runtime";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { financeViewPath } from "../payments/finance-views";
@@ -78,34 +77,33 @@ function grantIssues(
   categories: GrantInput["categories"],
   reason: string,
   message: string,
-  t: Translator,
 ) {
   const issues: FieldIssue[] = [];
   if (!/^\d+$/.test(amount) || BigInt(amount) <= 0n)
     issues.push({
       path: "amount_minor",
-      message: t("person.positiveUsd", {
+      message: localizedText("wallet:person.positiveUsd", {
         defaultValue: "Enter a USD amount above 0, such as 12.50.",
       }),
     });
   if (!categories.length)
     issues.push({
       path: "categories",
-      message: t("person.chooseCategory", {
+      message: localizedText("wallet:person.chooseCategory", {
         defaultValue: "Choose at least one category.",
       }),
     });
   if (reason.trim().length < 10)
     issues.push({
       path: "reason",
-      message: t("person.shortReason", {
+      message: localizedText("wallet:person.shortReason", {
         defaultValue: "This reason is too short. Enter at least 10 characters.",
       }),
     });
   if (message.length > 300)
     issues.push({
       path: "customer_message",
-      message: t("person.messageLimit", {
+      message: localizedText("wallet:person.messageLimit", {
         defaultValue: "Keep this message within 300 characters.",
       }),
     });
@@ -210,9 +208,7 @@ function GrantCredit({
     setNotice("");
     // A saved request is immutable: only the server can decide its outcome.
     if (
-      !form.check(
-        saved ? [] : grantIssues(amount, categories, reason, message, t),
-      )
+      !form.check(saved ? [] : grantIssues(amount, categories, reason, message))
     )
       return;
     const input = saved ?? {

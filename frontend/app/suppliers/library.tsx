@@ -915,10 +915,13 @@ function DefaultMarkup({
           ? [
               {
                 path: "markup",
-                message: t("library.enter01000WithAtMostTwoDecimal", {
-                  defaultValue:
-                    "Enter 0–1,000%, with at most two decimal places.",
-                }),
+                message: localizedText(
+                  "suppliers:library.enter01000WithAtMostTwoDecimal",
+                  {
+                    defaultValue:
+                      "Enter 0–1,000%, with at most two decimal places.",
+                  },
+                ),
               },
             ]
           : [],

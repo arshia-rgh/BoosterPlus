@@ -135,9 +135,6 @@
     "enterDollarsForExample10000TheBuyer": "أدخل المبلغ بالدولار، مثل 100.00. يدفع المشتري 5% إضافية. يجب أن يطابق السعر الأساسي للبيع بالعمولة اتفاقية البائع المقبولة.",
     "enterDollarsForExample10000TheBuyer2": "أدخل المبلغ بالدولار، مثل 100.00. يدفع المشتري 5% إضافية.",
     "pLAYORAUSDWallet": "محفظة PLAYORA بالدولار الأمريكي",
-    "uSD": "USD {{amount}}",
-    "uSD2": "{{value}}USD {{amount}}",
-    "uSD3": "− USD {{amount}}",
     "conversionPerUSDSourceQuoted": "التحويل: {{rate}} {{value}} لكل USD. المصدر: {{rateSource}}. وقت التسعير <time/>."
   },
   "offers": {

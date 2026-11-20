@@ -1,4 +1,9 @@
 import { useI18n } from "../i18n/provider";
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
 import { formatDate, useTimeZone } from "../ui/format";
 import { mediaReturn } from "../admin/directory-filters";
 import {
@@ -221,8 +226,7 @@ function ThreadSession({
   embedded: boolean;
   visible: boolean;
 }) {
-  const { t, formatNumber } = useI18n("support");
-  const { locale } = useI18n("support");
+  const { t, formatNumber, locale } = useI18n("support");
   const timeZone = useTimeZone();
   const stamp = (date: Date) =>
     formatDate(date, { style: "date-time", timeZone, locale });
@@ -284,7 +288,7 @@ function ThreadSession({
     first: number;
   } | null>(null);
   const [newCount, setNewCount] = useState(0),
-    [announcement, setAnnouncement] = useState("");
+    [announcement, setAnnouncement] = useState<LocalizedText>("");
   const refresh = chat.refresh,
     fail = chat.fail;
   const latest = chat.messages.at(-1)?.sequence ?? 0;
@@ -387,9 +391,9 @@ function ThreadSession({
       setNewCount((current) => (readingOn ? current + arrivals : 0));
       setAnnouncement(
         readingOn && arrivals
-          ? t("support:thread.arrivals", {
+          ? localizedText("support:thread.arrivals", {
               defaultValue: "{{countLabel}} new messages in this conversation.",
-              countLabel: formatNumber(arrivals),
+              countLabel: arrivals,
             })
           : "",
       );
@@ -440,20 +444,18 @@ function ThreadSession({
       if (pinned.current) toBottom(true);
       else setNewCount((current) => current + added);
       setAnnouncement(
-        t("support:thread.added", {
+        localizedText("support:thread.added", {
           defaultValue: "{{countLabel}} new message in this conversation.",
           defaultValue_other:
             "{{countLabel}} new messages in this conversation.",
           count: added,
-          countLabel: formatNumber(added),
+          countLabel: added,
         }),
       );
     }
     last.current = latest;
     atBottom();
   }, [
-    t,
-    formatNumber,
     visible,
     chat.messages,
     chat.thread,
@@ -926,7 +928,7 @@ function ThreadSession({
             )}
           </div>
           <span className="sr-only" role="status">
-            {announcement}
+            {resolveLocalizedText(announcement, t, locale)}
           </span>
           {admin && (
             <div className="chat-form-toolbar" hidden={!visible}>

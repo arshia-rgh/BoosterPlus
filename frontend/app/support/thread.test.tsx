@@ -13,6 +13,8 @@ import { APIError, command, get, post } from "../identity/api";
 import { detailSchema } from "../orders/model";
 import OrderMessages from "./order-messages";
 import Thread from "./thread";
+import { I18nProvider } from "../i18n/provider";
+import { createTranslator, loadResources } from "../i18n/runtime";
 import type { Conversation } from "./model";
 import { composerAudience, readingPosition, type Message } from "./chat-state";
 
@@ -872,4 +874,41 @@ describe("with fake timers", () => {
       screen.getByText("Conversation access is unavailable."),
     ).toBeVisible();
   });
+});
+
+it("translates the most recent screen-reader announcement without another arrival or read", async () => {
+  const resources = await loadResources("ar", ["support"]);
+  const arabic = createTranslator("ar", resources, "support");
+  const viewFor = (locale: "ar" | "en") => (
+    <I18nProvider locale={locale} resources={resources}>
+      <MemoryRouter>
+        <Thread embedded />
+      </MemoryRouter>
+    </I18nProvider>
+  );
+  const sender = {
+    mine: false,
+    sender_kind: "booster" as const,
+    sender_label: "Alex",
+  };
+  const rows = [row(1, sender)];
+  serve(rows);
+  const view = render(viewFor("en"));
+  await screen.findByText("Body 1");
+  rows.push(row(2, sender), row(3, sender));
+  refreshConversation();
+  const notice = await screen.findByText(
+    "2 new messages in this conversation.",
+  );
+  expect(notice).toHaveAttribute("role", "status");
+  const readCount = vi.mocked(command).mock.calls.length;
+  view.rerender(viewFor("ar"));
+  expect(notice).toHaveTextContent(
+    arabic("thread.added", {
+      count: 2,
+      countLabel: new Intl.NumberFormat("ar").format(2),
+    }),
+  );
+  expect(command).toHaveBeenCalledTimes(readCount);
+  expect(screen.getByText("Body 3")).toBeVisible();
 });

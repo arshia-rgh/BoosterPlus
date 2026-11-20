@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { I18nProvider } from "../i18n/provider";
+import { loadRequestI18n } from "../i18n/request.server";
 import ShopArtwork, { itemAmount, sharedGameArt } from "./artwork";
 it("preserves a labeled fallback after media failure and recovers for a different local asset", () => {
   const { rerender } = render(
@@ -129,4 +131,21 @@ it("shows a shared-art card item's amount instead of the game picture (§6.7)", 
     />,
   );
   expect(screen.getByRole("img", { name: "Item artwork" })).toBeInTheDocument();
+});
+
+it("uses the news page translations for unavailable artwork and preserves the author's description", async () => {
+  const page = await loadRequestI18n(
+    new Request("https://playora.test/games/mlbb/news?lang=fr"),
+  );
+  expect(page.resources.fr).not.toHaveProperty("shop");
+  render(
+    <I18nProvider {...page}>
+      <ShopArtwork source="" alt="My original caption" />
+    </I18nProvider>,
+  );
+  expect(
+    screen.getByRole("img", {
+      name: "My original caption — illustration indisponible",
+    }),
+  ).toHaveTextContent("Illustration indisponible");
 });

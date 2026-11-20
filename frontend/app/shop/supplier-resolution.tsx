@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { makeMessage, resolveMessage, type Message } from "./messages";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { translatedLabel } from "./labels";
@@ -255,8 +256,8 @@ export function SupplierResolution({
           [
             {
               path: "no_refund_review",
-              message: t(
-                "supplierResolution.reviewTheCustomerFacingExplanationForIssuingNo",
+              message: localizedText(
+                "shop:supplierResolution.reviewTheCustomerFacingExplanationForIssuingNo",
                 {
                   defaultValue:
                     "Review the customer-facing explanation for issuing no refund.",
@@ -273,8 +274,8 @@ export function SupplierResolution({
           [
             {
               path: "confirm_delivered",
-              message: t(
-                "supplierResolution.confirmTheCustomerReceivedTheFullOrder",
+              message: localizedText(
+                "shop:supplierResolution.confirmTheCustomerReceivedTheFullOrder",
                 {
                   defaultValue: "Confirm the customer received the full order.",
                 },
@@ -288,8 +289,8 @@ export function SupplierResolution({
           [
             {
               path: "accept_uncertain",
-              message: t(
-                "supplierResolution.confirmYouUnderstandTheSupplierMayStill",
+              message: localizedText(
+                "shop:supplierResolution.confirmYouUnderstandTheSupplierMayStill",
                 {
                   defaultValue:
                     "Confirm you understand the supplier may still deliver.",
@@ -309,8 +310,8 @@ export function SupplierResolution({
           [
             {
               path: "refund",
-              message: t(
-                "supplierResolution.reviewTheUpdatedRefundAmountBeforeConfirming",
+              message: localizedText(
+                "shop:supplierResolution.reviewTheUpdatedRefundAmountBeforeConfirming",
                 {
                   defaultValue:
                     "Review the updated refund amount before confirming.",

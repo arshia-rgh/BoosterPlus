@@ -1,7 +1,8 @@
+import { createFormatters } from "./format";
 import { expect, it } from "vitest";
 import { APIError, errorMessage } from "../identity/api";
 import { createTranslator } from "./runtime";
-import { localizedText, resolveLocalizedText } from "./message";
+import { localizedText, moneyValue, resolveLocalizedText } from "./message";
 const resources = {
   en: {
     fixture: {
@@ -96,4 +97,17 @@ it("keeps explicit numeric interpolation raw until the translation formatter run
   expect(resolveLocalizedText(message, t, "fr")).toBe(
     `Utilisez 1–${new Intl.NumberFormat("fr").format(2000)}.`,
   );
+});
+
+it("formats retained money in the selected language without losing minor units", () => {
+  const amount = "900719925474099307";
+  const value = localizedText("fixture:amount", {
+    defaultValue: "{{amount}}",
+    amount: moneyValue(amount, "EUR"),
+  });
+  for (const locale of ["en", "fr", "ja"] as const) {
+    expect(resolveLocalizedText(value, createTranslator(locale), locale)).toBe(
+      createFormatters(locale).formatMoney(amount, "EUR"),
+    );
+  }
 });

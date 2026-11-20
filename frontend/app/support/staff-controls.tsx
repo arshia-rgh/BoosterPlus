@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { useI18n } from "../i18n/provider";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import { useState } from "react";
@@ -42,9 +43,12 @@ export default function StaffControls({
             : [
                 {
                   path: "order_id",
-                  message: t("support:copy.enterTheCompleteOrderID", {
-                    defaultValue: "Enter the complete order ID.",
-                  }),
+                  message: localizedText(
+                    "support:copy.enterTheCompleteOrderID",
+                    {
+                      defaultValue: "Enter the complete order ID.",
+                    },
+                  ),
                 },
               ],
           t,

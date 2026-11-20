@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
@@ -119,7 +120,7 @@ export default function Handoff({
           .filter((field) => required(field) && unanswered(values[field.key]))
           .map((field) => ({
             path: field.key,
-            message: t("fulfillment:sentences.enterYour", {
+            message: localizedText("fulfillment:sentences.enterYour", {
               defaultValue: "Enter your {{label}}.",
               label: field.label,
             }),

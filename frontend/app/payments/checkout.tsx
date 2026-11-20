@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import type { Locale } from "../i18n/locale";
 import type { Translator } from "../i18n/runtime";
 import { Trans } from "react-i18next";
@@ -380,7 +381,7 @@ function PayFromWallet({
       setConsentMissing(
         consentIssue(
           "accept_policy",
-          t("checkout.tickThisToAgreeBeforePaying", {
+          localizedText("payments:checkout.tickThisToAgreeBeforePaying", {
             defaultValue: "Tick this to agree before paying.",
           }),
         ),

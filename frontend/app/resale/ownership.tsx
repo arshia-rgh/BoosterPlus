@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import type { Translator } from "../i18n/runtime";
 const copy = (t: Translator | undefined, key: string, value: string) =>
   t ? t(key, { defaultValue: value }) : value;
@@ -151,7 +152,7 @@ export function CreatePlayoraListing({
           : [
               {
                 path: "game_id",
-                message: t("ownership.chooseAGame", {
+                message: localizedText("resale:ownership.chooseAGame", {
                   defaultValue: "Choose a game.",
                 }),
               },
@@ -161,9 +162,12 @@ export function CreatePlayoraListing({
           : [
               {
                 path: "title",
-                message: t("ownership.enterATitleOf1120Characters", {
-                  defaultValue: "Enter a title of 1–120 characters.",
-                }),
+                message: localizedText(
+                  "resale:ownership.enterATitleOf1120Characters",
+                  {
+                    defaultValue: "Enter a title of 1–120 characters.",
+                  },
+                ),
               },
             ]),
       ]);

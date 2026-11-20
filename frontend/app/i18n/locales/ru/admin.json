@@ -289,16 +289,7 @@
     "accountSuspended": "Аккаунт заблокирован.",
     "customerID": "ID клиента"
   },
-  "roles": {
-    "customer": "клиент",
-    "booster": "бустер",
-    "administrator": "администратор",
-    "owner": "владелец",
-    "support": "поддержка",
-    "media": "медиа"
-  },
   "labels": {
-    "unknown": "Неизвестно",
     "identityChanged": "Учётные данные аккаунта изменились",
     "staffReview": "Проверка сотрудником",
     "privacyErasure": "Удаление личных данных"

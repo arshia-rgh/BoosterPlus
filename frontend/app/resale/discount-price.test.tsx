@@ -1,5 +1,7 @@
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { BuyerBreakdown } from "./commission-fields";
 import type { PublicListing } from "./model";
 
@@ -59,4 +61,22 @@ it("keeps the plain breakdown without a discount", () => {
     "BaseUSD 200.00PLAYORA fee (5%)USD 10.00TotalUSD 210.00",
   );
   expect(container.querySelector("s")).toBeNull();
+});
+
+it("formats the original price and savings percentage in the buyer's language", async () => {
+  const { container } = render(
+    <I18nProvider locale="fr" resources={await loadResources("fr", ["resale"])}>
+      <BuyerBreakdown price={commission} listing={listing} />
+    </I18nProvider>,
+  );
+  expect(container.querySelector("s")?.textContent).toContain(
+    new Intl.NumberFormat("fr", {
+      style: "currency",
+      currency: "USD",
+      currencyDisplay: "code",
+    }).format(200),
+  );
+  expect(
+    container.querySelector(".account-discount-line dt")?.textContent,
+  ).toContain(new Intl.NumberFormat("fr", { style: "percent" }).format(0.1));
 });

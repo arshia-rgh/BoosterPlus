@@ -1,6 +1,13 @@
-import type { Translator } from "../i18n/runtime";
-const copy = (t: Translator | undefined, key: string, value: string) =>
-  t ? t(key, { defaultValue: value }) : value;
+import type {
+  LocalizedMessage,
+  LocalizedText,
+  ValidationCopy,
+} from "../i18n/message";
+const copy = (
+  t: ValidationCopy | undefined,
+  key: LocalizedMessage["key"],
+  value: string,
+) => (t ? t(key, { defaultValue: value }) : value);
 import { paymentRoutes, maximumRoutes } from "./routes";
 import type { FieldIssue } from "../ui/form-validation";
 import { remedyLabels, remedyText, type Policy } from "./model";
@@ -16,9 +23,9 @@ function integer(value: number, min: number, max: number) {
   return Number.isSafeInteger(value) && value >= min && value <= max;
 }
 /** Mirrors payment policy/remedy validation; the server remains authoritative. */
-export function policyIssues(value: Policy, t?: Translator): FieldIssue[] {
+export function policyIssues(value: Policy, t?: ValidationCopy): FieldIssue[] {
   const issues: FieldIssue[] = [];
-  const add = (path: string, message: string) => {
+  const add = (path: string, message: LocalizedText) => {
     issues.push({ path, message });
   };
   if (!text(value.label, 1, 120))

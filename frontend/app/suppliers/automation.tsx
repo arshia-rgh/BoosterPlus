@@ -497,9 +497,12 @@ function AutomationEditor({
           ? [
               {
                 path: "markup_bps",
-                message: t("automation.enterAMarkupFrom0To1000", {
-                  defaultValue: "Enter a markup from 0 to 1,000%.",
-                }),
+                message: localizedText(
+                  "suppliers:automation.enterAMarkupFrom0To1000",
+                  {
+                    defaultValue: "Enter a markup from 0 to 1,000%.",
+                  },
+                ),
               },
             ]
           : [],
@@ -509,8 +512,8 @@ function AutomationEditor({
           ? [
               {
                 path: "templates",
-                message: t(
-                  "automation.chooseAtLeastOnePublishedProductTemplate",
+                message: localizedText(
+                  "suppliers:automation.chooseAtLeastOnePublishedProductTemplate",
                   {
                     defaultValue:
                       "Choose at least one published product template before enabling automation.",

@@ -1,6 +1,11 @@
 import { normalizeLocale } from "../i18n/locale";
 import type { FieldIssue } from "../ui/form-validation";
-import { resolveLocalizedText, type LocalizedMessage } from "../i18n/message";
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedMessage,
+  type LocalizedText,
+} from "../i18n/message";
 import type { Translator } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
 import { actionLabel, actionRoute, verifyAction } from "./action-verification";
@@ -95,13 +100,16 @@ const orderChangedMessage =
 const connectionMessage =
   "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.";
 /** Names a code support can look up, instead of a dead-end "try again". */
+function unknownErrorText(code: string) {
+  return localizedText("identity:errors.unknown", {
+    defaultValue:
+      "That didn't go through. Try again. If it happens again, send support this code: {{code}}.",
+    code,
+  });
+}
 export const unknownErrorMessage = (code: string, t?: Translator) =>
   t
-    ? t("identity:errors.unknown", {
-        defaultValue:
-          "That didn't go through. Try again. If it happens again, send support this code: {{code}}.",
-        code,
-      })
+    ? resolveLocalizedText(unknownErrorText(code), t)
     : `That didn't go through. Try again. If it happens again, send support this code: ${code}.`;
 const messages = new Map([
   [
@@ -646,6 +654,30 @@ const localErrorKeys = new Map([
     "local_your_sign_in_changed_review_this",
   ],
 ]);
+/** A field can keep the same error while the user switches languages. */
+export function apiProblemText(error: APIError): LocalizedText {
+  if (error.presentation) return error.presentation;
+  if (error.code) {
+    const fallback = problemMessage(error.code);
+    return fallback ||
+      error.code === "verification_cancelled" ||
+      error.code === "invalid_request"
+      ? localizedText(`identity:errors.${error.code}`, {
+          defaultValue: fallback ?? error.message,
+        })
+      : unknownErrorText(error.code);
+  }
+  const localKey = localErrorKeys.get(error.message);
+  if (localKey)
+    return localizedText(`identity:errors.${localKey}`, {
+      defaultValue: error.message,
+    });
+  const statusCode = `http_${String(error.status)}`;
+  return error.status > 0 && error.message === unknownErrorMessage(statusCode)
+    ? unknownErrorText(statusCode)
+    : error.message;
+}
+
 export function errorMessage(
   error: unknown,
   t?: Translator,
@@ -660,21 +692,7 @@ export function errorMessage(
         defaultValue: "Too many attempts. Try again after {{time}}.",
         time: retryLabel(error.retryAt, locale),
       });
-    if (error.code)
-      return (
-        problemMessage(error.code, t) ??
-        (error.code === "verification_cancelled" ||
-        error.code === "invalid_request"
-          ? t(`identity:errors.${error.code}`, { defaultValue: error.message })
-          : unknownErrorMessage(error.code, t))
-      );
-    const key = localErrorKeys.get(error.message);
-    return key
-      ? t(`identity:errors.${key}`, { defaultValue: error.message })
-      : error.status > 0 &&
-          error.message === unknownErrorMessage(`http_${String(error.status)}`)
-        ? unknownErrorMessage(`http_${String(error.status)}`, t)
-        : error.message;
+    return resolveLocalizedText(apiProblemText(error), t, locale);
   }
   const disconnected = connectionFailure(error);
   const fallback = disconnected

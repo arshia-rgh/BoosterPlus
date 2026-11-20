@@ -1,5 +1,5 @@
-import { localizedText } from "../i18n/message";
-import { createTranslator, type Translator } from "../i18n/runtime";
+import { localizedText, type ValidationCopy } from "../i18n/message";
+import { createTranslator } from "../i18n/runtime";
 import { useState } from "react";
 import { useFormValidation, type FieldIssue } from "./form-validation";
 
@@ -8,7 +8,7 @@ export function boundedTextIssue(
   value: string,
   min: number,
   max: number,
-  t: Translator = createTranslator(),
+  t: ValidationCopy = createTranslator(),
   defer = false,
 ): FieldIssue[] {
   const valid =

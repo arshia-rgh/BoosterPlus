@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import type { Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import {
@@ -233,7 +234,7 @@ function Editor({
           : busyKey.startsWith("thumbnail")
             ? "product.thumbnail_id"
             : "product.picture_ids",
-        message: t("inventory.waitForUploadsToFinish", {
+        message: localizedText("resale:inventory.waitForUploadsToFinish", {
           defaultValue: "Wait for uploads to finish.",
         }),
       },
@@ -256,7 +257,7 @@ function Editor({
     if (
       action !== "withdraw" &&
       !validation.check([
-        ...productIssues(listingProduct, action === "publish", t),
+        ...productIssues(listingProduct, action === "publish", localizedText),
         ...(action === "publish" ? mediaIssues() : []),
       ])
     )

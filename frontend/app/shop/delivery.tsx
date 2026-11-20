@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -121,8 +122,8 @@ function DeliveryWork({
           [
             {
               path: "no_refund_review",
-              message: t(
-                "delivery.reviewTheCustomerFacingExplanationForIssuingNo",
+              message: localizedText(
+                "shop:delivery.reviewTheCustomerFacingExplanationForIssuingNo",
                 {
                   defaultValue:
                     "Review the customer-facing explanation for issuing no refund.",

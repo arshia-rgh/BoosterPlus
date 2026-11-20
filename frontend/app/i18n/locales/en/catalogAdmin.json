@@ -519,13 +519,6 @@
     "newVariant": "New variant",
     "purchaseFeedback": "Purchase feedback"
   },
-  "moneyInput": {
-    "chooseCurrency": "choose currency",
-    "currencyLabel": "{{label}} ({{currency}})",
-    "enterAnAmountSuchAs1250": "Enter an amount such as 12.50.",
-    "enterAnAmountSuchAs1250Extra": "Enter an amount such as 12.50. Extra decimal places are preserved for exact pricing calculations.",
-    "invalidPrecision": "Enter a nonnegative amount with up to {{precision}} decimal places, without a currency symbol or commas."
-  },
   "pricingEditor": {
     "addAmount": "Add {{amount}}",
     "addPerUnit": "Add {{amount}} for each unit of {{field}}",

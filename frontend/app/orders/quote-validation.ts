@@ -1,4 +1,5 @@
-import { createTranslator, type Translator } from "../i18n/runtime";
+import type { ValidationCopy } from "../i18n/message";
+import { createTranslator } from "../i18n/runtime";
 import { majorToMinor } from "../catalog/money-input";
 import type { FieldIssue } from "../ui/form-validation";
 
@@ -31,10 +32,10 @@ function text(value: string, max: number) {
 /** Immediate guidance; preview and issuance still require authoritative validation. */
 export function quoteIssues(
   value: QuoteFields,
-  t: Translator = createTranslator(),
+  t: ValidationCopy = createTranslator(),
 ): FieldIssue[] {
   const issues: FieldIssue[] = [];
-  const add = (path: string, message: string) => {
+  const add = (path: string, message: FieldIssue["message"]) => {
     issues.push({ path, message });
   };
   if (!money.test(value.amount_minor))

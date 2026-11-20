@@ -1,8 +1,4 @@
 {
-  "artwork": {
-    "artworkUnavailable": "图片暂不可用",
-    "unavailableAlt": "{{alt}} — 图片不可用"
-  },
   "automationStatus": {
     "availabilityCheckPending": "等待可用性检查",
     "lastSuccessAt": "上次成功检查：<time>{{time}}</time>。",

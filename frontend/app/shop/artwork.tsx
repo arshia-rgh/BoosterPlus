@@ -58,7 +58,7 @@ export default function ShopArtwork({
   /** On a card: the item title, used when the art is the shared game art. */
   amountTile?: string;
 }) {
-  const { t } = useI18n("shop");
+  const { t } = useI18n("ui");
   const [failed, setFailed] = useState<string | null>(null);
   const content =
     amountTile !== undefined &&
@@ -71,16 +71,16 @@ export default function ShopArtwork({
         role="img"
         aria-label={
           alt
-            ? t("artwork.unavailableAlt", {
+            ? t("loadingImage.unavailableAlt", {
                 defaultValue: "{{alt}} \u2014 artwork unavailable",
                 alt: alt,
               })
-            : t("artwork.artworkUnavailable", {
+            : t("loadingImage.artworkUnavailable", {
                 defaultValue: "Artwork unavailable",
               })
         }
       >
-        {t("artwork.artworkUnavailable", {
+        {t("loadingImage.artworkUnavailable", {
           defaultValue: "Artwork unavailable",
         })}
       </div>

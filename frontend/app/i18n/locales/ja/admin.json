@@ -285,16 +285,7 @@
     "accountSuspended": "アカウントを停止しました。",
     "customerID": "顧客ID"
   },
-  "roles": {
-    "customer": "お客様",
-    "booster": "ブースター",
-    "administrator": "管理者",
-    "owner": "所有者",
-    "support": "サポート",
-    "media": "メディア"
-  },
   "labels": {
-    "unknown": "不明",
     "identityChanged": "アカウントの識別情報が変更されました",
     "staffReview": "スタッフによる確認",
     "privacyErasure": "個人データの消去"

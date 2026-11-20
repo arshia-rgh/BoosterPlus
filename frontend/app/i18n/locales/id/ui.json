@@ -167,7 +167,8 @@
     "resultCountMore": "Hasil: {{value}} · lainnya di halaman berikutnya"
   },
   "loadingImage": {
-    "artworkUnavailable": "Gambar tidak tersedia"
+    "artworkUnavailable": "Gambar tidak tersedia",
+    "unavailableAlt": "{{alt}} — ilustrasi tidak tersedia"
   },
   "priceRange": {
     "discountVariesByOption": "Diskon berbeda menurut opsi",
@@ -231,5 +232,21 @@
     "people": "Orang",
     "boosters": "Booster",
     "staff": "Staf"
-  }
+  },
+  "moneyInput": {
+    "chooseCurrency": "pilih mata uang",
+    "currencyLabel": "{{label}} ({{currency}})",
+    "enterAnAmountSuchAs1250": "Masukkan jumlah seperti 12.50.",
+    "enterAnAmountSuchAs1250Extra": "Masukkan jumlah seperti 12.50. Angka desimal tambahan dipertahankan untuk perhitungan harga yang tepat.",
+    "invalidPrecision": "Masukkan jumlah nonnegatif hingga {{precision}} tempat desimal, tanpa simbol mata uang atau koma."
+  },
+  "roles": {
+    "customer": "pelanggan",
+    "booster": "booster",
+    "administrator": "administrator",
+    "owner": "pemilik",
+    "support": "dukungan",
+    "media": "media"
+  },
+  "unknown": "Tidak diketahui"
 }

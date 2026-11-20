@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { eventNote } from "../i18n/event-note";
 import { Trans } from "react-i18next";
 import { createTranslator, type Translator } from "../i18n/runtime";
@@ -79,13 +80,13 @@ function Proposal({
   async function save() {
     if (!selectedSlot || slots.loading || slots.error || busy) return;
     const issues = [
-      ...windowIssues({ ...start, zone }, { ...end, zone }, "", false, t),
-      ...noteIssues(note, "note", t),
+      ...windowIssues({ ...start, zone }, { ...end, zone }, "", false),
+      ...noteIssues(note, "note"),
     ];
     if (!validZone(zone))
       issues.unshift({
         path: "zone",
-        message: t(
+        message: localizedText(
           "fulfillment:copy.enterAValidIANATimeZoneSuchAsEuropeBerlin",
           {
             defaultValue:
@@ -388,7 +389,10 @@ export default function Bookings({
     if (actionReview) actionHeading.current?.focus();
   }, [actionReview]);
   const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState("");
+  const [savedSession, setSavedSession] = useState<Pick<
+    Booking,
+    "state" | "starts_at" | "ends_at" | "timezone"
+  > | null>(null);
   const [busy, setBusy] = useState(false);
   const bookingsPath = `${base}/bookings?after=${encodeURIComponent(after)}&revision=${String(work.version)}`;
   const resource = useResource(bookingsPath, bookingsSchema);
@@ -448,13 +452,13 @@ export default function Bookings({
       lock.current ||
       controlsDisabled ||
       !availableActions(value).get(action) ||
-      !validation.check(noteIssues(note, "note", t))
+      !validation.check(noteIssues(note, "note"))
     )
       return;
     lock.current = true;
     setBusy(true);
     setError(null);
-    setNotice("");
+    setSavedSession(null);
     try {
       const saved = await post(
         `${base}/bookings/${value.id}/${action}`,
@@ -466,18 +470,8 @@ export default function Bookings({
         next.delete(value.id);
         return next;
       });
-      setNotice(
-        t("fulfillment:sentences.session", {
-          defaultValue: "Session {{value}}: {{time}}.",
-          value: bookingStateLabel(saved.state, t),
-          time: calendarRange(
-            saved.starts_at,
-            saved.ends_at,
-            saved.timezone,
-            locale,
-          ),
-        }),
-      );
+      const { state, starts_at, ends_at, timezone } = saved;
+      setSavedSession({ state, starts_at, ends_at, timezone });
       setReviewOpen(false);
       setActionReview(null);
       validation.clear();
@@ -651,7 +645,20 @@ export default function Bookings({
         })}
       </p>
       <ErrorNotice error={resource.error} />
-      {notice && <p role="status">{notice}</p>}
+      {savedSession && (
+        <p role="status">
+          {t("fulfillment:sentences.session", {
+            defaultValue: "Session {{value}}: {{time}}.",
+            value: bookingStateLabel(savedSession.state, t),
+            time: calendarRange(
+              savedSession.starts_at,
+              savedSession.ends_at,
+              savedSession.timezone,
+              locale,
+            ),
+          })}
+        </p>
+      )}
       <fieldset disabled={controlsDisabled}>
         <legend>
           {t("bookings.sessionRecords", { defaultValue: "Session records" })}

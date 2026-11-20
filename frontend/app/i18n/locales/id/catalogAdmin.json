@@ -519,13 +519,6 @@
     "newVariant": "Varian baru",
     "purchaseFeedback": "Ulasan pembelian"
   },
-  "moneyInput": {
-    "chooseCurrency": "pilih mata uang",
-    "currencyLabel": "{{label}} ({{currency}})",
-    "enterAnAmountSuchAs1250": "Masukkan jumlah seperti 12.50.",
-    "enterAnAmountSuchAs1250Extra": "Masukkan jumlah seperti 12.50. Angka desimal tambahan dipertahankan untuk perhitungan harga yang tepat.",
-    "invalidPrecision": "Masukkan jumlah nonnegatif hingga {{precision}} tempat desimal, tanpa simbol mata uang atau koma."
-  },
   "pricingEditor": {
     "addAmount": "Tambah {{amount}}",
     "addPerUnit": "Tambah {{amount}} per unit {{field}}",

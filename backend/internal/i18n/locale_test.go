@@ -31,6 +31,38 @@ func TestRequestLocalePrecedenceAndUnsupportedChinese(t *testing.T) {
 	}
 }
 
+func TestBrowserPreferencesAndCookies(t *testing.T) {
+	for _, tc := range []struct{ cookie, header, want string }{
+		{"", "fr,xx;q=0.1", "fr"},
+		{"", "fr;Q=0.2,ja;q=0.5", "ja"},
+		{"", "ru;q=0.500,ar;q=0.5", "ru"},
+		{"", "fr;q=broken,ja;q=0.6", "ja"},
+		{"", "fr;q=1.1,ar;q=0.001", "ar"},
+		{"", "fr;q=1e0,ja;q=0.125", "ja"},
+		{"", "fr;q=0.9999,ja;q=0.5", "ja"},
+		{"", "fr;other=1,ja;q=0.5", "ja"},
+		{"", "fr;q=1;q=0,ja;q=0.5", "ja"},
+		{"", "fr_CA,ja;q=1.", "ja"},
+		{"", "ru;q=0,zh-Hant;q=1,*,id;q=0.8", "id"},
+		{"", "fr," + strings.Repeat("x", 4093), "fr"},
+		{"", "fr," + strings.Repeat("x", 4094), "en"},
+		{"playora_locale=", "ja", "ja"},
+		{"playora_locale=%66r", "ja", "fr"},
+		{"playora_locale=\"%72u\"", "ja", "ru"},
+		{"playora_locale=%zz", "ja", "en"},
+		{"playora_locale=zh%2DTW", "ja", "en"},
+		{"playora_locale=fr; playora_locale=ru", "ja", "fr"},
+		{"playora_locale=; playora_locale=fr", "ja", "ja"},
+	} {
+		r := httptest.NewRequestWithContext(t.Context(), "GET", "/", nil)
+		r.Header.Set("Cookie", tc.cookie)
+		r.Header.Set("Accept-Language", tc.header)
+		if got := Request(r); got != tc.want {
+			t.Errorf("cookie=%q header=%.60q: got %q, want %q", tc.cookie, tc.header, got, tc.want)
+		}
+	}
+}
+
 func TestCatalogsAreCompleteAndHaveSafeFormatting(t *testing.T) {
 	for _, locale := range []string{"en", "ar", "fr", "id", "ja", "zh-Hans", "ru"} {
 		text := Text(locale, "verification.body", "123456", "PORTAL", "PURPOSE")

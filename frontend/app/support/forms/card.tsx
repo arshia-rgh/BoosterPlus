@@ -345,7 +345,7 @@ function FormContent({
   async function submit(cancel = false) {
     if (lock.current) return;
     if (!cancel) {
-      const invalid = answerIssues(row.fields, answers, t);
+      const invalid = answerIssues(row.fields, answers);
       setLocalIssues(invalid);
       if (invalid.length) {
         focusPending.current = true;

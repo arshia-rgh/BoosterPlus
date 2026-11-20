@@ -131,9 +131,6 @@
     "enterDollarsForExample10000TheBuyer": "请输入美元金额，例如 100.00。买家多支付 5%。寄售基础价格必须与已接受的卖家协议一致。",
     "enterDollarsForExample10000TheBuyer2": "请输入美元金额，例如 100.00。买家多支付 5%。",
     "pLAYORAUSDWallet": "PLAYORA 美元钱包",
-    "uSD": "USD {{amount}}",
-    "uSD2": "{{value}}USD {{amount}}",
-    "uSD3": "− USD {{amount}}",
     "conversionPerUSDSourceQuoted": "换算：每 USD 为 {{rate}} {{value}}。来源：{{rateSource}}。报价于 <time/>。"
   },
   "offers": {

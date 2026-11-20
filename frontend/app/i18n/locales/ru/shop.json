@@ -1,8 +1,4 @@
 {
-  "artwork": {
-    "artworkUnavailable": "Изображение недоступно",
-    "unavailableAlt": "{{alt}} — изображение недоступно"
-  },
   "automationStatus": {
     "availabilityCheckPending": "Ожидается проверка доступности",
     "lastSuccessAt": "Последняя успешная проверка: <time>{{time}}</time>.",

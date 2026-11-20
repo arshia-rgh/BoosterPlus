@@ -25,6 +25,13 @@ const transaction = [
 export function routeNamespaces(pathname: string, portal: Portal): string[] {
   // React Router appends _.data to trailing slashes and .data to other paths.
   let path = pathname.replace(/(?:\/_)?\.data$/, "").replace(/\/$/, "") || "/";
+  // Route literals match case-insensitively after decoding. Keep encoded slashes inside their segment.
+  try {
+    path = decodeURI(path);
+  } catch {
+    // The router also matches the raw path if the percent encoding is malformed.
+  }
+  path = path.toLowerCase();
   if (path === "/_root") path = "/";
   const mirroredBooster =
     portal === "customer" && /^\/booster(?:\/|$)/.test(path);
@@ -40,14 +47,14 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
   let selected: string[] = [];
   if (workspace === "admin") {
     const areas: Record<string, string[]> = {
-      "": [],
+      "": ["operations"],
       login: ["server"],
       account: ["server"],
       customers: ["wallet", "payments", "server"],
       team: ["fulfillment", "earnings", "server"],
       media,
       alerts: ["availability", "server"],
-      content: ["site", ...media, "server"],
+      content: ["site", "catalogAdmin", ...media, "server"],
       privacy: ["privacy", "server"],
       accounts: [
         "resale",
@@ -59,6 +66,7 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
       ],
       "wanted-accounts": ["resale", "submissions", "server"],
       finance: [
+        "resale",
         "wallet",
         "payments",
         "earnings",
@@ -73,6 +81,7 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
       reviews: ["reviews", "server"],
       news: ["news", ...media, "server"],
       shop: [
+        "resale",
         "shop",
         "suppliers",
         "discounts",
@@ -82,13 +91,29 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
         ...media,
         "server",
       ],
-      catalog: ["catalogAdmin", "discounts", ...media, "server"],
+      catalog: [
+        "catalogAdmin",
+        "discounts",
+        "resale",
+        "experience",
+        ...media,
+        "server",
+      ],
       coupons: ["catalogAdmin", "server"],
       discounts: ["discounts", "server"],
-      submissions: ["submissions", "resale", "shop", ...media, "server"],
+      submissions: [
+        "submissions",
+        "resale",
+        "shop",
+        "support",
+        "payments",
+        "experience",
+        ...media,
+        "server",
+      ],
       orders: [...transaction, "earnings", "catalogAdmin"],
       notifications: ["support"],
-      support: ["support", ...media, "server"],
+      support: ["support", "resale", ...media, "server"],
       calendar: ["fulfillment", "earnings", "server"],
     };
     selected = ["admin", ...(new Map(Object.entries(areas)).get(first) ?? [])];
@@ -98,9 +123,11 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
       login: ["server"],
       account: ["server"],
       calendar: ["fulfillment", "earnings", "server"],
-      wallet: ["wallet", "payments", "earnings", "server"],
+      wallet: ["wallet", "payments", "earnings", "privacy", "server"],
       earnings: ["earnings", "fulfillment", "payments", "server"],
       orders: [
+        "experience",
+        "resale",
         "orders",
         "fulfillment",
         "earnings",
@@ -110,7 +137,7 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
         "server",
       ],
       notifications: ["support"],
-      support: ["support", ...media, "server"],
+      support: ["support", "resale", ...media, "server"],
     };
     selected = new Map(Object.entries(areas)).get(first) ?? [];
   } else if (!first) {
@@ -133,6 +160,7 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
       reviews: ["reviews", "server"],
       login: ["server"],
       sell: [
+        "experience",
         "submissions",
         "resale",
         "wallet",
@@ -143,7 +171,7 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
       ],
       orders: transaction,
       favorites: ["shop", "resale", "availability", "artwork"],
-      support: ["support", ...media, "server"],
+      support: ["support", "resale", ...media, "server"],
       notifications: ["support"],
       privacy: ["privacy", "server"],
       account: !parts[1]

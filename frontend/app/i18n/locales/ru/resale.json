@@ -133,9 +133,6 @@
     "enterDollarsForExample10000TheBuyer": "Введите доллары, например 100.00. Покупатель платит на 5% больше. Базовая цена комиссионной продажи должна соответствовать принятому договору продавца.",
     "enterDollarsForExample10000TheBuyer2": "Введите доллары, например 100.00. Покупатель платит на 5% больше.",
     "pLAYORAUSDWallet": "USD-кошелёк PLAYORA",
-    "uSD": "USD {{amount}}",
-    "uSD2": "{{value}}USD {{amount}}",
-    "uSD3": "− USD {{amount}}",
     "conversionPerUSDSourceQuoted": "Курс: {{rate}} {{value}} за USD. Источник: {{rateSource}}. Котировка <time/>."
   },
   "offers": {

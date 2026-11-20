@@ -285,16 +285,7 @@
     "accountSuspended": "Akun ditangguhkan.",
     "customerID": "ID pelanggan"
   },
-  "roles": {
-    "customer": "pelanggan",
-    "booster": "booster",
-    "administrator": "administrator",
-    "owner": "pemilik",
-    "support": "dukungan",
-    "media": "media"
-  },
   "labels": {
-    "unknown": "Tidak diketahui",
     "identityChanged": "Identitas akun berubah",
     "staffReview": "Tinjauan staf",
     "privacyErasure": "Penghapusan data pribadi"

@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { reportLabel, reportState, reportCell } from "./labels";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -123,7 +124,7 @@ export default function Reports() {
             ? [
                 {
                   path: "from",
-                  message: t("reports:copy.chooseAValidStartDate", {
+                  message: localizedText("reports:copy.chooseAValidStartDate", {
                     defaultValue: "Choose a valid start date.",
                   }),
                 },
@@ -134,9 +135,12 @@ export default function Reports() {
             ? [
                 {
                   path: "to",
-                  message: t("reports:copy.chooseAnEndDateAfterTheStart", {
-                    defaultValue: "Choose an end date after the start.",
-                  }),
+                  message: localizedText(
+                    "reports:copy.chooseAnEndDateAfterTheStart",
+                    {
+                      defaultValue: "Choose an end date after the start.",
+                    },
+                  ),
                 },
               ]
             : []),

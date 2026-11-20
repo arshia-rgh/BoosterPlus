@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { resaleState } from "./labels";
 import { useI18n } from "../i18n/provider";
 import { Loading } from "../ui/loading";
@@ -58,7 +59,6 @@ import {
 import { Disclosure } from "../ui/primitives/disclosure";
 import { Icon } from "../ui/icon";
 import { MobileActionBar } from "../ui/mobile-action-bar";
-import { money } from "../ui/price";
 import "./marketplace.css";
 export function AccountMarket({ gameSlug }: { gameSlug?: string | undefined }) {
   return gameSlug ? <GameMarket gameSlug={gameSlug} /> : <MarketResults />;
@@ -286,7 +286,7 @@ function Purchase({
   refreshListing: () => void;
   base?: string;
 }) {
-  const { t } = useI18n("resale");
+  const { t, formatMoney } = useI18n("resale");
   const [params, setParams] = useSearchParams();
   const location: Location<unknown> = useLocation();
   const submitting = useContext(RequestSubmission);
@@ -369,7 +369,7 @@ function Purchase({
       setConsentMissing(
         consentIssue(
           "accept_terms",
-          t("market.acceptThePriceAndTermsToReserve", {
+          localizedText("resale:market.acceptThePriceAndTermsToReserve", {
             defaultValue: "Accept the price and terms to reserve this account.",
           }),
         ),
@@ -516,7 +516,7 @@ function Purchase({
       {!review && (
         // Phones and tablets: price and the step's primary (§7.5, 04 §7.2).
         <MobileActionBar
-          price={money(listing.product.currency, total)}
+          price={formatMoney(total, listing.product.currency)}
           label={t("market.continue", { defaultValue: "Continue" })}
           target="account-purchase"
           watch={["#account-purchase > .button"]}

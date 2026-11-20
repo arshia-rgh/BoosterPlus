@@ -293,16 +293,7 @@
     "accountSuspended": "أُوقف الحساب.",
     "customerID": "معرّف العميل"
   },
-  "roles": {
-    "customer": "العميل",
-    "booster": "المعزّز",
-    "administrator": "مسؤول",
-    "owner": "مالك",
-    "support": "الدعم",
-    "media": "وسائط"
-  },
   "labels": {
-    "unknown": "غير معروف",
     "identityChanged": "تغيّرت هوية الحساب",
     "staffReview": "مراجعة الموظفين",
     "privacyErasure": "محو بيانات الخصوصية"

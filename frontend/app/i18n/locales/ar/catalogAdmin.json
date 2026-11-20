@@ -523,13 +523,6 @@
     "newVariant": "خيار جديد",
     "purchaseFeedback": "آراء الشراء"
   },
-  "moneyInput": {
-    "chooseCurrency": "اختر العملة",
-    "currencyLabel": "{{label}} ({{currency}})",
-    "enterAnAmountSuchAs1250": "أدخل مبلغًا مثل 12.50.",
-    "enterAnAmountSuchAs1250Extra": "أدخل مبلغًا مثل 12.50. تُحفظ المنازل العشرية الإضافية لحسابات تسعير دقيقة.",
-    "invalidPrecision": "أدخل مبلغًا غير سالب بما يصل إلى {{precision}} منازل عشرية، دون رمز عملة أو فواصل."
-  },
   "pricingEditor": {
     "addAmount": "إضافة {{amount}}",
     "addPerUnit": "إضافة {{amount}} لكل وحدة من {{field}}",

@@ -1,3 +1,8 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
 import { useI18n } from "../i18n/provider";
 import {
   useCallback,
@@ -66,7 +71,7 @@ export default function Composer({
     !busy,
   );
   const [error, setError] = useState<unknown>(null),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState<LocalizedText>("");
   const [desktop, setDesktop] = useState(false);
   const [enterToSend, setEnterToSend] = useState(false);
   const key = useRef(crypto.randomUUID()),
@@ -183,7 +188,7 @@ export default function Composer({
     if (!body.trim() || body.length > 4000 || body.includes("\0"))
       invalid.push({
         path: "body",
-        message: t("support:copy.writeAMessageOf14000Characters", {
+        message: localizedText("support:copy.writeAMessageOf14000Characters", {
           defaultValue: "Write a message of 1–4,000 characters.",
         }),
       });
@@ -195,9 +200,12 @@ export default function Composer({
     ) {
       invalid.push({
         path: "body",
-        message: t("support:copy.chooseThePermittedAudienceBeforeSavingProof", {
-          defaultValue: "Choose the permitted audience before saving proof.",
-        }),
+        message: localizedText(
+          "support:copy.chooseThePermittedAudienceBeforeSavingProof",
+          {
+            defaultValue: "Choose the permitted audience before saving proof.",
+          },
+        ),
       });
     }
     if (purpose === "proof" && !attachment) {
@@ -205,14 +213,20 @@ export default function Composer({
         path: "attachments",
         message:
           proofVisibility === "internal"
-            ? t("support:copy.attachAnApprovedImageBeforeSavingStaffProof", {
-                defaultValue:
-                  "Attach an approved image before saving staff proof.",
-              })
-            : t("support:copy.attachAnApprovedImageBeforePublishingProof", {
-                defaultValue:
-                  "Attach an approved image before publishing proof.",
-              }),
+            ? localizedText(
+                "support:copy.attachAnApprovedImageBeforeSavingStaffProof",
+                {
+                  defaultValue:
+                    "Attach an approved image before saving staff proof.",
+                },
+              )
+            : localizedText(
+                "support:copy.attachAnApprovedImageBeforePublishingProof",
+                {
+                  defaultValue:
+                    "Attach an approved image before publishing proof.",
+                },
+              ),
       });
       setAttachmentsOpen(true);
     }
@@ -245,13 +259,15 @@ export default function Composer({
       setNotice(
         visibility === "internal"
           ? purpose === "proof"
-            ? t("support:copy.staffProofSavedInternally", {
+            ? localizedText("support:copy.staffProofSavedInternally", {
                 defaultValue: "Staff proof saved internally.",
               })
-            : t("support:copy.internalNoteSaved", {
+            : localizedText("support:copy.internalNoteSaved", {
                 defaultValue: "Internal note saved.",
               })
-          : t("support:copy.messageSent", { defaultValue: "Message sent." }),
+          : localizedText("support:copy.messageSent", {
+              defaultValue: "Message sent.",
+            }),
       );
       done(sent);
       refocus.current = true;
@@ -338,7 +354,7 @@ export default function Composer({
                 setAttachmentsOpen(false);
                 setError(null);
                 setNotice(
-                  t(
+                  localizedText(
                     "support:copy.separateDraftsAttachmentsResetWhenSwitchingAudience",
                     {
                       defaultValue:
@@ -571,7 +587,7 @@ export default function Composer({
         <Issues issues={issues} />
         {!!notice && (
           <p role="status" className="composer-notice">
-            {notice}
+            {resolveLocalizedText(notice, t, locale)}
           </p>
         )}
       </form>

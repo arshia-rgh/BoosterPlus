@@ -1,3 +1,4 @@
+import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import { useI18n } from "../i18n/provider";
 import { DiscountedPrice, PriceLines } from "../ui/price";
@@ -352,7 +353,7 @@ export function Decisions({
         setConsentMissing(
           consentIssue(
             "accept_terms",
-            t("parts.acceptThisPriceAndItsTermsToContinue", {
+            localizedText("orders:parts.acceptThisPriceAndItsTermsToContinue", {
               defaultValue:
                 "Accept this price and its terms to continue to payment.",
             }),

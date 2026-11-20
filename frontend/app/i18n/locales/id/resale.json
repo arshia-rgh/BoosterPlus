@@ -131,9 +131,6 @@
     "enterDollarsForExample10000TheBuyer": "Masukkan dolar, misalnya 100.00. Pembeli membayar 5% lebih banyak. Harga dasar konsinyasi harus sesuai perjanjian penjual yang diterima.",
     "enterDollarsForExample10000TheBuyer2": "Masukkan dolar, misalnya 100.00. Pembeli membayar 5% lebih banyak.",
     "pLAYORAUSDWallet": "Dompet USD PLAYORA",
-    "uSD": "USD {{amount}}",
-    "uSD2": "{{value}}USD {{amount}}",
-    "uSD3": "− USD {{amount}}",
     "conversionPerUSDSourceQuoted": "Konversi: {{rate}} {{value}} per USD. Sumber: {{rateSource}}. Dikutip <time/>."
   },
   "offers": {

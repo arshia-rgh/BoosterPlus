@@ -519,13 +519,6 @@
     "newVariant": "新规格",
     "purchaseFeedback": "购买反馈"
   },
-  "moneyInput": {
-    "chooseCurrency": "选择货币",
-    "currencyLabel": "{{label}}（{{currency}}）",
-    "enterAnAmountSuchAs1250": "请输入金额，例如12.50。",
-    "enterAnAmountSuchAs1250Extra": "请输入金额，例如12.50。额外小数位将被保留，以便精确计算价格。",
-    "invalidPrecision": "请输入最多{{precision}}位小数的非负金额，不含货币符号或逗号。"
-  },
   "pricingEditor": {
     "addAmount": "加上{{amount}}",
     "addPerUnit": "每单位{{field}}加上{{amount}}",

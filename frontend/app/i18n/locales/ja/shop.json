@@ -1,8 +1,4 @@
 {
-  "artwork": {
-    "artworkUnavailable": "画像を表示できません",
-    "unavailableAlt": "{{alt}} — アートワークを利用できません"
-  },
   "automationStatus": {
     "availabilityCheckPending": "在庫確認待ち",
     "lastSuccessAt": "前回の確認成功：<time>{{time}}</time>。",

@@ -1,6 +1,10 @@
 import type { Translator } from "../i18n/runtime";
-const copy = (t: Translator | undefined, key: string, value: string) =>
-  t ? t(key, { defaultValue: value }) : value;
+import type { LocalizedMessage, ValidationCopy } from "../i18n/message";
+const copy = (
+  t: ValidationCopy | undefined,
+  key: LocalizedMessage["key"],
+  value: string,
+) => (t ? t(key, { defaultValue: value }) : value);
 import {
   buyerCommission,
   sellerCommission,
@@ -18,10 +22,10 @@ export function sellerIssues(
   terms: SellerTerms,
   expires: string,
   now = Date.now(),
-  t?: Translator,
+  t?: ValidationCopy,
 ): FieldIssue[] {
   const issues: FieldIssue[] = [];
-  const add = (field: string, message: string) => {
+  const add = (field: string, message: FieldIssue["message"]) => {
     issues.push({ path: `terms.${field}`, message });
   };
   if (!/^[a-z0-9]{1,32}$/.test(terms.currency))
@@ -195,21 +199,27 @@ export function sellerIssues(
     });
   return issues;
 }
-export const lowerSkinTotal = (named: number, t?: Translator) =>
-  t
+export function lowerSkinTotal(named: number, t?: Translator): string;
+export function lowerSkinTotal(
+  named: number,
+  t?: ValidationCopy,
+): FieldIssue["message"];
+export function lowerSkinTotal(named: number, t?: ValidationCopy) {
+  return t
     ? t("resale:validation.lowerSkinTotal", {
         defaultValue:
           "Total can’t be lower than the {{count, number}} skins named below.",
         count: named,
       })
     : `Total can’t be lower than the ${String(named)} skins named below.`;
+}
 export function productIssues(
   product: Product,
   publish = false,
-  t?: Translator,
+  t?: ValidationCopy,
 ): FieldIssue[] {
   const issues: FieldIssue[] = [];
-  const add = (path: string, message: string) => {
+  const add = (path: string, message: FieldIssue["message"]) => {
     issues.push({ path: `product.${path}`, message });
   };
   if (product.hero_count !== undefined && !whole(product.hero_count, 0, 10000))
@@ -281,7 +291,7 @@ export function productIssues(
                 defaultValue:
                   "Quantity is {{count}}, but this group has {{value}} named entries. Enter one name per skin.",
                 count: group.count,
-                value: String(group.names.length),
+                value: group.names.length,
               })
             : `Quantity is ${group.count}, but this group has ${String(group.names.length)} named entries. Enter one name per skin.`,
         );
@@ -303,7 +313,7 @@ export function productIssues(
               ? t("resale:validation.checkEntryEachNameMustBe", {
                   defaultValue:
                     "Check entry {{value}}. Each name must be 1–120 characters.",
-                  value: String(index + 1),
+                  value: index + 1,
                 })
               : `Check entry ${String(index + 1)}. Each name must be 1–120 characters.`,
           );
@@ -316,7 +326,7 @@ export function productIssues(
               ? t("resale:validation.entryRepeatsUseDistinctSkinNames", {
                   defaultValue:
                     "Entry {{value}} repeats “{{name}}”. Use distinct skin names when several skins belong to one hero.",
-                  value: String(index + 1),
+                  value: index + 1,
                   name: name,
                 })
               : `Entry ${String(index + 1)} repeats “${name}”. Use distinct skin names when several skins belong to one hero.`,
@@ -359,7 +369,7 @@ export function productIssues(
         t
           ? t("resale:validation.enterCharacters", {
               defaultValue: "Enter {{value}}–{{value1}} characters.",
-              value: String(min),
+              value: min,
               value1: String(max),
             })
           : `Enter ${String(min)}–${String(max)} characters.`,
@@ -491,11 +501,11 @@ export function hasListingMedia(product: Product): boolean {
 }
 export function listingMediaIssues(
   product: Product,
-  t?: Translator,
+  t?: ValidationCopy,
 ): FieldIssue[] {
   const issues: FieldIssue[] = [];
   if (!hasListingMedia(product)) return issues;
-  const add = (path: string, message: string) => {
+  const add = (path: string, message: FieldIssue["message"]) => {
     issues.push({ path: `product.${path}`, message });
   };
   const pictures = product.picture_ids ?? [];

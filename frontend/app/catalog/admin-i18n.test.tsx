@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { I18nProvider } from "../i18n/provider";
+import { loadRequestI18n } from "../i18n/request.server";
 import { createTranslator, loadResources } from "../i18n/runtime";
 import { SUPPORTED_LOCALES, type Locale } from "../i18n/locale";
 import { emptyConfiguration, serviceSchema } from "./model";
@@ -66,8 +67,13 @@ function DraftMoney() {
 }
 
 it("preserves canonical fractional amounts, focus and invalid drafts while switching to Arabic", async () => {
-  const fr = await loadResources("fr", ["catalogAdmin"]);
-  const ar = await loadResources("ar", ["catalogAdmin"]);
+  const { resources: fr } = await loadRequestI18n(
+    new Request("https://playora.test/account/wallet?lang=fr"),
+  );
+  const { resources: ar } = await loadRequestI18n(
+    new Request("https://playora.test/account/wallet?lang=ar"),
+  );
+  expect(ar.ar).not.toHaveProperty("catalogAdmin");
   const view = render(
     <I18nProvider locale="fr" resources={fr}>
       <DraftMoney />

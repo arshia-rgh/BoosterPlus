@@ -131,9 +131,6 @@
     "enterDollarsForExample10000TheBuyer": "Enter dollars, for example 100.00. The buyer pays 5% more. A consignment base must match the accepted seller agreement.",
     "enterDollarsForExample10000TheBuyer2": "Enter dollars, for example 100.00. The buyer pays 5% more.",
     "pLAYORAUSDWallet": "PLAYORA USD wallet",
-    "uSD": "USD {{amount}}",
-    "uSD2": "{{value}}USD {{amount}}",
-    "uSD3": "− USD {{amount}}",
     "conversionPerUSDSourceQuoted": "Conversion: {{rate}} {{value}} per USD. Source: {{rateSource}}. Quoted <time/>."
   },
   "offers": {

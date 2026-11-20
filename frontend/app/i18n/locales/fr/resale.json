@@ -132,9 +132,6 @@
     "enterDollarsForExample10000TheBuyer": "Saisissez des dollars, par exemple 100.00. L’acheteur paie 5 % de plus. La base d’un dépôt-vente doit correspondre à l’accord vendeur accepté.",
     "enterDollarsForExample10000TheBuyer2": "Saisissez des dollars, par exemple 100.00. L’acheteur paie 5 % de plus.",
     "pLAYORAUSDWallet": "Portefeuille PLAYORA en USD",
-    "uSD": "USD {{amount}}",
-    "uSD2": "{{value}}USD {{amount}}",
-    "uSD3": "− USD {{amount}}",
     "conversionPerUSDSourceQuoted": "Conversion : {{rate}} {{value}} par USD. Source : {{rateSource}}. Coté <time/>."
   },
   "offers": {
